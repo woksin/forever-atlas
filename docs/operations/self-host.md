@@ -50,11 +50,35 @@ Adjust the port in the URLs if you changed `FA_PORT`. `start` loads the versione
 
 ## Optional LAN device pairing
 
-Keep the default setup if you do not need access from another device. Pairing is for a trusted private LAN, not the public Internet, guest networks, or a reverse proxy. Restrict access to the LAN listener with a host firewall. Use a dedicated hostname and HTTPS with a certificate that your devices trust and that matches that hostname. Do not bypass certificate warnings; HTTP exposes workspace traffic, codes and credentials to other devices on the network.
+Keep the default setup if you do not need access from another device. Pairing is for a trusted private LAN, not the public Internet, guest networks, or a reverse proxy. Restrict access to the LAN listener with a host firewall. The app requires HTTPS for pairing and paired-device requests by default. Use a dedicated hostname and a certificate your devices trust that matches that hostname. Do not bypass certificate warnings.
+
+**Unsafe override:** `LocalWeb__AllowInsecureLan=true` permits plaintext if you also set `LocalWeb__LanScheme=http` and configure the Kestrel LAN endpoint for HTTP. Settings shows a warning while the override is enabled. HTTP exposes codes, credentials and workspace traffic to interception and impersonation. Do not use it with real data or credentials; leave the override unset for normal operation.
 
 A deployment needs two different port numbers on the **same application process**: a direct loopback listener for the owner and a LAN listener for devices. The app refuses to start if the loopback listener uses the configured LAN port, even on a different address. The stock bridge-mode Compose service cannot provide direct loopback administration from the host browser. In native hosting, bind Kestrel's admin endpoint to `127.0.0.1` (optionally `[::1]`) and the LAN endpoint to the chosen LAN interface. For Compose on Docker Engine for Linux, load the images with the normal start procedure, then stop the default stack and use a local override like the following. Do not use this override on Docker Desktop or publish Chronicle beyond host loopback.
 
-For example, use `atlas.home.arpa` (local DNS must resolve it to this server's LAN address), port `8443`, and your server's actual LAN IP in place of `192.168.1.23`. Set `FA_LAN_CERT_PASSWORD` privately in `.env` for a TLS PFX readable by UID 1654. Mount only that PFX, not the CA key. Use Compose v2 with `!reset` support. The app keeps using the existing Chronicle TLS certificate name and authentication; only its host network route changes.
+For example, use `atlas.home.arpa` (local DNS must resolve it to this server's LAN address), port `8443`, and your server's actual LAN IP in place of `192.168.1.23`. For native hosting, set `LocalWeb__LanHost=atlas.home.arpa`, `LocalWeb__LanPort=8443`, and `AllowedHosts='localhost;127.0.0.1;[::1];atlas.home.arpa'`. Set `Kestrel__Endpoints__Admin__Url=http://127.0.0.1:8080` and `Kestrel__Endpoints__Lan__Url=https://192.168.1.23:8443`. Set `Kestrel__Endpoints__Lan__Certificate__Path` to the absolute path of your server PFX and supply `Kestrel__Endpoints__Lan__Certificate__Password` privately.
+
+If you do not already have a trusted certificate, create a dedicated self-signed CA and use it to sign the LAN server certificate. Run from the bundle directory, with the private `certs/` directory created above. Use the same DNS name here and in `LocalWeb__LanHost`.
+
+```sh
+umask 077
+cd certs
+openssl req -x509 -newkey rsa:3072 -noenc -sha256 -days 365 \
+  -subj '/CN=Forever Atlas LAN CA' -addext 'basicConstraints=critical,CA:TRUE' \
+  -addext 'keyUsage=critical,keyCertSign,cRLSign' -keyout atlas-lan-ca.key -out atlas-lan-ca.pem
+openssl req -new -newkey rsa:3072 -noenc -subj '/CN=atlas.home.arpa' \
+  -keyout atlas-lan.key -out atlas-lan.csr
+printf '%s\n' 'basicConstraints=critical,CA:FALSE' 'subjectAltName=DNS:atlas.home.arpa' \
+  'keyUsage=critical,digitalSignature,keyEncipherment' 'extendedKeyUsage=serverAuth' > atlas-lan.ext
+openssl x509 -req -in atlas-lan.csr -CA atlas-lan-ca.pem -CAkey atlas-lan-ca.key -CAcreateserial \
+  -sha256 -days 365 -extfile atlas-lan.ext -out atlas-lan.pem
+openssl pkcs12 -export -inkey atlas-lan.key -in atlas-lan.pem -out atlas-lan.pfx
+cd ..
+```
+
+The final command prompts for the PFX password. Install only `atlas-lan-ca.pem` as a trusted CA on the devices you control. Keep both private keys out of the container, source control and support requests. Remove the CA from device trust stores when it is retired.
+
+For Compose, set `FA_LAN_CERT_PASSWORD` privately in `.env` to the export password. The mounted PFX must be readable by UID 1654 (for example, `chmod 644 certs/atlas-lan.pfx` with `certs/` kept private on the host). Mount only that PFX. Use Compose v2 with `!reset` support. The app keeps using the existing Chronicle TLS certificate name and authentication; only its host network route changes.
 
 ```yaml
 # compose.lan.yaml (operator override; leave docker-compose.yml unchanged)
@@ -89,7 +113,9 @@ services:
       Kestrel__Endpoints__Lan__Certificate__Password: ${FA_LAN_CERT_PASSWORD:?Set the LAN PFX password}
 ```
 
-Use `docker compose -f docker-compose.yml -f compose.lan.yaml up -d --no-build --wait` and the same file list for subsequent Compose operations. In this example the owner always opens `http://127.0.0.1:8080` **on the host** (not the LAN address). A preconfigured LAN listener refuses requests until enabled. In **Settings → Paired devices**, choose **Enable LAN access**, then **Create pairing code**. Open the displayed LAN address on the other device, choose a name, and submit that code within five minutes. A code is single-use; create a new one if it expires or runs out of attempts. Pair only devices you control; any paired device can access the instance's workspace data. Use **Refresh device list** for the latest seen times and **Revoke access** as soon as a device is lost. Disabling LAN access disconnects all devices; it does not revoke their credentials. Advisor and MCP access remain loopback-only.
+Use `docker compose -f docker-compose.yml -f compose.lan.yaml up -d --no-build --wait` and the same file list for subsequent Compose operations. In this example the owner always opens `http://127.0.0.1:8080` **on the host** (not the LAN address). A preconfigured LAN listener refuses requests until enabled. In **Settings → Paired devices**, choose **Enable LAN access**, then **Create pairing code**. Open the displayed LAN address on the other device, choose a name, and submit that code within five minutes. A code is single-use and locks after five unsuccessful submissions; create a new one if it expires or runs out of attempts. Pair only devices you control; any paired device can access the instance's workspace data. Use **Refresh device list** for the latest seen and expiry times and **Revoke access** as soon as a device is lost. Disabling LAN access disconnects all devices; it does not revoke their credentials. Advisor and MCP access remain loopback-only.
+
+A device credential expires on the earlier of 90 days after issuance or 30 days without use. Set `LocalWeb__DeviceCredentialLifetimeDays` to change the absolute lifetime of new credentials and `LocalWeb__DeviceCredentialIdleDays` to change the idle window the server applies to devices. Both are positive whole days. Credentials issued before this update use 90 days from their original issuance, not from upgrade. Use the device list to see the earlier deadline; an expired device must pair again. Last use is checkpointed at most hourly, except on other registry updates, so a restart can lose recent activity and require re-pairing earlier.
 
 The application owns the device registry separately from workspaces. In this override it is under `/data/paired-devices`, outside the `/data/state` database archive. If recovering from a full volume snapshot, stop the app and move the old registry out of its configured location before restarting. Enable LAN access and re-pair trusted devices rather than restoring revoked credentials. Before returning to bridge mode, disable LAN access and remove the override. Do not put credential cookies, pairing codes or the registry in support requests.
 

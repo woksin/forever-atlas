@@ -84,7 +84,7 @@ export const ProgressionPage = () => {
             <Tabs value={tab.key} onChange={(_, value) => open(value)} variant='scrollable' aria-label={page.sections}>
                 {tabs.map(candidate => <Tab key={candidate.key} value={candidate.key} label={page.tabs[candidate.key]} />)}
             </Tabs>
-            {!selected && <EmptyState reason='noImport' message={page.selectWorkspace} />}
+            {!selected && <EmptyState reason='noImport' section='progression' message={page.selectWorkspace} />}
             {selected && tab.key === 'hub' && <HubOverview workspaceId={selected.id} onOpen={open} />}
             {selected && tab.key === 'sightings' && <SightingsPanel workspaceId={selected.id} />}
             {selected && tab.key === 'hunterPets' && <HunterPetsPanel workspaceId={selected.id} />}
@@ -94,7 +94,7 @@ export const ProgressionPage = () => {
                 <RaidsTab workspaceId={selected.id} isDemo={selected.isDemo} characters={characters.map(c => ({ id: c.id, name: String(c.name), isDemo: c.isDemo }))} />
             )}
             {selected && tab.perCharacter && !character && (
-                <EmptyState reason='noImport' message={page.noCharacters} />
+                <EmptyState reason='noImport' section='progression' message={page.noCharacters} />
             )}
             {selected && character && tab.key === 'gear' && <GearTab key={character.id.toString()} characterId={character.id} workspaceId={selected.id} />}
             {selected && character && character.retiredAt == null && tab.key === 'gear' && <GearTargetBoard key={`targets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}

@@ -43,7 +43,7 @@ internal sealed partial class WorkspaceReads
     static IEnumerable<HygieneFinding> DigestFindings(VisitDigest digest, DateTimeOffset asOf) =>
         (digest.Imports ?? []).Select(row => ImportFinding(row, asOf))
             .Concat(TimerFindings(digest.Agenda?.Timers ?? [], asOf))
-            .Concat((digest.Alerts ?? []).Select(row => AlertFinding(row, asOf)))
+            .Concat((digest.Alerts ?? []).Where(row => row.Alert.CanDiscloseToAdvisor()).Select(row => AlertFinding(row, asOf)))
             .Concat((digest.Goals ?? []).Select(row => GoalFinding(row, asOf)))
             .Concat(AuctionFindings(digest.Auctions, asOf))
             .Concat(MailFindings(digest.Agenda?.Mail ?? [], asOf));

@@ -57,6 +57,7 @@ export const DevicePairingSettings = () => {
 
     return <QueryState {...result}>
         {status?.lanUrl ? <Stack spacing={2} alignItems='flex-start'>
+            {status.allowInsecureLan && <Alert severity='error'>{text.insecureLanWarning}</Alert>}
             <Alert severity='warning'>{text.lanWarning}</Alert>
             <Typography sx={{ overflowWrap: 'anywhere' }}>{text.lanUrl}: {status.lanUrl}</Typography>
             <Button variant='outlined' disabled={busy} onClick={changeAccess}>{status.enabled ? text.disable : text.enable}</Button>
@@ -73,7 +74,8 @@ export const DevicePairingSettings = () => {
                 {status.devices.map(device => <ListItem key={String(device.id)} disableGutters sx={{ flexWrap: 'wrap', columnGap: 2 }}>
                     <ListItemText primary={device.name} sx={{ overflowWrap: 'anywhere' }} secondary={<>
                         {format.fill(text.created, { when: format.instant(device.createdAt) })}<br />
-                        {format.fill(text.lastSeen, { when: format.instant(device.lastSeenAt) })}
+                        {format.fill(text.lastSeen, { when: format.instant(device.lastSeenAt) })}<br />
+                        {format.fill(text.expires, { when: format.instant(device.expiresAt) })}
                     </>} />
                     <Button color='error' aria-label={`${text.revoke}: ${device.name}`} disabled={busy} onClick={() => remove(device)}>{text.revoke}</Button>
                 </ListItem>)}

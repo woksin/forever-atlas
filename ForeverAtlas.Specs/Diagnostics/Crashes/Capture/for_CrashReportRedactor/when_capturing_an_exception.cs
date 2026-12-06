@@ -16,6 +16,10 @@ public class when_capturing_an_exception : Specification
     [InlineData("api_key=fixture-key; Authorization: Bearer fixture-token", "fixture-key")]
     [InlineData("api_key=fixture-key; Authorization: Bearer fixture-token", "fixture-token")]
     [InlineData("https://example.test/?page=PrivateQuery", "PrivateQuery")]
+    [InlineData("Cookie: foreveratlas.device.1=FixtureDeviceCredential", "FixtureDeviceCredential")]
+    [InlineData("X-Atlas-Local-Session: FixtureSessionSecret", "FixtureSessionSecret")]
+    [InlineData("pairing code: 123456", "123456")]
+    [InlineData("Private seller and an unlabelled note", "Private seller and an unlabelled note")]
     public void should_keep_private_input_out_of_the_report(string input, string privateValue)
     {
         var error = new InvalidOperationException(input, new Exception(input)) { Source = input, HelpLink = input };

@@ -3,7 +3,7 @@
 
 import { useCallback, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Chip, Drawer, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, Drawer, MenuItem, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { UpgradesForCharacter } from './Upgrades/Upgrades';
@@ -21,7 +21,7 @@ import {
 } from '../progressionShared';
 import { progressionText } from '../progressionText';
 import { gearText, GearText } from './gearText';
-import { scrollTableSx } from '../../Design/responsive';
+import { CardTable } from '../../Design/CardTable';
 import { stackedFormSx } from '../../Design/responsive';
 
 type Upgrades = NonNullable<ReturnType<typeof UpgradesForCharacter.use>[0]['data']>;
@@ -189,6 +189,7 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
     const data = result.data;
 
     const goalFor = (slot: Slot, candidate: Candidate) => {
+        setGoal.workspaceId = workspaceId;
         setGoal.characterId = characterId as never;
         setGoal.slot = slot.slot;
         setGoal.item = candidate.item as never;
@@ -196,6 +197,7 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
         run(setGoal);
     };
     const close = (slot: Slot, reason: number) => {
+        closeGoal.workspaceId = workspaceId;
         closeGoal.characterId = characterId as never;
         closeGoal.slot = slot.slot;
         closeGoal.reason = reason as never;
@@ -226,7 +228,7 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
                     }>
                         <RunError error={error} />
                         <TableContainer>
-                            <Table size='small' aria-label={tab.tableLabel} sx={scrollTableSx}>
+                            <CardTable size='small' aria-label={tab.tableLabel}>
                                 <TableHead>
                                     <TableRow>{[tab.columns.slot, tab.columns.item, tab.columns.stats, tab.columns.score, tab.columns.change, tab.columns.assessment, tab.columns.sources, ''].map((h, i) => <TableCell key={i}>{h}</TableCell>)}</TableRow>
                                 </TableHead>
@@ -281,7 +283,7 @@ export const GearTab = ({ characterId, workspaceId }: { characterId: Guid; works
                                         )),
                                     ])}
                                 </TableBody>
-                            </Table>
+                            </CardTable>
                         </TableContainer>
                     </Panel>
                     <Notes title={tab.notModeled} items={data.notModeled} />

@@ -14,6 +14,9 @@ namespace ForeverAtlas.Workspaces.Workspace;
 [ReadModel]
 public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null, Guid[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, Guid[]? RecurringReminderIds = null, Guid[]? GdkpCashIds = null, WorkspaceClientObservations? ClientObservations = null, SpecSnapshotIndexEntry[]? SpecSnapshots = null, Guid[]? CombatLogIds = null, PlayersMetConsent? PlayersMet = null)
 {
+    internal static bool OwnsCharacter(WorkspaceContents? workspace, CharacterId? character) =>
+        workspace is { IsDeleted: false } && character is not null && workspace.CharacterIds.Contains(character.Value);
+
     public static WorkspaceContents Reduce(WorkspaceCreated created, WorkspaceContents? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), false, [], [], created.IsDemo);
 

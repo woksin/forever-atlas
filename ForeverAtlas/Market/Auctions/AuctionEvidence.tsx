@@ -6,6 +6,7 @@ import { isItemIdLabel, ItemLabel, type ItemNames } from '../../Inventory/ItemCa
 import { FixtureChip } from '../MarketChips';
 import type { OwnListing, RetainedAsk } from './Monitoring/Monitoring';
 import { useAuctionLabels } from './Monitoring/useAuctionLabels';
+import { useStateIcon } from '../../Design/StateIcon';
 
 export const RetainedAskEvidence = ({ ask }: { ask?: RetainedAsk | null }) => {
     const { text, format, price, observationAge } = useAuctionLabels();
@@ -25,13 +26,14 @@ export const RetainedAskEvidence = ({ ask }: { ask?: RetainedAsk | null }) => {
 
 export const OwnListingIdentity = ({ listing, itemName, names }: { listing: OwnListing; itemName?: string; names?: ItemNames }) => {
     const { text, format } = useAuctionLabels();
+    const demoIcon = useStateIcon('attention');
     return <>
         {listing.characterName} · <ItemLabel itemId={listing.itemId} names={!listing.isDemo && isItemIdLabel(listing.itemId, itemName) ? names : undefined} fallback={itemName || undefined} />
         <Typography variant='body2' color='text.secondary'>
             {format.fill(text.row.quantity, { quantity: listing.quantity })}{listing.auctionId && format.fill(text.row.auction, { id: listing.auctionId })}
         </Typography>
         <Typography variant='body2' color='text.secondary'>{listing.marketKey || text.row.houseUnknown}</Typography>
-        {listing.isDemo && <Chip size='small' color='warning' label={text.row.demo} />}
+        {listing.isDemo && <Chip size='small' icon={demoIcon} color='warning' label={text.row.demo} />}
     </>;
 };
 

@@ -31,12 +31,12 @@ internal sealed class WtfBackupStore(string vault)
     {
         var path = LocalFiles.Confined(vault, ".forever-atlas-wtf.lock");
         WtfBackupPaths.ExistingFile(path);
-        return new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        return LocalFiles.OpenWrite(path, FileMode.OpenOrCreate, FileAccess.ReadWrite);
     }
 
     internal void MarkRestoreIncomplete(string safetyId)
     {
-        using var marker = new FileStream(RestoreMarkerPath(safetyId), FileMode.CreateNew, FileAccess.Write, FileShare.None);
+        using var marker = LocalFiles.OpenWrite(RestoreMarkerPath(safetyId), FileMode.CreateNew, FileAccess.Write);
         marker.Flush(flushToDisk: true);
     }
 
@@ -73,7 +73,7 @@ internal sealed class WtfBackupStore(string vault)
             try { RemoveFiles(pending, written); }
             catch (Exception error) when (Errors.IsExpected(error) || error is WtfBackupException)
             {
-                Console.Error.WriteLine("An incomplete .pending backup could not be removed. It cannot be restored.");
+                ConnectorLog.Error("An incomplete .pending backup could not be removed. It cannot be restored.");
             }
             throw;
         }
@@ -146,7 +146,7 @@ internal sealed class WtfBackupStore(string vault)
         }
         catch (Exception error) when (Errors.IsExpected(error) || error is WtfBackupException)
         {
-            Console.Error.WriteLine("Backup retention did not finish. Check the backup directory for unexpected or inaccessible entries.");
+            ConnectorLog.Error("Backup retention did not finish. Check the backup directory for unexpected or inaccessible entries.");
         }
     }
 
@@ -178,8 +178,9 @@ internal sealed class WtfBackupStore(string vault)
     internal static async Task<byte[]> Read(string path, int limit, CancellationToken cancellationToken)
     {
         if (!WtfBackupPaths.ExistingFile(path)) throw new WtfBackupException("A required file is missing.");
-        if (new FileInfo(path).Length > limit) throw new WtfBackupException("A file exceeds its expected size or the backup byte limits.");
-        return await LocalFiles.Read(path, limit, cancellationToken);
+        await using var file = LocalFiles.OpenRead(path);
+        if (file.Length > limit) throw new WtfBackupException("A file exceeds its expected size or the backup byte limits.");
+        return await LocalFiles.Read(file, limit, cancellationToken);
     }
 
     static void ValidateFiles(IEnumerable<WtfBackupFile> files)
@@ -221,7 +222,7 @@ internal sealed class WtfBackupStore(string vault)
     static async Task WriteNew(string directory, string name, byte[] bytes, List<string> written, CancellationToken cancellationToken)
     {
         var path = LocalFiles.Confined(directory, name);
-        await using var file = new FileStream(path, FileMode.CreateNew, FileAccess.Write, FileShare.None, 8192, FileOptions.Asynchronous);
+        await using var file = LocalFiles.OpenWrite(path, FileMode.CreateNew, FileAccess.Write, FileOptions.Asynchronous);
         written.Add(name);
         await file.WriteAsync(bytes, cancellationToken);
         file.Flush(flushToDisk: true);

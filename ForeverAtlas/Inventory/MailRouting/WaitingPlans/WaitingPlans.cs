@@ -19,7 +19,7 @@ public record PlanWaitingOnAlts(PlanId PlanId, string PlanName, DateTimeOffset S
     public static ISubject<IEnumerable<PlanWaitingOnAlts>> PlansWaitingOnAlts(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
                 rm.Observe<SavedPlan>(plan => plan.WorkspaceId == workspaceId),
-                rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+                LinkedObservations.Observe(workspaceId, rm),
                 rm.Observe<CharacterOutgoingMail>(mail => mail.WorkspaceId == workspaceId),
                 (plans, characters, outgoing) => WaitingPlanRules.Compose([.. plans], [.. characters], clock.GetUtcNow(), outgoing))
             .AsLiveQuery();

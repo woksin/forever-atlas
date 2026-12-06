@@ -86,6 +86,8 @@ public sealed class DiagnosticsSnapshot(
             var page = (await readModels.Materialized.GetInstances<CharacterDetail>(skip, DetailPageSize)).ToArray();
             terms.AddRange(page.Select(character => character.Name.Value));
             terms.AddRange(page.Select(character => character.AccountAlias?.Value).OfType<string>());
+            terms.AddRange(page.Select(character => character.ClientBuild?.Realm).OfType<string>());
+            terms.AddRange(page.Select(character => character.ClientBuild?.NormalizedRealm).OfType<string>());
             if (page.Length < DetailPageSize) return true;
         }
 

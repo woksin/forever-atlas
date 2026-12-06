@@ -28,7 +28,9 @@ public record CharacterFacts(
 
     public static async Task<CharacterFacts?> Load(CharacterId id, IReadModels rm)
     {
-        var character = await rm.GetInstanceById<CharacterDetail>(id.Value);
+        var character = await rm.GetInstanceById<CharacterDetail>(id.Value) is { } stored
+            ? await CharacterDetail.CharacterById(stored.WorkspaceId, id, rm)
+            : null;
         return character is null
             ? null
             : new(

@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Preparation;
 using System.Net;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -7,6 +8,7 @@ using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
+using ForeverAtlas.Accounts.Import.LootAddons.Reading;
 using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
@@ -29,6 +31,8 @@ using ForeverAtlas.Characters.Travel.FlightMaps;
 using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
+using ForeverAtlas.Farming.LootLog;
+using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Farming.Sessions.Journal;
@@ -38,6 +42,8 @@ using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.OwnTransfers;
+using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
@@ -97,7 +103,7 @@ public class WorkspaceExportController(
     public async Task<IActionResult> Limits(Guid workspaceId, CancellationToken cancellationToken)
     {
         if (!IsLoopbackRequest() || IsStressWorkspace(workspaceId)) return NotFound();
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        if (!await _reader.IsActive(workspaceId)) return NotFound();
         return Ok(await _reader.OverLimitAsync(workspaceId, cancellationToken, _farmSessions));
     }
 
@@ -106,13 +112,15 @@ public class WorkspaceExportController(
     public async Task<IActionResult> Download(Guid workspaceId, CancellationToken cancellationToken, [FromQuery] string? locale = null)
     {
         if (!IsLoopbackRequest() || IsStressWorkspace(workspaceId)) return NotFound();
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return NotFound();
+        if (!await _reader.IsActive(workspaceId)) return NotFound();
         // A file the import would refuse is not a backup. Nothing is cut to fit: the player is told what to trim.
         if (await _reader.OverLimitAsync(workspaceId, cancellationToken) is { Length: > 0 } overLimit) return Conflict(new { sections = overLimit });
         var read = await _reader.ReadAsync(workspaceId, cancellationToken, _farmSessions);
         // A section may have grown past its limit since the limits were read above.
         if (read.OverLimit.Length > 0) return Conflict(new { sections = read.OverLimit });
         if (read.Export is not { } document) return NotFound();
+        if (!BuffEvidence.CanReadPersonalLog(HttpContext))
+            document = document with { AccountExports = document.AccountExports.Select(BuffEvidence.WithoutPersonalLog).ToArray() };
         return FileFor(document, locale);
     }
 
@@ -167,10 +175,12 @@ public class WorkspaceExportController(
 
     static bool HasHistoricalCharacterReferences(WorkspaceExport document)
     {
-        if (document.FarmSessions is not { Length: > 0 } && document.OwnMailTransfers is not { Length: > 0 }) return true;
+        if (document.FarmSessions is not { Length: > 0 } && document.OwnMailTransfers is not { Length: > 0 } &&
+            document.LootAddonHistory is not { Length: > 0 }) return true;
         var characters = ExportedCharacterIds(document);
         return (document.FarmSessions ?? []).All(session => characters.Contains(session.CharacterId)) &&
-            (document.OwnMailTransfers ?? []).All(transfer => characters.Contains(transfer.Sender) && characters.Contains(transfer.Recipient));
+            (document.OwnMailTransfers ?? []).All(transfer => characters.Contains(transfer.Sender) && characters.Contains(transfer.Recipient)) &&
+            (document.LootAddonHistory ?? []).All(history => characters.Contains(history.CharacterId));
     }
 
     static HashSet<Guid> ExportedCharacterIds(WorkspaceExport document)
@@ -220,12 +230,17 @@ public class WorkspaceExportController(
 /// </summary>
 internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock)
 {
+    internal async Task<bool> IsActive(Guid workspaceId) =>
+        await readModels.GetInstanceById<WorkspaceContents>(workspaceId) is { IsDeleted: false } &&
+        await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is not null;
+
     /// <summary>The workspace's sections as exported now, and the sections found over an import's limit while reading them.</summary>
     internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null)
     {
         WorkspaceId id = workspaceId;
         var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
-        if (workspace is null) return WorkspaceExportRead.NotThere;
+        if (workspace is null || await readModels.GetInstanceById<WorkspaceContents>(workspaceId) is not { IsDeleted: false })
+            return WorkspaceExportRead.NotThere;
         var characterIds = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
         var characters = new List<CharacterDetail>();
@@ -238,10 +253,12 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         }
 
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
-        if (await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is null) return WorkspaceExportRead.NotThere;
+        if (!await IsActive(workspaceId)) return WorkspaceExportRead.NotThere;
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
         var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.Id);
+        var preparation = (await readModels.Current<CharacterPreparation>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .DistinctBy(row => row.Id).ToDictionary(row => row.Id);
         var playedTimes = (await readModels.Current<CharacterPlayedTime>(played => played.WorkspaceId == id).WaitAsync(cancellationToken))
             .DistinctBy(played => played.Id).ToDictionary(played => played.Id);
         var now = clock.GetUtcNow();
@@ -275,13 +292,14 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var inventories = await ReadInventoryEvidence(id, cancellationToken);
         var supplemental = new SupplementalCharacterSections(Played: playedTimes, Outgoing: outgoing, Experience: experience,
             Deaths: deaths, Pvp: pvp, Specs: specs, Hearths: hearths, FlightMaps: flightMaps, AddonCosts: costs,
-            TrainerVisits: trainers, RecipeVendors: recipeVendors, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories, OwnLoot: ownLoot);
+            TrainerVisits: trainers, RecipeVendors: recipeVendors, WatchedQuests: watchedQuests, ObserverErrors: observerErrors, Inventories: inventories, OwnLoot: ownLoot, Preparation: preparation);
         var accounts = characters.GroupBy(character => character.AccountAlias ?? alias)
             .SelectMany(account => account.Chunk(200).Select(batch => WithWorldBuffs(ExportAccount(account.Key, batch, supplemental: supplemental), batch, worldBuffs)));
         // Recorded timer events belong to an account, not a character, so each log is a page of its own.
         var timerPages = (await readModels.Current<WorldBuffTimerLog>(log => log.WorkspaceId == id).WaitAsync(cancellationToken))
             .Where(log => log.Events.Any()).OrderBy(log => log.AccountAlias.Value, StringComparer.Ordinal)
             .Select(log => ExportAccount(log.AccountAlias, []) with { WorldBuffTimers = new([.. log.Events]) });
+        var lootPages = LootPages(alias, await readModels.Current<LootWindow>(row => row.WorkspaceId == id).WaitAsync(cancellationToken));
         var client = (await readModels.GetInstanceById<WorkspaceContents>(workspaceId).WaitAsync(cancellationToken))?.ClientObservations;
         var clientPages = ClientObservationPage(alias, client);
         // Catalog observations belong to the workspace, not a particular character or account.
@@ -355,6 +373,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         // Plans the player still works from, as last computed. An archived plan is not exported (ADR 0200).
         var plans = await ProductionPlansAsync(id, cancellationToken);
         overLimitFound.AddRange(ProductionPlanLimits(plans));
+        var lootAddonHistory = await LootAddonHistoryAsync(id, cancellationToken);
+        if (lootAddonHistory.Length > WorkspaceImportLimits.MaxLootAddonCharacters)
+            overLimitFound.Add(new(WorkspaceImportSections.LootAddonHistory, lootAddonHistory.Length, WorkspaceImportLimits.MaxLootAddonCharacters));
         var ownMailTransfers = await OwnMailTransfersAsync(id, cancellationToken);
         overLimitFound.AddRange(OwnMailTransferLimits(ownMailTransfers.Length));
         var gdkpCash = await GdkpCashAsync(id, cancellationToken);
@@ -377,7 +398,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         if (combatLogs.Length > CombatLogCapture.MaximumFiles)
             overLimitFound.Add(new(WorkspaceImportSections.CombatLogs, combatLogs.Length, CombatLogCapture.MaximumFiles));
 
-        var opportunityPlans = await OpportunityPlansAsync(id, cancellationToken);
+        var opportunityRows = (await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken)).ToArray();
+        var opportunityPlans = ExportOpportunityPlans(opportunityRows);
         overLimitFound.AddRange(OpportunityPlanLimits(opportunityPlans?.Length ?? 0));
 
         FarmSessionExport[]? sessionExports = null;
@@ -390,7 +412,13 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             if (backup.OverLimit is { } limit) overLimitFound.Add(limit);
         }
 
-        var export = new WorkspaceExport(2, workspace.IsDemo, [.. accounts, .. catalogPages, .. timerPages, .. clientPages], dropTargets.Length == 0 ? null : dropTargets,
+        var opportunityLinks = await OpportunityLedgerLinksAsync(id, opportunityRows, cancellationToken);
+        overLimitFound.AddRange(OpportunityLinkLimits(opportunityLinks?.Length ?? 0));
+
+        AccountExport[] pages = [.. accounts, .. catalogPages, .. timerPages, .. lootPages, .. clientPages];
+        if (pages.Length > WorkspaceImportLimits.MaxAccountExports)
+            overLimitFound.Add(new("accountExports", pages.Length, WorkspaceImportLimits.MaxAccountExports));
+        var export = new WorkspaceExport(2, workspace.IsDemo, pages, dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
             DealPreferences: dealPreferences is null ? null : new(dealPreferences.Thresholds, dealPreferences.ExcludedItemIds),
@@ -430,7 +458,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             CharacterIdentities: characters.Count == 0 ? null
                 : [.. characters.Select(character => new ExportedCharacterIdentity(character.Id.Value, character.AccountAlias ?? alias, CharacterKey(character)))],
             FarmSessions: sessionExports, OpportunityPlans: opportunityPlans,
-            OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers);
+            OwnMailTransfers: ownMailTransfers.Length == 0 ? null : ownMailTransfers, OpportunityLedgerLinks: opportunityLinks,
+            LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory);
         return new(export, [.. overLimitFound]);
     }
 
@@ -444,6 +473,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             ? new(WorkspaceImportSections.FarmSessions, sessions.Length, WorkspaceImportLimits.MaxFarmSessions)
             : farmSessions is not null ? (await ReadFarmSessionsAsync(id, sessions, farmSessions, cancellationToken)).OverLimit : null;
         var keep = (await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value))?.KeepItemIds.Length ?? 0;
+        var opportunityRows = (await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken)).ToArray();
         return
         [
             .. new (string Section, int Count, int Limit)[]
@@ -451,15 +481,17 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.Reminders, (await OpenRemindersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxReminders),
                 (WorkspaceImportSections.CombatLogs, (await CombatLogsAsync(id, cancellationToken)).Length, CombatLogCapture.MaximumFiles),
                 (WorkspaceImportSections.GdkpCash, (await GdkpCashAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxGdkpCash),
+                (WorkspaceImportSections.LootAddonHistory, (await LootAddonHistoryAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxLootAddonCharacters),
                 (WorkspaceImportSections.OwnMailTransfers, (await OwnMailTransfersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxOwnMailTransfers),
                 (WorkspaceImportSections.WeekBlocks, (await WeekBlocksAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWeekBlocks),
                 (WorkspaceImportSections.SellPreferences, keep, WorkspaceImportLimits.MaxSellKeepItems),
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
                 (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems),
                 (WorkspaceImportSections.GearTargets, (await GearTargetsAsync(id, cancellationToken))?.Length ?? 0, GearTargetList.MaximumTargets),
-                (WorkspaceImportSections.OpportunityPlans, (await OpportunityPlansAsync(id, cancellationToken))?.Length ?? 0, PlanInputs.MaxPlans),
+                (WorkspaceImportSections.OpportunityPlans, opportunityRows.Length, PlanInputs.MaxPlans),
                 (WorkspaceImportSections.PlaceNotes, (await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken))?.Notes.Length ?? 0, PlaceNoteBook.MaximumNotes)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
+            .. OpportunityLinkLimits((await EligibleOpportunityLinksAsync(id, opportunityRows, cancellationToken)).Length),
             .. RestockTemplateLimits(await RestockTemplatesAsync(id, cancellationToken)),
             .. ProductionPlanLimits(await ProductionPlansAsync(id, cancellationToken)),
             .. sessionLimit is { } limit ? new[] { limit } : Array.Empty<ExportOverLimit>()
@@ -469,12 +501,28 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
     static IEnumerable<ExportOverLimit> OpportunityPlanLimits(int count) => count > PlanInputs.MaxPlans
         ? [new(WorkspaceImportSections.OpportunityPlans, count, PlanInputs.MaxPlans)] : [];
 
-    async Task<OpportunityPlanExport[]?> OpportunityPlansAsync(WorkspaceId id, CancellationToken cancellationToken)
+    static OpportunityPlanExport[]? ExportOpportunityPlans(OpportunityPlans[] plans)
     {
-        var plans = await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken);
         var rows = plans.OrderBy(plan => plan.AdoptedAt).ThenBy(plan => plan.CandidateKey, StringComparer.Ordinal)
             .Select(OpportunityPlanExport.From).ToArray();
         return rows.Length == 0 ? null : rows;
+    }
+
+    static IEnumerable<ExportOverLimit> OpportunityLinkLimits(int count) => count > WorkspaceImportLimits.MaxEvents
+        ? [new(WorkspaceImportSections.OpportunityLedgerLinks, count, WorkspaceImportLimits.MaxEvents)] : [];
+
+    async Task<OpportunityLedgerLinkExport[]> EligibleOpportunityLinksAsync(WorkspaceId id, OpportunityPlans[] plans, CancellationToken cancellationToken) =>
+        plans.Any(plan => plan.LedgerEntryIds.Length > 0)
+            ? OpportunityLedgerLinkExport.From(plans, await LedgerStatement.ReadLines(id, readModels, cancellationToken)) : [];
+
+    async Task<OpportunityLedgerLinkExport[]?> OpportunityLedgerLinksAsync(WorkspaceId id, OpportunityPlans[] plans, CancellationToken cancellationToken)
+    {
+        var links = await EligibleOpportunityLinksAsync(id, plans, cancellationToken);
+        if (links.Length == 0) return null;
+        if (!links.Any(link => link.LedgerEntryId.StartsWith("farm:", StringComparison.Ordinal))) return links;
+        var farmIndex = await readModels.GetInstanceById<FarmSessionBackupIndex>(id.Value).WaitAsync(cancellationToken);
+        var portable = (farmIndex?.Entries ?? []).ToDictionary(entry => entry.StreamId, entry => entry.SessionId);
+        return [.. links.Select(link => link with { LedgerEntryId = OpportunityLedgerLinkExport.FarmKey(link.LedgerEntryId, portable) })];
     }
 
     internal async Task<FarmSession[]> FarmSessionsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
@@ -498,6 +546,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
 
     static IEnumerable<ExportOverLimit> OwnMailTransferLimits(int count) =>
         count > WorkspaceImportLimits.MaxOwnMailTransfers ? [new(WorkspaceImportSections.OwnMailTransfers, count, WorkspaceImportLimits.MaxOwnMailTransfers)] : [];
+
+    async Task<LootAddonExport[]> LootAddonHistoryAsync(WorkspaceId id, CancellationToken cancellationToken) =>
+        [.. (await readModels.Current<CharacterLootAddonHistory>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .OrderBy(row => row.Id.Value).Select(row => new LootAddonExport(row.Id.Value, row.Entries))];
 
     async Task<OwnMailTransferExport[]> OwnMailTransfersAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         [.. (await readModels.Current<OwnMailTransfer>(transfer => transfer.WorkspaceId == id).WaitAsync(cancellationToken))
@@ -555,6 +607,40 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
     async Task<GearTargetExport[]?> GearTargetsAsync(WorkspaceId id, CancellationToken cancellationToken) =>
         GearTargetExport.From(await readModels.GetInstanceById<GearTargetList>(id.Value).WaitAsync(cancellationToken));
 
+    IEnumerable<AccountExport> LootPages(AccountAlias alias, IEnumerable<LootWindow> windows)
+    {
+        foreach (var source in windows.Where(row => row.Provenance.Source.Value == "forever-atlas-addon")
+            .GroupBy(row => (row.Provenance.Source, row.Provenance.AddonVersion, row.Provenance.GameBuild)))
+        {
+            var page = new List<LootWindowObservation>();
+            var rows = 0;
+            foreach (var window in source.OrderBy(row => row.Observation.RecordId, StringComparer.Ordinal).Select(row => row.Observation))
+            {
+                var weight = window.RowCount();
+                if (rows + weight > LootLogExport.MaximumRows && page.Count > 0)
+                {
+                    yield return Snapshot(page);
+                    page.Clear();
+                    rows = 0;
+                }
+                page.Add(window);
+                rows += weight;
+            }
+            if (page.Count > 0) yield return Snapshot(page);
+
+            AccountExport Snapshot(List<LootWindowObservation> observations)
+            {
+                var account = ExportAccount(alias, []);
+                return account with
+                {
+                    Source = account.Source with { Id = source.Key.Source, Version = source.Key.AddonVersion },
+                    Game = account.Game with { Build = source.Key.GameBuild },
+                    LootLog = new(LootLogExport.CurrentVersion, [.. observations])
+                };
+            }
+        }
+    }
+
     AccountExport[] ClientObservationPage(AccountAlias alias, WorkspaceClientObservations? observations)
     {
         if (observations is null || observations.Calendar.Length + observations.Capabilities.Length == 0) return [];
@@ -585,7 +671,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, ExportedWatchedQuests> WatchedQuests,
         IReadOnlyDictionary<CharacterId, ExportedObserverErrors> ObserverErrors,
         InventoryEvidence Inventories,
-        IReadOnlyDictionary<CharacterId, ExportedOwnLoot> OwnLoot);
+        IReadOnlyDictionary<CharacterId, ExportedOwnLoot> OwnLoot,
+        IReadOnlyDictionary<CharacterId, CharacterPreparation> Preparation);
 
     sealed record InventoryEvidence(
         IReadOnlyDictionary<CharacterId, CharacterStorageCapacity> Capacity,
@@ -636,6 +723,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             QuestItemNeeds: character.QuestItemNeeds,
             GatheringNodes: character.GatheringNodes,
             QuestRewardOffers: character.QuestRewardOffers,
+            ActiveBuffs: supplemental?.Preparation.GetValueOrDefault(character.Id)?.ActiveBuffs,
+            PersonalWorldBuffs: supplemental?.Preparation.GetValueOrDefault(character.Id)?.PersonalWorldBuffs,
             RareSightings: character.RareSightings,
             PvpProgress: supplemental?.Pvp.GetValueOrDefault(character.Id),
             SpecSnapshot: supplemental?.Specs.GetValueOrDefault(character.Id),
@@ -777,7 +866,25 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GuildPointExport[]? GuildPoints = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] PlayWindowExport[]? PlayWindows = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityPlanExport[]? OpportunityPlans = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnMailTransferExport[]? OwnMailTransfers = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OwnMailTransferExport[]? OwnMailTransfers = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] OpportunityLedgerLinkExport[]? OpportunityLedgerLinks = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAddonExport[]? LootAddonHistory = null);
+
+/// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>
+public record OpportunityLedgerLinkExport(string CandidateKey, string LedgerEntryId)
+{
+    internal static OpportunityLedgerLinkExport[] From(IEnumerable<OpportunityPlans> plans, IEnumerable<LedgerLine> lines)
+    {
+        var eligible = lines.Where(OpportunityLedgerCash.CanAttribute).Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
+        return [.. plans.SelectMany(plan => plan.LedgerEntryIds.Where(eligible.Contains).Select(key => new OpportunityLedgerLinkExport(plan.CandidateKey, key)))
+            .OrderBy(link => link.CandidateKey, StringComparer.Ordinal).ThenBy(link => link.LedgerEntryId, StringComparer.Ordinal)];
+    }
+
+    internal static string FarmKey(string key, IReadOnlyDictionary<Guid, Guid> sessions) =>
+        key.Length >= 39 && key.StartsWith("farm:", StringComparison.Ordinal) && Guid.TryParseExact(key.AsSpan(5, 32), "N", out var stream) &&
+            sessions.TryGetValue(stream, out var portable) && int.TryParse(key.AsSpan(38), out var index)
+            ? CashFlowKeys.Farm(portable, index) : key;
+}
 
 public record OpportunityPlanExport(string CandidateKey, OpportunityPlanScenario Scenario,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? ValidUntil,

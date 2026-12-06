@@ -24,7 +24,7 @@ internal sealed class AgendaExportChecklist(AgendaExportEvidence evidence, IRead
     internal async Task<ILookup<CharacterId, AgendaChecklistRow>> Load(
         IReadModels models, WorkspaceId workspace, TodayAdvice advice, int repairThreshold)
     {
-        var equipment = await models.Current<CharacterDetail>(row => row.WorkspaceId == workspace && row.Equipment != null);
+        var equipment = (await LinkedObservations.Current(workspace, models)).Where(row => row.Equipment is not null);
         var capacity = await models.Current<CharacterStorageCapacity>(row => row.WorkspaceId == workspace);
         var mail = MailExpiryRules.ToAgenda(evidence.Mail, now)
             .Where(row => row.ObservedAt <= now && (row.IsStale || row.EarliestExpiresAt <= now.AddHours(24)))

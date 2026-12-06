@@ -34,7 +34,7 @@ public record GoldGoal(
 /// Progress is never stored here: it depends on observed gold, the ledger and the clock, and is composed on read.
 /// </summary>
 [ReadModel]
-public record GoldGoalBook(WorkspaceId Id, GoldGoal[] Goals, bool IsDeleted)
+public partial record GoldGoalBook(WorkspaceId Id, GoldGoal[] Goals, bool IsDeleted)
 {
     public const int MaximumGoals = 50;
     public const int MaximumNameLength = 80;
@@ -121,7 +121,7 @@ public record GoldGoalOverview(
     // The pace window and the days to a deadline move with the clock without any new fact.
     static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(5);
 
-    public static ISubject<IEnumerable<GoldGoalOverview>> GoldGoalsInWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock) =>
+    public static ISubject<IEnumerable<GoldGoalOverview>> GoldGoalsInWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock, GameRuleset? ruleset = null) =>
         Observable.CombineLatest(
                 rm.Observe<GoldGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),
                 PinnedSections.Observe(workspaceId, rm),
@@ -136,7 +136,7 @@ public record GoldGoalOverview(
                     var farmSessions = sessions.Select(FarmSessionMath.ToView).ToArray();
                     var counted = GoldGoalMath.CountedLedgerLines(entries, farmSessions, trades, reconciliation.FirstOrDefault(), auctionMail);
                     var now = clock.GetUtcNow();
-                    var overview = GoldGoalMath.Evaluate(workspaceId, books.FirstOrDefault(), [.. characters], counted, now);
+                    var overview = GoldGoalMath.Evaluate(workspaceId, books.FirstOrDefault(), [.. characters], counted, now, ruleset);
                     return (IEnumerable<GoldGoalOverview>)[overview with
                     {
                         Goals = [.. overview.Goals.Select(goal => goal with { FarmEstimate = GoldGoalMath.EstimateFarmRate(goal, farmSessions, now) })]
@@ -177,12 +177,22 @@ public static class GoldGoalMath
         GoldGoalBook? book,
         IReadOnlyCollection<CharacterDirectoryEntry> characters,
         IReadOnlyCollection<LedgerLine> countedLines,
-        DateTimeOffset now)
+        DateTimeOffset now,
+        GameRuleset? ruleset = null)
     {
+        if (ruleset is not null)
+            characters = [.. characters.Where(character => string.Equals(character.Ruleset.Value, ruleset.Value, StringComparison.OrdinalIgnoreCase))];
         var account = Observed(characters);
+        var goals = book?.Goals ?? [];
+        if (ruleset is not null)
+        {
+            // Account-wide goals have no ruleset of their own and retain their original scope under All rulesets.
+            var ids = characters.Select(character => character.Id).ToHashSet();
+            goals = [.. goals.Where(goal => goal.CharacterId is { } id && ids.Contains(id))];
+        }
         return new(
             workspaceId,
-            [.. (book?.Goals ?? []).OrderBy(goal => goal.SetAt).Select(goal => Evaluate(goal, characters, countedLines, now))],
+            [.. goals.OrderBy(goal => goal.SetAt).Select(goal => Evaluate(goal, characters, countedLines, now))],
             account.Copper,
             characters.Count,
             account.Unobserved,

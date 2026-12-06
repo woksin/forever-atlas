@@ -40,8 +40,8 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
             .AsLiveQuery();
 
     internal static IObservable<(OwnAuction[] Auctions, DateTimeOffset Now)> ObserveComparedListings(
-        WorkspaceId workspaceId, IReadModels rm, TimeProvider clock, bool includeEnded) =>
-        rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId)
+        WorkspaceId workspaceId, IReadModels rm, TimeProvider clock, bool includeEnded, bool allowSharedMarket = true) =>
+        LinkedObservations.Observe(workspaceId, rm)
             .Select(characters => characters.OrderBy(character => character.Name.Value, StringComparer.OrdinalIgnoreCase)
                 .ThenBy(character => character.Id.Value)
                 .SelectMany(ListingsOf).ToArray())
@@ -49,7 +49,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
                 listings,
                 listings.Select(MarketsOf)
                     .DistinctUntilChanged((previous, next) => previous.SequenceEqual(next))
-                    .Select(markets => ObserveAsks(markets, rm)).Switch(),
+                    .Select(markets => ObserveAsks(allowSharedMarket ? markets : [], rm)).Switch(),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (own, asks, _) =>
                 {
@@ -65,7 +65,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
     {
         if (markets.Length == 0) return Observable.Return(new Dictionary<(MarketKey, int), RetainedAsk>());
 
-        return Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.PricesInMarket(market, rm)))
+        return Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.ObservePricesInMarket(market, rm)))
             .Select(houses => houses.SelectMany(prices => prices).ToDictionary(
                 price => (price.MarketKey, price.ItemId),
                 price => new RetainedAsk(price.ItemName, price.AskCopper, price.ObservedAt, price.ProviderId, price.FactType, price.IsFixture) { HistoryDepth = price.HistoryDepth() }));

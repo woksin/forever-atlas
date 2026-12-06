@@ -41,9 +41,27 @@ export const cardTableSx: SxProps<Theme> = theme => ({
             display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', gap: 2, textAlign: 'right !important',
             border: 0, position: 'static', minWidth: 0, overflowWrap: 'anywhere',
         },
+        '& tbody td:empty, & tbody th:empty': { display: 'none' },
         '& tbody td[data-label]::before, & tbody th[data-label]::before': {
             content: 'attr(data-label)', flex: '0 0 40%', textAlign: 'left', color: theme.palette.text.secondary, fontWeight: 600,
         },
+    },
+});
+
+/**
+ * For tables without a header row (nothing to label): below `sm` each row becomes a block and each cell stacks
+ * full width, left aligned, so mixed text, chips and action buttons read top to bottom. Add to `CardTable` or `Table`.
+ */
+export const stackedRowsSx: SxProps<Theme> = theme => ({
+    [theme.breakpoints.down('sm')]: {
+        display: 'block',
+        minWidth: 0,
+        '& tbody': { display: 'block' },
+        '& tbody tr': { display: 'block', borderBottom: '1px solid var(--atlas-border)', py: 0.5, '&:last-of-type': { borderBottom: 0 } },
+        '& tbody td, & tbody th': { display: 'block', width: 'auto !important', textAlign: 'left', border: 0, py: 0.5, overflowWrap: 'anywhere' },
+        '& tbody td:empty, & tbody th:empty': { display: 'none' },
+        '& tbody td .MuiButton-root': { minHeight: 44 },
+        '& tbody td > .MuiBox-root': { flexWrap: 'wrap' },
     },
 });
 

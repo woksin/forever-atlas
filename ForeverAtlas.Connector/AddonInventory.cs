@@ -172,10 +172,8 @@ internal static partial class AddonInventory
                 try
                 {
                     var path = LocalFiles.Confined(addonsDirectory, $"{name}/{name}{suffix}.toc");
-                    var info = new FileInfo(path);
-                    if (!info.Exists) continue;
-                    if ((info.Attributes & (FileAttributes.ReparsePoint | FileAttributes.Device)) != 0) return Toc.Unread(name, "unreadable");
-                    var length = info.Length;
+                    await using var file = LocalFiles.OpenRead(path);
+                    var length = file.Length;
                     if (length == 0) return ParseToc(name, string.Empty);
                     if (length > MaximumTocBytes) return Toc.Unread(name, "oversized");
                     if (_tocBytes + length > MaximumTotalTocBytes)
@@ -184,7 +182,7 @@ internal static partial class AddonInventory
                         return Toc.Unread(name, "unreadable");
                     }
                     _tocBytes += (int)length;
-                    var toc = ParseToc(name, LocalFiles.Utf8.GetString(await LocalFiles.Read(path, (int)length, cancellationToken)));
+                    var toc = ParseToc(name, LocalFiles.Utf8.GetString(await LocalFiles.Read(file, (int)length, cancellationToken)));
                     if (toc.Required is { Length: > MaximumNames } || toc.Optional is { Length: > MaximumNames }) OverBudget = true;
                     return toc with
                     {
@@ -192,6 +190,7 @@ internal static partial class AddonInventory
                         Optional = toc.Optional is { Length: <= MaximumNames } ? toc.Optional : null,
                     };
                 }
+                catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { }
                 catch (Exception error) when (!cancellationToken.IsCancellationRequested && error is IOException or UnauthorizedAccessException or ArgumentException or InvalidDataException)
                 {
                     return Toc.Unread(name, "unreadable");

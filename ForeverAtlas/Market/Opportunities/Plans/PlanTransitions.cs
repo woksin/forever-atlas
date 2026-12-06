@@ -32,10 +32,10 @@ internal static class PlanTransitions
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([new(id, new OpportunityPlanEvidenceExpired())]);
     }
 
-    static bool OwnsPlan(WorkspaceContents? workspace, WorkspaceId workspaceId, OpportunityPlans? plan, OpportunityPlanId id) =>
+    internal static bool OwnsPlan(WorkspaceContents? workspace, WorkspaceId workspaceId, OpportunityPlans? plan, OpportunityPlanId id) =>
         PlanInputs.IsOwned(workspace, workspaceId) && id is not null && id.Value != Guid.Empty && plan is not null &&
         plan.Id == id && plan.WorkspaceId == workspaceId;
 
-    static Result<IEnumerable<EventForEventSourceId>, ValidationResult> Unchanged() =>
+    internal static Result<IEnumerable<EventForEventSourceId>, ValidationResult> Unchanged() =>
         Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([]);
 }

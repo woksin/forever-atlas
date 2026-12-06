@@ -5,6 +5,13 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const savedViewsText = defineTranslations('en', {
     title: 'Saved views',
+    undo: 'Undo saved view change',
+    undoFailed: 'Could not undo the saved view change.',
+    undoHint: 'Undo the whole change from Saved views in this browser.',
+    scope: 'Change scope',
+    scopeWorkspace: 'Whole workspace',
+    scopeCharacter: 'One character',
+    scopeSame: 'Already has this scope',
     saveCurrent: 'Save current view',
     name: 'View name',
     save: 'Save',
@@ -26,6 +33,13 @@ export const savedViewsText = defineTranslations('en', {
     bulkDeleted: 'Deleted from this browser',
 }, {
     nb: {
+        undo: 'Angre endring av lagrede visninger',
+        undoFailed: 'Kunne ikke angre endringen av lagrede visninger.',
+        undoHint: 'Angre hele endringen fra Lagrede visninger i denne nettleseren.',
+        scope: 'Endre omfang',
+        scopeWorkspace: 'Hele arbeidsområdet',
+        scopeCharacter: 'Én karakter',
+        scopeSame: 'Har allerede dette omfanget',
         title: 'Lagrede visninger',
         saveCurrent: 'Lagre gjeldende visning',
         name: 'Navn på visningen',

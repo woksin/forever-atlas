@@ -1,4 +1,5 @@
 using Cratis.Arc.Commands.ModelBound;
+using ForeverAtlas.Advisor.Providers.Consent;
 using ForeverAtlas.Advisor.Providers.Privacy;
 using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Workspaces;
@@ -26,20 +27,28 @@ public record AiProviderSettings(
     int? Port,
     ProviderModel? Model,
     ProviderCredentialId? CredentialId,
-    AdvisorDataClasses DataClasses)
+    AdvisorDataClasses DataClasses,
+    ExternalSharingConsent? Consent = null)
 {
     public static AiProviderSettings? Reduce(WorkspaceDeleted removed, AiProviderSettings? current) => null;
 
     public static AiProviderSettings Reduce(AiProviderConfigured configured, AiProviderSettings? current, EventContext context) =>
         new(new(Guid.Parse(context.EventSourceId.Value)), configured.Revision, configured.Kind, configured.Host,
-            configured.Port, configured.Model, configured.CredentialId, current?.DataClasses ?? AdvisorDataClasses.None);
+            configured.Port, configured.Model, configured.CredentialId, current?.DataClasses ?? AdvisorDataClasses.None,
+            current?.Consent is { } consent && consent.Kind == configured.Kind && consent.Host == configured.Host ? consent : null);
 
     public static AiProviderSettings? Reduce(AiProviderRemoved removed, AiProviderSettings? current) => current is null ? null : current with
     {
-        Kind = null, Host = null, Port = null, Model = null, CredentialId = null, Revision = removed.Revision
+        Kind = null, Host = null, Port = null, Model = null, CredentialId = null, Consent = null, Revision = removed.Revision
     };
 
     public static AiProviderSettings Reduce(AiPrivacySettingsChanged updated, AiProviderSettings? current, EventContext context) =>
-        (current ?? new(new(Guid.Parse(context.EventSourceId.Value)), updated.Revision, null, null, null, null, null, AdvisorDataClasses.None))
+        (current ?? new(new(Guid.Parse(context.EventSourceId.Value)), updated.Revision, null, null, null, null, null, AdvisorDataClasses.None, null))
             with { DataClasses = updated.DataClasses, Revision = updated.Revision };
+
+    public static AiProviderSettings? Reduce(AiExternalSharingConsented consented, AiProviderSettings? current, EventContext context) =>
+        current is null ? null : current with { Consent = new(consented.Kind, consented.Host, context.Occurred), Revision = consented.Revision };
+
+    public static AiProviderSettings? Reduce(AiExternalSharingRevoked revoked, AiProviderSettings? current) =>
+        current is null ? null : current with { Consent = null, Revision = revoked.Revision };
 }

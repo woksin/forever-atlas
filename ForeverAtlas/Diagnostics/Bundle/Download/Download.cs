@@ -1,5 +1,3 @@
-using System.IO.Compression;
-using System.Text;
 using System.Text.Json;
 using Cratis.Arc.Commands;
 using ForeverAtlas.Diagnostics.Bundle.Recording;
@@ -43,9 +41,9 @@ public class DiagnosticsBundleController(ICommandPipeline commands, CrashReportS
             }
         }
 
-        var payload = await Zip(files, cancellationToken);
+        var (payload, includedFiles) = await BundleArchive.Create(files, cancellationToken);
         var recorded = await Record(payload.Length, cancellationToken);
-        Response.Headers["X-Support-Bundle-Files"] = string.Join(',', files.Keys);
+        Response.Headers["X-Support-Bundle-Files"] = string.Join(',', includedFiles);
         Response.Headers["X-Redaction-Ruleset-Version"] = DiagnosticsRedaction.RulesetVersion;
         Response.Headers["X-Diagnostics-Recorded"] = recorded ? "true" : "false";
         return File(payload, "application/zip", "forever-atlas-support-bundle.zip");
@@ -63,19 +61,5 @@ public class DiagnosticsBundleController(ICommandPipeline commands, CrashReportS
         {
             return false;
         }
-    }
-
-    static async Task<byte[]> Zip(Dictionary<string, string> files, CancellationToken cancellationToken)
-    {
-        using var output = new MemoryStream();
-        using (var zip = new ZipArchive(output, ZipArchiveMode.Create, leaveOpen: true))
-        {
-            foreach (var (name, text) in files)
-            {
-                using var entry = zip.CreateEntry(name, CompressionLevel.Fastest).Open();
-                await entry.WriteAsync(Encoding.UTF8.GetBytes(text), cancellationToken);
-            }
-        }
-        return output.ToArray();
     }
 }

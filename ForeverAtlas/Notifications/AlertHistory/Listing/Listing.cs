@@ -21,6 +21,9 @@ public record FiredAlert(
     DateTimeOffset FiredAt,
     [SetFromContext<AlertAcknowledged>(nameof(EventContext.Occurred))] DateTimeOffset? AcknowledgedAt = null)
 {
+    // Browser market notifications do not retain the input's workspace lineage or disclosure rights.
+    internal bool CanDiscloseToAdvisor() => Kind == "agenda";
+
     public static ISubject<IEnumerable<FiredAlert>> AlertsInWorkspace(
         WorkspaceId workspaceId, IReadModels rm, string? kind = null, CharacterId? characterId = null, bool? acknowledged = null) =>
         rm.Observe<FiredAlert>(alert => alert.WorkspaceId == workspaceId)

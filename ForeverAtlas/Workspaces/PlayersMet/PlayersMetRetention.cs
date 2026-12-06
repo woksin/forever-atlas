@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.Reactors;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 using Microsoft.Data.Sqlite;
@@ -106,5 +107,5 @@ internal sealed class PlayersMetRetention(PlayersMetStore store, IServiceScopeFa
         return true;
     }, token);
 
-    void Warn() => logger.LogWarning("Private group history cleanup could not complete.");
+    void Warn() => ReviewedDiagnostic.Log(logger, LogLevel.Warning, "Private group history cleanup could not complete.");
 }

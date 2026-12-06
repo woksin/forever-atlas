@@ -21,6 +21,7 @@ export const ConversationDetail = ({ conversation }: { conversation: Conversatio
         [ProviderKind.OpenAiCompatible]: setup.openAi,
         [ProviderKind.Anthropic]: setup.anthropic,
         [ProviderKind.Ollama]: setup.ollama,
+        [ProviderKind.LocalOpenAiCompatible]: setup.kinds.localOpenAi,
     };
     const { provider } = conversation;
     const providerName = providerNames[provider.kind];

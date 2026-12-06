@@ -1,3 +1,5 @@
+using System.Security.Cryptography;
+using System.Text.Json;
 using ForeverAtlas.Advisor.Mcp.Proposals.Deciding;
 using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Workspaces;
@@ -12,6 +14,12 @@ public record McpWriteProposal(ProposalId Id, WorkspaceId WorkspaceId, string To
     public static McpWriteProposal? Reduce(WorkspaceItemRemoved removed, McpWriteProposal? current) => null;
 
     internal bool IsPendingIn(WorkspaceId workspace, long now) => WorkspaceId == workspace && DecidedAt is null && ExpiresAt > now;
+
+    // Bind the browser's decision to precisely the immutable inputs it reviewed, without a new event schema.
+    internal string Revision() => Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(new
+    {
+        Id = Id.Value, Workspace = WorkspaceId.Value, Tool, Arguments, ClientGrantId, ProposedAt, ExpiresAt
+    })));
 
     public static McpWriteProposal Reduce(McpWriteProposed proposed, McpWriteProposal? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), proposed.WorkspaceId, proposed.Tool, proposed.Arguments,

@@ -1,7 +1,10 @@
+using System.Globalization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Workspaces;
+using Workspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
 
 namespace ForeverAtlas.Inventory.Holdings.Search;
 
@@ -16,29 +19,112 @@ public record InventoryOverview(
     IEnumerable<InventoryRow> Rows,
     IEnumerable<ItemTotal> Totals,
     IEnumerable<LocationStatus> Locations,
-    IEnumerable<CurrencyRow> Currencies)
+    IEnumerable<CurrencyRow> Currencies,
+    int TotalRowCount,
+    int Offset,
+    bool HasHoldings,
+    IEnumerable<InventoryItemOption> ObservedItems)
 {
     const string MailGap = "Mail was not observed for this character: snapshots from before mail export, or a mailbox never opened. Its contents are unknown, not empty.";
     const string AuctionGap = "Own auction listings were not observed for this character. They are unknown, not none.";
     const string NeverObserved = "Never observed. Open it in game and export again.";
 
-    public static async Task<InventoryOverview> InventoryForWorkspace(WorkspaceId workspaceId, IReadModels rm, TimeProvider clock)
+    public static async Task<InventoryOverview?> InventoryForWorkspace(
+        WorkspaceId workspaceId, CharacterId? characterId, string? location, string? knowledge, string? term,
+        string? view, int? itemId, bool? largestFirst, int offset, int limit, IReadModels rm, AccountSnapshots snapshots)
     {
-        var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
-        // Looked up once per item or character and location, not once per row: a large workspace has hundreds of
-        // thousands of holdings, and a scan per row or per total is quadratic (B-390).
-        var usedIn = new Dictionary<int, string[]>();
-        var rows = snapshot.Holdings.Select(holding => RowFrom(holding, snapshot.Now, usedIn)).ToArray();
-        var distinctItems = snapshot.Holdings.GroupBy(holding => (holding.CharacterId, holding.Location))
-            .ToDictionary(group => group.Key, group => group.Count());
-        return new(
-            snapshot.IsDemo,
-            SyntheticCatalog.Version,
-            rows,
-            TotalsOf(snapshot),
-            [.. snapshot.Characters.SelectMany(character => LocationsOf(character, snapshot, distinctItems))],
-            [.. snapshot.Characters.Select(character => CurrencyOf(character, snapshot.Now))]);
+        if (workspaceId is null || workspaceId == WorkspaceId.NotSet ||
+            await rm.GetInstanceById<Workspace>(workspaceId.Value) is not { } workspace)
+            return null;
+        var snapshot = await snapshots.Read(workspaceId, rm);
+        if (characterId is not null && !snapshot.Characters.Any(character => character.Id == characterId)) return null;
+        var isDemo = workspace.IsDemo || snapshot.IsDemo;
+        var wanted = (term ?? string.Empty).Trim();
+        if (wanted.Length > 128) wanted = wanted[..128];
+        var names = wanted.Length == 0 || isDemo ? new Dictionary<int, string>() : await ItemNames(workspaceId, rm);
+        var filter = new Filters(characterId, location, knowledge, itemId, wanted, names);
+        offset = Math.Max(0, offset);
+        limit = Math.Clamp(limit, 1, 200);
+        var empty = new InventoryOverview(isDemo, SyntheticCatalog.Version, [], [], [], [], 0, offset, snapshot.Holdings.Count != 0, []);
+
+        if (itemId is not null)
+        {
+            var (totals, _) = TotalsOf(snapshot, filter.MatchesItem, 0, 1);
+            return totals.Length == 0 ? null : HoldingsPage(empty with { Totals = totals }, snapshot, filter, limit, largestFirst == true);
+        }
+        return view switch
+        {
+            "summary" => AddSources(empty, snapshot, characterId, includeCurrency: true),
+            "totals" => TotalsPage(empty, snapshot, filter, limit),
+            "restock" => RestockPage(empty, snapshot, filter, limit),
+            _ => HoldingsPage(empty, snapshot, filter, limit, largestFirst == true)
+        };
     }
+
+    static InventoryOverview HoldingsPage(InventoryOverview page, AccountSnapshot snapshot, Filters filter, int limit, bool largestFirst)
+    {
+        var matches = snapshot.Holdings.Where(filter.MatchesHolding);
+        var count = matches.Count();
+        if (largestFirst) matches = matches.OrderByDescending(holding => holding.Quantity);
+        var usedIn = new Dictionary<int, string[]>();
+        page = page with
+        {
+            Rows = [.. matches.Skip(page.Offset).Take(limit).Select(holding => RowFrom(holding, snapshot.Now, usedIn))],
+            TotalRowCount = count
+        };
+        return largestFirst ? AddSources(page, snapshot, filter.CharacterId, includeCurrency: false) : page;
+    }
+
+    static InventoryOverview TotalsPage(InventoryOverview page, AccountSnapshot snapshot, Filters filter, int limit)
+    {
+        var (totals, count) = TotalsOf(snapshot, filter.MatchesItem, page.Offset, limit);
+        return page with { Totals = totals, TotalRowCount = count };
+    }
+
+    static InventoryOverview RestockPage(InventoryOverview page, AccountSnapshot snapshot, Filters filter, int limit)
+    {
+        var ids = snapshot.Holdings.Select(holding => holding.ItemId).Distinct().Where(filter.MatchesItem).Order().ToArray();
+        return page with
+        {
+            ObservedItems = [.. ids.Skip(page.Offset).Take(limit).Select(id => new InventoryItemOption(id, SyntheticCatalog.ItemName(id)))],
+            TotalRowCount = ids.Length
+        };
+    }
+
+    static InventoryOverview AddSources(InventoryOverview page, AccountSnapshot snapshot, CharacterId? characterId, bool includeCurrency)
+    {
+        var distinctItems = snapshot.Holdings.Where(holding => characterId is null || holding.CharacterId == characterId)
+            .GroupBy(holding => (holding.CharacterId, holding.Location)).ToDictionary(group => group.Key, group => group.Count());
+        var characters = snapshot.Characters.Where(character => characterId is null || character.Id == characterId);
+        return page with
+        {
+            Locations = [.. characters.SelectMany(character => LocationsOf(character, snapshot, distinctItems))],
+            Currencies = includeCurrency ? [.. characters.Select(character => CurrencyOf(character, snapshot.Now))] : []
+        };
+    }
+
+    sealed record Filters(CharacterId? CharacterId, string? Location, string? Knowledge, int? ItemId, string Term, Dictionary<int, string> Names)
+    {
+        public bool MatchesItem(int id) => IncludesItem(id) && MatchesText(id);
+
+        public bool MatchesHolding(Holding holding) =>
+            (CharacterId is null || holding.CharacterId == CharacterId) &&
+            (Location is null || holding.Location == Location) &&
+            (Knowledge is null || holding.Knowledge == Knowledge) && IncludesItem(holding.ItemId) &&
+            (MatchesText(holding.ItemId) || Contains(holding.CharacterName, Term));
+
+        bool IncludesItem(int id) => ItemId is null || id == ItemId;
+
+        bool MatchesText(int id) => Term.Length == 0 || Contains(id.ToString(CultureInfo.InvariantCulture), Term) ||
+            Contains(SyntheticCatalog.ItemName(id), Term) || Contains(Names.GetValueOrDefault(id), Term);
+    }
+
+    static bool Contains(string? value, string term) => value?.Contains(term, StringComparison.OrdinalIgnoreCase) == true;
+
+    static async Task<Dictionary<int, string>> ItemNames(WorkspaceId workspaceId, IReadModels models) =>
+        (await models.Current<ItemInfo>(item => item.WorkspaceId == workspaceId))
+            .GroupBy(item => item.Observation.ItemId)
+            .ToDictionary(group => group.Key, group => group.MaxBy(item => item.Observation.ObservedAt)!.Observation.Name);
 
     static InventoryRow RowFrom(Holding holding, DateTimeOffset now, Dictionary<int, string[]> usedIn)
     {
@@ -68,7 +154,7 @@ public record InventoryOverview(
             left < TimeSpan.FromHours(12) ? "long" : "veryLong";
     }
 
-    static ItemTotal[] TotalsOf(AccountSnapshot snapshot)
+    static (ItemTotal[] Page, int Count) TotalsOf(AccountSnapshot snapshot, Func<int, bool> matches, int offset, int limit)
     {
         // Guild bank references never enter AccountSnapshot.Holdings (and cannot affect reserves, restock, net worth or goals).
         // A total is only a lower bound while any bag or bank in the workspace is unknown or partial.
@@ -78,9 +164,9 @@ public record InventoryOverview(
         var held = snapshot.Holdings.ToLookup(holding => holding.ItemId);
         var itemIds = held.Select(group => group.Key)
             .Union(snapshot.Reserves.Where(reserve => reserve.Quantity > 0 || reserve.Earmark.Length > 0).Select(reserve => reserve.ItemId))
-            .Order();
+            .Where(matches).Order().ToArray();
         var reserves = snapshot.Reserves.GroupBy(candidate => candidate.ItemId).ToDictionary(group => group.Key, group => group.First());
-        return [.. itemIds.Select(itemId =>
+        var page = itemIds.Skip(offset).Take(limit).Select(itemId =>
         {
             var transferable = held[itemId].Where(holding => holding.IsTransferable).ToArray();
             var known = transferable.Where(holding => holding.Knowledge == Knowledge.Known).Sum(holding => holding.Quantity);
@@ -98,7 +184,8 @@ public record InventoryOverview(
                 held[itemId].Where(holding => holding.Location == InventoryLocation.Mail).Sum(holding => holding.Quantity),
                 held[itemId].Where(holding => holding.Location == InventoryLocation.AuctionListing).Sum(holding => holding.Quantity),
                 breakdown.Mailbox, breakdown.Recoverable);
-        })];
+        }).ToArray();
+        return (page, itemIds.Length);
     }
 
     static IEnumerable<LocationStatus> LocationsOf(
@@ -163,6 +250,8 @@ public record InventoryRow(
     string? TimeLeft = null,
     long BoundQuantity = 0,
     long UnboundQuantity = 0);
+
+public record InventoryItemOption(int ItemId, string? Name);
 
 /// <summary>
 /// Account-wide quantity of one item. Equipped copies, mail and items in own auction listings are reported apart and

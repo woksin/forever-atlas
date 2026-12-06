@@ -19,6 +19,10 @@ using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
+using ForeverAtlas.Farming.LootLog;
+using ForeverAtlas.Farming.LootLog.Listing;
+using ForeverAtlas.Ledger.Reconciliation;
+using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Providers;
@@ -137,7 +141,9 @@ internal sealed record WorkspaceMergeSeed(
     SpecSnapshotIndexEntry[]? SpecSnapshots = null,
     Guid[]? CombatLogIds = null,
     FarmSessionBackupKeys? FarmSessions = null,
-    IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>? CharacterScopes = null);
+    IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>? CharacterScopes = null,
+    string[]? OpportunityCandidates = null,
+    OpportunityLinkTargets? OpportunityLinks = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -246,6 +252,7 @@ internal sealed class WorkspaceMerge
     readonly GoalTree _tree;
     readonly WorkspaceMergeLedger? _ledger;
     readonly FarmSessionBackupKeys _farmSessions;
+    readonly OpportunityLinkTargets _opportunityLinks;
     readonly JsonSerializerOptions _json;
     readonly Side _theirs;
     readonly Side _ours;
@@ -262,7 +269,8 @@ internal sealed class WorkspaceMerge
 
     internal WorkspaceMerge(
         WorkspaceId workspace, WorkspaceImportDocument document, WorkspaceExport live, WorkspaceContents contents, GoalTree? tree,
-        WorkspaceMergeLedger? ledger, JsonSerializerOptions json, FarmSessionBackupKeys farmSessions, IReadOnlyDictionary<CharacterId, string?> liveRealms)
+        WorkspaceMergeLedger? ledger, JsonSerializerOptions json, FarmSessionBackupKeys farmSessions, IReadOnlyDictionary<CharacterId, string?> liveRealms,
+        OpportunityLinkTargets? opportunityLinks = null)
     {
         _workspace = workspace;
         _document = document;
@@ -272,6 +280,7 @@ internal sealed class WorkspaceMerge
         _tree = tree ?? new GoalTree(workspace, [], false);
         _ledger = ledger;
         _farmSessions = farmSessions;
+        _opportunityLinks = opportunityLinks ?? OpportunityLinkTargets.Empty;
         _liveRealms = liveRealms;
         _json = json;
         _theirs = new(_file);
@@ -298,18 +307,15 @@ internal sealed class WorkspaceMerge
     public string[] UnknownSections => _document.UnknownSections;
 
     /// <summary>
-    /// Sections the file holds that a new-workspace import restores and a merge does not take: the observation logs a
-    /// workspace keeps a fixed number of events of (world buff timers and the loot log). These come in again through
-    /// the SavedVariables import (ADR 0161, ADR 0191). Currency history is not taken either (ADR 0200): the workspace
+    /// Sections a new-workspace import restores and a merge does not take. For currency history (ADR 0200), the workspace
     /// keeps a fixed number of observations per character and reads them unguarded, so replaying a file's into it
     /// could push out the workspace's own or replace the balances a character holds now.
     /// </summary>
     public string[] NotMergedSections =>
     [
-        .. _file.AccountExports.Any(account => account.WorldBuffTimers?.Events?.Any() == true) ? new[] { WorkspaceImportSections.WorldBuffTimers } : [],
-        .. _file.AccountExports.Any(account => account.LootLog is { Windows.Length: > 0 }) ? new[] { WorkspaceImportSections.LootLog } : [],
         .. _file.CurrencyHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.CurrencyHistory } : [],
-        .. _file.OwnMailTransfers is { Length: > 0 } ? new[] { WorkspaceImportSections.OwnMailTransfers } : []
+        .. _file.OwnMailTransfers is { Length: > 0 } ? new[] { WorkspaceImportSections.OwnMailTransfers } : [],
+        .. _file.LootAddonHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.LootAddonHistory } : []
     ];
 
     /// <summary>
@@ -364,7 +370,7 @@ internal sealed class WorkspaceMerge
         WorkspaceExportReader reader, IReadModels models, JsonSerializerOptions json, MarketProviderRegistry providers, CancellationToken cancellationToken)
     {
         var contents = guards.Contents;
-        if (workspace is null || contents is null || contents.IsDeleted) return (null, "Choose an existing workspace to merge the file into.");
+        if (workspace is null || contents is not { IsDeleted: false } || contents.Id != workspace) return (null, "Choose an existing workspace to merge the file into.");
         // A demo workspace holds labelled demo data only; a player's file is not mixed into it.
         if (contents.IsDemo) return (null, "A demo workspace cannot take a merge. Choose a real workspace.");
         if (WorkspaceImportFile.Read(content, json, out var refusal) is not { } document) return (null, refusal);
@@ -374,7 +380,9 @@ internal sealed class WorkspaceMerge
             ? await FarmSessionBackupKeys.ReadAsync(workspace, models, guards.FarmSessions, cancellationToken)
             : FarmSessionBackupKeys.Empty;
         var liveRealms = await ReadLiveRealms(workspace, document.Export, models, cancellationToken);
-        return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json, farmSessions, liveRealms), null);
+        var opportunityLinks = document.Export.OpportunityLedgerLinks is { Length: > 0 }
+            ? await ReadOpportunityLinkTargets(workspace, document, models, guards.FarmSessions, cancellationToken) : null;
+        return (new WorkspaceMerge(workspace, document, guards.Over(live), contents, guards.Tree, guards.Ledger, json, farmSessions, liveRealms, opportunityLinks), null);
     }
 
     static async Task<Dictionary<CharacterId, string?>> ReadLiveRealms(
@@ -452,7 +460,8 @@ internal sealed class WorkspaceMerge
         // later merge of the other part of the same snapshot nor a later export lands on this batch's stream.
         var observed = string.Join('+', chosen.Select(section => section.Section).Where(code =>
             code is WorkspaceImportSections.Characters or WorkspaceImportSections.ItemCatalog or
-                WorkspaceImportSections.EventCalendar or WorkspaceImportSections.ApiCapabilities));
+                WorkspaceImportSections.EventCalendar or WorkspaceImportSections.ApiCapabilities or
+                WorkspaceImportSections.WorldBuffTimers or WorkspaceImportSections.LootLog));
         var export = draft.Export with
         {
             AccountExports =
@@ -468,15 +477,18 @@ internal sealed class WorkspaceMerge
             draft.KeepDealThresholds, _contents.IdentityRoutes,
             [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations, _contents.SpecSnapshots, CombatLogIds: _contents.CombatLogIds,
             FarmSessions: _farmSessions,
-            CharacterScopes: export.CharacterIdentityDecisions?.Links is { Length: > 0 } ? LiveCharacterScopes() : null);
+            CharacterScopes: export.CharacterIdentityDecisions?.Links is { Length: > 0 } ? LiveCharacterScopes() : null,
+            OpportunityCandidates: [.. (_live.OpportunityPlans ?? []).Select(plan => plan.CandidateKey)], OpportunityLinks: _opportunityLinks);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
         var written = plan.Sections.ToLookup(section => section.Section, StringComparer.Ordinal);
         var merged = chosen.Select(section => Recorded(section.Section, section.Choice, written[section.Section].FirstOrDefault(), export, draft))
             .Where(section => section.Entries + section.Skipped > 0).ToArray();
+        // A skipped link can be retried after its missing endpoint is restored; don't close a section that wrote no link.
+        var recorded = merged.Where(section => section.Section != WorkspaceImportSections.OpportunityLedgerLinks || section.Entries > 0).ToArray();
         return new(
-            merged.Length == 0 ? [] : [.. plan.Events, new(_workspace, new WorkspaceExportMerged(_document.Fingerprint, merged))], merged, plan.Warnings, NotMergedSections);
+            recorded.Length == 0 ? [] : [.. plan.Events, new(_workspace, new WorkspaceExportMerged(_document.Fingerprint, recorded))], merged, plan.Warnings, NotMergedSections);
     }
 
     static WorkspaceMergedSection Recorded(string section, WorkspaceMergeChoice choice, WorkspaceImportSection? written, WorkspaceExport export, Draft draft) => section switch
@@ -490,7 +502,8 @@ internal sealed class WorkspaceMerge
     };
 
     static bool HasObservations(AccountExport account) =>
-        account.Characters.Any() || account.Items is { Length: > 0 } || HasClientObservations(account);
+        account.Characters.Any() || account.Items is { Length: > 0 } || HasClientObservations(account) ||
+        account.WorldBuffTimers is not null || account.LootLog is not null;
 
     static bool HasClientObservations(AccountExport account) => account.EventCalendar is not null || account.ApiCapabilities is not null;
 
@@ -755,6 +768,7 @@ internal sealed class WorkspaceMerge
     {
         CompareObserved();
         CompareClientObservations();
+        CompareObservationLogs();
         CompareEntries();
         CompareGoals();
         ComparePreferences();
@@ -763,6 +777,7 @@ internal sealed class WorkspaceMerge
         CompareCombatLogs();
         CompareFarmSessions();
         CompareOpportunityPlans();
+        CompareOpportunityLedgerLinks();
         Rows(WorkspaceImportSections.PrepWindows, _entries, _file.PrepWindows, _live.PrepWindows,
             (window, _) => window.Id.ToString("N"), (window, _) => Setting(window.Details.Normalized(window.Details.Calendar)),
             (draft, taken) => draft.Export = draft.Export with { PrepWindows = taken }, PrepWindowBook.MaximumWindows);
@@ -789,6 +804,41 @@ internal sealed class WorkspaceMerge
         _parts.Add(new(WorkspaceImportSections.OpportunityPlans, _entries, additions.Length, incoming.Length - additions.Length, 0,
             live.Count, additions.Length, PlanInputs.MaxPlans, false,
             (draft, _) => draft.Export = draft.Export with { OpportunityPlans = additions }));
+    }
+
+    static async Task<OpportunityLinkTargets> ReadOpportunityLinkTargets(WorkspaceId workspace, WorkspaceImportDocument document, IReadModels models,
+        FarmSessionBackupIndex? farmSessions, CancellationToken cancellationToken)
+    {
+        var lines = await LedgerStatement.ReadLines(workspace, models, cancellationToken);
+        var plans = await OpportunityPlans.Read(workspace, models).WaitAsync(cancellationToken);
+        var portable = (farmSessions?.Entries ?? []).ToDictionary(entry => entry.StreamId, entry => entry.SessionId);
+        var eligible = lines.Where(OpportunityLedgerCash.CanAttribute).ToArray();
+        var cash = eligible.Select(line => line.Key).ToHashSet(StringComparer.Ordinal);
+        var claims = plans.SelectMany(plan => plan.LedgerEntryIds.Select(key => (Key: key, plan.CandidateKey)))
+            .DistinctBy(claim => claim.Key).ToDictionary(claim => claim.Key, claim => claim.CandidateKey, StringComparer.Ordinal);
+        var targets = new OpportunityLinkTargets(cash, claims, new(StringComparer.Ordinal));
+        if (document.Export.FarmSessions is { Length: > 0 } sessions) targets.MatchFarmCash(sessions, eligible, portable);
+        foreach (var row in document.Export.GdkpCash ?? [])
+        {
+            var source = CashFlowKeys.Gdkp(row.Id);
+            var target = CashFlowKeys.Gdkp(WorkspaceImportPlan.ImportedGdkpId(workspace, document.Fingerprint, row.Id));
+            if (cash.Contains(target) && !cash.Contains(source)) targets.Aliases.TryAdd(source, target);
+        }
+        return targets;
+    }
+
+    void CompareOpportunityLedgerLinks()
+    {
+        if (_file.OpportunityLedgerLinks is not { Length: > 0 } incoming) return;
+        var compared = incoming.Select(row => (Row: row, Owner: Owner(row))).ToArray();
+        var available = compared.Where(pair => pair.Owner is null).Select(pair => pair.Row).ToArray();
+        var identical = compared.Count(pair => pair.Owner == pair.Row.CandidateKey);
+        _parts.Add(new(WorkspaceImportSections.OpportunityLedgerLinks, _entries, available.Length, identical,
+            incoming.Length - available.Length - identical, _opportunityLinks.Claimed.Count, available.Length, WorkspaceImportLimits.MaxEvents,
+            false, (draft, _) => draft.Export = draft.Export with { OpportunityLedgerLinks = available }));
+
+        string? Owner(OpportunityLedgerLinkExport row) => _opportunityLinks.ExistingCash(row.LedgerEntryId) is { } target
+            ? _opportunityLinks.Claimed.GetValueOrDefault(target) : null;
     }
 
     void CompareFarmSessions()
@@ -877,6 +927,57 @@ internal sealed class WorkspaceMerge
         }
     }
 
+    void CompareObservationLogs()
+    {
+        static IEnumerable<TimerRow> Timers(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
+            (account.WorldBuffTimers?.Events ?? []).Select(timer => new TimerRow(index, account.AccountAlias, timer with
+            {
+                Source = account.Source.Id?.Value == AccountExport.WorkspaceSnapshotSource ? timer.Source ?? account.Source.Id : account.Source.Id
+            })));
+        static (AccountAlias, SourceName?, string) TimerKey(TimerRow row) => (row.Alias, row.Timer.Source, row.Timer.RecordId);
+
+        var live = Timers(_live).DistinctBy(TimerKey).ToArray();
+        var incoming = Timers(_file).DistinctBy(TimerKey).ToArray();
+        Rows(WorkspaceImportSections.WorldBuffTimers, _entries, incoming, live,
+            (row, _) => Text(row.Alias.Value, row.Timer.Source?.Value, row.Timer.RecordId), (row, _) => Setting(row.Timer),
+            (draft, taken) =>
+            {
+                foreach (var group in taken.GroupBy(row => row.Account))
+                {
+                    var page = draft.Export.AccountExports[group.Key];
+                    draft.Export.AccountExports[group.Key] = page with { WorldBuffTimers = new([.. group.Select(row => row.Timer)]) };
+                }
+            });
+
+        // The existing reducer evicts old timers at this cap. Refuse the whole section rather than losing any on merge.
+        if (incoming.Length > 0)
+        {
+            var keys = live.Select(TimerKey).ToHashSet();
+            var held = live.ToLookup(row => row.Alias);
+            var largest = incoming.Where(row => !keys.Contains(TimerKey(row))).GroupBy(row => row.Alias)
+                .Select(group => (Live: held[group.Key].Count(), Growth: group.Count()))
+                .OrderByDescending(account => account.Live + account.Growth).FirstOrDefault();
+            _parts[^1] = _parts[^1] with { Live = largest.Live, Growth = largest.Growth, Cap = ExportedWorldBuffTimers.MaximumEvents };
+        }
+
+        static IEnumerable<LootRow> Loot(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
+            (account.LootLog?.Windows ?? []).Select(window => new LootRow(index, window))).DistinctBy(row => row.Window.RecordId, StringComparer.Ordinal);
+        var indexed = (_contents.LootWindowIds ?? []).ToHashSet();
+        Rows(WorkspaceImportSections.LootLog, _entries, Loot(_file), Loot(_live), (row, _) => row.Window.RecordId,
+            (row, _) => Setting(row.Window), (draft, taken) =>
+            {
+                foreach (var group in taken.GroupBy(row => row.Account))
+                {
+                    var page = draft.Export.AccountExports[group.Key];
+                    draft.Export.AccountExports[group.Key] = page with { LootLog = new(LootLogExport.CurrentVersion, [.. group.Select(row => row.Window)]) };
+                }
+            }, matched: rows => Differing(rows, row => indexed.Contains(LootWindowId.For(_workspace, row.Window.RecordId).Value)));
+    }
+
+    sealed record TimerRow(int Account, AccountAlias Alias, ObservedWorldBuffTimer Timer);
+
+    sealed record LootRow(int Account, LootWindowObservation Window);
+
     void CompareObserved()
     {
         static IEnumerable<CharacterRow> Characters(WorkspaceExport export) => export.AccountExports.SelectMany((account, index) =>
@@ -910,8 +1011,6 @@ internal sealed class WorkspaceMerge
         Rows(WorkspaceImportSections.ItemCatalog, _observed, Items(_file), Items(_live),
             (row, _) => row.Item.ItemId.ToString(System.Globalization.CultureInfo.InvariantCulture), (row, _) => Observation(row.Item),
             (draft, taken) => Accounts(draft, taken, row => row.Account, (account, rows) => account with { Items = [.. rows.Select(row => row.Item)] }));
-        // World buff timers and the loot log are not merged in this version: a workspace keeps a fixed number of
-        // their events per account, and the SavedVariables import brings them in again (see NotMergedSections).
 
         static void Accounts<T>(Draft draft, T[] taken, Func<T, int> account, Func<AccountExport, T[], AccountExport> put)
         {

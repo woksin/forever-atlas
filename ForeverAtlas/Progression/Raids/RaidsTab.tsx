@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useCallback, useState } from 'react';
-import { Box, Button, Chip, Link, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Box, Button, Chip, Link, MenuItem, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Checkbox } from '@cratis/components/Common';
@@ -25,7 +25,8 @@ import {
 import { progressionText } from '../progressionText';
 import { raidsText } from './raidsText';
 import { CombatLogPanel } from '../CombatLogs/CombatLogPanel';
-import { scrollTableSx } from '../../Design/responsive';
+import { stackedRowsSx } from '../../Design/responsive';
+import { CardTable } from '../../Design/CardTable';
 import { stackedFormSx } from '../../Design/responsive';
 
 export interface RaidCharacterOption {
@@ -37,12 +38,12 @@ export interface RaidCharacterOption {
 const browserZone = (): string => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const readinessColor = (state: unknown) => Number(state) === 1 ? 'success' as const : Number(state) === 2 ? 'error' as const : Number(state) === 3 ? 'info' as const : 'default' as const;
 
-const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
+const PlanReadiness = ({ workspaceId, raidPlanId }: { workspaceId: Guid; raidPlanId: Guid }) => {
     const { readiness: text } = useTranslation(raidsText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
-    const [result, perform] = ReadinessForPlan.use({ raidPlanId });
-    const refresh = useCallback(() => { perform({ raidPlanId }); }, [perform, raidPlanId]);
+    const [result, perform] = ReadinessForPlan.use({ workspaceId, raidPlanId });
+    const refresh = useCallback(() => { perform({ workspaceId, raidPlanId }); }, [perform, raidPlanId, workspaceId]);
     const [acknowledge] = AcknowledgePrepItem.use();
     const { run, error, busy } = useRun(refresh);
     const data = result.data;
@@ -76,7 +77,7 @@ const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
                                 {fillTemplate(text.characterPrep, { name: String(character.name) })}
                             </Link>}
                             <TableContainer>
-                                <Table size='small' aria-label={fillTemplate(text.tableLabel, { name: String(character.name) })} sx={scrollTableSx}>
+                                <CardTable size='small' aria-label={fillTemplate(text.tableLabel, { name: String(character.name) })} sx={stackedRowsSx}>
                                     <TableBody>
                                         {character.items.map(item => (
                                             <TableRow key={item.key}>
@@ -101,7 +102,7 @@ const PlanReadiness = ({ raidPlanId }: { raidPlanId: Guid }) => {
                                             </TableRow>
                                         ))}
                                     </TableBody>
-                                </Table>
+                                </CardTable>
                             </TableContainer>
                         </Box>
                     ))}
@@ -243,7 +244,7 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
                                     <Checkbox label={text.includeInCalendar} aria-label={fillTemplate(text.includeInCalendarLabel, { content: plan.contentName, start })}
                                         checked={calendar.ids.has(id)} onChange={checked => selectForCalendar(id, checked)} />
                                 </Box>
-                                {open === id && <PlanReadiness key={`${id}-${readinessVersion}`} raidPlanId={plan.id} />}
+                                {open === id && <PlanReadiness key={`${id}-${readinessVersion}`} workspaceId={workspaceId} raidPlanId={plan.id} />}
                             </Paper>
                         );
                     })}
@@ -253,7 +254,7 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
             <Panel title={text.journal}>
                 <QueryState isPerforming={content.isPerforming} hasData={content.hasData} isAuthorized={content.isAuthorized} isSuccess={content.isSuccess} isEmpty={(content.data?.entries ?? []).length === 0} emptyMessage={text.noContent}>
                     <TableContainer>
-                        <Table size='small' aria-label={text.journal} sx={scrollTableSx}>
+                        <CardTable size='small' aria-label={text.journal}>
                             <TableHead>
                                 <TableRow>{Object.values(text.columns).map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
                             </TableHead>
@@ -270,7 +271,7 @@ export const RaidsTab = ({ workspaceId, isDemo, characters }: { workspaceId: Gui
                                     </TableRow>
                                 ))}
                             </TableBody>
-                        </Table>
+                        </CardTable>
                     </TableContainer>
                 </QueryState>
             </Panel>

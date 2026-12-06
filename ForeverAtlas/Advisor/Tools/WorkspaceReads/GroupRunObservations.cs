@@ -39,21 +39,28 @@ internal sealed partial class WorkspaceReads
             Observations(run.Cooldowns.Select(RunTimer), selection.Page, provenance),
             await RunChecklist(workspace, id, plan?.Id, selection.Page, provenance, token),
             await RunRestock(workspace, id, selection.Page, provenance, token),
-            await RunGear(workspace, id, token));
+            await RunGear(workspace, id, token))
+        {
+            RaidPlanRecordedAt = PlanRecordedAt(plan)
+        };
     }
+
+    static DateTimeOffset? PlanRecordedAt(RaidPlan? plan) => plan?.History.LastOrDefault()?.ReplacedAt ?? plan?.CreatedAt;
 
     async Task<RaidPlan?> SelectedPlan(Guid? planId, CharacterId character, WorkspaceId workspace, CancellationToken token)
     {
         if (planId is null) return null;
-        var plan = await RaidPlan.RaidPlanById(new RaidPlanId(planId.Value), _models).WaitAsync(token);
+        var plan = await RaidPlan.RaidPlanById(workspace, new RaidPlanId(planId.Value), _models).WaitAsync(token);
         return plan is { Cancelled: false } && plan.WorkspaceId == workspace &&
             (!plan.Characters.Any() || plan.Characters.Contains(character)) ? plan : null;
     }
 
     async Task<SelectedRunEvidence> RunEvidence(WorkspaceId workspace, CharacterId id, string? instance, CancellationToken token)
     {
-        var timers = (await First(AgendaTimer.TimersInWorkspace(workspace, _models, _clock), token)).Where(timer => timer.CharacterId == id).ToArray();
-        var lockouts = (await First(CharacterObservedLockouts.ObservedLockoutsInWorkspace(workspace, _models), token)).SingleOrDefault(row => row.Id == id);
+        var timers = (await First(AgendaTimer.TimersInWorkspace(workspace, _models, _clock), token))
+            .Where(timer => timer.WorkspaceId == workspace && timer.CharacterId == id).ToArray();
+        var lockouts = (await First(CharacterObservedLockouts.ObservedLockoutsInWorkspace(workspace, _models), token))
+            .SingleOrDefault(row => row.WorkspaceId == workspace && row.Id == id);
         return new(instance, Section(lockouts?.Completeness ?? SectionCompleteness.Unknown, lockouts?.ObservedAt),
             lockouts?.Instances.Where(row => SameInstance(instance, row.Name)).ToArray() ?? [],
             [.. timers.Where(timer => IsManualLockout(timer) && SameInstance(instance, timer.Label))],
@@ -72,6 +79,7 @@ internal sealed partial class WorkspaceReads
     async Task<RunMoneyObservation> RunMoney(CharacterDirectoryEntry character, CancellationToken token)
     {
         var reserve = await _models.GetInstanceById<PlanningPreferences>(character.WorkspaceId.Value).WaitAsync(token);
+        if (reserve?.Id != character.WorkspaceId) reserve = null;
         return new(character.CurrencyCopper?.Value, Section(character.CurrencyCompleteness, character.CurrencyObservedAt), reserve?.ReserveCopper, reserve?.SetAt);
     }
 
@@ -94,8 +102,8 @@ internal sealed partial class WorkspaceReads
     async Task<RunEquipmentObservation> RunGear(WorkspaceId workspace, CharacterId id, CancellationToken token)
     {
         var gear = await First(EquipmentWarningSettings.EquipmentWarningsInWorkspace(workspace, _models), token);
-        var equipment = await CharacterDetail.CharacterById(id, _models).WaitAsync(token);
-        return GearWarnings(gear.SingleOrDefault(), equipment?.WorkspaceId == workspace ? equipment : null);
+        var equipment = await CharacterDetail.CharacterById(workspace, id, _models).WaitAsync(token);
+        return GearWarnings(gear.SingleOrDefault(), equipment);
     }
 
     sealed record SelectedRunEvidence(string? Instance, SectionObservation Coverage, ObservedLockout[] Observed, AgendaTimer[] Manual, AgendaTimer[] Cooldowns)
@@ -106,12 +114,12 @@ internal sealed partial class WorkspaceReads
     static bool SameInstance(string? selected, string name) => selected is not null && string.Equals(selected.Trim(), name.Trim(), StringComparison.OrdinalIgnoreCase);
 
     static RunTimerObservation RunTimer(AgendaTimer timer) => new(Clip(timer.Label), timer.Source.ToString(), timer.Status.ToString(),
-        timer.ReadyAt, timer.EffectiveReadyAt, timer.RecordedAt, timer.HeldBySharedGroup);
+        timer.ReadyAt, timer.EffectiveReadyAt, timer.RecordedAt, timer.HeldBySharedGroup) { TimerId = timer.Id.Value };
 
     static IEnumerable<RunPrepItem> PrepItems(RaidPrepOverview prep, CharacterId character, RaidPlanId? planId) => prep.Checklists
         .Where(check => check.Assignment.CharacterId == character && (check.Assignment.RaidPlanId is null || check.Assignment.RaidPlanId == planId))
         .SelectMany(check => check.Items.Select(item => new RunPrepItem(Clip(check.Assignment.TemplateName), check.Assignment.RaidPlanId?.Value,
-            item with { ItemName = Clip(item.ItemName) })));
+            item with { ItemName = Clip(item.ItemName) }) { AssignmentId = check.Assignment.Id.Value }));
 
     static RunEquipmentObservation GearWarnings(EquipmentWarningSettings? saved, CharacterDetail? character)
     {
@@ -131,11 +139,20 @@ internal sealed record GroupRunSelection(Guid CharacterId, Guid? RaidPlanId, str
 internal sealed record GroupRunObservations(CharacterObservation Character, string? UntrustedInstance, Guid? RaidPlanId, DateTimeOffset? PlannedAt,
     ExportedSpecSnapshot? UntrustedSpec, RunMoneyObservation Money, SectionObservation LockoutCoverage, ObservationPage<ObservedLockout> ObservedLockouts,
     ObservationPage<RunTimerObservation> ManualLockouts, ObservationPage<RunTimerObservation> Cooldowns, ObservationPage<RunPrepItem> Checklist,
-    RunRestockObservation? Restock, RunEquipmentObservation Equipment);
+    RunRestockObservation? Restock, RunEquipmentObservation Equipment)
+{
+    public DateTimeOffset? RaidPlanRecordedAt { get; init; }
+}
 internal sealed record RunMoneyObservation(long? Copper, SectionObservation Coverage, long? ReserveCopper, DateTimeOffset? ReserveSetAt);
 internal sealed record RunTimerObservation(string UntrustedLabel, string Source, string Status, DateTimeOffset? ReadyAt, DateTimeOffset? EffectiveReadyAt,
-    DateTimeOffset RecordedAt, bool HeldBySharedGroup);
-internal sealed record RunPrepItem(string UntrustedTemplate, Guid? RaidPlanId, RaidPrepItemReadiness Item);
+    DateTimeOffset RecordedAt, bool HeldBySharedGroup)
+{
+    public Guid TimerId { get; init; }
+}
+internal sealed record RunPrepItem(string UntrustedTemplate, Guid? RaidPlanId, RaidPrepItemReadiness Item)
+{
+    public Guid AssignmentId { get; init; }
+}
 internal sealed record RunRestockItem(int ItemId, string UntrustedItemName, int Target, long? BagQuantity, long? BankQuantity, long? Shortfall, string State);
 internal sealed record RunRestockObservation(DateTimeOffset SavedAt, RestockSection Bags, RestockSection Bank, bool IsStale, ObservationPage<RunRestockItem> Items);
 internal sealed record RunSlotDurability(int Slot, double Percent);

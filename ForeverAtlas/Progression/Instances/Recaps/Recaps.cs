@@ -49,7 +49,7 @@ public record InstanceRecapCard(CharacterId CharacterId, string CharacterName, I
     int? ObservedDeaths, ExportedRepairQuote? RepairQuote)
 {
     public static ISubject<IEnumerable<InstanceRecapCard>> InstanceRecapsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null && row.InstanceRecaps != null)
+        LinkedObservations.Observe(workspaceId, rm)
             .CombineLatest(rm.Observe<CharacterDeaths>(row => row.WorkspaceId == workspaceId), Cards).AsLiveQuery();
 
     static IEnumerable<InstanceRecapCard> Cards(IEnumerable<CharacterDetail> characters, IEnumerable<CharacterDeaths> deaths)

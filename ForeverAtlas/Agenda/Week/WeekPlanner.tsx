@@ -1,17 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Button, Chip, MenuItem, TextField, Typography } from '@mui/material';
 import { PlaceWeekBlock } from '../WeekPlan/Placing/Placing';
 import { MoveWeekBlock } from '../WeekPlan/Moving/Moving';
 import { RemoveWeekBlock } from '../WeekPlan/Removing/Removing';
-import { PlanHistory, RecommendationsForPlan } from '../../Today/Sessions/Generate/Generate';
-import { todayText } from '../../Today/todayText';
-import { SavedPlansInWorkspace } from '../../Workshop/Production/Listing/Listing';
-import { planProgress } from '../../Workshop/Production/Listing/planProgress';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { fillTemplate } from '../../Localization/fillTemplate';
@@ -20,14 +16,14 @@ import {
     blockKinds, clockTime, inputToMinute, isDay, maximumBlockMinutes, maximumBlockTitle, minimumBlockMinutes, minuteToInput,
     overlapsQuietHours, PlannedBlock, QuietHours, suggestPlacement,
 } from './weekPlan';
+import type { Candidate } from './useSavedCandidates';
 
 type PlanText = ReturnType<typeof agendaText.forLocale>['week']['plan'];
 type BlockKind = typeof blockKinds[number];
 
-const placeholderWorkshopMinutes = 30;
 const sourceText = (source: string, text: PlanText): string =>
     source === 'today-plan' ? text.sources.todayPlan : source === 'workshop-plan' ? text.sources.workshopPlan
-        : source === 'goal-schedule' ? text.sources.goalSchedule : text.sources.manual;
+        : source.startsWith('agenda-') ? text.sources.agenda : source === 'goal-schedule' ? text.sources.goalSchedule : text.sources.manual;
 const kindText = (kind: string, text: PlanText): string => text.kinds[(blockKinds as readonly string[]).includes(kind) ? kind as BlockKind : 'other'];
 const minutesOf = (value: string): number | undefined => {
     const minutes = Number(value);
@@ -120,18 +116,7 @@ export const PlannedBlockRow = ({ block, quiet, ownerTitle }: { block: PlannedBl
     );
 };
 
-interface Candidate {
-    key: string;
-    kind: BlockKind;
-    title: string;
-    minutes: number;
-    source: string;
-    sourceId: string;
-    characterId?: string;
-    reason: string;
-}
-
-interface Draft {
+export interface WeekBlockDraft {
     kind: BlockKind;
     title: string;
     characterId: string;
@@ -144,6 +129,9 @@ interface Draft {
 }
 
 interface WeekPlannerProps {
+    initialDraft?: WeekBlockDraft;
+    saved: Candidate[];
+    sourcesFailed: boolean;
     workspaceId: Guid;
     /** The seven shown dates. */
     dates: string[];
@@ -153,76 +141,31 @@ interface WeekPlannerProps {
     blocks: PlannedBlock[];
     quiet?: QuietHours;
     characters: CharacterNames;
-    now: Date;
 }
 
 /**
  * Lets the player put blocks on the shown days (ADR 0158). Saved Today and Workshop plans are offered as things to
  * place, each with the reason it is offered and a suggested slot; nothing is placed until the player does it.
  */
-export const WeekPlanner = ({ workspaceId, dates, today, blocks, quiet, characters, now }: WeekPlannerProps) => {
+export const WeekPlanner = ({ workspaceId, dates, today, blocks, quiet, characters, saved, sourcesFailed, initialDraft }: WeekPlannerProps) => {
     const { week: { plan: text } } = useTranslation(agendaText);
-    const { kind: todayKinds } = useTranslation(todayText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const [place] = PlaceWeekBlock.use();
     const runner = useCommandRunner();
-    const [history] = PlanHistory.use({ workspaceId });
-    const latest = useMemo(() => {
-        const superseded = new Set(history.data.map(plan => String(plan.supersedesPlanId ?? '')));
-        return history.data.filter(plan => !superseded.has(String(plan.id)))
-            .sort((left, right) => new Date(right.evaluatedAt).getTime() - new Date(left.evaluatedAt).getTime())[0];
-    }, [history.data]);
-    const [recommendations] = RecommendationsForPlan.when(!!latest).use(latest ? { workspaceId, planId: latest.id as never } : undefined);
-    const [workshop] = SavedPlansInWorkspace.use({ workspaceId });
-
-    const emptyDraft = (): Draft => ({ kind: 'farm', title: '', characterId: '', day: dates.includes(today) ? today : dates[0], start: '19:00', minutes: '60', source: 'manual' });
-    const [draft, setDraft] = useState<Draft>(emptyDraft);
-    const set = (change: Partial<Draft>) => setDraft(current => ({ ...current, ...change }));
-
-    const candidates = useMemo((): Candidate[] => {
-        const placed = new Set(blocks.map(block => block.sourceId).filter(Boolean));
-        const fromToday: Candidate[] = !latest ? [] : latest.steps.flatMap((step): Candidate[] => {
-            const recommendation = recommendations.data.find(row => String(row.id) === String(step.recommendationId));
-            const kind: BlockKind | undefined = recommendation?.kind === 'farm' ? 'farm' : recommendation?.kind === 'craft' ? 'craft' : undefined;
-            if (!recommendation || !kind) return [];
-            const expired = new Date(latest.validUntil) <= now;
-            return [{
-                key: `today:${step.recommendationId}`,
-                kind,
-                title: fillTemplate(text.todayTitle, { kind: todayKinds[kind], activity: step.activityKey }).slice(0, maximumBlockTitle),
-                minutes: Math.min(maximumBlockMinutes, Math.max(minimumBlockMinutes, step.minutes)),
-                source: 'today-plan',
-                sourceId: String(step.recommendationId),
-                characterId: recommendation.characterId ? String(recommendation.characterId) : undefined,
-                reason: fillTemplate(text.todayReason, { when: new Date(latest.evaluatedAt).toLocaleString(locale), minutes: step.minutes })
-                    + (expired ? text.todayExpired : ''),
-            }];
-        });
-        const fromWorkshop: Candidate[] = workshop.data.filter(plan => !plan.isArchived).flatMap((plan): Candidate[] => {
-            const progress = planProgress(plan);
-            if (progress.total === 0 || progress.checked >= progress.total) return [];
-            return [{
-                key: `workshop:${plan.id}`,
-                kind: 'craft',
-                title: fillTemplate(text.workshopTitle, { name: plan.name }).slice(0, maximumBlockTitle),
-                minutes: placeholderWorkshopMinutes,
-                source: 'workshop-plan',
-                sourceId: String(plan.id),
-                reason: fillTemplate(text.workshopReason, { open: progress.total - progress.checked, total: progress.total, minutes: placeholderWorkshopMinutes }),
-            }];
-        });
-        return [...fromToday, ...fromWorkshop].filter(candidate => !placed.has(candidate.sourceId));
-    }, [blocks, latest, recommendations.data, workshop.data, now, text, todayKinds, locale]);
+    const emptyDraft = (): WeekBlockDraft => ({ kind: 'farm', title: '', characterId: '', day: dates.includes(today) ? today : dates[0], start: '19:00', minutes: '60', source: 'manual' });
+    const [draft, setDraft] = useState<WeekBlockDraft>(() => initialDraft ?? emptyDraft());
+    const set = (change: Partial<WeekBlockDraft>) => setDraft(current => ({ ...current, ...change }));
 
     const fill = (candidate: Candidate) => {
-        const suggestion = suggestPlacement(dates, today, blocks, candidate.minutes, quiet);
+        const minutes = Math.min(maximumBlockMinutes, candidate.minutes);
+        const suggestion = suggestPlacement(dates, today, blocks, minutes, quiet);
         setDraft({
             kind: candidate.kind,
             title: candidate.title,
             characterId: candidate.characterId && characters.options.some(option => option.id === candidate.characterId) ? candidate.characterId : '',
             day: suggestion.day,
             start: minuteToInput(suggestion.startMinute),
-            minutes: String(candidate.minutes),
+            minutes: String(minutes),
             source: candidate.source,
             sourceId: candidate.sourceId,
             reason: `${candidate.reason} ${fillTemplate(suggestion.noFreeStart ? text.suggestionNoFree : text.suggestion,
@@ -250,9 +193,9 @@ export const WeekPlanner = ({ workspaceId, dates, today, blocks, quiet, characte
         if (done) setDraft(emptyDraft());
     };
 
-    const sourcesFailed = [history, workshop].some(result => !result.isPerforming && (!result.isAuthorized || !result.isSuccess));
+    const candidates = saved.filter(candidate => !blocks.some(block => block.source === candidate.source && block.sourceId === candidate.sourceId));
     return (
-        <Box component='section' aria-labelledby='week-plan-title' sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
+        <Box component='section' id='week-block-editor' aria-labelledby='week-plan-title' sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
             <Typography id='week-plan-title' variant='h3' component='h3'>{text.title}</Typography>
             <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
             <Typography variant='caption' color='text.secondary'>

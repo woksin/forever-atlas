@@ -7,6 +7,7 @@ using ForeverAtlas.Farming.DropAttempts;
 using ForeverAtlas.Farming.DropAttempts.Defining;
 using ForeverAtlas.Farming.DropAttempts.MarkingObtained;
 using ForeverAtlas.Farming.DropAttempts.RecordingAttempts;
+using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.MailRouting.Defining;
@@ -43,7 +44,6 @@ public static class WorkspaceImportSections
     public const string EventCalendar = "eventCalendar";
     public const string ApiCapabilities = "apiCapabilities";
 
-    /// <summary>Loot log observations. A new-workspace import restores them with the account snapshots; only a merge names them, as not merged (ADR 0161).</summary>
     public const string LootLog = "lootLog";
     public const string DropTargets = "dropTargets";
     public const string GearSets = "gearSets";
@@ -86,6 +86,7 @@ public static class WorkspaceImportSections
     /// <summary>Active manual GDKP movements (ADR 0208).</summary>
     public const string GdkpCash = "gdkpCash";
 
+    public const string LootAddonHistory = "lootAddonHistory";
     public const string OwnMailTransfers = "ownMailTransfers";
 
     public const string CombatLogs = "combatLogs";
@@ -102,6 +103,7 @@ public static class WorkspaceImportSections
 
     public const string FarmSessions = "farmSessions";
     public const string OpportunityPlans = "opportunityPlans";
+    public const string OpportunityLedgerLinks = "opportunityLedgerLinks";
 
     internal const string FarmSessionFacts = "farmSessionFacts";
 
@@ -147,6 +149,7 @@ public static class WorkspaceImportWarnings
 
     public const string GuildPointsCharacterUnavailable = "guildPointsCharacterUnavailable";
 
+    public const string OpportunityLedgerLinkUnavailable = "opportunityLedgerLinkUnavailable";
     public const string OpportunityPlanRestoredStale = "opportunityPlanRestoredStale";
     public const string OpportunityClaimCharacterUnavailable = "opportunityClaimCharacterUnavailable";
     public const string GearTargetCharacterUnavailable = "gearTargetCharacterUnavailable";
@@ -306,6 +309,7 @@ public sealed partial record WorkspaceImportPlan(
         readonly HashSet<Guid> _linkedAway = [];
         int _items;
         int _timers;
+        int _loot;
         WorkspaceClientObservations _observations = seed?.ClientObservations ?? WorkspaceClientObservations.Empty;
         int _calendar;
         int _capabilities;
@@ -329,8 +333,8 @@ public sealed partial record WorkspaceImportPlan(
                 AddDealPreferences, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
-                AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans
+                AddCharacterRoles, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
+                AddCombatLogs, AddPrepWindows, AddFarmSessions, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans, AddOpportunityLedgerLinks
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
@@ -391,7 +395,7 @@ public sealed partial record WorkspaceImportPlan(
         {
             var accounts = export.AccountExports;
             if (accounts is null || accounts.Length > WorkspaceImportLimits.MaxAccountExports) return $"The account snapshots section {Invalid}";
-            var validator = new ImportAccountExportValidator();
+            var validator = new ImportAccountExportValidator(workspaceSnapshot: true);
             var batches = new HashSet<string>(StringComparer.Ordinal);
             for (var index = 0; index < accounts.Length; index++)
             {
@@ -405,6 +409,7 @@ public sealed partial record WorkspaceImportPlan(
             Sections.Add(new(WorkspaceImportSections.Characters, _present.Count, 0));
             if (_items > 0) Sections.Add(new(WorkspaceImportSections.ItemCatalog, _items, 0));
             if (_timers > 0) Sections.Add(new(WorkspaceImportSections.WorldBuffTimers, _timers, 0));
+            if (_loot > 0) Sections.Add(new(WorkspaceImportSections.LootLog, _loot, 0));
             AddClientObservationSections();
             return null;
         }
@@ -425,7 +430,7 @@ public sealed partial record WorkspaceImportPlan(
             // A merge also hands it the confirmed links, so observations of a linked alias are recorded on the kept character.
             var decision = new ImportAccountExport.ImportWorkspaceDecision(true, [.. _itemInfo.Values], [.. _lootWindows],
                 seed?.IdentityRoutes, _observations, seed is not null, _specSnapshots);
-            foreach (var @event in command.Handle(null, decision))
+            foreach (var @event in command.Translate(decision))
             {
                 Events.Add(@event);
                 Index(@event.Event);
@@ -456,6 +461,9 @@ public sealed partial record WorkspaceImportPlan(
                     break;
                 case WorkspaceItemInfoIndexed indexed:
                     foreach (var entry in indexed.Items) _itemInfo[entry.Id] = entry;
+                    break;
+                case LootWindowObserved:
+                    _loot++;
                     break;
                 case WorkspaceLootWindowsIndexed windows:
                     _lootWindows.UnionWith(windows.Ids);

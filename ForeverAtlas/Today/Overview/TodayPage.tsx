@@ -39,6 +39,7 @@ const EmptyState = () => {
     return (
         <SharedEmptyState
             reason='noImport'
+            section='today'
             message={page.emptyMessage}
             action={{ label: page.importExport, to: '/welcome' }}
             secondary={<Button variant='outlined' component={RouterLink} to='/welcome?source=demo'>{page.loadDemo}</Button>} />

@@ -5,6 +5,7 @@ using System.Text;
 using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Today.Overview;
 using ForeverAtlas.Workspaces;
 using ModelContextProtocol;
@@ -18,12 +19,14 @@ internal sealed class McpGrant(WorkspaceId workspaceId, byte[] tokenHash, DateTi
 
     public WorkspaceId WorkspaceId { get; } = workspaceId;
     public Guid PublicId { get; } = Guid.NewGuid();
+    public DateTimeOffset ExpiresAt { get; } = expiresAt;
 
     public static McpGrant? Read(IConfigurationSection configuration, TimeProvider clock)
     {
         if (!Guid.TryParse(configuration["WorkspaceId"], out var id) || id == Guid.Empty) return null;
+        var now = clock.GetUtcNow();
         if (!DateTimeOffset.TryParse(configuration["ExpiresAt"], CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var expiry) ||
-            expiry - clock.GetUtcNow() > TimeSpan.FromDays(30)) return null;
+            expiry <= now || expiry - now > TimeSpan.FromDays(30)) return null;
 
         var token = configuration["Token"];
         if (token is null || Hash(token) is not { } hash) return null;
@@ -35,11 +38,11 @@ internal sealed class McpGrant(WorkspaceId workspaceId, byte[] tokenHash, DateTi
     public bool Allows(HttpRequest request, TimeProvider clock)
     {
         var header = request.Headers.Authorization.ToString();
-        return expiresAt > clock.GetUtcNow() && header.Length == 71 && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) &&
+        return ExpiresAt > clock.GetUtcNow() && header.Length == 71 && header.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) &&
             Hash(header[7..]) is { } candidate && CryptographicOperations.FixedTimeEquals(tokenHash, candidate);
     }
 
-    internal string HashAuditInput(string input) => Convert.ToHexString(HMACSHA256.HashData(_auditKey, Encoding.UTF8.GetBytes(input)));
+    internal byte[] HashAuditInput(string input) => HMACSHA256.HashData(_auditKey, Encoding.UTF8.GetBytes(input));
 
     static byte[]? Hash(string? hex) => hex?.Length == 64 && hex.All(Uri.IsHexDigit) ? SHA256.HashData(Convert.FromHexString(hex)) : null;
 }
@@ -71,9 +74,9 @@ internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
         }, _ => 1);
 
     [McpServerTool(Name = ToolCatalog.Inventory, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
-    [Description("Summarize bag and bank observation coverage. Unknown does not mean empty. No item holdings are returned.")]
-    public Task<ToolPage<InventoryObservation>> Inventory(CancellationToken token, [Description("Zero-based page, 0–99; up to 20 rows.")] int page = 0) =>
-        Paged(ToolCatalog.Inventory, page, token, (tools, scope, deadline) => tools.Inventory(scope, page, deadline));
+    [Description("Summarize bag and bank observation coverage and the total character row count. Unknown does not mean empty. No item holdings are returned.")]
+    public Task<InventoryObservationPage> Inventory(CancellationToken token, [Description("Zero-based page, 0–99; up to 20 rows.")] int page = 0) =>
+        Read(ToolCatalog.Inventory, token, WithPage(page, (tools, scope, deadline) => tools.Inventory(scope, page, deadline)), result => result.Items.Length);
 
     [McpServerTool(Name = ToolCatalog.Today, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
     [Description("Read the deterministic Today account summary, including observed time and unknown counts.")]
@@ -118,7 +121,7 @@ internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
         var clock = http.RequestServices.GetRequiredService<TimeProvider>();
         var logger = http.RequestServices.GetRequiredService<ILogger<LocalMcpTools>>();
         var started = clock.GetTimestamp();
-        string? inputHash = null;
+        byte[]? inputHash = null;
         var outcome = "Denied";
         var itemCount = 0;
         try
@@ -144,8 +147,8 @@ internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
         }
         finally
         {
-            logger.LogInformation("Local MCP {Tool} catalog {Version} input {InputHash}: {Outcome}, {Count} results in {DurationMs} ms.",
-                tool, ToolCatalog.Version, inputHash, outcome, itemCount, clock.GetElapsedTime(started).TotalMilliseconds);
+            ReviewedDiagnostic.Log(logger, LogLevel.Information,
+                $"Local MCP {tool} catalog {ToolCatalog.Version}: {outcome}, {itemCount} results in {clock.GetElapsedTime(started).TotalMilliseconds} ms.", inputHash);
         }
     }
 }

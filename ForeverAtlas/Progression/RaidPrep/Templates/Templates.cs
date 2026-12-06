@@ -31,6 +31,9 @@ public record SaveRaidPrepTemplate(WorkspaceId WorkspaceId, RaidPrepTemplateId T
             return ValidationResult.Error("Add at least one item or manual check.", [nameof(Items)]);
         }
 
+        if (Items.Any(item => item.CharacterId is { } character && !WorkspaceContents.OwnsCharacter(workspace, character)))
+            return ValidationResult.Error("Character not found in this workspace.", [nameof(Items)]);
+
         return new RaidPrepTemplateSaved(new(TemplateId, Name.Trim(), [.. Items.Select(item => item.ToItem())], [.. ManualItems.Select(text => text.Trim())]));
     }
 }

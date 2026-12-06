@@ -99,7 +99,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     return (
         <Stack spacing={2}>
             <GuildPointsSummary workspaceId={id} characters={characters.options} />
-            <GoalBulkEdit workspaceId={id} goals={goals} selection={selection} characters={characters}
+            <GoalBulkEdit workspaceId={id} goals={goals} visibleIds={visibleIds} selection={selection} characters={characters}
                 onApplied={() => setMode({ kind: 'define' })} />
             <QueryState {...result} isEmpty={goals.length === 0} emptyMessage={text.empty}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>

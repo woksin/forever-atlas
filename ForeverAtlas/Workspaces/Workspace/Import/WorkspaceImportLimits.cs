@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
 using ForeverAtlas.Progression.Quests.ItemNeeds;
@@ -9,6 +10,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Accounts.Import.LootAddons.Reading;
 using ForeverAtlas.Ledger.OwnTransfers;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.PlayWindows;
@@ -44,7 +46,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import;
 /// </summary>
 public static class WorkspaceImportLimits
 {
-    /// <summary>Account snapshots, catalog pages and timer pages together.</summary>
+    /// <summary>Account snapshots and catalog, timer, loot log and client observation pages together.</summary>
     public const int MaxAccountExports = 1024;
 
     /// <summary>Characters in one account snapshot, as the account importer allows.</summary>
@@ -103,6 +105,7 @@ public static class WorkspaceImportLimits
     public const int MaxGdkpCash = 5000;
 
     /// <summary>Completed own mail transfers one backup can restore.</summary>
+    public const int MaxLootAddonCharacters = MaxCharacters;
     public const int MaxOwnMailTransfers = 5000;
 
     /// <summary>Most lines of one kind in a saved production plan: craft steps, transfers, purchases, notes, reagents or step inputs.</summary>
@@ -161,9 +164,12 @@ public static class WorkspaceImportLimits
         (["characterGoldReserves"], MaxCharacters),
         (["productionPlans"], MaxProductionPlans),
         (["gdkpCash"], MaxGdkpCash),
+        (["opportunityLedgerLinks"], MaxEvents),
         (["opportunityPlans"], PlanInputs.MaxPlans),
         (["opportunityPlans", Any, "itemClaims"], PlanInputs.MaxItemClaims),
         (["ownMailTransfers"], MaxOwnMailTransfers),
+        (["lootAddonHistory"], MaxLootAddonCharacters),
+        (["lootAddonHistory", Any, "entries"], CharacterLootAddonHistory.MaxEntries),
         (["ownMailTransfers", Any, "receipt", "items"], OwnMailReceipt.MaximumItems),
         (["farmSessions"], MaxFarmSessions),
         (["farmSessions", Any, "facts"], MaxFarmSessionFacts),
@@ -262,6 +268,8 @@ public static class WorkspaceImportLimits
             ([.. Section("recipes"), "books", Any, "recipes"], ExportedRecipes.MaximumRecipes),
             ([.. Section("recipes"), "books", Any, "recipes", Any, "reagents"], ExportedRecipes.MaximumReagents),
             Under(Section("worldBuffs"), "buffs", ExportedWorldBuffs.MaximumBuffs),
+            Under(Section("activeBuffs"), "buffs", ExportedActiveBuffs.MaximumBuffs),
+            Under(Section("personalWorldBuffs"), "rows", ExportedPersonalWorldBuffs.MaximumRows),
             Under(Section("playedTime"), "snapshots", ExportedPlayedTime.MaximumEntries),
             Under(Section("xpGains"), "spans", ExportedXpGains.MaximumSpans),
             ([.. Section("xpGains"), "spans", Any, "gains"], ExportedXpGains.MaximumGainsPerSpan),

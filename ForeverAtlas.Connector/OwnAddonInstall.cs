@@ -91,13 +91,13 @@ internal sealed class OwnAddonInstall(CancellationToken cancellationToken)
     {
         try
         {
-            // File lengths enforce the scan budget and exclude zero-length placeholders and pipes.
-            var bytes = new FileInfo(file).Length;
+            await using var stream = LocalFiles.OpenRead(file);
+            var bytes = stream.Length;
             if (bytes is > 0 and <= AddonInventory.MaximumTocBytes && _tocBytes <= AddonInventory.MaximumTotalTocBytes - bytes)
             {
                 _tocBytes += (int)bytes;
                 return AddonInventory.ParseToc(Path.GetFileName(Path.GetDirectoryName(file)) ?? string.Empty, LocalFiles.Utf8.GetString(
-                    await LocalFiles.Read(file, AddonInventory.MaximumTocBytes, cancellationToken))).Version;
+                    await LocalFiles.Read(stream, (int)bytes, cancellationToken))).Version;
             }
         }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error)) { }
@@ -143,6 +143,6 @@ internal sealed class OwnAddonInstall(CancellationToken cancellationToken)
     {
         var norwegian = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName is "nb" or "no";
         foreach (var issue in OwnInstallIssue.Describe(issues) ?? [])
-            Console.WriteLine($"  Forever Atlas: {(norwegian ? issue.Nb : issue.En)}");
+            ConnectorLog.Write($"  Forever Atlas: {(norwegian ? issue.Nb : issue.En)}");
     }
 }

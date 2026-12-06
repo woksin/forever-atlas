@@ -1,8 +1,12 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Logging;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Farming.Sessions.Sampling;
 
@@ -18,9 +22,16 @@ public record LoadSampleFarmSessions(WorkspaceId WorkspaceId, CharacterId? Chara
         ? SampleFarmSessions.IdOf(WorkspaceId, 0)
         : EventSourceId.Unspecified;
 
-    public IEnumerable<EventForEventSourceId> Handle(FarmSession? existing, TimeProvider clock) => existing is not null
-        ? []
-        : SampleFarmSessions.Build(WorkspaceId, CharacterId, clock.GetUtcNow());
+    public Result<IEnumerable<EventForEventSourceId>, ValidationResult> Handle(
+        FarmSession? existing, TimeProvider clock, [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace)
+    {
+        if (CharacterId is not null && !WorkspaceContents.OwnsCharacter(workspace, CharacterId))
+            return ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterId)]);
+
+        return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(existing is not null
+            ? []
+            : SampleFarmSessions.Build(WorkspaceId, CharacterId, clock.GetUtcNow()));
+    }
 }
 
 public class LoadSampleFarmSessionsValidator : CommandValidator<LoadSampleFarmSessions>

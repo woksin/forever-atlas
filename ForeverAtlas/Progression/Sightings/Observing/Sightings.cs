@@ -33,7 +33,7 @@ public record RareSightingsObserved(ImportBatchId ImportBatchId, ExportedRareSig
 public record CharacterRareSighting(CharacterId CharacterId, string CharacterName, RareSighting Sighting)
 {
     public static ISubject<IEnumerable<CharacterRareSighting>> RareSightingsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null && row.RareSightings != null)
+        LinkedObservations.Observe(workspaceId, rm)
             .Select(rows => rows.SelectMany(character => (character.RareSightings?.Rows ?? [])
                 .Select(sighting => new CharacterRareSighting(character.Id, character.Name.Value, sighting)))
                 .OrderByDescending(row => row.Sighting.At)).AsLiveQuery();

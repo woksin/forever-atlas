@@ -24,7 +24,8 @@ public static class MarketServices
     public static IServiceCollection AddMarket(this IServiceCollection services, IConfiguration configuration)
     {
         services.Configure<AuctionHouseTkOptions>(configuration.GetSection(AuctionHouseTkOptions.Section));
-        services.AddHttpClient<AuctionHouseTkProvider>(client => client.Timeout = TimeSpan.FromSeconds(20));
+        services.AddHttpClient<AuctionHouseTkProvider>()
+            .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
 
         services.AddSingleton<IMarketProvider, FixtureMarketProvider>();
         services.AddTransient<IMarketProvider>(provider => provider.GetRequiredService<AuctionHouseTkProvider>());
@@ -36,6 +37,7 @@ public static class MarketServices
         services.AddSingleton<IMarketProvider, AuctionHouseDatabaseScanProvider>();
         services.AddTransient<MarketProviderRegistry>();
         services.AddSingleton<Analytics.MarketAnalyticsStore>();
+        services.AddHostedService<Analytics.MarketRetentionService>();
         services.AddSingleton<AnalyticsBookHistory>();
         services.AddSingleton<IBookHistory>(provider => provider.GetRequiredService<AnalyticsBookHistory>());
         services.AddSingleton<OpportunityFixtureSource>();

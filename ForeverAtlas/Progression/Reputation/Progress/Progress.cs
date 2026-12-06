@@ -11,7 +11,7 @@ namespace ForeverAtlas.Progression.Reputation.Progress;
 /// Observed standings and the reputation goals of one character.
 /// </summary>
 [ReadModel]
-public record ReputationState(
+public partial record ReputationState(
     CharacterId Id,
     SectionCompleteness Completeness,
     DateTimeOffset? ObservedAt,
@@ -22,7 +22,12 @@ public record ReputationState(
     public static ReputationState? Reduce(WorkspaceItemRemoved removed, ReputationState? current) => null;
 
     public static ISubject<IEnumerable<ReputationState>> ReputationStateForCharacter(CharacterId characterId, IReadModels rm) =>
-        rm.Observe<ReputationState>(state => state.Id == characterId);
+        LinkedObservations.ObserveFor(characterId, rm, ids => rm.Observe<ReputationState>(state => ids.Contains(state.Id)),
+            row => row.Id, rows => LinkedObservations.Latest(rows, row => row.ObservedAt) is { } latest ? latest with
+            {
+                Id = characterId,
+                Goals = rows.FirstOrDefault(row => row.Id == characterId)?.Goals ?? []
+            } : null).AsLiveQuery();
 
     public static ReputationState Reduce(ReputationObserved observed, ReputationState? current, EventContext context)
     {

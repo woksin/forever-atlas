@@ -1,3 +1,10 @@
+using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
+using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
 
@@ -7,15 +14,24 @@ namespace ForeverAtlas.Progression.Gear.GoalSetting;
 /// Sets the upgrade goal for one equipment slot. A character has at most one open goal per slot; a new one supersedes it.
 /// </summary>
 [Command]
-public record SetGearUpgradeGoal(CharacterId CharacterId, int Slot, ItemKey Item, string? PathKey)
+public record SetGearUpgradeGoal(WorkspaceId WorkspaceId, CharacterId CharacterId, int Slot, ItemKey Item, string? PathKey) : ICanProvideEventSourceId
 {
-    public GearUpgradeGoalSet Handle() => new(Slot, Item, string.IsNullOrWhiteSpace(PathKey) ? null : PathKey);
+    public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
+
+    public Result<GearUpgradeGoalSet, ValidationResult> Handle(
+        CharacterDetail? character, [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace) =>
+        character is { RetiredAt: null } && character.WorkspaceId == WorkspaceId && WorkspaceContents.OwnsCharacter(workspace, CharacterId)
+            ? Event()
+            : ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterId)]);
+
+    internal GearUpgradeGoalSet Event() => new(Slot, Item, string.IsNullOrWhiteSpace(PathKey) ? null : PathKey);
 }
 
 public class SetGearUpgradeGoalValidator : CommandValidator<SetGearUpgradeGoal>
 {
     public SetGearUpgradeGoalValidator()
     {
+        RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
         RuleFor(command => command.Item).NotNull();
         RuleFor(command => command)

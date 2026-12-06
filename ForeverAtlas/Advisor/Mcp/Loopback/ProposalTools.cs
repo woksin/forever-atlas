@@ -6,6 +6,7 @@ using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Advisor.Mcp.Proposals.Setting;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Diagnostics.Logging;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
@@ -35,7 +36,7 @@ internal sealed class ProposalTools(IHttpContextAccessor accessor)
         if (http is null || AuthorizedGrant(http) is not { } grant) return false;
         var models = http.RequestServices.GetRequiredService<IReadModels>();
         return await WorkspaceToolAccess.AuthorizeLocalWorkspace(grant.WorkspaceId, models) is not null &&
-            await models.GetInstanceById<McpWriteProposalSettings>(grant.WorkspaceId.Value) is { Enabled: true };
+            await models.GetInstanceById<McpWriteProposalSettings>(grant.WorkspaceId.Value) is { Enabled: true } settings && settings.Id == grant.WorkspaceId;
     }
 
     public static McpRequestHandler<ListToolsRequestParams, ListToolsResult> FilterList(McpRequestHandler<ListToolsRequestParams, ListToolsResult> next) =>
@@ -70,9 +71,8 @@ internal sealed class ProposalTools(IHttpContextAccessor accessor)
         }
         finally
         {
-            http.RequestServices.GetRequiredService<ILogger<ProposalTools>>().LogInformation(
-                "Local MCP {Tool} catalog {Version}: {Outcome} in {DurationMs} ms.",
-                call.Name, ToolCatalog.Version, outcome, clock.GetElapsedTime(started).TotalMilliseconds);
+            ReviewedDiagnostic.Log(http.RequestServices.GetRequiredService<ILogger<ProposalTools>>(), LogLevel.Information,
+                $"Local MCP {call.Name} catalog {ToolCatalog.Version}: {outcome} in {clock.GetElapsedTime(started).TotalMilliseconds} ms.");
         }
     }
 
@@ -106,7 +106,7 @@ internal sealed class ProposalTools(IHttpContextAccessor accessor)
         if (AuthorizedGrant(http) is null) throw new McpException("Not authorized.");
 
         var id = ProposalId.New();
-        var result = await pipeline.Execute(new ProposeMcpWrite(id, grant.WorkspaceId, tool, arguments, grant.PublicId), deadline.Token);
+        var result = await pipeline.Execute(new ProposeMcpWrite(id, grant.WorkspaceId, tool, arguments, grant.PublicId, grant.ExpiresAt), deadline.Token);
         if (!result.IsSuccess) throw new McpException("The proposal could not be queued. It may be disabled in this workspace.");
         return new(id.Value, "pending");
     }

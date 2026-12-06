@@ -5,6 +5,7 @@ using ForeverAtlas.Progression.Quests.Attunements;
 using ForeverAtlas.Progression.Raids.Plans;
 using ForeverAtlas.Progression.Raids.PrepAcknowledgement;
 using ForeverAtlas.Progression.Training.Needs;
+using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Progression.Raids.Readiness;
 
@@ -28,9 +29,9 @@ public record RaidReadiness(
     string PlannedWithCatalogVersion,
     CatalogVersion Catalog)
 {
-    public static async Task<RaidReadiness?> ReadinessForPlan(RaidPlanId raidPlanId, IReadModels rm, TimeProvider clock)
+    public static async Task<RaidReadiness?> ReadinessForPlan(WorkspaceId workspaceId, RaidPlanId raidPlanId, IReadModels rm, TimeProvider clock)
     {
-        var plan = await rm.GetInstanceById<RaidPlan>(raidPlanId.Value);
+        var plan = await RaidPlan.RaidPlanById(workspaceId, raidPlanId, rm);
         return plan is null ? null : await RaidReadinessRules.For(plan, rm, clock.GetUtcNow());
     }
 }

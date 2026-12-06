@@ -12,7 +12,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { formatRelative } from '../../../Design/format';
 import { itemName, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { MarketSelector } from '../../../Market/MarketSelector';
-import { PricesInMarket, type ItemPrice } from '../../../Market/Prices/Current/Current';
+import { ScreenerPricesInWorkspace, type ScreenerAsk } from '../../../Market/Prices/Current/Screener';
 import { useMarketFormat } from '../../../Market/useMarketFormat';
 import { useSelectedMarket } from '../../../Market/useSelectedMarket';
 import { useWantedItems } from '../../../Market/Watchlist/ListingWantedItems/useWantedItems';
@@ -27,41 +27,15 @@ interface Props {
     controls?: (window: PrepWindow) => ReactNode;
 }
 
-interface Ask {
-    copper: number;
-    observedAt: Date;
-}
-
-// Use the most recent observation for ties.
-const preferAsk = (next: Ask, current: Ask, direction: 1 | -1) => next.copper === current.copper
-    ? next.observedAt > current.observedAt
-    : (next.copper - current.copper) * direction < 0;
-
-// Unobserved asks do not count as zero.
-const observedRange = (price: ItemPrice | undefined) => {
-    let latest: Ask | undefined;
-    let low: Ask | undefined;
-    let high: Ask | undefined;
-    for (const point of price?.window ?? []) {
-        if (point.askCopper == null || point.askCopper <= 0) continue;
-        const ask = { copper: point.askCopper, observedAt: new Date(point.observedAt) };
-        if (!latest || ask.observedAt > latest.observedAt) latest = ask;
-        if (point.isInferred) continue;
-        if (!low || preferAsk(ask, low, 1)) low = ask;
-        if (!high || preferAsk(ask, high, -1)) high = ask;
-    }
-    return { low, high, latest };
-};
-
 const useBuyList = (workspaceId: Guid, now: Date, marketKey?: string) => {
     const text = useTranslation(prepWindowText);
     const { format, price } = useMarketFormat();
     const depthText = usePriceHistoryText();
     const names = useItemNames(workspaceId);
     const wanted = useWantedItems(workspaceId);
-    const [prices] = PricesInMarket.when(!!marketKey).use(marketKey ? { marketKey } : undefined);
+    const [prices] = ScreenerPricesInWorkspace.when(!!marketKey).use(marketKey ? { workspaceId, marketKey } : undefined);
     const byId = new Map(prices.data.filter(row => row.marketKey === marketKey && !row.isFixture).map(row => [row.itemId, row]));
-    const age = (ask: Ask) => formatRelative(ask.observedAt, now, format.locale);
+    const age = (ask: ScreenerAsk) => formatRelative(ask.observedAt, now, format.locale);
     const ready = wanted.result.isSuccess && wanted.result.isAuthorized && (!marketKey || prices.isSuccess && prices.isAuthorized);
 
     const line = (itemId: number) => {
@@ -76,7 +50,7 @@ const useBuyList = (workspaceId: Guid, now: Date, marketKey?: string) => {
         const current = byId.get(itemId);
         if (!current) return format.fill(text.unknownPrice, { item });
         const depth = current.askHistoryDepth;
-        const { low, high, latest } = observedRange(current);
+        const { lowAsk: low, highAsk: high, latestAsk: latest } = current;
         const amount = !latest ? format.fill(text.unknownPrice, { item }) : depth?.isWarmingUp !== false || !low || !high || low.copper === high.copper
             ? format.fill(text.singleAsk, { item, price: price(latest.copper), age: age(latest) })
             : format.fill(text.range, { item, low: price(low.copper), high: price(high.copper), lowAge: age(low), highAge: age(high) });

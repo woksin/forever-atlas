@@ -2,55 +2,71 @@ using System.Text.Json;
 using ForeverAtlas.Advisor.Providers.Privacy;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
-using ForeverAtlas.Today.Overview;
+using ForeverAtlas.Today.Planning;
 
 namespace ForeverAtlas.Advisor.Chat.Evidence;
 
-internal sealed record EvidenceItem(string Id, string Tool, string Source, JsonElement Observation);
+internal sealed record EvidenceItem(string Id, string Tool, string Source, JsonElement Observation,
+    IReadOnlyDictionary<string, string>? LocalAliases = null, string? LocalLink = null, string? LocalSource = null)
+{
+    public EgressObservation ForProvider() => new(Id, Tool, Source, Observation);
+}
 
 internal sealed class AdvisorEvidence(WorkspaceReads tools)
 {
+    static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
     public async Task<EvidenceItem[]> Collect(WorkspaceToolScope scope, AdvisorDataClasses allowed, CancellationToken token)
     {
         var evidence = new List<EvidenceItem>();
-        if (allowed.HasFlag(AdvisorDataClasses.Characters))
-            evidence.Add(Item("roster", ToolCatalog.Characters, WorkspaceReads.RosterSource, ForProvider(await tools.Characters(scope, 0, token))));
-        if (allowed.HasFlag(AdvisorDataClasses.Inventory))
-            evidence.Add(Item("inventory", ToolCatalog.Inventory, WorkspaceReads.RosterSource, ForProvider(await tools.Inventory(scope, 0, token))));
+        var includeName = allowed.HasFlag(AdvisorDataClasses.NamesAndText);
+        var roster = allowed.HasFlag(AdvisorDataClasses.Characters) ? await tools.Characters(scope, 0, token) : null;
+        var inventory = allowed.HasFlag(AdvisorDataClasses.Inventory) ? await tools.Inventory(scope, 0, token) : null;
+        var plan = allowed.HasFlag(AdvisorDataClasses.TodayPlan) ? await tools.TodayPlan(scope, token) : [];
+        var identities = (roster?.Items.Select(row => row.CharacterId) ?? [])
+            .Concat(inventory?.Items.Select(row => row.CharacterId) ?? [])
+            .Concat(plan.Where(row => row.CharacterId is not null).Select(row => row.CharacterId!.Value));
+        var references = Egress.References(identities);
+        if (roster is not null)
+            evidence.Add(Item("roster", ToolCatalog.Characters, WorkspaceReads.RosterSource,
+                Egress.Characters(roster, references, includeName),
+                Aliases(roster.Items.Select(row => (row.CharacterId, row.Name)), references)));
+        if (inventory is not null)
+            evidence.Add(Item("inventory", ToolCatalog.Inventory, WorkspaceReads.RosterSource,
+                Egress.Inventory(inventory, references, includeName),
+                Aliases(inventory.Items.Select(row => (row.CharacterId, row.Name)), references)));
         if (allowed.HasFlag(AdvisorDataClasses.Today))
-            evidence.Add(Item("today", ToolCatalog.Today, WorkspaceReads.RosterSource, ForProvider(await tools.Today(scope, token))));
+            evidence.Add(Item("today", ToolCatalog.Today, WorkspaceReads.RosterSource, await tools.Today(scope, token)));
         if (allowed.HasFlag(AdvisorDataClasses.ImportHistory))
-            evidence.Add(Item("imports", ToolCatalog.Imports, WorkspaceReads.ImportSource, ForProvider(await tools.Imports(scope, 0, token))));
+            evidence.Add(Item("imports", ToolCatalog.Imports, WorkspaceReads.ImportSource,
+                Egress.Imports(await tools.Imports(scope, 0, token))));
+        evidence.AddRange(PlanItems(scope, plan, references, includeName));
         return [.. evidence];
     }
 
-    // MCP read contracts are private and can evolve independently. Only these fields may enter a provider preview.
-    internal static object ForProvider(ToolPage<CharacterObservation> page) => Project(page, (row, alias) => new
+    internal static IEnumerable<EvidenceItem> PlanItems(WorkspaceToolScope scope, IEnumerable<RankedActivity> plan,
+        IReadOnlyDictionary<Guid, string> references, bool includeName)
     {
-        Character = alias, row.Level, row.ObservedAt, row.IsDemo, row.Bags, row.Bank, row.Currency,
-    });
+        const string tool = "today_plan";
+        foreach (var activity in plan)
+        {
+            var id = FormattableString.Invariant($"plan-{activity.Rank}");
+            var observations = activity.Evidence.Select((fact, index) => (Fact: Egress.Evidence(FormattableString.Invariant($"{id}-e{index + 1}"), fact, includeName),
+                LocalSource: Egress.Clean(fact.Source))).ToArray();
+            var facts = observations.Select(row => row.Fact).ToArray();
+            var reference = activity.CharacterId is { } character ? references[character.Value] : null;
+            var aliases = reference is not null && activity.CharacterName is { } name
+                ? new Dictionary<string, string> { [reference] = Egress.Clean(name) } : null;
+            yield return Item(id, tool, WorkspaceReads.RosterSource, Egress.Activity(id, activity, reference, includeName, facts),
+                aliases, $"/today?workspace={scope.WorkspaceId.Value:D}");
+            foreach (var (fact, localSource) in observations)
+                yield return Item(fact.Id, tool, fact.Source, fact, localSource: localSource);
+        }
+    }
 
-    internal static object ForProvider(ToolPage<InventoryObservation> page) => Project(page, (row, alias) => new
-    {
-        Character = alias, row.Bags, row.Bank, row.IsDemo,
-    });
+    static Dictionary<string, string> Aliases(IEnumerable<(Guid Id, string Name)> identities, IReadOnlyDictionary<Guid, string> references) =>
+        identities.DistinctBy(row => row.Id).ToDictionary(row => references[row.Id], row => Egress.Clean(row.Name));
 
-    internal static object ForProvider(ToolPage<ImportObservation> page) => Project(page, (row, _) => new
-    {
-        row.ExportedAt, row.ImportedAt, row.CharacterCount, row.IsDemo,
-    });
-
-    static object ForProvider(AccountSummary summary) => new
-    {
-        summary.CharacterCount, summary.StaleCount, summary.ObservedLiquidCopper, summary.CharactersWithUnknownCurrency,
-        summary.CharactersWithUnknownBank, summary.IsDemo, summary.LatestObservationAt,
-    };
-
-    static object Project<T, TShareable>(ToolPage<T> page, Func<T, int, TShareable> project) => new
-    {
-        Items = page.Items.Select((row, index) => project(row, index + 1)).ToArray(), page.NextPage, page.HasMore,
-    };
-
-    static EvidenceItem Item<T>(string id, string tool, string source, T observation) =>
-        new(id, tool, source, JsonSerializer.SerializeToElement(observation, new JsonSerializerOptions(JsonSerializerDefaults.Web)));
+    static EvidenceItem Item<T>(string id, string tool, string source, T observation, IReadOnlyDictionary<string, string>? aliases = null, string? link = null, string? localSource = null) =>
+        new(Egress.Clean(id), Egress.Clean(tool), Egress.Clean(source), JsonSerializer.SerializeToElement(observation, Json), aliases, link, localSource);
 }

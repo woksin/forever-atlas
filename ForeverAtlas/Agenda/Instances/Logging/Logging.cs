@@ -1,6 +1,10 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Agenda.Instances.Logging;
 
@@ -15,7 +19,10 @@ public record LogInstanceEntry(WorkspaceId WorkspaceId, CharacterId CharacterId,
         ? InstanceTrackerId.For(WorkspaceId)
         : EventSourceId.Unspecified;
 
-    public InstanceEntryLogged Handle() => new(WorkspaceId, CharacterId, Instance.Trim(), EnteredAt);
+    public Result<InstanceEntryLogged, ValidationResult> Handle([LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace) =>
+        WorkspaceContents.OwnsCharacter(workspace, CharacterId)
+            ? new InstanceEntryLogged(WorkspaceId, CharacterId, Instance.Trim(), EnteredAt)
+            : ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterId)]);
 }
 
 public class LogInstanceEntryValidator : CommandValidator<LogInstanceEntry>

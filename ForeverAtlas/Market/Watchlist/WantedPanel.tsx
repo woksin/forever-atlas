@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Stack, Typography } from '@mui/material';
+import { LootAddonItemsInWorkspace } from '../../Accounts/Import/LootAddons/Reading/Reading';
 import { useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
 import { EmptyState } from '../../Design/EmptyState';
 import { QueryState } from '../../Design/QueryState';
@@ -24,6 +25,9 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
     const text = useTranslation(wantedText);
     const names = useItemNames(workspaceId);
     const { result, rows } = useWantedItems(workspaceId);
+    const [loot] = LootAddonItemsInWorkspace.use({ workspaceId });
+    const received = new Map(loot.data.filter(row => row.workspaceId.toString() === workspaceId.toString())
+        .map(row => [row.characterId.toString(), new Set(row.itemIds)]));
     const [remove] = RemoveWantedItem.use();
     const [confirm] = useConfirmationDialog();
     const undoToast = useUndoToast(workspaceId);
@@ -83,8 +87,8 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
         <WantedBulkEdit workspaceId={workspaceId} rows={rows} names={names} selection={selection} onApplied={() => setEditing(undefined)} />
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
             isEmpty={!rows.length} emptyMessage={text.empty}>
-            {[...markets].map(([marketKey, rows]) => <WantedMarketRows key={marketKey ?? ''} marketKey={marketKey} rows={rows} names={names}
-                isDemo={isDemo} busy={busy} onEdit={edit} onRemove={removeItem} selection={selection} />)}
+            {[...markets].map(([marketKey, rows]) => <WantedMarketRows workspaceId={workspaceId} key={marketKey ?? ''} marketKey={marketKey} rows={rows} names={names}
+                isDemo={isDemo} busy={busy} received={received} onEdit={edit} onRemove={removeItem} selection={selection} />)}
         </QueryState>
         {undoToast.element}
     </Stack>;
@@ -94,5 +98,5 @@ export const WorkspaceWantedPanel = ({ workspace }: { workspace?: { id: Guid; is
     const text = useTranslation(wantedText);
     return workspace
         ? <WantedPanel key={workspace.id.toString()} workspaceId={workspace.id} isDemo={workspace.isDemo} />
-        : <EmptyState reason='noImport' message={text.selectWorkspace} />;
+        : <EmptyState reason='noImport' section='market' message={text.selectWorkspace} />;
 };

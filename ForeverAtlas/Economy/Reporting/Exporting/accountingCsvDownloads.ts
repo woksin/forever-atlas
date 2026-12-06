@@ -3,9 +3,12 @@
 
 const reports = (workspaceId: string) => `/api/workspaces/${encodeURIComponent(workspaceId)}/reports`;
 
-export const ledgerCsvHref = (workspaceId: string, characterId?: string) => {
-    const query = characterId ? `?characterId=${encodeURIComponent(characterId)}` : '';
-    return `${reports(workspaceId)}/ledger.csv${query}`;
+export const ledgerCsvHref = (workspaceId: string, characterId?: string, ruleset?: string) => {
+    const params = new URLSearchParams();
+    if (characterId) params.set('characterId', characterId);
+    if (ruleset) params.set('ruleset', ruleset);
+    const query = params.toString();
+    return `${reports(workspaceId)}/ledger.csv${query ? `?${query}` : ''}`;
 };
 
 export const farmSessionsCsvHref = (workspaceId: string) => `${reports(workspaceId)}/farm-sessions.csv`;

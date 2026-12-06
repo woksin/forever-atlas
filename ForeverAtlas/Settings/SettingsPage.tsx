@@ -13,6 +13,8 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { UploadImport } from '../Accounts/Import/Upload/UploadImport';
 import { QuestProgressImport } from '../Accounts/Import/QuestProgress/QuestProgressImport';
 import { SyndicatorImport } from '../Accounts/Import/Syndicator/SyndicatorImport';
+import { LootAddonImport } from '../Accounts/Import/LootAddons/LootAddonImport';
+import { lootAddonText } from '../Accounts/Import/LootAddons/lootAddonText';
 import { BagSyncImport } from '../Accounts/Import/BagSync/BagSyncImport';
 import { DataStoreImport } from '../Accounts/Import/DataStore/DataStoreImport';
 import { JournalatorImport } from '../Accounts/Import/Journalator/JournalatorImport';
@@ -48,6 +50,7 @@ import { storageText } from './Storage/Overview/storageText';
 import { PlayersMetPanel } from '../Workspaces/PlayersMet/PlayersMetPanel';
 import { playersMetText } from '../Workspaces/PlayersMet/playersMetText';
 import { DevicePairingSettings } from '../Security/Pairing/DevicePairingSettings';
+import { AdvisorSettings } from '../Advisor/Providers/AdvisorSettings';
 import { hasDirectLoopbackSession } from '../Security/localSession';
 import { pairingText } from '../Security/Pairing/pairingText';
 
@@ -68,6 +71,7 @@ export const SettingsPage = () => {
     const display = useTranslation(displayText);
     const pairing = useTranslation(pairingText);
     const { page } = useTranslation(settingsText);
+    const lootAddons = useTranslation(lootAddonText);
     const { title: catalogCoverageTitle } = useTranslation(catalogCoverageText);
     const { settings: tour } = useTranslation(tourText);
     const storage = useTranslation(storageText);
@@ -104,6 +108,9 @@ export const SettingsPage = () => {
             </Section>
             <Section title={page.journalator} id='import-journalator'>
                 <JournalatorImport key={workspaceId} workspaceId={workspaceId} />
+            </Section>
+            <Section title={lootAddons.title} id='import-raid-loot'>
+                <LootAddonImport key={workspaceId} workspaceId={selected?.isDemo ? undefined : workspaceId} />
             </Section>
             <Section title={page.quests} id='import-quests'>
                 <QuestProgressImport key={workspaceId} workspaceId={workspaceId} />
@@ -169,6 +176,9 @@ export const SettingsPage = () => {
                 <LocaleSetting />
                 <ShortcutSetting />
             </Section>
+            {hasDirectLoopbackSession() && <Section title={page.aiAdvisor} id='ai-advisor'>
+                {selected ? <AdvisorSettings key={selected.id.toString()} workspace={selected.id.toString()} /> : <Typography>{page.aiAdvisorSelect}</Typography>}
+            </Section>}
             {hasDirectLoopbackSession() && <Section title={pairing.heading}>
                 <DevicePairingSettings />
             </Section>}

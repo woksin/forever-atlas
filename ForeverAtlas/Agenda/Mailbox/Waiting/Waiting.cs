@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Agenda.Mailbox.Waiting;
@@ -10,7 +11,9 @@ namespace ForeverAtlas.Agenda.Mailbox.Waiting;
 public record MailboxGold(CharacterId CharacterId, long Copper, DateTimeOffset ObservedAt, DateTimeOffset? SoonestExpiry, bool Partial)
 {
     public static ISubject<IEnumerable<MailboxGold>> GoldForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels models, TimeProvider clock) =>
-        models.Observe<CharacterObservedMail>(mail => mail.WorkspaceId == workspaceId && mail.Id == characterId)
+        LinkedObservations.ObserveFor(characterId, models,
+            ids => models.Observe<CharacterObservedMail>(row => row.WorkspaceId == workspaceId && ids.Contains(row.Id)), row => row.Id,
+            rows => LinkedObservations.Latest(rows, row => row.ObservedAt) is { } latest ? latest with { Id = characterId } : null)
             .Select(mail => Summarize(mail, clock.GetUtcNow())).AsLiveQuery();
 
     internal static IEnumerable<MailboxGold> Summarize(IEnumerable<CharacterObservedMail> mail, DateTimeOffset now) =>

@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -18,7 +19,18 @@ public record CharacterPlayedTime(
     public const int MaximumSnapshots = ExportedPlayedTime.MaximumEntries;
 
     public static ISubject<IEnumerable<CharacterPlayedTime>> PlayedTimeForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels rm) =>
-        rm.Observe<CharacterPlayedTime>(row => row.WorkspaceId == workspaceId && row.Id == characterId).AsLiveQuery();
+        LinkedObservations.ObserveFor(characterId, rm,
+            ids => rm.Observe<CharacterPlayedTime>(row => row.WorkspaceId == workspaceId && ids.Contains(row.Id)), row => row.Id,
+            rows => Combine(characterId, rows)).AsLiveQuery();
+
+    internal static CharacterPlayedTime? Combine(CharacterId id, CharacterPlayedTime[] rows) =>
+        LinkedObservations.Latest(rows, row => row.ObservedAt) is { } latest ? latest with
+        {
+            Id = id,
+            Snapshots = [.. rows.SelectMany(row => row.Snapshots).DistinctBy(snapshot => snapshot.RecordId)
+                .OrderBy(snapshot => snapshot.At).ThenBy(snapshot => snapshot.Sequence ?? long.MaxValue)
+                .ThenBy(snapshot => snapshot.RecordId, StringComparer.Ordinal)]
+        } : null;
 
     public static CharacterPlayedTime Reduce(PlayedTimeObserved observed, CharacterPlayedTime? current, EventContext context)
     {
@@ -49,9 +61,11 @@ public record PlayedTimeOverview(
 {
     public static ISubject<PlayedTimeOverview> PlayedTimeInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(
-            rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId),
+            PinnedSections.Observe(workspaceId, rm),
+            rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
             rm.Observe<CharacterPlayedTime>(played => played.WorkspaceId == workspaceId),
-            (characters, played) => PlayedTimeRules.Evaluate(characters, played)).AsLiveQuery();
+            (directory, characters, played) => PlayedTimeRules.Evaluate(directory,
+                LinkedObservations.ForActive(characters, played, row => row.Id, CharacterPlayedTime.Combine))).AsLiveQuery();
 }
 
 /// <summary>One imported account. Only characters with retained snapshots are attributed to an account.</summary>

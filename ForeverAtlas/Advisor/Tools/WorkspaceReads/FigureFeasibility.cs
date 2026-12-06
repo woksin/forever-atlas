@@ -13,7 +13,7 @@ internal sealed partial class WorkspaceReads
     {
         var id = figure.Value;
         var workspaceId = scope.WorkspaceId;
-        if (await _models.GetInstanceById<WorkspaceContents>(workspaceId.Value).WaitAsync(token) is not { IsDeleted: false } workspace)
+        if (await _models.GetInstanceById<WorkspaceContents>(workspaceId.Value).WaitAsync(token) is not { IsDeleted: false } workspace || workspace.Id != workspaceId)
             return UnknownFigure(id, asOf, NoFigure);
         var books = await First(_models.Observe<GoldGoalBook>(book => book.Id == workspaceId && !book.IsDeleted), token);
         var goal = books.FirstOrDefault()?.Find(new(figure.EntityId));

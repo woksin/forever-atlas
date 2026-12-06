@@ -9,7 +9,7 @@ internal static class WtfBackupCommand
         var request = Parse(command);
         if (request is null)
         {
-            Console.Error.WriteLine("Usage: Connector [--config <file>] backup [--include-settings] | verify <backup-id> | restore <backup-id> --confirm --game-closed [--only <AddonName>]");
+            ConnectorLog.Error("Usage: Connector [--config <file>] backup [--include-settings] | verify <backup-id> | restore <backup-id> --confirm --game-closed [--only <AddonName>]");
             return 2;
         }
 
@@ -40,17 +40,17 @@ internal static class WtfBackupCommand
         }
         catch (WtfBackupException error)
         {
-            Console.Error.WriteLine(error.Message);
+            ConnectorLog.Error(error.Message);
             return 1;
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
-            Console.Error.WriteLine("WTF backup operation cancelled.");
+            ConnectorLog.Error("WTF backup operation cancelled.");
             return 1;
         }
         catch (Exception error) when (Errors.IsExpected(error))
         {
-            Console.Error.WriteLine("The WTF backup operation could not finish. Check the private backup directory, configured paths, permissions, available disk space and manifest.");
+            ConnectorLog.Error("The WTF backup operation could not finish. Check the private backup directory, configured paths, permissions, available disk space and manifest.");
             return 1;
         }
     }
@@ -110,7 +110,7 @@ internal static class WtfBackupCommand
         var created = false;
         try
         {
-            await using (var output = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None, 8192, FileOptions.Asynchronous))
+            await using (var output = LocalFiles.OpenWrite(temporary, FileMode.CreateNew, FileAccess.Write, FileOptions.Asynchronous))
             {
                 created = true;
                 await output.WriteAsync(bytes, cancellationToken);

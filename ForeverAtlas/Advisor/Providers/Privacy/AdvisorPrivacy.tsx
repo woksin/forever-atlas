@@ -24,7 +24,8 @@ export const AdvisorPrivacy = ({ allowed, busy, onSave }: { allowed: number; bus
     return <Stack spacing={1}>
         <Typography variant='h3'>{text.title}</Typography>
         <Typography color='text.secondary'>{text.intro}</Typography>
-        <DataClassOptions offered={15} selected={draft} disabled={busy} onSelect={setDraft} />
+        <DataClassOptions offered={63} selected={draft} disabled={busy} onSelect={setDraft} />
+        <Typography variant='caption' color='text.secondary'>{text.namesWarning}</Typography>
         <Button sx={{ alignSelf: 'start' }} variant='outlined' disabled={busy || draft === allowed} onClick={() => onSave(draft)}>{text.save}</Button>
     </Stack>;
 };

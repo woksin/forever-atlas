@@ -6,24 +6,40 @@ namespace ForeverAtlas.Specs.Advisor.Chat.Evidence;
 
 public class when_preparing_provider_observations : Specification
 {
-    [Fact]
-    public void should_send_characters_as_document_local_aliases_without_import_labels_or_identifiers()
+    static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web);
+    const string Name = "PrivateCharacter";
+    const string Label = "mail body and guild notes";
+
+    Guid _character;
+    Guid _batch;
+    ToolPage<CharacterObservation> _roster;
+    ToolPage<InventoryObservation> _inventories;
+    ToolPage<ImportObservation> _imports;
+    JsonElement _exported;
+
+    void Establish()
     {
-        var id = Guid.NewGuid();
-        const string name = "PrivateCharacter";
-        const string label = "mail body and guild notes";
+        _character = Guid.NewGuid();
+        _batch = Guid.NewGuid();
         var now = DateTimeOffset.UnixEpoch;
         var section = new SectionObservation("Complete", now);
-        var roster = new ToolPage<CharacterObservation>(label, [new(id, name, 42, now, false, section, section, section)], null, false);
-        var inventories = new ToolPage<InventoryObservation>(label, [new(id, name, section, section, false)], null, false);
-        var imports = new ToolPage<ImportObservation>(label, [new(id, label, now, now, 2, false)], null, false);
-        var projected = new[] { AdvisorEvidence.ForProvider(roster), AdvisorEvidence.ForProvider(inventories), AdvisorEvidence.ForProvider(imports) };
-        var exported = JsonSerializer.SerializeToElement(projected, new JsonSerializerOptions(JsonSerializerDefaults.Web));
-        exported[0].GetProperty("items")[0].GetProperty("character").GetInt32().ShouldEqual(1);
-        exported[0].GetProperty("items")[0].GetProperty("level").GetInt32().ShouldEqual(42);
-        exported[2].GetProperty("items")[0].GetProperty("characterCount").GetInt32().ShouldEqual(2);
-        Assert.DoesNotContain(id.ToString(), exported.GetRawText(), StringComparison.Ordinal);
-        Assert.DoesNotContain(name, exported.GetRawText(), StringComparison.Ordinal);
-        Assert.DoesNotContain(label, exported.GetRawText(), StringComparison.Ordinal);
+        _roster = new(Label, [new(_character, Name, 42, now, false, section, section, section)], null, false);
+        _inventories = new(Label, [new(_character, Name, section, section, false)], null, false);
+        _imports = new(Label, [new(_batch, Label, now, now, 2, false)], null, false);
     }
+
+    void Because()
+    {
+        var references = Egress.References(_roster.Items.Select(row => row.CharacterId).Concat(_inventories.Items.Select(row => row.CharacterId)));
+        _exported = JsonSerializer.SerializeToElement<object[]>(
+            [Egress.Characters(_roster, references), Egress.Inventory(_inventories, references), Egress.Imports(_imports)], _json);
+    }
+
+    [Fact] public void should_use_the_same_document_alias_in_each_observation() => new[] { Reference(0), Reference(1) }.ShouldEqual(["C1", "C1"]);
+    [Fact] public void should_keep_roster_observations() => _exported[0].GetProperty("items")[0].GetProperty("level").GetInt32().ShouldEqual(42);
+    [Fact] public void should_keep_import_counts() => _exported[2].GetProperty("items")[0].GetProperty("characterCount").GetInt32().ShouldEqual(2);
+    [Fact] public void should_omit_names_identifiers_and_local_labels() =>
+        new[] { Name, _character.ToString(), _batch.ToString(), Label }.Any(value => _exported.GetRawText().Contains(value, StringComparison.Ordinal)).ShouldBeFalse();
+
+    string? Reference(int page) => _exported[page].GetProperty("items")[0].GetProperty("ref").GetString();
 }

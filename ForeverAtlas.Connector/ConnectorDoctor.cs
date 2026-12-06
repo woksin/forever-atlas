@@ -12,10 +12,10 @@ internal static class ConnectorDoctor
         }
         var cursor = await ReadCursor(cursorPath, cancellationToken);
         var count = settings.Sources.Length + settings.AuctionatorSources.Length;
-        Console.WriteLine($"Configured sources: {count}.");
+        ConnectorLog.Write($"Configured sources: {count}.");
         if (count == 0)
         {
-            Console.WriteLine("Use discover to find the local installation and configure at least one SavedVariables source.");
+            ConnectorLog.Write("Use discover to find the local installation and configure at least one SavedVariables source.");
             return 1;
         }
 
@@ -29,11 +29,12 @@ internal static class ConnectorDoctor
                 path => Synchronization.Key(settings, source, path), $"import --dry-run {index + 1}");
             healthy &= ReportSource(check, context);
         }
-        foreach (var source in settings.AuctionatorSources)
+        for (var index = 0; index < settings.AuctionatorSources.Length; index++)
         {
+            var source = settings.AuctionatorSources[index];
             cancellationToken.ThrowIfCancellationRequested();
-            var check = new SourceCheck($"Auctionator {source.Name} (unverified-0)", () => source.PathUnder(settings.WowRoots),
-                path => Synchronization.AuctionatorKey(settings, source, path), $"auctionator --dry-run {source.Name}");
+            var check = new SourceCheck($"Auctionator {index + 1} (unverified-0)", () => source.PathUnder(settings.WowRoots),
+                path => Synchronization.AuctionatorKey(settings, source, path), "auctionator --dry-run <mapping-name>");
             healthy &= ReportSource(check, context);
         }
         return healthy ? 0 : 1;
@@ -44,10 +45,10 @@ internal static class ConnectorDoctor
         try { _ = settings.LocalEndpoint(); }
         catch (InvalidDataException)
         {
-            Console.WriteLine("Local pairing: missing or invalid. Set a loopback app URL and a workspace ID in the Connector configuration.");
+            ConnectorLog.Write("Local pairing: missing or invalid. Set a loopback app URL and a workspace ID in the Connector configuration.");
             return false;
         }
-        Console.WriteLine("Local pairing: configured (app reachability not checked).");
+        ConnectorLog.Write("Local pairing: configured (app reachability not checked).");
         return true;
     }
 
@@ -56,7 +57,7 @@ internal static class ConnectorDoctor
         try { return await Synchronization.LoadCursor(path, cancellationToken); }
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error))
         {
-            Console.WriteLine("Local sync history is unreadable. Check access to the Connector cursor beside the configuration and retry.");
+            ConnectorLog.Write("Local sync history is unreadable. Check access to the Connector cursor beside the configuration and retry.");
             return null;
         }
     }
@@ -73,22 +74,22 @@ internal static class ConnectorDoctor
         }
         catch (Exception error) when (Errors.IsExpected(error))
         {
-            Console.WriteLine($"{source.Label}: last successful Connector activity: unknown. {ResolveProblem(error)}");
+            ConnectorLog.Write($"{source.Label}: last successful Connector activity: unknown. {ResolveProblem(error)}");
             return false;
         }
 
-        Console.WriteLine($"{source.Label}: last successful Connector activity: {lastSync?.ToString("O") ?? (history is null ? "unknown" : "never")}.");
+        ConnectorLog.Write($"{source.Label}: last successful Connector activity: {lastSync?.ToString("O") ?? (history is null ? "unknown" : "never")}.");
         var (lastWrite, issue) = SourceFileCheck.Probe(path);
         var account = SourceFileCheck.AccountDirectory(path);
-        if (SourceFileCheck.RealmFolderNote(account) is { } realmNote) Console.WriteLine($"  {realmNote}");
+        if (SourceFileCheck.RealmFolderNote(account) is { } realmNote) ConnectorLog.Write($"  {realmNote}");
         if (lastWrite is not { } written)
         {
-            Console.WriteLine($"  {issue}");
+            ConnectorLog.Write($"  {issue}");
             return false;
         }
 
         ReportFreshness(account, written, lastSync, context.GameStartedAt);
-        if (context.Paired) Console.WriteLine($"  With the app open, use {source.Preview} to preview the current file, or run sync to watch for the next write.");
+        if (context.Paired) ConnectorLog.Write($"  With the app open, use {source.Preview} to preview the current file, or run sync to watch for the next write.");
         return true;
     }
 
@@ -98,16 +99,16 @@ internal static class ConnectorDoctor
 
     static void ReportFreshness(string account, DateTimeOffset written, DateTimeOffset? lastSync, DateTimeOffset? gameStartedAt)
     {
-        Console.WriteLine($"  SavedVariables is available; last modified: {written:O}.");
+        ConnectorLog.Write($"  SavedVariables is available; last modified: {written:O}.");
         if (SourceFileCheck.AccountSettingsWrite(account) is { } playMarker)
         {
             if (written < playMarker)
-                Console.WriteLine($"  SavedVariables predates an account settings write ({playMarker:O}), a clue of more recent play, not a recorded play time. Log in with the addon enabled, then log out or use /reload.");
+                ConnectorLog.Write($"  SavedVariables predates an account settings write ({playMarker:O}), a clue of more recent play, not a recorded play time. Log in with the addon enabled, then log out or use /reload.");
         }
         else if (gameStartedAt is null)
-            Console.WriteLine("  Last play is unknown: no usable account settings time or game-process signal.");
+            ConnectorLog.Write("  Last play is unknown: no usable account settings time or game-process signal.");
         if (GameWriteHint.For(written, lastSync, DateTimeOffset.UtcNow, gameAppearsRunning: written < gameStartedAt) is { } hint)
-            Console.WriteLine($"  {hint}");
+            ConnectorLog.Write($"  {hint}");
     }
 
     sealed record SourceCheck(string Label, Func<string> Path, Func<string, string> Key, string Preview);

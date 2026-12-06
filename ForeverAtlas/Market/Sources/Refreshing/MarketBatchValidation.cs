@@ -16,7 +16,7 @@ public static class MarketBatchValidation
 
     public static ValidatedBatch Validate(MarketBatch batch, DateTimeOffset now)
     {
-        var rejected = 0;
+        var rejected = batch.RejectedProviderRows;
         var items = new List<ItemSnapshots>(batch.Items.Count);
         foreach (var item in batch.Items)
         {

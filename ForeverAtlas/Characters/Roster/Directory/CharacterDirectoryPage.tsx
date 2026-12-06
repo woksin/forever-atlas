@@ -4,10 +4,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Chip, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
+import { Box, Checkbox, Chip, MenuItem, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, useMediaQuery } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { type CharacterDirectoryEntry, CharactersInWorkspace } from './Directory';
 import type { CharacterRole } from '../Roles/CharacterRole';
+import { Guid } from '@cratis/fundamentals';
+import { BulkSelection, useBulkSelection } from '../../../Design/BulkEdit/bulkEdit';
+import { CharacterRolesBulkEdit } from '../Roles/CharacterRolesBulkEdit';
 import { CharacterRolesEditor } from '../Roles/CharacterRolesEditor';
 import { characterRolesText } from '../Roles/characterRolesText';
 import { roleOptions } from '../Roles/roleOptions';
@@ -21,7 +24,7 @@ export interface CharacterDirectoryPageProps {
     workspaceId?: string;
 }
 
-const DirectoryRows = ({ rows }: { rows: readonly CharacterDirectoryEntry[] }) => {
+const DirectoryRows = ({ rows, selection }: { rows: readonly CharacterDirectoryEntry[]; selection: BulkSelection }) => {
     const { directory: text } = useTranslation(charactersText);
     const roleText = useTranslation(characterRolesText);
     const format = useMessageFormat();
@@ -31,11 +34,16 @@ const DirectoryRows = ({ rows }: { rows: readonly CharacterDirectoryEntry[] }) =
     const labels = (roles: readonly CharacterRole[] | null | undefined) => roleOptions.flatMap(({ value, label }) =>
         roles?.includes(value) ? [roleText[label]] : []).join(' · ');
 
+    const checkbox = (row: CharacterDirectoryEntry) => !row.retiredAt && <Checkbox size='small' checked={selection.has(row.id.toString())}
+        onClick={event => event.stopPropagation()} onChange={() => selection.toggle(row.id.toString())}
+        slotProps={{ input: { 'aria-label': format.fill(roleText.bulkSelect, { name: row.name.toString() }) } }} />;
+
     return stacked ? (
         <Stack component='ul' aria-label={text.ariaLabel} spacing={1} sx={{ listStyle: 'none', m: 0, p: 0 }}>
             {rows.map(c => (
                 <Paper key={c.id.toString()} component='li' variant='outlined' tabIndex={0} sx={{ p: 1.5, cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: 0.5 }} onClick={() => navigate(`/characters/${c.id}`)} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); navigate(`/characters/${c.id}`); } }}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1 }}>
+                        {checkbox(c)}
                         <Typography sx={{ fontWeight: 700, overflowWrap: 'anywhere' }}>{c.name}</Typography>
                         {isStale(c.lastObservedAt) && <Chip size='small' color='warning' label={text.stale} />}
                     </Box>
@@ -51,12 +59,14 @@ const DirectoryRows = ({ rows }: { rows: readonly CharacterDirectoryEntry[] }) =
             <Table size='small' aria-label={text.ariaLabel}>
                 <TableHead>
                     <TableRow>
+                        <TableCell padding='checkbox' />
                         {[text.name, roleText.title, text.class, text.level, text.faction, text.regionRuleset, text.lastObserved, text.bank, text.stale].map(h => <TableCell key={h}>{h}</TableCell>)}
                     </TableRow>
                 </TableHead>
                 <TableBody>
                     {rows.map(c => (
                         <TableRow key={c.id.toString()} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => navigate(`/characters/${c.id}`)} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); navigate(`/characters/${c.id}`); } }}>
+                            <TableCell padding='checkbox'>{checkbox(c)}</TableCell>
                             <TableCell>{c.name}</TableCell>
                             <TableCell>{labels(c.roles) || '—'}</TableCell>
                             <TableCell>{c.class ?? text.unknown}</TableCell>
@@ -74,8 +84,9 @@ const DirectoryRows = ({ rows }: { rows: readonly CharacterDirectoryEntry[] }) =
     );
 };
 
-const FilteredDirectory = ({ roster }: { roster: readonly CharacterDirectoryEntry[] }) => {
+const FilteredDirectory = ({ workspaceId, roster }: { workspaceId?: string; roster: readonly CharacterDirectoryEntry[] }) => {
     const text = useTranslation(characterRolesText);
+    const selection = useBulkSelection();
     const [role, setRole] = useState<CharacterRole | ''>('');
     const visible = role === '' ? roster : roster.filter(character => character.roles?.includes(role));
 
@@ -86,8 +97,9 @@ const FilteredDirectory = ({ roster }: { roster: readonly CharacterDirectoryEntr
             <MenuItem value=''>{text.all}</MenuItem>
             {roleOptions.map(({ value, label }) => <MenuItem key={value} value={value}>{text[label]}</MenuItem>)}
         </TextField>
+        {workspaceId && <CharacterRolesBulkEdit workspaceId={Guid.parse(workspaceId)} rows={visible} selection={selection} />}
         {visible.length > 0
-            ? <DirectoryRows rows={visible} />
+            ? <DirectoryRows rows={visible} selection={selection} />
             : <Typography role='status' color='text.secondary'>{text.noMatches}</Typography>}
     </>;
 };
@@ -97,7 +109,7 @@ export const CharacterDirectory = ({ workspaceId }: CharacterDirectoryPageProps)
     const { directory: text } = useTranslation(charactersText);
     const [result] = CharactersInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: workspaceId as never } : undefined);
 
-    return <QueryState {...result} isEmpty={result.data.length === 0} emptyReason='noImport' emptyMessage={text.empty}>
-        <FilteredDirectory key={workspaceId} roster={result.data} />
+    return <QueryState {...result} isEmpty={result.data.length === 0} emptyReason='noImport' emptySection='characters' emptyMessage={text.empty}>
+        <FilteredDirectory key={workspaceId} workspaceId={workspaceId} roster={result.data} />
     </QueryState>;
 };

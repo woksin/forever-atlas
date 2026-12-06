@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using ForeverAtlas.Diagnostics.Logging;
 
 namespace ForeverAtlas.Security.Pairing;
 
@@ -10,13 +11,14 @@ public sealed class DevicePairing
     internal const int DeviceLimit = 32;
     const int AttemptLimit = 5;
     static readonly TimeSpan _codeLifetime = TimeSpan.FromMinutes(5);
-    static readonly TimeSpan _lastSeenInterval = TimeSpan.FromMinutes(1);
+    static readonly TimeSpan _lastSeenInterval = TimeSpan.FromHours(1);
     readonly Lock _gate = new();
     readonly Dictionary<Guid, CancellationTokenSource> _connections = [];
     readonly TimeProvider _clock;
     readonly ILogger<DevicePairing> _logger;
     readonly PairingFile? _file;
     long _lastSeenWrite;
+    DateTimeOffset _persistedUtcWatermark;
     bool _restrictionWriteFailed;
     PairingState _state;
     PendingCode? _pending;
@@ -29,6 +31,7 @@ public sealed class DevicePairing
         _lastSeenWrite = clock.GetTimestamp();
         _file = access is null ? null : new(access);
         _state = _file?.Load() ?? new(string.Empty, false, []);
+        _persistedUtcWatermark = _state.UtcWatermark;
     }
 
     internal LanAccess? Access { get; }
@@ -72,7 +75,7 @@ public sealed class DevicePairing
         try { connection.Cancel(); }
         catch (AggregateException)
         {
-            _logger.LogWarning("A request abort callback failed after LAN access was restricted.");
+            ReviewedDiagnostic.Log(_logger, LogLevel.Warning, "A request abort callback failed after LAN access was restricted.");
         }
     }
 
@@ -82,9 +85,9 @@ public sealed class DevicePairing
 
         _restrictionWriteFailed = true;
         if (_file?.Discard() == true)
-            _logger.LogError("Could not save the LAN access restriction. Access is restricted in memory; the old registry was discarded.");
+            ReviewedDiagnostic.Log(_logger, LogLevel.Error, "Could not save the LAN access restriction. Access is restricted in memory; the old registry was discarded.");
         else
-            _logger.LogCritical("Could not save the LAN access restriction or discard the old registry. Access is restricted in memory only. Remove the stale registry or LAN configuration before restarting.");
+            ReviewedDiagnostic.Log(_logger, LogLevel.Critical, "Could not save the LAN access restriction or discard the old registry. Access is restricted in memory only. Remove the stale registry or LAN configuration before restarting.");
         return false;
     }
 
@@ -99,7 +102,7 @@ public sealed class DevicePairing
         }
     }
 
-    internal PairingOutcome Pair(string? code, string? name, out string? credential)
+    internal PairingOutcome Pair(string? code, string? name, out IssuedDeviceCredential? credential)
     {
         credential = null;
         lock (_gate)
@@ -113,32 +116,73 @@ public sealed class DevicePairing
             _pending = null;
             if (_state.Devices.Count >= DeviceLimit) return PairingOutcome.Refused;
             var token = RandomNumberGenerator.GetBytes(32);
-            var now = _clock.GetUtcNow();
-            var device = new PairedDevice(Guid.NewGuid(), name!.Trim(), now, now, Convert.ToHexString(SHA256.HashData(token)));
+            var now = ObserveUtcNow();
+            var absoluteExpiry = PairedDevice.Deadline(now, Access!.DeviceCredentialLifetimeDays);
+            var device = new PairedDevice(Guid.NewGuid(), name!.Trim(), now, now, Convert.ToHexString(SHA256.HashData(token)))
+            {
+                AbsoluteExpiresAt = absoluteExpiry
+            };
             if (!Save(_state with { Devices = [.. _state.Devices, device] })) return PairingOutcome.StorageFailure;
-            credential = Convert.ToHexString(token);
+            credential = new(Convert.ToHexString(token), absoluteExpiry);
             return PairingOutcome.Paired;
         }
     }
 
-    internal CancellationToken? Authenticate(string? credential)
+    internal PairedDeviceGrant? Authenticate(string? credential)
     {
         if (credential is not { Length: 64 } || !credential.All(Uri.IsHexDigit)) return null;
         var candidate = SHA256.HashData(Convert.FromHexString(credential));
         lock (_gate)
         {
-            if (!_state.Enabled || _state.Devices.FirstOrDefault(device =>
-                    CryptographicOperations.FixedTimeEquals(Convert.FromHexString(device.CredentialHash), candidate)) is not { } match) return null;
+            if (!_state.Enabled) return null;
+            var now = ObserveUtcNow();
+            if (!CheckpointExpiry(now)) return null;
+            if (_state.Devices.FirstOrDefault(device =>
+                    CryptographicOperations.FixedTimeEquals(Convert.FromHexString(device.CredentialHash), candidate)) is not { } match ||
+                now >= CredentialExpiry(match)) return null;
 
-            RecordLastSeen(match);
+            RecordLastSeen(match, now);
             if (!_connections.TryGetValue(match.Id, out var connection)) _connections[match.Id] = connection = new();
-            return connection.Token;
+            // The accepted request itself counts as activity.
+            return new(connection.Token, now, CredentialExpiry(match, now));
         }
     }
 
-    void RecordLastSeen(PairedDevice match)
+    internal void ObserveConnectionExpiry(DateTimeOffset deadline)
+    {
+        // The timer can reach its deadline even if the wall clock moved back meanwhile.
+        lock (_gate) CheckpointExpiry(ObserveUtcNow(deadline));
+    }
+
+    internal DateTimeOffset CredentialExpiry(PairedDevice device) => CredentialExpiry(device, device.LastSeenAt);
+
+    DateTimeOffset CredentialExpiry(PairedDevice device, DateTimeOffset lastSeenAt)
+    {
+        var idleExpiry = PairedDevice.Deadline(lastSeenAt, Access!.DeviceCredentialIdleDays);
+        return idleExpiry < device.AbsoluteExpiresAt ? idleExpiry : device.AbsoluteExpiresAt;
+    }
+
+    DateTimeOffset ObserveUtcNow(DateTimeOffset minimum = default)
     {
         var now = _clock.GetUtcNow();
+        if (now < minimum) now = minimum;
+        if (now > _state.UtcWatermark) _state = _state with { UtcWatermark = now };
+        return _state.UtcWatermark;
+    }
+
+    bool CheckpointExpiry(DateTimeOffset now)
+    {
+        // Never let the hourly checkpoint interval resurrect an observed expiry after restart.
+        var crossedDeadline = _state.Devices.Any(device =>
+        {
+            var deadline = CredentialExpiry(device);
+            return _persistedUtcWatermark < deadline && deadline <= now;
+        });
+        return !crossedDeadline || PersistRestriction();
+    }
+
+    void RecordLastSeen(PairedDevice match, DateTimeOffset now)
+    {
         if (now > match.LastSeenAt)
             _state = _state with { Devices = _state.Devices.Select(device => device.Id == match.Id ? device with { LastSeenAt = now } : device).ToArray() };
         if (_clock.GetElapsedTime(_lastSeenWrite) < _lastSeenInterval) return;
@@ -156,6 +200,7 @@ public sealed class DevicePairing
     bool Persist(PairingState state)
     {
         if (_file?.Save(state) != true) return false;
+        _persistedUtcWatermark = state.UtcWatermark;
         _restrictionWriteFailed = false;
         return true;
     }
@@ -169,4 +214,12 @@ public sealed class DevicePairing
     sealed record PendingCode(byte[] Hash, long Created, int Attempts);
 }
 
+internal readonly record struct PairedDeviceGrant(CancellationToken Revoked, DateTimeOffset AuthenticatedAt, DateTimeOffset ExpiresAt);
+
 internal enum PairingOutcome { Refused, Locked, StorageFailure, Paired }
+
+internal sealed class IssuedDeviceCredential(string value, DateTimeOffset absoluteExpiresAt)
+{
+    public string Value { get; } = value;
+    public DateTimeOffset AbsoluteExpiresAt { get; } = absoluteExpiresAt;
+}

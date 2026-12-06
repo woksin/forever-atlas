@@ -11,7 +11,7 @@ namespace ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 
 [Command]
 [ProtocolOnly]
-public record ProposeMcpWrite(ProposalId ProposalId, WorkspaceId WorkspaceId, string Tool, [property: NotAudited] string Arguments, Guid ClientGrantId)
+public record ProposeMcpWrite(ProposalId ProposalId, WorkspaceId WorkspaceId, string Tool, [property: NotAudited] string Arguments, Guid ClientGrantId, DateTimeOffset GrantExpiresAt)
     : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => ProposalId;
@@ -22,10 +22,11 @@ public record ProposeMcpWrite(ProposalId ProposalId, WorkspaceId WorkspaceId, st
         McpWriteProposal? existing,
         TimeProvider clock)
     {
-        if (settings is not { Enabled: true } || existing is not null)
+        var now = clock.GetUtcNow();
+        if (workspace.Id != WorkspaceId || settings is not { Enabled: true } || settings.Id != WorkspaceId ||
+            existing is not null || GrantExpiresAt <= now)
             return ValidationResult.Error("The proposal cannot be queued.");
 
-        var now = clock.GetUtcNow();
         return new EventForEventSourceId(ProposalId, new McpWriteProposed(WorkspaceId, Tool, Arguments, ClientGrantId,
             now.ToUnixTimeMilliseconds(), now.AddHours(24).ToUnixTimeMilliseconds()));
     }

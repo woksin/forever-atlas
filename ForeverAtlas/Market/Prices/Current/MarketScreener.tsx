@@ -6,7 +6,7 @@ import { ReactNode, useMemo, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Box, Checkbox, FormControlLabel, Paper, Tab, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography } from '@mui/material';
 import { CardTable } from '../../../Design/CardTable';
-import { ItemPrice, PricesInMarket } from './Current';
+import { ScreenerPrice, ScreenerPricesInWorkspace } from './Screener';
 import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
@@ -24,6 +24,7 @@ import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 export interface MarketScreenerProps {
     marketKey: string;
     watchlist: WatchedItem[];
+    workspaceId: Guid;
     itemWorkspaceId?: Guid;
     /** Renders the watch control of one row. The screener does not know how watching works. */
     renderWatch?: (itemId: number, itemName: string) => ReactNode;
@@ -46,13 +47,13 @@ const columnDefinitions: { key: SortKey; numeric: boolean }[] = [
 
 const views: ScreenerView[] = [ScreenerView.All, ScreenerView.Watchlist, ScreenerView.Materials, ScreenerView.Consumables, ScreenerView.Gear, ScreenerView.Recipes];
 
-const sortValue = (price: ItemPrice, key: SortKey): number | string | undefined => {
+const sortValue = (price: ScreenerPrice, key: SortKey): number | string | undefined => {
     const value = price[key];
     return value instanceof Date ? value.getTime() : value ?? undefined;
 };
 
 /** Sorts with unknown values last in either direction: a missing price is not a low price. */
-const compare = (a: ItemPrice, b: ItemPrice, key: SortKey, descending: boolean): number => {
+const compare = (a: ScreenerPrice, b: ScreenerPrice, key: SortKey, descending: boolean): number => {
     const left = sortValue(a, key);
     const right = sortValue(b, key);
     if (left === undefined && right === undefined) return a.itemName.localeCompare(b.itemName);
@@ -72,12 +73,12 @@ const ChangeCell = ({ percent }: { percent?: number }) => {
 };
 
 /** Live price screener of one market scope. Values the source did not report are shown as a dash, never as zero. */
-export const MarketScreener = ({ marketKey, watchlist, renderWatch, itemWorkspaceId }: MarketScreenerProps) => {
+export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch, itemWorkspaceId }: MarketScreenerProps) => {
     const { text, format, price: formatPrice, quantity: formatQuantity, categoryLabel, plainPercent } = usePricesLabels();
     const columns = columnDefinitions.map(column => ({ ...column, ...text.screener.columns[column.key] }));
     const navigate = useNavigate();
     const [params] = useSearchParams();
-    const [result] = PricesInMarket.when(!!marketKey).use({ marketKey });
+    const [result] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey });
     const names = useItemNames(itemWorkspaceId);
     const [view, setView] = useState(ScreenerView.All);
     const [search, setSearch] = useState('');

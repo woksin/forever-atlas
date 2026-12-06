@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { closeSync, createReadStream, openSync, readFileSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, createReadStream, openSync, statSync, unlinkSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { backupFiles, readBackupManifest, requiredDatabases, validateArchive, withVerifiedBackup } from './local-backup.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const [action, input, ...extra] = process.argv.slice(2);
@@ -10,7 +11,7 @@ const packageRids = ['win-x64', 'osx-arm64', 'linux-x64'];
 const archive = input && resolve(input);
 const manifest = archive && `${archive}.json`;
 const dataTool = ['run', '--rm', '-T', '--no-deps', 'data-tool', 'sh', '-ec'];
-const requireDatabases = 'test -s chronicle.db && test -s chronicle+ForeverAtlas.db';
+const requireDatabases = requiredDatabases.map(name => `test -s ${name}`).join(' && ');
 
 function requireFrontend(directory) {
     const index = statSync(resolve(directory, 'wwwroot/index.html'), { throwIfNoEntry: false });
@@ -76,15 +77,14 @@ async function backup() {
             compose(['stop', 'app']);
             compose(['stop', 'chronicle']);
             requireStopped();
-            // Archive only /data/state, never the sibling /data/paired-devices registry.
-            // Players met is a local-only third-party history store, not part of the workspace backup.
+            // Archive only the allowlisted SQLite files, never the sibling device registry or Players Met history.
             compose([...dataTool, `
                 cd /data/state
                 ${requireDatabases} || exit 1
                 set --
-                for entry in ./* ./.[!.]* ./..?*; do
+                for entry in ${backupFiles.join(' ')}; do
                     [ -e "$entry" ] || [ -L "$entry" ] || continue
-                    [ "$entry" != ./players-met ] || continue
+                    [ -f "$entry" ] && [ ! -L "$entry" ] || { echo 'Unexpected backup input type.' >&2; exit 1; }
                     set -- "$@" "$entry"
                 done
                 tar -czf - "$@"
@@ -92,6 +92,7 @@ async function backup() {
         } finally {
             closeSync(fd);
         }
+        await validateArchive(archive);
         writeFileSync(manifest, `${JSON.stringify({ format: 1, release, sha256: await sha256(archive) })}\n`, { flag: 'wx', mode: 0o600 });
     } catch (error) {
         unlinkSync(archive);
@@ -102,33 +103,34 @@ async function backup() {
 }
 
 async function restore() {
-    const metadata = JSON.parse(readFileSync(manifest, 'utf8'));
-    if (metadata.format !== 1 || metadata.release !== version()) {
+    const metadata = await readBackupManifest(manifest);
+    if (metadata?.format !== 1 || metadata.release !== version()) {
         throw new Error('Backup format or version does not match. Restore using the exact original release first.');
     }
-    if (metadata.sha256 !== await sha256(archive)) throw new Error('Backup checksum does not match.');
-    requireStopped();
-    compose(['run', '--rm', '-T', '--no-deps', 'storage-init']);
-    const fd = openSync(archive, 'r');
-    try {
-        compose([...dataTool, `
-            state=/data/state
-            if [ -n "$(ls -A "$state")" ]; then
-                echo 'Restore requires a new, empty Compose project. Existing data was not changed.' >&2
-                exit 1
-            fi
-            stage=$(mktemp -d /data/.restore.XXXXXXXX)
-            trap 'rm -rf "$stage"' EXIT
-            cd "$stage"
-            tar -xzf -
-            ${requireDatabases} || exit 1
-            [ ! -e ./players-met ] && [ ! -L ./players-met ] || exit 1
-            cd /data
-            mv -T "$stage" "$state"
-        `], [fd, 'inherit', 'inherit']);
-    } finally {
-        closeSync(fd);
-    }
+    if (typeof metadata.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(metadata.sha256)) throw new Error('Backup checksum does not match.');
+    await withVerifiedBackup(archive, metadata.sha256, copy => {
+        requireStopped();
+        compose(['run', '--rm', '-T', '--no-deps', 'storage-init']);
+        const fd = openSync(copy, 'r');
+        try {
+            compose([...dataTool, `
+                state=/data/state
+                if [ -n "$(ls -A "$state")" ]; then
+                    echo 'Restore requires a new, empty Compose project. Existing data was not changed.' >&2
+                    exit 1
+                fi
+                stage=$(mktemp -d /data/.restore.XXXXXXXX)
+                trap 'rm -rf "$stage"' EXIT
+                cd "$stage"
+                tar -xzf -
+                ${requireDatabases} || exit 1
+                cd /data
+                mv -T "$stage" "$state"
+            `], [fd, 'inherit', 'inherit']);
+        } finally {
+            closeSync(fd);
+        }
+    });
     console.log('Restore staged in the new project. Start it and verify data before returning to use.');
 }
 

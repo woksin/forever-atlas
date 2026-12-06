@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
@@ -101,7 +102,9 @@ public record ExportedSections(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedDisenchantYields? DisenchantYields = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedQuestItemNeeds? QuestItemNeeds = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedGatheringNodes? GatheringNodes = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedQuestRewardOffers? QuestRewardOffers = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedQuestRewardOffers? QuestRewardOffers = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedActiveBuffs? ActiveBuffs = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ExportedPersonalWorldBuffs? PersonalWorldBuffs = null)
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedOwnMailTransfer[]? OwnMailTransfers { get; init; }

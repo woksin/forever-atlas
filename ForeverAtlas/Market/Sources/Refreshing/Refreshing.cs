@@ -47,7 +47,7 @@ public record RefreshMarketData(ProviderId ProviderId)
                 continue;
             }
 
-            var batch = MarketBatchValidation.Validate(fetched.Value!, now);
+            var batch = MarketBatchValidation.Validate(fetched.Value!, clock.GetUtcNow());
             events.AddRange(MarketBatchTranslation.Translate(provider.Descriptor, batch));
             outcome = outcome with
             {

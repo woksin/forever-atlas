@@ -226,6 +226,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
                     isSuccess={timers.isSuccess && reminders.isSuccess}
                     isEmpty={items.length === 0}
                     emptyReason={allItems.length > 0 && filter.characterId ? 'filtered' : undefined}
+                    emptySection='agenda'
                     emptyMessage={allItems.length > 0 && filter.characterId ? undefined : page.empty}
                     emptyAction={{ label: emptyState.filteredAction, onClick: () => filter.set(undefined) }}>
                     {groups.map(group => (

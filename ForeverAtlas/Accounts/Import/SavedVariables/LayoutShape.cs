@@ -14,6 +14,7 @@ sealed class LayoutShape(string path, LuaValue? value, List<LayoutDifference> di
 
     internal void Text(bool optional = false) => Check("string", value is LuaString, optional);
     internal void Integer(bool optional = false) => Check("integer", value is LuaNumber { Integer: not null }, optional);
+    internal void TextOrInteger(bool optional = false) => Check("stringOrInteger", value is LuaString or LuaNumber { Integer: not null }, optional);
     internal void Boolean(bool optional = false) => Check("boolean", value is LuaBoolean, optional);
     internal void Version(Func<LuaValue?, bool> supported, bool optional = false) =>
         Check("supportedVersion", supported(value), optional, value is LuaNumber or LuaTable ? "unsupportedVersion" : null);

@@ -3,6 +3,7 @@
 
 export type Proposal = {
     id: string;
+    revision: string;
     tool: string;
     arguments: string;
     clientGrantId: string;
@@ -32,6 +33,6 @@ export const proposalInboxApi = {
     list: async (workspace: string, decided: boolean, page: number, signal: AbortSignal) =>
         (await request(workspace, `?decided=${decided}&page=${page}`, signal)).json() as Promise<ProposalPage>,
     setEnabled: (workspace: string, enabled: boolean, signal: AbortSignal) => request(workspace, '/settings', signal, { enabled }),
-    decide: (workspace: string, id: string, approve: boolean, signal: AbortSignal) =>
-        request(workspace, `/${encodeURIComponent(id)}/${approve ? 'approve' : 'reject'}`, signal, {}),
+    decide: (workspace: string, proposal: Proposal, approve: boolean, signal: AbortSignal) =>
+        request(workspace, `/${encodeURIComponent(proposal.id)}/${approve ? 'approve' : 'reject'}`, signal, { revision: proposal.revision }),
 };

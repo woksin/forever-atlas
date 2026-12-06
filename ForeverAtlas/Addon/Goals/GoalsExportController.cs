@@ -54,7 +54,7 @@ public class GoalsExportController(IReadModels models, TimeProvider clock) : Con
             .FirstAsync().Timeout(TimeSpan.FromSeconds(15)).ToTask(cancellationToken);
         var overview = overviews.Single();
         if (overview.ContainsDemoData) return Refuse("Demo goals cannot be exported to the addon.");
-        var directory = await models.Current<CharacterDirectoryEntry>(entry => entry.WorkspaceId == workspace && !entry.IsDemo);
+        var directory = await models.Current<CharacterDirectoryEntry>(entry => entry.WorkspaceId == workspace && !entry.IsDemo && entry.RetiredAt == null);
         var names = directory.ToDictionary(entry => entry.Id, entry => entry.Name.Value);
         var goals = AddonGoalRows.From(overview, character, names);
         if (!await OnRoster(scope.WorkspaceId, character.Value)) return Refuse("The character is no longer in this workspace roster.");

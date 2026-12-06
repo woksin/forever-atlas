@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -16,6 +17,15 @@ public record CharacterExperience(CharacterId Id, WorkspaceId WorkspaceId, DateT
         return new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId,
             current is not null && current.ObservedAt > observed.ObservedAt ? current.ObservedAt : observed.ObservedAt, [.. spans]);
     }
+
+    internal static CharacterExperience? Combine(CharacterId id, CharacterExperience[] rows) =>
+        LinkedObservations.Latest(rows, row => row.ObservedAt) is { } latest ? latest with
+        {
+            Id = id,
+            Spans = [.. rows.SelectMany(row => row.Spans).GroupBy(span => span.RecordId, StringComparer.Ordinal)
+                .Select(group => group.OrderByDescending(span => span.EndedAt.HasValue).ThenByDescending(span => span.Gains.Length).First())
+                .OrderBy(span => span.StartedAt).ThenBy(span => span.RecordId, StringComparer.Ordinal)]
+        } : null;
 
     public static CharacterExperience? Reduce(WorkspaceItemRemoved removed, CharacterExperience? current) => null;
 }

@@ -97,7 +97,7 @@ public record GoalTreeOverview(
         Observable.CombineLatest(
                 rm.Observe<GoalTree>(tree => tree.Id == workspaceId && !tree.IsDeleted),
                 rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null),
-                rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
+                LinkedObservations.Observe(workspaceId, rm),
                 rm.Observe<CharacterProfessionRecords>(records => records.WorkspaceId == workspaceId),
                 rm.Observe<GoldGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),
                 rm.Observe<CollectionGoalBook>(book => book.Id == workspaceId && !book.IsDeleted),
@@ -105,6 +105,8 @@ public record GoalTreeOverview(
                 (trees, directory, characters, _, gold, collections, _) =>
                     new Authored(trees.FirstOrDefault(), PinnedSections.Apply(directory, characters), gold.FirstOrDefault(), collections.FirstOrDefault()))
             .CombineLatest(rm.Observe<KnownRecipeObservation>(recipe => recipe.WorkspaceId == workspaceId), (authored, _) => authored)
+            // A reputation import re-evaluates goals at once. Reputation state carries no workspace; Load narrows it to this workspace's characters.
+            .CombineLatest(rm.Observe<ReputationState>(_ => true), (authored, _) => authored)
             .CombineLatest(GoalStepEvidence.Observe(workspaceId, rm, clock), (authored, steps) => (authored, steps))
             .Select(input => Observable.FromAsync(() => Load(workspaceId, input.authored, input.steps, rm, clock)))
             .Switch()

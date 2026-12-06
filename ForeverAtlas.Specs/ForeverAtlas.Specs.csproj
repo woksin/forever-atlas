@@ -20,6 +20,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../ForeverAtlas/ForeverAtlas.csproj" />
+    <ProjectReference Include="../ForeverAtlas.Connector/ForeverAtlas.Connector.csproj" Aliases="connector" />
   </ItemGroup>
   <ItemGroup>
     <None Include="../fixtures/**" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures" />

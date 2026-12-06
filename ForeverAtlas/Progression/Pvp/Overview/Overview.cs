@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Progression.Pvp.Observing;
 using ForeverAtlas.Workspaces;
@@ -12,7 +13,8 @@ public record PvpProgressRow(CharacterId Id, CharacterName Name, GameRegion Regi
     public static ISubject<IEnumerable<PvpProgressRow>> PvpProgressInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(
             rm.Observe<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null && row.ArchivedAt == null && !row.IsLinkedAlias && !row.IsDemo),
-            rm.Observe<CharacterPvpProgress>(row => row.WorkspaceId == workspaceId),
+            LinkedObservations.ObserveInWorkspace(workspaceId, rm, rm.Observe<CharacterPvpProgress>(row => row.WorkspaceId == workspaceId), row => row.Id,
+                (id, rows) => LinkedObservations.Latest(rows, row => row.Evidence.ObservedAt) is { } latest ? latest with { Id = id } : null),
             Rows).AsLiveQuery();
 
     static IEnumerable<PvpProgressRow> Rows(IEnumerable<CharacterDirectoryEntry> characters, IEnumerable<CharacterPvpProgress> snapshots)

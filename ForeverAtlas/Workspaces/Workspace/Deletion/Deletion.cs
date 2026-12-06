@@ -1,7 +1,10 @@
+using ForeverAtlas.Characters.Preparation;
 using System.Linq.Expressions;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using Cratis.Chronicle.Events.Constraints;
 using ForeverAtlas.Accounts.Import.AddonCost;
+using ForeverAtlas.Accounts.Import.LootAddons.Reading;
 using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
@@ -36,6 +39,7 @@ using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.OwnTransfers;
 using ForeverAtlas.Market.Deals.Preferences;
+using ForeverAtlas.Market.Opportunities.Plans.Linking;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Market.Portfolio.Positions;
 using ForeverAtlas.Market.Selling.Outcomes;
@@ -119,10 +123,12 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterDeaths>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterRecipeVendorSightings>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterTrainerVisits>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterLootAddonHistory>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterOwnLoot>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterWatchedQuests>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         // Currency balances, roles and gold reserves are part of CharacterDetail; include rows missing a directory entry.
         .. await Ids<CharacterDetail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterPreparation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterAddonCost>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<RestockHistory>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<CharacterOutgoingMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
@@ -177,4 +183,5 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
 public record WorkspaceDeleted;
 
 [EventType("workspace-item-removed")]
+[RemoveConstraint(OpportunityPlanLedgerLinked.ConstraintName)]
 public record WorkspaceItemRemoved;

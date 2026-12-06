@@ -57,8 +57,8 @@ public class RaidPrepExportController(IReadModels models, TimeProvider clock) : 
     {
         var contents = await models.GetInstanceById<WorkspaceContents>(workspace.Value);
         if (contents is not { IsDeleted: false, IsDemo: false }) return null;
-        var detail = await CharacterDetail.CharacterById(character, models);
-        return detail is { IsDemo: false } && detail.WorkspaceId == workspace ? detail : null;
+        var detail = await CharacterDetail.CharacterById(workspace, character, models);
+        return detail is { IsDemo: false } ? detail : null;
     }
 
     async Task<IActionResult> ExportAssignments(WorkspaceId workspace, CharacterId character, CharacterDetail detail, RecommendationScope scope)

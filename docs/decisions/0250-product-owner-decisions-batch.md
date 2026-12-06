@@ -14,7 +14,9 @@ Each section quotes the open question from [the backlog](../product/BACKLOG.md) 
 
 **Build:** a path check at workspace open that shows a warning naming the risk and pointing to export and merge; a short documented export-and-merge routine (builds on B-347, B-388).
 
-## B-401 MCP group run prep
+## B-401 Workspace equipment warning thresholds
+
+The MCP twin that consumes this policy is tracked separately as B-486 ([ADR 0286](../adr/0286-group-run-prep-and-ruleset-filters.md)).
 
 **Question:** "should equipment warning thresholds (today browser-local) become workspace settings that the screen and the tool both read, or should the tool take explicit thresholds per call and report that it did so?"
 

@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
@@ -30,6 +30,7 @@ import { FarmVendorFloorsInWorkspace } from '../Farming/Pricing/VendorFloors/Ven
 import { LootVendorMinimumNote } from '../Farming/Pricing/VendorFloors/LootVendorMinimumNote';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
+import { RulesetFilterSelect } from '../Characters/Filter/RulesetFilterSelect';
 import { useCommandRunner } from '../Farming/useCommandRunner';
 import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farming/money';
 import { panelPadding } from '../Design/responsive';
@@ -88,7 +89,8 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const format = useMessageFormat();
     const signed = (copper: number, alwaysSign = false) => formatSignedCopper(copper, alwaysSign, format.locale);
     const optional = (copper: number | undefined | null) => formatOptionalCopper(copper, evidence.unknown, format.locale);
-    const [result] = StatementForWorkspace.use({ workspaceId: workspaceId as never });
+    const [ruleset, setRuleset] = useState<string>();
+    const [result] = StatementForWorkspace.use({ workspaceId: workspaceId as never, ruleset });
     const characters = useCharacterNames(workspaceId);
     const filter = useCharacterFilter(characters);
     const statement = result.data;
@@ -99,13 +101,17 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     return (
         <>
             <Alert severity='info'>{text.intro}</Alert>
-            <CharacterFilterSelect characters={characters} filter={filter} />
-            {filter.characterId && <Typography variant='caption' color='text.secondary'>{text.filterNote}</Typography>}
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
+                <RulesetFilterSelect ruleset={ruleset} set={setRuleset} />
+                <CharacterFilterSelect characters={characters} filter={filter} />
+            </Box>
+            {ruleset && <Typography variant='caption' color='text.secondary'>{text.rulesetFilterNote}</Typography>}
+            {filter.characterId && <Typography variant='caption' color='text.secondary'>{ruleset ? text.combinedFilterNote : text.filterNote}</Typography>}
             <QueryState isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 {ready && (
                     <>
                         <SampleDataChip shown={statement.containsSampleData} totals />
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }} role='group' aria-label={text.accountTotals}>
+                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }} role='group' aria-label={ruleset ? text.rulesetTotals : text.accountTotals}>
                             <Figure label={text.realizedIncome} value={signed(statement.account.incomeCopper)} />
                             <Figure label={text.realizedExpenses} value={signed(statement.account.expenseCopper)} />
                             <Figure label={text.realizedNet} value={signed(statement.account.netCopper, true)} />
@@ -113,7 +119,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                 label={text.unsoldLoot}
                                 value={optional(statement.account.estimatedUnsoldLootCopper)}
                                 note={<>{text.unsoldNote}{statement.unpricedLootLines > 0 ? format.fill(text.unpricedLines, { count: statement.unpricedLootLines }) : ''}</>} />
-                            <VendorFloorFigure workspaceId={workspaceId} />
+                            {!ruleset && <VendorFloorFigure workspaceId={workspaceId} />}
                         </Box>
 
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-characters-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -156,7 +162,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                         )}
 
                         <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <LedgerDownloadHeading workspaceId={workspaceId} characterId={filter.characterId} />
+                            <LedgerDownloadHeading workspaceId={workspaceId} characterId={filter.characterId} ruleset={ruleset} />
                             {shownLines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
                                 <TableContainer>
                                     <CardTable size='small' aria-label={text.realizedFlows}>
@@ -167,7 +173,12 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                             {shownLines.map(line => (
                                                 <TableRow key={line.key}>
                                                     <TableCell>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, format.locale) : formatInstant(line.at, evidence.unknown, format.locale)}</TableCell>
-                                                    <TableCell>{characters.nameOf(line.characterId)}</TableCell>
+                                                    <TableCell>
+                                                        {characters.nameOf(line.characterId)}
+                                                        {line.aliasOrigin && <Typography component='div' variant='caption' color='text.secondary'>
+                                                            {format.fill(text.aliasOrigin, { name: line.aliasOrigin })}
+                                                        </Typography>}
+                                                    </TableCell>
                                                     <TableCell>{categoryLabels[line.category]}</TableCell>
                                                     <TableCell>{line.description ?? ''}</TableCell>
                                                     <TableCell>
@@ -220,7 +231,7 @@ export const LedgerPage = () => {
             <Typography variant='h1' component='h1'>{text.title}</Typography>
             {selected
                 ? <Ledger key={selected.id.toString()} workspaceId={selected.id.toString()} />
-                : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' message={text.noWorkspace} />}
+                : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' section='ledger' message={text.noWorkspace} />}
         </Box>
     );
 };

@@ -1,6 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
-using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -29,13 +29,14 @@ public record CharacterCurrencyHistory(CharacterId Id, IEnumerable<CurrencyHisto
 
     public static ISubject<IEnumerable<CharacterCurrencyHistory>> CurrencyHistoryInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(
-            rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId),
+            rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId),
             rm.Observe<CharacterCurrencyHistory>(null),
-            (characters, histories) =>
-            {
-                var ids = characters.Select(character => character.Id).ToHashSet();
-                return histories.Where(history => ids.Contains(history.Id)).ToArray().AsEnumerable();
-            }).AsLiveQuery();
+            (characters, histories) => LinkedObservations.ForActive(characters, histories, history => history.Id, Combine).ToArray().AsEnumerable())
+            .AsLiveQuery();
+
+    static CharacterCurrencyHistory? Combine(CharacterId id, CharacterCurrencyHistory[] histories) => histories.Length == 0 ? null :
+        new(id, [.. histories.SelectMany(history => history.Snapshots).DistinctBy(snapshot => (snapshot.Source, snapshot.ObservedAt))
+            .OrderBy(snapshot => snapshot.ObservedAt)]);
 
     static CharacterCurrencyHistory With(CharacterCurrencyHistory? current, EventContext context, SectionCompleteness completeness,
         DateTimeOffset? observedAt, string? source, IEnumerable<CurrencyHistoryRow> rows)

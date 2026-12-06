@@ -4,21 +4,22 @@
 import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Button } from '@mui/material';
+import { Button, MenuItem, TextField } from '@mui/material';
+import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
-import { BulkPreviewRow, BulkSelection, BulkStep, runBulkSteps } from '../../Design/BulkEdit/bulkEdit';
+import { BulkPreviewRow, BulkSelection, applyBulkEdit } from '../../Design/BulkEdit/bulkEdit';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { formatInstant } from '../../Farming/money';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import { ApplyBulkEdit } from '../../Workspaces/Changes/BulkEditing/BulkEditing';
+import { BulkEditAction } from '../../Workspaces/Changes/BulkEditing/BulkEditAction';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
 import { reminderDueAt } from '../agendaItems';
 import { agendaText } from '../agendaText';
-import { CompleteReminder } from './Completing/Completing';
 import { Reminder } from './Listing/Listing';
-import { SnoozeReminder } from './Snoozing/Snoozing';
 
-type Action = 'close' | 'snooze';
+type Action = 'close' | 'snooze' | 'character';
 type Planned = BulkPreviewRow & { reminder: Reminder };
 
 const dayMs = 24 * 3600000;
@@ -31,17 +32,15 @@ interface ReminderBulkEditProps {
     characters: CharacterNames;
 }
 
-/**
- * Bulk changes to the ticked reminders: close them, or snooze them a day. Each one is saved with its existing
- * single-reminder command, and the whole step gets one Undo (ADR 0189, ADR 0202).
- */
+/** Previews the selected rows before applying one atomic change. */
 export const ReminderBulkEdit = ({ workspaceId, reminders, selection, characters }: ReminderBulkEditProps) => {
     const { bulk: text, until } = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
-    const [complete] = CompleteReminder.use();
-    const [snooze] = SnoozeReminder.use();
+    const [bulk, setBulk] = ApplyBulkEdit.use();
     const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
+    const [target, setTarget] = useState<string[]>([]);
+    const [wholeWorkspace, setWholeWorkspace] = useState(false);
     // Fixed when the preview opens, so the previewed time is the saved time.
     const [openedAt, setOpenedAt] = useState(0);
 
@@ -52,6 +51,12 @@ export const ReminderBulkEdit = ({ workspaceId, reminders, selection, characters
         new Date((reminder.recurrence ? Math.max(openedAt, reminderDueAt(reminder).getTime()) : openedAt) + dayMs);
     const rows = !action ? [] : selected.map((reminder): Planned => {
         const due = fillTemplate(text.dueAt, { when: instant(reminderDueAt(reminder)) });
+        if (action === 'character') return {
+            reminder, key: reminder.id.toString(), label: reminder.text,
+            before: reminder.characterId ? characters.nameOf(reminder.characterId) : text.wholeWorkspace,
+            after: wholeWorkspace ? text.wholeWorkspace : target[0] ? characters.nameOf(target[0]) : '',
+            skip: (reminder.characterId?.toString() ?? '') === (wholeWorkspace ? '' : target[0]) ? text.sameCharacter : undefined,
+        };
         return {
             reminder, key: reminder.id.toString(),
             label: `${characters.nameOf(reminder.characterId)} · ${reminder.text}`,
@@ -61,25 +66,13 @@ export const ReminderBulkEdit = ({ workspaceId, reminders, selection, characters
         };
     });
 
-    const stepFor = (reminder: Reminder): BulkStep => action === 'snooze' ? {
-        label: reminder.text,
-        run: () => {
-            snooze.reminderId = reminder.id as never;
-            snooze.until = snoozedUntil(reminder);
-            snooze.occurrenceDueAt = reminder.recurrence ? new Date(reminder.dueAt) : undefined;
-            return snooze.execute();
-        },
-    } : {
-        label: reminder.text,
-        run: () => {
-            complete.reminderId = reminder.id as never;
-            return complete.execute();
-        },
-    };
-    const apply = async () => {
-        const outcome = await runBulkSteps(rows.map(row => stepFor(row.reminder)), text.failed);
-        undoToast.expect(outcome.correlationIds);
-        return outcome;
+    const apply = () => {
+        setBulk({ workspaceId, action: action === 'close' ? BulkEditAction.reminderClose : action === 'snooze' ? BulkEditAction.reminderSnooze : BulkEditAction.reminderCharacter,
+            characterId: action === 'character' && !wholeWorkspace && target[0] ? Guid.parse(target[0]) : undefined,
+            reminders: rows.filter(row => !row.skip).map(({ reminder }) => ({ id: Guid.parse(reminder.id.toString()),
+                until: action === 'snooze' ? snoozedUntil(reminder) : undefined,
+                occurrenceDueAt: reminder.recurrence ? new Date(reminder.dueAt) : undefined })) });
+        return applyBulkEdit(() => bulk.execute(), text.failed, undoToast.expect);
     };
     const open = (next: Action) => {
         setOpenedAt(Date.now());
@@ -91,13 +84,23 @@ export const ReminderBulkEdit = ({ workspaceId, reminders, selection, characters
     };
 
     return <>
-        <BulkEditBar count={selected.length} onClear={selection.clear}>
+        <BulkEditBar count={selected.length} selection={selection} shown={reminders.map(reminder => reminder.id.toString())}>
             <Button size='small' variant='outlined' onClick={() => open('close')}>{text.close}</Button>
             <Button size='small' variant='outlined' onClick={() => open('snooze')}>{text.snooze}</Button>
+            <Button size='small' variant='outlined' onClick={() => open('character')}>{text.changeCharacter}</Button>
         </BulkEditBar>
         {action && (
-            <BulkEditDialog title={action === 'close' ? text.closeTitle : text.snoozeTitle} rows={rows} undoable
-                onApply={apply} onClose={close} />
+            <BulkEditDialog title={action === 'close' ? text.closeTitle : action === 'snooze' ? text.snoozeTitle : text.changeCharacter} rows={rows} undoable
+                ready={action !== 'character' || wholeWorkspace || target.length > 0} onApply={apply} onClose={close}>
+                {action === 'character' && <>
+                    <TextField select size='small' label={text.changeCharacter} value={wholeWorkspace ? 'workspace' : 'character'}
+                        onChange={event => setWholeWorkspace(event.target.value === 'workspace')}>
+                        <MenuItem value='character'>{text.oneCharacter}</MenuItem>
+                        <MenuItem value='workspace'>{text.wholeWorkspace}</MenuItem>
+                    </TextField>
+                    {!wholeWorkspace && <BulkCharacterSelect characters={characters} value={target} onChange={setTarget} />}
+                </>}
+            </BulkEditDialog>
         )}
         {undoToast.element}
     </>;

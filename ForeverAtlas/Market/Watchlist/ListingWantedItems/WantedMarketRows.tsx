@@ -6,24 +6,28 @@ import { Box, Button, Checkbox, Chip, Paper, Stack, Typography } from '@mui/mate
 import { QueryState } from '../../../Design/QueryState';
 import { ItemLabel, ItemNames, itemName } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
-import { ItemPrice, PricesInMarket } from '../../Prices/Current/Current';
+import type { Guid } from '@cratis/fundamentals';
+import { ScreenerPrice, ScreenerPricesInWorkspace } from '../../Prices/Current/Screener';
+import { LootHistoryLink } from '../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
 import { useMarketFormat } from '../../useMarketFormat';
 import { wantedText } from '../wantedText';
 import { WantedItemStatus } from './ListingWantedItems';
 
 interface WantedMarketRowsProps {
+    workspaceId: Guid;
     marketKey?: string;
     rows: WantedItemStatus[];
     names: ItemNames;
     isDemo: boolean;
     busy: boolean;
+    received: ReadonlyMap<string, ReadonlySet<number>>;
     onEdit: (row: WantedItemStatus) => void;
     onRemove: (row: WantedItemStatus) => void;
     /** The entries ticked for a bulk change. Every entry is the player's own; observed prices and holdings are not rows. */
     selection: { has: (id: string) => boolean; toggle: (id: string) => void };
 }
 
-const ObservedAsk = ({ observation, targetCopper }: { observation?: ItemPrice; targetCopper?: number }) => {
+const ObservedAsk = ({ observation, targetCopper }: { observation?: ScreenerPrice; targetCopper?: number }) => {
     const text = useTranslation(wantedText);
     const { format, price } = useMarketFormat();
     const ask = observation?.askCopper;
@@ -38,10 +42,10 @@ const ObservedAsk = ({ observation, targetCopper }: { observation?: ItemPrice; t
     </Stack>;
 };
 
-export const WantedMarketRows = ({ marketKey, rows, names, isDemo, busy, onEdit, onRemove, selection }: WantedMarketRowsProps) => {
+export const WantedMarketRows = ({ workspaceId, marketKey, rows, names, isDemo, busy, received, onEdit, onRemove, selection }: WantedMarketRowsProps) => {
     const text = useTranslation(wantedText);
     const { format, price, relative } = useMarketFormat();
-    const [result] = PricesInMarket.when(!!marketKey).use(marketKey ? { marketKey } : undefined);
+    const [result] = ScreenerPricesInWorkspace.when(!!marketKey).use(marketKey ? { workspaceId, marketKey } : undefined);
     const prices = new Map(result.data.filter(row => row.marketKey === marketKey && row.isFixture === isDemo).map(row => [row.itemId, row]));
 
     return <Stack spacing={1} aria-label={marketKey ?? text.unknownMarket}>
@@ -59,6 +63,7 @@ export const WantedMarketRows = ({ marketKey, rows, names, isDemo, busy, onEdit,
                         <Typography variant='body2' color='text.secondary'>{row.ownerName ?? text.retired}</Typography>
                         <Stack direction='row' gap={1} flexWrap='wrap' alignItems='center'>
                             <Typography variant='body2'>{targetCopper == null ? text.noTarget : format.fill(text.targetLine, { price: price(targetCopper) })}</Typography>
+                            {received.get(row.wanted.ownerId.toString())?.has(itemId) && <LootHistoryLink workspaceId={row.workspaceId} characterId={row.wanted.ownerId} />}
                             {row.heldObserved && <Chip size='small' label={text.done}
                                 title={row.heldObservedAt ? format.fill(text.heldAge, { age: relative(row.heldObservedAt) }) : undefined} />}
                             {!row.ownerIsActive && row.ownerName && <Chip size='small' label={text.retired} />}

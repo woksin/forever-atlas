@@ -2,12 +2,16 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Gdkp;
 using ForeverAtlas.Ledger.Gdkp.Recording;
+using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
 
 public sealed partial record WorkspaceImportPlan
 {
+    internal static Guid ImportedGdkpId(WorkspaceId workspace, string? salt, Guid id) =>
+        ObservationIdentifier.For("imported-gdkp-cash", workspace, salt + id.ToString("N"));
+
     sealed partial class Builder
     {
         string? AddGdkpCash()
@@ -33,7 +37,7 @@ public sealed partial record WorkspaceImportPlan
 
         bool RestoreGdkpCash(GdkpCashExport row)
         {
-            LedgerEntryId id = ObservationIdentifier.For("imported-gdkp-cash", workspace, Old(row.Id));
+            LedgerEntryId id = ImportedGdkpId(workspace, seed?.Salt, row.Id);
             // A removed row still owns its stream, so only genuinely new ids count as restored.
             if (_indexedGdkpCash.Contains(id.Value)) return false;
 
@@ -46,6 +50,8 @@ public sealed partial record WorkspaceImportPlan
 
             var recorded = new GdkpCashRecorded(workspace, owner, new(row.Raid.Trim()), new(row.RaidDate), row.Direction, new(row.Copper));
             Events.AddRange(recorded.On(id));
+            if (export.OpportunityLedgerLinks is { Length: > 0 })
+                _restoredOpportunityCash[CashFlowKeys.Gdkp(row.Id)] = CashFlowKeys.Gdkp(id.Value);
             return true;
         }
 

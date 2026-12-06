@@ -5,14 +5,19 @@ on:
     branches: [main]
   pull_request:
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   verify:
     name: Build, specs and addon
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -30,7 +35,9 @@ jobs:
 
       - name: Restore and build
         run: |
-          dotnet restore
+          # See docs/operations/release.md for the integration lock-file bootstrap.
+          git ls-files --error-unmatch -- ForeverAtlas{,.Composition,.Connector,.Infrastructure,.Specs}/packages.lock.json >/dev/null
+          dotnet restore ForeverAtlas.sln --locked-mode
           dotnet build ForeverAtlas.sln -c Release --no-restore
 
       - name: Check generated proxies
@@ -39,19 +46,75 @@ jobs:
       - name: Run specs
         run: dotnet ForeverAtlas.Specs/bin/Release/net11.0/ForeverAtlas.Specs.dll
 
+      - name: Run backup restore specs
+        run: node --test scripts/local-backup.test.mjs
+
       - name: Build and lint the frontend
         working-directory: ForeverAtlas
         run: yarn install --immutable && yarn build && yarn lint
 
+      - name: Check dependency licenses
+        run: dotnet run --file scripts/check-dependency-licenses.cs -- ForeverAtlas/node_modules ForeverAtlas*/obj/project.assets.json
+
       - name: Check Lua 5.1 syntax and package the addon
         run: |
           sudo apt-get update
-          sudo apt-get install -y lua5.1 zip
+          sudo apt-get install -y lua5.1 zip unzip
           command -v luac5.1
           bash scripts/package-addon.sh
+
+      - name: Verify addon ZIP contents
+        run: node scripts/verify-addon.mjs dist/ForeverAtlas-[0-9]*.zip
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ForeverAtlas-addon
           path: dist/*
           if-no-files-found: error
+
+  secret-scan:
+    name: Scan changes for secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Run Gitleaks with redaction
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          scanner=$(mktemp -d)
+          trap 'rm -rf -- "$scanner"' EXIT
+          archive=gitleaks_8.30.0_linux_x64.tar.gz
+          checksums=gitleaks_8.30.0_checksums.txt
+          base=https://github.com/gitleaks/gitleaks/releases/download/v8.30.0
+          download() { curl --fail --silent --show-error --location --retry 3 "$@"; }
+          # Integration must confirm the asset hashes for this pinned tool version before release.
+          release=$(download https://api.github.com/repos/gitleaks/gitleaks/releases/tags/v8.30.0)
+          digest=$(jq -er --arg name "$checksums" \
+            '.assets[] | select(.name == $name) | .digest | strings | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$release")
+          download --output "$scanner/$checksums" "$base/$checksums"
+          printf '%s  %s\n' "${digest#sha256:}" "$scanner/$checksums" | sha256sum --check --strict
+          expected=$(awk -v name="$archive" '$2 == name || $2 == "*" name { print $1 }' "$scanner/$checksums")
+          [[ "$expected" =~ ^[0-9a-f]{64}$ ]]
+          download --output "$scanner/$archive" "$base/$archive"
+          printf '%s  %s\n' "$expected" "$scanner/$archive" | sha256sum --check --strict
+          tar -xzf "$scanner/$archive" -C "$scanner" gitleaks
+          # Gitleaks also reads the source directory's ignore file even with an explicit path.
+          if [[ -e .gitleaksignore || -L .gitleaksignore ]]; then
+            echo '::error::Repository-local Gitleaks ignores are not permitted.'
+            exit 1
+          fi
+          printf '[extend]\nuseDefault = true\n' > "$scanner/config.toml"
+          touch "$scanner/.gitleaksignore"
+          range=HEAD
+          if [[ -n "$BASE_SHA" && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]]; then
+            range="$BASE_SHA..HEAD"
+          fi
+          "$scanner/gitleaks" git --config "$scanner/config.toml" --gitleaks-ignore-path "$scanner/.gitleaksignore" \
+            --ignore-gitleaks-allow --redact=100 --log-opts="$range" .

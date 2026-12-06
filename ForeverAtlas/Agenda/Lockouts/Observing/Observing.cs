@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -20,7 +21,9 @@ public record CharacterObservedLockouts(
     public static CharacterObservedLockouts? Reduce(WorkspaceItemRemoved removed, CharacterObservedLockouts? current) => null;
 
     public static ISubject<IEnumerable<CharacterObservedLockouts>> ObservedLockoutsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        rm.Observe<CharacterObservedLockouts>(lockouts => lockouts.WorkspaceId == workspaceId);
+        LinkedObservations.ObserveInWorkspace(workspaceId, rm,
+            rm.Observe<CharacterObservedLockouts>(row => row.WorkspaceId == workspaceId), row => row.Id,
+            (id, rows) => LinkedObservations.Latest(rows, row => row.ObservedAt) is { } latest ? latest with { Id = id } : null).AsLiveQuery();
 
     public static CharacterObservedLockouts Reduce(CharacterObserved observed, CharacterObservedLockouts? current, EventContext context) =>
         current ?? new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, SourceName.Unknown, SectionCompleteness.Unknown, null, []);

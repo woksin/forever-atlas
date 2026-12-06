@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -8,7 +9,9 @@ namespace ForeverAtlas.Characters.Travel.Hearth;
 public record CharacterHearth(CharacterId Id, WorkspaceId WorkspaceId, ExportedHearth Reading)
 {
     public static ISubject<IEnumerable<CharacterHearth>> HearthForCharacter(CharacterId characterId, WorkspaceId workspaceId, IReadModels models) =>
-        models.Observe<CharacterHearth>(entry => entry.Id == characterId && entry.WorkspaceId == workspaceId);
+        LinkedObservations.ObserveFor(characterId, models,
+            ids => models.Observe<CharacterHearth>(row => row.WorkspaceId == workspaceId && ids.Contains(row.Id)), row => row.Id,
+            rows => LinkedObservations.Latest(rows, row => row.Reading.ObservedAt) is { } latest ? latest with { Id = characterId } : null).AsLiveQuery();
 
     internal static IObservable<IEnumerable<CharacterHearth>> ObserveWorkspace(WorkspaceId workspaceId, IReadModels models) =>
         models.Observe<CharacterHearth>(entry => entry.WorkspaceId == workspaceId);

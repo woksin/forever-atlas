@@ -4,7 +4,8 @@
 import { useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Box, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material';
-import { HistoryPoint } from './History';
+import type { HistoryPoint } from './History';
+import type { ChartPriceBucket } from './ChartHistory';
 import { ChartRange } from './ChartRange';
 import { usePricesLabels } from '../usePricesLabels';
 import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
@@ -16,6 +17,7 @@ import { summarizeSeries } from '../../../Design/chartSummary';
 
 export interface PriceHistoryChartProps {
     points: HistoryPoint[];
+    buckets: ChartPriceBucket[];
     isFixture: boolean;
     markers: readonly BuildMarker[];
 }
@@ -60,62 +62,109 @@ const runsOf = (samples: Sample[], maxGapMs: number): { time: number; value: num
     return runs;
 };
 
+const chartModel = (points: HistoryPoint[], buckets: ChartPriceBucket[], range: ChartRange) => {
+    const all = points.map(point => ({ time: new Date(point.observedAt).getTime(), ask: point.minAskCopper ?? undefined, mid: point.medianAskCopper ?? undefined }))
+        .filter(point => !Number.isNaN(point.time)).sort((a, b) => a.time - b.time);
+    const aggregates = buckets.map(bucket => ({ bucket, time: new Date(bucket.lastObservedAt).getTime(), start: new Date(bucket.start).getTime() }));
+    if (all.length === 0 && aggregates.length === 0) return undefined;
+    const end = aggregates.reduce((latest, point) => Math.max(latest, point.time), all[all.length - 1]?.time ?? -Infinity);
+    const span = rangeMs[range];
+    const cutoff = span === undefined ? -Infinity : end - span;
+    const visible = all.filter(point => point.time >= cutoff);
+    const visibleBuckets = aggregates.filter(point => point.time >= cutoff);
+    const values = [
+        ...visible.flatMap(point => [point.ask, point.mid]),
+        ...visibleBuckets.flatMap(({ bucket }) => [bucket.lowCopper, bucket.highCopper]),
+    ].filter((value): value is number => value != null);
+    const intervals = visible.slice(1).map((point, index) => point.time - visible[index].time);
+    const maxGap = (median(intervals) ?? 0) * 2 || Number.MAX_SAFE_INTEGER;
+    const start = visibleBuckets.reduce((earliest, point) => Math.min(earliest, Math.max(point.start, cutoff)), visible[0]?.time ?? end);
+    if (values.length === 0) return { visible, visibleBuckets, start, end, empty: true as const };
+
+    // The value axis is fitted to the observed prices and does not start at zero; the axis labels say so.
+    const low = values.reduce((lowest, value) => Math.min(lowest, value));
+    const high = values.reduce((highest, value) => Math.max(highest, value));
+    const pad = Math.max(1, (high - low) * 0.08);
+    const min = Math.max(0, low - pad);
+    const max = high + pad;
+    const x = (time: number) => margin.left + (end === start ? plotWidth / 2 : ((time - start) / (end - start)) * plotWidth);
+    const y = (value: number) => margin.top + plotHeight - ((value - min) / (max - min)) * plotHeight;
+    const path = (runs: { time: number; value: number }[][]) => runs.filter(run => run.length > 1)
+        .map(run => run.map((sample, index) => `${index === 0 ? 'M' : 'L'}${x(sample.time).toFixed(1)},${y(sample.value).toFixed(1)}`).join(' ')).join(' ');
+    const askRuns = runsOf(visible.map(point => ({ time: point.time, value: point.ask })), maxGap);
+    const midRuns = runsOf(visible.map(point => ({ time: point.time, value: point.mid })), maxGap);
+    return {
+        visible, visibleBuckets, start, end, empty: false as const, min, max, x, y,
+        askPath: path(askRuns),
+        midPath: path(midRuns),
+        // A single observation between two gaps has no line to belong to, so it is drawn as a dot.
+        lone: askRuns.filter(run => run.length === 1).map(run => run[0]),
+        unlisted: visible.filter(point => point.ask === undefined),
+        ticks: [0, 0.25, 0.5, 0.75, 1].map(share => min + (max - min) * share),
+        priced: visible.filter(point => point.ask !== undefined).length,
+    };
+};
+
+interface BucketMarkerProps {
+    x: number;
+    y: (price: number) => number;
+    bucket: ChartPriceBucket;
+    color: string;
+    description: string;
+}
+
+const BucketMarker = ({ x, y, bucket, color, description }: BucketMarkerProps) => {
+    if (bucket.lowCopper == null || bucket.highCopper == null) {
+        return <circle cx={x} cy={margin.top + plotHeight - 4} r={3} fill='none' stroke={color}><title>{description}</title></circle>;
+    }
+    const top = y(bucket.highCopper);
+    const bottom = y(bucket.lowCopper);
+    return <g stroke={color} strokeWidth={2}>
+        <title>{description}</title>
+        <line x1={x} x2={x} y1={top} y2={bottom} />
+        <line x1={x - 3} x2={x + 3} y1={top} y2={top} />
+        <line x1={x - 3} x2={x + 3} y1={bottom} y2={bottom} />
+    </g>;
+};
+
 /** Price history as plain SVG: minimum ask and snapshot median over time, with gaps left open. */
-export const PriceHistoryChart = ({ points, isFixture, markers }: PriceHistoryChartProps) => {
+export const PriceHistoryChart = ({ points, buckets, isFixture, markers }: PriceHistoryChartProps) => {
     const theme = useTheme();
-    const { text, format, price: formatPrice, dateTime: formatDateTime } = usePricesLabels();
+    const { text, format, relative, price: formatPrice, dateTime: formatDateTime } = usePricesLabels();
     const [range, setRange] = useState(ChartRange.Week);
     const alternative = useTranslation(chartText);
 
-    const model = useMemo(() => {
-        const all = points.map(point => ({ time: new Date(point.observedAt).getTime(), ask: point.minAskCopper ?? undefined, mid: point.medianAskCopper ?? undefined }))
-            .filter(point => !Number.isNaN(point.time)).sort((a, b) => a.time - b.time);
-        if (all.length === 0) return undefined;
-        const end = all[all.length - 1].time;
-        const span = rangeMs[range];
-        const visible = span === undefined ? all : all.filter(point => point.time >= end - span);
-        const values = visible.flatMap(point => [point.ask, point.mid]).filter((value): value is number => value !== undefined);
-        const intervals = visible.slice(1).map((point, index) => point.time - visible[index].time);
-        const maxGap = (median(intervals) ?? 0) * 2 || Number.MAX_SAFE_INTEGER;
-        const start = visible[0].time;
-        if (values.length === 0) return { visible, start, end, empty: true as const };
+    const model = useMemo(() => chartModel(points, buckets, range), [points, buckets, range]);
 
-        // The value axis is fitted to the observed prices and does not start at zero; the axis labels say so.
-        const low = Math.min(...values);
-        const high = Math.max(...values);
-        const pad = Math.max(1, (high - low) * 0.08);
-        const min = Math.max(0, low - pad);
-        const max = high + pad;
-        const x = (time: number) => margin.left + (end === start ? plotWidth / 2 : ((time - start) / (end - start)) * plotWidth);
-        const y = (value: number) => margin.top + plotHeight - ((value - min) / (max - min)) * plotHeight;
-        const path = (runs: { time: number; value: number }[][]) => runs.filter(run => run.length > 1)
-            .map(run => run.map((sample, index) => `${index === 0 ? 'M' : 'L'}${x(sample.time).toFixed(1)},${y(sample.value).toFixed(1)}`).join(' ')).join(' ');
-        const askRuns = runsOf(visible.map(point => ({ time: point.time, value: point.ask })), maxGap);
-        const midRuns = runsOf(visible.map(point => ({ time: point.time, value: point.mid })), maxGap);
-        return {
-            visible, start, end, empty: false as const, min, max, x, y,
-            askPath: path(askRuns),
-            midPath: path(midRuns),
-            // A single observation between two gaps has no line to belong to, so it is drawn as a dot.
-            lone: askRuns.filter(run => run.length === 1).map(run => run[0]),
-            unlisted: visible.filter(point => point.ask === undefined),
-            ticks: [0, 0.25, 0.5, 0.75, 1].map(share => min + (max - min) * share),
-            priced: visible.filter(point => point.ask !== undefined).length,
-        };
-    }, [points, range]);
-
-    const summary = model ? summarizeSeries({
+    const hasBuckets = (model?.visibleBuckets.length ?? 0) > 0;
+    const describeBucket = (bucket: ChartPriceBucket) => format.fill(text.chart.bucketDetails, {
+        source: bucket.providerId,
+        start: formatDateTime(bucket.start),
+        end: formatDateTime(bucket.end),
+        size: bucket.bucketHours === 1 ? text.chart.hourBucket : text.chart.dayBucket,
+        age: relative(bucket.lastObservedAt),
+        prices: bucket.lowCopper == null || bucket.highCopper == null
+            ? text.chart.nothingListed : `${formatPrice(bucket.lowCopper)} – ${formatPrice(bucket.highCopper)}`,
+    });
+    const summary = model && model.visible.length > 0 ? summarizeSeries({
         samples: model.visible.map(point => ({ at: point.time, value: point.ask })), text: alternative, formatValue: formatPrice,
         formatTime: time => formatDateTime(new Date(time)), locale: format.locale,
-    }) : alternative.noData;
-    const tableRows = model ? model.visible.map(point => [
-        formatDateTime(new Date(point.time)),
-        point.ask === undefined ? text.chart.nothingListed : formatPrice(point.ask),
-        point.mid === undefined ? alternative.notPublished : formatPrice(point.mid),
-    ]) : [];
-
+    }) : hasBuckets ? text.chart.aggregates : alternative.noData;
+    const tableRows = model ? [
+        ...model.visible.map(point => ({ time: point.time, cells: [
+            formatDateTime(new Date(point.time)),
+            point.ask === undefined ? text.chart.nothingListed : formatPrice(point.ask),
+            point.mid === undefined ? alternative.notPublished : formatPrice(point.mid),
+            ...(hasBuckets ? [''] : []),
+        ] })),
+        ...model.visibleBuckets.map(({ time, bucket }) => ({ time, cells: [
+            formatDateTime(new Date(time)), alternative.notPublished, alternative.notPublished, describeBucket(bucket),
+        ] })),
+    ].sort((a, b) => a.time - b.time).map(row => row.cells) : [];
+    const columns = [alternative.time, text.chart.minimumAsk, text.chart.snapshotMedian, ...(hasBuckets ? [text.chart.aggregates] : [])];
     const askColor = theme.palette.primary.main;
     const midColor = theme.palette.text.secondary;
+    const aggregateColor = theme.palette.secondary.main;
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
@@ -134,11 +183,14 @@ export const PriceHistoryChart = ({ points, isFixture, markers }: PriceHistoryCh
                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
                     <Box sx={{ width: 2, height: 10, bgcolor: 'warning.main' }} /><Typography variant='caption'>{text.chart.nothingListed}</Typography>
                 </Box>
+                {hasBuckets && <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                    <Box sx={{ width: 2, height: 10, bgcolor: aggregateColor }} /><Typography variant='caption'>{text.chart.aggregates}</Typography>
+                </Box>}
             </Box>
             {!model ? <Typography color='text.secondary'>{text.chart.noHistory}</Typography> : (
-                <ChartAlternative label={`${text.chart.minimumAsk} / ${text.chart.snapshotMedian}`} summary={summary} columns={[alternative.time, text.chart.minimumAsk, text.chart.snapshotMedian]} rows={tableRows}>
+                <ChartAlternative label={`${text.chart.minimumAsk} / ${text.chart.snapshotMedian}`} summary={summary} columns={columns} rows={tableRows}>
                     <Box component='svg' viewBox={`0 0 ${width} ${height}`} role='img'
-                        aria-label={model.empty
+                        aria-label={hasBuckets ? text.chart.ariaAggregated : model.empty
                             ? text.chart.ariaEmpty
                             : format.fill(text.chart.aria, {
                                 fixture: isFixture ? text.chart.ariaFixture : '', start: formatDateTime(new Date(model.start)), end: formatDateTime(new Date(model.end)),
@@ -159,6 +211,10 @@ export const PriceHistoryChart = ({ points, isFixture, markers }: PriceHistoryCh
                             <>
                                 <path d={model.midPath} fill='none' stroke={midColor} strokeWidth={1.5} strokeDasharray='5 4' />
                                 <path d={model.askPath} fill='none' stroke={askColor} strokeWidth={2} />
+                                {model.visibleBuckets.map(({ time, bucket }) => (
+                                    <BucketMarker key={`${bucket.providerId}-${time}-${bucket.bucketHours}`} x={model.x(time)} y={model.y}
+                                        bucket={bucket} color={aggregateColor} description={describeBucket(bucket)} />
+                                ))}
                                 {model.lone.map(sample => <circle key={`${sample.time}-${sample.value}`} cx={model.x(sample.time)} cy={model.y(sample.value)} r={2.5} fill={askColor} />)}
                                 {model.unlisted.map(point => (
                                     <line key={point.time} x1={model.x(point.time)} x2={model.x(point.time)} y1={margin.top + plotHeight - 10} y2={margin.top + plotHeight} stroke={theme.palette.warning.main} strokeWidth={2}>

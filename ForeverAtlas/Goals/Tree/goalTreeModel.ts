@@ -37,6 +37,13 @@ export const stepLink = (step: GoalStepView, workspaceId: string): string | unde
     }
 };
 
+/** The saved plan page holding the goal's shopping list, from a shopping-need or plan step that already carries the plan; none otherwise. */
+export const shoppingListLink = (goal: GoalView, workspaceId: string): string | undefined => {
+    const step = goal.nextSteps.find(candidate => (candidate.kind === GoalStepKind.shoppingNeed || candidate.kind === GoalStepKind.productionPlan)
+        && candidate.planId && candidate.revision);
+    return step ? `/workshop/plans/${step.planId}?${new URLSearchParams({ workspace: workspaceId, revision: String(step.revision) })}` : undefined;
+};
+
 /** Goals in tree order (parents before their sub-goals) with their depth, for pickers. */
 export const flattenGoals = (goals: readonly GoalView[]): { goal: GoalView; depth: number }[] => {
     const flat: { goal: GoalView; depth: number }[] = [];

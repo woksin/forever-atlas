@@ -21,5 +21,7 @@ public enum AdvisorDataClasses
     Inventory = 2,
     Today = 4,
     ImportHistory = 8,
-    All = Characters | Inventory | Today | ImportHistory
+    NamesAndText = 16,
+    TodayPlan = 32,
+    All = Characters | Inventory | Today | ImportHistory | NamesAndText | TodayPlan
 }

@@ -1,5 +1,8 @@
 using System.Reactive.Linq;
+using System.Reactive.Threading.Tasks;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Ledger.AuctionMail;
@@ -30,7 +33,16 @@ public record LedgerLine(
     bool IsSample = false,
     LedgerLineStatus Status = LedgerLineStatus.Counted,
     string? LinkedKey = null,
-    string? Provenance = null);
+    string? Provenance = null)
+{
+    public string? AliasOrigin { get; init; }
+
+    // Supplementary source metadata for matching opportunity plans, not part of the statement API.
+    internal int? ItemId { get; init; }
+    internal long ReturnedDepositCopper { get; init; }
+    internal FarmCashLine? FarmCash { get; init; }
+    internal TradeSide? TradeSide { get; init; }
+}
 
 /// <summary>
 /// Realized totals for one character, or for cash flows not tied to a character when the character is null.
@@ -64,9 +76,21 @@ public record LedgerStatement(
 
     public int TotalJournalatorEvidence { get; init; }
 
-    public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+    public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm, GameRuleset? ruleset = null) =>
         ObserveWorkspaceWithTransfers(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers) =>
-            LedgerMath.Build(workspaceId, entries, sessions, trades, reconciliation, auctionMail, journalator, transfers));
+            (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers))
+            .CombineLatest(rm.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.LinkedInto != null),
+                ObserveRulesetCharacters(workspaceId, rm, ruleset),
+                (rows, aliases, scope) => LedgerMath.Build(workspaceId, rows.entries, rows.sessions, rows.trades, rows.reconciliation,
+                    rows.auctionMail, rows.journalator, rows.transfers, aliases, scope))
+            .AsLiveQuery();
+
+    internal static IObservable<IReadOnlySet<CharacterId>?> ObserveRulesetCharacters(WorkspaceId workspaceId, IReadModels rm, GameRuleset? ruleset) =>
+        ruleset is null ? Observable.Return<IReadOnlySet<CharacterId>?>(null) :
+            rm.Observe<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId)
+                .Select(characters => (IReadOnlySet<CharacterId>?)characters
+                    .Where(character => string.Equals(character.Ruleset.Value, ruleset.Value, StringComparison.OrdinalIgnoreCase))
+                    .Select(character => character.Id).ToHashSet());
 
     internal static ISubject<T> ObserveWorkspaceWithTransfers<T>(WorkspaceId workspaceId, IReadModels rm,
         Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, IEnumerable<JournalatorCharacterLog>, IEnumerable<OwnMailTransfer>, T> select) =>
@@ -75,6 +99,12 @@ public record LedgerStatement(
             .CombineLatest(rm.Observe<OwnMailTransfer>(transfer => transfer.WorkspaceId == workspaceId),
                 (sources, transfers) => select(sources.entries, sources.sessions, sources.trades, sources.reconciliation, sources.auctionMail, sources.journalator, transfers))
             .AsLiveQuery();
+
+    internal static ISubject<LedgerLine[]> ObserveLines(WorkspaceId workspaceId, IReadModels models) =>
+        ObserveWorkspace<LedgerLine[]>(workspaceId, models, LedgerMath.Lines);
+
+    internal static async Task<LedgerLine[]> ReadLines(WorkspaceId workspaceId, IReadModels models, CancellationToken cancellationToken) =>
+        await ObserveLines(workspaceId, models).FirstAsync().Timeout(TimeSpan.FromSeconds(15)).ToTask(cancellationToken);
 
     internal static ISubject<T> ObserveWorkspace<T>(WorkspaceId workspaceId, IReadModels rm,
         Func<IEnumerable<LedgerEntry>, IEnumerable<FarmSessionView>, IEnumerable<PositionCashFlows>, LedgerReconciliation?, IEnumerable<AuctionMailOutcome>, IEnumerable<JournalatorCharacterLog>, T> select) =>
@@ -106,15 +136,27 @@ public static class LedgerMath
         LedgerReconciliation? reconciliation = null,
         IEnumerable<AuctionMailOutcome>? auctionMail = null,
         IEnumerable<JournalatorCharacterLog>? journalator = null,
-        IEnumerable<OwnMailTransfer>? ownTransfers = null)
+        IEnumerable<OwnMailTransfer>? ownTransfers = null,
+        IEnumerable<CharacterDetail>? aliases = null,
+        IReadOnlySet<CharacterId>? rulesetCharacters = null)
     {
+        var linked = (aliases ?? []).Where(row => row.LinkedInto is not null).ToDictionary(row => row.Id);
         var farmed = sessions.ToArray();
         var invoices = auctionMail?.ToArray() ?? [];
         var imported = JournalatorLedgerRows.Build(journalator ?? [], invoices, farmed);
-        var allLines = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash, ownTransfers ?? []);
+        var remapped = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash, ownTransfers ?? [])
+            .Select(line => line.CharacterId is { } id && linked.TryGetValue(id, out var alias)
+                ? line with { CharacterId = alias.LinkedInto, AliasOrigin = alias.Name.Value }
+                : line).ToArray();
+        var remappedSessions = farmed
+            .Select(session => session.CharacterId is { } id && linked.TryGetValue(id, out var alias)
+                ? session with { CharacterId = alias.LinkedInto }
+                : session).ToArray();
+        // Alias lines are attributed to the kept character first; the ruleset filter then applies to the kept character.
+        var (visibleLines, visibleSessions, evidence) = FilterByRuleset(remapped, remappedSessions, imported.Evidence, rulesetCharacters);
         // Only counted lines are in a total: a linked duplicate, an internal transfer or a pending sale is listed but never summed.
-        var lines = allLines.Where(IsCounted).ToArray();
-        var actualSessions = farmed.Where(session => !session.IsSample).ToArray();
+        var lines = visibleLines.Where(IsCounted).ToArray();
+        var actualSessions = visibleSessions.Where(session => !session.IsSample).ToArray();
 
         // Only a valued session has an estimate; unvalued sessions leave it unknown rather than zero.
         var estimates = actualSessions
@@ -139,15 +181,26 @@ public static class LedgerMath
                 estimates.Count == 0 ? null : estimates.Values.Sum()),
             characters,
             [.. ByCategory(lines)],
-            [.. allLines.OrderByDescending(line => line.At).Take(ListedLines)],
-            allLines.Length,
+            [.. visibleLines.OrderByDescending(line => line.At).Take(ListedLines)],
+            visibleLines.Length,
             actualSessions.Sum(session => session.UnpricedLootLines),
-            farmed.Any(session => session.IsSample))
+            visibleSessions.Any(session => session.IsSample))
         {
-            JournalatorEvidence = [.. imported.Evidence.OrderByDescending(row => row.At).ThenBy(row => row.Key).Take(ListedLines)],
-            TotalJournalatorEvidence = imported.Evidence.Count
+            JournalatorEvidence = [.. evidence.OrderByDescending(row => row.At).ThenBy(row => row.Key).Take(ListedLines)],
+            TotalJournalatorEvidence = evidence.Count
         };
     }
+
+    // Keep duplicate and transfer decisions from the full workspace, then filter before totaling or capping rows.
+    static (LedgerLine[] Lines, FarmSessionView[] Sessions, IReadOnlyList<JournalatorLedgerEvidence> Evidence) FilterByRuleset(
+        LedgerLine[] lines, FarmSessionView[] sessions, IReadOnlyList<JournalatorLedgerEvidence> evidence, IReadOnlySet<CharacterId>? scope) =>
+        scope is null ? (lines, sessions, evidence) : (
+            [.. lines.Where(line => InRuleset(line.CharacterId, scope))],
+            [.. sessions.Where(session => InRuleset(session.CharacterId, scope))],
+            [.. evidence.Where(row => scope.Contains(row.CharacterId))]);
+
+    internal static bool InRuleset(CharacterId? character, IReadOnlySet<CharacterId>? scope) =>
+        scope is null || (character is not null && scope.Contains(character));
 
     internal static bool IsCounted(LedgerLine line) => !line.IsSample && line.Status == LedgerLineStatus.Counted;
 
@@ -265,7 +318,7 @@ public static class LedgerMath
     }
 
     static LedgerLine FromEntry(LedgerEntry entry) => new(
-        entry.Category == LedgerCategory.Gdkp ? $"gdkp:{entry.Id.Value:N}" : $"entry:{entry.Id.Value:N}",
+        entry.Category == LedgerCategory.Gdkp ? CashFlowKeys.Gdkp(entry.Id.Value) : $"entry:{entry.Id.Value:N}",
         entry.Category == LedgerCategory.Gdkp ? LedgerOrigin.Gdkp : LedgerOrigin.ManualEntry,
         entry.Id.Value,
         entry.CharacterId,
@@ -277,7 +330,7 @@ public static class LedgerMath
 
     static IEnumerable<LedgerLine> FromSession(FarmSessionView session) =>
         session.Cash.Select((cash, index) => new LedgerLine(
-            $"farm:{session.Id.Value:N}:{index}",
+            CashFlowKeys.Farm(session.Id.Value, index),
             LedgerOrigin.FarmSession,
             session.Id.Value,
             session.CharacterId,
@@ -286,7 +339,7 @@ public static class LedgerMath
             Category(cash),
             cash.Kind == FarmCashKind.Cost ? -cash.Amount.Value : cash.Amount.Value,
             cash.Description ?? session.RouteName,
-            session.IsSample));
+            session.IsSample) { ItemId = cash.ItemId, FarmCash = cash });
 
     static IEnumerable<LedgerLine> FromTrades(PositionCashFlows flows) =>
         flows.Lines.Select((trade, index) => new LedgerLine(
@@ -298,7 +351,7 @@ public static class LedgerMath
             trade.SignedCopper < 0 ? CashDirection.Expense : CashDirection.Income,
             trade.Side == TradeSide.Buy ? LedgerCategory.Purchase : LedgerCategory.Trade,
             trade.SignedCopper,
-            $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}"));
+            $"{(trade.Side == TradeSide.Buy ? "Bought" : "Sold")} {trade.Quantity} × {trade.ItemName}") { ItemId = trade.ItemId, TradeSide = trade.Side });
 
     /// <summary>
     /// A sale is its net proceeds, a purchase its cost. A pending notice and the later invoice are two mails for one sale,
@@ -332,7 +385,7 @@ public static class LedgerMath
         MailDescription(outcome, sale ? "Sold" : "Bought"),
         outcome.IsSample,
         outcome.IsPending ? LedgerLineStatus.Pending : LedgerLineStatus.Counted,
-        Provenance: MailProvenance(outcome.IsPending, sale));
+        Provenance: MailProvenance(outcome.IsPending, sale)) { ItemId = outcome.ItemId, ReturnedDepositCopper = sale ? outcome.DepositCopper : 0 };
 
     static string? MailDescription(AuctionMailOutcome outcome, string verb) => outcome switch
     {

@@ -51,7 +51,7 @@ end
 
 local sectionOrder = {
     "bags", "bank", "guildBank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "recipes", "recipeVendorSightings", "mail", "outgoingMail", "ownMailTransfers",
-    "auctionMail", "auctions", "lockouts", "worldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "trainerVisits", "ownLoot", "reputation",
+    "auctionMail", "auctions", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "trainerVisits", "ownLoot", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "companions", "titles", "toys", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
@@ -62,6 +62,7 @@ local countsBySection = {
     recipes = nested("books", "recipes", "reagents"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"), ownMailTransfers = nested("records", "items"),
     auctions = fields("listings"), lockouts = fields("instances"), worldBuffs = fields("buffs"),
+    activeBuffs = fields("buffs"), personalWorldBuffs = fields("rows"),
     questItemNeeds = fields("rows"),
     gatheringNodes = fields("rows"),
     questRewardOffers = fields("rows"),
@@ -116,7 +117,7 @@ local function copy(section)
     return result
 end
 
-local logFields = { questRewardOffers = { "rows", "at" }, gatheringNodes = { "rows", "at" }, disenchantYields = { "rows", "at" }, rareSightings = { "rows", "at" }, instanceRecaps = { "rows", "exitedAt", "enteredAt" }, instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
+local logFields = { personalWorldBuffs = { "rows", "at" }, questRewardOffers = { "rows", "at" }, gatheringNodes = { "rows", "at" }, disenchantYields = { "rows", "at" }, rareSightings = { "rows", "at" }, instanceRecaps = { "rows", "exitedAt", "enteredAt" }, instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
     playedTime = { "snapshots", "at" }, xpGains = { "spans", "endedAt", "startedAt" }, recipes = { "books", "observedAt" },
     ownLoot = { "rows", "at" }, trainerVisits = { "visits", "at" }, recipeVendorSightings = { "vendors", "at" }, watchedQuests = { "rows", "at" },
     deaths = { "records", "at" }, outgoingMail = { "records", "sentAt" }, flightMaps = { "maps", "observedAt" },
@@ -185,7 +186,7 @@ local function removeSection(name, section, cutoff, now)
         return true, replacement
     end
     if (name == "playedTime" or name == "instanceEntries" or name == "questItemNeeds" or name == "gatheringNodes" or name == "questRewardOffers" or name == "rareSightings" or name == "hunterPets" or name == "disenchantYields" or name == "instanceRecaps" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "ownLoot" or name == "ownMailTransfers" or name == "recipeVendorSightings" or name == "professionSkillLines" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
-    if (name == "flightMaps" or name == "guildBank") and section.version ~= 1 then return false end
+    if (name == "flightMaps" or name == "guildBank" or name == "activeBuffs" or name == "personalWorldBuffs") and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then
         if section.version and section.version ~= 1 and section.version ~= 2 then return false end

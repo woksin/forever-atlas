@@ -21,7 +21,7 @@ Shared helpers in `Design/responsive.ts`: `panelPadding` (1.5 below `sm`), `scro
 - Tabs on Progression already scroll. The archive confirmation dialog comes from `@cratis/arc.react` and was not changed.
 
 ## Remaining (not yet adapted)
-Tables were not converted to stacked cards (horizontal scroll used); Progression raid-prep, gear and reputation tabs and the Goals opportunity planner were only given padding/form fixes. Layout was not verified in a browser (no builds/runs).
+Tables were not converted to stacked cards (horizontal scroll used); Progression raid-prep, gear and reputation tabs and the Goals opportunity planner were only given padding/form fixes. Layout was not verified in a browser. [B-027's Playwright suite](../../e2e/README.md) adds page-overflow and primary-action keyboard checks on the core routes at 390 px; it has not been run and does not cover every tab or dialog.
 
 ## Round 3 (structural, unverified in a browser)
 Same helpers (`panelPadding`, `scrollTableSx`, `stackedFormSx`):
@@ -33,3 +33,6 @@ Same helpers (`panelPadding`, `scrollTableSx`, `stackedFormSx`):
 - **Progression**: already adapted (round 2); only accessibility changes this round.
 - **Notifications, Diagnostics, Workspaces**: filter fields, delivery settings, bundle buttons and workspace deletion stack on `xs`; preview blocks wrap.
 No dialogs exist in these modules (confirmations come from `@cratis/arc.react`, not changed).
+
+## Round 4 (ADR 0290, unverified in a browser)
+`CardTable` now also hides empty cells in card mode; `stackedRowsSx` (Design/responsive.ts) stacks rows of header-less tables. Converted: Agenda lockout matrix and raid attendance, Workshop plan steps/transfers/shopping list, Progression raid-prep checklist, raid journal and gear table. Reputation controls fill the width with 44 px buttons. Remaining `scrollTableSx` tables keep horizontal scroll.

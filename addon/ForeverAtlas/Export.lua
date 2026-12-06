@@ -4,6 +4,7 @@ local _, ns = ...
 function ns.Export()
     ns.QueueCategory("clientBuild")
     ns.QueueCategory("hearth")
+    ns.QueueCategory("activeBuffs")
     ns.QueueCategory("pvpProgress")
     ns.QueueCategory("watchedQuests")
     ns.Flush()

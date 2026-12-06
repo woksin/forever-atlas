@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Cratis.Arc.Commands;
 using ForeverAtlas.Advisor.Mcp.Proposals.Deciding;
 using ForeverAtlas.Advisor.Mcp.Proposals.Setting;
@@ -17,10 +18,10 @@ internal sealed class ProposalInboxApi(IReadModels models, ForeverAtlasDbContext
             api.List(new(workspaceId), decided, page, token));
         group.MapPost("/settings", (Guid workspaceId, ChangeSetting request, ProposalInboxApi api, CancellationToken token) =>
             api.Execute(new(workspaceId), new SetMcpWriteProposals(new(workspaceId), request.Enabled), token));
-        group.MapPost("/{proposalId:guid}/approve", (Guid workspaceId, Guid proposalId, ProposalInboxApi api, CancellationToken token) =>
-            api.Execute(new(workspaceId), new DecideMcpWrite(new(proposalId), new(workspaceId), true), token));
-        group.MapPost("/{proposalId:guid}/reject", (Guid workspaceId, Guid proposalId, ProposalInboxApi api, CancellationToken token) =>
-            api.Execute(new(workspaceId), new DecideMcpWrite(new(proposalId), new(workspaceId), false), token));
+        group.MapPost("/{proposalId:guid}/approve", (Guid workspaceId, Guid proposalId, Decision request, ProposalInboxApi api, CancellationToken token) =>
+            api.Decide(new(workspaceId), new(proposalId), request, true, token));
+        group.MapPost("/{proposalId:guid}/reject", (Guid workspaceId, Guid proposalId, Decision request, ProposalInboxApi api, CancellationToken token) =>
+            api.Decide(new(workspaceId), new(proposalId), request, false, token));
     }
 
     async Task<IResult> List(WorkspaceId workspace, bool decided, int page, CancellationToken token)
@@ -45,9 +46,10 @@ internal sealed class ProposalInboxApi(IReadModels models, ForeverAtlasDbContext
             proposal.ProposedAt,
             proposal.ExpiresAt,
             proposal.DecidedAt,
-            proposal.Approved
+            proposal.Approved,
+            revision = proposal.Revision()
         });
-        return Results.Ok(new { enabled = settings?.Enabled ?? false, proposals, hasMore = rows.Length > PageSize });
+        return Results.Ok(new { enabled = settings is { Enabled: true } && settings.Id == workspace, proposals, hasMore = rows.Length > PageSize });
     }
 
     async Task<IResult> Execute(WorkspaceId workspace, object command, CancellationToken token)
@@ -57,5 +59,18 @@ internal sealed class ProposalInboxApi(IReadModels models, ForeverAtlasDbContext
         return result.IsSuccess ? Results.NoContent() : Results.Conflict();
     }
 
+    async Task<IResult> Decide(WorkspaceId workspace, ProposalId id, Decision request, bool approve, CancellationToken token)
+    {
+        if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(workspace, models) is null ||
+            !await db.McpWriteProposals.AnyAsync(proposal => proposal.WorkspaceId == workspace && proposal.Id == id, token))
+            return Results.NotFound();
+        if (request.Revision is not { Length: 64 }) return Results.BadRequest();
+
+        var result = await commands.Execute(new DecideMcpWrite(id, workspace, approve, request.Revision), token);
+        return result.IsSuccess ? Results.NoContent() : Results.Conflict();
+    }
+
+    [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
+    public sealed record Decision(string Revision);
     public sealed record ChangeSetting(bool Enabled);
 }

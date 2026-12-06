@@ -55,13 +55,13 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         if (settings.Sources.Length + settings.AuctionatorSources.Length == 0)
             throw new InvalidDataException("Configure at least one source before syncing.");
         LocalFiles.VerifyNoLinks(cursorPath + ".lock");
-        using var exclusive = new FileStream(cursorPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None);
+        using var exclusive = LocalFiles.OpenWrite(cursorPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite);
         var cursor = await LoadCursor(cursorPath, cancellationToken);
         var watch = settings.Sources.Select((source, index) => new WatchEntry(settings.SourcePath(source), Key(source), source, null) { Label = $"Source {index + 1}" })
-            .Concat(settings.AuctionatorSources.Select(source =>
+            .Concat(settings.AuctionatorSources.Select((source, index) =>
             {
                 var path = source.PathUnder(settings.WowRoots);
-                var entry = new WatchEntry(path, AuctionatorKey(source, path), null, source) { Label = $"Auctionator {source.Name}" };
+                var entry = new WatchEntry(path, AuctionatorKey(source, path), null, source) { Label = $"Auctionator {index + 1}" };
                 // An existing file is not a new write just because the Connector started.
                 entry.MarkChecked(Stamp(path), 0);
                 return entry;
@@ -127,7 +127,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         if (entry.Auctionator is { } auctionator)
         {
             var outcome = await app.ImportAuctionator(auctionator, snapshot, dryRun: false, cancellationToken);
-            Console.WriteLine($"Auctionator {auctionator.Name} (unverified format): {outcome.GetProperty("items").GetInt32()} asks imported.");
+            ConnectorLog.Write($"{entry.Label} (unverified format): {outcome.GetProperty("items").GetInt32()} asks imported.");
         }
         else
         {
@@ -146,7 +146,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         }
 
         var next = await SaveCursor(cursor, entry.Key, new(snapshot.Hash, DateTimeOffset.UtcNow), cancellationToken);
-        if (entry.Auctionator is null) Console.WriteLine("SavedVariables sync completed.");
+        if (entry.Auctionator is null) ConnectorLog.Write("SavedVariables sync completed.");
         await _caches.Refresh(app, cancellationToken);
         return next;
     }
@@ -215,14 +215,14 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             if (_lastStamp is not { Length: > 0 and <= LocalFiles.SnapshotLimit } stamp) return;
             if (GameWriteHint.For(stamp.LastWrite, lastSync, now, gameAppearsRunning) is not { } hint) return;
             _waitingHintShown = true;
-            Console.WriteLine($"{Label}: {hint}");
+            ConnectorLog.Write($"{Label}: {hint}");
         }
 
         public void DelayRetry()
         {
             Failures = Math.Min(Failures + 1, 6);
             RetryAfter = DateTimeOffset.UtcNow.AddSeconds(Math.Pow(2, Failures));
-            if (Failures < 6) Console.Error.WriteLine("A configured source is unavailable or was rejected; sync will retry. Run doctor locally.");
+            if (Failures < 6) ConnectorLog.Error("A configured source is unavailable or was rejected; sync will retry. Run doctor locally.");
         }
     }
 }

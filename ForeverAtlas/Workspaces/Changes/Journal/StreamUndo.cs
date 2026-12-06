@@ -27,6 +27,13 @@ using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Changes.Undoing;
 using ForeverAtlas.Workspaces.Workspace;
 
+using ForeverAtlas.Progression.Gear.Plan;
+using ForeverAtlas.Progression.Reputation.Progress;
+
+using ForeverAtlas.Agenda.Reminders.Reassigning;
+using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Farming.Sessions.Noting;
+
 namespace ForeverAtlas.Workspaces.Changes.Journal;
 
 /// <summary>
@@ -38,6 +45,9 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
 {
     readonly Dictionary<Guid, CharacterDetail?> _characters = [];
     readonly Dictionary<Guid, LedgerEntry?> _ledgerEntries = [];
+    readonly Dictionary<Guid, ReputationState?> _reputation = [];
+    readonly Dictionary<Guid, CharacterGearPlan?> _gear = [];
+    readonly Dictionary<Guid, FarmSession?> _sessions = [];
     int? _rules;
     int _rulesDelta;
 
@@ -60,6 +70,24 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
 
     internal async Task<StreamChanges?> Journal(Guid streamId) => (await reads.Get<StreamChanges>(streamId)).Instance;
 
+    internal async Task<ReputationState?> Reputation(Guid id)
+    {
+        if (!_reputation.TryGetValue(id, out var state)) _reputation[id] = state = (await reads.Get<ReputationState>(id)).Instance;
+        return state;
+    }
+
+    internal async Task<CharacterGearPlan?> Gear(Guid id)
+    {
+        if (!_gear.TryGetValue(id, out var state)) _gear[id] = state = (await reads.Get<CharacterGearPlan>(id)).Instance;
+        return state;
+    }
+
+    internal async Task<FarmSession?> Session(Guid id)
+    {
+        if (!_sessions.TryGetValue(id, out var state)) _sessions[id] = state = (await reads.Get<FarmSession>(id)).Instance;
+        return state;
+    }
+
     // The count is a query over the stored rules, not a guarded decision read (ADR 0202, limits).
     internal async Task<int> Rules() =>
         (_rules ??= (await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count) + _rulesDelta;
@@ -75,6 +103,15 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     {
         switch (appended)
         {
+            case FarmSessionNoteRemoved note:
+                _sessions[streamId] = FarmSession.Reduce(note, await Session(streamId));
+                break;
+            case ReputationGoalRestored reputation:
+                _reputation[streamId] = ReputationState.Reduce(reputation, await Reputation(streamId), EventContext.EmptyWithEventSourceId(new ChangeStreamId(streamId)));
+                break;
+            case GearGoalSlotRestored gear:
+                _gear[streamId] = CharacterGearPlan.Reduce(gear, await Gear(streamId), EventContext.EmptyWithEventSourceId(new ChangeStreamId(streamId)));
+                break;
             case LedgerEntryVoided or GdkpCashRevised or GdkpCashUnvoided:
                 _ledgerEntries[streamId] = FoldLedger(appended, await Ledger(streamId));
                 break;
@@ -108,8 +145,24 @@ internal static class StreamUndo
         if (Unavailable(availability, change.GdkpAfter is not null) is { } unavailable) return (null, unavailable);
         if (change.Kind is RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided)
             return await UndoGdkp(journal.Id.Value, change, reads);
+        if (change.FarmNote is { } note)
+            return await reads.Session(journal.Id.Value) is { } session && session.WorkspaceId == reads.WorkspaceId &&
+                note.Index >= 0 && session.Notes.ElementAtOrDefault(note.Index) == note.Note
+                ? (new FarmSessionNoteRemoved(note.Index), null) : (null, UndoProblem.StateChanged);
+        if (change.Reputation is not null || change.Gear is not null) return await UndoCharacterGoal(journal.Id.Value, change, reads);
         var (compensation, problem) = await DecideOther(journal, change, reads);
         return (compensation, problem is null ? null : new UndoProblem(problem));
+    }
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoCharacterGoal(Guid id, StreamChange change, UndoReads reads)
+    {
+        if (await reads.Character(id) is not { RetiredAt: null } character || character.WorkspaceId != reads.WorkspaceId)
+            return (null, new("Character not found in this workspace."));
+        if (change.Reputation is { } reputation && StreamChanges.ReputationGoalFor(await reads.Reputation(id), reputation.Faction) == reputation.After)
+            return (new ReputationGoalRestored(reputation.Faction, reputation.Before), null);
+        if (change.Gear is { } gear && StreamChanges.GearGoalsFor(await reads.Gear(id), gear.Slot).SequenceEqual(gear.After))
+            return (new GearGoalSlotRestored(gear.Slot, gear.Before), null);
+        return (null, UndoProblem.StateChanged);
     }
 
     static async Task<(object? Compensation, string? Problem)> DecideOther(StreamChanges journal, StreamChange change, UndoReads reads)
@@ -118,6 +171,8 @@ internal static class StreamUndo
         var current = journal.State;
         return change.Kind switch
         {
+            RecentChangeKind.ReminderCharacterChanged when prior.Reminder is { } before && current.Reminder is { CompletedAt: null } =>
+                await UndoReminderOwner(before.CharacterId, reads),
             RecentChangeKind.ReminderCreated when current.Reminder is not null => (new ReminderCreationUndone(), null),
             RecentChangeKind.ReminderSnoozed or RecentChangeKind.ReminderCompleted or RecentChangeKind.ReminderAdvanced
                 when prior.Reminder is { CompletedAt: null } before && current.Reminder is not null =>
@@ -148,6 +203,12 @@ internal static class StreamUndo
             _ => (null, "That change cannot be undone.")
         };
     }
+
+    static async Task<(object? Compensation, string? Problem)> UndoReminderOwner(CharacterId? owner, UndoReads reads) =>
+        owner is null || (reads.Workspace.CharacterIds.Contains(owner.Value) &&
+            await reads.Character(owner.Value) is { RetiredAt: null } member && member.WorkspaceId == reads.WorkspaceId)
+            ? (new ReminderCharacterChanged(owner), null)
+            : (null, "The earlier character is not active in this workspace.");
 
     static UndoProblem? Unavailable(UndoAvailability availability, bool isGdkp) => availability switch
     {

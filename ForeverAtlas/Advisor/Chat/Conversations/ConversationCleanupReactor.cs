@@ -1,4 +1,5 @@
 using Cratis.Chronicle.Reactors;
+using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Advisor.Chat.Conversations;
@@ -10,7 +11,7 @@ internal sealed class ConversationCleanupReactor(ConversationStore conversations
     {
         if (!Guid.TryParse(context.EventSourceId.Value, out var workspace) || workspace == Guid.Empty)
         {
-            logger.LogWarning("Local advisor conversation cleanup received an invalid workspace identity.");
+            ReviewedDiagnostic.Log(logger, LogLevel.Warning, "Local advisor conversation cleanup received an invalid workspace identity.");
             return;
         }
 
@@ -18,7 +19,7 @@ internal sealed class ConversationCleanupReactor(ConversationStore conversations
         catch (Exception error) when (ConversationStore.IsStorageFailure(error))
         {
             const string failure = "Local advisor conversation cleanup failed.";
-            logger.LogWarning(failure);
+            ReviewedDiagnostic.Log(logger, LogLevel.Warning, failure);
             // Fail the delivery so Chronicle can retry, without recording file paths or transcript content.
             throw new IOException(failure);
         }

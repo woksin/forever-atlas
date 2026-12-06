@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Farming.Pricing;
 using ForeverAtlas.Farming.Sessions;
@@ -24,21 +25,25 @@ public class AccountingCsvController(IReadModels models, TimeProvider clock) : C
     static readonly TimeSpan _snapshotTimeout = TimeSpan.FromSeconds(15);
 
     [HttpGet("ledger.csv")]
-    public async Task<IActionResult> Ledger(Guid workspaceId, [FromQuery] Guid? characterId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Ledger(Guid workspaceId, [FromQuery] Guid? characterId, CancellationToken cancellationToken, [FromQuery] string? ruleset = null)
     {
         if (await FindWorkspace(workspaceId, cancellationToken) is not { IsDeleted: false } contents) return NotFound();
         CharacterId? character = characterId is { } id ? new(id) : null;
+        if (character is not null && !WorkspaceContents.OwnsCharacter(contents, character)) return NotFound();
         WorkspaceId workspace = workspaceId;
+        var members = character is null ? null : (await LinkedObservations.Members(character, models).WaitAsync(cancellationToken)).ToHashSet();
         var lines = await LedgerStatement.ObserveWorkspaceWithTransfers(workspace, models,
                 (entries, sessions, trades, reconciliation, invoices, journalator, transfers) =>
                     LedgerMath.Lines(entries, sessions, trades, reconciliation, invoices, journalator, transfers))
+            .CombineLatest(LedgerStatement.ObserveRulesetCharacters(workspace, models, ruleset is null ? null : new GameRuleset(ruleset)),
+                (rows, scope) => rows.Where(line => LedgerMath.InRuleset(line.CharacterId, scope)))
             .FirstAsync().Timeout(_snapshotTimeout).ToTask(cancellationToken);
 
         var now = clock.GetUtcNow();
         var csv = new AccountingCsv("line_key", "linked_line_key", "character_id", "source", "category", "direction", "status",
             "demo_workspace", "sample", "included_in_totals", "evidence_at_utc", "evidence_date_utc", "evidence_age_seconds", "evidence_age_days",
             "reported_copper", "reported_gold", "cash_range_low_copper", "cash_range_high_copper");
-        foreach (var line in lines.Where(line => character is null || line.CharacterId == character)
+        foreach (var line in lines.Where(line => members is null || line.CharacterId is { } owner && members.Contains(owner))
                      .OrderByDescending(line => line.At).ThenBy(line => line.Key, StringComparer.Ordinal))
             WriteLedgerRow(csv, line, contents.IsDemo, now);
 

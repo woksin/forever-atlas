@@ -151,14 +151,17 @@ static class DropAttemptRules
 
     internal static DropAttemptBoard Board(IEnumerable<DropTarget> targets, AttemptEvidence evidence)
     {
-        var accounts = evidence.Characters.ToDictionary(character => character.Id, character => character.AccountAlias);
+        var active = evidence.Characters.Where(character => character.RetiredAt is null).ToDictionary(character => character.Id);
+        var retired = evidence.Characters.Where(character => character.RetiredAt is not null).ToDictionary(character => character.Id);
+        CharacterId? Owner(CharacterId? id) => id is not null && retired.TryGetValue(id, out var row) ? row.LinkedInto : id;
+        var accounts = active.Values.ToDictionary(character => character.Id, character => character.AccountAlias);
         var instances = evidence.Observed.SelectMany(character => character.Sources).SelectMany(source => source.Runs).Select(run => run.Instance)
             .Concat(evidence.Logged.SelectMany(log => log.Entries).Select(entry => entry.Instance.Trim()))
             .Where(instance => instance.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase)
             .Order(StringComparer.OrdinalIgnoreCase).Take(InstanceSuggestions).ToArray();
         return new(
             [.. targets.OrderBy(target => target.ManuallyObtained is not null).ThenBy(target => target.Name, StringComparer.OrdinalIgnoreCase)
-                .ThenBy(target => target.Id.Value).Select(target => Evaluate(target, evidence, accounts))],
+                .ThenBy(target => target.Id.Value).Select(target => Evaluate(target, evidence, accounts, Owner))],
             instances);
     }
 
@@ -176,7 +179,8 @@ static class DropAttemptRules
             .OrderBy(window => window.Observation.ObservedAt).ThenBy(window => window.Id.Value);
     }
 
-    static DropTargetProgress Evaluate(DropTarget target, AttemptEvidence evidence, Dictionary<CharacterId, AccountAlias?> accounts)
+    static DropTargetProgress Evaluate(DropTarget target, AttemptEvidence evidence, Dictionary<CharacterId, AccountAlias?> accounts,
+        Func<CharacterId?, CharacterId?> owner)
     {
         var obtained = target.ManuallyObtained is { } mark
             ? new DropObtained(mark.At, mark.CharacterId, false, null)
@@ -196,7 +200,8 @@ static class DropAttemptRules
         Attempt[] attempts = [.. observed, .. manual];
         var total = Math.Max(0, attempts.Sum(attempt => attempt.Count));
 
-        var byCharacter = attempts.GroupBy(attempt => attempt.CharacterId)
+        var byCharacter = attempts.Where(attempt => attempt.CharacterId is null || owner(attempt.CharacterId) is not null)
+            .GroupBy(attempt => owner(attempt.CharacterId))
             .Select(rows => new CharacterAttempts(rows.Key, rows.Key is null ? null : accounts.GetValueOrDefault(rows.Key),
                 Math.Max(0, rows.Sum(attempt => attempt.Count)),
                 rows.Select(attempt => attempt.Evidence).FirstOrDefault(source => source is not null),

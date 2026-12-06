@@ -8,13 +8,12 @@ import { Button, MenuItem, TextField, Typography } from '@mui/material';
 import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
-import { BulkPreviewRow, BulkSelection, BulkStep, runBulkSteps } from '../../Design/BulkEdit/bulkEdit';
+import { BulkPreviewRow, BulkSelection, applyBulkEdit } from '../../Design/BulkEdit/bulkEdit';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { ApplyBulkEdit } from '../../Workspaces/Changes/BulkEditing/BulkEditing';
+import { BulkEditAction } from '../../Workspaces/Changes/BulkEditing/BulkEditAction';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
-import { ArchiveAccountGoal } from './Archiving/Archiving';
-import { MarkAccountGoalCompletion } from './Completing/Completing';
-import { EditAccountGoal } from './Editing/Editing';
 import { GoalMeasure } from './GoalMeasure';
 import { GoalState } from './Overview/GoalState';
 import { flattenGoals, GoalView, subtreeIds } from './goalTreeModel';
@@ -30,29 +29,26 @@ const needsOwner = (measure: GoalMeasure) => measure === GoalMeasure.level || me
 interface GoalBulkEditProps {
     workspaceId: Guid;
     goals: readonly GoalView[];
+    visibleIds?: ReadonlySet<string>;
     selection: BulkSelection;
     characters: CharacterNames;
     /** Called after anything was saved, so an open form for a changed goal can be closed. */
     onApplied: () => void;
 }
 
-/**
- * Bulk changes to the ticked goals: owners (characters or the whole workspace), the done mark and archiving. Each
- * goal is saved with its existing single-goal command, and the whole step gets one Undo (ADR 0189).
- */
-export const GoalBulkEdit = ({ workspaceId, goals, selection, characters, onApplied }: GoalBulkEditProps) => {
+/** Previews the selected rows before applying one atomic change. */
+export const GoalBulkEdit = ({ workspaceId, goals, visibleIds, selection, characters, onApplied }: GoalBulkEditProps) => {
     const { bulk: text, node } = useTranslation(goalTreeText);
     const format = useMessageFormat();
-    const [edit] = EditAccountGoal.use();
-    const [mark] = MarkAccountGoalCompletion.use();
-    const [archive] = ArchiveAccountGoal.use();
+    const [bulk, setBulk] = ApplyBulkEdit.use();
     const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
     const [scope, setScope] = useState<Scope>('characters');
     const [owners, setOwners] = useState<string[]>([]);
 
     // Tree order, so the preview reads like the screen. A goal archived since it was ticked is simply no longer listed.
-    const selected = flattenGoals(goals).map(entry => entry.goal).filter(goal => selection.has(goal.goalId.toString()));
+    const shown = flattenGoals(goals).map(entry => entry.goal).filter(goal => !visibleIds || visibleIds.has(goal.goalId.toString()));
+    const selected = shown.filter(goal => selection.has(goal.goalId.toString()));
     const ownersLabel = (ids: readonly { toString(): string }[]) =>
         ids.length === 0 ? node.wholeWorkspace : ids.map(id => characters.nameOf(id)).join(', ');
 
@@ -81,43 +77,10 @@ export const GoalBulkEdit = ({ workspaceId, goals, selection, characters, onAppl
     };
     const rows = !action ? [] : selected.map(action === 'owners' ? ownerRow : action === 'done' ? doneRow : archiveRow);
 
-    const stepFor = (goal: GoalView): BulkStep => {
-        const goalId = goal.goalId;
-        if (action === 'owners') return {
-            label: goal.name,
-            run: () => {
-                edit.workspaceId = workspaceId;
-                edit.goalId = goalId;
-                edit.target = goal.target as typeof edit.target;
-                edit.owners = (scope === 'workspace' ? [] : owners).map(id => Guid.parse(id));
-                edit.keepDeadline = true;
-                edit.deadline = undefined as typeof edit.deadline;
-                return edit.execute();
-            },
-        };
-        if (action === 'done') return {
-            label: goal.name,
-            run: () => {
-                mark.workspaceId = workspaceId;
-                mark.goalId = goalId;
-                mark.completed = true;
-                return mark.execute();
-            },
-        };
-        return {
-            label: goal.name,
-            run: () => {
-                archive.workspaceId = workspaceId;
-                archive.goalId = goalId;
-                return archive.execute();
-            },
-        };
-    };
-
-    const apply = async () => {
-        const outcome = await runBulkSteps(rows.filter(row => !row.skip).map(row => stepFor(row.goal)), node.commandFailed);
-        undoToast.expect(outcome.correlationIds);
-        return outcome;
+    const apply = () => {
+        setBulk({ workspaceId, action: action === 'owners' ? BulkEditAction.goalOwners : action === 'done' ? BulkEditAction.goalDone : BulkEditAction.goalArchive,
+            ids: rows.filter(row => !row.skip).map(row => Guid.parse(row.key)), owners: scope === 'workspace' ? [] : owners.map(id => Guid.parse(id)) });
+        return applyBulkEdit(() => bulk.execute(), node.commandFailed, undoToast.expect);
     };
     const close = (applied: boolean) => {
         setAction(undefined);
@@ -128,7 +91,7 @@ export const GoalBulkEdit = ({ workspaceId, goals, selection, characters, onAppl
     const title = action === 'owners' ? text.ownersTitle : action === 'done' ? text.doneTitle : text.archiveTitle;
 
     return <>
-        <BulkEditBar count={selected.length} onClear={selection.clear}>
+        <BulkEditBar count={selected.length} selection={selection} shown={shown.map(goal => goal.goalId.toString())}>
             <Button size='small' variant='outlined' onClick={() => setAction('owners')}>{text.owners}</Button>
             <Button size='small' variant='outlined' onClick={() => setAction('done')}>{text.markDone}</Button>
             <Button size='small' variant='outlined' onClick={() => setAction('archive')}>{text.archive}</Button>

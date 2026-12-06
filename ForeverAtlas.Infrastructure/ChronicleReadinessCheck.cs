@@ -1,3 +1,4 @@
+using ForeverAtlas.Infrastructure.Http;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 
@@ -11,14 +12,23 @@ namespace Microsoft.Extensions.Hosting;
 internal sealed class ChronicleReadinessCheck(IConfiguration configuration, IHttpClientFactory httpClientFactory) : IHealthCheck
 {
     internal const string ConfigurationKey = "HealthChecks:ChronicleReadinessUrl";
+    const int MaxResponseBytes = 256;
 
     /// <inheritdoc/>
     public async Task<HealthCheckResult> CheckHealthAsync(HealthCheckContext context, CancellationToken cancellationToken = default)
     {
         using var client = httpClientFactory.CreateClient(nameof(ChronicleReadinessCheck));
-        using var response = await client.GetAsync(configuration[ConfigurationKey], cancellationToken);
-        return response.IsSuccessStatusCode && (await response.Content.ReadAsStringAsync(cancellationToken)).Trim() == "Healthy"
-            ? HealthCheckResult.Healthy()
-            : HealthCheckResult.Unhealthy();
+        using var response = await client.GetAsync(configuration[ConfigurationKey], HttpCompletionOption.ResponseHeadersRead, cancellationToken);
+        if (!response.IsSuccessStatusCode) return HealthCheckResult.Unhealthy();
+
+        try
+        {
+            var status = await BoundedHttpResponse.ReadPlainText(response.Content, MaxResponseBytes, cancellationToken);
+            return status.Trim() == "Healthy" ? HealthCheckResult.Healthy() : HealthCheckResult.Unhealthy();
+        }
+        catch (InvalidDataException)
+        {
+            return HealthCheckResult.Unhealthy();
+        }
     }
 }

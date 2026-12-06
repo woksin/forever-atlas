@@ -446,3 +446,12 @@ Both read models are removed by `WorkspaceItemRemoved`. Exports copy retained ev
 | `MailExpiriesObserved` (`mail-expiries-observed`) | `CharacterId` | Optional per-row `AttachedMoneyCopper` and snapshot `AttachedMoneyComplete`. Older expiry facts remain valid but do not imply a waiting-gold amount. Newer snapshots replace, not sum, the prior rows. A complete no-money result clears waiting gold; no collection or ledger event is inferred. |
 
 Workspace snapshots carry the retained capacity and inbox evidence with its own date/provenance; existing character routing, limits and duplicate guards apply. `WorkspaceItemRemoved` deletes both read models. Waiting gold does not feed net worth, goal progress or the purse/ledger. See [ADR 0231](../decisions/0231-bag-families-and-inbox-gold.md).
+
+## Advisor external sharing (B-115)
+
+| Event | Event source | Payload |
+| --- | --- | --- |
+| `AiExternalSharingConsented` (`ai-external-sharing-consented`) | `WorkspaceId` | `AiProviderKind Kind`, `ProviderHost Host`, `Guid Revision` |
+| `AiExternalSharingRevoked` (`ai-external-sharing-revoked`) | `WorkspaceId` | `Guid Revision` |
+
+Consent time comes from the event context. Neither event carries a key or user text. See [ADR 0275](../decisions/0275-ai-gateway-consent-and-egress.md).

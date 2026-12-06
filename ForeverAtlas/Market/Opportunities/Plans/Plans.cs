@@ -5,6 +5,8 @@ using System.Reactive.Linq;
 using Cratis.Chronicle.Events.Constraints;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Market.Opportunities.Candidates;
+using ForeverAtlas.Market.Opportunities.Plans.Linking;
+using ForeverAtlas.Market.Opportunities.Plans.Unlinking;
 using ForeverAtlas.Market.Opportunities.Sources;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Workspaces;
@@ -63,6 +65,8 @@ public record OpportunityPlans(OpportunityPlanId Id, WorkspaceId WorkspaceId, st
     OpportunityPlanEvidence? Evidence, DateTimeOffset ValidUntil, OpportunityItemClaim[] ItemClaims, long GoldBudgetCopper,
     DateTimeOffset AdoptedAt, OpportunityPlanState State, bool EvidenceExpired)
 {
+    public string[] LedgerEntryIds { get; init; } = [];
+
     internal bool HasActiveAllocations(DateTimeOffset now) => State == OpportunityPlanState.Saved && !EvidenceExpired && ValidUntil > now;
 
     internal static async Task<IEnumerable<OpportunityPlans>> Read(WorkspaceId workspaceId, IReadModels models) =>
@@ -88,6 +92,13 @@ public record OpportunityPlans(OpportunityPlanId Id, WorkspaceId WorkspaceId, st
 
     public static OpportunityPlans? Reduce(OpportunityPlanEvidenceExpired expired, OpportunityPlans? current) =>
         current is null ? null : current with { EvidenceExpired = true };
+
+    public static OpportunityPlans? Reduce(OpportunityPlanLedgerLinked linked, OpportunityPlans? current) =>
+        current is null || current.LedgerEntryIds.Contains(linked.LedgerEntryId, StringComparer.Ordinal) ? current
+            : current with { LedgerEntryIds = [.. current.LedgerEntryIds, linked.LedgerEntryId] };
+
+    public static OpportunityPlans? Reduce(OpportunityPlanLedgerUnlinked unlinked, OpportunityPlans? current) =>
+        current is null ? null : current with { LedgerEntryIds = [.. current.LedgerEntryIds.Where(id => id != unlinked.LedgerEntryId)] };
 
     public static OpportunityPlans? Reduce(WorkspaceItemRemoved removed, OpportunityPlans? current) => null;
 }

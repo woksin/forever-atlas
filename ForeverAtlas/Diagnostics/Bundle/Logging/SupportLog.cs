@@ -23,7 +23,8 @@ internal sealed class SupportLog(TimeProvider clock) : ILoggerProvider
     {
         // Do not invoke the formatter or even retain the state, exception, scope or original category.
         // Unknown account names, paths and tokens cannot reliably be found in arbitrary messages.
-        var line = string.Create(CultureInfo.InvariantCulture, $"{clock.GetUtcNow():O} {level} {source} ({eventId}) {DiagnosticsRedaction.Redacted}");
+        var line = string.Create(CultureInfo.InvariantCulture,
+            $"{clock.GetUtcNow():O} {level} {source} ({eventId}) {DiagnosticsRedaction.WithholdUntrustedText()}");
         lock (_gate)
         {
             if (_lines.Count == Capacity) _lines.Dequeue();
@@ -33,10 +34,10 @@ internal sealed class SupportLog(TimeProvider clock) : ILoggerProvider
 
     static string Source(string category) => category switch
     {
-        _ when category.StartsWith("ForeverAtlas.", StringComparison.Ordinal) => "app",
-        _ when category.StartsWith("Cratis.", StringComparison.Ordinal) => "cratis",
-        _ when category.StartsWith("Microsoft.AspNetCore.", StringComparison.Ordinal) => "web",
-        _ when category.StartsWith("Microsoft.EntityFrameworkCore.", StringComparison.Ordinal) => "storage",
+        "ForeverAtlas" => "app",
+        "Cratis" => "cratis",
+        "Microsoft.AspNetCore" => "web",
+        "Microsoft.EntityFrameworkCore" => "storage",
         _ => "other",
     };
 

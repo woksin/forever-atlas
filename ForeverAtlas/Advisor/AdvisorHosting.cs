@@ -6,6 +6,7 @@ using ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Exporting;
 using Microsoft.AspNetCore.DataProtection;
 using ModelContextProtocol.AspNetCore;
@@ -23,7 +24,11 @@ internal static class AdvisorHosting
 
         builder.Services.AddHttpContextAccessor();
         builder.Services.AddSingleton<ProviderCredentials>();
+        builder.Services.AddScoped<CredentialSweep>();
+        builder.Services.AddHostedService<StartupCredentialSweep>();
         builder.Services.AddSingleton<AdvisorRuns>();
+        builder.Services.AddSingleton<AdvisorBudget>();
+        builder.Services.AddSingleton<McpDisclosure>();
         builder.Services.AddScoped<AdvisorApi>();
         builder.Services.AddSingleton<ConversationStore>();
         builder.Services.AddScoped<ConversationHistoryApi>();
@@ -40,7 +45,9 @@ internal static class AdvisorHosting
             .WithResources<LocalMcpTools>()
             // ProposalTools are reachable only through the workspace-aware list/call filters.
             .WithTools<ProposalTools>()
-            .WithRequestFilters(filters => filters.AddListToolsFilter(ProposalTools.FilterList).AddCallToolFilter(ProposalTools.FilterCall));
+            .WithRequestFilters(filters => filters.AddListToolsFilter(ProposalTools.FilterList)
+                .AddCallToolFilter(McpReleaseBoundary.Tool).AddCallToolFilter(ProposalTools.FilterCall)
+                .AddReadResourceFilter(McpReleaseBoundary.Resource).AddGetPromptFilter(McpReleaseBoundary.Prompt));
     }
 
     public static void MapAdvisor(this WebApplication app)
@@ -49,7 +56,7 @@ internal static class AdvisorHosting
         var mcpConfiguration = app.Configuration.GetSection("Advisor:Mcp");
         var mcpGrant = McpGrant.Read(mcpConfiguration, clock);
         if (mcpGrant is null && mcpConfiguration.Exists())
-            app.Logger.LogWarning("MCP grant configuration was rejected. The MCP endpoint is disabled.");
+            ReviewedDiagnostic.Log(app.Logger, LogLevel.Warning, "MCP grant configuration was rejected. The MCP endpoint is disabled.");
 
         var boundary = new AdvisorBoundary(mcpGrant, clock);
         app.Lifetime.ApplicationStopped.Register(boundary.Dispose);
@@ -60,6 +67,7 @@ internal static class AdvisorHosting
         AdvisorApi.Map(advisor);
         ConversationHistoryApi.Map(advisor);
         ProposalInboxApi.Map(advisor);
+        McpDisclosure.Map(advisor);
         if (mcpGrant is not null) app.MapMcp("/mcp").WithMetadata(new LocalBoundary(true), new ExportAudienceAttribute(ExportAudience.Private));
         else app.Map("/mcp", () => Results.NotFound());
     }

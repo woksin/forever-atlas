@@ -19,6 +19,11 @@ import { PlayWindowsEditor } from '../PlayWindows/Setting/PlayWindowsEditor';
 import { PlayWindowsInWorkspace } from '../PlayWindows/Setting/Setting';
 import { ResetCadence } from '../Resets/ResetCadence';
 import type { RegionalReset } from '../Resets/Upcoming/Upcoming';
+import type { WeekBlockDraft } from './WeekPlanner';
+import type { Candidate } from './useSavedCandidates';
+import { useAgendaCandidates } from './useAgendaCandidates';
+import type { AgendaItem } from '../agendaItems';
+import type { RaidPlan } from '../../Progression/Raids/Plans/Plans';
 import type { AgendaTimer } from '../Timers/Listing/Listing';
 import { TimerKind } from '../Timers/TimerKind';
 import { TimerSource } from '../Timers/TimerSource';
@@ -26,9 +31,9 @@ import { TimerStatus } from '../Timers/TimerStatus';
 import { PlaceWeekBlock } from '../WeekPlan/Placing/Placing';
 import { agendaText } from '../agendaText';
 import {
-    daysBetween, goalScheduleSource, minutesPerDay, offsetInZone, ProposedBlock, proposeSchedule, ScheduledGoal, ScheduleGoal, WeeklyWindow,
+    quietBlocks, daysBetween, goalScheduleSource, minutesPerDay, offsetInZone, ProposedBlock, proposeSchedule, ScheduledGoal, ScheduleGoal, WeeklyWindow,
 } from './goalSchedule';
-import { clockTime, maximumBlockTitle, minimumBlockMinutes, overlapsQuietHours, PlannedBlock, QuietHours } from './weekPlan';
+import { clockTime, minuteToInput, maximumBlockTitle, minimumBlockMinutes, overlapsQuietHours, PlannedBlock, QuietHours } from './weekPlan';
 
 type ScheduleText = ReturnType<typeof agendaText.forLocale>['week']['schedule'];
 type BlockKind = 'farm' | 'craft' | 'other';
@@ -51,6 +56,7 @@ interface Estimate {
 }
 
 interface GoalDetails {
+    activity?: Candidate;
     name: string;
     kind: BlockKind;
     characterId?: string;
@@ -60,6 +66,10 @@ interface GoalDetails {
 }
 
 interface GoalSchedulePanelProps {
+    onEdit: (draft: WeekBlockDraft) => void;
+    saved: Candidate[];
+    items: readonly AgendaItem[];
+    raids: readonly RaidPlan[];
     workspaceId: Guid;
     /** The shown days. */
     dates: string[];
@@ -120,8 +130,10 @@ const blockTitle = (name: string, part: number, parts: number, text: ScheduleTex
  * what Atlas already holds, explains its order, and places nothing: the player adds a proposed block to the week,
  * where it is an ordinary planned block.
  */
-export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, blocksLoaded, quiet, characters, goals, goldGoals, timers, resets, regions }: GoalSchedulePanelProps) => {
+export const GoalSchedulePanel = ({ onEdit, saved, items, raids, workspaceId, dates, timeZone, now, blocks, blocksLoaded, quiet, characters, goals, goldGoals, timers, resets, regions }: GoalSchedulePanelProps) => {
     const { week: { schedule: text, plan } } = useTranslation(agendaText);
+    const agenda = useAgendaCandidates(workspaceId, items, raids, now, regions, resets, text.activities);
+    const activities = [...saved.filter(row => !row.deadline || row.deadline > now), ...agenda.rows];
     const locale = useLocale()?.formatLocale ?? 'en';
     const [availability] = PlayWindowsInWorkspace.use({ workspaceId });
     const [collections] = CollectionGoalsInWorkspace.use({ workspaceId });
@@ -137,7 +149,7 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, b
     const details = useMemo(() => {
         const known = new Set(characters.options.map(option => option.id));
         const targets = collections.data[0]?.targets ?? [];
-        return new Map(goals.map((goal): [string, GoalDetails] => {
+        const all = new Map(goals.map((goal): [string, GoalDetails] => {
             const stepCharacter = goal.nextSteps.find(step => step.characterId)?.characterId?.toString();
             const owner = goal.owners.length === 1 ? goal.owners[0].toString() : undefined;
             const characterId = [stepCharacter, owner].find(id => id && known.has(id));
@@ -159,35 +171,39 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, b
                 evidence: evidenceOf(goal, characterId, timers, weeklyReset ? new Date(weeklyReset) : undefined),
             }];
         }));
-    }, [goals, goldGoals, collections.data, timers, resets, regions, characters.options]);
+        for (const activity of activities) all.set(activity.key, { activity, name: activity.title, kind: activity.kind,
+            characterId: activity.characterId, deadline: activity.deadline, evidence: [] });
+        return all;
+    }, [activities, goals, goldGoals, collections.data, timers, resets, regions, characters.options]);
 
     const schedule = useMemo((): ScheduledGoal[] => {
         if (dates.length === 0) return [];
         const offset = (at: Date) => offsetInZone(at, timeZone, dates[0]);
         const start = offset(now);
-        const scheduleGoals = goals.map((goal, index): ScheduleGoal => {
-            const id = goal.goalId.toString();
-            const detail = details.get(id)!;
+        const scheduleGoals = Array.from(details, ([id, detail], index): ScheduleGoal => {
+            const goal = detail.activity ? undefined : goals[index];
+            const activity = detail.activity;
             const own = blocks
-                .filter(block => block.source === goalScheduleSource && block.sourceId === id)
+                .filter(block => block.source === (activity?.source ?? goalScheduleSource) && block.sourceId === (activity?.sourceId ?? id))
                 .map(block => ({ minutes: block.minutes, to: daysBetween(dates[0], block.day) * minutesPerDay + block.startMinute + block.minutes }))
                 .filter(block => block.to > start);
             const held = detail.evidence.filter(evidence => evidence.at).map(evidence => offset(evidence.at!));
             return {
                 id,
                 index,
-                finished: goal.state === GoalState.reached || goal.state === GoalState.markedDone,
-                parentId: goal.parentId?.toString(),
-                dependsOn: goal.dependsOn.map(dependency => dependency.toString()),
+                finished: goal?.state === GoalState.reached || goal?.state === GoalState.markedDone,
+                parentId: goal?.parentId?.toString(),
+                dependsOn: goal?.dependsOn.map(dependency => dependency.toString()) ?? [],
                 deadline: detail.deadline && Number.isFinite(detail.deadline.getTime()) ? offset(detail.deadline) : undefined,
-                minutes: enteredMinutes(entered[id]) ?? detail.estimate?.minutes,
+                minutes: enteredMinutes(entered[id]) ?? activity?.minutes ?? detail.estimate?.minutes,
                 plannedMinutes: own.reduce((sum, block) => sum + block.minutes, 0),
                 plannedUntil: own.length > 0 ? Math.max(...own.map(block => block.to)) : undefined,
-                notBefore: held.length > 0 ? Math.max(...held) : undefined,
+                expires: activity?.deadline ? offset(activity.deadline) : undefined,
+                notBefore: activity?.readyAt ? offset(activity.readyAt) : held.length > 0 ? Math.max(...held) : undefined,
             };
         });
-        return proposeSchedule({ dates, now: start, windows, taken: blocks, goals: scheduleGoals });
-    }, [dates, timeZone, now, goals, details, blocks, entered, windows]);
+        return proposeSchedule({ dates, now: start, windows, taken: [...blocks, ...quietBlocks(dates, quiet)], goals: scheduleGoals });
+    }, [dates, timeZone, now, goals, details, blocks, entered, windows, quiet]);
 
     const nameOf = (id: string) => details.get(id)?.name ?? '';
     const names = (ids: readonly string[]) => ids.map(id => `“${nameOf(id)}”`).join(', ');
@@ -200,7 +216,10 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, b
             fillTemplate(text.why.rank, { rank: entry.rank }),
             entry.basis === 'ownDeadline' && detail.deadline ? fillTemplate(text.why.ownDeadline, { when: instant(detail.deadline) }) : '',
             entry.basis === 'neededBy' && neededBy?.deadline ? fillTemplate(text.why.neededBy, { goal: neededBy.name, when: instant(neededBy.deadline) }) : '',
-            entry.basis === 'tree' ? text.why.tree : '',
+            detail.activity ? durationHelp(entry) : '',
+            detail.activity?.readyAt ? fillTemplate(text.activities.after, { when: instant(detail.activity.readyAt) }) : '',
+            detail.activity ? text.activities.slot : '',
+            entry.basis === 'tree' && !detail.activity ? text.why.tree : '',
             entry.after.length > 0 ? fillTemplate(text.why.after, { goals: names(entry.after) }) : '',
             ...detail.evidence.filter(evidence => !evidence.at || evidence.at > now).map(evidence => !evidence.at
                 ? fillTemplate(text.why.timerUnknown, { label: evidence.label })
@@ -227,8 +246,15 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, b
         }
     };
 
+    const inputsLoaded = blocksLoaded && agenda.loaded && availability.isSuccess && collections.isSuccess;
+    const edit = ({ entry, block, title }: Proposal) => {
+        const detail = details.get(entry.goal.id)!;
+        onEdit({ title, kind: detail.kind, characterId: detail.characterId ?? '', day: block.day,
+            start: minuteToInput(block.startMinute), minutes: String(block.minutes), source: detail.activity?.source ?? goalScheduleSource,
+            sourceId: detail.activity?.sourceId ?? entry.goal.id, reason: why(entry) });
+    };
     const add = (list: Proposal[]) => {
-        if (list.length === 0 || !blocksLoaded) return;
+        if (list.length === 0 || !inputsLoaded) return;
         void runner.run(async () => {
             let outcome: Awaited<ReturnType<typeof place.execute>> | undefined;
             for (const { block, entry, title } of list) {
@@ -240,8 +266,8 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, b
                 place.day = block.day;
                 place.startMinute = block.startMinute;
                 place.minutes = block.minutes;
-                place.source = goalScheduleSource;
-                place.sourceId = Guid.parse(entry.goal.id) as never;
+                place.source = detail.activity?.source ?? goalScheduleSource;
+                place.sourceId = Guid.parse(detail.activity?.sourceId ?? entry.goal.id) as never;
                 outcome = await place.execute();
                 if (!outcome.isSuccess) break;
             }
@@ -250,6 +276,8 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, b
     };
 
     const durationHelp = (entry: ScheduledGoal): string => {
+        const activity = details.get(entry.goal.id)?.activity;
+        if (activity) return `${activity.reason} · ${fillTemplate(text.activities.estimate, { minutes: activity.minutes })}`;
         const { estimate } = details.get(entry.goal.id)!;
         const source = !estimate ? text.durations.unknown
             : estimate.source === 'farmSessions'
@@ -268,6 +296,7 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, b
             <Typography variant='body2' color='text.secondary'>{text.rules}</Typography>
             <Link component={RouterLink} to='/goals' sx={{ alignSelf: 'flex-start' }}>{text.goalsLink}</Link>
             {!availability.isPerforming && (!availability.isAuthorized || !availability.isSuccess) && <Alert severity='error'>{text.windows.loadFailed}</Alert>}
+            {!inputsLoaded && <Alert severity="info">{text.activities.loading}</Alert>}
             <PlayWindowsEditor workspaceId={workspaceId} saved={windows} />
 
             {schedule.length === 0 && <Typography variant='body2' color='text.secondary'>{text.proposal.noGoals}</Typography>}
@@ -285,7 +314,7 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, b
                                     <Typography variant='caption' color='text.secondary' component='div'>{durationHelp(entry)}</Typography>
                                 </Box>
                                 <TextField size='small' label={text.durations.minutes} value={value}
-                                    placeholder={details.get(id)?.estimate ? String(details.get(id)!.estimate!.minutes) : undefined}
+                                    placeholder={String(details.get(id)?.activity?.minutes ?? details.get(id)?.estimate?.minutes ?? '')}
                                     onChange={event => setEntered(current => ({ ...current, [id]: event.target.value.trim() }))}
                                     error={!!value && enteredMinutes(value) === undefined}
                                     helperText={value && enteredMinutes(value) === undefined ? text.durations.invalid : undefined}
@@ -316,13 +345,14 @@ export const GoalSchedulePanel = ({ workspaceId, dates, timeZone, now, blocks, b
                                     {overlapsQuietHours(quiet, row.block.day, row.block.startMinute, row.block.minutes) &&
                                         <Chip size='small' variant='outlined' color='warning' label={plan.quietOverlap} />}
                                     {row.entry.late && <Chip size='small' variant='outlined' color='warning' label={text.proposal.late} />}
-                                    <Button size='small' variant='outlined' disabled={runner.busy || !blocksLoaded} onClick={() => add([row])}>{text.proposal.add}</Button>
+                                    <Button size='small' disabled={runner.busy || !inputsLoaded} onClick={() => edit(row)}>{text.activities.edit}</Button>
+                                    <Button size='small' variant='outlined' disabled={runner.busy || !inputsLoaded} onClick={() => add([row])}>{text.proposal.add}</Button>
                                 </Box>
                             ))}
                         </Box>
                     ))}
                     {proposed.length > 1 && (
-                        <Button variant='contained' size='small' disabled={runner.busy || !blocksLoaded} onClick={() => add(proposed)} sx={{ alignSelf: 'flex-start' }}>
+                        <Button variant='contained' size='small' disabled={runner.busy || !inputsLoaded} onClick={() => add(proposed)} sx={{ alignSelf: 'flex-start' }}>
                             {fillTemplate(text.proposal.addAll, { count: proposed.length })}
                         </Button>
                     )}

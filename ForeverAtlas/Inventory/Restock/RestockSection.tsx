@@ -17,7 +17,7 @@ import { ShoppingListExport } from '../../Workshop/Production/Plan/ShoppingListE
 import type { ShoppingExportLine } from '../../Workshop/Production/Plan/ShoppingExportLine';
 import { ItemLabel, type ItemNames, itemName } from '../ItemCatalog/Listing/ItemLabel';
 import { type BulkSelection, useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
-import { RestockBulkEdit, restockRowKey } from './RestockBulkEdit';
+import { isAuthoredRestockTarget, RestockBulkEdit, restockRowKey } from './RestockBulkEdit';
 import { RestockProfileEditor, type RestockItemOption } from './Profile/RestockProfileEditor';
 import { RestockTemplatesPanel } from './Templates/RestockTemplatesPanel';
 import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
@@ -127,9 +127,9 @@ const ShortfallTable = ({ character, names, selection }: { character: RestockCha
                     return <TableRow key={line.itemId} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
                         {/* The tick selects the player's saved target; the observed quantities on the row are never edited. */}
                         <TableCell padding='checkbox'>
-                            <Checkbox size='small' checked={selection.has(restockRowKey(character.characterId, line.itemId))}
+                            {isAuthoredRestockTarget(line) && <Checkbox size='small' checked={selection.has(restockRowKey(character.characterId, line.itemId))}
                                 onChange={() => selection.toggle(restockRowKey(character.characterId, line.itemId))}
-                                slotProps={{ input: { 'aria-label': format.fill(bulk.select, { item: itemName(line.itemId, names, line.itemName), name: character.characterName }) } }} />
+                                slotProps={{ input: { 'aria-label': format.fill(bulk.select, { item: itemName(line.itemId, names, line.itemName), name: character.characterName }) } }} />}
                         </TableCell>
                         <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /><EntityCardTrigger entity={{ kind: 'item', id: String(line.itemId) }} name={itemName(line.itemId, names, line.itemName)} /></TableCell>
                         <TableCell>{line.itemId}</TableCell>
@@ -238,7 +238,7 @@ export const RestockSection = ({ workspaceId, names, observedItems, characters, 
             <RestockProfileEditor workspaceId={workspaceId} characters={characters} options={options} names={names} initialCharacterId={characterId} />
             <RestockTemplatesPanel key={workspaceId.toString()} workspaceId={workspaceId} characters={characters} />
             <TargetsDownload workspaceId={workspaceId} initialCharacterId={characterId} />
-            <RestockBulkEdit workspaceId={workspaceId} profiles={all} names={names} characters={characters} selection={selection} />
+            <RestockBulkEdit workspaceId={workspaceId} profiles={all} visibleProfiles={shown} names={names} characters={characters} selection={selection} />
             {shown.length === 0
                 ? <Typography color='text.secondary'>{all.length === 0 ? text.noneYet : text.noneForCharacter}</Typography>
                 : shown.map(character => <CharacterShortfall key={character.characterId.toString()} character={character} names={names} selection={selection} />)}

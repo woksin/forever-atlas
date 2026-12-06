@@ -39,34 +39,35 @@ public record WorkshopComparison(
 
     // Legacy fixture comparison used by Today, which labels its vendor evidence as synthetic.
     public static Task<WorkshopComparison> CompareForWorkspace(
-        WorkspaceId workspaceId, string marketKey, IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> priceLookups) =>
-        Compare(workspaceId, marketKey, rm, clock, priceLookups, null);
+        WorkspaceId workspaceId, string marketKey, IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> priceLookups, AccountSnapshots? snapshots = null) =>
+        Compare(workspaceId, marketKey, rm, clock, priceLookups, null, snapshots: snapshots);
 
     public static Task<WorkshopComparison> CompareWithVendorFloorsForWorkspace(
         WorkspaceId workspaceId, string marketKey, IReadModels rm, TimeProvider clock,
-        IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices) =>
-        Compare(workspaceId, marketKey, rm, clock, priceLookups, vendorPrices);
+        IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices, AccountSnapshots? snapshots = null) =>
+        Compare(workspaceId, marketKey, rm, clock, priceLookups, vendorPrices, snapshots: snapshots);
 
     public static async Task<WorkshopComparison> CompareWithListingValuesForWorkspace(
         WorkspaceId workspaceId, string marketKey, MarketKey? listingMarketKey, IReadModels rm, TimeProvider clock,
-        IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices, MarketAnalyticsStore analytics)
+        IEnumerable<IItemPriceLookup> priceLookups, IVendorPriceLookup vendorPrices, MarketAnalyticsStore analytics, AccountSnapshots snapshots)
     {
-        var comparison = await CompareWithVendorFloorsForWorkspace(workspaceId, marketKey, rm, clock, priceLookups, vendorPrices);
+        var comparison = await CompareWithVendorFloorsForWorkspace(workspaceId, marketKey, rm, clock, priceLookups, vendorPrices, snapshots);
         if (comparison.IsDemo || listingMarketKey is null) return comparison;
 
         var listingValues = new CraftListingValues(priceLookups, rm, clock, analytics);
         return comparison with { Recipes = await listingValues.AddTo(comparison.Recipes, workspaceId, listingMarketKey) };
     }
 
-    static async Task<WorkshopComparison> Compare(
+    internal static async Task<WorkshopComparison> Compare(
         WorkspaceId workspaceId,
         string marketKey,
         IReadModels rm,
         TimeProvider clock,
         IEnumerable<IItemPriceLookup> priceLookups,
-        IVendorPriceLookup? vendorPrices)
+        IVendorPriceLookup? vendorPrices,
+        AccountSnapshot? account = null, AccountSnapshots? snapshots = null)
     {
-        var snapshot = await AccountSnapshot.Load(workspaceId, rm, clock);
+        var snapshot = account ?? (snapshots is null ? await AccountSnapshot.Load(workspaceId, rm, clock) : await snapshots.Read(workspaceId, rm));
         var state = await ProfessionState.Load(workspaceId, snapshot, rm);
         var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), state.Catalog.ObservedItems, workspaceId);
         var costing = new CraftCosting(prices, state.Catalog);

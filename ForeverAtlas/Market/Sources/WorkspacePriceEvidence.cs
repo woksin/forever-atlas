@@ -35,7 +35,7 @@ internal record WorkspacePriceEvidence(OwnListing[] Listings, ObservedVendorFloo
         var floors = itemId is { } item ? ObservedVendorFloor.ObserveItem(workspaceId, item, rm) : ObservedVendorFloor.Observe(workspaceId, rm);
         var listings = marketKey is null || marketKey == MarketKey.NotSet
             ? Observable.Return(Array.Empty<OwnListing>())
-            : rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId)
+            : LinkedObservations.Observe(workspaceId, rm)
                 .Select(characters => characters.SelectMany(OwnAuction.ListingsOf)
                     .Where(listing => !listing.IsDemo && listing.MarketKey == marketKey && (itemId is null || listing.ItemId == itemId)).ToArray());
         return Observable.CombineLatest(listings, floors, (own, vendor) => new WorkspacePriceEvidence(own, [.. vendor]));

@@ -1,13 +1,15 @@
 using System.Globalization;
 using ForeverAtlas.Advisor;
 using ForeverAtlas.Security.Pairing;
+using Microsoft.AspNetCore.Connections.Features;
 
 namespace ForeverAtlas.Security;
 
 /// <summary>Host, browser origin and CSRF policy for the single-user local web app.</summary>
-internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment environment, IConfiguration configuration, LocalSession session, DevicePairing pairing)
+internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment environment, IConfiguration configuration, LocalSession session, DevicePairing pairing, TimeProvider clock)
 {
     static readonly string[] _hosts = ["localhost", "127.0.0.1", "[::1]"];
+    static readonly TimeSpan _maxExpiryTimerInterval = TimeSpan.FromDays(30);
     readonly int? _publishedPort = configuration.GetValue<int?>("LocalWeb:PublishedPort");
 
     // Classify by the physical listener, never by a caller-selected Host or forwarding header.
@@ -63,9 +65,10 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
     async Task HandleLanRequest(HttpContext http, LanAccess lan)
     {
         var request = http.Request;
-        if (request.Scheme != lan.Scheme || !MatchesAuthority(request, lan.Port, lan.Host))
+        var refusal = LanAuthorityRefusal(http, lan);
+        if (refusal != 0)
         {
-            http.Response.StatusCode = StatusCodes.Status400BadRequest;
+            http.Response.StatusCode = refusal;
             return;
         }
 
@@ -99,6 +102,15 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
         else http.Response.StatusCode = StatusCodes.Status401Unauthorized;
     }
 
+    static int LanAuthorityRefusal(HttpContext http, LanAccess lan)
+    {
+        if (http.Features.Get<ITlsHandshakeFeature>() is null && !lan.AllowInsecureLan) return StatusCodes.Status403Forbidden;
+        var request = http.Request;
+        return request.Scheme == lan.Scheme && MatchesAuthority(request, lan.Port, lan.Host)
+            ? 0
+            : StatusCodes.Status400BadRequest;
+    }
+
     static bool AllowsLanTransport(HttpContext http) => !LocalRequest.HasForwardingHeaders(http.Request) &&
         !IsPairingManagement(http) && http.GetEndpoint()?.Metadata.GetMetadata<LocalBoundary>() is null;
 
@@ -113,10 +125,52 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
         else http.Response.StatusCode = StatusCodes.Status403Forbidden;
     }
 
-    async Task HandlePairedDevice(HttpContext http, int port, BrowserRequest kind, CancellationToken device)
+    async Task HandlePairedDevice(HttpContext http, int port, BrowserRequest kind, PairedDeviceGrant device)
     {
-        using var revoked = device.Register(http.Abort);
-        if (!device.IsCancellationRequested) await HandleBrowserRequest(http, port, kind, lan: true);
+        using var revoked = device.Revoked.Register(http.Abort);
+        if (device.Revoked.IsCancellationRequested) return;
+
+        var now = clock.GetUtcNow();
+        var remaining = device.ExpiresAt - (now > device.AuthenticatedAt ? now : device.AuthenticatedAt);
+        if (remaining <= TimeSpan.Zero)
+        {
+            ExpireConnection(http, device.ExpiresAt);
+            return;
+        }
+
+        using var requestEnded = new CancellationTokenSource();
+        var expiry = AbortAtExpiry(http, device.ExpiresAt, remaining, requestEnded.Token);
+        try { await HandleBrowserRequest(http, port, kind, lan: true); }
+        finally
+        {
+            requestEnded.Cancel();
+            await expiry;
+        }
+    }
+
+    async Task AbortAtExpiry(HttpContext http, DateTimeOffset deadline, TimeSpan lifetime, CancellationToken requestEnded)
+    {
+        var start = clock.GetTimestamp();
+        var remaining = lifetime;
+        try
+        {
+            // Task.Delay owns the TimeProvider timer; bound each wait to its supported range.
+            while (remaining > _maxExpiryTimerInterval)
+            {
+                await Task.Delay(_maxExpiryTimerInterval, clock, requestEnded);
+                remaining = lifetime - clock.GetElapsedTime(start);
+            }
+            if (remaining > TimeSpan.Zero)
+                await Task.Delay(TimeSpan.FromMilliseconds(Math.Ceiling(remaining.TotalMilliseconds)), clock, requestEnded);
+            if (!requestEnded.IsCancellationRequested) ExpireConnection(http, deadline);
+        }
+        catch (OperationCanceledException) when (requestEnded.IsCancellationRequested) { }
+    }
+
+    void ExpireConnection(HttpContext http, DateTimeOffset deadline)
+    {
+        try { pairing.ObserveConnectionExpiry(deadline); }
+        finally { http.Abort(); }
     }
 
     static bool IsPairingShell(HttpContext http)

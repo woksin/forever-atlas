@@ -8,9 +8,11 @@ import { useAuctionLabels } from './useAuctionLabels';
 import { AuctionComparison } from './AuctionComparison';
 import type { OwnAuction } from './Monitoring';
 import { comparisonAt, relistUnitCopper } from './relistPrice';
+import { useStateIcon } from '../../../Design/StateIcon';
 
 const Comparison = ({ state }: { state: AuctionComparison }) => {
     const { text } = useAuctionLabels();
+    const icon = useStateIcon('attention');
     const reasons: Partial<Record<AuctionComparison, string>> = {
         [AuctionComparison.unknownMarket]: text.row.noComparisonReasons.unknownMarket,
         [AuctionComparison.noAsk]: text.row.noComparisonReasons.noAsk,
@@ -19,7 +21,7 @@ const Comparison = ({ state }: { state: AuctionComparison }) => {
         [AuctionComparison.noBuyout]: text.row.noComparisonReasons.noBuyout,
         [AuctionComparison.listingNotRecent]: text.row.noComparisonReasons.listingNotRecent,
     };
-    if (state === AuctionComparison.undercut) return <Chip size='small' color='warning' label={text.row.undercut} />;
+    if (state === AuctionComparison.undercut) return <Chip size='small' icon={icon} color='warning' label={text.row.undercut} />;
     if (state === AuctionComparison.notUndercut) return <>{text.row.notUndercut}</>;
     return (
         <>

@@ -62,7 +62,7 @@ public record TradePerformance(string FromDate, string ThroughDate, IEnumerable<
 
         var history = LedgerStatement.ObserveWorkspace(workspaceId, rm, (entries, sessions, trades, reconciliation, invoices, journalator) =>
             TradingHistory.FromLedger(entries, sessions, trades, reconciliation, invoices, journalator));
-        var characters = rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId);
+        var characters = rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null);
         return rm.Observe<Position>(position => position.WorkspaceId == workspaceId)
             .Publish(positions => Observable.CombineLatest(
                 positions, positions.Select(HeldMarkets).DistinctUntilChanged((left, right) => left.SequenceEqual(right))
@@ -77,7 +77,7 @@ public record TradePerformance(string FromDate, string ThroughDate, IEnumerable<
 
     static IObservable<IEnumerable<ItemPrice>> ObservePrices(MarketKey[] markets, IReadModels rm) => markets.Length == 0
         ? Observable.Return(Enumerable.Empty<ItemPrice>())
-        : Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.PricesInMarket(market, rm)))
+        : Observable.CombineLatest<IEnumerable<ItemPrice>>(markets.Select(market => ItemPrice.ObservePricesInMarket(market, rm)))
             .Select(prices => prices.SelectMany(house => house));
 }
 
