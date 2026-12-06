@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ShareableTextPreview } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
@@ -23,7 +24,7 @@ import { useEquipmentWarnings } from '../../../Settings/EquipmentWarnings/useEqu
 import { PreferencesForWorkspace } from '../../../Today/Preferences/Setting/Setting';
 import type { RaidPlan } from '../../Raids/Plans/Plans';
 import type { RaidPrepOverview } from '../Readiness/Readiness';
-import { checklistLines, cooldownLines, evidenceLines, gearLines, instanceKey, instanceOptions, manualLockoutLines, observedLockoutLines, readIssue, restockLines, snapshotAge } from './groupRunEvidence';
+import { checklistLines, cooldownLines, evidenceLines, gearLines, instanceKey, instanceOptions, manualLockoutLines, observedLockoutLines, readIssue, restockLines, shareableChecklistLines, snapshotAge } from './groupRunEvidence';
 import type { PrepRead, Presentation } from './groupRunEvidence';
 import { groupRunPrepText } from './groupRunPrepText';
 
@@ -39,6 +40,7 @@ interface WorkspaceEvidence {
 interface EvidenceSection {
     title: string;
     lines: string[];
+    shareLines?: string[];
     note?: string;
 }
 
@@ -55,7 +57,7 @@ const Section = ({ title, lines, note }: EvidenceSection) => (
 const CopySummary = ({ heading, sections }: { heading: string; sections: EvidenceSection[] }) => {
     const text = useTranslation(groupRunPrepText);
     const [status, setStatus] = useState<'copied' | 'copyFailed'>();
-    const summary = [heading, ...sections.map(section => `${section.title}: ${section.lines.join('; ')}`)]
+    const summary = [heading, ...sections.flatMap(({ title, shareLines }) => shareLines?.length ? [`${title}: ${shareLines.join('; ')}`] : [])]
         .map(line => line.replace(/\s+/g, ' ').trim()).join('\n');
     const copy = async () => {
         try {
@@ -67,10 +69,10 @@ const CopySummary = ({ heading, sections }: { heading: string; sections: Evidenc
     };
     return (
         <Stack spacing={1}>
+            <ShareableTextPreview value={summary} />
             <Button variant='outlined' size='small' onClick={copy} sx={{ alignSelf: 'start' }}>{text.copy}</Button>
             <Typography variant='caption' color='text.secondary'>{text.copyHint}</Typography>
             {status && <Typography variant='body2' role='status'>{text[status]}</Typography>}
-            {status === 'copyFailed' && <TextField label={text.summary} multiline maxRows={8} value={summary} slotProps={{ input: { readOnly: true } }} />}
         </Stack>
     );
 };
@@ -107,10 +109,10 @@ const useRunLookup = (workspaceId: Guid, characterId: string, { text }: Presenta
 
 type RunLookup = ReturnType<typeof useRunLookup>;
 
-const lockoutLines = (run: RunOption | undefined, lookup: RunLookup, view: Presentation): string[] => {
+const lockoutLines = (run: RunOption | undefined, lookup: RunLookup, view: Presentation, shareable = false): string[] => {
     if (!run) return [view.text.pickRun];
     const { observed, timers, lockoutIssue, timerIssue } = lookup;
-    const matching = [...observedLockoutLines(run.name, observed, view), ...manualLockoutLines(run.name, timers, view)];
+    const matching = [...observedLockoutLines(run.name, observed, view, shareable), ...manualLockoutLines(run.name, timers, view, shareable)];
     const issues = [lockoutIssue, timerIssue].filter(issue => issue !== undefined);
     return matching.length || issues.length ? [...matching, ...issues]
         : [`${view.text.noLockout} · ${snapshotAge(observed ?? {}, view)}`];
@@ -131,23 +133,32 @@ const usePrepSections = ({ workspaceId, prep, names }: WorkspaceEvidence, { char
     const id = character.id.toString();
     const { query: warnings, policy } = useEquipmentWarnings(workspaceId);
     const level = character.level == null ? text.unknown : format.number(character.level);
+    const levelLines = [`${level} · ${snapshotAge({ observedAt: character.lastObservedAt }, view)}`];
+    const checklists = (rows: RaidPrepOverview[]) => rows.find(row => row.workspaceId.toString() === workspace)?.checklists
+        .filter(({ assignment }) => assignment.characterId.toString() === id && (!assignment.raidPlanId || assignment.raidPlanId.toString() === run?.planId)) ?? [];
+    const prepItems = evidenceLines(prep, text, text.noPrep, rows => checklists(rows).flatMap(checklist => shareableChecklistLines(checklist, view)));
+    const equipmentRow = (rows: typeof equipment.data) => rows.find(row => row.id.toString() === id);
+    const gearEvidence = (rows: typeof equipment.data) => {
+        const issue = readIssue(warnings, text);
+        return issue ? [issue] : gearLines(equipmentRow(rows)?.equipment, policy, view);
+    };
+    const cooldowns = (shareable: boolean) => lookup.timerIssue ? [lookup.timerIssue]
+        : nonEmpty(cooldownLines(lookup.timers, view, shareable), text.noCooldowns);
     return [
-        { title: text.level, lines: [`${level} · ${snapshotAge({ observedAt: character.lastObservedAt }, view)}`] },
+        { title: text.level, lines: levelLines, shareLines: levelLines },
         { title: spec.title, lines: [spec.line] },
-        { title: text.lockout, lines: lockoutLines(run, lookup, view) },
-        { title: text.raidPrep, note: text.prepNote, lines: evidenceLines(prep, text, text.noPrep, rows => rows
-            .find(row => row.workspaceId.toString() === workspace)?.checklists
-            .filter(({ assignment }) => assignment.characterId.toString() === id && (!assignment.raidPlanId || assignment.raidPlanId.toString() === run?.planId))
-            .flatMap(checklist => checklistLines(checklist, names, view)) ?? []) },
+        { title: text.lockout, lines: lockoutLines(run, lookup, view), shareLines: lockoutLines(run, lookup, view, true) },
+        { title: text.raidPrep, note: text.prepNote,
+            lines: evidenceLines(prep, text, text.noPrep, rows => checklists(rows).flatMap(checklist => checklistLines(checklist, names, view))),
+            shareLines: prepItems },
         { title: text.restock, note: text.restockNote, lines: evidenceLines(restock, text, text.noRestock, rows => rows
             .find(row => row.workspaceId.toString() === workspace)?.characters
             .filter(row => row.characterId.toString() === id).flatMap(profile => restockLines(profile, names, view)) ?? []) },
-        { title: text.gear, note: text.gearNote, lines: evidenceLines(equipment, text, text.unknown, rows => {
-            const character = rows.find(row => row.id.toString() === id);
-            const issue = readIssue(warnings, text);
-            return [...(issue ? [issue] : gearLines(character?.equipment, policy, view)), repairQuoteLabel(character?.repairQuote, view.now, format.locale)];
-        }) },
-        { title: text.cooldowns, lines: lookup.timerIssue ? [lookup.timerIssue] : nonEmpty(cooldownLines(lookup.timers, view), text.noCooldowns) },
+        { title: text.gear, note: text.gearNote,
+            lines: evidenceLines(equipment, text, text.unknown, rows => [...gearEvidence(rows),
+                repairQuoteLabel(equipmentRow(rows)?.repairQuote, view.now, format.locale)]),
+            shareLines: evidenceLines(equipment, text, text.unknown, gearEvidence) },
+        { title: text.cooldowns, lines: cooldowns(false), shareLines: cooldowns(true) },
     ];
 };
 
@@ -184,7 +195,7 @@ const CharacterPrep = ({ character, initialPlanId, ...evidence }: WorkspaceEvide
     const run = choices.find(choice => choice.key === runKey);
     const sections = usePrepSections(evidence, { character, run }, lookup, view);
     const demo = isDemo || character.isDemo;
-    const summaryHeading = [text.title, character.name.toString(), run?.label ?? text.noRun, demo ? text.demo : undefined].filter(Boolean).join(' · ');
+    const summaryHeading = [text.title, demo ? text.demo : undefined].filter(Boolean).join(' · ');
     const runHelp = runKey !== general && !run ? text.runUnavailable : [planIssue, lookup.lockoutIssue, lookup.timerIssue].find(Boolean);
     return (
         <>
@@ -196,7 +207,7 @@ const CharacterPrep = ({ character, initialPlanId, ...evidence }: WorkspaceEvide
             {sections.map(section => <Section key={section.title} {...section} />)}
             <MoneySection workspaceId={workspaceId} character={character} view={view} />
             <CopySummary key={runKey} heading={summaryHeading} sections={sections} />
-            <PrintActions />
+            <PrintActions audience={ExportAudience.Private} />
         </>
     );
 };

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useEffect, useMemo, useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
@@ -63,6 +64,7 @@ const CommandChunks = ({ mapId, workspaceId, preview: { lines, waypoints } }: { 
             <Stack direction='row' flexWrap='wrap' gap={1}>
                 <Button onClick={() => setIndex(index - 1)} disabled={index === 0}>{text.previousChunk}</Button>
                 <Button onClick={() => setIndex(index + 1)} disabled={index + 1 >= chunks.length}>{text.nextChunk}</Button>
+                <ExportNotice audience={ExportAudience.Private} />
                 <Button variant='outlined' onClick={copyChunk}>{text.copyChunk}</Button>
                 <Button variant='outlined' onClick={() => downloadText(mapId, lines)}>{text.downloadAll}</Button>
                 <Button variant='outlined' disabled={!waypoints?.length} onClick={exportToAddon}>{text.sendToAddon}</Button>

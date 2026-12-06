@@ -1,5 +1,6 @@
 using System.Globalization;
 using ForeverAtlas.Advisor;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Security.Pairing;
 using ForeverAtlas.Workspaces.Workspace.Erasure;
 using Microsoft.AspNetCore.Connections.Features;
@@ -13,10 +14,36 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
     static readonly TimeSpan _maxExpiryTimerInterval = TimeSpan.FromDays(30);
     readonly int? _publishedPort = configuration.GetValue<int?>("LocalWeb:PublishedPort");
 
-    // Classify by the physical listener, never by a caller-selected Host or forwarding header.
-    public Task InvokeAsync(HttpContext http) => pairing.Access is { } lan && http.Connection.LocalPort == lan.Port
-        ? HandleLanRequest(http, lan)
-        : HandleLoopbackRequest(http);
+    public Task InvokeAsync(HttpContext http)
+    {
+        // Classify by the physical listener, never by a caller-selected Host or forwarding header.
+        var lan = pairing.Access;
+        var onLanListener = lan is not null && http.Connection.LocalPort == lan.Port;
+        if (!AllowsExportAudience(http, onLanListener))
+        {
+            ScheduleSecurityHeaders(http);
+            http.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return Task.CompletedTask;
+        }
+
+        return onLanListener ? HandleLanRequest(http, lan!) : HandleLoopbackRequest(http);
+    }
+
+    static bool AllowsExportAudience(HttpContext http, bool onLanListener)
+    {
+        // A permissive action annotation cannot override a private controller or route group.
+        var audiences = http.GetEndpoint()?.Metadata.GetOrderedMetadata<ExportAudienceAttribute>();
+        if (audiences is null || audiences.All(marker => marker.Audience == ExportAudience.Shareable)) return true;
+        http.Response.Headers.CacheControl = "no-store";
+        // Enabled MCP serves non-browser clients that send neither Origin nor Referer; AdvisorBoundary
+        // rejects any Origin and requires the expiring bearer grant, which is its CSRF defence.
+        var mcp = http.GetEndpoint()?.Metadata.GetMetadata<LocalBoundary>() is { Mcp: true };
+        return audiences.All(marker => marker.Audience is ExportAudience.Private or ExportAudience.Shareable) &&
+            !onLanListener && LocalRequest.IsDirectLoopback(http) && (mcp || HasPrivateExportOrigin(http.Request));
+    }
+
+    static bool HasPrivateExportOrigin(HttpRequest request) => LocalRequest.IsSameOrigin(request) ||
+        ((HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method)) && IsSameOriginReadWithoutReferrer(request));
 
     async Task HandleLoopbackRequest(HttpContext http)
     {
@@ -36,8 +63,8 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
             return;
         }
 
-        // This metadata is only attached to /mcp when an expiring token grant exists. AdvisorBoundary
-        // must still verify the bearer credential and reject Origin. Host and transport checks apply above.
+        // Only enabled MCP has this metadata. Host, transport and export checks apply above;
+        // AdvisorBoundary still rejects Origin and requires the expiring bearer grant.
         if (http.GetEndpoint()?.Metadata.GetMetadata<LocalBoundary>() is { Mcp: true })
         {
             await next(http);
@@ -236,11 +263,11 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
     static bool NeedsCustomHeader(BrowserRequest kind) => kind is BrowserRequest.Bootstrap or BrowserRequest.Mutation;
 
     static bool HasOriginProof(HttpRequest request, BrowserRequest kind) =>
-        LocalRequest.IsSameOrigin(request) || (kind is BrowserRequest.EventStream && IsSameOriginEventSource(request));
+        LocalRequest.IsSameOrigin(request) || (kind is BrowserRequest.EventStream && IsSameOriginReadWithoutReferrer(request));
 
-    // Native EventSource cannot override the document's no-referrer policy and can omit Origin.
-    // Only in that case accept the browser's same-origin fetch metadata alongside the session cookie.
-    static bool IsSameOriginEventSource(HttpRequest request) =>
+    // Browser reads can omit both headers under the document's no-referrer policy; accept exact
+    // same-origin fetch metadata only when neither header is present, never after a mismatch.
+    static bool IsSameOriginReadWithoutReferrer(HttpRequest request) =>
         !request.Headers.ContainsKey("Origin") && !request.Headers.ContainsKey("Referer") &&
         request.Headers["Sec-Fetch-Site"] == "same-origin";
 

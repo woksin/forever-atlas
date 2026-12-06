@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using ForeverAtlas.Advisor.Providers.Privacy;
 using ForeverAtlas.Advisor.Tools.Catalog;
@@ -27,20 +26,20 @@ internal sealed class AdvisorEvidence(WorkspaceReads tools)
         var identities = (roster?.Items.Select(row => row.CharacterId) ?? [])
             .Concat(inventory?.Items.Select(row => row.CharacterId) ?? [])
             .Concat(plan.Where(row => row.CharacterId is not null).Select(row => row.CharacterId!.Value));
-        var references = References(identities);
+        var references = Egress.References(identities);
         if (roster is not null)
             evidence.Add(Item("roster", ToolCatalog.Characters, WorkspaceReads.RosterSource,
-                Egress.Page(roster, row => Egress.Character(row, references[row.CharacterId], includeName)),
+                Egress.Characters(roster, references, includeName),
                 Aliases(roster.Items.Select(row => (row.CharacterId, row.Name)), references)));
         if (inventory is not null)
             evidence.Add(Item("inventory", ToolCatalog.Inventory, WorkspaceReads.RosterSource,
-                Egress.Page(inventory, row => Egress.Inventory(row, references[row.CharacterId], includeName)),
+                Egress.Inventory(inventory, references, includeName),
                 Aliases(inventory.Items.Select(row => (row.CharacterId, row.Name)), references)));
         if (allowed.HasFlag(AdvisorDataClasses.Today))
             evidence.Add(Item("today", ToolCatalog.Today, WorkspaceReads.RosterSource, await tools.Today(scope, token)));
         if (allowed.HasFlag(AdvisorDataClasses.ImportHistory))
             evidence.Add(Item("imports", ToolCatalog.Imports, WorkspaceReads.ImportSource,
-                Egress.Page(await tools.Imports(scope, 0, token), Egress.Import)));
+                Egress.Imports(await tools.Imports(scope, 0, token))));
         evidence.AddRange(PlanItems(scope, plan, references, includeName));
         return [.. evidence];
     }
@@ -58,18 +57,14 @@ internal sealed class AdvisorEvidence(WorkspaceReads tools)
             var reference = activity.CharacterId is { } character ? references[character.Value] : null;
             var aliases = reference is not null && activity.CharacterName is { } name
                 ? new Dictionary<string, string> { [reference] = Egress.Clean(name) } : null;
-            yield return Item(id, tool, WorkspaceReads.RosterSource, Egress.Activity(id, activity, includeName ? reference : null, includeName, facts),
+            yield return Item(id, tool, WorkspaceReads.RosterSource, Egress.Activity(id, activity, reference, includeName, facts),
                 aliases, $"/today?workspace={scope.WorkspaceId.Value:D}");
             foreach (var (fact, localSource) in observations)
                 yield return Item(fact.Id, tool, fact.Source, fact, localSource: localSource);
         }
     }
 
-    static Dictionary<Guid, string> References(IEnumerable<Guid> identities) =>
-        identities.Distinct().Order().Select((id, index) => (id, reference: Egress.Clean("C" + (index + 1).ToString(CultureInfo.InvariantCulture))))
-            .ToDictionary(row => row.id, row => row.reference);
-
-    static Dictionary<string, string> Aliases(IEnumerable<(Guid Id, string Name)> identities, Dictionary<Guid, string> references) =>
+    static Dictionary<string, string> Aliases(IEnumerable<(Guid Id, string Name)> identities, IReadOnlyDictionary<Guid, string> references) =>
         identities.DistinctBy(row => row.Id).ToDictionary(row => references[row.Id], row => Egress.Clean(row.Name));
 
     static EvidenceItem Item<T>(string id, string tool, string source, T observation, IReadOnlyDictionary<string, string>? aliases = null, string? link = null, string? localSource = null) =>

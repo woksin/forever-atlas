@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { Guid } from '@cratis/fundamentals';
 import { useState, type ReactNode } from 'react';
@@ -98,6 +99,7 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
     const headings = [text.results.headings.stack, text.results.headings.advice, text.results.headings.prices, text.results.headings.proceeds];
     return <Box sx={{ display: 'grid', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+            <ExportNotice audience={ExportAudience.Private} />
             <Proceeds rows={rows} /><Button onClick={() => downloadCsv(rows)}>{text.results.exportCsv}</Button>
         </Box>
         <TableContainer component={Paper} variant='outlined'>

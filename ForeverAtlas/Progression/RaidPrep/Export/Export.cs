@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Progression.Raids;
 using ForeverAtlas.Progression.Raids.Plans;
@@ -17,6 +18,8 @@ public record RaidPrepExportRequest(Guid WorkspaceId, Guid CharacterId, string C
 
 [ApiController]
 [Route("api/progression/raid-prep/export")]
+[Cratis.Arc.AspNetResult]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class RaidPrepExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {
     const int MaxRows = 300;

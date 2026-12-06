@@ -39,23 +39,24 @@ const SnapshotDialog = ({ workspaceId, marketKey, onClose }: SnapshotDialogProps
     const locale = useLocale()?.locale ?? 'en';
     const [selected, setSelected] = useState<Record<SnapshotSectionKey, boolean>>(defaultSections);
     const [includeGoldAndLedger, setIncludeGoldAndLedger] = useState(false);
+    const [includeCharacterNames, setIncludeCharacterNames] = useState(false);
+    const [html, setHtml] = useState<string>();
     const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle');
     const pending = useRef<AbortController | null>(null);
     useEffect(() => () => pending.current?.abort(), []);
 
-    const save = async () => {
+    const preview = async () => {
         if (pending.current) return;
         const controller = new AbortController();
         pending.current = controller;
         setState('saving');
-        setIncludeGoldAndLedger(false);
         try {
             const id = workspaceId.toString();
             const { repairThreshold } = readEquipmentAuditPreferences(id);
             const response = await fetch('/api/today/export/html-snapshot', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ workspaceId: id, marketKey, repairThreshold, ...selected, includeGoldAndLedger }),
+                body: JSON.stringify({ workspaceId: id, marketKey, repairThreshold, ...selected, includeGoldAndLedger, includeCharacterNames }),
                 mode: 'same-origin',
                 redirect: 'error',
                 cache: 'no-store',
@@ -64,8 +65,8 @@ const SnapshotDialog = ({ workspaceId, marketKey, onClose }: SnapshotDialogProps
             if (!response.ok) throw new Error();
             const snapshot: SnapshotDocument = await response.json();
             if (controller.signal.aborted) return;
-            saveHtml(renderSnapshot(snapshot, locale, includeGoldAndLedger));
-            onClose();
+            setHtml(renderSnapshot(snapshot, locale, includeGoldAndLedger));
+            setState('idle');
         } catch {
             if (!controller.signal.aborted) setState('failed');
         } finally {
@@ -76,6 +77,27 @@ const SnapshotDialog = ({ workspaceId, marketKey, onClose }: SnapshotDialogProps
     const toggleSection = (key: SnapshotSectionKey, checked: boolean) =>
         setSelected(previous => ({ ...previous, [key]: checked }));
     const busy = state === 'saving';
+    const save = () => {
+        if (!html) return;
+        try {
+            saveHtml(html);
+            onClose();
+        } catch {
+            setState('failed');
+        }
+    };
+    if (html) return (
+        <Dialog title={text.preview} buttons={null} dismissable initialFocus={DialogInitialFocus.Content}
+            closeAriaLabel={text.cancel} onClose={onClose}>
+            <Box component='iframe' srcDoc={html} sandbox='' title={text.preview}
+                sx={{ width: '100%', height: 'min(45vh, 24rem)', border: 0 }} />
+            {state === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
+            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 1 }}>
+                <Button onClick={() => { setHtml(undefined); setState('idle'); }}>{text.back}</Button>
+                <Button variant='contained' onClick={save}>{text.download}</Button>
+            </Box>
+        </Dialog>
+    );
     return (
         <Dialog title={text.dialog} buttons={null} isBusy={busy} dismissable initialFocus={DialogInitialFocus.Content}
             closeAriaLabel={text.cancel} onClose={onClose}>
@@ -88,12 +110,15 @@ const SnapshotDialog = ({ workspaceId, marketKey, onClose }: SnapshotDialogProps
             <FormControlLabel label={text.includeGold} control={
                 <Checkbox checked={includeGoldAndLedger} disabled={busy} onChange={event => setIncludeGoldAndLedger(event.target.checked)} />
             } />
+            <FormControlLabel label={text.includeNames} control={
+                <Checkbox checked={includeCharacterNames} disabled={busy} onChange={event => setIncludeCharacterNames(event.target.checked)} />
+            } />
             {state === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
             {busy && <Typography role='status'>{text.saving}</Typography>}
             <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 1 }}>
                 <Button onClick={onClose}>{text.cancel}</Button>
-                <Button variant='contained' onClick={save} disabled={busy || (!includeGoldAndLedger && !Object.values(selected).some(Boolean))}>
-                    {text.download}
+                <Button variant='contained' onClick={preview} disabled={busy || (!includeGoldAndLedger && !Object.values(selected).some(Boolean))}>
+                    {text.preview}
                 </Button>
             </Box>
         </Dialog>

@@ -18,6 +18,7 @@ interface SnapshotFact {
     key: keyof Text['facts'];
     evidence: SnapshotEvidence;
     text?: string | null;
+    itemId?: number | null;
     value?: number | string | null;
     upper?: number | string | null;
     unit?: 'copper' | 'minutes' | 'skill' | null;
@@ -97,7 +98,8 @@ const renderFact = (fact: SnapshotFact, view: View): string => {
     const { text, instant } = view;
     const status = fact.status && has(text.status, fact.status) ? text.status[fact.status] : undefined;
     const label = has(text.facts, fact.key) ? text.facts[fact.key] : text.status.Unknown;
-    const details = [fact.text, formatValue(fact, view), status, fact.when && fill(text.when, { time: instant.format(new Date(fact.when)) })]
+    const item = fact.itemId != null ? fill(text.itemId, { id: String(fact.itemId) }) : undefined;
+    const details = [fact.text, item, formatValue(fact, view), status, fact.when && fill(text.when, { time: instant.format(new Date(fact.when)) })]
         .filter(Boolean).join(' · ');
     return `<li><strong>${escapeHtml(label)}</strong>${details ? `: ${escapeHtml(details)}` : ''}<small>${escapeHtml(formatEvidence(fact.evidence, view))}</small></li>`;
 };

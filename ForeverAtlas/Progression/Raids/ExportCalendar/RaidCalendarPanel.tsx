@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
@@ -78,6 +79,7 @@ export const RaidCalendarPanel = ({ workspaceId, isDemo, plans, plansReady, busy
             </Stack>
         </QueryState>
         <Box>
+            <ExportNotice audience={ExportAudience.Private} />
             <Button variant='outline' label={text.download} disabled={busy || !hasReadySelection} onClick={download} />
         </Box>
         <RunError error={failed ? text.downloadFailed : undefined} />

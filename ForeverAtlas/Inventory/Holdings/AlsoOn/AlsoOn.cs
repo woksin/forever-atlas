@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Today.Export.Recommendations;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -14,6 +15,8 @@ public record AlsoOnExportRequest(Guid WorkspaceId, Guid CharacterId, string Cha
 
 [ApiController]
 [Route("api/inventory/also-on/export")]
+[Cratis.Arc.AspNetResult]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class AlsoOnExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {
     const long MaximumUnixSecond = 253402300799;

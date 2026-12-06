@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Progression.Gear.Targets.Listing;
 using ForeverAtlas.Progression.Gear.UpgradeAdvisor.Comparing;
 using ForeverAtlas.Workspaces;
@@ -15,6 +16,7 @@ public record SimulatorLoadout(SimulatorItem[] Items, int[] MissingSlots, int[] 
 [ReadModel]
 public record SimulatorEquipment(bool IsDemo, DateTimeOffset? ObservedAt, SimulatorLoadout Equipped, SimulatorLoadout? WithTargets)
 {
+    [ExportAudienceAttribute(ExportAudience.Shareable)]
     public static ISubject<IEnumerable<SimulatorEquipment>> SimulatorEquipmentForCharacter(
         WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         Observable.CombineLatest(

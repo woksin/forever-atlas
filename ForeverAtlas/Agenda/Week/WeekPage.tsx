@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../Exporting/ExportNotice';
 import { useMemo, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
@@ -190,9 +191,10 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                         error={!dateOk} helperText={dateOk ? undefined : text.week.dateInvalid} slotProps={{ inputLabel: { shrink: true } }} />
                     <TextField label={text.week.timeZone} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
                         error={!zoneOk} helperText={zoneOk ? text.week.timeZoneHint : text.week.timeZoneInvalid} />
+                    <ExportNotice audience={ExportAudience.Private} />
                     <Button variant='outlined' disabled={!week || !ready || !blockQuery.isSuccess || blockQuery.isPerforming} onClick={exportWeek}>{text.week.download}</Button>
                 </Box>
-                <PrintActions text={summary} />
+                <PrintActions audience={ExportAudience.Private} text={summary} />
                 {exportFailed && <Typography color='error' role='alert'>{text.week.exportFailed}</Typography>}
                 {!blockQuery.isPerforming && (!blockQuery.isAuthorized || !blockQuery.isSuccess) && <Alert severity='error'>{text.week.plan.loadFailed}</Alert>}
                 {zoneOk && dateOk && (

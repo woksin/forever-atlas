@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { Button, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
@@ -28,6 +29,7 @@ export const PlaceNoteEntry = ({ row, showZone = false }: { row: PlaceNoteRow; s
                 {text.x}: {x ?? ''} · {text.y}: {y ?? ''}
             </Typography>
             <Typography variant='body2' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{note}</Typography>
+            <ExportNotice audience={ExportAudience.Private} />
             <Button size='small' onClick={() => void copy()} disabled={!row.wayLine}>{text.copy}</Button>
             {!row.wayLine && <Typography variant='caption'>{text.copyBlocked}</Typography>}
             {copied !== undefined && row.wayLine && <Typography variant='caption' role='status'>{copied ? text.copyDone : text.copyFailed}</Typography>}

@@ -1,7 +1,7 @@
 import { defineTranslations } from '@cratis/arc/localization';
 
 export const tradeChatText = defineTranslations('en', {
-    title: 'Trade chat', intro: 'Choose your last-seen bag or bank stacks as the basis for WTS or WTB. Atlas only copies text; it never posts to chat.',
+    title: 'Trade chat', intro: 'Choose your last-seen bag or bank stacks as the basis for WTS or WTB. The copied lines use item IDs, not imported names. Atlas never posts to chat.',
     selectWorkspace: 'Select an imported workspace to write a trade line.', noStacks: 'No named bag or bank stacks have been observed yet.',
     direction: 'Trade direction', sell: 'WTS · Sell', buy: 'WTB · Buy', stack: 'Find and add a stack', remove: 'Remove stack',
     bags: 'Bags', bank: 'Bank', seen: 'Stack last seen {age}', undated: 'Stack age unknown', changed: 'A selected stack has changed or is no longer available. Remove it and choose again.',
@@ -14,7 +14,7 @@ export const tradeChatText = defineTranslations('en', {
     lines: 'Copy one line at a time',
 }, {
     nb: {
-        title: 'Handelschat', intro: 'Velg sist observerte stabler fra sekker eller bank som grunnlag for WTS eller WTB. Atlas kopierer bare tekst og sender aldri til chatten.',
+        title: 'Handelschat', intro: 'Velg sist observerte stabler fra sekker eller bank som grunnlag for WTS eller WTB. Kopierte linjer bruker gjenstands-ID-er, ikke importerte navn. Atlas sender aldri til chatten.',
         selectWorkspace: 'Velg et importert arbeidsområde for å skrive en handelslinje.', noStacks: 'Ingen navngitte stabler i sekker eller bank er observert ennå.',
         direction: 'Handelsretning', sell: 'WTS · Selg', buy: 'WTB · Kjøp', stack: 'Finn og legg til en stabel', remove: 'Fjern stabel',
         bags: 'Sekker', bank: 'Bank', seen: 'Stabelen sist sett {age}', undated: 'Alderen på stabelen er ukjent', changed: 'En valgt stabel har endret seg eller er ikke lenger tilgjengelig. Fjern den og velg på nytt.',

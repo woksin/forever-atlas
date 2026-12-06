@@ -5,6 +5,7 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Overview;
 using ForeverAtlas.Today.Export.Recommendations;
@@ -18,6 +19,8 @@ public record GoalsExportRequest(Guid WorkspaceId, Guid CharacterId, string Char
 
 [ApiController]
 [Route("api/addon/goals/export")]
+[Cratis.Arc.AspNetResult]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class GoalsExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {
     const int MaximumDocumentBytes = 256 * 1024;

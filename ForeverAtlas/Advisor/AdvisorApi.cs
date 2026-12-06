@@ -12,6 +12,7 @@ using ForeverAtlas.Advisor.Providers.Privacy;
 using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
 using ForeverAtlas.Diagnostics.Logging;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 
@@ -24,19 +25,22 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
 
     public static void Map(RouteGroupBuilder group)
     {
-        group.MapGet("/{workspaceId:guid}", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Status));
+        group.MapGet("/{workspaceId:guid}", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Status))
+            .WithMetadata(new NotAnExportAttribute("Reads local provider configuration and budget status."));
         group.MapPost("/{workspaceId:guid}/provider", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Configure))
-            .WithMetadata(new AdvisorSettingsWrite());
+            .WithMetadata(new AdvisorSettingsWrite(), new NotAnExportAttribute("Configures a provider without sending data."));
         group.MapPost("/{workspaceId:guid}/disable", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Disable))
-            .WithMetadata(new AdvisorSettingsWrite(StopsSends: true));
+            .WithMetadata(new AdvisorSettingsWrite(StopsSends: true), new NotAnExportAttribute("Disables the local provider configuration."));
         group.MapPost("/{workspaceId:guid}/privacy", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Privacy))
-            .WithMetadata(new AdvisorSettingsWrite());
+            .WithMetadata(new AdvisorSettingsWrite(), new NotAnExportAttribute("Updates allowed data classes without sending data."));
         group.MapPost("/{workspaceId:guid}/consent", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Consent))
-            .WithMetadata(new AdvisorSettingsWrite());
+            .WithMetadata(new AdvisorSettingsWrite(), new NotAnExportAttribute("Records local provider consent without sending data."));
         group.MapPost("/{workspaceId:guid}/revoke", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Revoke))
-            .WithMetadata(new AdvisorSettingsWrite(StopsSends: true));
-        group.MapPost("/{workspaceId:guid}/preview", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Preview));
-        group.MapPost("/{workspaceId:guid}/ask", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Ask));
+            .WithMetadata(new AdvisorSettingsWrite(StopsSends: true), new NotAnExportAttribute("Revokes local provider consent."));
+        group.MapPost("/{workspaceId:guid}/preview", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Preview))
+            .WithMetadata(new ExportAudienceAttribute(ExportAudience.Shareable));
+        group.MapPost("/{workspaceId:guid}/ask", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Ask))
+            .WithMetadata(new ExportAudienceAttribute(ExportAudience.Shareable));
     }
 
     internal async Task<IResult> Run(WorkspaceId id, HttpContext http, Func<WorkspaceToolScope, AiProviderSettings?, HttpContext, Task<IResult>> operation)

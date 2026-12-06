@@ -418,6 +418,7 @@ ns.L = {
     chat = {
         noExport = "No observed characters or export time unavailable.", writtenOnLogout = "data is written on logout or /reload",
         selectImport = "Select ForeverAtlas.lua in the companion's manual import. No data has been sent.",
+        privateExport = "Private export. Contains personal data. Keep it for your own use.",
         status = "schema %d, generation %d, characters %d.", statusRow = "%s: %s (%s)", secondsOld = "%ds old", ageUnknown = "age unknown",
         savedVariablesChanged = "SavedVariables unavailable or unsupported; existing data was not changed.",
         savedVariables = "SavedVariables unavailable or unsupported.",

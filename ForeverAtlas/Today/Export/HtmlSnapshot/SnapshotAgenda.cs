@@ -23,7 +23,7 @@ internal sealed partial class SnapshotProjection
                 var due = row.SnoozedUntil is { } later && later > row.DueAt ? later : row.DueAt;
                 // Reminders do not retain when the snooze was saved; the due instant is not its observation time.
                 return ((DateTimeOffset?)due, Group(CharacterLabel(row.CharacterId), [new("reminder", SnapshotEvidence.At(row.SnoozedUntil is null && row.Recurrence is null ? row.CreatedAt : null),
-                    ShareText(row.Text), When: due)]));
+                    When: due)]));
             }))
             .Concat(mail.Select(row => ((DateTimeOffset?)row.EarliestExpiresAt, Group(CharacterLabel(row.CharacterId),
                 [new("mailExpiry", SnapshotEvidence.At(row.ObservedAt), Value: row.MailCount, When: row.EarliestExpiresAt,
@@ -55,7 +55,7 @@ internal sealed partial class SnapshotProjection
         if (reasons[0] == stop.Reasons[0])
             facts.Insert(0, new("stopEstimate", ReasonEvidence(reasons[0]), Value: stop.LowMinutes, Upper: stop.HighMinutes,
                 Unit: "minutes", Status: stop.VerifyOnly ? "verify-first" : null));
-        return Group(ShareText(stop.Name), facts);
+        return Group(CharacterLabel(new(stop.CharacterId)), facts);
     }
 
     SnapshotFact LoginFact(LoginRouteReason row)
@@ -71,7 +71,7 @@ internal sealed partial class SnapshotProjection
             LoginReasonKind.TodayPick when row.IsMailCollection => new("mail-collection", at, Status: status),
             // Advisor prose can mix units and money into the title. Leave its details to the Today section.
             LoginReasonKind.TodayPick => new("TodayPick", at, Status: status),
-            _ => new(row.Kind.ToString(), at, ShareText(row.Label), When: row.At, Status: status),
+            _ => new(row.Kind.ToString(), at, When: row.At, Status: status),
         };
     }
 
@@ -82,6 +82,6 @@ internal sealed partial class SnapshotProjection
             .Where(row => _active.ContainsKey(row.CharacterId) && !row.SupersededByObserved)];
 
     SnapshotFact TimerFact(AgendaTimer row) => new(row.Kind == TimerKind.ProfessionCooldown ? "Cooldown" : "Timer",
-        SnapshotEvidence.At(row.RecordedAt), ShareText(row.Label), When: row.EffectiveReadyAt,
+        SnapshotEvidence.At(row.RecordedAt), When: row.EffectiveReadyAt,
         Status: row.HeldBySharedGroup ? "held" : row.Status.ToString());
 }

@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
 using ForeverAtlas.Diagnostics.Logging;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Advisor.Chat.Conversations;
@@ -13,10 +14,14 @@ internal sealed class ConversationHistoryApi(IReadModels models, ConversationSto
     public static void Map(RouteGroupBuilder advisor)
     {
         var history = advisor.MapGroup("/{workspaceId:guid}/conversations");
-        history.MapGet("", (Guid workspaceId, HttpContext http, ConversationHistoryApi api) => api.List(workspaceId, http));
-        history.MapGet("/{id:guid}", (Guid workspaceId, Guid id, HttpContext http, ConversationHistoryApi api) => api.Open(workspaceId, id, http));
-        history.MapPost("/{id:guid}/rename", (Guid workspaceId, Guid id, HttpContext http, ConversationHistoryApi api) => api.Rename(workspaceId, id, http));
-        history.MapPost("/{id:guid}/delete", (Guid workspaceId, Guid id, HttpContext http, ConversationHistoryApi api) => api.Delete(workspaceId, id, http));
+        history.MapGet("", (Guid workspaceId, HttpContext http, ConversationHistoryApi api) => api.List(workspaceId, http))
+            .WithMetadata(new ExportAudienceAttribute(ExportAudience.Private));
+        history.MapGet("/{id:guid}", (Guid workspaceId, Guid id, HttpContext http, ConversationHistoryApi api) => api.Open(workspaceId, id, http))
+            .WithMetadata(new ExportAudienceAttribute(ExportAudience.Private));
+        history.MapPost("/{id:guid}/rename", (Guid workspaceId, Guid id, HttpContext http, ConversationHistoryApi api) => api.Rename(workspaceId, id, http))
+            .WithMetadata(new NotAnExportAttribute("Renames a stored local conversation."));
+        history.MapPost("/{id:guid}/delete", (Guid workspaceId, Guid id, HttpContext http, ConversationHistoryApi api) => api.Delete(workspaceId, id, http))
+            .WithMetadata(new NotAnExportAttribute("Deletes a stored local conversation."));
     }
 
     Task<IResult> List(WorkspaceId workspace, HttpContext http) => Run(workspace, http, async token =>

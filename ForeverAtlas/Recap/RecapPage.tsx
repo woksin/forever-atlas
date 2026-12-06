@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../Exporting/ExportNotice';
 import { useCallback, useId, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useLocale, useTranslation } from '@cratis/arc.react';
@@ -84,6 +85,7 @@ const CopyRecap = ({ period, isDemo, blocks }: { period: RecapPeriod; isDemo: bo
     };
     return (
         <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+            <ExportNotice audience={ExportAudience.Private} />
             <Button variant='outlined' disabled={isCopying || blocks.some(block => block.status === 'loading')} onClick={copy}>{text.copy.button}</Button>
             <Typography role='status' variant='body2'>{message}</Typography>
         </Box>

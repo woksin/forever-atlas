@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Farming.Pricing;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
@@ -17,6 +18,8 @@ namespace ForeverAtlas.Economy.Reporting.Exporting;
 /// <summary>Read-only CSV downloads from the same workspace evidence used by Ledger and Farming.</summary>
 [ApiController]
 [Route("api/workspaces/{workspaceId:guid}/reports")]
+[Cratis.Arc.AspNetResult]
+[ExportAudienceAttribute(ExportAudience.Private)]
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public class AccountingCsvController(IReadModels models, TimeProvider clock) : ControllerBase
 {
