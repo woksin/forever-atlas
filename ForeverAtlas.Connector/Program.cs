@@ -76,7 +76,7 @@ static async Task<int> RunConnector(string[] commandLine)
                         {
                             "Syndicator.lua" or "BagSync.lua" => " (not a sync source; import it in the app under Settings)",
                             AuctionatorSource.FileName => " (unverified; sync requires an explicit Auctionator mapping)",
-                            BossStatsSource.DbmFile or BossStatsSource.BigWigsFile => " (candidate layout, unverified; sync requires an explicit character mapping)",
+                            BossStatsSource.DbmFile or BossStatsSource.BigWigsFile or DetailsSource.FileName => " (candidate layout, unverified; sync requires an explicit character mapping)",
                             _ => string.Empty
                         };
                         Console.WriteLine($"  SavedVariables: {sourcePath}{note}");
@@ -274,7 +274,10 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
         var bossStats = settings.BossStatsSources.Select(source =>
             SourceStatus(() => source.Resolve(settings.WowRoots).Path,
                 path => paired ? Synchronization.BossStatsKey(settings, source, path) : null, cursor, BossAttemptLimits.MaxFileBytes)).ToArray();
-        var allSources = sources.Concat(auctionator).Concat(bossStats).ToArray();
+        var details = settings.DetailsSources.Select(source =>
+            SourceStatus(() => source.Resolve(settings.WowRoots).Path,
+                path => paired ? Synchronization.DetailsKey(settings, source, path) : null, cursor, DetailsSource.MaxFileBytes)).ToArray();
+        var allSources = sources.Concat(auctionator).Concat(bossStats).Concat(details).ToArray();
         // ExportAudience: Shareable. Review the aggregate JSON in the terminal before forwarding.
         if (command == "export-diagnostics")
         {
@@ -293,6 +296,8 @@ static async Task<int> Report(ConnectorSettings settings, string cursorPath, str
                 ConnectorLog.Write($"Auctionator {index + 1} (unverified-0): {DescribeStatus(auctionator[index], "processed")}.");
             for (var index = 0; index < bossStats.Length; index++)
                 ConnectorLog.Write($"Boss-mod source {index + 1} (candidate layout): {DescribeStatus(bossStats[index], "processed")}.");
+            for (var index = 0; index < details.Length; index++)
+                ConnectorLog.Write($"Details! source {index + 1} (candidate layout): {DescribeStatus(details[index], "processed")}.");
             if (client is not null) await client.WriteClientChangeNotices(cancellationToken);
             await ReportCacheWrites(settings, cursorPath, cancellationToken);
         }

@@ -6,6 +6,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Agenda.Lockouts.BossAttempts;
+using ForeverAtlas.Characters.Performance;
 using ForeverAtlas.Infrastructure.Http;
 
 namespace ForeverAtlas.Connector;
@@ -127,6 +128,10 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
     internal Task<JsonElement> ImportBossStats(Guid characterId, string addon, DateTimeOffset fileModifiedAt,
         BossAttemptRow[] rows, CancellationToken cancellationToken) => Send("/api/agenda/lockouts/boss-attempts/importing",
             new { settings.WorkspaceId, CharacterId = characterId, Addon = addon, FileModifiedAt = fileModifiedAt, Rows = rows }, cancellationToken);
+
+    internal Task<JsonElement> ImportDetails(Guid characterId, DateTimeOffset fileModifiedAt, PerformanceRow[] rows,
+        CancellationToken cancellationToken) => Send("/api/characters/performance/importing",
+            new { settings.WorkspaceId, CharacterId = characterId, FileModifiedAt = fileModifiedAt, Rows = rows }, cancellationToken);
 
     internal async Task<JsonElement> ImportAuctionator(AuctionatorSource source, StableSnapshot snapshot, bool dryRun, CancellationToken cancellationToken)
     {

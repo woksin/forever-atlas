@@ -81,6 +81,7 @@ internal static class EventOwnershipRules
         ["character-journey-moments-recorded"] = EventOwnership.ViaSource,
         ["character-link-suggestion-dismissed"] = EventOwnership.ViaSource,
         ["character-observed"] = EventOwnership.CarriesWorkspace,
+        ["character-performance-observed"] = EventOwnership.CarriesWorkspace,
         ["character-restored"] = EventOwnership.CarriesWorkspace,
         ["character-roles-set"] = EventOwnership.ViaSource,
         ["character-spec-observed"] = EventOwnership.CarriesWorkspace,

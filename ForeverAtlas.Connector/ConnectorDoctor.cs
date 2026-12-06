@@ -13,7 +13,7 @@ internal static class ConnectorDoctor
             catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error)) { OwnAddonInstall.Print(["scan-incomplete"]); }
         }
         var cursor = await ReadCursor(cursorPath, cancellationToken);
-        var count = settings.Sources.Length + settings.AuctionatorSources.Length + settings.BossStatsSources.Length;
+        var count = settings.SourceCount;
         ConnectorLog.Write($"Configured sources: {count}.");
         if (count == 0)
         {
@@ -44,6 +44,11 @@ internal static class ConnectorDoctor
             cancellationToken.ThrowIfCancellationRequested();
             healthy &= ReportBossSource(settings, settings.BossStatsSources[index], index + 1, context);
         }
+        for (var index = 0; index < settings.DetailsSources.Length; index++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            healthy &= ReportDetailsSource(settings, settings.DetailsSources[index], index + 1, context);
+        }
         return healthy ? 0 : 1;
     }
 
@@ -60,6 +65,30 @@ internal static class ConnectorDoctor
                 return false;
             }
             var status = context.Paired ? context.Cursor?.GetValueOrDefault(Synchronization.BossStatsKey(settings, source, path)) : null;
+            var state = status?.RefusedHash is not null ? "last file did not match the bounded candidate layout" : "layout not checked by doctor";
+            ConnectorLog.Write($"{label}: {state}; last successful sync: {status?.SyncedAt?.ToString("O") ?? "unknown"}.");
+            return status?.RefusedHash is null;
+        }
+        catch (Exception error) when (Errors.IsExpected(error))
+        {
+            ConnectorLog.Write($"{label}: {ResolveProblem(error)}");
+            return false;
+        }
+    }
+
+    static bool ReportDetailsSource(ConnectorSettings settings, DetailsSource source, int number, CheckContext context)
+    {
+        var label = $"Details! source {number} (candidate layout)";
+        try
+        {
+            var (path, _) = source.Resolve(settings.WowRoots);
+            using var file = LocalFiles.OpenRead(path);
+            if (file.Length is <= 0 or > DetailsSource.MaxFileBytes)
+            {
+                ConnectorLog.Write($"{label}: expected a nonempty Details.lua no larger than {DetailsSource.MaxFileMiB} MiB; nothing imported.");
+                return false;
+            }
+            var status = context.Paired ? context.Cursor?.GetValueOrDefault(Synchronization.DetailsKey(settings, source, path)) : null;
             var state = status?.RefusedHash is not null ? "last file did not match the bounded candidate layout" : "layout not checked by doctor";
             ConnectorLog.Write($"{label}: {state}; last successful sync: {status?.SyncedAt?.ToString("O") ?? "unknown"}.");
             return status?.RefusedHash is null;

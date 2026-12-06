@@ -1,0 +1,52 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const performanceText = defineTranslations('en', {
+    title: 'Personal performance history',
+    note: 'Own-character Details! encounters only. The candidate layout is unverified until consented samples are available.',
+    notObserved: 'Not observed',
+    fileAge: 'Latest contributing Details! file: {when} ({age})',
+    encounter: 'Encounter',
+    sampleSize: 'Observed attempts: {count}. Shown from oldest to newest.',
+    date: 'Ended',
+    duration: 'Duration',
+    seconds: '{value} s',
+    damage: 'Damage / DPS',
+    healing: 'Healing / HPS',
+    damageTaken: 'Damage taken',
+    deaths: 'Deaths',
+    itemLevel: 'Observed item level',
+    itemLevelDetail: '{level} average across {slots} slots',
+    talents: 'Talent snapshot',
+    contextAt: 'Observed {when}',
+    treePoints: 'Tree {index}: {points}',
+    uses: 'Raid-night consumables',
+    itemUse: 'Item #{id} × {count}',
+    contextNote: 'Gear and talents use available snapshots from before the fight on the same local night. Consumables are observed uses for the matching raid log, not just the fight.',
+}, {
+    nb: {
+        title: 'Personlig prestasjonshistorikk',
+        note: 'Bare kamper for din egen karakter fra Details! Det antatte formatet er ubekreftet inntil vi har eksempler med samtykke.',
+        notObserved: 'Ikke observert',
+        fileAge: 'Siste Details!-fil med nye observasjoner: {when} ({age})',
+        encounter: 'Kamp',
+        sampleSize: 'Observerte forsøk: {count}. Vist fra eldste til nyeste.',
+        date: 'Avsluttet',
+        duration: 'Varighet',
+        seconds: '{value} s',
+        damage: 'Skade / DPS',
+        healing: 'Helbredelse / HPS',
+        damageTaken: 'Mottatt skade',
+        deaths: 'Dødsfall',
+        itemLevel: 'Observert gjenstandsnivå',
+        itemLevelDetail: '{level} i snitt for {slots} utstyrsplasser',
+        talents: 'Observerte talenter',
+        contextAt: 'Observert {when}',
+        treePoints: 'Tre {index}: {points}',
+        uses: 'Forbruksvarer på raidkvelden',
+        itemUse: 'Gjenstand nr. {id} × {count}',
+        contextNote: 'Utstyr og talenter bygger på tilgjengelige observasjoner fra før kampen samme kveld, i lokal tid. Forbruksvarer viser observert bruk i den tilhørende raidloggen, ikke bare under kampen.',
+    },
+});

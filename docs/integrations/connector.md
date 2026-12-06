@@ -104,6 +104,22 @@ Boss-mod stats are opt-in. Import the character into a non-demo Atlas workspace 
 
 The [candidate layouts and limits](../decisions/0334-own-boss-attempt-statistics.md) are unverified until consented own-character samples are available. If the addon does not save per-character stats in the pinned layout, Atlas cannot import them.
 
+## Own Details! performance history
+
+This source is opt-in. Import your character into a non-demo Atlas workspace first. Use `discover` to locate the exact per-character `Details.lua`, confirm the file belongs to your character, and map it to the character ID from the Atlas character detail URL in your private Connector configuration:
+
+```json
+{
+  "detailsSources": [
+    { "root": 0, "path": "_forever_/WTF/Account/SAMPLE/ExampleRealm/ExampleCharacter/SavedVariables/Details.lua", "characterId": "22222222-2222-4222-8222-222222222222" }
+  ]
+}
+```
+
+`root` is a zero-based `wowRoots` index. Use one unique file per character. This source does not read account-wide `Details.lua`, `Details_DataStorage.lua`, backups or links. Restart `sync` after editing the configuration. `sync` reads stable files only; Details! needs to save its segment history on logout or reload. `status` and `doctor` show a source ordinal, not the mapped character or path. `doctor` flags files above 8 MiB. An oversized or unreadable layout does not replace retained observations.
+
+Open the character page near **Own boss attempts** for the per-encounter trend, sample size and age of the latest contributing file. Other players' rows are discarded locally before import. Available gear, talent and own consumable observations provide context, not an estimate of the effect of changing equipment or spec. The [candidate layout and limits](../decisions/0341-own-details-performance-history.md) are unverified until consented samples are available.
+
 ## Refresh generated caches during sync
 
 Cache refresh is off by default. Export JSON from the app as usual, then save each export to a trusted local directory. Set `addonDirectory` and each cache's usual input root and scope (where required). Add the relative export path under that cache's input root to `cacheRefreshInputs` in `connector.json`:

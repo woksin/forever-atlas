@@ -10,6 +10,7 @@ import { GoldHistoryPanel } from '../../../Ledger/GoldHistory/GoldHistoryPanel';
 import { GuildPointsPanel } from '../../../Agenda/GuildPoints/GuildPointsPanel';
 import { RaidAttendancePanel } from '../../../Agenda/Lockouts/Attendance/RaidAttendancePanel';
 import { BossAttemptsPanel } from '../../../Agenda/Lockouts/BossAttempts/BossAttemptsPanel';
+import { PerformancePanel } from '../../Performance/Reading/PerformancePanel';
 import { MailboxGoldPanel } from '../../../Agenda/Mailbox/Waiting/MailboxGoldPanel';
 import { ForeverProgressionPanel } from '../../../Progression/ForeverMechanics/Observing/ForeverProgressionPanel';
 import { ProfessionSkillLinesPanel } from '../../../Professions/Matrix/SkillLines/ProfessionSkillLinesPanel';
@@ -123,6 +124,7 @@ export const CharacterDetailPage = () => {
                         <MailboxGoldPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <RaidAttendancePanel key={c.id.toString()} workspaceId={c.workspaceId} characterId={c.id} />
                         {!c.isDemo && <BossAttemptsPanel key={`boss-attempts-${c.id}`} workspaceId={c.workspaceId} characterId={c.id.toString()} />}
+                        {!c.isDemo && <PerformancePanel key={`performance-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} />}
                         {workspaceId && c.name && c.id?.toString() === id && !c.isDemo && <PreparationCard key={`${workspaceId}:${c.id}`} workspaceId={workspaceId} characterId={c.id} characterName={c.name.toString()} />}
                         <PinnedJournalNote key={`journal-${c.id}`} workspaceId={c.workspaceId} characterId={c.id.toString()} />
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />

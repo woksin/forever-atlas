@@ -13,6 +13,7 @@ internal sealed record ConnectorSettings
     public SavedFile[] Sources { get; init; } = [];
     public AuctionatorSource[] AuctionatorSources { get; init; } = [];
     public BossStatsSource[] BossStatsSources { get; init; } = [];
+    public DetailsSource[] DetailsSources { get; init; } = [];
     public ApprovedFolder? AddonsInstall { get; init; }
     public string? AddonDirectory { get; init; }
     public string? RecommendationsInputRoot { get; init; }
@@ -61,6 +62,7 @@ internal sealed record ConnectorSettings
         if (!ValidAuctionatorSources(settings.AuctionatorSources, settings.WowRoots.Length))
             throw new InvalidDataException("Configure at most 16 uniquely named Auctionator sources with explicit market mappings.");
         settings.ValidateBossStatsSources();
+        settings.ValidateDetailsSources();
         settings.ValidateCacheRefresh();
         return settings;
     }
@@ -80,6 +82,21 @@ internal sealed record ConnectorSettings
         }
     }
 
+    void ValidateDetailsSources()
+    {
+        if (DetailsSources is not { Length: <= DetailsSource.MaxSources } || DetailsSources.Any(source => source is null))
+            throw new InvalidDataException($"Configure at most {DetailsSource.MaxSources} Details! sources.");
+
+        var paths = new HashSet<string>(LocalFiles.PathComparer);
+        var targets = new HashSet<Guid>();
+        foreach (var source in DetailsSources)
+        {
+            var (path, _) = source.Resolve(WowRoots);
+            if (!paths.Add(path) || !targets.Add(source.CharacterId))
+                throw new InvalidDataException("Use one unique Details! file per character.");
+        }
+    }
+
     void ValidateCacheRefresh()
     {
         if (CacheRefreshMinutes < 1)
@@ -91,6 +108,8 @@ internal sealed record ConnectorSettings
     static bool ValidAuctionatorSources(AuctionatorSource[]? sources, int rootCount) =>
         sources is { Length: <= 16 } && sources.All(source => source is not null && source.IsConfigured(rootCount)) &&
         sources.Select(source => source.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == sources.Length;
+
+    internal int SourceCount => Sources.Length + AuctionatorSources.Length + BossStatsSources.Length + DetailsSources.Length;
 
     internal Uri LocalEndpoint() => AppUrl is { IsAbsoluteUri: true, Scheme: "http" or "https", AbsolutePath: "/", Query.Length: 0, Fragment.Length: 0, UserInfo.Length: 0 } &&
         AppUrl.Host is "127.0.0.1" or "[::1]" && WorkspaceId != Guid.Empty
