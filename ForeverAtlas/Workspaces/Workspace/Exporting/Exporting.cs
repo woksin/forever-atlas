@@ -293,6 +293,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         // Check the same rows we export; a block or template may have been added after the preflight.
         var templates = await RestockTemplatesAsync(id, cancellationToken);
         var overLimitFound = RestockTemplateLimits(templates).ToList();
+        if (talentPlans.Length > WorkspaceImportLimits.MaxCharacters)
+            overLimitFound.Add(new(WorkspaceImportSections.TalentPlans, talentPlans.Length, WorkspaceImportLimits.MaxCharacters));
         if (weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks)
             overLimitFound.Add(new(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks));
         var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value).WaitAsync(cancellationToken));
@@ -427,8 +429,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
     internal async Task<ExportOverLimit[]> OverLimitAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null)
     {
         WorkspaceId id = workspaceId;
-        var owners = (await db.CharacterDirectory.Where(character => character.WorkspaceId == id && character.RetiredAt == null)
-            .Select(character => character.Id).ToArrayAsync(cancellationToken)).ToHashSet();
+        var characters = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
+            .Select(character => new { character.Id, character.RetiredAt }).ToArrayAsync(cancellationToken);
+        var owners = characters.Where(character => character.RetiredAt is null).Select(character => character.Id).ToHashSet();
         var sessions = await OwnedFarmSessionsAsync(id, owners, cancellationToken);
         ExportOverLimit? sessionLimit = sessions.Length > WorkspaceImportLimits.MaxFarmSessions
             ? new(WorkspaceImportSections.FarmSessions, sessions.Length, WorkspaceImportLimits.MaxFarmSessions)
@@ -436,6 +439,9 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var sell = await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value).WaitAsync(cancellationToken);
         var keep = sell?.KeepItemIds.Length ?? 0;
         var opportunityRows = (await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken)).ToArray();
+        var talentOwners = characters.Select(character => character.Id).ToHashSet();
+        var talentPlans = (await readModels.Current<CharacterTalentPlans>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Count(row => row.Builds.Length > 0 && talentOwners.Contains(row.Id));
         return
         [
             .. new (string Section, int Count, int Limit)[]
@@ -451,6 +457,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.Watchlist, (await WatchedAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxWatchlistEntries),
                 (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems),
                 (WorkspaceImportSections.GearTargets, (await GearTargetsAsync(id, cancellationToken))?.Length ?? 0, GearTargetList.MaximumTargets),
+                (WorkspaceImportSections.TalentPlans, talentPlans, WorkspaceImportLimits.MaxCharacters),
                 (WorkspaceImportSections.OpportunityPlans, opportunityRows.Length, PlanInputs.MaxPlans),
                 (WorkspaceImportSections.PlaceNotes, (await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken))?.Notes.Length ?? 0, PlaceNoteBook.MaximumNotes)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
