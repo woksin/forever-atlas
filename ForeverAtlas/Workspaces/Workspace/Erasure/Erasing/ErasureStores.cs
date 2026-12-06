@@ -7,6 +7,7 @@ using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Advisor.Chat.Conversations;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Opportunities.History;
+using ForeverAtlas.Settings.Blizzard.Profile;
 using ForeverAtlas.Settings.Storage.Backups;
 using ForeverAtlas.Workspaces.PlayersMet;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
@@ -14,7 +15,7 @@ using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 namespace ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
 
 internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore analytics, AnalyticsBookHistory history,
-    PlayersMetStore players, ConversationStore conversations, SourceIndexStore index, WorkspaceBackups backups)
+    PlayersMetStore players, ConversationStore conversations, SourceIndexStore index, WorkspaceBackups backups, ProfileFlow blizzard)
 {
     static readonly JsonSerializerOptions _json = new() { ReferenceHandler = ReferenceHandler.IgnoreCycles };
     static readonly MethodInfo _check = typeof(ErasureStores).GetMethod(nameof(ContainsOwnedRows), BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -37,7 +38,7 @@ internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore anal
             {
                 "execute-forecast-backtest" => repair.Sources.All(exclusiveSources.Contains),
                 WorkspaceSourceIndex.Id or "maintain-private-players-met" or "delete-advisor-workspace-conversations" or
-                    "project-opportunity-book-history" or "capture-selling-evidence-ingestion" => true,
+                    "delete-blizzard-workspace-profile" or "project-opportunity-book-history" or "capture-selling-evidence-ingestion" => true,
                 _ => false
             };
             if (!verifiedByReadBack) throw new ErasureRefused(ErasureFailure.OperationFailed);
@@ -45,6 +46,7 @@ internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore anal
 
         // Restore points contain workspace-owned data; no erasure may complete without verified removal.
         await backups.Erase(workspace, token);
+        await blizzard.RemoveWorkspace(workspace, token);
         if (await PurgeMarket(workspace, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
         if (await players.Locked(() =>
         {

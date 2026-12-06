@@ -115,6 +115,9 @@ public class when_discovering_export_endpoints : Specification
             "POST /api/advisor/{workspaceId:guid}/proposals/{proposalId:guid}/approve",
             "POST /api/advisor/{workspaceId:guid}/proposals/{proposalId:guid}/reject",
 
+            // Callback returns a clean local redirect, no workspace content; it validates single-use state and a browser nonce.
+            "GET /api/settings/blizzard/callback",
+
             // In-app health, crash capture, deletion and preferences; preview and bundle are separate exports.
             "GET /api/diagnostics/health",
             "POST /api/diagnostics/crashes",
