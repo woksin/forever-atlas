@@ -13,9 +13,14 @@ const outlook = (target: LevelingTarget, queue?: LevelingQueueEntry, rested?: Re
         maximumSeconds: remaining != null && pace?.maximumSeconds != null ? pace.maximumSeconds * remaining : undefined,
         sampleCount: pace?.sampleCount ?? 0,
     });
+    const bar = rested?.xpMaxAtLogout;
+    const spent = rested?.observedXpAtLogout;
+    const fresh = rested?.latestLogout != null && (queue?.levelObservedAt == null || rested.latestLogout >= queue.levelObservedAt);
+    const saving = remaining && fresh && bar != null && bar > 0 && spent != null && spent >= 0 && spent < bar && rested?.forecast != null
+        ? (eta?.playedTime.minimumSeconds ?? 0) * Math.min(rested.forecast.high, (bar - spent) / 2) / bar : 0;
     return { target, character: { name: queue?.name ?? rested?.name ?? target.characterId.toString(), level: eta?.level,
         levelObservedAt: queue?.levelObservedAt }, pace: { played: scale(eta?.playedTime), calendar: scale(eta?.calendarTime) },
-        rested: { forecast: rested?.forecast } };
+        rested: { forecast: rested?.forecast, saving } };
 };
 export type LevelingTargetOutlook = ReturnType<typeof outlook>;
 
@@ -25,7 +30,7 @@ export const useTargetOutlooks = (workspaceId: Guid) => {
     const [bank] = RestedXpInWorkspace.use({ workspaceId });
     const byOwner = new Map((queue.isAuthorized && queue.isSuccess ? queue.data : []).map(row => [row.characterId.toString(), row]));
     const byAlt = new Map((bank.isAuthorized && bank.isSuccess ? bank.data : undefined)?.alts?.map(row => [row.id.toString(), row]));
-    const entries = books.data.find(book => book.id.toString() === workspaceId.toString())?.entries ?? [];
+    const entries = (books.isAuthorized && books.isSuccess ? books.data : []).find(book => book.id.toString() === workspaceId.toString())?.entries ?? [];
     return { isSuccess: books.isSuccess, isAuthorized: books.isAuthorized, hasData: books.hasData, isPerforming: books.isPerforming,
         data: entries.map(target => outlook(target, byOwner.get(target.characterId.toString()), byAlt.get(target.characterId.toString())))
             .sort((a, b) => a.target.date.toString().localeCompare(b.target.date.toString())) };

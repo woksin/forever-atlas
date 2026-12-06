@@ -18,3 +18,10 @@ public record LevelingTarget(CharacterId CharacterId, TargetLevel Level, TargetD
 {
     public const int MaximumTargets = 1000;
 }
+
+/// <summary>For a local inverse only: two absent values expect no current target. An inverse
+/// may not replace an intervening choice, even if a different client made it.</summary>
+public record TargetCondition(TargetLevel? Level, TargetDate? Date)
+{
+    public bool Matches(TargetLevel? level, TargetDate? date) => Level == level && Date == date;
+}

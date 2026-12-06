@@ -4,6 +4,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Progression.Leveling.Queue;
@@ -14,7 +15,7 @@ using ForeverAtlas.Workspaces.Workspace;
 namespace ForeverAtlas.Progression.Leveling.TargetSetting;
 
 [Command]
-public record SetLevelingTarget(WorkspaceId WorkspaceId, CharacterId CharacterId, TargetLevel Level, TargetDate Date) : ICanProvideEventSourceId
+public record SetLevelingTarget(WorkspaceId WorkspaceId, CharacterId CharacterId, TargetLevel Level, TargetDate Date, TargetCondition? Expected = null) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
 
@@ -26,6 +27,8 @@ public record SetLevelingTarget(WorkspaceId WorkspaceId, CharacterId CharacterId
         if (!WorkspaceContents.OwnsCharacter(workspace, CharacterId) || character is not { RetiredAt: null } ||
             character.WorkspaceId != WorkspaceId || queue?.CharacterIds.Contains(CharacterId) != true)
             return ValidationResult.Error("Choose an active character in this workspace's leveling queue.", [nameof(CharacterId)]);
+        if (Expected?.Matches(previous?.Level, previous?.Date) == false)
+            return ValidationResult.Error("The target has changed.", [nameof(CharacterId)]);
         if (previous?.Level == Level && previous.Date == Date) return Array.Empty<LevelingTargetSet>();
 
         // The workspace projection is keyed by payload; it is not a source-scoped decision read.

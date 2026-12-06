@@ -3,7 +3,7 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Message } from '@cratis/components/Display';
-import type { WeeklyWindow } from '../../../Agenda/Week/goalSchedule';
+import type { PlayWindow as WeeklyWindow } from '../../../Agenda/PlayWindows/PlayWindowRules';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { LevelingTargetOutlook } from './useTargetOutlooks';

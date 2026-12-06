@@ -26,7 +26,7 @@ export const levelingTargetText = defineTranslations('en', {
     unknownWindows: 'No play windows stated.',
     windowsUnavailable: 'Play windows are unavailable for comparison.',
     capacityNote: 'Estimates only. Play windows are shared across alts, not reserved for any target.',
-    rested: 'Projected rested XP: {low}–{high} if still offline.',
+    rested: 'Projected rested XP: {low}–{high} if still offline. Only the fast estimate credits eligible XP on the observed bar.',
     restedUnknown: 'No rested XP projection for this estimate.',
     samples: 'Measured levels: {played} in played time, {calendar} in calendar time.',
     status: {
@@ -62,7 +62,7 @@ export const levelingTargetText = defineTranslations('en', {
         unknownWindows: 'Ingen spilletider er oppgitt.',
         windowsUnavailable: 'Spilletidene er ikke tilgjengelige for sammenligning.',
         capacityNote: 'Bare anslag. Spilletidene deles mellom figurene og er ikke reservert til noe mål.',
-        rested: 'Anslått hvile-XP: {low}–{high} hvis figuren fortsatt er frakoblet.',
+        rested: 'Anslått hvile-XP: {low}–{high} hvis figuren fortsatt er frakoblet. Bare det raskeste anslaget tar med mulig bonus på den observerte XP-måleren.',
         restedUnknown: 'Ingen prognose for hvile-XP i dette anslaget.',
         samples: 'Målte nivåer: {played} i spilt tid og {calendar} i kalendertid.',
         status: {
