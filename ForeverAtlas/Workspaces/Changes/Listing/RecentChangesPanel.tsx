@@ -4,6 +4,7 @@
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { charactersText } from '../../../Characters/charactersText';
 import { QueryState } from '../../../Design/QueryState';
 import { CharacterNames, useCharacterNames } from '../../../Farming/useCharacterNames';
 import { ItemNames, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -17,6 +18,7 @@ import { RecentChangeRow, RecentChangesInWorkspace } from './Listing';
 // Mirror RecentChangeRow.MaximumRows and RecentChanges.UndoWindow on the server.
 const listLength = 100;
 const windowDays = 7;
+const sourceSectionKeys = ['gold', 'professions', 'bags', 'bank'] as const;
 
 type Text = ReturnType<typeof changesText.forLocale>;
 
@@ -52,6 +54,8 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.restockProfilePutBack: return kinds.restockProfilePutBack;
     case RecentChangeKind.characterRolesSet: return kinds.characterRolesSet;
     case RecentChangeKind.trackedWeaponTypeChanged: return kinds.trackedWeaponTypeChanged;
+    case RecentChangeKind.sectionSourcePinned: return kinds.sectionSourcePinned;
+    case RecentChangeKind.sectionSourcePinCleared: return kinds.sectionSourcePinCleared;
     case RecentChangeKind.characterArchived: return kinds.characterArchived;
     case RecentChangeKind.characterRestored: return kinds.characterRestored;
     case RecentChangeKind.characterLinked: return kinds.characterLinked;
@@ -103,6 +107,7 @@ const stateOf = (undo: UndoAvailability, states: Text['states']): string | undef
 
 const Changes = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(changesText);
+    const { sources } = useTranslation(charactersText);
     const format = useMessageFormat();
     const characters: CharacterNames = useCharacterNames(workspaceId.toString());
     const items: ItemNames = useItemNames(workspaceId);
@@ -117,6 +122,7 @@ const Changes = ({ workspaceId }: { workspaceId: Guid }) => {
         owner: characters.nameOf(row.ownerId),
         other: characters.nameOf(row.otherCharacterId),
         label: row.label ?? '',
+        section: row.pinnedSection == null ? '' : sources.sections[sourceSectionKeys[row.pinnedSection]],
         item: row.itemId === undefined || row.itemId === null
             ? ''
             : items.get(row.itemId)?.name ?? format.fill(text.item, { id: String(row.itemId) }),

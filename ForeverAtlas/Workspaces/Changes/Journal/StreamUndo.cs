@@ -8,6 +8,7 @@ using ForeverAtlas.Agenda.WeekPlan.Removing;
 using ForeverAtlas.Agenda.WeekPlan.Restoring;
 using ForeverAtlas.Characters.WeaponSkills.Tracking;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Roster;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Characters.Talents;
@@ -141,6 +142,7 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
             case CharacterIdentityReleased released: _characters[streamId] = CharacterDetail.Reduce(released, await Character(streamId)); break;
             case CharacterRolesSet set: _characters[streamId] = CharacterDetail.Reduce(set, await Character(streamId)); break;
             case TrackedWeaponTypeSet set: _characters[streamId] = CharacterDetail.Reduce(set, await Character(streamId)); break;
+            case SectionSourcePreferenceSet set: _characters[streamId] = CharacterDetail.Reduce(set, await Character(streamId)); break;
         }
     }
 
@@ -228,6 +230,8 @@ internal static class StreamUndo
 
             RecentChangeKind.CharacterRolesSet => await UndoRoles(journal, prior.Roles ?? [], reads),
             RecentChangeKind.TrackedWeaponTypeChanged => await UndoTrackedWeaponType(journal, prior.TrackedWeaponType, reads),
+            RecentChangeKind.SectionSourcePinned or RecentChangeKind.SectionSourcePinCleared when change.PinnedSection is { } section =>
+                await UndoSectionSourcePin(journal, prior.SourcePin(section), section, reads),
             RecentChangeKind.CharacterArchived => await UndoArchive(journal, reads),
 
             RecentChangeKind.AuctionPostingRuleChanged => UndoPostingRule(change, current),
@@ -351,6 +355,18 @@ internal static class StreamUndo
             return (null, "The tracked weapon type is no longer as this change left it.");
 
         return (new TrackedWeaponTypeSet(before), null);
+    }
+
+    static async Task<(object? Compensation, string? Problem)> UndoSectionSourcePin(
+        StreamChanges journal, string? before, SourcedSection section, UndoReads reads)
+    {
+        var character = await reads.Character(journal.Id.Value);
+        if (character is not { RetiredAt: null } || character.WorkspaceId != reads.WorkspaceId)
+            return (null, "That character is archived or linked to another. Restore it first.");
+        if (character.CandidateSources().Pinned(section) != journal.State.SourcePin(section))
+            return (null, "The source pin is no longer as this change left it.");
+
+        return (new SectionSourcePreferenceSet(section, before), null);
     }
 
     static async Task<(object? Compensation, string? Problem)> UndoArchive(StreamChanges journal, UndoReads reads)

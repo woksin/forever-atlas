@@ -22,7 +22,7 @@ public record PinSectionSource(CharacterId CharacterId, SourcedSection Section, 
             .Any(row => row.Section == Section && row.Candidates.Any(candidate => candidate.Source == source));
         if (source is not null && !isObserved)
             return ValidationResult.Error("Choose a source that has observed this section of the character.", [nameof(Source)]);
-        return new SectionSourcePreferenceSet(Section, source);
+        return new SectionSourcePreferenceSet(Section, source) { Before = new(character.CandidateSources().Pinned(Section)) };
     }
 }
 

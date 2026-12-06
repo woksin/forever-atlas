@@ -57,6 +57,10 @@ Settings → Storage has local backup preferences, **Prepare for update**, and a
 
 Wanted items, personal and template restock targets, and the market screener’s Watchlist view accept item links, itemstrings, IDs and exact names. The resolver previews the matched base item from the selected workspace's catalog. Unobserved IDs and ambiguous names remain unresolved; demo workspaces use their own observations, not a fallback catalog. Build, generated proxies, UI behavior and live Forever link formats are unverified. See [ADR 0309](decisions/0309-item-paste-resolver.md).
 
+## Multi-device import conflicts (B-529)
+
+The Data-quality inbox and per-batch import diff explain differing whole-section observations: what the automatic merge kept, why, and when each observation and export was recorded and received. Future-dated evidence is warned about but does not change the merge. For retained alternate providers, review and pin the source on the character, then undo from Recent changes. Pins follow sources, not historical files or individual devices sharing one source. No addon changes, new events or demo fixtures. [ADR 0324](decisions/0324-import-conflicts.md); compile, generated proxies, replay and UI unverified.
+
 ## Baseline versions
 
 | Tool or dependency | Version |

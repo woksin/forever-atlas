@@ -65,4 +65,6 @@ export enum RecentChangeKind {
     talentPlanChanged = 63,
     auctionBuyRuleChanged = 64,
     trackedWeaponTypeChanged = 86,
+    sectionSourcePinned = 104,
+    sectionSourcePinCleared = 105,
 }

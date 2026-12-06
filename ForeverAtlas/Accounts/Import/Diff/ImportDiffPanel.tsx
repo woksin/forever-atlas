@@ -10,6 +10,7 @@ import { formatCopper } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { dataQualityPath } from '../../../Settings/DataQuality/DataQualityContext';
+import { ImportConflictsForDiff } from '../Conflicts/ImportConflictsPanel';
 import type { ImportBatch } from '../History/History';
 import { ImportDiffForBatch, ImportDiffSection, ImportDiffState, type ImportDiffCharacterGroup, type ImportSectionDiff } from './Diff';
 import { importDiffText } from './importDiffText';
@@ -90,6 +91,7 @@ export const ImportDiffPanel = ({ workspaceId, batchKey, isDemo, warnings = [] }
                     {diff.characters.map(group => <CharacterChanges key={group.id.toString()} group={group} />)}
                 </>}
             </QueryState>
+            {!isDemo && <ImportConflictsForDiff key={`${workspaceId}:${batchKey}`} workspaceId={workspaceId} batchKey={batchKey} />}
             <Button component={RouterLink} to={dataQualityPath} size='small' sx={{ alignSelf: 'start' }}>{text.dataQuality}</Button>
         </Box>
     );

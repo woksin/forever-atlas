@@ -13,6 +13,7 @@ using ForeverAtlas.Agenda.WeekPlan.Removing;
 using ForeverAtlas.Agenda.WeekPlan.Restoring;
 using ForeverAtlas.Characters.WeaponSkills.Tracking;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Roster;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Inventory.MailRouting.Defining;
@@ -55,7 +56,7 @@ public record ReserveEntry(int ItemId, int Quantity, string Earmark);
 
 /// <summary>
 /// The player-entered state held on one stream, as far as undo covers it. Only the part of the stream's own kind is
-/// set; a character stream holds the roles, tracked weapon type and archive state. It never holds an observation.
+/// set; a character stream holds roles, tracked weapon type, archive state and source pins. It never holds an observation.
 /// </summary>
 public record AuthoredState(
     Reminder? Reminder = null,
@@ -69,7 +70,17 @@ public record AuthoredState(
     LedgerEntry? Gdkp = null,
     AuctionFeeAssumptions? AuctionAssumptions = null,
     PostingRule[]? PostingRules = null, BuyRule[]? BuyRules = null,
-    string? TrackedWeaponType = null);
+    string? TrackedWeaponType = null,
+    SectionSourcePreferenceSet[]? SourcePins = null)
+{
+    internal string? SourcePin(SourcedSection section) => SourcePins?.FirstOrDefault(pin => pin.Section == section)?.Source;
+
+    internal AuthoredState WithSourcePin(SourcedSection section, string? source)
+    {
+        var otherPins = (SourcePins ?? []).Where(pin => pin.Section != section);
+        return this with { SourcePins = [.. (source is null ? otherPins : otherPins.Append(new(section, source)))] };
+    }
+}
 
 /// <summary>
 /// One player-entered change on a stream of its own, with the authored state of that stream before the change.
@@ -94,7 +105,8 @@ public record StreamChange(
     GearGoalChange? Gear = null,
     Guid? BulkGroupId = null,
     FarmNoteChange? FarmNote = null,
-    TalentPlanChange? TalentPlan = null);
+    TalentPlanChange? TalentPlan = null,
+    SourcedSection? PinnedSection = null);
 
 /// <summary>
 /// The latest player-entered changes of one stream outside the workspace stream (ADR 0202): a reminder, a week
@@ -219,6 +231,19 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
 
         return state.Record(context, RecentChangeKind.TrackedWeaponTypeChanged, TrackedWeaponPart,
             state.State with { TrackedWeaponType = set.WeaponType }, null, state.Character(), null);
+    }
+
+    public static StreamChanges? Reduce(SectionSourcePreferenceSet set, StreamChanges? current, EventContext context)
+    {
+        var state = Start(current, context, null);
+        var known = state.State.SourcePin(set.Section);
+        var prior = set.Before is { } before ? before.Source : known;
+        if (prior != known) state = state with { State = state.State.WithSourcePin(set.Section, prior) };
+        if (prior == set.Source) return Unchanged(current, state);
+
+        return state.Record(context, set.Source is null ? RecentChangeKind.SectionSourcePinCleared : RecentChangeKind.SectionSourcePinned,
+            $"source-pin:{set.Section}", state.State.WithSourcePin(set.Section, set.Source), set.Source ?? prior,
+            state.Character(), null, pinnedSection: set.Section);
     }
 
     public static StreamChanges? Reduce(CharacterRolesSet set, StreamChanges? current, EventContext context)
@@ -365,6 +390,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         RestockProfileSaveUndone undone => Reduce(undone, this, context),
         CharacterRolesSet set => Reduce(set, this, context),
         TrackedWeaponTypeSet set => Reduce(set, this, context),
+        SectionSourcePreferenceSet set => Reduce(set, this, context),
         CharacterRestored restored => Reduce(restored, this, context),
         StreamChangeUndone undone => Reduce(undone, this),
         _ => AfterSellOrGdkp(appended, context)
@@ -397,19 +423,22 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.FarmSessionNoteAdded
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided
-        or RecentChangeKind.TalentPlanChanged or RecentChangeKind.TrackedWeaponTypeChanged;
+        or RecentChangeKind.TalentPlanChanged or RecentChangeKind.TrackedWeaponTypeChanged
+        or RecentChangeKind.SectionSourcePinned or RecentChangeKind.SectionSourcePinCleared;
 
     CharacterId Character() => new(Id.Value);
 
     StreamChanges Record(EventContext context, RecentChangeKind kind, string part, AuthoredState after, string? label, CharacterId? ownerId, int? itemId,
-        ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null) =>
+        ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null,
+        SourcedSection? pinnedSection = null) =>
         this with
         {
             State = after,
             Entries =
             [
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
-                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan)).TakeLast(MaximumEntries)
+                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan,
+                    PinnedSection: pinnedSection)).TakeLast(MaximumEntries)
             ]
         };
 

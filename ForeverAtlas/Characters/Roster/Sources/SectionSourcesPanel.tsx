@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, Chip, Paper, Typography } from '@mui/material';
@@ -87,12 +88,18 @@ const ComparisonRows = ({ row, busy, onPin }: PinProps & { row: Comparison }) =>
 export const SectionSourcesPanel = ({ characterId, onChanged }: { characterId: Guid; onChanged?: () => void }) => {
     const { sources: text } = useTranslation(charactersText);
     const heading = useId();
+    const { hash } = useLocation();
+    const panel = useRef<HTMLElement>(null);
     const [result] = SourcesForCharacter.use({ characterId });
     const [command] = PinSectionSource.use();
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
     const rows = result.hasData ? result.data ?? [] : [];
-    if (rows.length === 0) return null;
+    const hasRows = rows.length > 0;
+    useEffect(() => {
+        if (hasRows && hash === '#section-sources') panel.current?.scrollIntoView();
+    }, [hasRows, hash]);
+    if (!hasRows) return null;
 
     const pin = async (section: Comparison['section'], source: string | undefined) => {
         setBusy(true);
@@ -112,7 +119,7 @@ export const SectionSourcesPanel = ({ characterId, onChanged }: { characterId: G
     };
 
     return (
-        <Paper component='section' variant='outlined' aria-labelledby={heading} sx={{ p: panelPadding, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Paper component='section' ref={panel} id='section-sources' variant='outlined' aria-labelledby={heading} sx={{ p: panelPadding, minWidth: 0, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
             <Typography id={heading} component='h2' variant='h6'>{text.title}</Typography>
             <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
             {failed && <Alert severity='error'>{text.failed}</Alert>}

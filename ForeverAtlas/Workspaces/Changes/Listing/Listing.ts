@@ -23,6 +23,7 @@ export class RecentChangeRow {
     @field(Guid) streamId?: Guid;
     @field(String) label?: string;
     @field(Guid) otherCharacterId?: Guid;
+    @field(Number) pinnedSection?: number;
 }
 
 interface RecentChangesInWorkspaceParameters { workspaceId: Guid }

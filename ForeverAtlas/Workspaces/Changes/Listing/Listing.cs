@@ -3,6 +3,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Journal.Listing;
+using ForeverAtlas.Characters.Roster;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Farming.Places;
 using ForeverAtlas.Farming.Places.Listing;
@@ -332,7 +333,8 @@ public record RecentChangeRow(
     Guid? CorrelationId,
     Guid? StreamId = null,
     string? Label = null,
-    CharacterId? OtherCharacterId = null)
+    CharacterId? OtherCharacterId = null,
+    SourcedSection? PinnedSection = null)
 {
     /// <summary>Rows listed at most. The workspace stream keeps 50 entries and every other stream 10; the newest win.</summary>
     public const int MaximumRows = 100;
@@ -381,7 +383,7 @@ public record RecentChangeRow(
             .SelectMany(journal => journal.Entries.Where(entry => entry.BulkGroupId is null && now - entry.At <= RecentChanges.UndoWindow)
                 .Select(entry => new RecentChangeRow(
                     entry.Id, workspaceId, entry.At, entry.Kind, null, null, null, 1, entry.OwnerId, entry.ItemId,
-                    journal.AvailabilityOf(entry, now), entry.UndoOf, entry.CorrelationId, journal.Id.Value, entry.Label)));
+                    journal.AvailabilityOf(entry, now), entry.UndoOf, entry.CorrelationId, journal.Id.Value, entry.Label, PinnedSection: entry.PinnedSection)));
         return [.. onWorkspace.Concat(onStreams).OrderByDescending(row => row.Id).Take(MaximumRows)];
     }
 

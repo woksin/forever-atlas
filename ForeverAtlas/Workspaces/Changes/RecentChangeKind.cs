@@ -103,5 +103,11 @@ public enum RecentChangeKind
     AuctionBuyRuleChanged = 64,
 
     /// <summary>A player set or cleared the weapon type tracked for trainer visits.</summary>
-    TrackedWeaponTypeChanged = 86
+    TrackedWeaponTypeChanged = 86,
+
+    /// <summary>A player chose a source to follow for a character section.</summary>
+    SectionSourcePinned = 104,
+
+    /// <summary>A player returned a character section to automatic source selection.</summary>
+    SectionSourcePinCleared = 105
 }
