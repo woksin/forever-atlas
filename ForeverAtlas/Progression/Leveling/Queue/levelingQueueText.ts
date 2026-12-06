@@ -23,8 +23,7 @@ export const levelingQueueText = defineTranslations('en', {
     observedLevel: 'Level {level} (observed {age})',
     playedTotal: 'Total /played: {duration} (observed {age})',
     playedUnknown: 'Total /played: unknown',
-    rested: 'Rested XP: not recorded',
-    restedNote: 'Recording rested XP is pending verification in the WoW Forever client.',
+    restedNote: 'See Rested XP bank for separate, observation-based advice.',
     estimate: 'Estimated time to level {target}',
 }, {
     nb: {
@@ -47,8 +46,7 @@ export const levelingQueueText = defineTranslations('en', {
         observedLevel: 'Nivå {level} (observert {age})',
         playedTotal: 'Total /played: {duration} (observert {age})',
         playedUnknown: 'Total /played: ukjent',
-        rested: 'Hvile-XP: ikke registrert',
-        restedNote: 'Registrering av hvile-XP avventer bekreftelse i WoW Forever-klienten.',
+        restedNote: 'Se Hvile-XP-bank for egne råd basert på registreringene.',
         estimate: 'Anslått tid til nivå {target}',
     },
 });

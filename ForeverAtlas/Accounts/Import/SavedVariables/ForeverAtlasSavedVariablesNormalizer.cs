@@ -143,8 +143,12 @@ public static class ForeverAtlasSavedVariablesNormalizer
                 _ => throw fields.Invalid("reason", "must be login, logout, levelUp or played")
             },
             fields.Timestamp("at"), fields.OptionalInteger("sequence"), fields.OptionalInt32("level"),
-            fields.OptionalInteger("xp"), fields.OptionalInteger("xpMax"), fields.OptionalInteger("restedXp"),
-            fields.OptionalInteger("totalPlayedSeconds"), fields.OptionalInteger("levelPlayedSeconds")), ExportedPlayedTime.MaximumEntries);
+            fields.OptionalInteger("xp"), fields.ObservedNonnegativeInteger("xpMax"), fields.ObservedNonnegativeInteger("restedXp"),
+            fields.OptionalInteger("totalPlayedSeconds"), fields.OptionalInteger("levelPlayedSeconds"))
+            {
+                IsResting = fields.ObservedBoolean("isResting"),
+                InitialLogin = fields.ObservedBoolean("initialLogin")
+            }, ExportedPlayedTime.MaximumEntries);
         var normalized = new ExportedPlayedTime(ExportedPlayedTime.CurrentVersion, completeness, observedAt, snapshots ?? []);
         return normalized.IsValid() ? normalized : throw section.Invalid("snapshots", "must be a valid partial log of level and played-time snapshots");
     }

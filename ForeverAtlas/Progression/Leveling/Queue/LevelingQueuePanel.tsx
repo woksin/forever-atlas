@@ -38,7 +38,6 @@ const QueueEvidence = ({ entry }: { entry: LevelingQueueEntry }) => {
                 ? fill(text.playedTotal, { duration: formatPlayed(totalPlayedSeconds, played), age: formatRelative(playedObservedAt, undefined, locale) })
                 : text.playedUnknown}
         </Typography>
-        <Typography variant='body2' color='text.secondary'>{text.rested}</Typography>
         {entry.bill && <TrainingBillLine bill={entry.bill} />}
         {target != null && level != null && (target === level ? (
             <Typography variant='body2'>{fill(etaText.capReached, { level })}</Typography>

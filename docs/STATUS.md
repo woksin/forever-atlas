@@ -1142,3 +1142,7 @@ Settings shows the running app version, the addon's last scanned version (or unk
 ## Virtualized and server-paged lists (B-517)
 
 Implemented, unverified. Inventory stacks, Ledger flows, the Market screener and search use bounded render windows and sorted server pages. Saved table settings still apply; Ledger paging no longer stops at the latest 500 lines, and totals still cover the full applicable statement. No demo, event or addon changes. See [ADR 0330](decisions/0330-virtualized-server-paged-lists.md). Generated proxies, builds, browser focus/scroll behavior and stress-workspace measurements are pending.
+
+## Rested XP bank across alts (B-543)
+
+Implemented, unverified. Addon 0.2.20 extends the optional played-time snapshots. Progression → Leveling shows logout readings, a range from each alt's own usable pairs, likely-full and wasting alts, and an advice-only next-hour pick. Demo samples are fictional. Generated proxies, builds, import/replay, browser behavior and live Forever readings are pending. See [ADR 0344](decisions/0344-rested-xp-bank.md).

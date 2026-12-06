@@ -24,6 +24,7 @@ import { LevelingInvestmentPanel } from './Leveling/Investment/LevelingInvestmen
 import { LevelingTab } from './Leveling/LevelingTab';
 import { PlayedTimePanel } from './Leveling/PlayedTime/PlayedTimePanel';
 import { LevelingQueuePanel } from './Leveling/Queue/LevelingQueuePanel';
+import { RestedXpPanel } from './Leveling/RestedXp/RestedXpPanel';
 import { QuestsTab } from './Quests/QuestsTab';
 import { QuestRewardPanel } from './Quests/RewardChoices/QuestRewardPanel';
 import { QuestItemNeedPanel } from './Quests/ItemNeeds/QuestItemNeedPanel';
@@ -108,6 +109,7 @@ export const ProgressionPage = () => {
             {selected && tab.key === 'upgrades' && <UpgradeAdvisorTab workspaceId={selected.id} characterId={character?.id} />}
             {selected && tab.key === 'leveling' && (
                 <>
+                    <RestedXpPanel key={`rested-xp-${selected.id}`} workspaceId={selected.id} />
                     <LevelingQueuePanel key={selected.id.toString()} workspaceId={selected.id} roster={characters} />
                     {!selected.isDemo && <QuestRewardPanel key={`rewards-${selected.id}`} workspaceId={selected.id} />}
                     {character && (

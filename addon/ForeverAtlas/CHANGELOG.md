@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.20 adds the client’s resting flag at logout and an initial-login marker to the optional played-time snapshots for the companion’s Rested XP bank (B-543). The Forever APIs and lifecycle are unverified.
+
 - 0.2.16 adds a read-only realm clock observation for the companion’s time converter (B-542). The optional section pairs `GetGameTime()` with `GetServerTime()` without a local-clock fallback. Live Forever support is unverified.
 
 - 0.2.14 observes visible weapon, defense and other non-profession skill ranks and their age without expanding the skill list or training anything (B-509). The Forever skill API and heading conventions are unverified.

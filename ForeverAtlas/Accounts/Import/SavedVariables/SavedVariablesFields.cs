@@ -47,6 +47,11 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         _ => throw Shape(field, "must be an integer", "integer", Actual(field))
     };
 
+    // A client reading is optional evidence; a malformed value is not a failed snapshot.
+    internal bool? ObservedBoolean(string field) => Take(field) is LuaBoolean value ? value.Value : null;
+
+    internal long? ObservedNonnegativeInteger(string field) => Take(field) is LuaNumber { Integer: >= 0 and var value } ? value : null;
+
     internal double? OptionalNumber(string field) => Take(field) switch
     {
         LuaNil => null,

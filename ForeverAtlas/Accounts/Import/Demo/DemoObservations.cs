@@ -119,7 +119,7 @@ internal static class DemoObservations
             Reputation = new(SectionCompleteness.Partial, at, [new(9920001, ReputationStanding.Friendly, 2100, 6000)]),
             Attunements = new(SectionCompleteness.Partial, at, [new("fixture-vault-key", AttunementState.InProgress)]),
             Mounts = new(SectionCompleteness.Partial, at, [990001]), // Sample glider, FixtureCollectibleCatalog.
-            PlayedTime = character.Level is { } level ? DemoPlayedTime.SingleObservation("demo-aster-progress", level, at) : null,
+            PlayedTime = character.Level is { } level ? DemoPlayedTime.RestedBank("demo-aster-progress", level, at) : null,
             WorldBuffs = new(ExportedWorldBuffs.CurrentVersion, SectionCompleteness.Partial, at,
                 [new(null, KnownWorldBuffs.Songflower, "Sample songflower aura", 9_000)])
         };
