@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using ForeverAtlas.Diagnostics.Bundle.Logging;
 using ForeverAtlas.Diagnostics.Redaction;
 using ForeverAtlas.Market.Analytics;
@@ -8,6 +9,7 @@ using ForeverAtlas.Settings.Addons;
 using ForeverAtlas.Settings.Addons.Report;
 using ForeverAtlas.Settings.Coverage.ObserverErrors;
 using ForeverAtlas.Settings.Storage.Overview;
+using ForeverAtlas.Settings.SetupVault;
 
 namespace ForeverAtlas.Diagnostics.Bundle.Download;
 
@@ -17,6 +19,7 @@ internal sealed class BundleContents(IReadModels readModels, IConfiguration conf
     const int MaxRows = 50;
     static readonly JsonSerializerOptions _json = new(JsonSerializerDefaults.Web) { WriteIndented = true };
 
+    // The section allowlist excludes the addon setup vault; addons.json is installation health only.
     internal async Task<Dictionary<string, string>> Read(CancellationToken cancellationToken) => new(StringComparer.Ordinal)
     {
         ["app.json"] = Json(new
@@ -97,5 +100,10 @@ internal sealed class BundleContents(IReadModels readModels, IConfiguration conf
         catch (Exception error) when (error is not OperationCanceledException) { return Json(new { status = "unavailable" }); }
     }
 
-    static string Json(object value) => DiagnosticsRedaction.Redact(JsonSerializer.SerializeToNode(value, _json), [])!.ToJsonString(_json);
+    static string Json(object value)
+    {
+        var section = JsonSerializer.SerializeToElement(value, _json);
+        if (AddonSetupDetails.ContainsPrivateField(section)) return JsonSerializer.Serialize(new { status = "unavailable" }, _json);
+        return DiagnosticsRedaction.Redact(JsonNode.Parse(section.GetRawText()), [])!.ToJsonString(_json);
+    }
 }

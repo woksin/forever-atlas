@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using ForeverAtlas.Settings.SetupVault;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Workspaces;
@@ -98,6 +99,8 @@ internal static class McpReleaseBoundary
         deadline.Token.ThrowIfCancellationRequested();
         if (!grant.Allows(http.Request, clock)) throw new McpException("Not authorized.");
         if (json.Length > MaximumResultBytes) throw new McpException("The MCP result is too large.");
+        using var released = JsonDocument.Parse(json);
+        if (AddonSetupDetails.ContainsPrivateField(released.RootElement)) throw new McpException("The MCP result cannot be shared.");
         if (result is not CallToolResult { IsError: true })
             services.GetRequiredService<McpDisclosure>().Record(grant, operation, Encoding.UTF8.GetString(json));
         return result;

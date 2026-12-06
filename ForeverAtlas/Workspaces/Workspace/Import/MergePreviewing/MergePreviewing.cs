@@ -11,6 +11,7 @@ using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Farming.Routes.ListingAuthored;
+using ForeverAtlas.Settings.SetupVault.Listing;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Farming.Places.Listing;
@@ -50,11 +51,12 @@ public record PreviewWorkspaceMerge(
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken, GuildPointsBook? guildPoints = null,
         PlayWindowAvailability? playWindows = null, WeeklyReflectionBook? reflections = null, AuthoredFarmRouteBook? farmRoutes = null,
         ConsumableGroupBook? consumableGroups = null,
-        EncounterPrepBook? encounterNotes = null)
+        EncounterPrepBook? encounterNotes = null,
+        AddonSetupVault? setupVault = null)
     {
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
-                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes),
+                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes, SetupVault: setupVault),
             new WorkspaceExportReader(db, rm, clock), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

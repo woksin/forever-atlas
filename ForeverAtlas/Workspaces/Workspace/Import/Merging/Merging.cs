@@ -17,6 +17,7 @@ using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Characters.Talents.SavingBuild;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Farming.Routes.ListingAuthored;
+using ForeverAtlas.Settings.SetupVault.Listing;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Farming.Places.Listing;
@@ -69,14 +70,15 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken, IDecisionReads reads,
         GuildPointsBook? guildPoints = null, PlayWindowAvailability? playWindows = null, WeeklyReflectionBook? reflections = null, AuthoredFarmRouteBook? farmRoutes = null,
         ConsumableGroupBook? consumableGroups = null,
-        EncounterPrepBook? encounterNotes = null)
+        EncounterPrepBook? encounterNotes = null,
+        AddonSetupVault? setupVault = null)
     {
         if (contents is not { IsDeleted: false })
             return ValidationResult.Error("Choose an active workspace to merge the file into.", [nameof(WorkspaceId)]);
 
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
-                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes),
+                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes, SetupVault: setupVault),
             new WorkspaceExportReader(db, rm, clock), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

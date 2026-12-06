@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using ForeverAtlas.Settings.SetupVault;
 using System.Text.Json.Serialization;
 using Cratis.Arc.Commands;
 using ForeverAtlas.Advisor.Chat.Conversations;
@@ -162,7 +163,9 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         using var deadline = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
         deadline.CancelAfter(TimeSpan.FromSeconds(5));
         var sources = await evidence.Collect(scope, request.DataClasses, deadline.Token);
-        var input = JsonSerializer.Serialize(new { question, untrustedObservations = sources.Select(source => source.ForProvider()) }, Json);
+        var observations = JsonSerializer.SerializeToElement(sources.Select(source => source.ForProvider()), Json);
+        if (AddonSetupDetails.ContainsPrivateField(observations)) return Results.Conflict();
+        var input = JsonSerializer.Serialize(new { question, untrustedObservations = observations }, Json);
         if (Encoding.UTF8.GetByteCount(input) > 44_000) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         var preview = runs.Add(scope.WorkspaceId, settings.Revision, question, sources, input);
         if (preview is null) return Results.Conflict();

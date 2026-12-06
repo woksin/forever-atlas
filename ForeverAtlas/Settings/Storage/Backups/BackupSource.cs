@@ -59,7 +59,7 @@ internal sealed class BackupSource(
     internal async Task<byte[]?> Capture(Guid workspace, CancellationToken token)
     {
         if ((await _reader.OverLimitAsync(workspace, token, _sessions)).Length != 0) return null;
-        var read = await _reader.ReadAsync(workspace, token, _sessions);
+        var read = await _reader.ReadAsync(workspace, token, _sessions, includeAddonSetupVault: true);
         if (read.OverLimit.Length != 0 || read.Export is not { IsDemo: false } export || !WorkspaceBackupFile.HasConsistentReferences(export))
             return null;
 

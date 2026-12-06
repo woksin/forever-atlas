@@ -6,6 +6,8 @@ using ForeverAtlas.Characters.Journal.Deleting;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Chronicle.Events;
+using Cratis.Chronicle.EventSequences;
 using Cratis.Monads;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Recap.WeeklyReview.Reflection;
@@ -54,20 +56,21 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
 
     public Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
         RecentChanges? changes, GoalTree? tree, WantedList? wanted, GoldGoalBook? goldGoals, CollectionGoalBook? collections,
-        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock) =>
-        DecideGroup(changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock);
+        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock, IEventLog? log = null, IEventTypes? eventTypes = null) =>
+        DecideGroup(changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock, log: log, eventTypes: eventTypes);
 
     internal async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> DecideGroup(
         RecentChanges? changes, GoalTree? tree, WantedList? wanted, GoldGoalBook? goldGoals, CollectionGoalBook? collections,
-        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock, RecentChange? marker = null)
+        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock, RecentChange? marker = null,
+        IEventLog? log = null, IEventTypes? eventTypes = null)
     {
         if (tree is { IsDeleted: true } || workspace is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
 
-        var undoReads = workspace is null ? null : new UndoReads(WorkspaceId, workspace, reads, models);
+        var undoReads = workspace is null ? null : new UndoReads(WorkspaceId, workspace, reads, models, log, eventTypes);
         var journals = undoReads is null ? [] : await Journals(undoReads);
 
         if (marker is null && ChangeIds is [var single] && changes?.Find(single) is { Bulk: { } saved } found)
-            return await new UndoChanges(WorkspaceId, [], saved.StreamIds).DecideGroup(changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock, found);
+            return await new UndoChanges(WorkspaceId, [], saved.StreamIds).DecideGroup(changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock, found, log, eventTypes);
         var workspaceEntries = changes?.Entries ?? [];
         var streamEntries = journals.Values.SelectMany(journal => journal.Entries).ToArray();
         long[] ids = [.. ChangeIds.Distinct().OrderByDescending(id => id)];

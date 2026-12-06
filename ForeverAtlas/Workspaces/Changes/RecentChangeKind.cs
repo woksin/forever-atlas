@@ -145,5 +145,11 @@ public enum RecentChangeKind
     EncounterPrepNoteSaved = 134,
 
     /// <summary>A player removed a note for an encounter and build.</summary>
-    EncounterPrepNoteRemoved = 135
+    EncounterPrepNoteRemoved = 135,
+
+    /// <summary>A player saved an addon setup vault entry.</summary>
+    AddonSetupSaved = 136,
+
+    /// <summary>A player removed an addon setup vault entry.</summary>
+    AddonSetupRemoved = 137
 }

@@ -4,6 +4,8 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Chronicle.Events;
+using Cratis.Chronicle.EventSequences;
 using Cratis.Monads;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -41,15 +43,15 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
 
     public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
         RecentChanges? changes, GoalTree? tree, WantedList? wanted, GoldGoalBook? goldGoals, CollectionGoalBook? collections,
-        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock)
+        WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, TimeProvider clock, IEventLog? log = null, IEventTypes? eventTypes = null)
     {
         if (tree is { IsDeleted: true } || workspace is { IsDeleted: true }) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
-        if (StreamId is { } streamId) return await UndoOnStream(streamId, workspace, reads, models, clock.GetUtcNow());
+        if (StreamId is { } streamId) return await UndoOnStream(streamId, workspace, reads, models, clock.GetUtcNow(), log, eventTypes);
         if (changes?.Find(ChangeId) is not { } change) return Refuse("That change is no longer in the recent changes list.");
         if (change.BulkGroupId is not null) return Refuse("Undo the whole bulk edit from Recent changes.");
         if (change.Bulk is { } bulk)
             return await new UndoChanges(WorkspaceId, [], bulk.StreamIds).DecideGroup(
-                changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock, change);
+                changes, tree, wanted, goldGoals, collections, workspace, reads, models, clock, change, log, eventTypes);
         var notes = await WorkspaceNoteUndo.ReadIfNeeded(change.IsNote, workspace, WorkspaceId, reads,
             journalNeeded: change.JournalNote is not null, withReflection: change.Reflection is not null);
         var (compensation, problem) = await Decide(
@@ -78,11 +80,11 @@ public record UndoChange(WorkspaceId WorkspaceId, long ChangeId, Guid? StreamId 
             : [];
 
     async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> UndoOnStream(
-        Guid streamId, WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, DateTimeOffset now)
+        Guid streamId, WorkspaceContents? workspace, IDecisionReads reads, IReadModels models, DateTimeOffset now, IEventLog? log, IEventTypes? eventTypes)
     {
         if (workspace is null) return Refuse("Choose an active workspace.", nameof(WorkspaceId));
 
-        var undoReads = new UndoReads(WorkspaceId, workspace, reads, models);
+        var undoReads = new UndoReads(WorkspaceId, workspace, reads, models, log, eventTypes);
         if (await undoReads.Journal(streamId) is not { } journal || !RecentChangeRow.BelongsTo(journal, WorkspaceId, workspace) ||
             journal.Find(ChangeId) is not { } change)
         {

@@ -24,6 +24,9 @@ Inventory → Restock lets players define interchangeable consumables. Raid Prep
 ## Encounter prep notes (B-537)
 
 Raid Prep has private, searchable boss notes by raid or dungeon and game build. Group run prep and linked checklists show matching versions, and the Agenda download can include one short, build-matched excerpt for the compact panel. Undo, erasure and private backups cover notes. Build, specs, browser, Connector and live addon behavior remain unverified. See [ADR 0339](decisions/0339-encounter-prep-notes.md).
+## Addon setup vault (B-539)
+
+Settings provides a capped, non-demo workspace vault for setup names, tags, notes, profiles and opaque import strings. It supports copy, undo and private backup/restore and merge; it excludes vault data from Advisor, MCP and support bundles. Build and runtime behavior are unverified. See [ADR 0340](decisions/0340-addon-setup-vault.md).
 
 ## Profession specialization notes and unlearn review (B-526)
 

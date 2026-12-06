@@ -79,4 +79,6 @@ export enum RecentChangeKind {
     consumableGroupRemoved = 127,
     encounterPrepNoteSaved = 134,
     encounterPrepNoteRemoved = 135,
+    addonSetupSaved = 136,
+    addonSetupRemoved = 137,
 }
