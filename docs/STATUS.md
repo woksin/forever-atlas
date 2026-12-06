@@ -1031,3 +1031,7 @@ Implemented, unverified. The Sell Advisor accepts default, class/subclass and it
 ## Weekly review (B-504)
 
 Recap now has an English/Bokmål Weekly review view. It compares placed intentions with available dated evidence, shows realized ledger net and top earners, and can copy eligible unmatched blocks from last week into this week's plan. Unlinked blocks and missing records are not treated as proof of completion or nonparticipation. The three private reflections are saved per ISO week, undoable, backed up and erased with the workspace; they are not copied into recap markdown, support bundles or advisor input. Demo disables both writes. See [ADR 0301](decisions/0301-recap-weekly-review.md). Build, generated proxies, tests and browser behavior are unverified.
+
+## General merchant sightings (B-511)
+
+Item entity cards and Inventory item details show the latest imported vendor offer and a separate historical vendor buy floor, with the vendor, zone, bundle price, limited-stock count when recorded and observation age. The floor is not an NPC sell price or a claim of current availability. Uses B-503 merchant data only; no demo prices or addon changes. See [ADR 0312](decisions/0312-merchant-sightings.md). Build, generated proxy, tests, browser behavior and the live Forever merchant API are unverified.

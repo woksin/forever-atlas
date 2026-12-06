@@ -13,6 +13,7 @@ import { formatCopper, formatRelative } from '../../Design/format';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { useInventoryLabels } from '../../Inventory/useInventoryLabels';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
+import { ItemMerchantEvidence } from '../../Inventory/ItemCatalog/MerchantSightings/ItemMerchantEvidence';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { formatPrice } from '../../Market/marketFormat';
 import { useSelectedMarket } from '../../Market/useSelectedMarket';
@@ -197,7 +198,10 @@ const EntityCardPopover = ({ id, anchor, entity, name, onClose }: { id: string; 
                 {isItem && !itemKnown && !isLoading && <Typography variant='body2' role='note'>{format.fill(text.item.idOnly, { id: entity.id })}</Typography>}
                 {!selected
                     ? <Typography variant='body2' role='status'>{isLoading ? text.loading : text.noWorkspace}</Typography>
-                    : isItem ? <ItemBody workspaceId={selected.id} itemId={itemId} /> : <EntityBody workspaceId={selected.id} entity={entity} />}
+                    : isItem ? <>
+                        <ItemBody workspaceId={selected.id} itemId={itemId} />
+                        <ItemMerchantEvidence workspaceId={selected.id} itemId={itemId} />
+                    </> : <EntityBody workspaceId={selected.id} entity={entity} />}
                 {selected && (entity.kind === 'item' || entity.kind === 'goal') && <AttachedPlaceNotes workspaceId={selected.id}
                     attachment={{ kind: attachmentKinds[entity.kind], key: entity.id }} onOpen={onClose} />}
                 <Stack direction='row' flexWrap='wrap' alignItems='center' gap={1}>
