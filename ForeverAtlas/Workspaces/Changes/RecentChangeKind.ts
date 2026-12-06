@@ -81,4 +81,6 @@ export enum RecentChangeKind {
     encounterPrepNoteRemoved = 135,
     addonSetupSaved = 136,
     addonSetupRemoved = 137,
+    levelingTargetSet = 168,
+    levelingTargetCleared = 169,
 }

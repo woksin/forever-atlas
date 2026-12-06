@@ -3,6 +3,9 @@ using Cratis.Chronicle.ReadModels;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Settings.SetupVault;
+using ForeverAtlas.Progression.Leveling.TargetClearing;
+using ForeverAtlas.Progression.Leveling.TargetSetting;
+using ForeverAtlas.Progression.Leveling.Targets;
 using ForeverAtlas.Settings.SetupVault.Listing;
 using ForeverAtlas.Settings.SetupVault.Removing;
 using ForeverAtlas.Accounts.Import;
@@ -86,6 +89,8 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     readonly Dictionary<Guid, CharacterSpecializations?> _specializations = [];
     AuthoredFarmRouteBook? _farmRoutes;
     bool _readFarmRoutes;
+    LevelingTargetBook? _levelingTargets;
+    bool _readLevelingTargets;
     EncounterPrepBook? _encounterNotes;
     bool _readEncounterNotes;
     int? _rules;
@@ -160,6 +165,16 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         return _farmRoutes;
     }
 
+    internal async Task<LevelingTargetBook?> LevelingTargets()
+    {
+        if (!_readLevelingTargets)
+        {
+            _levelingTargets = (await reads.Get<LevelingTargetBook>(WorkspaceId.Value)).Instance;
+            _readLevelingTargets = true;
+        }
+        return _levelingTargets;
+    }
+
     internal async Task<EncounterPrepBook?> EncounterNotes()
     {
         if (!_readEncounterNotes)
@@ -199,6 +214,12 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     {
         switch (appended)
         {
+            case LevelingTargetSet set:
+                _levelingTargets = LevelingTargetBook.Reduce(set, await LevelingTargets());
+                break;
+            case LevelingTargetCleared cleared:
+                _levelingTargets = LevelingTargetBook.Reduce(cleared, await LevelingTargets());
+                break;
             case EncounterPrepNoteSaved saved:
                 _encounterNotes = EncounterPrepBook.Reduce(saved, await EncounterNotes());
                 break;
@@ -273,6 +294,7 @@ internal static class StreamUndo
         if (Unavailable(availability, change.GdkpAfter is not null) is { } unavailable) return (null, unavailable);
         if (change.Kind is RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided)
             return await UndoGdkp(journal.Id.Value, change, reads);
+        if (change.LevelingTarget is { } target) return await LevelingTargetUndo.Decide(journal.Id.Value, target, reads);
         if (change.EncounterPrep is { } encounter) return await UndoEncounter(journal.Id.Value, encounter, reads);
         if (change.AddonSetup is { } setup)
             return journal.Id.Value == reads.WorkspaceId.Value ? await AddonSetupUndo.Decide(setup, reads) : (null, UndoProblem.StateChanged);

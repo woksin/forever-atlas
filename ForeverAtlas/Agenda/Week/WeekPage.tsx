@@ -30,6 +30,7 @@ import { PrintActions } from '../../Design/PrintActions';
 import { plannedBlockLine, PlannedBlockRow, WeekPlanner, type WeekBlockDraft } from './WeekPlanner';
 import { useSavedCandidates } from './useSavedCandidates';
 import { GoalSchedulePanel } from './GoalSchedulePanel';
+import { WeekLevelingTargets } from './WeekLevelingTargets';
 import type { PlannedBlock } from './weekPlan';
 import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
@@ -213,6 +214,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                         blocks={allBlocks} blocksLoaded={saved.loaded && [timers, mail, trees, goldGoals, raids, directory, resets, delivery, blockQuery].every(query => query.isSuccess && query.isAuthorized && !query.isPerforming)} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}
                         timers={timers.data} resets={resets.data} regions={regions} />
                 )}
+                <WeekLevelingTargets workspaceId={workspaceId} characterId={filter.characterId} now={now} zone={zoneOk ? timeZone : undefined} />
                 {week && (
                     <QueryState
                         isPerforming={timers.isPerforming || reminders.isPerforming || raids.isPerforming || resets.isPerforming}

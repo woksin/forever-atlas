@@ -56,6 +56,8 @@ using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Noting;
 using ForeverAtlas.Professions.Specializations.Recording;
 using ForeverAtlas.Progression.EncounterPrep.Removing;
+using ForeverAtlas.Progression.Leveling.TargetClearing;
+using ForeverAtlas.Progression.Leveling.TargetSetting;
 using ForeverAtlas.Progression.EncounterPrep.Saving;
 using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
@@ -124,7 +126,7 @@ public record StreamChange(
     FarmRouteVersionChange? FarmRoute = null,
     FarmSessionRouteChange? FarmSessionRoute = null,
     SourcedSection? PinnedSection = null, EncounterPrepChange? EncounterPrep = null,
-    AddonSetupChange? AddonSetup = null);
+    AddonSetupChange? AddonSetup = null, LevelingTargetChange? LevelingTarget = null);
 
 /// <summary>
 /// The latest player-entered changes in the stream journal (ADR 0202): a reminder, a week
@@ -366,6 +368,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static StreamChanges? Reduce(WorkspaceItemRemoved removed, StreamChanges? current) => null;
 
+    public static StreamChanges? Reduce(WorkspaceDeleted deleted, StreamChanges? current) => null;
+
     internal StreamChange? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 
     /// <summary>
@@ -395,6 +399,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         FarmRouteCurrentVersionRestored restored => Reduce(restored, this, context),
         EncounterPrepNoteSaved saved => Reduce(saved, this, context),
         EncounterPrepNoteRemoved removed => Reduce(removed, this, context),
+        LevelingTargetSet set => Reduce(set, this, context),
+        LevelingTargetCleared cleared => Reduce(cleared, this, context),
         AddonSetupRestored restored => Reduce(restored, this, context),
         AddonSetupRemoved removed => Reduce(removed, this, context),
         FarmSessionRouteVersionLinked linked => Reduce(linked, this, context),
@@ -459,14 +465,15 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.EncounterPrepNoteSaved or RecentChangeKind.EncounterPrepNoteRemoved
         or RecentChangeKind.SectionSourcePinned or RecentChangeKind.SectionSourcePinCleared
         or RecentChangeKind.WatchlistGroupChanged or RecentChangeKind.WatchlistItemOrganized
-        or RecentChangeKind.AddonSetupSaved or RecentChangeKind.AddonSetupRemoved;
+        or RecentChangeKind.AddonSetupSaved or RecentChangeKind.AddonSetupRemoved
+        or RecentChangeKind.LevelingTargetSet or RecentChangeKind.LevelingTargetCleared;
 
     CharacterId Character() => new(Id.Value);
 
     StreamChanges Record(EventContext context, RecentChangeKind kind, string part, AuthoredState after, string? label, CharacterId? ownerId, int? itemId,
         ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null,
         SpecializationChange? specialization = null, FarmRouteVersionChange? farmRoute = null, FarmSessionRouteChange? farmSessionRoute = null, SourcedSection? pinnedSection = null,
-        EncounterPrepChange? encounterPrep = null, AddonSetupChange? addonSetup = null) =>
+        EncounterPrepChange? encounterPrep = null, AddonSetupChange? addonSetup = null, LevelingTargetChange? levelingTarget = null) =>
         this with
         {
             State = after,
@@ -475,7 +482,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
                     CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan,
                     Specialization: specialization, FarmRoute: farmRoute, FarmSessionRoute: farmSessionRoute, PinnedSection: pinnedSection,
-                    EncounterPrep: encounterPrep, AddonSetup: addonSetup)).TakeLast(MaximumEntries)
+                    EncounterPrep: encounterPrep, AddonSetup: addonSetup, LevelingTarget: levelingTarget)).TakeLast(MaximumEntries)
             ]
         };
 

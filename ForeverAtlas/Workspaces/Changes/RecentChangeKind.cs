@@ -151,5 +151,11 @@ public enum RecentChangeKind
     AddonSetupSaved = 136,
 
     /// <summary>A player removed an addon setup vault entry.</summary>
-    AddonSetupRemoved = 137
+    AddonSetupRemoved = 137,
+
+    /// <summary>A player set or edited an alt's leveling target.</summary>
+    LevelingTargetSet = 168,
+
+    /// <summary>A player cleared an alt's leveling target.</summary>
+    LevelingTargetCleared = 169
 }

@@ -76,6 +76,7 @@ public static class WorkspaceImportSections
     public const string PriceSourcePreferences = "priceSourcePreferences";
     public const string PlanningPreferences = "planningPreferences";
     public const string LevelingPreferences = "levelingPreferences";
+    public const string LevelingTargets = "levelingTargets";
     public const string AccessibilityPreferences = "accessibilityPreferences";
     public const string WeeklyReflections = "weeklyReflections";
     public const string GoalDeadlineLead = "goalDeadlineLead";
@@ -133,6 +134,7 @@ public static class WorkspaceImportWarnings
     public const string ProfessionSpecializationsCharacterUnavailable = "professionSpecializationsCharacterUnavailable";
     public const string FarmSessionRouteUnavailable = "farmSessionRouteUnavailable";
     public const string TalentPlansCharacterUnavailable = "talentPlansCharacterUnavailable";
+    public const string LevelingTargetCharacterUnavailable = "levelingTargetCharacterUnavailable";
     public const string RosterPlanCharacterUnavailable = "rosterPlanCharacterUnavailable";
 
     /// <summary>A gear set list names a character that is not in the file, or that more than one account in the file has.</summary>
@@ -355,7 +357,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccounts, AddIdentities, .. first, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddConsumableGroups, AddMailRoutingRules,
                 AddDealPreferences, AddBuyRules, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals, AddTalentPlans, AddRosterPlans, AddProfessionSpecializations,
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlistGroups, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
-                AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
+                AddLevelingPreferences, AddLevelingTargets, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
                 AddCharacterRoles, AddTrackedWeaponTypes, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
                 AddCombatLogs, AddPrepWindows, AddAddonSetupVault, AddFarmRoutes, AddFarmSessions, AddJournalNotes, AddEncounterPrepNotes, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans, AddOpportunityLedgerLinks
             ];

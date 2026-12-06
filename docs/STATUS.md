@@ -1170,3 +1170,7 @@ Implemented, unverified. Inventory stacks, Ledger flows, the Market screener and
 ## Rested XP bank across alts (B-543)
 
 Implemented, unverified. Addon 0.2.25 extends the optional played-time snapshots. Progression → Leveling shows logout readings, a range from each alt's own usable pairs, likely-full and wasting alts, and an advice-only next-hour pick. Demo samples are fictional. Generated proxies, builds, import/replay, browser behavior and live Forever readings are pending. See [ADR 0344](decisions/0344-rested-xp-bank.md).
+
+## Leveling target dates (B-550)
+
+Implemented, unverified. Players set or clear a level and date per alt in the leveling queue. The queue and Week plan flag slipping targets, compare estimated hours per week against stated play windows, and show when there is not enough observed pace. Rested XP can improve only the fast estimate; levels remain observed. Targets support Recent Changes undo, workspace erasure and backup restore/merge. New demo workspaces include fictional targets and windows; no addon changes. Generated proxies, builds, specs, browser behavior, replay/erasure and backup round trips were not verified. See [ADR 0357](decisions/0357-leveling-target-dates.md).

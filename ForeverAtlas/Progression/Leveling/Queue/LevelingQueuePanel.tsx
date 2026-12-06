@@ -1,10 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { Alert, Box, Button, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { PlayWindowsInWorkspace } from '../../../Agenda/PlayWindows/Setting/Setting';
+import { useNow } from '../../../Agenda/useNow';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
 import { formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
@@ -18,6 +20,10 @@ import { LevelPaceRange } from '../LevelPaceRange';
 import { levelingText } from '../levelingText';
 import { SetLevelingQueueOrder } from '../Ordering/Ordering';
 import { LevelingQueueInWorkspace, type LevelingQueueEntry } from './Queue';
+import { LevelingTargetEditor } from '../Targets/LevelingTargetEditor';
+import type { TargetClock } from '../Targets/LevelingTargetSummary';
+import { LevelingTargetsInWorkspace, type LevelingTargetOutlook } from '../Targets/Targets';
+import { levelingTargetText } from '../Targets/levelingTargetText';
 import { levelingQueueText } from './levelingQueueText';
 
 const QueueEvidence = ({ entry }: { entry: LevelingQueueEntry }) => {
@@ -59,12 +65,13 @@ type QueueRowProps = {
     name: string;
     isDemo?: boolean;
     entry?: LevelingQueueEntry;
+    targetEditor?: ReactNode;
     busy: boolean;
     onMove: (offset: number) => void;
     onRemove: () => void;
 };
 
-const QueueRow = ({ position, count, name, isDemo, entry, busy, onMove, onRemove }: QueueRowProps) => {
+const QueueRow = ({ position, count, name, isDemo, entry, targetEditor, busy, onMove, onRemove }: QueueRowProps) => {
     const text = useTranslation(levelingQueueText);
     const { fill } = useMessageFormat();
     return <Paper component='li' variant='outlined' sx={{ p: 1.5 }}>
@@ -74,6 +81,7 @@ const QueueRow = ({ position, count, name, isDemo, entry, busy, onMove, onRemove
                 <DemoChip isDemo={isDemo} />
             </Stack>
             {entry ? <QueueEvidence entry={entry} /> : <Typography variant='body2' color='text.secondary'>{text.afterSaving}</Typography>}
+            {targetEditor}
             <Stack direction='row' gap={1} flexWrap='wrap'>
                 <Button size='small' aria-label={fill(text.moveUpCharacter, { name })}
                     disabled={busy || position === 1} onClick={() => onMove(-1)}>{text.moveUp}</Button>
@@ -90,15 +98,18 @@ type QueueEditorProps = {
     workspaceId: Guid;
     roster: readonly CharacterDirectoryEntry[];
     rows: readonly LevelingQueueEntry[];
+    targets?: readonly LevelingTargetOutlook[];
+    clock: TargetClock;
 };
 
-const QueueEditor = ({ workspaceId, roster, rows }: QueueEditorProps) => {
+const QueueEditor = ({ workspaceId, roster, rows, targets, clock }: QueueEditorProps) => {
     const text = useTranslation(levelingQueueText);
     const [command, setValues] = SetLevelingQueueOrder.use();
     const { run, busy, errors, succeeded } = useCommandRunner(text.failed);
     const [draft, setDraft] = useState<Guid[]>();
     const characters = new Map(roster.map(character => [character.id.toString(), character]));
     const entries = new Map(rows.map(entry => [entry.characterId.toString(), entry]));
+    const targetsById = new Map(targets?.map(target => [target.target.characterId.toString(), target]));
     const saved = rows.map(entry => entry.characterId);
     const order = draft?.filter(id => characters.has(id.toString())) ?? saved;
     const queued = new Set(order.map(id => id.toString()));
@@ -128,7 +139,9 @@ const QueueEditor = ({ workspaceId, roster, rows }: QueueEditorProps) => {
                     const character = characters.get(key);
                     return <QueueRow key={key} position={index + 1} count={order.length} busy={busy}
                         name={String(entry?.name ?? character?.name)} isDemo={entry?.eta.isDemo ?? character?.isDemo}
-                        entry={entry} onMove={offset => move(index, offset)}
+                        entry={entry} targetEditor={entry && targets && <LevelingTargetEditor workspaceId={workspaceId} characterId={id}
+                            maximumLevel={entry.eta.levelCap ?? 60} target={targetsById.get(key)} clock={clock} />}
+                        onMove={offset => move(index, offset)}
                         onRemove={() => setDraft(order.filter(other => other.toString() !== key))} />;
                 })}
             </Stack>
@@ -152,15 +165,27 @@ const QueueEditor = ({ workspaceId, roster, rows }: QueueEditorProps) => {
 };
 
 /** Workspace queue, independent of the currently selected character. */
-export const LevelingQueuePanel = ({ workspaceId, roster }: Omit<QueueEditorProps, 'rows'>) => {
+export const LevelingQueuePanel = ({ workspaceId, roster }: Pick<QueueEditorProps, 'workspaceId' | 'roster'>) => {
     const text = useTranslation(levelingQueueText);
     const etaText = useTranslation(levelingEtaText);
+    const targetText = useTranslation(levelingTargetText);
+    const now = useNow();
+    const [targets] = LevelingTargetsInWorkspace.use({ workspaceId });
+    const [availability] = PlayWindowsInWorkspace.use({ workspaceId });
+    const windows = availability.isSuccess && availability.isAuthorized && !availability.isPerforming
+        ? availability.data.find(row => row.id.toString() === workspaceId.toString())?.windows ?? [] : undefined;
+    const clock = { now, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, windows };
     const [result] = LevelingQueueInWorkspace.use({ workspaceId });
     const active = roster.filter(character => character.workspaceId.toString() === workspaceId.toString());
     return <Panel title={text.title}>
         <Typography variant='body2'>{text.intro}</Typography>
         <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-            <QueueEditor workspaceId={workspaceId} roster={active} rows={result.data} />
+            <QueueEditor workspaceId={workspaceId} roster={active} rows={result.data} clock={clock}
+                targets={targets.isSuccess && targets.isAuthorized ? targets.data : undefined} />
+            {result.data.length > 0 && <QueryState isPerforming={targets.isPerforming} hasData={targets.hasData}
+                isAuthorized={targets.isAuthorized} isSuccess={targets.isSuccess}>
+                {targets.data.length > 0 && <Typography variant='caption' color='text.secondary'>{targetText.capacityNote}</Typography>}
+            </QueryState>}
             {result.data.length > 0 && <Typography variant='caption' color='text.secondary'>{etaText.method}</Typography>}
         </QueryState>
         <Typography variant='caption' color='text.secondary'>{text.restedNote}</Typography>

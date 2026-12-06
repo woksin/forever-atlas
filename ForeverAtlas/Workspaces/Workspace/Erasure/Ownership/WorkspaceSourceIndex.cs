@@ -268,6 +268,8 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Progression.Gear.WeightSets.CustomStatWeightsSaved>]
     [Observes<global::ForeverAtlas.Progression.Instances.Recaps.InstanceRecapsObserved>]
     [Observes<global::ForeverAtlas.Progression.Leveling.Ordering.LevelingQueueOrderSet>]
+    [Observes<global::ForeverAtlas.Progression.Leveling.TargetClearing.LevelingTargetCleared>]
+    [Observes<global::ForeverAtlas.Progression.Leveling.TargetSetting.LevelingTargetSet>]
     [Observes<global::ForeverAtlas.Progression.Leveling.Preferences.LevelingPreferencesSet>]
     [Observes<global::ForeverAtlas.Progression.Leveling.StepDeferral.LevelingStepDeferred>]
     [Observes<global::ForeverAtlas.Progression.Leveling.StepSkipping.LevelingStepSkipped>]
