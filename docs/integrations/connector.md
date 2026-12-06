@@ -41,6 +41,24 @@ Keep `sync` running and log out or use `/reload` to save changes. `sync` can sho
 
 `doctor` only reads game-file metadata (including trying to open the file for read access), does not modify game files, and makes no network calls. Its console output uses source numbers or the configured Auctionator mapping name, not full paths or raw exceptions. `export-diagnostics` remains aggregate-only and does not include these hints.
 
+## Run in the background (B-514)
+
+Use the published **ForeverAtlas.Connector** executable with its default, private `connector.json`. Configure sources and check them with `doctor` before enabling login startup.
+
+| Command | Effect |
+| --- | --- |
+| `watch` | Runs the same file watcher and cache refresh as `sync`, with Pause support. When started manually, it runs in that terminal until Ctrl+C. |
+| `login enable` | Registers `watch` for the next user login; does not start it now. Windows uses a per-user Startup script (requires Windows Script Host); macOS uses a LaunchAgent; Linux uses the desktop session's XDG Autostart directory. No terminal is opened by the registered login item. |
+| `pause` / `resume` | Suspend or permit automatic imports and cache refreshes for this configuration. An operation already underway may finish. Pause survives restarts. Resume does not start a stopped watcher. Explicit `sync` is not affected. |
+| `login disable` | Removes this Connector's registration for future logins. Use `pause` to suspend an already-running watcher immediately and sign out to end that session. |
+| `doctor` / `status` | Show Pause and login-registration state and the last successful activity per file. Doctor also shows the result of its local checks and flags files that may still need you to log out of WoW or use `/reload`. Neither command asserts that the watcher is running. |
+
+Registration is opt-in and only for the default configuration. Keep the whole published Connector folder in a permanent location that other users cannot modify; disable and re-enable login startup if you move it. The executable, private configuration and registration paths must be local and protected against writes by other users. Linked, shared-writable and unverifiable paths are rejected. Registration contains only the executable path and `watch`, not pairing keys, workspace IDs or configuration contents. A disabled OS login item or an unavailable XDG desktop session can still prevent startup.
+
+The app must be running locally for sync. Background `watch` waits and retries when the local app is temporarily unavailable and does not sync until it can check for workspace erasure. Pause does not block erasure cleanup. Restart the watcher after changing its configuration. No Connector command starts, stops, reloads or interacts with the game.
+
+**Settings → Sources** shows a quiet, inline notice for the latest recorded non-demo Connector import. The notice does not use sounds, browser or OS notifications, or a toast at any time, including during quiet hours. It is not a liveness indicator; a duplicate already recorded in the app need not produce a new notice. Use local `doctor` for per-file details and `pause`/`resume` for control. There is no native tray or menu-bar icon.
+
 ## Watch Auctionator scans (B-311)
 
 Auctionator is a separate opt-in source for market asks only. In the app's **Market → Sources** preview, check the exact realm and faction key. Add a section like this to the private `connector.json`:

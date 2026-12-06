@@ -14,17 +14,23 @@ export const SourceHealth = ({ workspace }: { workspace?: Guid }) => {
     const [history] = ImportHistory.when(!!workspace).use(workspace ? { workspaceId: workspace } : undefined);
     const latest = new Map<string, ImportBatch>();
     const connector = new Map<string, ImportBatch>();
+    let latestConnectorImport: ImportBatch | undefined;
     for (const batch of history.data) {
         const current = latest.get(batch.sourceName);
         if (!current || new Date(batch.importedAt) > new Date(current.importedAt)) latest.set(batch.sourceName, batch);
+        if (!batch.viaConnector) continue;
         const synced = connector.get(batch.sourceName);
-        if (batch.viaConnector && (!synced || new Date(batch.importedAt) > new Date(synced.importedAt))) connector.set(batch.sourceName, batch);
+        if (!synced || new Date(batch.importedAt) > new Date(synced.importedAt)) connector.set(batch.sourceName, batch);
+        if (!batch.isDemo && (!latestConnectorImport || new Date(batch.importedAt) > new Date(latestConnectorImport.importedAt))) latestConnectorImport = batch;
     }
     if (!workspace) return <Typography color='text.secondary'>{text.chooseWorkspace}</Typography>;
     if (history.isPerforming && !history.hasData) return <Typography color='text.secondary'>{text.reading}</Typography>;
     if (!history.isSuccess) return <Alert severity='warning'>{text.unavailable}</Alert>;
     return (
         <Stack gap={1}>
+            {latestConnectorImport && <Typography variant='body2' color='text.secondary'>
+                {format.fill(text.importNotice, { when: format.dateTime(latestConnectorImport.importedAt) })}
+            </Typography>}
             {latest.size === 0 && <Typography>{text.never}</Typography>}
             {Array.from(latest).map(([name, batch]) => {
                 const synced = connector.get(name);

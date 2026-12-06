@@ -179,6 +179,22 @@ internal static class LocalFileHandle
         return length > 0 ? Encoding.UTF8.GetString(buffer, 0, length) : null;
     }
 
+    internal static SafeFileHandle OpenUnixMetadata(string path)
+    {
+        var descriptor = Open(path, UnixReadFlags());
+        if (descriptor < 0) throw new IOException("Could not verify local ownership.");
+        return new((IntPtr)descriptor, ownsHandle: true);
+    }
+
+    internal static uint UnixOwner(SafeFileHandle handle)
+    {
+        const uint uidField = 8; // STATX_UID
+        if (OperatingSystem.IsLinux() && Statx(handle, "", 0x1000, uidField, out var linux) == 0 && (linux.Mask & uidField) != 0)
+            return linux.Uid;
+        if (OperatingSystem.IsMacOS() && ReadMacStatus(handle, out var mac) == 0) return mac.Uid;
+        throw new IOException("Could not verify local ownership.");
+    }
+
     static bool IsRegular(SafeFileHandle handle)
     {
         if (OperatingSystem.IsWindows())
@@ -197,6 +213,7 @@ internal static class LocalFileHandle
     struct LinuxStatus
     {
         [FieldOffset(0)] public uint Mask;
+        [FieldOffset(20)] public uint Uid;
         [FieldOffset(28)] public ushort Mode;
     }
 
@@ -206,6 +223,7 @@ internal static class LocalFileHandle
         [FieldOffset(0)] public int Device;
         [FieldOffset(4)] public ushort Mode;
         [FieldOffset(8)] public ulong Inode;
+        [FieldOffset(16)] public uint Uid;
     }
 
     [StructLayout(LayoutKind.Sequential)]

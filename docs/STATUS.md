@@ -866,6 +866,10 @@ Gaps: sources are compared only for observations projected after this change (a 
 
 `sync` can suggest logout or `/reload` for an unchanged file based on a Windows process-name match or, without a usable process signal, file time versus the last successful Connector activity. The existing watcher handles the next write. Settings and Data coverage show guidance in English and Norwegian Bokmål without claiming live status. No fixtures. Not built, tested or run; Windows process matching and lock behavior remain unverified.
 
+## Connector background watch (B-514)
+
+[`watch`](integrations/connector.md#run-in-the-background-b-514) supports opt-in per-user login startup on macOS, Windows and Linux and persistent `pause`/`resume`. Local `doctor`/`status` substitute for a tray icon; they do not claim that the watcher is running. Settings → Sources shows the latest recorded non-demo Connector import as an inline notice, with no sound or push notification. No fixtures, addon changes or game process control. Builds, platform registration and live pause/resume are unverified. [ADR 0311](decisions/0311-connector-background-mode.md).
+
 ## Row-level goal next steps (B-359)
 
 Unblocked goals without open sub-goals can point to the exact shopping or production checklist step, mail line, restock target, Workshop recipe and crafter, or previously recorded farm route. Links include the workspace and row identity, and highlight the matching row on its existing page. Open goals without applicable evidence say “No known step” (English and Norwegian Bokmål). Archived and linked-away characters cannot supply a step. No new game data, events or in-game actions. Farm route links are demo-only until there are non-fixture route rows. Old plan links do not select a different row after a revision. See [ADR 0172](decisions/0172-goal-next-step-links.md). Build, specs, proxy generation and browser behavior are unverified.
