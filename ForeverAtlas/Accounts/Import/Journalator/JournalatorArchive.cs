@@ -3,6 +3,10 @@ using ForeverAtlas.Accounts.Import.SavedVariables;
 
 namespace ForeverAtlas.Accounts.Import.Journalator;
 
+sealed class JournalatorArchiveLimitException(string message) : Exception(message)
+{
+}
+
 /// <summary>Reads Journalator's Archivist v1 stores as data, never as Lua programs.</summary>
 static class JournalatorArchive
 {
@@ -19,10 +23,12 @@ static class JournalatorArchive
             return ([], 1);
         }
 
+        if (stores.Entries.Count > MaxStores)
+            throw new JournalatorArchiveLimitException($"A Journalator archive may contain at most {MaxStores} stores.");
         var result = new List<LuaTable>();
         var skipped = 0;
         var remaining = MaxExpandedBytes;
-        foreach (var store in stores.Entries.Take(MaxStores))
+        foreach (var store in stores.Entries)
         {
             if (store.Key is not LuaString key || !key.Value.StartsWith("Logs-", StringComparison.Ordinal)) continue;
             var root = Field(store.Value, "version") is LuaNumber { Integer: 1 } && Field(store.Value, "data") is LuaString data
@@ -31,12 +37,12 @@ static class JournalatorArchive
             if (root is null) skipped++;
             else result.Add(root);
         }
-        return ([.. result], skipped + Math.Max(0, stores.Entries.Count - MaxStores));
+        return ([.. result], skipped);
     }
 
     static LuaTable? DecodeStore(string data, ref int remaining)
     {
-        if (remaining <= 0 || data.Length == 0 || data.Length % 4 == 1) return null;
+        if (data.Length == 0 || data.Length % 4 == 1) return null;
         var packed = new byte[data.Length * 6 / 8];
         var bits = 0;
         var buffer = 0;
@@ -64,7 +70,10 @@ static class JournalatorArchive
             while ((length = inflate.Read(chunk)) > 0)
             {
                 remaining -= length;
-                if (remaining < 0 || expanded.Length + length > MaxStoreBytes) return null;
+                if (remaining < 0)
+                    throw new JournalatorArchiveLimitException("A Journalator archive expands to more than 16 MiB.");
+                if (expanded.Length + length > MaxStoreBytes)
+                    throw new JournalatorArchiveLimitException("A Journalator archive store expands to more than 1 MiB.");
                 expanded.Write(chunk[..length]);
             }
             return new JournalatorStoreReader(expanded.GetBuffer().AsMemory(0, (int)expanded.Length)).ReadStore();

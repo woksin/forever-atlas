@@ -29,6 +29,7 @@ import { registerBatch9ExportFields } from '../Batch9ExportFields';
 import { registerSpecSnapshotExportField } from '../SpecSnapshotExportFields';
 import { ImportAccountExport } from '../Importing/Importing';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
+import { withinPortableJsonLimits } from '../Portable/withinPortableJsonLimits';
 
 registerAddonCostExportField();
 registerTalentsExportField();
@@ -42,8 +43,9 @@ type Phase = 'idle' | 'previewing' | 'previewed' | 'importing' | 'done' | 'faile
 type ImportSource = 'atlas' | 'alts' | 'portable' | 'auto';
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-const portableExports = (text: string): AccountExport[] => {
+const portableExports = (text: string): AccountExport[] | null => {
     const parsed = JSON.parse(text);
+    if (!withinPortableJsonLimits(parsed)) return null;
     if (parsed?.isDemo === true) throw new Error('Demo exports are not imported as real observations.');
     const wrapped = Array.isArray(parsed?.accountExports);
     if (wrapped && parsed.schemaVersion !== 1 && parsed.schemaVersion !== 2) throw new Error('Invalid portable account export.');
@@ -123,7 +125,12 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
             const id = Guid.parse(workspaceId);
             if (isPortable) {
-                await reviewNext(portableExports(content), id);
+                const exports = portableExports(content);
+                if (!exports) {
+                    fail(text.portableLimit);
+                    return;
+                }
+                await reviewNext(exports, id);
                 return;
             }
             if (await drift.refuses(id, source === 'atlas' ? 'forever-atlas-addon' : source === 'alts' ? 'alts-forever' : 'account', [content], file.name)) {

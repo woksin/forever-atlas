@@ -28,9 +28,22 @@ public class ReportAddonInventoryValidator : CommandValidator<ReportAddonInvento
         RuleFor(command => command.Report).NotNull().DependentRules(() =>
         {
             RuleFor(command => command.Report.Schema).InclusiveBetween(1, 2);
-            RuleFor(command => command.Report.Addons).NotNull();
+            RuleFor(command => command.Report.Addons).NotNull().Must(WithinReportLimits)
+                .WithMessage("The addon report contains too many addons or too many metadata rows for an addon.");
         });
     }
+
+    static bool WithinReportLimits(IEnumerable<ReportedAddon>? addons) =>
+        WithinLimit(addons, AddonReportSanitizer.MaximumAddons) && (addons is null || addons.All(addon => addon is null ||
+            WithinLimit(addon.Interfaces, AddonReportSanitizer.MaximumInterfaces) &&
+            WithinLimit(addon.SavedVariables, AddonReportSanitizer.MaximumNames) &&
+            WithinLimit(addon.SavedVariablesPerCharacter, AddonReportSanitizer.MaximumNames) &&
+            // Connector sends one overflow sentinel; the sanitizer treats the dependency list as unreadable.
+            WithinLimit(addon.RequiredDependencies, AddonReportSanitizer.MaximumNames + 1) &&
+            WithinLimit(addon.OptionalDependencies, AddonReportSanitizer.MaximumNames + 1) &&
+            WithinLimit(addon.Files, AddonReportSanitizer.MaximumFiles)));
+
+    static bool WithinLimit<T>(IEnumerable<T>? values, int maximum) => values is null || values.Take(maximum + 1).Count() <= maximum;
 }
 
 /// <summary>

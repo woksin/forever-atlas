@@ -4,7 +4,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { combatLogText } from './combatLogText';
 
-const maxBytes = 64 * 1024 * 1024;
+const maxBytes = 1024 * 1024 * 1024;
 const resultMessages: Record<number, 'queued' | 'duplicate' | 'tooLarge' | 'full'> = {
     202: 'queued', 204: 'duplicate', 413: 'tooLarge', 507: 'full',
 };
@@ -17,7 +17,7 @@ export const CombatLogUpload = ({ workspaceId }: { workspaceId: Guid }) => {
     const [year, setYear] = useState(String(new Date().getFullYear()));
     const [offset, setOffset] = useState(String(-new Date().getTimezoneOffset()));
     const [rules, setRules] = useState('');
-    const [message, setMessage] = useState<typeof resultMessages[number] | 'noRoster' | 'nothingRecognised' | 'rejected'>();
+    const [message, setMessage] = useState<typeof resultMessages[number] | 'noRoster' | 'nothingRecognised' | 'contentLimit' | 'rejected'>();
 
     const upload = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -37,7 +37,11 @@ export const CombatLogUpload = ({ workspaceId }: { workspaceId: Guid }) => {
                     'X-Combat-Log-Rules': rules.split(/\r?\n/).map(line => line.trim().replace(/\s+/g, ' ')).filter(Boolean).join(';'),
                 },
             });
-            if (response.status === 422) {
+            if (response.status === 413) {
+                const problem: unknown = await response.json().catch(() => null);
+                const contentLimit = problem !== null && typeof problem === 'object' && 'limit' in problem && problem.limit === 'contents';
+                setMessage(contentLimit ? 'contentLimit' : 'tooLarge');
+            } else if (response.status === 422) {
                 const problem = await response.json().catch(() => null);
                 setMessage(problem?.reason === 'nothingRecognised' ? 'nothingRecognised' : 'noRoster');
             } else {

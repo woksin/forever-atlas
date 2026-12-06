@@ -9,6 +9,7 @@ sealed partial class LuaLiteralReader(string content, LuaParseLimits limits)
     int _line = 1;
     int _column = 1;
     int _entries;
+    int _nodes;
 
     bool End => _index >= content.Length;
 
@@ -54,6 +55,7 @@ sealed partial class LuaLiteralReader(string content, LuaParseLimits limits)
             throw Error(ExpectedValue);
         }
 
+        CountNodes(1);
         var table = ReadTable(1);
         SkipTrivia();
         return End ? table : throw Error(UnsupportedSyntax(ExpectedValue));
@@ -322,6 +324,13 @@ sealed partial class LuaLiteralReader(string content, LuaParseLimits limits)
         {
             throw Error(TooManyEntries);
         }
+        CountNodes(2); // The entry key and value, counting a table value once before visiting its children.
+    }
+
+    void CountNodes(int count)
+    {
+        _nodes += count;
+        if (_nodes > limits.MaxNodes) throw Error(TooManyNodes);
     }
 
     void SkipTrivia()

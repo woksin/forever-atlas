@@ -117,6 +117,7 @@ static async Task RunApplication(string[] commandLine)
     app.MapAtlasEndpoints();
     // Before the command endpoints, so an import request is refused before its body is read.
     app.Use(WorkspaceImportBoundary.Invoke);
+    app.Use(ImportUploadBoundary.Invoke);
 
     app.UseDefaultFiles();
     app.UseStaticFiles();

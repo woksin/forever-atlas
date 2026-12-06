@@ -15,6 +15,8 @@ internal sealed class CombatLogParser(int year, TimeSpan offset, Dictionary<stri
     int _facts;
     bool _partial;
 
+    internal string? LimitExceeded { get; private set; }
+
     internal void MarkPartial() => _partial = true;
 
     internal void BreakCoverage()
@@ -115,7 +117,7 @@ internal sealed class CombatLogParser(int year, TimeSpan offset, Dictionary<stri
         zone.StartAttempt(id, boss, at);
     }
 
-    static bool ReadEncounter(ref CombatLogFields csv, out int id, out string boss, out int groupSize)
+    bool ReadEncounter(ref CombatLogFields csv, out int id, out string boss, out int groupSize)
     {
         boss = string.Empty;
         groupSize = 0;
@@ -155,8 +157,8 @@ internal sealed class CombatLogParser(int year, TimeSpan offset, Dictionary<stri
     void RegisterParticipants(CharacterId? source, CharacterId? destination)
     {
         if (_zone is not { } zone) return;
-        if (!zone.AddCharacter(source)) MarkPartial();
-        if (!zone.AddCharacter(destination)) MarkPartial();
+        if (!zone.AddCharacter(source) || !zone.AddCharacter(destination))
+            LimitExceeded = $"A combat log raid may contain at most {CombatLogCapture.MaximumCharacters} roster characters.";
     }
 
     void RecordUse(DateTimeOffset at, UseTrigger trigger, int spellId, CharacterId? source, CharacterId? destination)
@@ -176,10 +178,15 @@ internal sealed class CombatLogParser(int year, TimeSpan offset, Dictionary<stri
         return true;
     }
 
-    static bool ReadLabel(ref CombatLogFields csv, out string label)
+    bool ReadLabel(ref CombatLogFields csv, out string label)
     {
         label = string.Empty;
-        if (!csv.Read(out var raw) || raw.Length > CombatLogCapture.MaximumLabel) return false;
+        if (!csv.Read(out var raw)) return false;
+        if (raw.Length > CombatLogCapture.MaximumLabel)
+        {
+            LimitExceeded = $"A combat log label may not exceed {CombatLogCapture.MaximumLabel} characters.";
+            return false;
+        }
         label = raw.ToString().Replace("\"\"", "\"", StringComparison.Ordinal);
         return CombatLogCapture.IsLabel(label);
     }
@@ -191,7 +198,7 @@ internal sealed class CombatLogParser(int year, TimeSpan offset, Dictionary<stri
             _facts++;
             return true;
         }
-        MarkPartial();
+        LimitExceeded = $"A combat log may contain at most {CombatLogCapture.MaximumFacts} retained observations.";
         return false;
     }
 
@@ -205,7 +212,8 @@ internal sealed class CombatLogParser(int year, TimeSpan offset, Dictionary<stri
             _facts -= zone.Uses.Count + zone.Attempts.Count;
             return;
         }
-        if (_raids.Count >= CombatLogCapture.MaximumRaids) MarkPartial();
+        if (_raids.Count >= CombatLogCapture.MaximumRaids)
+            LimitExceeded = $"A combat log may contain at most {CombatLogCapture.MaximumRaids} raids.";
         else _raids.Add(new(zone.Name, zone.At, at, [.. zone.CharacterIds], [.. zone.Uses], [.. zone.Attempts]));
     }
 

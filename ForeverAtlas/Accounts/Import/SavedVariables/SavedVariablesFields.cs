@@ -1,9 +1,24 @@
+using ForeverAtlas.Accounts.Import.Importing;
+
 namespace ForeverAtlas.Accounts.Import.SavedVariables;
 
 sealed class SavedVariablesFields(LuaTable table, string path, List<string> warnings)
 {
     const int MaximumWarnings = 100;
+    readonly int _rawEntryCount = table.Entries.Count;
     readonly Dictionary<LuaValue, LuaValue> _remaining = FieldsFrom(table);
+
+    internal void RequireChildEntryLimit(string field, int maximum)
+    {
+        if (_remaining.TryGetValue(new LuaString(field), out var value) && value is LuaTable child && child.Entries.Count > maximum)
+            throw Invalid(field, FormattableString.Invariant($"must contain no more than {maximum} entries"));
+    }
+
+    internal void RequireEntryLimit(int maximum)
+    {
+        if (_rawEntryCount > maximum)
+            throw new InvalidSavedVariablesException(FormattableString.Invariant($"{path} must contain no more than {maximum} entries."));
+    }
 
     internal string Text(string field) => OptionalText(field) is { } value && !string.IsNullOrWhiteSpace(value)
         ? value
@@ -117,7 +132,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         return value;
     }
 
-    internal T[]? Array<T>(string field, Func<SavedVariablesFields, T> transform, int maxEntries = 5000, bool warnAboutUnknownFields = true) =>
+    internal T[]? Array<T>(string field, Func<SavedVariablesFields, T> transform, int maxEntries = ImportAccountExportValidator.MaximumSectionRows, bool warnAboutUnknownFields = true) =>
         IndexedRows(field, (_, fields) => transform(fields), maxEntries, warnAboutUnknownFields);
 
     internal T[]? IndexedRows<T>(string field, Func<long, SavedVariablesFields, T> transform, int maxEntries, bool warnAboutUnknownFields = true)
@@ -153,7 +168,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         }).ToArray();
     }
 
-    internal int[]? Integers(string field, int maximum = 50000)
+    internal int[]? Integers(string field, int maximum = ImportAccountExportValidator.MaximumQuestRows)
     {
         var array = OptionalObject(field);
         if (array is null)
