@@ -141,6 +141,7 @@ internal static class DemoObservations
                     new("Sample festival lining", "Rank 1", "unavailable", 30, 1200), new("Sample hem", null, "known", 10, 100)])]),
             Quests = new(SectionCompleteness.Partial, at, [9910001, 9910002, 9910005], [9910003, 9910006, 9910010],
                 [new(9910006, "Reach: Archive Fragments"), new(9910010, "Vault: A Key in Three Parts")]),
+            QuestItemNeeds = new(1, at, [new(9910006, "Reach: Archive Fragments", 1, "Sample fragments: 3/3", null, 3, 3, true)]),
             Reputation = new(SectionCompleteness.Partial, at, [new(9920001, ReputationStanding.Friendly, 2100, 6000)]),
             Attunements = new(SectionCompleteness.Partial, at, [new("fixture-vault-key", AttunementState.InProgress)]),
             Mounts = new(SectionCompleteness.Partial, at, [990001]), // Sample glider, FixtureCollectibleCatalog.

@@ -27,6 +27,9 @@ On a character's Reputation tab, define one repeatable hand-in per faction for t
 ## Automatic play-session receipts (B-544)
 
 Addon 0.2.27 closes bounded character receipts at logout or UI reload from cached client readings. Agenda → Week shows per-session deltas and a combined total across alts by session end date, keeping missing readings unobserved. The shared app/Connector importer handles optional malformed receipt data; workspace backups and erasure include the observation streams. The demo uses fictional receipts on two alts. Build, proxies, specs, browser, Connector and live Forever behavior are unverified. See [ADR 0350](decisions/0350-addon-play-session-receipts.md).
+## Quest log triage (B-545)
+
+Progression → Quests shows observed entries for the selected alt, turn-in readiness where the client reported it, and objective progress unchanged across readings for a locally chosen number of days. The unobserved-zone group offers private Copy as text. Client slot counts, quest levels and zone headings were not exported, so slot-pressure and zone-turn-in hints remain unobserved. A fresh demo has a fictional objective read and readiness example. Build, Arc binding, Chronicle replay, erasure, browser and live-client behavior are unverified. See [ADR 0347](decisions/0347-farming-quest-log-triage.md).
 
 ## Realm clock and time-zone helper (B-542)
 

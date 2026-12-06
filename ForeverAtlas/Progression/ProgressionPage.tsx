@@ -31,6 +31,7 @@ import { QuestRewardPanel } from './Quests/RewardChoices/QuestRewardPanel';
 import { QuestItemNeedPanel } from './Quests/ItemNeeds/QuestItemNeedPanel';
 import { WatchedQuestsPanel } from './Quests/Watching/WatchedQuestsPanel';
 import { AltQuestOverlapPanel } from './Quests/Overlap/AltQuestOverlapPanel';
+import { QuestTriagePanel } from './Quests/Triage/QuestTriagePanel';
 import { ReputationTab } from './Reputation/ReputationTab';
 import { RaidsTab } from './Raids/RaidsTab';
 import { TrainingAssistantPanel } from './Training/Assistant/TrainingAssistantPanel';
@@ -126,6 +127,7 @@ export const ProgressionPage = () => {
                 </>
             )}
             {selected && tab.key === 'quests' && <>
+                <QuestTriagePanel workspaceId={selected.id} character={character} />
                 <QuestItemNeedPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <WatchedQuestsPanel key={selected.id.toString()} workspaceId={selected.id} characters={characters} isDemo={selected.isDemo} />
                 {character && <QuestsTab key={character.id.toString()} characterId={character.id} />}
