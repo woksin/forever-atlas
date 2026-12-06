@@ -12,6 +12,7 @@ internal sealed record ConnectorSettings
     public string[] WowRoots { get; init; } = [];
     public SavedFile[] Sources { get; init; } = [];
     public AuctionatorSource[] AuctionatorSources { get; init; } = [];
+    public BossStatsSource[] BossStatsSources { get; init; } = [];
     public ApprovedFolder? AddonsInstall { get; init; }
     public string? AddonDirectory { get; init; }
     public string? RecommendationsInputRoot { get; init; }
@@ -59,8 +60,24 @@ internal sealed record ConnectorSettings
             throw new InvalidDataException("Configure at most 16 explicit sources and absolute WoW roots.");
         if (!ValidAuctionatorSources(settings.AuctionatorSources, settings.WowRoots.Length))
             throw new InvalidDataException("Configure at most 16 uniquely named Auctionator sources with explicit market mappings.");
+        settings.ValidateBossStatsSources();
         settings.ValidateCacheRefresh();
         return settings;
+    }
+
+    void ValidateBossStatsSources()
+    {
+        if (BossStatsSources is not { Length: <= 16 } || BossStatsSources.Any(source => source is null))
+            throw new InvalidDataException("Configure at most 16 boss-mod sources.");
+
+        var paths = new HashSet<string>(LocalFiles.PathComparer);
+        var targets = new HashSet<(Guid, string)>();
+        foreach (var source in BossStatsSources)
+        {
+            var (path, addon) = source.Resolve(WowRoots);
+            if (!paths.Add(path) || !targets.Add((source.CharacterId, addon)))
+                throw new InvalidDataException("Use one unique boss-mod file per character and addon.");
+        }
     }
 
     void ValidateCacheRefresh()

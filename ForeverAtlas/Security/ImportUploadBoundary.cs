@@ -12,6 +12,7 @@ internal static class ImportUploadBoundary
 {
     const long CanonicalBodyBytes = 32L * 1024 * 1024;
     const long AddonReportBodyBytes = 8L * 1024 * 1024;
+    const long BossStatsBodyBytes = 96 * 1024;
 
     internal static Task Invoke(HttpContext http, RequestDelegate next)
     {
@@ -20,6 +21,7 @@ internal static class ImportUploadBoundary
         return path switch
         {
             "/api/accounts/import/portable" or "/api/accounts/import/importing" => Read(http, next, CanonicalBodyBytes, wrapsFiles: false),
+            "/api/agenda/lockouts/boss-attempts/importing" => Read(http, next, BossStatsBodyBytes, wrapsFiles: false),
             "/api/settings/addons/report" => Read(http, next, AddonReportBodyBytes, wrapsFiles: false),
             _ when FileBytes(path) is { } fileBytes => Read(http, next, WrappedBodyBytes(fileBytes), wrapsFiles: true),
             _ => next(http)

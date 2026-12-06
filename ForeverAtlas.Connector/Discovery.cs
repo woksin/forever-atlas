@@ -23,7 +23,8 @@ internal static class Discovery
                 string[] accounts = hasAccounts ? Directories(accountRoot, 64).ToArray() : [];
                 // Syndicator.lua and BagSync.lua are listed so they can be found, but they are not sync sources: their import needs the character choices made in the app.
                 var sources = accounts.SelectMany(account => new[] { "ForeverAtlas.lua", "AltsForever.lua", "Syndicator.lua", "BagSync.lua", AuctionatorSource.FileName }
-                    .Select(file => Path.Combine(account, "SavedVariables", file))).Where(SafeFile).ToArray();
+                    .Select(file => Path.Combine(account, "SavedVariables", file)))
+                    .Concat(BossStatsCandidates(accounts)).Where(SafeFile).ToArray();
                 var atlas = await ReadAddon(install, "ForeverAtlas", cancellationToken);
                 var alts = await ReadAddon(install, "AltsForever", cancellationToken);
                 var syndicator = await ReadAddon(install, "Syndicator", cancellationToken);
@@ -32,6 +33,14 @@ internal static class Discovery
             }
         }
     }
+
+    static IEnumerable<string> BossStatsCandidates(IEnumerable<string> accounts) => accounts
+        .SelectMany(account => Directories(account, 32))
+        .Where(realm => !string.Equals(Path.GetFileName(realm), "SavedVariables", StringComparison.OrdinalIgnoreCase))
+        .SelectMany(realm => Directories(realm, 64))
+        .Take(128)
+        .SelectMany(character => new[] { BossStatsSource.DbmFile, BossStatsSource.BigWigsFile }
+            .Select(file => Path.Combine(character, "SavedVariables", file)));
 
     static async Task<DiscoveredAddon> ReadAddon(string install, string name, CancellationToken cancellationToken)
     {
