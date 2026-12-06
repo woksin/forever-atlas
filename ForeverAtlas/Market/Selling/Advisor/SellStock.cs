@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.RaidPrep;
 using ForeverAtlas.Workshop.Production.Listing;
@@ -9,9 +10,19 @@ namespace ForeverAtlas.Market.Selling.Advisor;
 
 /// <param name="Bound">Whether the stack was observed as bound to its character. Null when the source does not say (ADR 0128).</param>
 internal sealed record SellStack(CharacterDetail Character, int ItemId, int Number, int Quantity, Holding Holding, string? Source, SellProtection Protection,
-    bool? Bound = null, long? VendorSellCopper = null)
+    bool? Bound = null, long? VendorSellCopper = null, GroupLootTradeWindow? TradeWindow = null)
 {
     internal bool IsCurrent(DateTimeOffset now) => Holding.Knowledge == Knowledge.Known && Holding.ObservedAt <= now;
+
+    internal DateTimeOffset? ActiveTradeWindowEnd(DateTimeOffset now)
+    {
+        if (!IsCurrent(now) || TradeWindow is not { } window || !window.IsValid(Holding.ObservedAt)) return null;
+        var end = window.ReadAt.AddSeconds(window.RemainingSeconds);
+        return end > now ? end : null;
+    }
+
+    internal SellVendorEvidence? CapturedVendor(string? market) => this is { VendorSellCopper: { } copper, Holding.ObservedAt: { } at }
+        ? new(market ?? string.Empty, ItemId, copper, "client-bag-bank", at) : null;
 }
 
 /// <param name="GearSet">The gear set the item is in, named with its owner when that is another character. Null when it is in none.</param>
@@ -116,7 +127,8 @@ internal static class SellStock
                 {
                     index++;
                     if (item.Quantity > 0 && holdings.TryGetValue((character.Id, location, item.ItemId), out var holding))
-                        yield return new(character, item.ItemId, index, item.Quantity, holding, section.Source, default, item.Bound, item.VendorSellCopper);
+                        yield return new(character, item.ItemId, index, item.Quantity, holding, section.Source, default,
+                            item.Bound, item.VendorSellCopper, item.TradeWindow);
                 }
             }
         }

@@ -68,7 +68,7 @@ export const inventoryText = defineTranslations('en', {
         bindOnEquip: 'Binds on equip',
         bindOnUse: 'Binds on use',
         account: 'Account-bound',
-        restricted: '{count} restricted: not listable; excluded from mail routing, transfers and sell advice',
+        restricted: '{count} restricted: not listable; excluded from mail routing and transfers',
     },
     holdings: {
         aria: 'Holdings',
@@ -418,7 +418,7 @@ export const inventoryText = defineTranslations('en', {
             bindOnEquip: 'Bindes ved utrustning',
             bindOnUse: 'Bindes ved bruk',
             account: 'Kontobundet',
-            restricted: '{count} begrenset: kan ikke legges ut; utelatt fra postruting, overføringer og salgsråd',
+            restricted: '{count} begrenset: kan ikke legges ut; utelatt fra postruting og overføringer',
         },
         holdings: {
             aria: 'Beholdninger',

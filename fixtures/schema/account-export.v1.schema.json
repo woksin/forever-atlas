@@ -607,7 +607,7 @@
               "tradeWindow": {
                 "type": ["object", "null"],
                 "properties": {
-                  "remainingSeconds": { "type": "integer", "minimum": 1, "maximum": 86400 },
+                  "remainingSeconds": { "type": "integer", "minimum": 1, "maximum": 7200 },
                   "readAt": { "type": "string", "format": "date-time" }
                 },
                 "required": ["remainingSeconds", "readAt"],

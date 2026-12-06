@@ -137,7 +137,7 @@ public record ExportedInventory(
 
     internal bool HasValidBagBindings(InventoryContainer container) => Items is null || Items.All(item =>
         item is null or { Binding: null, TradeWindow: null } ||
-        (container == InventoryContainer.Bags && item is { ItemId: > 0, Quantity: > 0, Location.Length: > 0 and <= 64 } &&
+        (container == InventoryContainer.Bags && item.CanCarryBagBinding &&
             ObservedAt > DateTimeOffset.UnixEpoch &&
             Completeness is SectionCompleteness.Partial or SectionCompleteness.Complete &&
             (item.Binding is null || Enum.IsDefined(item.Binding.Value)) && (item.TradeWindow?.IsValid(ObservedAt) ?? true)));
@@ -229,6 +229,8 @@ public record ObservedItem(int ItemId, string Location, int Quantity, bool? Suff
     [property: JsonConverter(typeof(JsonStringEnumConverter<ItemBinding>))] ItemBinding? Binding = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GroupLootTradeWindow? TradeWindow = null)
 {
+    internal bool CanCarryBagBinding => this is { ItemId: > 0, Quantity: > 0, Location.Length: > 0 and <= 64 };
+
     // These positive observations restrict the stack even when a source omits the legacy flag.
     internal ObservedItem WithBindingRestriction() => Binding is ItemBinding.Soulbound or ItemBinding.Account || TradeWindow is not null
         ? this with { Bound = true } : this;

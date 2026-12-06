@@ -11,7 +11,8 @@ internal static class HeldPosting
     internal static void Apply(SellAdvice[] rows, SellStack[] stacks, PostingEvidence evidence, AuctionFeeEstimates fees,
         SellThreshold threshold, DateTimeOffset now)
     {
-        foreach (var group in Enumerable.Range(0, rows.Length).GroupBy(index => (rows[index].CharacterId, rows[index].ItemId)))
+        foreach (var group in Enumerable.Range(0, rows.Length).Where(index => !rows[index].IsBound)
+                     .GroupBy(index => (rows[index].CharacterId, rows[index].ItemId)))
         {
             var item = group.Key.ItemId;
             if (evidence.RuleFor(item) is not { } rule) continue;
@@ -33,7 +34,7 @@ internal static class HeldPosting
         var floor = evidence.FloorFor(rule, row.Market, row.ItemId, vendor);
         var fee = row.Market is { } market ? fees.For(market, row.ItemId, stackSize, vendor) : null;
         var suggestion = PostingSuggestion.Evaluate(rule, stackSize, quote, comparable, floor?.UnitCopper, fee);
-        if (row.Protection.IsProtected || row.IsBound) return suggestion.Hold("protected-stock");
+        if (row.Protection.IsProtected) return suggestion.Hold("protected-stock");
         if (stack.Character.IsDemo || !stack.Holding.IsTransferable || !stack.IsCurrent(now)) return suggestion.Hold("stock-unknown");
         return suggestion with { ExpiresAt = Earliest(quote?.ObservedAt + age,
             stack.Holding.ObservedAt?.AddDays(Knowledge.StaleAfterDays), floor?.ExpiresAt) };

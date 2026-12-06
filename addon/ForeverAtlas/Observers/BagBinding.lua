@@ -1,5 +1,5 @@
 local _, ns = ...
-local maxSeconds = 86400
+local maxSeconds = 7200
 
 -- Match complete client text, not substrings, item templates, or a guessed English phrase.
 local function formatPattern(value, token, capture)
