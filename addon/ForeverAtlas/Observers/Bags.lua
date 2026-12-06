@@ -6,10 +6,8 @@ local function containerAPIs()
         ns.Api(C_Container, "GetContainerItemInfo"), ns.Api(nil, nil, GetContainerItemInfo)
 end
 
--- Binding comes only from the `isBound` field of C_Container.GetContainerItemInfo. A client without that API, or one
--- that leaves the field out or hides it, yields nil (unknown), never false. The legacy GetContainerItemInfo has no
--- binding return, and no tooltip is scanned as a fallback: that is one hidden tooltip per slot on every bag update,
--- reads localized text, and needs a different call for the main bank container. See ADR 0128.
+-- The modern slot reports an actual bound flag; its absence (including legacy returns) is not false.
+-- Bag snapshots can also read binding kind and group-loot evidence from the slot tooltip, not item templates.
 local function readSlot(modern, legacy, bag, slot)
     if modern then
         local ok, info = ns.Call(modern, bag, slot)
@@ -74,12 +72,13 @@ local function capacityRow(bag, slots, free, location, first, freeApi)
     return row
 end
 
-function ns.ReadContainers(primary, first, last, location, observeCapacity)
+function ns.ReadContainers(primary, first, last, location, observeCapacity, readAt)
     local count, modern, legacy = containerAPIs()
     if primary == nil or not count or not (modern or legacy) then return end
     local mainSlots = ns.Integer(ns.Read(count, "number", primary), 1)
     if not mainSlots then return end -- An inaccessible main container is not known empty.
     local items, containers, slotsLeft = {}, {}, maxSlots
+    local readBinding = readAt and location == "bag" and ns.BagBindingReader(readAt)
     local linkApi = ns.Api(C_Container, "GetContainerItemLink", GetContainerItemLink)
     local freeApi = observeCapacity and ns.Api(C_Container, "GetContainerNumFreeSlots", GetContainerNumFreeSlots)
     local priceAPI = observeCapacity and ns.Enabled("items") and ns.Api(C_Item, "GetItemInfo", GetItemInfo)
@@ -114,8 +113,12 @@ function ns.ReadContainers(primary, first, last, location, observeCapacity)
             local empty, itemId, quantity, link, bound = readSlot(modern, legacy, bag, slot)
             if itemId and quantity then
                 link = ns.Value(link, "string") or ns.Read(linkApi, "string", bag, slot)
+                local binding, groupLoot, tradeWindow
+                if readBinding then binding, groupLoot, tradeWindow = readBinding(bag, slot, itemId) end
+                if binding == "account" or binding == "soulbound" or groupLoot then bound = true end
                 items[#items + 1] = { itemId = itemId, quantity = quantity, location = string.format("%s:%d:%d", location, bag, slot),
-                    suffixFree = ns.ItemLinkSuffixFree(link, itemId), bound = bound, vendorSellCopper = sellPrice(link, itemId) }
+                    suffixFree = ns.ItemLinkSuffixFree(link, itemId), bound = bound, binding = binding, tradeWindow = tradeWindow,
+                    vendorSellCopper = sellPrice(link, itemId) }
             elseif empty then
                 if free ~= nil then free = free + 1 end
             else
@@ -149,10 +152,10 @@ function ns.ReadContainers(primary, first, last, location, observeCapacity)
     return section
 end
 
-function ns.ReadBags(observeCapacity)
+function ns.ReadBags(observeCapacity, readAt)
     local backpack = ns.BagIndex("Backpack", BACKPACK_CONTAINER) or (observeCapacity and 0 or nil)
     local count = ns.Integer(NUM_TOTAL_EQUIPPED_BAG_SLOTS, 0, 12) or ns.Integer(NUM_BAG_SLOTS, 0, 12) or (observeCapacity and 4 or nil)
-    return ns.ReadContainers(backpack, 1, count, "bag", observeCapacity)
+    return ns.ReadContainers(backpack, 1, count, "bag", observeCapacity, readAt)
 end
 
 function ns.ReadBagSlot(bag, slot)
@@ -162,8 +165,9 @@ function ns.ReadBagSlot(bag, slot)
 end
 
 function ns.CaptureBags()
-    local section = ns.ReadBags(true)
-    if section then ns.SetSection("bags", section)
+    local now = ns.Now()
+    local section = ns.ReadBags(true, now)
+    if section then ns.SetSection("bags", section, nil, now)
     elseif ns.SessionObservation then ns.SessionObservation("bags") end
 end
 

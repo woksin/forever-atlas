@@ -135,6 +135,13 @@ public record ExportedInventory(
     internal DateTimeOffset? InboxDate => Inbox?.ObservedAt ?? ObservedAt;
     internal SectionCompleteness InboxCompleteness => Inbox?.Completeness ?? Completeness;
 
+    internal bool HasValidBagBindings(InventoryContainer container) => Items is null || Items.All(item =>
+        item is null or { Binding: null, TradeWindow: null } ||
+        (container == InventoryContainer.Bags && item is { ItemId: > 0, Quantity: > 0, Location.Length: > 0 and <= 64 } &&
+            ObservedAt > DateTimeOffset.UnixEpoch &&
+            Completeness is SectionCompleteness.Partial or SectionCompleteness.Complete &&
+            (item.Binding is null || Enum.IsDefined(item.Binding.Value)) && (item.TradeWindow?.IsValid(ObservedAt) ?? true)));
+
     internal bool HasValidCapacity(InventoryContainer section) => Capacity is null
         ? CapacityObservedAt is null && CapacitySource is null
         : CapacityDate is not null && (CapacityObservedAt is not null || Completeness is SectionCompleteness.Complete or SectionCompleteness.Partial) &&
@@ -212,12 +219,20 @@ public record ObservedCurrencyBalance(int CurrencyId, string? Name, [property: J
 public record ObservedCurrency(int CurrencyId, string? Name, long Quantity);
 
 /// <summary>
-/// One observed stack. <paramref name="Bound"/> is whether the client reported the stack as bound to its character:
+/// One observed stack. <paramref name="Bound"/> is whether the client reported the stack as bound or restricted:
 /// null when the source does not say, which is every source but the Forever Atlas addon on a client that exposes it.
 /// Unknown is never read as unbound (ADR 0128).
 /// </summary>
 public record ObservedItem(int ItemId, string Location, int Quantity, bool? SuffixFree = null, bool? Bound = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VendorSellCopper = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] long? VendorSellCopper = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    [property: JsonConverter(typeof(JsonStringEnumConverter<ItemBinding>))] ItemBinding? Binding = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GroupLootTradeWindow? TradeWindow = null)
+{
+    // These positive observations restrict the stack even when a source omits the legacy flag.
+    internal ObservedItem WithBindingRestriction() => Binding is ItemBinding.Soulbound or ItemBinding.Account || TradeWindow is not null
+        ? this with { Bound = true } : this;
+}
 
 /// <summary>A client-reported total to repair at the last player-opened repairer. Not a current price.</summary>
 public record ExportedRepairQuote(DateTimeOffset ObservedAt, [property: JsonRequired] long Copper)

@@ -151,9 +151,9 @@ public record InventoryOverview(
 
         return new(
             holding.CharacterId, holding.CharacterName, holding.ItemId, item?.Name, holding.Location, holding.Quantity, holding.Stacks,
-            holding.Knowledge, holding.Completeness, holding.ObservedAt, holding.IsTransferable, item?.VendorSellCopper,
+            holding.Knowledge, holding.Completeness, holding.ObservedAt, holding.TransferCandidateQuantity > 0, item?.VendorSellCopper,
             recipes,
-            holding.BuyoutCopper, TimeLeftOf(holding, now), holding.BoundQuantity, holding.UnboundQuantity);
+            holding.BuyoutCopper, TimeLeftOf(holding, now), holding.BoundQuantity, holding.UnboundQuantity, holding.BindingBreakdown);
     }
 
     // The auction house buckets: short under 30 minutes, medium under 2 hours, long under 12 hours, otherwise very long.
@@ -183,9 +183,9 @@ public record InventoryOverview(
         var reserves = snapshot.Reserves.GroupBy(candidate => candidate.ItemId).ToDictionary(group => group.Key, group => group.First());
         ItemTotal Total(int itemId)
         {
-            var transferable = held[itemId].Where(holding => holding.IsTransferable).ToArray();
-            var known = transferable.Where(holding => holding.Knowledge == Knowledge.Known).Sum(holding => holding.Quantity);
-            var stale = transferable.Where(holding => holding.Knowledge == Knowledge.Stale).Sum(holding => holding.Quantity);
+            var inStorage = held[itemId].Where(holding => holding.IsTransferable).ToArray();
+            var known = inStorage.Where(holding => holding.Knowledge == Knowledge.Known).Sum(holding => holding.Quantity);
+            var stale = inStorage.Where(holding => holding.Knowledge == Knowledge.Stale).Sum(holding => holding.Quantity);
             var reserve = reserves.GetValueOrDefault(itemId);
             var reserved = reserve?.Quantity ?? 0;
             var breakdown = snapshot.BreakdownOf(held[itemId]);
@@ -193,7 +193,7 @@ public record InventoryOverview(
             return new ItemTotal(
                 itemId, SyntheticCatalog.ItemName(itemId), known, stale,
                 held[itemId].Where(holding => holding.Location == InventoryLocation.Equipped).Sum(holding => holding.Quantity),
-                known + stale, reserved, reserve?.Earmark ?? string.Empty,
+                inStorage.Sum(holding => holding.TransferCandidateQuantity), reserved, reserve?.Earmark ?? string.Empty,
                 Math.Max(0, available - reserved), Math.Max(0, reserved - available), isLowerBound,
                 held[itemId].Select(holding => holding.CharacterId).Distinct().Count(),
                 held[itemId].Where(holding => holding.Location == InventoryLocation.Mail).Sum(holding => holding.Quantity),
@@ -271,7 +271,8 @@ public record InventoryRow(
     long? BuyoutCopper = null,
     string? TimeLeft = null,
     long BoundQuantity = 0,
-    long UnboundQuantity = 0);
+    long UnboundQuantity = 0,
+    HoldingBinding[]? BindingBreakdown = null);
 
 public record InventoryItemOption(int ItemId, string? Name);
 

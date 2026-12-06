@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.15 reads binding and displayed group-loot trade windows from available bag-slot tooltips (B-533). Unreadable values stay unknown; Forever support is unverified. The addon never trades, mails or lists items.
+
 - 0.2.14 observes visible weapon, defense and other non-profession skill ranks and their age without expanding the skill list or training anything (B-509). The Forever skill API and heading conventions are unverified.
 
 - 0.2.13 adds `/fatlas panel`, a compact Agenda and Shopping view of cached exports with current bag counts when available (B-523). The panel opens only on request and closes for combat. Live Forever behavior is unverified.

@@ -74,7 +74,8 @@ public record SellAdvice(
 
     readonly record struct SellScope(WorkspaceId WorkspaceId, CharacterId? CharacterId, bool AllowFixture, bool IncludeStock, VendorCaptureScope? Captures = null, bool IncludePosting = false)
     {
-        internal bool Includes(SellStack stack) => (CharacterId is null || stack.Character.Id == CharacterId) && (Captures?.Includes(stack) ?? true);
+        internal bool Includes(SellStack stack) => (CharacterId is null || stack.Character.Id == CharacterId) &&
+            (Captures?.Includes(stack) ?? stack.Bound != true);
     }
 
     static async Task<IEnumerable<SellAdvice>> Calculate(SellScope scope, IReadModels models, TimeProvider clock)

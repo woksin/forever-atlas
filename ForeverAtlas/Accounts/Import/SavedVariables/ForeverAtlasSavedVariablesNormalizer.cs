@@ -350,12 +350,15 @@ public static class ForeverAtlasSavedVariablesNormalizer
         var items = fields.Array("items", item => new ObservedItem(
             item.Int32("itemId"), item.Text("location"), item.PositiveInt32("quantity"), item.OptionalBoolean("suffixFree"),
             // Absent on older addons and on clients that do not report binding: unknown, never unbound.
-            item.OptionalBoolean("bound"), version == 2 ? ReadVendorPrice(item) : null));
+            item.OptionalBoolean("bound"), version == 2 ? ReadVendorPrice(item) : null,
+            section == InventoryContainer.Bags ? BagBindingFields.Kind(item) : null,
+            section == InventoryContainer.Bags ? BagBindingFields.TradeWindow(item) : null).WithBindingRestriction());
         var capacity = version == 2 ? StorageCapacityFields.Read(fields) : null;
         if (version == 2) fields.OptionalBoolean("vendorPricesUnverified");
         if ((observedAt is null || observedAt <= DateTimeOffset.UnixEpoch || completeness == SectionCompleteness.Unknown) && items?.Any(item => item.VendorSellCopper.HasValue) is true)
             throw fields.Invalid("items", "vendor prices require a dated bag or bank observation");
         var inventory = new ExportedInventory(completeness, observedAt, items, Capacity: capacity);
+        if (!inventory.HasValidBagBindings(section)) throw fields.Invalid("items", "must contain dated, bounded bag binding and trade-window readings");
         return inventory.HasValidCapacity(section) ? inventory : throw fields.Invalid("capacity", "must contain valid dated container observations");
     }
 

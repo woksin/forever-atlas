@@ -64,6 +64,11 @@ export const inventoryText = defineTranslations('en', {
         partBound: '{count} bound',
         partNotBound: '{count} not bound',
         partUnknown: '{count} unknown',
+        soulbound: 'Soulbound',
+        bindOnEquip: 'Binds on equip',
+        bindOnUse: 'Binds on use',
+        account: 'Account-bound',
+        restricted: '{count} restricted: not listable; excluded from mail routing, transfers and sell advice',
     },
     holdings: {
         aria: 'Holdings',
@@ -409,6 +414,11 @@ export const inventoryText = defineTranslations('en', {
             partBound: '{count} bundet',
             partNotBound: '{count} ikke bundet',
             partUnknown: '{count} ukjent',
+            soulbound: 'Sjelebundet',
+            bindOnEquip: 'Bindes ved utrustning',
+            bindOnUse: 'Bindes ved bruk',
+            account: 'Kontobundet',
+            restricted: '{count} begrenset: kan ikke legges ut; utelatt fra postruting, overføringer og salgsråd',
         },
         holdings: {
             aria: 'Beholdninger',

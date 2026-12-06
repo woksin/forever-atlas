@@ -32,11 +32,15 @@ public record Holding(
     long BoundQuantity = 0,
     long UnboundQuantity = 0)
 {
-    // Bags and bank: what any other character can be asked to send. Mail is not yet collected and a listed item is
+    // Bags and bank are usable by their owner. Mail is not yet collected and a listed item is
     // not in the character's hands, so neither is ever a transfer source. What counts as available to the owner is
     // AccountSnapshot.IsAvailableStock, which adds fresh non-COD mail by policy (ADR 0027).
     public bool IsTransferable => Location is InventoryLocation.Bags or InventoryLocation.Bank;
+    internal long TransferCandidateQuantity => IsTransferable ? Quantity - BoundQuantity : 0;
+    internal HoldingBinding[]? BindingBreakdown { get; init; }
 }
+
+public record HoldingBinding(ItemBinding Kind, long Quantity);
 
 /// <summary>
 /// The observed state of a workspace at one moment, as the planning queries of Inventory, Professions and Workshop read it.
@@ -89,7 +93,7 @@ public record AccountSnapshot(
     /// Another character's mailbox is never available without a transfer step.
     /// </summary>
     public bool IsAvailableTo(Holding holding, CharacterId character) =>
-        holding.CharacterId == character ? IsAvailableStock(holding) : holding.IsTransferable;
+        holding.CharacterId == character ? IsAvailableStock(holding) : holding.TransferCandidateQuantity > 0;
 
     public long AvailableTo(CharacterId character, int itemId) => Holdings
         .Where(holding => holding.CharacterId == character && holding.ItemId == itemId && IsAvailableStock(holding))
@@ -169,7 +173,11 @@ public record AccountSnapshot(
                 group.Sum(item => (long)item.Quantity), group.Count(), knowledge, section.Completeness, section.ObservedAt,
                 CashOnDelivery: cashOnDelivery,
                 BoundQuantity: group.Where(item => item.Bound == true).Sum(item => (long)item.Quantity),
-                UnboundQuantity: group.Where(item => item.Bound == false).Sum(item => (long)item.Quantity)));
+                UnboundQuantity: group.Where(item => item.Bound == false).Sum(item => (long)item.Quantity))
+            {
+                BindingBreakdown = [.. group.Where(item => item.Binding.HasValue).GroupBy(item => item.Binding!.Value)
+                    .OrderBy(binding => binding.Key).Select(binding => new HoldingBinding(binding.Key, binding.Sum(item => (long)item.Quantity)))]
+            });
     }
 
     static IEnumerable<Holding> FromEquipment(CharacterDetail character, DateTimeOffset now)

@@ -10,6 +10,8 @@ import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';
 import { MailExpiriesInWorkspace } from './Mailbox/Expiring/Expiring';
 import { SentMailInWorkspace } from './Mailbox/Sent/Sent';
+import { TradeWindowsInWorkspace } from './GroupLoot/TradeWindows/TradeWindows';
+import { toTradeWindowItems } from './GroupLoot/TradeWindows/tradeWindowItems';
 import { toAgendaItems, toGoldGoalAgendaItems, toSentMailAgendaItems } from './agendaItems';
 import { agendaText } from './agendaText';
 
@@ -34,12 +36,14 @@ export const useAgendaItems = (workspaceId: { toString(): string }, now: Date) =
     const text = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale;
     const args = { workspaceId: workspaceId as never };
+    const [tradeWindows] = TradeWindowsInWorkspace.use(args);
     const [sentMail] = SentMailInWorkspace.use(args);
     const [goldGoals] = GoldGoalsInWorkspace.use(args);
     const items = useMemo(() => [
         ...agenda.items,
+        ...toTradeWindowItems(tradeWindows.data, now, text, locale),
         ...toSentMailAgendaItems(sentMail.data, text, locale),
         ...toGoldGoalAgendaItems(goldGoals.data[0]?.goals, text),
-    ], [agenda.items, sentMail.data, goldGoals.data, text, locale]);
-    return { ...agenda, items, goldGoals };
+    ], [agenda.items, tradeWindows.data, now, sentMail.data, goldGoals.data, text, locale]);
+    return { ...agenda, items, goldGoals, tradeWindows };
 };

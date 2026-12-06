@@ -267,7 +267,8 @@ public static class ImportTranslation
     {
         if (sections.Bags is { } bags)
         {
-            yield return new InventorySectionObserved(batchId, InventoryContainer.Bags, bags.Completeness, bags.ObservedAt, bags.Items ?? [], source.Value);
+            yield return new InventorySectionObserved(batchId, InventoryContainer.Bags, bags.Completeness, bags.ObservedAt,
+                bags.Items?.Select(item => item.WithBindingRestriction()).ToArray() ?? [], source.Value);
         }
 
         if (sections.Bank is { } bank)

@@ -160,13 +160,16 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                     character.RuleFor(value => value.Sections).NotNull().ChildRules(sections =>
                     {
                         sections.RuleFor(value => value.Bags).Must(ValidInventory).Must(ValidVendorPrices)
-                            .Must(section => section?.HasValidCapacity(InventoryContainer.Bags) ?? true);
+                            .Must(section => section?.HasValidCapacity(InventoryContainer.Bags) ?? true)
+                            .Must(section => section?.HasValidBagBindings(InventoryContainer.Bags) ?? true);
                         sections.RuleFor(value => value.Bank).Must(ValidInventory).Must(ValidVendorPrices)
-                            .Must(section => section?.HasValidCapacity(InventoryContainer.Bank) ?? true);
+                            .Must(section => section?.HasValidCapacity(InventoryContainer.Bank) ?? true)
+                            .Must(section => section?.HasValidBagBindings(InventoryContainer.Bank) ?? true);
                         sections.RuleFor(value => value.GuildBank).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Mail).Must(ValidInventory)
                             .Must(section => section?.Capacity is null && section?.Items?.Any(item => item?.VendorSellCopper is not null) is not true);
-                        sections.RuleFor(value => value.Mail).Must(ValidMailExpiries);
+                        sections.RuleFor(value => value.Mail).Must(ValidMailExpiries)
+                            .Must(section => section?.HasValidBagBindings(InventoryContainer.Mail) ?? true);
                         sections.RuleFor(value => value.Auctions).Must(ValidAuctions);
                         sections.RuleFor(value => value.AuctionMail).Must(ValidAuctionMail);
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);

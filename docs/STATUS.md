@@ -1106,3 +1106,7 @@ Market compares the selected scope with its last opening on this device for the 
 ## Character comparison (B-530)
 
 Characters can open a side-by-side comparison of two to four active alts in the current workspace. The selection is stored in the URL. Level, liquid gold, professions, weapon skills, gear, cooldowns and lockouts show their own evidence age and explicit unknowns. The role what-if uses another selected alt's observed loadout, not a recommended build, and saves nothing. Existing demo alts remain labeled and exercise zero, missing and stale data. See [ADR 0325](decisions/0325-character-comparison-and-role-what-if.md). Build, generated proxies and browser behavior are unverified.
+
+## Observed item binding and group-loot trade windows (B-533)
+
+**Implemented, unverified.** Addon 0.2.15 reads supported bag-slot binding and trade-window text. Inventory flags restricted stock; Mail routing, transfers and sell advice exclude it. Agenda shows estimated remaining time and reading age, including a synthetic group-loot example in demo workspaces. Forever APIs, localization, generated proxies and the import/UI flow have not been verified. See [ADR 0333](decisions/0333-observed-bag-binding-and-group-loot-trade.md).

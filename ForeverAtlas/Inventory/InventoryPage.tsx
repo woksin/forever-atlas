@@ -206,12 +206,13 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => {
 };
 
 const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revision }: { workspaceId: Guid; itemId: number; names?: ItemNames; rows: Row[]; total?: Total; recipients: Location[]; revision: string }) => {
-    const { text, format, qty, locationLabel, listingLabel, notTransferableReasonLabel } = useInventoryLabels();
+    const { text, format, qty, locationLabel, listingLabel, bindingLabel, notTransferableReasonLabel } = useInventoryLabels();
     const detail = text.detail;
     const { selected: market, isLoading: marketLoading } = useSelectedMarket();
     const first = rows[0];
     const fixtureName = first?.itemName ?? total?.itemName;
     const usedIn = first?.usedInRecipes ?? [];
+    const observedInStorage = qty((total?.knownQuantity ?? 0) + (total?.staleQuantity ?? 0));
     return (
         <Panel title={<ItemLabel itemId={itemId} names={names} fallback={fixtureName} />} aside={<Chip size='small' variant='outlined' label={format.fill(detail.itemId, { id: itemId })} />}>
             {!fixtureName && <Alert severity='info' variant='outlined'>{names?.has(itemId)
@@ -229,9 +230,10 @@ const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revis
                                 quantity: qty(row.quantity),
                                 observed: observedLabel(row.observedAt, format.locale).toLowerCase(),
                                 stale: row.knowledge === 'stale' ? detail.staleSuffix : '',
-                                transfer: row.isTransferable ? '' : format.fill(detail.notTransferableSuffix, { reason: notTransferableReasonLabel(row.location) }),
+                                transfer: row.isTransferable ? '' : format.fill(detail.notTransferableSuffix, { reason: notTransferableReasonLabel(row) }),
                                 listing: row.location === 'auction' ? format.fill(detail.listingSuffix, { listing: listingLabel(row) }) : '',
                             })}
+                            {((row.boundQuantity ?? 0) > 0 || (row.bindingBreakdown?.length ?? 0) > 0) && ` · ${bindingLabel(row)}`}
                         </Typography>
                     ))}
                 </Box>
@@ -246,7 +248,7 @@ const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revis
             </Box>
             {total && (
                 <Typography variant='body2'>
-                    {format.fill(detail.totalObserved, { amount: total.isLowerBound ? format.fill(text.totals.atLeast, { value: qty(total.transferableQuantity) }).toLowerCase() : qty(total.transferableQuantity) })}
+                    {format.fill(detail.totalObserved, { amount: total.isLowerBound ? format.fill(text.totals.atLeast, { value: observedInStorage }).toLowerCase() : observedInStorage })}
                     {total.staleQuantity > 0 ? format.fill(detail.totalStale, { count: qty(total.staleQuantity) }) : ''}.
                     {total.mailboxAvailableQuantity > 0 ? format.fill(detail.totalMailbox, { count: qty(total.mailboxAvailableQuantity) }) : ''}
                     {total.recoverableListingQuantity > 0 ? format.fill(detail.totalRecoverable, { count: qty(total.recoverableListingQuantity) }) : ''}
