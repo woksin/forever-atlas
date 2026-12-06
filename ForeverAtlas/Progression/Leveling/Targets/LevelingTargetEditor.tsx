@@ -23,10 +23,10 @@ export const LevelingTargetEditor = withViewModel<TargetEditorViewModel, Props>(
     const [clear, clearValues] = ClearLevelingTarget.use();
     const previous = target?.target;
     const remove = async () => { clearValues({ workspaceId, characterId }); return (await clear.execute()).isSuccess; };
-    const restore = previous ? async () => {
+    const restore = !previous ? remove : editor.canRestore(previous.date, clock.now) ? async () => {
         setValues({ workspaceId, characterId, level: previous.level, date: previous.date });
         return (await set.execute()).isSuccess;
-    } : remove;
+    } : undefined;
     return <section>
         {target && <LevelingTargetSummary target={target} clock={clock} />}
         <Button label={previous ? text.edit : text.add} disabled={editor.busy} onClick={() => editor.open(previous?.date)} />

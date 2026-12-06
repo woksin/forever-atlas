@@ -1,3 +1,4 @@
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Inventory.Restock.Substitutions;
 using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using System.Globalization;
@@ -406,7 +407,7 @@ internal sealed class WorkspaceMerge
         if (workspace is null || contents is not { IsDeleted: false } || contents.Id != workspace) return (null, "Choose an existing workspace to merge the file into.");
         // A demo workspace holds labelled demo data only; a player's file is not mixed into it.
         if (contents.IsDemo) return (null, "A demo workspace cannot take a merge. Choose a real workspace.");
-        if (WorkspaceImportFile.Read(content, json, out var refusal) is not { } document) return (null, refusal);
+        if (WorkspaceImportFile.Read(content, json, out var refusal, reader.Sections) is not { } document) return (null, refusal);
         if (WorkspaceImportPlan.Build(document, WorkspaceImportReading.PreviewName, out refusal, providers) is null) return (null, refusal);
         if ((await reader.ReadAsync(workspace.Value, cancellationToken)).Export is not { } live) return (null, "Choose an existing workspace to merge the file into.");
         var farmSessions = document.Export.FarmSessions is { Length: > 0 }
@@ -514,7 +515,7 @@ internal sealed class WorkspaceMerge
             OpportunityCandidates: [.. (_live.OpportunityPlans ?? []).Select(plan => plan.CandidateKey)], OpportunityLinks: _opportunityLinks,
             FarmRoutes: _live.FarmRoutes, IncomingFarmRoutes: _file.FarmRoutes,
             WatchGroups: _live.WatchlistGroups, AddonSetupVault: _live.AddonSetupVault);
-        if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
+        if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers, _document.Translators) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
         var written = plan.Sections.ToLookup(section => section.Section, StringComparer.Ordinal);
@@ -804,6 +805,18 @@ internal sealed class WorkspaceMerge
 
     void Compare()
     {
+        foreach (var translator in _document.Translators)
+        {
+            if (!_file.FeatureSections.TryGetValue(translator.Name, out var file)) continue;
+            var incoming = translator.Preview(file);
+            var live = _live.FeatureSections.TryGetValue(translator.Name, out var held) ? translator.Preview(held) : [];
+            void Write(Draft draft, BackupEntry[] taken) => draft.Export.FeatureSections[translator.Name] = translator.Merge(taken);
+            if (incoming.All(row => row.Character.HasValue))
+                Placed(translator.Name, _entries, incoming, live, row => row.Character!.Value, row => row.Key,
+                    row => row.Content, Write, translator.MaximumEntries, skipRouted: true);
+            else
+                Rows(translator.Name, _entries, incoming, live, (row, _) => row.Key, (row, _) => row.Content, Write, translator.MaximumEntries);
+        }
         CompareObserved();
         CompareClientObservations();
         CompareObservationLogs();

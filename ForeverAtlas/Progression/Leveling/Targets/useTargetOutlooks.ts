@@ -23,8 +23,8 @@ export const useTargetOutlooks = (workspaceId: Guid) => {
     const [books] = LevelingTargetsInWorkspace.use({ workspaceId });
     const [queue] = LevelingQueueInWorkspace.use({ workspaceId });
     const [bank] = RestedXpInWorkspace.use({ workspaceId });
-    const byOwner = new Map(queue.data.map(row => [row.characterId.toString(), row]));
-    const byAlt = new Map(bank.data?.alts.map(row => [row.id.toString(), row]));
+    const byOwner = new Map((queue.isAuthorized && queue.isSuccess ? queue.data : []).map(row => [row.characterId.toString(), row]));
+    const byAlt = new Map((bank.isAuthorized && bank.isSuccess ? bank.data : undefined)?.alts?.map(row => [row.id.toString(), row]));
     const entries = books.data.find(book => book.id.toString() === workspaceId.toString())?.entries ?? [];
     return { isSuccess: books.isSuccess, isAuthorized: books.isAuthorized, hasData: books.hasData, isPerforming: books.isPerforming,
         data: entries.map(target => outlook(target, byOwner.get(target.characterId.toString()), byAlt.get(target.characterId.toString())))

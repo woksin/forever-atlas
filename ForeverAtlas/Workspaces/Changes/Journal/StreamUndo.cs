@@ -170,11 +170,6 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         return _farmRoutes;
     }
 
-    {
-        {
-        }
-    }
-
     internal async Task<EncounterPrepBook?> EncounterNotes()
     {
         if (!_readEncounterNotes)

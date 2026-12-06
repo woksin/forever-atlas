@@ -3,11 +3,11 @@ using Cratis.Chronicle.Events;
 
 namespace ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
-internal enum EventOwnership { CarriesWorkspace, ViaSource, SharedMarket, Global, AttributableShared, ViaCorrection }
+public enum EventOwnership { CarriesWorkspace, ViaSource, SharedMarket, Global, AttributableShared, ViaCorrection }
 
 internal static class EventOwnershipRules
 {
-    internal static readonly IReadOnlyDictionary<string, EventOwnership> ById = new Dictionary<string, EventOwnership>(StringComparer.Ordinal)
+    static readonly Dictionary<string, EventOwnership> Legacy = new(StringComparer.Ordinal)
     {
         ["ForeverProgressionObserved"] = EventOwnership.ViaSource,
         ["accessibility-preferences-reset"] = EventOwnership.ViaSource,
@@ -353,6 +353,11 @@ internal static class EventOwnershipRules
         ["world-buffs-observed"] = EventOwnership.CarriesWorkspace,
         ["xp-gains-observed"] = EventOwnership.CarriesWorkspace,
     };
+
+    internal static readonly IReadOnlyDictionary<string, EventOwnership> ById = Legacy.Concat(EventTypes
+        .Where(type => type.IsDefined(typeof(OwnedByAttribute)))
+        .Select(type => KeyValuePair.Create(Id(type), type.GetCustomAttribute<OwnedByAttribute>()!.Ownership)))
+        .GroupBy(pair => pair.Key).ToDictionary(group => group.Key, group => group.Select(pair => pair.Value).Distinct().Single());
 
     internal static string Id(Type type)
     {

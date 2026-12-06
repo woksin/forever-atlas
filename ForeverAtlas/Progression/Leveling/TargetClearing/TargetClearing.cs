@@ -1,3 +1,4 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
@@ -13,7 +14,7 @@ namespace ForeverAtlas.Progression.Leveling.TargetClearing;
 [Command]
 public record ClearLevelingTarget(WorkspaceId WorkspaceId, CharacterId CharacterId) : ICanProvideEventSourceId
 {
-    public EventSourceId GetEventSourceId() => CharacterId;
+    public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
 
     public Result<LevelingTargetCleared[], ValidationResult> Handle(
         [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace, CharacterDirectoryEntry? character, CurrentTarget? previous)
@@ -33,5 +34,6 @@ public class ClearLevelingTargetValidator : CommandValidator<ClearLevelingTarget
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("leveling-target-cleared")]
 public record LevelingTargetCleared(WorkspaceId WorkspaceId);

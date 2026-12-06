@@ -63,8 +63,24 @@ public static class WorkspaceImportFile
     /// <returns>The document, or null when the file was refused.</returns>
     public static WorkspaceImportDocument? Read(string? content, JsonSerializerOptions options, out string? refusal, IEnumerable<IWorkspaceBackupSection>? sections = null)
     {
-        refusal = Refuse(content, options, out var document, sections?.ToArray() ?? []);
+        refusal = Refuse(content, options, out var document, InDependencyOrder(sections ?? []));
         return document;
+    }
+
+    static IWorkspaceBackupSection[] InDependencyOrder(IEnumerable<IWorkspaceBackupSection> sections)
+    {
+        var pending = sections.ToDictionary(section => section.Name, StringComparer.OrdinalIgnoreCase);
+        var completed = new HashSet<string>(HandledSections, StringComparer.OrdinalIgnoreCase);
+        var ordered = new List<IWorkspaceBackupSection>();
+        while (pending.Count != 0)
+        {
+            var next = pending.Values.Where(section => section.DependsOn.All(completed.Contains)).OrderBy(section => section.Name, StringComparer.Ordinal).FirstOrDefault()
+                ?? throw new InvalidOperationException("Unknown or cyclic workspace backup dependency.");
+            if (!completed.Add(next.Name)) throw new InvalidOperationException("Duplicate workspace backup section.");
+            ordered.Add(next);
+            pending.Remove(next.Name);
+        }
+        return [.. ordered];
     }
 
     /// <summary>The top-level sections of a file the importer does not handle, in name order.</summary>
@@ -107,6 +123,8 @@ public static class WorkspaceImportFile
                 return $"The section {oversized} holds more than can be imported, so nothing was imported.";
             if (Section(root, nameof(WorkspaceExport.ReputationTurnIns)) is { ValueKind: not JsonValueKind.Array })
                 return "The reputation turn-ins section must be an array.";
+            foreach (var translator in sections)
+                if (Section(root, translator.Name) is { } section) translator.Validate(section);
             var export = root.Deserialize<WorkspaceExport>(new JsonSerializerOptions(options) { PropertyNameCaseInsensitive = true });
             if (export is null) return "The file is not a Forever Atlas workspace export.";
             if (export.TrackedWeaponTypes is { } weapons && !TrackedWeaponTypesExport.Valid(weapons))

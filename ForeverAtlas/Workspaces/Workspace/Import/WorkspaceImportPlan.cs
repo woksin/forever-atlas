@@ -307,9 +307,9 @@ public sealed partial record WorkspaceImportPlan(
     /// <param name="refusal">Why the entries were refused, when they were.</param>
     /// <param name="providers">The price sources this installation can rank.</param>
     /// <returns>The plan, or null when the entries were refused.</returns>
-    internal static WorkspaceImportPlan? BuildInto(WorkspaceExport export, WorkspaceMergeSeed seed, out string? refusal, MarketProviderRegistry? providers = null)
+    internal static WorkspaceImportPlan? BuildInto(WorkspaceExport export, WorkspaceMergeSeed seed, out string? refusal, MarketProviderRegistry? providers = null, IWorkspaceBackupSection[]? translators = null)
     {
-        var builder = new Builder(seed.Workspace, export, providers, seed, seed.GdkpCashIds, farmSessionKeys: seed.FarmSessions);
+        var builder = new Builder(seed.Workspace, export, providers, seed, seed.GdkpCashIds, farmSessionKeys: seed.FarmSessions, translators: translators);
         refusal = builder.Plan(WorkspaceImportReading.PreviewName);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], [])
@@ -553,7 +553,7 @@ public sealed partial record WorkspaceImportPlan(
                 if (export.FeatureSections.FirstOrDefault(pair => string.Equals(pair.Key, section.Name, StringComparison.OrdinalIgnoreCase)).Value is not { ValueKind: not System.Text.Json.JsonValueKind.Undefined } value) continue;
                 try
                 {
-                    var plan = section.Restore(value, workspace, id => Entered(id));
+                    var plan = section.Restore(value, workspace, id => Entered(id) is { } owner && !IsRetiredHere(owner) && (seed is null || !IsLinkedAway(id)) ? owner : null);
                     Events.AddRange(plan.Events);
                     Sections.Add(new(section.Name, plan.Events.Count, plan.Skipped));
                     if (plan.Skipped > 0) Warnings[plan.MissingReferenceCode] = plan.Skipped;

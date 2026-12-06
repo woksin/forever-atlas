@@ -193,6 +193,8 @@ public class WorkspaceExportController(
 /// </summary>
 internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IInstancesOf<IWorkspaceBackupSection>? sections = null)
 {
+    internal IWorkspaceBackupSection[] Sections => sections?.ToArray() ?? [];
+
     internal async Task<bool> IsActive(Guid workspaceId, CancellationToken cancellationToken = default) =>
         await readModels.GetInstanceById<WorkspaceContents>(workspaceId).WaitAsync(cancellationToken) is { IsDeleted: false } &&
         await readModels.GetInstanceById<Listing.Workspace>(workspaceId).WaitAsync(cancellationToken) is not null;
@@ -499,9 +501,13 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             ConsumableGroups = groups.Length == 0 ? null : [.. groups.Select(ConsumableGroupExport.From)],
             AddonSetupVault = setupVault
         };
-        var owners = characters.Select(character => character.Id.Value).ToHashSet();
-        foreach (var section in sections?.AsEnumerable() ?? [])
-            if (await section.Capture(id, owners, cancellationToken) is { } value) export.FeatureSections.Add(section.Name, value);
+        var activeOwners = characters.Where(character => character.RetiredAt is null).Select(character => character.Id.Value).ToHashSet();
+        foreach (var section in Sections)
+            if (await section.Capture(id, activeOwners, cancellationToken) is { } value)
+            {
+                export.FeatureSections.Add(section.Name, value);
+                if (value.GetArrayLength() > section.MaximumEntries) overLimitFound.Add(new(section.Name, value.GetArrayLength(), section.MaximumEntries));
+            }
         return new(export, [.. overLimitFound]);
     }
 
@@ -523,8 +529,14 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .Count(row => row.Builds.Length > 0 && talentOwners.Contains(row.Id));
         var specializations = (await readModels.Current<CharacterSpecializations>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .Count(row => row.Entries.Length > 0 && talentOwners.Contains(row.Id));
+        var featureLimits = new List<ExportOverLimit>();
+        var activeOwners = owners.Select(owner => owner.Value).ToHashSet();
+        foreach (var section in Sections)
+            if (await section.Capture(id, activeOwners, cancellationToken) is { } value && value.GetArrayLength() > section.MaximumEntries)
+                featureLimits.Add(new(section.Name, value.GetArrayLength(), section.MaximumEntries));
         return
         [
+            .. featureLimits,
             .. new (string Section, int Count, int Limit)[]
             {
                 (WorkspaceImportSections.Reminders, (await OpenRemindersAsync(id, cancellationToken)).Length, WorkspaceImportLimits.MaxReminders),

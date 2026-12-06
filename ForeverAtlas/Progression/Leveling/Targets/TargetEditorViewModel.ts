@@ -8,6 +8,14 @@ export class TargetEditorViewModel {
     date: DateOnly | undefined = undefined;
     inverse: (() => Promise<boolean>) | undefined = undefined;
 
+    canRestore(date: DateOnly, now: Date) {
+        const earliest = new Date(now);
+        earliest.setUTCDate(earliest.getUTCDate() - 1);
+        const latest = new Date(now);
+        latest.setUTCFullYear(latest.getUTCFullYear() + 5);
+        latest.setUTCDate(latest.getUTCDate() + 1);
+        return date.toString() >= earliest.toISOString().slice(0, 10) && date.toString() <= latest.toISOString().slice(0, 10);
+    }
     open(date?: DateOnly) { this.date = date; this.editing = true; this.failed = false; }
     selectDate(value: Date | null) { this.date = value ? DateOnly.from(value.getFullYear(), value.getMonth() + 1, value.getDate()) : undefined; }
     close() { this.editing = false; }
