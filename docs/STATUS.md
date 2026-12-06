@@ -1177,3 +1177,7 @@ Implemented, unverified. Inventory stacks, Ledger flows, the Market screener and
 ## Rested XP bank across alts (B-543)
 
 Implemented, unverified. Addon 0.2.25 extends the optional played-time snapshots. Progression → Leveling shows logout readings, a range from each alt's own usable pairs, likely-full and wasting alts, and an advice-only next-hour pick. Demo samples are fictional. Generated proxies, builds, import/replay, browser behavior and live Forever readings are pending. See [ADR 0344](decisions/0344-rested-xp-bank.md).
+
+## Degraded mode (B-552)
+
+Implemented (unverified): one English/Norwegian app-shell banner maps local features, last-observed ages for affected live feeds and unavailable refreshes. The enabled market adapter's transient failures have a visible next retry and a manual retry; other failures require manual follow-up. Today excludes affected source quotes from new advice, and the banner flags price-dependent advice and older Advisor replies during degradation. Local observations and the separately labelled demo remain usable with a reachable local app. No new events or browser offline shell. See [ADR 0345](decisions/0345-b552-degraded-mode.md).

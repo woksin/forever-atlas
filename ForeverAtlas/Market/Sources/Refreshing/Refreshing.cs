@@ -1,4 +1,7 @@
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Market.Providers.AuctionHouseTk;
+using ForeverAtlas.Market.Sources.Health;
 
 namespace ForeverAtlas.Market.Sources.Refreshing;
 
@@ -8,9 +11,12 @@ namespace ForeverAtlas.Market.Sources.Refreshing;
 [Command]
 public record RefreshMarketData(ProviderId ProviderId)
 {
-    public async Task<(MarketRefreshOutcome, IEnumerable<EventForEventSourceId>)> Handle(MarketProviderRegistry registry, TimeProvider clock)
+    public Task<(MarketRefreshOutcome, IEnumerable<EventForEventSourceId>)> Handle(MarketProviderRegistry registry, TimeProvider clock, IReadModels? models = null) =>
+        Refresh(registry, clock, [], models, CancellationToken.None);
+
+    internal async Task<(MarketRefreshOutcome, IEnumerable<EventForEventSourceId>)> Refresh(MarketProviderRegistry registry, TimeProvider clock,
+        SourceHealth[] pending, IReadModels? models, CancellationToken token)
     {
-        var now = clock.GetUtcNow();
         var provider = registry.Find(ProviderId);
         if (provider is null)
         {
@@ -28,27 +34,52 @@ public record RefreshMarketData(ProviderId ProviderId)
             return (MarketRefreshOutcome.Refused(FailureClasses.NotSupported), []);
         }
 
-        var events = new List<EventForEventSourceId>();
-        var markets = await discovery.DiscoverMarkets(now, CancellationToken.None);
+        var allowance = ProviderId.Value == AuctionHouseTkProvider.Id ? registry.Allowance : null;
+        if (allowance is not null && await TooSoon(models, clock, token)) return (MarketRefreshOutcome.Refused(FailureClasses.RefreshCooldown), []);
+        using var attempt = allowance?.TryStart();
+        if (allowance is not null && attempt is null) return (MarketRefreshOutcome.Refused(FailureClasses.RefreshCooldown), []);
+
+        var now = clock.GetUtcNow();
+        var markets = await discovery.DiscoverMarkets(now, token);
+        token.ThrowIfCancellationRequested();
         if (!markets.IsSuccess)
         {
-            events.Add(Failed(MarketKey.NotSet, string.Empty, markets.FailureClass!, markets.Reason!, now));
-            return (MarketRefreshOutcome.Refused(markets.FailureClass!), events);
+            return (MarketRefreshOutcome.Refused(markets.FailureClass!),
+                [Failed(MarketKey.NotSet, string.Empty, markets.FailureClass!, markets.Reason!, clock.GetUtcNow())]);
         }
 
-        var outcome = new MarketRefreshOutcome(true, 0, 0, 0, 0, null);
-        foreach (var market in markets.Value!)
+        var targets = RefreshTargets.Select(provider.Descriptor, markets.Value!, pending);
+        return await Fetch(snapshots, targets, (clock, now), token);
+    }
+
+    async Task<bool> TooSoon(IReadModels? models, TimeProvider clock, CancellationToken token)
+    {
+        if (models is null) return false;
+        var health = await models.Current<SourceHealth>(row => row.ProviderId == ProviderId).WaitAsync(token);
+        return RefreshRetry.ManualRetryAtFor(health) > clock.GetUtcNow();
+    }
+
+    async Task<(MarketRefreshOutcome, IEnumerable<EventForEventSourceId>)> Fetch(IMarketSnapshots snapshots, RefreshTargets targets,
+        (TimeProvider Clock, DateTimeOffset StartedAt) timing, CancellationToken token)
+    {
+        var (descriptor, markets, missing) = targets;
+        var (clock, now) = timing;
+        var outcome = new MarketRefreshOutcome(missing.Length == 0, 0, 0, 0, 0, missing.Length == 0 ? null : FailureClasses.NoData);
+        var events = missing.Select(row => Failed(row.MarketKey, row.ProviderMarketKey, FailureClasses.NoData,
+            "The market is no longer in the provider's configured discovery results.", now)).ToList();
+        foreach (var market in markets)
         {
-            var fetched = await snapshots.FetchSnapshots(market, now, CancellationToken.None);
+            var fetched = await snapshots.FetchSnapshots(market, now, token);
+            token.ThrowIfCancellationRequested();
             if (!fetched.IsSuccess)
             {
-                events.Add(Failed(market.Scope.Key, market.ProviderMarketKey, fetched.FailureClass!, fetched.Reason!, now));
+                events.Add(Failed(market.Scope.Key, market.ProviderMarketKey, fetched.FailureClass!, fetched.Reason!, clock.GetUtcNow()));
                 outcome = outcome with { Succeeded = false, FailureClass = fetched.FailureClass };
                 continue;
             }
 
             var batch = MarketBatchValidation.Validate(fetched.Value!, clock.GetUtcNow());
-            events.AddRange(MarketBatchTranslation.Translate(provider.Descriptor, batch));
+            events.AddRange(MarketBatchTranslation.Translate(descriptor, batch));
             outcome = outcome with
             {
                 Markets = outcome.Markets + 1,

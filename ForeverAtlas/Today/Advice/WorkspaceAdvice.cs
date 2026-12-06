@@ -1,5 +1,6 @@
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Market.Sources.Health;
 using ForeverAtlas.Market;
 using ForeverAtlas.Notifications.AlertHistory.Listing;
 using ForeverAtlas.Today.Planning;
@@ -13,11 +14,11 @@ internal static class WorkspaceAdvice
     internal const string TimeAssumption = "Minutes are a fixed planning assumption, not a measurement.";
 
     internal static async Task<ActivityCandidate[]> Load(WorkspaceContents workspace, string marketKey, AccountSnapshot snapshot,
-        CharacterTimer[] timers, IReadModels models, TimeProvider clock, bool allowSharedMarket)
+        CharacterTimer[] timers, IReadModels models, TimeProvider clock, bool allowSharedMarket, SourceOutages outages)
     {
         var workspaceId = workspace.Id;
         var isDemo = snapshot.IsDemo || workspace.IsDemo;
-        ActivityCandidate[] sales = allowSharedMarket ? await SalesAdvice.Load(workspaceId, marketKey, snapshot, models, clock, isDemo) : [];
+        ActivityCandidate[] sales = allowSharedMarket ? await SalesAdvice.Load(workspaceId, marketKey, snapshot, models, clock, isDemo, outages) : [];
         var upgrades = await GearAdvice.Load(workspaceId, snapshot, models, isDemo);
         var caps = await InstanceAdvice.Load(workspaceId, snapshot, timers, models, isDemo);
         var alerts = isDemo ? [] : (await models.Current<FiredAlert>(alert => alert.WorkspaceId == workspaceId && alert.AcknowledgedAt == null)).ToArray();

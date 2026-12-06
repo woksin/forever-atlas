@@ -1,3 +1,5 @@
+using ForeverAtlas.Market.Sources.Refreshing;
+
 namespace ForeverAtlas.Market.Providers;
 
 /// <summary>
@@ -6,6 +8,11 @@ namespace ForeverAtlas.Market.Providers;
 public class MarketProviderRegistry(IEnumerable<IMarketProvider> providers)
 {
     readonly IReadOnlyList<IMarketProvider> _providers = [.. providers];
+
+    internal MarketProviderRegistry(IEnumerable<IMarketProvider> providers, RefreshAllowance allowance) : this(providers) =>
+        Allowance = allowance;
+
+    internal RefreshAllowance? Allowance { get; }
 
     public IReadOnlyList<SourceDescriptor> Descriptors => [.. _providers.Select(provider => provider.Descriptor)];
 

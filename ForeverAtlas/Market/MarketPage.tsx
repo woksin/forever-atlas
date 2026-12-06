@@ -162,7 +162,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                             <Typography color='text.secondary'>
                                 {text.noData}
                             </Typography>
-                            {workspace?.isDemo && <RefreshSourceButton providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />}
+                            {workspace?.isDemo && <RefreshSourceButton local providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />}
                         </Box>
                     )}
                     {market && workspace && (
@@ -263,7 +263,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                         <SourcePolicyList renderAction={(providerId, isFixture) => (
                             providerId === auctionatorScanProviderId
                                 ? <AuctionatorScanImportPanel key={workspaceId} workspaceId={workspace?.id} />
-                                : <RefreshSourceButton providerId={providerId} label={isFixture ? text.loadFixtureData : text.refreshNow} />
+                                : <RefreshSourceButton local={isFixture} providerId={providerId} label={isFixture ? text.loadFixtureData : text.refreshNow} />
                         )} />
                     </Box>
                     <Box component='section' aria-labelledby='vendor-floor-title'>

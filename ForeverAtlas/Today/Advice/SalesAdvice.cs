@@ -1,6 +1,7 @@
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Selling.Advisor;
+using ForeverAtlas.Market.Sources.Health;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Workspaces;
 
@@ -11,11 +12,26 @@ internal static class SalesAdvice
     const long SellThresholdCopper = 10_000;
 
     internal static async Task<ActivityCandidate[]> Load(WorkspaceId workspaceId, string marketKey, AccountSnapshot snapshot,
-        IReadModels models, TimeProvider clock, bool isDemo)
+        IReadModels models, TimeProvider clock, bool isDemo, SourceOutages outages)
     {
         if (snapshot.Holdings.Count == 0) return [];
         var rows = await SellAdvice.Calculate(workspaceId, null, models, clock, allowFixture: isDemo);
-        return [.. SellingCandidates(rows, marketKey, isDemo)];
+        var available = rows.Select(row => WithoutFailedAuction(row, marketKey, outages)).OfType<SellAdvice>();
+        return [.. SellingCandidates(available, marketKey, isDemo)];
+    }
+
+    static SellAdvice? WithoutFailedAuction(SellAdvice row, string marketKey, SourceOutages outages)
+    {
+        if (row.Auction is not { IsFixture: false } quote || !outages.Affects(marketKey, quote.Provider)) return row;
+
+        // A vendor row can carry an auction comparison, but its proceeds use only the recorded vendor price.
+        if (row.Decision == SellDecision.Vendor) return row with
+        {
+            Auction = null, AuctionUnitCopper = null, AfterCutCopper = null, SellThroughValue = null,
+            Reasons = ["Proceeds use the observed vendor value."]
+        };
+
+        return row.Decision == SellDecision.Post || row.AuctionUnitCopper is not null || row.SellThroughValue is not null ? null : row;
     }
 
     static IEnumerable<ActivityCandidate> SellingCandidates(IEnumerable<SellAdvice> rows, string marketKey, bool demo) => rows

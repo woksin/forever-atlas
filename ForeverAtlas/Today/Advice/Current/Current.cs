@@ -135,11 +135,14 @@ public record TodayAdvice(
         bool allowSharedMarket,
         AccountSnapshots? snapshots = null)
     {
-        IItemPriceLookup[] lookups = allowSharedMarket ? priceLookups.ToArray() : [];
         var snapshot = snapshots is null ? await AccountSnapshot.Load(workspaceId, rm, clock) : await snapshots.Read(workspaceId, rm);
         var now = snapshot.Now;
         var key = string.IsNullOrWhiteSpace(marketKey) ? PriceBook.DefaultMarketKey : marketKey.Trim();
-        var market = MarketOf(key, allowSharedMarket ? await rm.Current<SourceHealth>() : [], now);
+        SourceHealth[] health = allowSharedMarket ? [.. await rm.Current<SourceHealth>()] : [];
+        var outages = new SourceOutages(health);
+        var market = MarketOf(key, health.Where(source => source.IsFixture || !outages.Affects(key, source.ProviderId)), now);
+        IItemPriceLookup[] lookups = allowSharedMarket
+            ? priceLookups.Select(lookup => outages.Failures.Length == 0 ? lookup : new AvailablePriceLookup(lookup, outages)).ToArray() : [];
         var comparison = await WorkshopComparison.Compare(workspaceId, key, rm, clock, lookups, vendorPrices, snapshot);
         var matrix = await ProfessionMatrix.Build(workspaceId, rm, snapshot);
         // Archived and linked-away characters are off the roster (ADR 0160): their timers and reminders are not advice.
@@ -164,7 +167,7 @@ public record TodayAdvice(
         var workspace = workspaceId is null ? null : await rm.GetInstanceById<WorkspaceContents>(workspaceId.Value);
         if (workspace?.Id != workspaceId) workspace = null;
         var isDemo = snapshot.IsDemo || workspace is { IsDemo: true };
-        var newer = workspace is { IsDeleted: false } ? await WorkspaceAdvice.Load(workspace, key, snapshot, timerRows, rm, clock, allowSharedMarket) : [];
+        var newer = workspace is { IsDeleted: false } ? await WorkspaceAdvice.Load(workspace, key, snapshot, timerRows, rm, clock, allowSharedMarket, outages) : [];
         var characters = snapshot.Characters.ToDictionary(character => character.Id);
         ActivityCandidate[] candidates =
         [

@@ -3,6 +3,7 @@
 
 import { useState } from 'react';
 import { Alert, Box, Button } from '@mui/material';
+import { useBrowserOnline } from '../../../Design/useBrowserOnline';
 import { RefreshMarketData } from './Refreshing';
 import { useSourcesLabels } from '../useSourcesLabels';
 
@@ -10,24 +11,28 @@ export interface RefreshSourceButtonProps {
     providerId: string;
     label: string;
     busyLabel?: string;
+    disabled?: boolean;
+    local?: boolean;
     variant?: 'contained' | 'outlined' | 'text';
 }
 
-const failureKeys: Record<string, 'disabled' | 'unknownProvider' | 'notSupported' | 'unavailable' | 'rateLimited' | 'unauthorized' | 'schemaChanged' | 'noData'> = {
+const failureKeys: Record<string, 'disabled' | 'unknownProvider' | 'notSupported' | 'unavailable' | 'rateLimited' | 'cooldown' | 'unauthorized' | 'schemaChanged' | 'noData'> = {
     'disabled': 'disabled',
     'unknown-provider': 'unknownProvider',
     'not-supported': 'notSupported',
     'unavailable': 'unavailable',
     'rate-limited': 'rateLimited',
+    'refresh-cooldown': 'cooldown',
     'unauthorized': 'unauthorized',
     'schema-changed': 'schemaChanged',
     'no-data': 'noData',
 };
 
 /** Loads or refreshes market data from one registered source and says what was stored. */
-export const RefreshSourceButton = ({ providerId, label, busyLabel, variant = 'outlined' }: RefreshSourceButtonProps) => {
+export const RefreshSourceButton = ({ providerId, label, busyLabel, disabled = false, local = false, variant = 'outlined' }: RefreshSourceButtonProps) => {
     const { text: sources, format } = useSourcesLabels();
     const text = sources.refresh;
+    const online = useBrowserOnline();
     const [command] = RefreshMarketData.use();
     const [busy, setBusy] = useState(false);
     const [message, setMessage] = useState<{ severity: 'success' | 'warning' | 'error'; text: string }>();
@@ -58,7 +63,7 @@ export const RefreshSourceButton = ({ providerId, label, busyLabel, variant = 'o
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'flex-start' }}>
-            <Button variant={variant} onClick={refresh} disabled={busy}>{busy ? (busyLabel ?? text.loading) : label}</Button>
+            <Button variant={variant} onClick={refresh} disabled={disabled || busy || (!online && !local)}>{busy ? (busyLabel ?? text.loading) : label}</Button>
             {message && <Alert severity={message.severity} role='status'>{message.text}</Alert>}
         </Box>
     );
