@@ -44,7 +44,8 @@ export const ItemHistory = ({ marketKey, itemId, workspaceId, latestObservedAt }
                 <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
                     <Box component='section' aria-labelledby='history-title'>
                         <Typography id='history-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.priceHistory}</Typography>
-                        <PriceHistoryChart points={history.points} buckets={history.buckets} isFixture={history.isFixture} markers={markers} />
+                        <PriceHistoryChart points={history.points} buckets={history.buckets} isFixture={history.isFixture} markers={markers}
+                            annotationScope={workspaceId ? { workspaceId, marketKey, itemId } : undefined} />
                     </Box>
                     <Box component='section' aria-labelledby='depth-title'>
                         <Typography id='depth-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.depth}</Typography>
