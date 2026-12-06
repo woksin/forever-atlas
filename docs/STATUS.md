@@ -747,6 +747,10 @@ Inventory → Storage has a character-specific plan with bag-family and bank slo
 
 Inventory → Storage → **Stock age** ranks bag and bank observations by estimated value where supported. It shows how long a per-item count was observed unchanged, ending at the last comparable import. Open an item for that character's retained priced listings and the workspace's B-104 sell-through bands. Partial, undated, stale, and unpriced evidence stay visible without becoming known-empty or current. The demo reuses sample stock, without real valuations or listings. No addon changes or new events. English and Norwegian Bokmål; build, proxy generation, tests, and browser behavior are unverified. See [ADR 0307](decisions/0307-stock-age.md).
 
+## Item timeline (B-507, ADR 0315)
+
+The item entity card and Inventory detail open a timeline of retained bag, bank, mailbox and auction counts by character, location and source. Comparable changes show nearby Ledger, mail and auction evidence. A single exact, location-specific movement can be a possible match; other changes remain **unexplained** even when related activity is present. The demo shows sample counts without real movement evidence. No new events or addon changes. English and Norwegian Bokmål; build, proxy generation, replay and browser behavior are unverified. See [ADR 0315](decisions/0315-item-timeline.md).
+
 ## Mail routing capacity guard (B-363, ADR 0166)
 
 Inventory → Mail routing compares the combined planned stacks from all senders with each recipient's observed general-purpose bag and bank free slots. It shows the age independently for each container and moves short or unknown routes out of **Ready to mail**. Bank space is only a prompt to clear bags; actual mailbox capacity is unknown. Archived and linked-away characters are skipped as senders and recipients. Warnings are in English and Norwegian Bokmål; there are no new events, fixtures, or addon protocol changes. The addon export does not enforce destination capacity. Not built, tested, or run on this track. See [ADR 0166](decisions/0166-mail-routing-capacity-guard.md).
