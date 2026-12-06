@@ -1,4 +1,5 @@
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Market.ChangeFeed;
 using ForeverAtlas.Market.Opportunities.Candidates;
 using ForeverAtlas.Market.Opportunities.Demand;
 using ForeverAtlas.Market.Opportunities.Features;
@@ -12,6 +13,7 @@ using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Market.Providers.SavedPrices;
 using ForeverAtlas.Market.Selling.Outcomes;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 
 namespace ForeverAtlas.Market.Providers;
 
@@ -49,6 +51,8 @@ public static class MarketServices
         services.AddTransient<IMarketFeatures, MarketFeatures>();
         services.AddOpportunityCandidates();
         services.AddPersonalOpportunityRanking();
+        services.AddTransient(provider => new MarketChangeReader(provider.GetRequiredService<IReadModels>(),
+            provider.GetRequiredService<IBookHistory>(), provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<IOptions<FeatureParameters>>()));
 
         services.TryAddTransient<IItemPriceLookup, ItemPriceLookup>();
         return services;

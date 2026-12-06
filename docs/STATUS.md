@@ -1066,3 +1066,7 @@ Ledger and character detail chart dated liquid coin observations with a text sum
 ## Per-item cost basis (B-505)
 
 Implemented, unverified. Inventory detail and item cards show weighted acquisition cost from counted purchases, ended farm sessions and completed Workshop crafts with observed inputs, alongside a labelled market ask and before-fees margin. Missing costs stay unknown; demo asks are labelled and do not produce a margin. This is a read of recorded history, not lot accounting or a ledger change. See [ADR 0306](decisions/0306-item-cost-basis.md) for evidence coverage and limitations. No builds, specs or browser checks were run.
+
+## Market change feed (B-521)
+
+Market compares the selected scope with its last opening on this device for the workspace. The feed shows supported ask-range breaks for watched and held stock, possible resets, thinning depth and sources gone stale, with ages and evidence. Demo asks remain labelled synthetic, and summary-only imports cannot show depth or resets. Build, proxy generation and browser behavior are unverified. See [ADR 0323](decisions/0323-market-change-feed.md).

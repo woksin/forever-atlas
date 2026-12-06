@@ -10,6 +10,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
 import { RelistWorklistPanel } from './Auctions/RelistWorklist/RelistWorklistPanel';
+import { MarketChangeFeed } from './ChangeFeed/MarketChangeFeed';
 import { DealsPanel } from './Deals/DealsPanel';
 import { MarketOpportunitiesLink } from './Opportunities/Lab/PriceGapLab';
 import { opportunitiesText } from './Opportunities/opportunitiesText';
@@ -115,6 +116,8 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                     {marketLabels.fixture.marketWarning}
                 </Alert>
             )}
+
+            {workspaceId && <MarketChangeFeed key={workspaceId} workspaceId={workspaceId} marketKey={market?.key} marketLoading={isLoading} />}
 
             <Tabs variant='scrollable' value={tab} onChange={(_, next: MarketTab) => next !== MarketTab.Index && setTab(next)} aria-label={text.sections}>
                 <Tab value={MarketTab.Screener} label={text.tabs.screener} />
