@@ -8,6 +8,7 @@ using ForeverAtlas.Accounts.Import.AllTheThings;
 using ForeverAtlas.Accounts.Import.DataStore;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Accounts.Import.Journalator;
+using ForeverAtlas.Accounts.Import.LootAddons;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Market.Providers.SavedPrices;
 using ForeverAtlas.Workspaces;
@@ -36,6 +37,7 @@ public record CheckAdapterLayout(WorkspaceId WorkspaceId, string AdapterId, [pro
                 "auctioneer" => LuaDataParser.ParsePackedAssignments(file, AuctioneerScanProvider.OuterLimits),
                 "journalator" => LuaDataParser.ParsePackedAssignments(file, JournalatorFile.Limits),
                 "allthethings" => LuaDataParser.Parse(file, AllTheThingsFile.Limits),
+                LootAddonFile.Gargul or LootAddonFile.Council => LuaDataParser.Parse(file, LootAddonFile.Limits),
                 _ => LuaDataParser.Parse(file, LuaParseLimits.Default)
             };
             if (parsed.Values is not { } values) continue; // Syntax and size errors are not evidence of a new layout.

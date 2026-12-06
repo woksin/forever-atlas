@@ -4,6 +4,8 @@
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Button, Card, CardContent, Chip, Stack, Typography } from '@mui/material';
+import { LootHistoryLink } from '../../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
+import { LootAddonHistoryForCharacter } from '../../../../Accounts/Import/LootAddons/Reading/Reading';
 import { QueryState } from '../../../../Design/QueryState';
 import { useCommandRunner } from '../../../../Design/useCommandRunner';
 import { formatCopper, formatRelative } from '../../../../Design/format';
@@ -24,6 +26,9 @@ export const GearTargetBoard = ({ workspaceId, characterId }: GearTargetBoardPro
     const { fill } = useMessageFormat();
     const names = useItemNames(workspaceId);
     const [result] = GearTargetsForCharacter.use({ workspaceId, characterId });
+    const [loot] = LootAddonHistoryForCharacter.use({ workspaceId, characterId });
+    const awards = new Set(loot.data.find(row => row.workspaceId.toString() === workspaceId.toString() && row.id.toString() === characterId.toString())
+        ?.entries.filter(entry => !entry.isSoftReserve).map(entry => entry.itemId));
     const [command] = ClearGearTarget.use();
     const runner = useCommandRunner(text.clearFailed);
     const targets = result.data.filter(row => row.workspaceId.toString() === workspaceId.toString() && row.characterId.toString() === characterId.toString());
@@ -53,6 +58,7 @@ export const GearTargetBoard = ({ workspaceId, characterId }: GearTargetBoardPro
                 </Stack>
                 <Stack component='ul' spacing={1.5} sx={{ listStyle: 'none', p: 0, m: 0 }}>
                     {targets.map(target => <GearTargetEntry key={`${target.slot}:${target.itemId}`} target={target} names={names}
+                        received={awards.has(target.itemId)}
                         onClear={() => { void clear(target); }} busy={runner.busy} />)}
                 </Stack>
             </QueryState>
@@ -60,8 +66,8 @@ export const GearTargetBoard = ({ workspaceId, characterId }: GearTargetBoardPro
     </Card>;
 };
 
-const GearTargetEntry = ({ target, names, onClear, busy }: {
-    target: GearTargetRow; names: ItemNames; onClear: () => void; busy: boolean;
+const GearTargetEntry = ({ target, names, onClear, busy, received }: {
+    target: GearTargetRow; names: ItemNames; onClear: () => void; busy: boolean; received: boolean;
 }) => {
     const text = useTranslation(gearTargetText);
     const { fill, locale } = useMessageFormat();
@@ -79,6 +85,7 @@ const GearTargetEntry = ({ target, names, onClear, busy }: {
         <Stack direction='row' spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
             <Typography variant='subtitle2' component='h3'>{slot}: {item}</Typography>
             <Chip size='small' label={state} variant='outlined' />
+            {received && <LootHistoryLink workspaceId={target.workspaceId} characterId={target.characterId} />}
             <Button size='small' disabled={busy} onClick={onClear} aria-label={fill(text.clearItem, { slot, item })}>{text.clear}</Button>
         </Stack>
         <Typography variant='body2'>{equipment}</Typography>

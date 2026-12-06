@@ -10,6 +10,7 @@ using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Accounts.Import.LootAddons.Reading;
 using ForeverAtlas.Ledger.OwnTransfers;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.PlayWindows;
@@ -104,6 +105,7 @@ public static class WorkspaceImportLimits
     public const int MaxGdkpCash = 5000;
 
     /// <summary>Completed own mail transfers one backup can restore.</summary>
+    public const int MaxLootAddonCharacters = MaxCharacters;
     public const int MaxOwnMailTransfers = 5000;
 
     /// <summary>Most lines of one kind in a saved production plan: craft steps, transfers, purchases, notes, reagents or step inputs.</summary>
@@ -166,6 +168,8 @@ public static class WorkspaceImportLimits
         (["opportunityPlans"], PlanInputs.MaxPlans),
         (["opportunityPlans", Any, "itemClaims"], PlanInputs.MaxItemClaims),
         (["ownMailTransfers"], MaxOwnMailTransfers),
+        (["lootAddonHistory"], MaxLootAddonCharacters),
+        (["lootAddonHistory", Any, "entries"], CharacterLootAddonHistory.MaxEntries),
         (["ownMailTransfers", Any, "receipt", "items"], OwnMailReceipt.MaximumItems),
         (["farmSessions"], MaxFarmSessions),
         (["farmSessions", Any, "facts"], MaxFarmSessionFacts),

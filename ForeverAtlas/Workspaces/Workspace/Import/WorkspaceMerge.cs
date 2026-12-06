@@ -314,7 +314,8 @@ internal sealed class WorkspaceMerge
     public string[] NotMergedSections =>
     [
         .. _file.CurrencyHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.CurrencyHistory } : [],
-        .. _file.OwnMailTransfers is { Length: > 0 } ? new[] { WorkspaceImportSections.OwnMailTransfers } : []
+        .. _file.OwnMailTransfers is { Length: > 0 } ? new[] { WorkspaceImportSections.OwnMailTransfers } : [],
+        .. _file.LootAddonHistory is { Length: > 0 } ? new[] { WorkspaceImportSections.LootAddonHistory } : []
     ];
 
     /// <summary>
