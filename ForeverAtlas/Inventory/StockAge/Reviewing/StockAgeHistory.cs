@@ -38,8 +38,7 @@ public record StockAgeSection(InventoryContainer Container, string Source, DateT
         var complete = observed.Completeness == SectionCompleteness.Complete;
         if (prior is not null && at == prior.At && !complete) return prior;
 
-        var counts = complete ? observed.Items.Where(item => item.ItemId > 0 && item.Quantity > 0).GroupBy(item => item.ItemId)
-            .ToDictionary(group => group.Key, group => group.Sum(item => (long)item.Quantity)) : new Dictionary<int, long>();
+        var counts = complete ? InventoryItemCounts.Positive(observed.Items) : new Dictionary<int, long>();
         if (prior is not null && (at < prior.At || (at == prior.At && prior.Complete)))
         {
             // A late, contradictory observation can shorten a span, but never extend it backwards.

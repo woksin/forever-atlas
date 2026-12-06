@@ -16,6 +16,7 @@ import { VendorCapturePanel } from '../Market/Selling/VendorCaptures/VendorCaptu
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
 import { ItemLabel, type ItemNames, itemName, useItemNames } from './ItemCatalog/Listing/ItemLabel';
 import { ItemMerchantEvidence } from './ItemCatalog/MerchantSightings/ItemMerchantEvidence';
+import { ItemTimelineTrigger } from './ItemTimeline/Reviewing/ItemTimelineTrigger';
 import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
 import { useAccountRevision } from './Holdings/useAccountRevision';
 import { AlsoOnDownload } from './Holdings/AlsoOn/AlsoOnDownload';
@@ -246,6 +247,7 @@ const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revis
                 </Typography>
             )}
             <ItemCostBasisPanel workspaceId={workspaceId} itemId={itemId} marketKey={market?.key ?? ''} marketLoading={marketLoading} />
+            <Box><ItemTimelineTrigger workspaceId={workspaceId} itemId={itemId} label={itemName(itemId, names, fixtureName)} /></Box>
             <VendorCapturePanel key={`vendor:${itemId}`} workspaceId={workspaceId} itemId={itemId} />
             <ItemMerchantEvidence workspaceId={workspaceId} itemId={itemId} />
             <WhereToGetIt key={`sources:${itemId}`} workspaceId={workspaceId} itemId={itemId} />

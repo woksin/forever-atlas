@@ -15,6 +15,7 @@ import { useInventoryLabels } from '../../Inventory/useInventoryLabels';
 import { ItemCostBasisPanel } from '../../Inventory/Valuation/CostBasis/ItemCostBasisPanel';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ItemMerchantEvidence } from '../../Inventory/ItemCatalog/MerchantSightings/ItemMerchantEvidence';
+import { ItemTimelineTrigger } from '../../Inventory/ItemTimeline/Reviewing/ItemTimelineTrigger';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { formatPrice } from '../../Market/marketFormat';
 import { useSelectedMarket } from '../../Market/useSelectedMarket';
@@ -205,6 +206,7 @@ const EntityCardPopover = ({ id, anchor, entity, name, onClose }: { id: string; 
                     : isItem ? <>
                         <ItemBody workspaceId={selected.id} itemId={itemId} />
                         <ItemMerchantEvidence workspaceId={selected.id} itemId={itemId} />
+                        {Number.isSafeInteger(itemId) && itemId > 0 && <Box><ItemTimelineTrigger workspaceId={selected.id} itemId={itemId} label={title} /></Box>}
                     </> : <EntityBody workspaceId={selected.id} entity={entity} />}
                 {selected && (entity.kind === 'item' || entity.kind === 'goal') && <AttachedPlaceNotes workspaceId={selected.id}
                     attachment={{ kind: attachmentKinds[entity.kind], key: entity.id }} onOpen={onClose} />}
