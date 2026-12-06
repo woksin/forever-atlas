@@ -74,7 +74,7 @@ static class RestedXpRules
         var pairs = snapshots.Zip(snapshots.Skip(1), (from, to) => Pair(from, to, logout)).OfType<OfflinePair>().ToArray();
         var cap = InferredCap(pairs, snapshots, logout);
         var rates = pairs.Where(pair => cap is null || pair.Finish < cap.Value).ToArray();
-        return alt with { Pairs = rates.Length, Forecast = Forecast(logout.RestedXp!.Value, now - logout.At, rates, cap) };
+        return alt with { Pairs = rates.Length, Forecast = Forecast(logout, now - logout.At, rates, cap) };
     }
 
     static bool HasBar(ObservedProgressSnapshot snapshot) => snapshot is
@@ -105,16 +105,17 @@ static class RestedXpRules
     static bool HeldAfterReaching(IEnumerable<OfflinePair> pairs, long top) => pairs
         .SkipWhile(pair => pair.Finish != top || pair.Start == top).Skip(1).Any(pair => pair.Start == top && pair.Finish == top);
 
-    static RestedXpRange? Forecast(long bank, TimeSpan offline, OfflinePair[] pairs, long? cap)
+    static RestedXpRange? Forecast(ObservedProgressSnapshot logout, TimeSpan offline, OfflinePair[] pairs, long? inferredCap)
     {
         if (pairs.Length < MinimumPairs) return null;
-        if (cap is null && offline > pairs.Max(pair => pair.Offline)) return null;
+        if (inferredCap is null && offline > pairs.Max(pair => pair.Offline)) return null;
+        var maximumBank = logout.XpMax!.Value * 3L / 2;
+        var ceiling = Math.Min(inferredCap ?? maximumBank, maximumBank);
+        var bank = logout.RestedXp!.Value;
         var amounts = pairs.Select(pair => bank + (pair.Finish - pair.Start) * (offline.Ticks / (decimal)pair.Offline.Ticks)).ToArray();
         var low = amounts.Min();
         var high = amounts.Max();
-        if (cap is { } ceiling)
-            return new((long)decimal.Floor(Math.Min(low, ceiling)), (long)decimal.Ceiling(Math.Min(high, ceiling)), low >= ceiling, low > ceiling);
-        return high > int.MaxValue ? null : new((long)decimal.Floor(low), (long)decimal.Ceiling(high), false, false);
+        return new((long)decimal.Floor(Math.Min(low, ceiling)), (long)decimal.Ceiling(Math.Min(high, ceiling)), low >= ceiling, low > ceiling);
     }
 
     sealed record OfflinePair(long Start, long Finish, TimeSpan Offline);
