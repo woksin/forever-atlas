@@ -1,0 +1,50 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const itemSetText = defineTranslations('en', {
+    title: 'Item set progress',
+    preview: 'Item set progress (unverified)',
+    intro: 'The ratio and bonus text come from the character’s last set tooltip. Locations are observed snapshots, not a live inventory. Tooltip support on Forever is unverified.',
+    empty: 'No item sets observed yet. Import SavedVariables after the addon has seen equipped or carried set pieces.',
+    setHeading: '{name} ({equipped}/{total})',
+    age: 'Tooltip read {age}',
+    timeUnknown: 'time unknown',
+    location: '{place} ({age})',
+    equipped: 'Equipped',
+    bags: 'Bags',
+    bank: 'Bank',
+    mail: 'Mail',
+    unknown: 'Location unknown',
+    unidentified: 'Tooltip name only; item not identified',
+    bonuses: 'Tooltip bonuses',
+    makeTarget: 'Make gear target',
+    targetHelp: 'Adds only identified pieces with a known equipment slot to the gear target board.',
+    targetAdded: 'Gear targets added.',
+    targetFailed: 'Could not add all gear targets. Pieces already added stay on the board.',
+    alreadyTarget: 'Gear target',
+}, {
+    nb: {
+        title: 'Fremdrift for gjenstandssett',
+        preview: 'Fremdrift for gjenstandssett (ubekreftet)',
+        intro: 'Antallet og bonusteksten er hentet fra figurens siste verktøytips for settet. Plasseringene er øyeblikksbilder, ikke en oppdatert beholdning. Støtte for verktøytips på Forever er ubekreftet.',
+        empty: 'Ingen gjenstandssett er observert ennå. Importer SavedVariables etter at tillegget har sett settgjenstander på figuren eller i sekkene.',
+        setHeading: '{name} ({equipped}/{total})',
+        age: 'Verktøytipset ble lest {age}',
+        timeUnknown: 'ukjent tidspunkt',
+        location: '{place} ({age})',
+        equipped: 'På figuren',
+        bags: 'Sekker',
+        bank: 'Bank',
+        mail: 'Post',
+        unknown: 'Ukjent plassering',
+        unidentified: 'Kun navn fra verktøytipset; gjenstanden er ikke identifisert',
+        bonuses: 'Bonuser fra verktøytipset',
+        makeTarget: 'Gjør til utstyrsmål',
+        targetHelp: 'Legger bare identifiserte gjenstander med kjent utstyrsplass til i listen over utstyrsmål.',
+        targetAdded: 'Utstyrsmål lagt til.',
+        targetFailed: 'Kunne ikke legge til alle utstyrsmålene. Mål som allerede er lagt til, blir stående i listen.',
+        alreadyTarget: 'Utstyrsmål',
+    },
+});

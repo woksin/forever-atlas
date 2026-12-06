@@ -675,6 +675,8 @@ internal sealed class WorkspaceMerge
         if (row.Sections?.ClientBuild is { HardcoreActive: not null } build) content = Text(content, build.ObservedAt?.UtcTicks);
         if (row.Sections?.TrainerVisits is { } trainers) content = Text(content, trainers.ObservedAt.UtcTicks);
         if (row.Sections?.ProfessionSkillLines is { } lines) content = Text(content, lines.ObservedAt.UtcTicks);
+        if (row.Sections?.ItemSetProgress is { } itemSets && itemSets.IsValid())
+            content = Text(content, itemSets.Sets.Select(set => set.ObservedAt.UtcTicks).ToArray());
         return row.Sections?.WeaponSkillLines is { } skills ? Text(content, skills.ObservedAt.UtcTicks) : content;
     }
 

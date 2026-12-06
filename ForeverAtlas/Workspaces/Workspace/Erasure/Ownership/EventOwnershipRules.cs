@@ -65,6 +65,7 @@ internal static class EventOwnershipRules
         ["character-context-set"] = EventOwnership.ViaSource,
         ["character-flight-map-observed"] = EventOwnership.CarriesWorkspace,
         ["character-gear-sets-observed"] = EventOwnership.CarriesWorkspace,
+        ["item-set-progress-observed"] = EventOwnership.CarriesWorkspace,
         ["character-gold-reserve-set"] = EventOwnership.ViaSource,
         ["character-hearth-observed"] = EventOwnership.CarriesWorkspace,
         ["character-identities-linked"] = EventOwnership.ViaSource,

@@ -26,6 +26,7 @@ export const progressionText = defineTranslations('en', {
         tabs: {
             hub: 'Overview',
             gear: 'Gear',
+            itemSets: 'Item sets',
             upgrades: 'Upgrades',
             leveling: 'Leveling',
             quests: 'Quests & attunements',
@@ -85,6 +86,7 @@ export const progressionText = defineTranslations('en', {
             tabs: {
                 hub: 'Oversikt',
                 gear: 'Utstyr',
+                itemSets: 'Gjenstandssett',
                 upgrades: 'Oppgraderinger',
                 leveling: 'Leveling',
                 quests: 'Oppdrag og attunements',

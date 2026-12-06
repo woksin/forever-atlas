@@ -1,4 +1,5 @@
 using ForeverAtlas.Characters.WeaponSkills.Observing;
+using ForeverAtlas.Progression.Gear.ItemSets.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Progression.Quests.RewardChoices;
@@ -69,6 +70,8 @@ public static class ImportTranslation
                 if (character.Sections.RecipeBands is { } bands && bands.IsValid())
                     yield return new(RecipeDifficultyBands.Stream(workspaceId, id), new RecipeDifficultyBandsObserved(workspaceId, id, batchId, bands));
             }
+            if ((isDemo || exactAddonSource) && character.Sections.ItemSetProgress is { } sets && sets.IsValid())
+                yield return new(ItemSetProgressObserved.Stream(workspaceId, id), new ItemSetProgressObserved(workspaceId, id, batchId, sets));
             var (companions, titles, toys) = CollectionIds(character.Sections, export.Source.Id);
             if (companions is not null || titles is not null || toys is not null)
                 yield return new(id, new CharacterCollectionsObserved(batchId, companions, titles, toys));

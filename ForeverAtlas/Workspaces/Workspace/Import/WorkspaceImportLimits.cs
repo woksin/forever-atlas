@@ -1,4 +1,5 @@
 using ForeverAtlas.Characters.WeaponSkills.Observing;
+using ForeverAtlas.Progression.Gear.ItemSets.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Characters.Journal;
 using ForeverAtlas.Characters.Journal.Listing;
@@ -313,6 +314,10 @@ public static class WorkspaceImportLimits
             Under(Section("trainerVisits"), "visits", ExportedTrainerVisits.MaximumVisits),
             Under(Section("professionSkillLines"), "lines", ExportedProfessionSkillLines.MaximumLines),
             Under(Section("weaponSkillLines"), "lines", ExportedWeaponSkillLines.MaximumLines),
+            Under(Section("itemSetProgress"), "sets", ExportedItemSetProgress.MaximumSets),
+            ([.. Section("itemSetProgress"), "sets", Any, "members"], ObservedItemSet.MaximumMembers),
+            ([.. Section("itemSetProgress"), "sets", Any, "bonuses"], ObservedItemSet.MaximumBonuses),
+            ([.. Section("itemSetProgress"), "sets", Any, "pieces"], ObservedItemSet.MaximumMembers),
             Under(Section("recipeVendorSightings"), "vendors", ExportedRecipeVendorSightings.MaximumVendors),
             ([.. Section("recipeVendorSightings"), "vendors", Any, "items"], ExportedRecipeVendorSightings.MaximumItems),
             Under(Section("recipeVendorSightings"), "merchants", ExportedRecipeVendorSightings.MaximumVendors),
