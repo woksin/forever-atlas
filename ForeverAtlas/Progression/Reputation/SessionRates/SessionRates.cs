@@ -68,7 +68,7 @@ internal sealed class SessionRateEvidence(ReputationSnapshot[] snapshots, FarmSe
 
     internal ReputationGoalSessionRate Estimate(ReputationGoal goal, ReputationState state, IEnumerable<FarmSession> sessions, DateTimeOffset now)
     {
-        var spans = ObservedSpans(goal.Faction);
+        var spans = StandingEvidence.ObservedSpans(snapshots, goal.Faction);
         var linked = sessions.Select(session => Measure(session, goal.Faction, spans)).ToArray();
         var rates = linked.Where(sample => sample.NetReputation.HasValue)
             .Select(sample => sample.NetReputation!.Value * 3600d / sample.Session.ActiveSeconds).ToArray();
@@ -87,8 +87,8 @@ internal sealed class SessionRateEvidence(ReputationSnapshot[] snapshots, FarmSe
         if (before is null || after is null || HasOtherSession(session.Id, before.At, after.At))
             return new(option, before?.At, after?.At, null);
 
-        var gain = NumericStanding(before, faction) is { } start && NumericStanding(after, faction) is { } end
-            ? Gain(start, end, spans)
+        var gain = StandingEvidence.NumericStanding(before, faction) is { } start && StandingEvidence.NumericStanding(after, faction) is { } end
+            ? StandingEvidence.Gain(start, end, spans)
             : null;
         return new(option, before.At, after.At, gain);
     }
@@ -97,39 +97,7 @@ internal sealed class SessionRateEvidence(ReputationSnapshot[] snapshots, FarmSe
     bool HasOtherSession(FarmSessionId id, DateTimeOffset before, DateTimeOffset after) =>
         allSessions.Any(other => other.Id != id && other.StartedAt < after && (other.EndedAt is null || other.EndedAt > before));
 
-    IReadOnlyDictionary<ReputationStanding, int> ObservedSpans(FactionKey faction) => snapshots
-        .Select(snapshot => NumericStanding(snapshot, faction)).OfType<ObservedFaction>()
-        .GroupBy(row => row.Standing)
-        .Where(group => group.Select(row => row.Max).Distinct().Count() == 1)
-        .ToDictionary(group => group.Key, group => group.First().Max!.Value);
-
     long? Remaining(DateTimeOffset at, ReputationGoal goal, IReadOnlyDictionary<ReputationStanding, int> spans) =>
-        snapshots.FirstOrDefault(snapshot => snapshot.At == at) is { } snapshot && NumericStanding(snapshot, goal.Faction) is { } start &&
-        start.Standing < goal.Target ? ToThreshold(start, goal.Target, spans) : null;
-
-    static ObservedFaction? NumericStanding(ReputationSnapshot snapshot, FactionKey faction)
-    {
-        var rows = snapshot.Factions.Where(row => row.FactionId == faction.Value).Take(2).ToArray();
-        return rows.Length == 1 && rows[0] is { Value: >= 0, Max: > 0 } row &&
-            row.Standing >= ReputationStanding.Hated && row.Standing <= ReputationStanding.Exalted && row.Value <= row.Max ? row : null;
-    }
-
-    static long? Gain(ObservedFaction start, ObservedFaction end, IReadOnlyDictionary<ReputationStanding, int> spans)
-    {
-        if (start.Standing == end.Standing) return start.Max == end.Max ? (long?)end.Value - start.Value : null;
-        return start.Standing < end.Standing
-            ? ToThreshold(start, end.Standing, spans) + end.Value
-            : -(ToThreshold(end, start.Standing, spans) + start.Value);
-    }
-
-    static long? ToThreshold(ObservedFaction start, ReputationStanding target, IReadOnlyDictionary<ReputationStanding, int> spans)
-    {
-        var amount = (long)start.Max!.Value - start.Value!.Value;
-        for (var rank = start.Standing + 1; rank < target; rank++)
-        {
-            if (!spans.TryGetValue(rank, out var span)) return null;
-            amount += span;
-        }
-        return amount;
-    }
+        snapshots.FirstOrDefault(snapshot => snapshot.At == at) is { } snapshot && StandingEvidence.NumericStanding(snapshot, goal.Faction) is { } start &&
+        start.Standing < goal.Target ? StandingEvidence.ToThreshold(start, goal.Target, spans) : null;
 }

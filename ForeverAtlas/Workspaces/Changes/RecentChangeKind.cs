@@ -145,5 +145,11 @@ public enum RecentChangeKind
     EncounterPrepNoteSaved = 134,
 
     /// <summary>A player removed a note for an encounter and build.</summary>
-    EncounterPrepNoteRemoved = 135
+    EncounterPrepNoteRemoved = 135,
+
+    /// <summary>A player saved a reputation turn-in recipe.</summary>
+    ReputationTurnInSaved = 148,
+
+    /// <summary>A player removed a reputation turn-in recipe.</summary>
+    ReputationTurnInRemoved = 149
 }

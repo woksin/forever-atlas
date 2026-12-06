@@ -23,6 +23,7 @@ using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.PlayWindows;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Progression.EncounterPrep.Listing;
+using ForeverAtlas.Progression.Reputation.TurnIns.Planning;
 using ForeverAtlas.Characters.Identity.Dismissing;
 using ForeverAtlas.Characters.Roster.Currencies.History;
 using ForeverAtlas.Characters.Roster.Roles;
@@ -184,6 +185,7 @@ public static class WorkspaceImportLimits
         (["wantedItems"], WantedList.MaximumItems),
         (["softReserves"], SoftReserveBook.MaximumEntries),
         (["encounterPrepNotes"], EncounterPrepBook.MaximumEntries),
+        (["reputationTurnIns"], TurnInRecipeBook.MaximumEntries),
         (["guildPoints"], GuildPointsBook.MaximumEntries),
         (["playWindows"], PlayWindowRules.MaximumWindows),
         (["gearTargets"], GearTargetList.MaximumTargets),

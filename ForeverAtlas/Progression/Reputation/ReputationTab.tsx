@@ -18,6 +18,9 @@ import { fillTemplate } from '../../Localization/fillTemplate';
 import { CatalogNotice, DemoChip, Panel, RunError, label, useProgressionLabels, useRun } from '../progressionShared';
 import { progressionText } from '../progressionText';
 import { reputationText } from './reputationText';
+import { TurnInsForCharacter } from './TurnIns/Planning/Planning';
+import { TurnInCard } from './TurnIns/TurnInCard';
+import { turnInText } from './TurnIns/turnInText';
 
 const goalTargets = [5, 6, 7, 8];
 const standingRank = (id?: number | null) => id != null && id >= 1 && id <= 8 ? id : 0;
@@ -52,10 +55,14 @@ const ObservedStandings = ({ rows }: { rows: ReputationProgress['standings'] }) 
 /** Standing, goals and repeatable sources per faction for one character. */
 export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: Guid }) => {
     const { tab: text } = useTranslation(reputationText);
+    const turnIn = useTranslation(turnInText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
     const [result, perform] = ReputationForCharacter.use({ characterId });
     const [sessionRates] = ReputationSessionRatesForCharacter.use({ workspaceId, characterId });
+    const [turnIns] = TurnInsForCharacter.use({ workspaceId, characterId });
+    const turnInData = turnIns.data?.[0];
+    const plans = turnInData?.plans ?? [];
     const sessionData = sessionRates.data?.[0];
     const markers = useBuildMarkers(sessionData?.goals.length ? workspaceId : undefined);
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
@@ -95,6 +102,8 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
                         <RunError error={error} />
                         {data.factions.map(faction => {
                             const key = String(faction.faction);
+                            const factionId = Number(key);
+                            const plan = plans.find(candidate => candidate.recipe.factionId === factionId);
                             const target = targets[key] ?? 6;
                             const sessionRate = sessionData?.goals.find(rate => String(rate.faction) === key);
                             return (
@@ -137,9 +146,18 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
                                         <Button size='small' sx={{ minHeight: { xs: 44, sm: 'auto' } }} disabled={busy} onClick={() => set(faction.faction, target)}>{faction.goalTarget != null ? text.changeGoal : text.setGoal}</Button>
                                         {faction.goalTarget != null && <Button size='small' sx={{ minHeight: { xs: 44, sm: 'auto' } }} disabled={busy} onClick={() => close(faction.faction)}>{text.closeGoal}</Button>}
                                     </Box>
+                                    {!data.isDemo && factionId > 0 && turnIns.isSuccess && turnInData && (
+                                        <TurnInCard workspaceId={workspaceId} characterId={characterId} factionId={factionId} plan={plan} />
+                                    )}
                                 </Paper>
                             );
                         })}
+                        {!data.isDemo && plans.filter(plan => !data.factions.some(faction => Number(faction.faction) === plan.recipe.factionId)).map(plan => (
+                            <Paper key={plan.recipe.factionId} variant='outlined' sx={{ p: 1.5 }}>
+                                <Typography variant='subtitle1' component='h3'>{fillTemplate(turnIn.factionNumber, { id: plan.recipe.factionId })}</Typography>
+                                <TurnInCard workspaceId={workspaceId} characterId={characterId} factionId={plan.recipe.factionId} plan={plan} />
+                            </Paper>
+                        ))}
                     </Panel>
                 </Box>
             )}

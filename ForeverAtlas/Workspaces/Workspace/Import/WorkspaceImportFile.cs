@@ -46,7 +46,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
         nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows), nameof(WorkspaceExport.FarmSessions), nameof(WorkspaceExport.FarmRoutes), nameof(WorkspaceExport.OpportunityPlans), nameof(WorkspaceExport.SoftReserves),
         nameof(WorkspaceExport.GuildPoints), nameof(WorkspaceExport.PlayWindows), nameof(WorkspaceExport.OwnMailTransfers), nameof(WorkspaceExport.OpportunityLedgerLinks),
-        nameof(WorkspaceExport.LootAddonHistory), nameof(WorkspaceExport.JournalNotes), nameof(WorkspaceExport.BuyRules), nameof(WorkspaceExport.EncounterPrepNotes)
+        nameof(WorkspaceExport.LootAddonHistory), nameof(WorkspaceExport.JournalNotes), nameof(WorkspaceExport.BuyRules), nameof(WorkspaceExport.EncounterPrepNotes), nameof(WorkspaceExport.ReputationTurnIns)
     ];
 
     /// <summary>
@@ -100,6 +100,8 @@ public static class WorkspaceImportFile
                 return "Demo workspaces are not imported. Load the demo workspace again instead.";
             if (WorkspaceImportLimits.Exceeded(root) is { } oversized)
                 return $"The section {oversized} holds more than can be imported, so nothing was imported.";
+            if (Section(root, nameof(WorkspaceExport.ReputationTurnIns)) is { ValueKind: not JsonValueKind.Array })
+                return "The reputation turn-ins section must be an array.";
             var export = root.Deserialize<WorkspaceExport>(new JsonSerializerOptions(options) { PropertyNameCaseInsensitive = true });
             if (export is null) return "The file is not a Forever Atlas workspace export.";
             if (export.TrackedWeaponTypes is { } weapons && !TrackedWeaponTypesExport.Valid(weapons))
@@ -114,6 +116,8 @@ public static class WorkspaceImportFile
                 return "The file contains invalid or duplicate roster plans.";
             if (export.FarmRoutes is { } routes && !FarmRouteBackup.Valid(routes))
                 return "The file contains invalid or duplicate farm routes or versions.";
+            if (export.ReputationTurnIns is { } turnIns && !TurnInRecipeBackup.Valid(turnIns))
+                return "The file contains invalid or duplicate reputation turn-in recipes.";
             if (export.EncounterPrepNotes is { } encounterNotes && !EncounterPrepNoteBackup.Valid(encounterNotes))
                 return "The file contains invalid or duplicate encounter prep notes.";
             if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))

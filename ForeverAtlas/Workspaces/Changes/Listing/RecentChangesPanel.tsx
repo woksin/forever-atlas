@@ -94,6 +94,8 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.farmRouteVersionChanged: return kinds.farmRouteVersionChanged;
     case RecentChangeKind.encounterPrepNoteSaved: return kinds.encounterPrepNoteSaved;
     case RecentChangeKind.encounterPrepNoteRemoved: return kinds.encounterPrepNoteRemoved;
+    case RecentChangeKind.reputationTurnInSaved: return kinds.reputationTurnInSaved;
+    case RecentChangeKind.reputationTurnInRemoved: return kinds.reputationTurnInRemoved;
     case RecentChangeKind.farmSessionRouteChanged: return kinds.farmSessionRouteChanged;
     case RecentChangeKind.reminderCharacterChanged: return kinds.reminderCharacterChanged;
     case RecentChangeKind.bulkEdit: return kinds.bulkEdit;
