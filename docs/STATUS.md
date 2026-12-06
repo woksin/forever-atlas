@@ -1085,3 +1085,6 @@ Characters shows partial weapon, defense and other skill ranks with the observat
 ## Search scopes and shortcuts (B-516)
 
 Global search and Ctrl/Cmd+K accept English/Bokmål item, character, goal and place prefixes. Place search finds authored notes, not inferred map locations. The empty palette lists recent searches, recently opened entities and pins; the lists are bounded, workspace-scoped and device-local, with Clear search history and Manage pins controls. Existing sample results remain labelled. See [ADR 0320](decisions/0320-search-scopes-and-shortcuts.md). Build, generated proxy, tests and browser behavior are unverified.
+## Settings search and changes (B-518)
+
+Settings search matches localized English and Bokmål names and descriptions and links to existing sections. The changes list shows scoped overrides and resets them through existing settings writes. Demo keeps its normal preferences but does not list notification changes. Actions and credentials are not resettable settings. See [ADR 0319](decisions/0319-settings-search-and-defaults.md). Build, specs, anchor navigation and live reset behavior are unverified.

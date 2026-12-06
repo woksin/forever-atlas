@@ -12,6 +12,7 @@ import { BeforeUpdateBackupCard } from '../BackupCard/BeforeUpdateBackupCard';
 import { LocalBackupsCard } from '../Backups/LocalBackupsCard';
 import { RetentionPanel } from '../Pruning/RetentionPanel';
 import { storageText } from './storageText';
+import { settingsAnchorSx, useSettingsAnchor } from '../../Search/useSettingsAnchor';
 
 const StoreSizes = ({ stores, number }: { stores: StorageOverview['stores']; number: Intl.NumberFormat }) => {
     const text = useTranslation(storageText);
@@ -72,6 +73,7 @@ export const StoragePage = () => {
     const overview = result.data;
     const { selected, workspaces, select } = useSelectedWorkspace();
     const workspaceId = selected?.id.toString();
+    useSettingsAnchor();
 
     return (
         <Stack spacing={3}>
@@ -90,8 +92,8 @@ export const StoragePage = () => {
                     <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.connector}</Typography>
                     <Typography color='text.secondary'>{text.connectorUnavailable}</Typography>
                 </Box>
-                <Box component='section'>
-                    <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.retention}</Typography>
+                <Box component='section' id='retention' tabIndex={-1} aria-labelledby='retention-heading' sx={settingsAnchorSx}>
+                    <Typography id='retention-heading' variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.retention}</Typography>
                     <RetentionPanel />
                     <Typography color='text.secondary' sx={{ mt: 2 }}>{text.deletion}</Typography>
                 </Box>

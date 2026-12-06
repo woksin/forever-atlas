@@ -12,6 +12,8 @@ import { ContrastPreference, DisplayPreferences, MotionPreference, RowDensity, T
 import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { settingsText } from '../settingsText';
+import { settingsChangesText } from '../Changes/settingsChangesText';
+import { settingsAnchorSx, useSettingsAnchor } from '../Search/useSettingsAnchor';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { QueryState } from '../../Design/QueryState';
 import { ResetAccessibilityPreferences } from './Resetting/Resetting';
@@ -114,7 +116,7 @@ const DeviceForm = () => {
     const { accessibility: { device: text } } = useTranslation(settingsText);
     const { device, preferences, resolved, setDevice } = useAccessibility();
     return (
-        <Stack spacing={2.5} sx={{ maxWidth: 520, ...stackedFormSx }} component='section' aria-label={text.title}>
+        <Stack spacing={2.5} sx={{ maxWidth: 520, ...settingsAnchorSx, ...stackedFormSx }} component='section' id='device-display' tabIndex={-1} aria-label={text.title}>
             <Typography variant='h2' component='h2'>{text.title}</Typography>
             <Typography color='text.secondary'>{text.intro}</Typography>
             {device ? <>
@@ -128,8 +130,10 @@ const DeviceForm = () => {
 
 export const AccessibilitySettingsPage = () => {
     const { accessibility: text } = useTranslation(settingsText);
+    const { workspaceDisplay } = useTranslation(settingsChangesText);
     const { selected } = useSelectedWorkspace();
     const workspaceId = selected?.id;
+    useSettingsAnchor(workspaceId?.toString());
 
     return (
         <Stack spacing={2.5}>
@@ -137,7 +141,9 @@ export const AccessibilitySettingsPage = () => {
             <Box><Button component={RouterLink} to='/settings'>{text.back}</Button></Box>
             <Typography color='text.secondary'>{text.intro}</Typography>
             {workspaceId
-                ? <WorkspaceForm key={workspaceId.toString()} workspaceId={workspaceId} />
+                ? <Box component='section' id='workspace-display' tabIndex={-1} aria-label={workspaceDisplay} sx={settingsAnchorSx}>
+                    <WorkspaceForm key={workspaceId.toString()} workspaceId={workspaceId} />
+                </Box>
                 : <Alert severity='info'>{text.noWorkspace}</Alert>}
             <DeviceForm />
             <Typography variant='body2' color='text.secondary'>{text.languageNote}</Typography>
