@@ -21,21 +21,23 @@ static async Task<int> RunConnector(string[] commandLine)
     var cancellationToken = stopping.Token;
     var command = commandLine;
     var config = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ForeverAtlas", "connector.json");
+    var usesDefaultConfig = true;
     if (command is ["--config", var path, ..])
     {
         config = path;
         command = command[2..];
+        usesDefaultConfig = false;
     }
 
     if (WtfBackupCommand.IsRequested(command))
         return await WtfBackupCommand.Run(command, config, cancellationToken);
 
     // Keep argument validation independent of file access.
-    if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["finish-erasure-cleanup", _] or ["addons"] or ["addons", "--send"] or ["doctor"] or ["backup-card"] or
+    if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["watch"] or ["pause"] or ["resume"] or ["login", "enable" or "disable"] or ["finish-erasure-cleanup", _] or ["addons"] or ["addons", "--send"] or ["doctor"] or ["backup-card"] or
         ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _] or ["write-sell", "--from", _] or
         ["write-sell-hints", "--from", _] or ["write-opportunity-checklist", "--from", _] or ["write-craft-queue", "--from", _] or ["write-also-on", "--from", _] or ["write-tooltip-prices", "--from", _] or ["auctionator", "--dry-run", _] or ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _] or ["write-goals", "--from", _]))
     {
-        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | finish-erasure-cleanup <recorded-erasure-id> | doctor | backup-card | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-craft-queue --from <relative-json> | write-also-on --from <relative-json> | write-tooltip-prices --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
+        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | watch | pause | resume | login enable/disable (default config only) | finish-erasure-cleanup <recorded-erasure-id> | doctor | backup-card | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-craft-queue --from <relative-json> | write-also-on --from <relative-json> | write-tooltip-prices --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
         return 2;
     }
 
@@ -43,6 +45,18 @@ static async Task<int> RunConnector(string[] commandLine)
     try
     {
         config = Path.GetFullPath(config);
+        var background = new ConnectorBackground(config);
+        if (arguments is ["login", var action])
+        {
+            await ConnectorBackground.ChangeLoginItem(config, usesDefaultConfig, action == "enable", cancellationToken);
+            return 0;
+        }
+        if (arguments is ["pause" or "resume"])
+        {
+            await background.SetPaused(arguments[0] == "pause", cancellationToken);
+            return 0;
+        }
+        if (arguments is ["watch"]) LoginPathPolicy.Verify(config, requireUserOwner: true);
         LocalFiles.VerifyNoLinks(config);
         var settings = arguments is ["discover"] && !File.Exists(config) ? new ConnectorSettings() : await ConnectorSettings.Load(config, cancellationToken);
         var cursorPath = config + ".cursor";
@@ -139,10 +153,14 @@ static async Task<int> RunConnector(string[] commandLine)
                 Console.WriteLine(JsonSerializer.Serialize(BackupCard.Read(settings, cancellationToken), ConnectorSettings.Json));
                 break;
             case ["doctor"]:
+                await background.Report(usesDefaultConfig, cancellationToken);
                 var doctorResult = await ConnectorDoctor.Run(settings, cursorPath, cancellationToken);
                 await ReportCacheWrites(settings, cursorPath, cancellationToken);
+                ConnectorLog.Write(doctorResult == 0 ? "Doctor result: local checks passed." : "Doctor result: attention needed (see local checks above).");
                 return doctorResult;
             case ["status"]:
+                await background.Report(usesDefaultConfig, cancellationToken);
+                return await Report(settings, cursorPath, arguments[0], cancellationToken);
             case ["export-diagnostics"]:
                 return await Report(settings, cursorPath, arguments[0], cancellationToken);
             case ["import", "--dry-run"]:
@@ -212,15 +230,17 @@ static async Task<int> RunConnector(string[] commandLine)
                 ConnectorLog.Write("Local cleanup receipt and key cleared. Pair this connector again before syncing another workspace.");
                 break;
             case ["sync"]:
+            case ["watch"]:
                 var paired = await WorkspaceErasureCleanup.ForCleanupReceipt(settings, config, cancellationToken);
                 using (var app = new AppClient(paired))
-                    await new Synchronization(settings, cursorPath, app, new WorkspaceErasureCleanup(settings, config, app)).Watch(cancellationToken);
+                    await new Synchronization(settings, cursorPath, app, new WorkspaceErasureCleanup(settings, config, app))
+                        .Watch(cancellationToken, arguments[0] == "watch" ? background : null);
                 break;
         }
         return 0;
     }
     catch (OperationCanceledException) when (stopping.IsCancellationRequested) { return 0; }
-    catch (Exception error) when (error is ReadableCleanupCredentialConfig or CleanupFailed)
+    catch (Exception error) when (error is ReadableCleanupCredentialConfig or CleanupFailed or CleanupCheckUnavailable or BackgroundCommandError)
     {
         ConnectorLog.Error(error.Message);
         return 1;

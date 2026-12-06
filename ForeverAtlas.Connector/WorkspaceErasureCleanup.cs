@@ -30,12 +30,13 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
     internal async Task<bool> StopIfErased(string cursorPath, CancellationToken token)
     {
         if (_lastPoll is { } lastPoll && TimeProvider.System.GetElapsedTime(lastPoll) < _pollInterval) return false;
-        _lastPoll = TimeProvider.System.GetTimestamp();
+        var pollStarted = TimeProvider.System.GetTimestamp();
         var receipt = await _receipts.Read(token);
         if (receipt is not null) return await Acknowledge(receipt, token);
         if (settings.WorkspaceId == Guid.Empty) return true;
 
         var pending = await FetchPending(token);
+        _lastPoll = pollStarted;
         if (pending is null) return false;
 
         // Pause sync while retrying so nothing writes an erased workspace's files back during the same run.
@@ -65,7 +66,11 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
         }
         catch (Exception error) when (Retryable(error, token))
         {
-            throw new CleanupFailed("Connector cleanup status could not be checked after retries. Sync stopped; try again.");
+            const string message = "Connector cleanup status could not be checked after retries. Sync stopped; try again.";
+            if (error is OperationCanceledException or HttpRequestException { StatusCode: null } ||
+                error is HttpRequestException request && (int?)request.StatusCode >= 500)
+                throw new CleanupCheckUnavailable(message);
+            throw new CleanupFailed(message);
         }
     }
 
@@ -215,3 +220,4 @@ internal sealed class CleanupReceiptStore(ConnectorSettings settings, string con
 }
 
 internal sealed class CleanupFailed(string message) : IOException(message);
+internal sealed class CleanupCheckUnavailable(string message) : IOException(message);

@@ -54,7 +54,8 @@ export const onboardingText = defineTranslations('en', {
         line: '{name}{demo} · Last successful import: {imported} · Snapshot: {snapshot}',
         connector: ' · Last connector import: {value}',
         noConnector: 'none recorded',
-        note: 'These are recorded imports, not live connection status. Run Connector doctor locally to check files and see the last successful sync per file. If WoW is open, log out or use /reload with sync running so the Connector can import the next SavedVariables change.',
+        importNotice: 'Connector import recorded: {when}.',
+        note: 'These are recorded imports, not live connection status. Run Connector doctor locally for background settings, file checks and the last successful sync per file. Use Connector pause or resume to control background watch. If WoW is open, log out or use /reload with watch or sync running to save the next change.',
     },
     mapping: {
         leaveUnknown: 'Leave unknown',
@@ -184,7 +185,8 @@ export const onboardingText = defineTranslations('en', {
             line: '{name}{demo} · Siste vellykkede import: {imported} · Øyeblikksbilde: {snapshot}',
             connector: ' · Siste Connector-import: {value}',
             noConnector: 'ingen registrert',
-            note: 'Dette er registrerte importer, ikke sanntidsstatus for tilkoblingen. Kjør Connector doctor lokalt for å kontrollere filene og se siste vellykkede synkronisering per fil. Hvis WoW er åpent, la sync kjøre og logg ut eller bruk /reload, slik at Connector kan importere neste endring i SavedVariables.',
+            importNotice: 'Connector-import registrert: {when}.',
+            note: 'Dette er registrerte importer, ikke sanntidsstatus for tilkoblingen. Kjør Connector doctor lokalt for å se bakgrunnsinnstillinger, filsjekker og siste vellykkede synkronisering per fil. Bruk Connector pause eller resume for å styre bakgrunnsovervåkingen. Hvis WoW er åpent, la watch eller sync kjøre og logg ut eller bruk /reload for å lagre neste endring.',
         },
         mapping: {
             leaveUnknown: 'La stå ukjent',

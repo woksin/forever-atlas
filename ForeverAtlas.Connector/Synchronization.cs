@@ -81,11 +81,11 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         return new(hash, LocalFiles.Utf8.GetString(bytes).TrimStart('\uFEFF'), new DateTimeOffset(stamp.LastWrite));
     }
 
-    internal async Task Watch(CancellationToken cancellationToken)
+    internal async Task Watch(CancellationToken cancellationToken, ConnectorBackground? background = null)
     {
         LocalFiles.VerifyNoLinks(cursorPath + ".lock");
         using var exclusive = LocalFiles.OpenWrite(cursorPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite);
-        if (erasure is not null && await erasure.StopIfErased(cursorPath, cancellationToken)) return;
+        if (await StopIfErased(background, cancellationToken)) return;
         if (settings.Sources.Length + settings.AuctionatorSources.Length == 0)
             throw new InvalidDataException("Configure at least one source before syncing.");
         var cursor = await LoadCursor(cursorPath, cancellationToken);
@@ -98,20 +98,37 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
                 entry.MarkChecked(Stamp(path), 0);
                 return entry;
             })).ToArray();
-        using var changes = new SourceChanges(watch.Select(entry => (entry.Path, entry.Auctionator is null)));
+        var watchedPaths = watch.Select(entry => (entry.Path, entry.Auctionator is null));
+        if (background is not null) watchedPaths = watchedPaths.Append((background.PausePath, false));
+        using var changes = new SourceChanges(watchedPaths);
         while (!cancellationToken.IsCancellationRequested)
         {
-            if (erasure is not null && await erasure.StopIfErased(cursorPath, cancellationToken)) return;
+            if (await StopIfErased(background, cancellationToken)) return;
+            if (background?.IsPaused() == true)
+            {
+                await ConnectorBackground.WaitWhilePaused(cancellationToken);
+                continue;
+            }
             foreach (var entry in watch)
             {
+                if (background?.IsPaused() == true) break;
                 if (entry.RetryAfter <= DateTimeOffset.UtcNow)
                     cursor = await Refresh(entry, changes, cursor, cancellationToken);
             }
+            if (background?.IsPaused() == true) continue;
             ReportWaiting(watch, changes, cursor);
             await _caches.RefreshIfDue(app, cancellationToken);
             var wait = watch.Any(entry => entry.Failures > 0) ? TimeSpan.FromSeconds(2) : TimeSpan.FromMinutes(1);
             await changes.Wait(_caches.LimitWait(wait), cancellationToken);
         }
+    }
+
+    async Task<bool> StopIfErased(ConnectorBackground? background, CancellationToken cancellationToken)
+    {
+        if (erasure is null) return false;
+        return background is null
+            ? await erasure.StopIfErased(cursorPath, cancellationToken)
+            : await ConnectorBackground.CheckErasure(erasure, cursorPath, cancellationToken);
     }
 
     void ReportWaiting(WatchEntry[] watch, SourceChanges changes, Dictionary<string, CursorEntry> cursor)
