@@ -100,5 +100,8 @@ public enum RecentChangeKind
     TalentPlanChanged = 63,
 
     /// <summary>A player set or removed a manual auction buy rule.</summary>
-    AuctionBuyRuleChanged = 64
+    AuctionBuyRuleChanged = 64,
+
+    RosterPlanSet = 94,
+    RosterPlanCleared = 95
 }

@@ -712,7 +712,7 @@ internal sealed class WorkspaceMerge
     // into the other, the kept character's own row stands and the other is shown as differing and never recorded.
     void Placed<T>(
         string section, WorkspaceMergeChoice[] choices, T[]? incoming, T[]? live, Func<T, Guid> character, Func<T, string> detail, Func<T, string> content,
-        Action<Draft, T[]> write, int cap = int.MaxValue)
+        Action<Draft, T[]> write, int cap = int.MaxValue, bool skipRouted = false)
         where T : class
     {
         if (incoming is null) return;
@@ -721,9 +721,9 @@ internal sealed class WorkspaceMerge
         Rows(section, choices, incoming.Where(row => !shadowed.Contains(row)), live, Key, (row, _) => content(row), write, cap,
             rows =>
             {
-                // Nothing is entered for a character the workspace archived: the row is shown as differing and the
-                // builder leaves it out.
-                Differing(rows, row => Lands(character(row)).LiveId is { } landed && _archivedHere.Contains(landed));
+                // A row for an archived character (or a linked-away one when routing is disallowed) is shown as differing.
+                Differing(rows, row => Lands(character(row)) is var landing &&
+                    ((skipRouted && landing.Routed) || (landing.LiveId is { } landed && _archivedHere.Contains(landed))));
                 rows.AddRange(incoming.Where(shadowed.Contains).Select(row => new Matched<T>(row, RowState.Shadowed, null)));
             });
     }
@@ -1119,6 +1119,10 @@ internal sealed class WorkspaceMerge
         Placed(WorkspaceImportSections.TalentPlans, _entries, _file.TalentPlans, _live.TalentPlans,
             row => row.CharacterId, _ => string.Empty, row => Text(row.CanonicalBuilds(), row.TargetBuildId),
             (draft, taken) => draft.Export = draft.Export with { TalentPlans = taken }, WorkspaceImportLimits.MaxCharacters);
+
+        Placed(WorkspaceImportSections.RosterPlans, _entries, _file.RosterPlans, _live.RosterPlans,
+            row => row.CharacterId, _ => string.Empty, row => Text(row.Plan.Canonical()),
+            (draft, taken) => draft.Export = draft.Export with { RosterPlans = taken }, WorkspaceImportLimits.MaxCharacters, skipRouted: true);
 
         // A goal of the tree is the same goal when it has the same name under the same chain of parents. The whole
         // file tree is handed on: the builder leaves the goals the workspace holds as they are and links new ones to them.

@@ -64,4 +64,6 @@ export enum RecentChangeKind {
     weeklyReflectionChanged = 62,
     talentPlanChanged = 63,
     auctionBuyRuleChanged = 64,
+    rosterPlanSet = 94,
+    rosterPlanCleared = 95,
 }

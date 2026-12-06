@@ -9,6 +9,8 @@ using ForeverAtlas.Agenda.WeekPlan.Restoring;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
+using ForeverAtlas.Characters.RosterPlan;
+using ForeverAtlas.Characters.RosterPlan.Plans;
 using ForeverAtlas.Characters.Talents;
 using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Inventory.MailRouting;
@@ -58,6 +60,7 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     readonly Dictionary<Guid, CharacterGearPlan?> _gear = [];
     readonly Dictionary<Guid, FarmSession?> _sessions = [];
     readonly Dictionary<Guid, CharacterTalentPlans?> _talentPlans = [];
+    readonly Dictionary<Guid, CharacterRosterPlan?> _rosterPlans = [];
     int? _rules;
     int _rulesDelta;
 
@@ -98,6 +101,12 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         return state;
     }
 
+    internal async Task<CharacterRosterPlan?> AltPlan(Guid id)
+    {
+        if (!_rosterPlans.TryGetValue(id, out var state)) _rosterPlans[id] = state = (await reads.Get<CharacterRosterPlan>(id)).Instance;
+        return state;
+    }
+
     internal async Task<CharacterTalentPlans?> TalentPlans(Guid id)
     {
         if (!_talentPlans.TryGetValue(id, out var state)) _talentPlans[id] = state = (await reads.Get<CharacterTalentPlans>(id)).Instance;
@@ -127,6 +136,9 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
                 break;
             case GearGoalSlotRestored gear:
                 _gear[streamId] = CharacterGearPlan.Reduce(gear, await Gear(streamId), EventContext.EmptyWithEventSourceId(new ChangeStreamId(streamId)));
+                break;
+            case RosterPlanRestored restored:
+                _rosterPlans[streamId] = CharacterRosterPlan.Reduce(restored, await AltPlan(streamId), EventContext.EmptyWithEventSourceId(new ChangeStreamId(streamId)));
                 break;
             case TalentPlanChangeRestored talentPlan:
                 _talentPlans[streamId] = CharacterTalentPlans.Reduce(talentPlan, await TalentPlans(streamId), EventContext.EmptyWithEventSourceId(new ChangeStreamId(streamId)));
@@ -169,9 +181,22 @@ internal static class StreamUndo
                 note.Index >= 0 && session.Notes.ElementAtOrDefault(note.Index) == note.Note
                 ? (new FarmSessionNoteRemoved(note.Index), null) : (null, UndoProblem.StateChanged);
         if (change.TalentPlan is { } talentPlan) return await UndoTalentPlan(journal.Id.Value, talentPlan, reads);
+        if (change.Kind is RecentChangeKind.RosterPlanSet or RecentChangeKind.RosterPlanCleared)
+            return await UndoRosterPlan(journal, change, reads);
         if (change.Reputation is not null || change.Gear is not null) return await UndoCharacterGoal(journal.Id.Value, change, reads);
         var (compensation, problem) = await DecideOther(journal, change, reads);
         return (compensation, problem is null ? null : new UndoProblem(problem));
+    }
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoRosterPlan(StreamChanges journal, StreamChange change, UndoReads reads)
+    {
+        var id = journal.Id.Value;
+        if (!RosterPlan.CanEdit(reads.WorkspaceId, new(id), await reads.Character(id), reads.Workspace))
+            return (null, new(RosterPlan.CharacterUnavailable));
+        var current = await reads.AltPlan(id);
+        if (current is null || current.WorkspaceId != reads.WorkspaceId || !current.Plan.SameAs(journal.State.AltPlan))
+            return (null, UndoProblem.StateChanged);
+        return (new RosterPlanRestored(reads.WorkspaceId, change.Prior.AltPlan ?? RosterPlan.Empty), null);
     }
 
     static async Task<(object? Compensation, UndoProblem? Problem)> UndoTalentPlan(Guid id, TalentPlanChange change, UndoReads reads)

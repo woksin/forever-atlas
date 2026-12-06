@@ -13,6 +13,8 @@ using ForeverAtlas.Agenda.WeekPlan.Removing;
 using ForeverAtlas.Agenda.WeekPlan.Restoring;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Roles;
+using ForeverAtlas.Characters.RosterPlan;
+using ForeverAtlas.Characters.RosterPlan.Plans;
 using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.MailRouting.Listing;
@@ -67,7 +69,7 @@ public record AuthoredState(
     int[]? KeepItemIds = null,
     LedgerEntry? Gdkp = null,
     AuctionFeeAssumptions? AuctionAssumptions = null,
-    PostingRule[]? PostingRules = null, BuyRule[]? BuyRules = null);
+    PostingRule[]? PostingRules = null, BuyRule[]? BuyRules = null, RosterPlan? AltPlan = null);
 
 /// <summary>
 /// One player-entered change on a stream of its own, with the authored state of that stream before the change.
@@ -339,6 +341,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         FarmSessionNoteRemoved note => Reduce(note, this, context),
         ReputationGoalRestored restored => Reduce(restored, this, context),
         GearGoalSlotRestored restored => Reduce(restored, this, context),
+        RosterPlanRestored restored => Reduce(restored, this, context),
         TalentPlanChangeRestored restored => Reduce(restored, this, context),
         ReminderCharacterChanged changed => Reduce(changed, this, context),
         ReminderCreationUndone undone => Reduce(undone, this, context),
@@ -384,7 +387,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.FarmSessionNoteAdded
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided
-        or RecentChangeKind.TalentPlanChanged;
+        or RecentChangeKind.TalentPlanChanged or RecentChangeKind.RosterPlanSet or RecentChangeKind.RosterPlanCleared;
 
     CharacterId Character() => new(Id.Value);
 

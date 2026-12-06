@@ -61,7 +61,7 @@ public record ProfessionState(IReadOnlyList<EffectiveProfession> Professions, IR
         IEnumerable<CharacterProfessionRecords> records,
         DateTimeOffset now) => From(characters, records, now, []);
 
-    static ProfessionState From(
+    internal static ProfessionState From(
         IEnumerable<CharacterDetail> characters,
         IEnumerable<CharacterProfessionRecords> records,
         DateTimeOffset now,

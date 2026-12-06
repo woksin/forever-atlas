@@ -1052,3 +1052,7 @@ Ledger and character detail chart dated liquid coin observations with a text sum
 ## Per-item cost basis (B-505)
 
 Implemented, unverified. Inventory detail and item cards show weighted acquisition cost from counted purchases, ended farm sessions and completed Workshop crafts with observed inputs, alongside a labelled market ask and before-fees margin. Missing costs stay unknown; demo asks are labelled and do not produce a margin. This is a read of recorded history, not lot accounting or a ledger change. See [ADR 0306](decisions/0306-item-cost-basis.md) for evidence coverage and limitations. No builds, specs or browser checks were run.
+
+## Alt roster plan (B-524)
+
+Characters compares each active alt's intended professions, secondary skills and roles against saved tags and dated profession evidence. Gaps list other alts with relevant evidence and link recorded recipes to the existing Workshop crafter check. Plans are advice only, undoable and included in workspace backups; merge never overwrites an existing plan. New demo workspaces contain labelled sample plans. See [ADR 0318](decisions/0318-alt-roster-plan.md). Implemented, unverified: builds, specs, generated proxy drift, replay, backup round trips and browser behavior were not checked.

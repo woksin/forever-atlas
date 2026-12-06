@@ -10,6 +10,7 @@ import { IdentityReviewPanel } from './Identity/Review/IdentityReviewPanel';
 import { AccountCurrencyTotals } from './Roster/Currencies/AccountCurrencyTotals';
 import { FlightMapsPanel } from './Travel/FlightMaps/FlightMapsPanel';
 import { CharacterDirectory } from './Roster/Directory/CharacterDirectoryPage';
+import { RosterPlanPanel } from './RosterPlan/Comparison/RosterPlanPanel';
 import { charactersText } from './charactersText';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
@@ -23,6 +24,7 @@ export const CharactersPage = () => {
             {selected ? <>
                 <Button component={Link} to={journalLink(selected.id)} sx={{ alignSelf: 'flex-start' }}>{journal.title}</Button>
                 <CharacterDirectory workspaceId={selected.id.toString()} />
+                <RosterPlanPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <AccountCurrencyTotals workspaceId={selected.id} />
                 <FlightMapsPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <IdentityReviewPanel workspaceId={selected.id} />
