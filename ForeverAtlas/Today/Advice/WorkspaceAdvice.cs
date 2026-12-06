@@ -13,11 +13,11 @@ internal static class WorkspaceAdvice
     internal const string TimeAssumption = "Minutes are a fixed planning assumption, not a measurement.";
 
     internal static async Task<ActivityCandidate[]> Load(WorkspaceContents workspace, string marketKey, AccountSnapshot snapshot,
-        CharacterTimer[] timers, IReadModels models, TimeProvider clock)
+        CharacterTimer[] timers, IReadModels models, TimeProvider clock, bool allowSharedMarket)
     {
         var workspaceId = workspace.Id;
         var isDemo = snapshot.IsDemo || workspace.IsDemo;
-        var sales = await SalesAdvice.Load(workspaceId, marketKey, snapshot, models, clock, isDemo);
+        ActivityCandidate[] sales = allowSharedMarket ? await SalesAdvice.Load(workspaceId, marketKey, snapshot, models, clock, isDemo) : [];
         var upgrades = await GearAdvice.Load(workspaceId, snapshot, models, isDemo);
         var caps = await InstanceAdvice.Load(workspaceId, snapshot, timers, models, isDemo);
         var alerts = isDemo ? [] : (await models.Current<FiredAlert>(alert => alert.WorkspaceId == workspaceId && alert.AcknowledgedAt == null)).ToArray();
@@ -25,7 +25,8 @@ internal static class WorkspaceAdvice
         var deals = await DealAdvice.Load(workspaceId, marketKey, models, clock);
         var opportunities = isDemo ? [] : await OpportunityAdvice.Load(workspaceId, marketKey, models, clock);
         var mail = await MailCollectionAdvice.Load(workspaceId, snapshot, models, isDemo);
-        return [.. sales, .. upgrades, .. caps, .. training, .. AlertCandidates(alerts), .. deals, .. opportunities, .. mail];
+        var disclosableAlerts = allowSharedMarket ? alerts : alerts.Where(alert => alert.CanDiscloseToAdvisor()).ToArray();
+        return [.. sales, .. upgrades, .. caps, .. training, .. AlertCandidates(disclosableAlerts), .. deals, .. opportunities, .. mail];
     }
 
     static IEnumerable<ActivityCandidate> AlertCandidates(IReadOnlyList<FiredAlert> alerts)

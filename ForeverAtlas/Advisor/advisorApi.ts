@@ -16,7 +16,7 @@ export type Provider = { kind: ProviderKind; host: string; model: string; local:
 export type ConsentTarget = Pick<Provider, 'kind' | 'host'> & { configurationRevision: string };
 export type AdvisorStatus = { provider: Provider | null; configurationRevision: string | null; allowed: number; consent: { host: string; consentedAt: string } | null; consentRequired: boolean; remainingToday: number };
 export type Evidence = { id: string; tool: string; source: string; observation: unknown; localAliases?: Record<string, string> | null; localLink?: string | null; localSource?: string | null };
-export type Preview = { id: string; expiresAt: string; question: string; evidence: Evidence[]; provider: Provider };
+export type Preview = { id: string; expiresAt: string; question: string; evidence: Evidence[]; providerInput: string; provider: Provider };
 export type Answer = { answer: string; evidence: Evidence[]; assumptions: string[]; uncertainties: string[]; discardedCitations: number; unsupported: boolean; inputTokens?: number | null; outputTokens?: number | null; conversationSaved?: boolean };
 
 class LocalRequestError extends Error {

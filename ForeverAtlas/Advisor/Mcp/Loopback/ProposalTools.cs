@@ -36,7 +36,7 @@ internal sealed class ProposalTools(IHttpContextAccessor accessor)
         if (http is null || AuthorizedGrant(http) is not { } grant) return false;
         var models = http.RequestServices.GetRequiredService<IReadModels>();
         return await WorkspaceToolAccess.AuthorizeLocalWorkspace(grant.WorkspaceId, models) is not null &&
-            await models.GetInstanceById<McpWriteProposalSettings>(grant.WorkspaceId.Value) is { Enabled: true };
+            await models.GetInstanceById<McpWriteProposalSettings>(grant.WorkspaceId.Value) is { Enabled: true } settings && settings.Id == grant.WorkspaceId;
     }
 
     public static McpRequestHandler<ListToolsRequestParams, ListToolsResult> FilterList(McpRequestHandler<ListToolsRequestParams, ListToolsResult> next) =>
@@ -106,7 +106,7 @@ internal sealed class ProposalTools(IHttpContextAccessor accessor)
         if (AuthorizedGrant(http) is null) throw new McpException("Not authorized.");
 
         var id = ProposalId.New();
-        var result = await pipeline.Execute(new ProposeMcpWrite(id, grant.WorkspaceId, tool, arguments, grant.PublicId), deadline.Token);
+        var result = await pipeline.Execute(new ProposeMcpWrite(id, grant.WorkspaceId, tool, arguments, grant.PublicId, grant.ExpiresAt), deadline.Token);
         if (!result.IsSuccess) throw new McpException("The proposal could not be queued. It may be disabled in this workspace.");
         return new(id.Value, "pending");
     }

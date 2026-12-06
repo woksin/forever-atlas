@@ -16,7 +16,7 @@ internal sealed record WorkspaceToolScope(WorkspaceId WorkspaceId);
 internal static class WorkspaceToolAccess
 {
     public static async Task<WorkspaceToolScope?> AuthorizeLocalWorkspace(WorkspaceId workspaceId, IReadModels readModels) =>
-        workspaceId != WorkspaceId.NotSet && await readModels.GetInstanceById<Workspace>(workspaceId.Value) is not null
+        workspaceId != WorkspaceId.NotSet && await readModels.GetInstanceById<Workspace>(workspaceId.Value) is { } workspace && workspace.Id == workspaceId
             ? new(workspaceId) : null;
 }
 

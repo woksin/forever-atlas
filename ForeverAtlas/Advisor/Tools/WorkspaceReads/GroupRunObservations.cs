@@ -79,6 +79,7 @@ internal sealed partial class WorkspaceReads
     async Task<RunMoneyObservation> RunMoney(CharacterDirectoryEntry character, CancellationToken token)
     {
         var reserve = await _models.GetInstanceById<PlanningPreferences>(character.WorkspaceId.Value).WaitAsync(token);
+        if (reserve?.Id != character.WorkspaceId) reserve = null;
         return new(character.CurrencyCopper?.Value, Section(character.CurrencyCompleteness, character.CurrencyObservedAt), reserve?.ReserveCopper, reserve?.SetAt);
     }
 

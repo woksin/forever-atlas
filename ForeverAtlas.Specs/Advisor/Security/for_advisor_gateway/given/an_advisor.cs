@@ -126,7 +126,6 @@ internal sealed class an_advisor : IDisposable
         http.Response.Body = body;
         var metadata = operation.Method.Name switch
         {
-            nameof(AdvisorApi.Ask) => new EndpointMetadataCollection(new LocalBoundary(false), new PaidRequest()),
             nameof(AdvisorApi.Revoke) or nameof(AdvisorApi.Disable) => new EndpointMetadataCollection(new LocalBoundary(false), new AdvisorSettingsWrite(StopsSends: true)),
             nameof(AdvisorApi.Consent) or nameof(AdvisorApi.Configure) or nameof(AdvisorApi.Privacy) => new EndpointMetadataCollection(new LocalBoundary(false), new AdvisorSettingsWrite()),
             _ => new EndpointMetadataCollection(new LocalBoundary(false))

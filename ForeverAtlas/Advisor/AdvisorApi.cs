@@ -35,8 +35,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         group.MapPost("/{workspaceId:guid}/revoke", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Revoke))
             .WithMetadata(new AdvisorSettingsWrite(StopsSends: true));
         group.MapPost("/{workspaceId:guid}/preview", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Preview));
-        group.MapPost("/{workspaceId:guid}/ask", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Ask))
-            .WithMetadata(new PaidRequest());
+        group.MapPost("/{workspaceId:guid}/ask", (Guid workspaceId, HttpContext http, AdvisorApi advisor) => advisor.Run(workspaceId, http, advisor.Ask));
     }
 
     internal async Task<IResult> Run(WorkspaceId id, HttpContext http, Func<WorkspaceToolScope, AiProviderSettings?, HttpContext, Task<IResult>> operation)
@@ -45,6 +44,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         {
             if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(id, models) is not { } scope) return Results.NotFound();
             var settings = await models.GetInstanceById<AiProviderSettings>(id.Value);
+            if (settings is not null && settings.Id != id) return Results.NotFound();
             var stopsSends = http.GetEndpoint()?.Metadata.GetMetadata<AdvisorSettingsWrite>()?.StopsSends == true;
             return stopsSends || runs.IsCurrent(id, settings) ? await operation(scope, settings, http) : Results.Conflict();
         }
@@ -153,12 +153,15 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         if (request is null || request.Question is not { Length: > 0 and <= 2000 } question || string.IsNullOrWhiteSpace(question) ||
             request.DataClasses == AdvisorDataClasses.None || (request.DataClasses & ~settings.DataClasses) != 0) return Results.BadRequest();
 
-        var sources = await evidence.Collect(scope, request.DataClasses, http.RequestAborted);
+        if (!runs.TryAcquire(scope.WorkspaceId, paid: false)) return Results.StatusCode(StatusCodes.Status429TooManyRequests);
+        using var deadline = CancellationTokenSource.CreateLinkedTokenSource(http.RequestAborted);
+        deadline.CancelAfter(TimeSpan.FromSeconds(5));
+        var sources = await evidence.Collect(scope, request.DataClasses, deadline.Token);
         var input = JsonSerializer.Serialize(new { question, untrustedObservations = sources.Select(source => source.ForProvider()) }, Json);
         if (Encoding.UTF8.GetByteCount(input) > 44_000) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         var preview = runs.Add(scope.WorkspaceId, settings.Revision, question, sources, input);
         if (preview is null) return Results.Conflict();
-        return Results.Ok(new { preview.Id, preview.ExpiresAt, preview.Question, preview.Evidence, Provider = destination });
+        return Results.Ok(new { preview.Id, preview.ExpiresAt, preview.Question, preview.Evidence, preview.ProviderInput, Provider = destination });
     }
 
     internal async Task<IResult> Ask(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)
@@ -167,6 +170,7 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         if (ConsentRequired(settings)) return Results.StatusCode(StatusCodes.Status428PreconditionRequired);
         var request = await http.Request.ReadFromJsonAsync<AskRequest>(Json, http.RequestAborted);
         if (request is not { Consent: true }) return Results.BadRequest();
+        if (!runs.TryAcquire(scope.WorkspaceId, paid: true)) return Results.StatusCode(StatusCodes.Status429TooManyRequests);
         await using var send = runs.Consume(request.PreviewId, scope.WorkspaceId, settings.Revision, http.RequestAborted);
         if (send is null) return Results.Conflict();
         if (send.Token.IsCancellationRequested) return Results.Conflict();
