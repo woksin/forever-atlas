@@ -43,8 +43,12 @@ internal sealed record ConnectorSettings
 
     internal static async Task<ConnectorSettings> Load(string path, CancellationToken cancellationToken)
     {
-        var settings = JsonSerializer.Deserialize<ConnectorSettings>(await LocalFiles.Read(path, 64 * 1024, cancellationToken), Json)
+        await using var file = LocalFiles.OpenRead(path);
+        var settings = JsonSerializer.Deserialize<ConnectorSettings>(await LocalFiles.Read(file, 64 * 1024, cancellationToken), Json)
             ?? throw new InvalidDataException("The connector configuration must be a JSON object.");
+        if (settings.ErasureCleanupCredential is { Length: > 0 } && !OperatingSystem.IsWindows() &&
+            (File.GetUnixFileMode(file.SafeFileHandle) & (UnixFileMode.GroupRead | UnixFileMode.OtherRead)) != 0)
+            throw new ReadableCleanupCredentialConfig();
         if (settings.WowRoots is null || settings.WowRoots.Length > 16 || settings.Sources is null || settings.Sources.Length > 16 ||
             settings.WowRoots.Any(string.IsNullOrWhiteSpace) || settings.Sources.Any(source => source is null) ||
             settings.WowRoots.Any(root => !Path.IsPathFullyQualified(root)))
@@ -103,3 +107,6 @@ internal sealed record SavedFile(int Root, string Path, Guid? AccountToken);
 
 /// <summary>An install folder the user approved: a relative path below one configured WoW root. An empty path is the root itself.</summary>
 internal sealed record ApprovedFolder(int Root, string Path);
+
+internal sealed class ReadableCleanupCredentialConfig() : IOException(
+    "Connector cleanup key refused: restrict connector.json to your user (for example, chmod 600) and rotate the key if it was exposed.");

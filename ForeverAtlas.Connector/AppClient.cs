@@ -167,29 +167,37 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 
     internal async Task<PendingWorkspaceErasure?> PendingErasure(CancellationToken token)
     {
-        if (_cleanupHttp is null) return null;
+        if (string.IsNullOrEmpty(settings.ErasureCleanupCredential)) return null;
+        if (_cleanupHttp is null) throw MissingCleanupCredential();
         using var deadline = Deadline(token);
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/workspaces/erasure/pending-connector-cleanup?workspace={settings.WorkspaceId:D}");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ErasureCleanupCredential);
         using var response = await _cleanupHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
-        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent)
             return null;
         response.EnsureSuccessStatusCode();
         using var document = await ReadJson(response, 4096, deadline.Token);
-        return document.RootElement.Deserialize<PendingWorkspaceErasure>(_responseJson);
+        var pending = document.RootElement.Deserialize<PendingWorkspaceErasure>(_responseJson);
+        return pending is { ErasureId: var id } && id != Guid.Empty && pending.WorkspaceId == settings.WorkspaceId
+            ? pending : throw new InvalidDataException("The local app returned an invalid cleanup request.");
     }
 
-    internal async Task<bool> ConfirmErasure(CleanupReceipt receipt, CancellationToken token)
+    internal async Task ConfirmErasure(CleanupReceipt receipt, CancellationToken token)
     {
-        if (_cleanupHttp is null) return false;
+        if (_cleanupHttp is null) throw MissingCleanupCredential();
         using var deadline = Deadline(token);
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/workspaces/erasure/connector-cleanup-confirmed") { Content = JsonContent.Create(receipt) };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ErasureCleanupCredential);
         using var response = await _cleanupHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
-        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return false;
         response.EnsureSuccessStatusCode();
-        return response.StatusCode == HttpStatusCode.NoContent;
+        if (response.StatusCode != HttpStatusCode.NoContent) throw new InvalidDataException("The local app did not acknowledge the cleanup receipt.");
     }
+
+    internal static bool IsCleanupAuthorizationRefusal(Exception error) =>
+        error is HttpRequestException { StatusCode: HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden };
+
+    static HttpRequestException MissingCleanupCredential() =>
+        new("The Connector cleanup key is missing or invalid.", null, HttpStatusCode.Unauthorized);
 
     async Task<JsonElement> Send<T>(string route, T body, CancellationToken cancellationToken)
     {

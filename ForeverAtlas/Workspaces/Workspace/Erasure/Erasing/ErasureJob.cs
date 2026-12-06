@@ -20,6 +20,7 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
 
     // Retry state is per process: a restart retries at once, then backs off again. The journal stays the source of truth.
     static readonly ConcurrentDictionary<Guid, (int Attempts, DateTimeOffset NextAttempt)> _backoff = new();
+    static readonly ConcurrentDictionary<Guid, (int Attempts, DateTimeOffset NextAttempt)> _digestBackoff = new();
     internal const int MaximumAttempts = 12;
     static readonly TimeSpan _firstDelay = TimeSpan.FromSeconds(5);
     static readonly TimeSpan _longestDelay = TimeSpan.FromMinutes(10);
@@ -31,7 +32,7 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
     {
         var entries = await journal.Read(workspace);
         var job = WorkspaceErasureStatus.From(entries);
-        if (job?.ConnectorCleanup == ConnectorCleanup.Confirmed) credentials.Revoke(workspace);
+        if (job is { NeedsConnectorDigestRemoval: true }) await RepairConnectorDigest(workspace, job.ErasureId);
         if (job is not { IsTerminal: false })
         {
             _backoff.TryRemove(workspace, out _);
@@ -99,6 +100,18 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
             await journal.Append(workspace, new WorkspaceErasureFailed(job.ErasureId, stage,
                 error is ErasureRefused refused ? refused.Reason : ErasureFailure.OperationFailed));
         }
+    }
+
+    // This repair is independent of server erasure and runs even after that job reaches a terminal stage.
+    async Task RepairConnectorDigest(Guid workspace, Guid erasure)
+    {
+        var now = clock.GetUtcNow();
+        if (_digestBackoff.TryGetValue(workspace, out var backoff) && backoff.NextAttempt > now) return;
+        var attempts = Math.Min(backoff.Attempts + 1, MaximumAttempts);
+        _digestBackoff[workspace] = (attempts, now + DelayAfter(attempts));
+        if (!credentials.Revoke(workspace)) return;
+        await journal.Append(workspace, new ConnectorCleanupCredentialRemoved(erasure));
+        _digestBackoff.TryRemove(workspace, out _);
     }
 
     // Back off a retryable pass; after the cap, stop in a failed state the owner can retry (WorkspaceErasureRetryRequested).

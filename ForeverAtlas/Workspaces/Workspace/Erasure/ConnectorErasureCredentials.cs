@@ -68,11 +68,13 @@ internal sealed class ConnectorErasureCredentials(string directory)
         try
         {
             VerifyDirectory();
-            File.Delete(PathFor(workspace));
+            var path = PathFor(workspace);
+            File.Delete(path);
+            _ = File.GetAttributes(path);
+            return false;
         }
-        catch (Exception error) when (error is DirectoryNotFoundException or FileNotFoundException) { }
+        catch (Exception error) when (error is DirectoryNotFoundException or FileNotFoundException) { return true; }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return false; }
-        return true;
     }
 
     void VerifyDirectory()

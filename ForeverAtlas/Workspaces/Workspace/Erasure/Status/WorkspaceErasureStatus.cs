@@ -3,11 +3,17 @@ namespace ForeverAtlas.Workspaces.Workspace.Erasure.Status;
 internal sealed record WorkspaceErasureStatus(Guid ErasureId, ErasureStage Stage, int SourceCount, int RedactedSourceCount,
     ErasureFailure? Failure, IReadOnlyDictionary<ErasureResidual, int> Residuals, ConnectorCleanup ConnectorCleanup, int ConnectorFilesSkipped = 0)
 {
+    internal bool NeedsConnectorDigestRemoval => Residuals.ContainsKey(ErasureResidual.ConnectorCredentialDigest);
+
     internal static WorkspaceErasureStatus? From(IEnumerable<object> events)
     {
         WorkspaceErasureStatus? status = null;
+        Guid? digestRemovedFor = null;
         foreach (var entry in events)
         {
+            if (entry is ConnectorCleanupCredentialRemoved removed && status is { ConnectorCleanup: ConnectorCleanup.Confirmed } &&
+                status.ErasureId == removed.ErasureId)
+                digestRemovedFor = removed.ErasureId;
             status = entry switch
             {
                 WorkspaceErasureRequested requested => new(requested.ErasureId, ErasureStage.Requested, 0, 0, null, new Dictionary<ErasureResidual, int>(), ConnectorCleanup.Pending),
@@ -26,6 +32,11 @@ internal sealed record WorkspaceErasureStatus(Guid ErasureId, ErasureStage Stage
                 ConnectorWorkspaceCleanupConfirmed confirmed when status?.ErasureId == confirmed.ErasureId => status with { ConnectorCleanup = ConnectorCleanup.Confirmed, ConnectorFilesSkipped = confirmed.SkippedOutOfScopeCount },
                 _ => status
             };
+        }
+        if (status is { ConnectorCleanup: ConnectorCleanup.Confirmed } && digestRemovedFor != status.ErasureId)
+        {
+            var residuals = new Dictionary<ErasureResidual, int>(status.Residuals) { [ErasureResidual.ConnectorCredentialDigest] = 1 };
+            return status with { Residuals = residuals };
         }
         return status;
     }

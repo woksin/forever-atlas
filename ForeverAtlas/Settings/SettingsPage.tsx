@@ -157,6 +157,7 @@ export const SettingsPage = () => {
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
                 {deletedWorkspace && <WorkspaceErasure key={deletedWorkspace} id={deletedWorkspace} />}
+                <WorkspaceErasure />
                 <WorkspaceImport key={workspaceId} onImported={select} workspace={selected && !selected.isDemo ? selected : undefined} />
             </Section>
             <Section title={page.addons} id='addons'>

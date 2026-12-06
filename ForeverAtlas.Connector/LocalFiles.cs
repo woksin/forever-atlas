@@ -42,6 +42,20 @@ internal static class LocalFiles
         }
     }
 
+    internal static bool ExistsForCleanup(string path)
+    {
+        VerifyNoLinks(path);
+        try { _ = File.GetAttributes(path); return true; }
+        catch (Exception error) when (error is FileNotFoundException or DirectoryNotFoundException) { return false; }
+    }
+
+    internal static void DeleteAndVerify(string path)
+    {
+        VerifyNoLinks(path);
+        if (ExistsForCleanup(path)) File.Delete(path);
+        if (ExistsForCleanup(path)) throw new IOException("Local file removal could not be verified.");
+    }
+
     internal static FileStream OpenRead(string path)
     {
         path = Path.GetFullPath(path);

@@ -24,7 +24,8 @@ public enum ErasureResidual
     ReactorRepairUnverified,
     FailedObserverPartitions,
     WorkspaceReadModels,
-    WorkspaceDerivedStores
+    WorkspaceDerivedStores,
+    ConnectorCredentialDigest
 }
 
 public enum ConnectorCleanup { Pending, Confirmed }
@@ -65,6 +66,9 @@ public record WorkspaceErasureRetryRequested(Guid ErasureId);
 
 [EventType("connector-workspace-cleanup-confirmed")]
 public record ConnectorWorkspaceCleanupConfirmed(Guid ErasureId, int RemovedFileCount, int SkippedOutOfScopeCount);
+
+[EventType("connector-cleanup-credential-removed")]
+public record ConnectorCleanupCredentialRemoved(Guid ErasureId);
 
 [EventType("workspace-source-retired")]
 public record WorkspaceSourceRetired(WorkspaceId WorkspaceId, Guid ErasureId);

@@ -31,11 +31,11 @@ static async Task<int> RunConnector(string[] commandLine)
         return await WtfBackupCommand.Run(command, config, cancellationToken);
 
     // Keep argument validation independent of file access.
-    if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["addons"] or ["addons", "--send"] or ["doctor"] or ["backup-card"] or
+    if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["finish-erasure-cleanup", _] or ["addons"] or ["addons", "--send"] or ["doctor"] or ["backup-card"] or
         ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _] or ["write-sell", "--from", _] or
         ["write-sell-hints", "--from", _] or ["write-opportunity-checklist", "--from", _] or ["write-also-on", "--from", _] or ["auctionator", "--dry-run", _] or ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _] or ["write-goals", "--from", _]))
     {
-        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | doctor | backup-card | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-also-on --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
+        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send] | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | sync | finish-erasure-cleanup <recorded-erasure-id> | doctor | backup-card | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-also-on --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
         return 2;
     }
 
@@ -199,6 +199,10 @@ static async Task<int> RunConnector(string[] commandLine)
                     });
                 }
                 break;
+            case ["finish-erasure-cleanup", var erasure]:
+                await new CleanupReceiptStore(settings, config).FinishAfterOwnerVerification(erasure, cancellationToken);
+                ConnectorLog.Write("Local cleanup receipt and key cleared. Pair this connector again before syncing another workspace.");
+                break;
             case ["sync"]:
                 var paired = await WorkspaceErasureCleanup.ForCleanupReceipt(settings, config, cancellationToken);
                 using (var app = new AppClient(paired))
@@ -208,6 +212,11 @@ static async Task<int> RunConnector(string[] commandLine)
         return 0;
     }
     catch (OperationCanceledException) when (stopping.IsCancellationRequested) { return 0; }
+    catch (Exception error) when (error is ReadableCleanupCredentialConfig or CleanupFailed)
+    {
+        ConnectorLog.Error(error.Message);
+        return 1;
+    }
     catch (Exception error) when (Errors.IsExpected(error))
     {
         ConnectorLog.Error("Connector could not complete the operation. Check the local pairing, allowed paths, file size, encoding and app status.");

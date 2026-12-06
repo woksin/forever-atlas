@@ -88,9 +88,8 @@ internal sealed class ConnectorErasureApi(ErasureJournal journal, IEventStore st
             if (!credentials.Matches(receipt.WorkspaceId, secret)) return Results.StatusCode(403);
             if (!receipt.Matches(await journal.Status(receipt.WorkspaceId))) return Results.StatusCode(403);
             await journal.Append(receipt.WorkspaceId, new ConnectorWorkspaceCleanupConfirmed(receipt.ErasureId, receipt.RemovedFileCount, receipt.SkippedOutOfScopeCount));
-            // The durable confirmation already refuses this credential. The erasure worker retries interrupted removals.
-            credentials.Revoke(receipt.WorkspaceId);
-            return Results.NoContent();
+            // Confirmation consumes the key even if physical removal fails. The worker verifies removal separately.
+            return credentials.Revoke(receipt.WorkspaceId) ? Results.NoContent() : Results.StatusCode(503);
         }
         finally { gate.Lock.Release(); }
     }
