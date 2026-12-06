@@ -24,6 +24,7 @@ using ForeverAtlas.Workspaces.Changes.BulkEditing;
 using ForeverAtlas.Workspaces.Changes.Journal;
 using ForeverAtlas.Workspaces.Changes.Undoing;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Workspaces.Changes.Listing;
@@ -64,22 +65,23 @@ public record RecentChange(
     GoldGoalChange? Gold = null,
     CollectionTargetChange? Collection = null,
     Guid? BulkGroupId = null,
-    BulkEditRecorded? Bulk = null)
+    BulkEditRecorded? Bulk = null,
+    WeeklyReflectionChange? Reflection = null)
 {
-    internal bool IsNote => PlaceNote is not null || BonusWeekNote is not null;
+    internal bool IsNote => PlaceNote is not null || BonusWeekNote is not null || Reflection is not null;
 
-    internal string? NoteLabel => (PlaceNote?.After ?? PlaceNote?.Before)?.Details.Zone.Value;
+    internal string? NoteLabel => (PlaceNote?.After ?? PlaceNote?.Before)?.Details.Zone.Value ?? Reflection?.WeekStart;
 }
 
 /// <summary>
 /// The latest player-entered changes on the workspace stream (ADR 0179): goals, wanted items, character links,
-/// place notes and the PvP bonus-week note. Changes on other streams are kept per stream by <see cref="StreamChanges"/>
+/// place notes, the PvP bonus-week note and weekly reflections. Changes on other streams are kept by <see cref="StreamChanges"/>
 /// (ADR 0202). This journal keeps its own copy of the authored state needed to record the state before the change.
 /// </summary>
 [ReadModel]
 public partial record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[] Goals, WantedItem[] Wanted,
     PlaceNoteBook? PlaceNotes = null, PvpBonusWeekNote? BonusWeekNote = null,
-    GoldGoalBook? GoldGoals = null, CollectionGoalBook? CollectionGoals = null)
+    GoldGoalBook? GoldGoals = null, CollectionGoalBook? CollectionGoals = null, WeeklyReflectionBook? Reflections = null)
 {
     public const int MaximumEntries = 50;
     public static readonly TimeSpan UndoWindow = TimeSpan.FromDays(7);
@@ -251,6 +253,10 @@ public partial record RecentChanges(WorkspaceId Id, RecentChange[] Entries, Acco
             change.PlaceNote is { } place && PlaceNotes?.Find(place.Id) == place.After,
         RecentChangeKind.PvpBonusWeekNoteSet or RecentChangeKind.PvpBonusWeekNoteCleared =>
             change.BonusWeekNote is { } bonus && BonusWeekNote == bonus.After,
+
+        RecentChangeKind.WeeklyReflectionChanged =>
+            change.Reflection is { } reflection && Reflections?.Find(reflection.WeekStart) == reflection.After &&
+            (reflection.After is not null || Reflections?.Weeks.Length < WeeklyReflectionBook.MaximumWeeks),
 
         // Whether the link still stands is read from the workspace when the undo is decided.
         RecentChangeKind.CharacterLinked => true,

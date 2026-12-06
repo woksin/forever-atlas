@@ -19,6 +19,7 @@ using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
+using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
@@ -44,11 +45,11 @@ public record PreviewWorkspaceMerge(
         PvpBonusWeekNote? bonusWeekNote, GearTargetList? gearTargets, PrepWindowBook? prepWindows, FarmSessionBackupIndex? farmSessions, SoftReserveBook? softReserves,
         ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken, GuildPointsBook? guildPoints = null,
-        PlayWindowAvailability? playWindows = null)
+        PlayWindowAvailability? playWindows = null, WeeklyReflectionBook? reflections = null)
     {
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
-                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows),
+                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections),
             new WorkspaceExportReader(db, rm, clock), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

@@ -55,4 +55,5 @@ export enum RecentChangeKind {
     farmSessionNoteAdded = 53,
     farmSessionNoteRemoved = 54,
     auctionFeeAssumptionsChanged = 55,
+    weeklyReflectionChanged = 56,
 }

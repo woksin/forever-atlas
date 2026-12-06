@@ -4,6 +4,7 @@ using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
+using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Collections.Goals.Progress;
@@ -84,7 +85,8 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
             return Refuse("One of those changes is no longer in the recent changes list. Nothing was undone.");
 
         var now = clock.GetUtcNow();
-        var notes = await WorkspaceNoteUndo.ReadIfNeeded(ids.Any(id => changes?.Find(id)?.IsNote == true), workspace, WorkspaceId, reads);
+        var notes = await WorkspaceNoteUndo.ReadIfNeeded(ids.Any(id => changes?.Find(id)?.IsNote == true), workspace, WorkspaceId, reads,
+            withReflection: ids.Any(id => changes?.Find(id)?.Reflection is not null));
         var state = new Simulated(
             changes ?? new RecentChanges(WorkspaceId, [], [], []), tree ?? new GoalTree(WorkspaceId, [], false), wanted, workspace?.IdentityRoutes ?? [], notes, goldGoals, collections);
         var sequence = (ulong)(changes?.Entries ?? []).Select(entry => entry.Id)
@@ -190,6 +192,7 @@ public record UndoChanges(WorkspaceId WorkspaceId, long[] ChangeIds, Guid[]? Str
             PlaceNoteRemoved removed => this with { Changes = RecentChanges.Reduce(removed, Changes, context), Notes = Notes?.After(removed) },
             PlaceNoteRestored restored => this with { Changes = RecentChanges.Reduce(restored, Changes, context), Notes = Notes?.After(restored, context) },
             PvpBonusWeekNoteSet set => this with { Changes = RecentChanges.Reduce(set, Changes, context), Notes = Notes?.After(set, context) },
+            WeeklyReflectionSaved reflection => this with { Changes = RecentChanges.Reduce(reflection, Changes, context), Notes = Notes?.After(reflection, context) },
             _ => throw new InvalidOperationException($"No simulation for {appended.GetType().Name}.")
         };
     }

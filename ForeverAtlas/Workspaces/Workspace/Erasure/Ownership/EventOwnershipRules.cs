@@ -280,6 +280,7 @@ internal static class EventOwnershipRules
         ["week-block-placed"] = EventOwnership.CarriesWorkspace,
         ["week-block-removed"] = EventOwnership.ViaSource,
         ["week-block-restored"] = EventOwnership.CarriesWorkspace,
+        ["weekly-reflection-saved"] = EventOwnership.ViaSource,
         ["workspace-browser-alert-indexed"] = EventOwnership.ViaSource,
         ["workspace-combat-log-indexed"] = EventOwnership.ViaSource,
         ["workspace-created"] = EventOwnership.ViaSource,

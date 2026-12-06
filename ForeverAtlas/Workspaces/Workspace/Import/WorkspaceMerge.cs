@@ -34,6 +34,7 @@ using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
+using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
@@ -168,12 +169,13 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="FarmSessions">The guarded index of sessions restored or merged from backups (ADR 0226).</param>
 /// <param name="SoftReserves">The workspace’s own-character soft-reserve memos (ADR 0230).</param>
 /// <param name="GuildPoints">The workspace’s player-entered guild points history (ADR 0254).</param>
+/// <param name="Reflections">The workspace’s private weekly reflections (ADR 0301).</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
     PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null, SoftReserveBook? SoftReserves = null,
-    GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null)
+    GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null, WeeklyReflectionBook? Reflections = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -196,6 +198,7 @@ internal sealed record WorkspaceMergeGuards(
             : null,
         GearTargets = GearTargetExport.From(GearTargets),
         PlaceNotes = PlaceNoteExport.From(Places, (Tree?.Goals ?? []).Select(goal => goal.Id.Value)),
+        WeeklyReflections = Reflections?.Weeks,
         PvpBonusWeekNote = PvpBonusWeekNoteExport.From(BonusWeekNote),
         PrepWindows = PrepWindowExport.From(PrepWindows),
         SoftReserves = SoftReserveExport.From(SoftReserves),
@@ -1196,6 +1199,10 @@ internal sealed class WorkspaceMerge
     // The player-entered sections B-388 added (ADR 0191).
     void ComparePlayerEntries()
     {
+        Rows(WorkspaceImportSections.WeeklyReflections, _entries, _file.WeeklyReflections, _live.WeeklyReflections,
+            (week, _) => week.WeekStart, (week, _) => Setting(week),
+            (draft, taken) => draft.Export = draft.Export with { WeeklyReflections = taken }, WeeklyReflectionBook.MaximumWeeks);
+
         // A block is the same block for the same character at the same time with the same kind and title. The
         // character is named as each side names it: a block is never moved to another character, and the builder
         // leaves out a block for a character the workspace archived or linked away. Blocks of the file that are the
