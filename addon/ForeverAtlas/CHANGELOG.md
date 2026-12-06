@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.16 adds a read-only realm clock observation for the companion’s time converter (B-542). The optional section pairs `GetGameTime()` with `GetServerTime()` without a local-clock fallback. Live Forever support is unverified.
+
 - 0.2.14 observes visible weapon, defense and other non-profession skill ranks and their age without expanding the skill list or training anything (B-509). The Forever skill API and heading conventions are unverified.
 
 - 0.2.13 adds `/fatlas panel`, a compact Agenda and Shopping view of cached exports with current bag counts when available (B-523). The panel opens only on request and closes for combat. Live Forever behavior is unverified.

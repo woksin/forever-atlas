@@ -52,6 +52,7 @@ internal static class DemoObservations
             Sections = sections with
             {
                 ClientBuild = new(SectionCompleteness.Partial, character.ObservedAt, null, "sample-build-01", null, null, Realm, null),
+                RealmClock = new(character.ObservedAt, Realm, (character.ObservedAt.UtcDateTime.Hour * 60 + character.ObservedAt.Minute + 120) % 1440),
                 WeaponSkillLines = character.SourceCharacterKey.Value == Ember ? new(ExportedWeaponSkillLines.CurrentVersion, SectionCompleteness.Partial,
                     character.ObservedAt, [new("Sample daggers", "Sample weapon skills", 92, 110), new("Sample defense", "Sample class skills", 84, 110)]) : null,
                 WatchedQuests = SampleWatches(character, now),

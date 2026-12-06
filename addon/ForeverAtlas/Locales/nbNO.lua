@@ -69,6 +69,7 @@ ns.L.stale = {
     gatheringNodes = "Egne sankesteder",
     questRewardOffers = "Tilbudte oppdragsbelønninger",
     reputation = "Omdømme", lockouts = "Lockouts", auctions = "Auksjoner", worldBuffs = "Verdensforsterkninger",
+        realmClock = "Servertid (ubekreftet)",
         playedTime = "Nivå og erfaring", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart", companions = "Kjæledyr", titles = "Titler", toys = "Leker", mounts = "Riddyr", clientBuild = "Klientbygg",
         addonCost = "Ressursbruk for Forever Atlas (ubekreftet)",
         pvpProgress = "PvP-rang og ære (ubekreftet)",
@@ -120,6 +121,7 @@ ns.L.dataBroker = {
     open = "Klikk for å åpne Forever Atlas.",
 }
 
+ns.L.storage.sections.realmClock = "Servertid (ubekreftet)"
 ns.L.storage.sections.hearth = "Bindested og hjemstein"
 ns.L.storage.sections.flightMaps = "Flyrutekart"
 
@@ -363,6 +365,7 @@ local collectionTitles = {
     lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo", deaths = "Dødslogg", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
     companions = "Kjæledyr", titles = "Titler", toys = "Leker", mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", addonCost = "Ressursbruk for Forever Atlas (ubekreftet)", sessions = "Manuelle farmøkter",
 }
+collectionTitles.realmClock = "Servertid (ubekreftet)"
 for _, category in ipairs(ns.collectionOrder) do category[2] = collectionTitles[category[1]] or category[2] end
 ns.L.tooltipItemNeedsExpand = "Hold Shift mens du peker for å se flere behov"
 ns.L.tooltipItemNeedsMore = "Flere behov vises ikke"

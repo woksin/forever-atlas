@@ -250,6 +250,7 @@ internal static class EventOwnershipRules
         ["raid-prep-manual-item-changed"] = EventOwnership.ViaSource,
         ["raid-prep-template-saved"] = EventOwnership.ViaSource,
         ["rare-sightings-observed"] = EventOwnership.ViaSource,
+        ["realm-clock-observed"] = EventOwnership.CarriesWorkspace,
         ["recipe-marked-known"] = EventOwnership.ViaSource,
         ["recipe-difficulty-bands-observed"] = EventOwnership.CarriesWorkspace,
         ["recipe-vendor-sightings-observed"] = EventOwnership.CarriesWorkspace,

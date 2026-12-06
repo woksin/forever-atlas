@@ -192,6 +192,8 @@ export const agendaText = defineTranslations('en', {
     },
     resets: {
         title: 'Regional resets',
+        daily: 'Daily reset',
+        weekly: 'Weekly reset',
         verify: 'Verify in game: this reset schedule is a placeholder and has not been confirmed for this game. Do not plan a lockout around it yet.',
         noRegion: 'No character has a known region with a schedule, so every region is listed.',
         empty: 'No reset schedule is configured.',
@@ -572,6 +574,8 @@ export const agendaText = defineTranslations('en', {
         },
         resets: {
             title: 'Regionale resets',
+            daily: 'Daglig reset',
+            weekly: 'Ukentlig reset',
             verify: 'Verifiser i spillet: denne resetplanen er en plassholder og er ikke bekreftet for dette spillet. Ikke planlegg en lockout rundt den ennå.',
             noRegion: 'Ingen karakter har en kjent region med en plan, så alle regioner vises.',
             empty: 'Ingen resetplan er satt opp.',

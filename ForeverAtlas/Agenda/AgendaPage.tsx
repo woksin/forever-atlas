@@ -29,6 +29,7 @@ import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { ReminderBulkEdit } from './Reminders/ReminderBulkEdit';
 import { BulkSelection, useBulkSelection } from '../Design/BulkEdit/bulkEdit';
+import { RealmClockSection } from './RealmClock/Reading/RealmClock';
 import { RegionalResets } from './Resets/Upcoming/RegionalResets';
 import { PvpProgressPanel } from '../Progression/Pvp/Overview/PvpProgressPanel';
 import { PrepWindowsPanel } from './EventPrep/PrepWindowsPanel';
@@ -256,6 +257,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
             <LockoutMatrixPanel workspaceId={id} now={now} />
             <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
             <WorldBuffsSection workspaceId={workspaceId} characters={characters} now={now} />
+            <RealmClockSection workspaceId={workspaceId} now={now} />
             <RegionalResets regions={regions} now={now} />
             {!isDemo && <>
                 <PvpProgressPanel workspaceId={id} agenda />

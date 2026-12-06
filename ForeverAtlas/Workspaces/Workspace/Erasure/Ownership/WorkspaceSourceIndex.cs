@@ -36,6 +36,7 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Accounts.Import.PlayedTimeObserved>]
     [Observes<global::ForeverAtlas.Accounts.Import.ProfessionsObserved>]
     [Observes<global::ForeverAtlas.Accounts.Import.PvpProgressObserved>]
+    [Observes<global::ForeverAtlas.Accounts.Import.RealmClockObserved>]
     [Observes<global::ForeverAtlas.Accounts.Import.QuestStateObserved>]
     [Observes<global::ForeverAtlas.Accounts.Import.RepairQuoteObserved>]
     [Observes<global::ForeverAtlas.Accounts.Import.ReputationObserved>]
