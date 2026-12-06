@@ -19,6 +19,7 @@ import { ContentPage } from './Content/ContentPage';
 import { WelcomePage } from './Onboarding/WelcomePage';
 import { GlossaryPage } from './Glossary/GlossaryPage';
 import { SettingsPage } from './Settings/SettingsPage';
+import { LicencesPage, licencesPath } from './Settings/Licences/LicencesPage';
 import { CatalogCoveragePage, catalogCoveragePath } from './Settings/CatalogCoverage/Report/CatalogCoveragePage';
 import { StoragePage } from './Settings/Storage/Overview/StoragePage';
 import { CoveragePage } from './Settings/Coverage/CoveragePage';
@@ -90,6 +91,7 @@ function App() {
                         <Route path='/advisor' element={<AdvisorPage />} />
                         <Route path='/glossary' element={<GlossaryPage />} />
                         <Route path='/settings' element={<SettingsPage />} />
+                        <Route path={licencesPath} element={<LicencesPage />} />
                         <Route path='/settings/coverage' element={<CoveragePage />} />
                         <Route path={catalogCoveragePath} element={<CatalogCoveragePage />} />
                         <Route path={dataQualityPath} element={<DataQualityPage />} />

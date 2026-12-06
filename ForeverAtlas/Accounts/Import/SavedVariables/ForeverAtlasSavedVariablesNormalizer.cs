@@ -15,6 +15,8 @@ public sealed record NormalizationResult(AccountExport? AccountExport, IReadOnly
 
 public static class ForeverAtlasSavedVariablesNormalizer
 {
+    internal const int SupportedSchema = 1;
+
     const int MaximumMailItems = 256;
     const int MaximumMailRows = MailExpiry.MaximumRows;
     const int MaximumAuctionListings = 150;
@@ -48,7 +50,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
     static AccountExport NormalizeRoot(SavedVariablesFields root)
     {
         var schema = root.Integer("schema");
-        if (schema != 1)
+        if (schema != SupportedSchema)
         {
             throw new InvalidSavedVariablesException(FormattableString.Invariant($"unsupported addon schema {schema}; update Forever Atlas"));
         }

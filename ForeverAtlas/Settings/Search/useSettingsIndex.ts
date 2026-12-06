@@ -9,6 +9,9 @@ import { NotificationCategory } from '../../Notifications/NotificationCategory';
 import { hasDirectLoopbackSession } from '../../Security/localSession';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { displayText } from '../Display/displayText';
+import { licencesPath } from '../Licences/LicencesPage';
+import { licencesText } from '../Licences/licencesText';
+import { updatesText } from '../Updates/updatesText';
 import { settingsText } from '../settingsText';
 import { retentionText } from '../Storage/Pruning/retentionText';
 import { workspaceSettingsText } from '../workspaceSettingsText';
@@ -28,6 +31,8 @@ export const useSettingsIndex = (): SettingLink[] => {
     const { accessibility } = useTranslation(settingsText);
     const { age, equipment } = useTranslation(workspaceSettingsText);
     const display = useTranslation(displayText);
+    const updates = useTranslation(updatesText);
+    const licences = useTranslation(licencesText);
     const { shortcuts } = useTranslation(layoutText);
     const { settings: notifications, categories, delivery, goalDeadlines } = useTranslation(notificationsText);
     const retention = useTranslation(retentionText);
@@ -45,6 +50,9 @@ export const useSettingsIndex = (): SettingLink[] => {
 
     return [
         ...sections,
+        link('versions-updates', '/settings#versions-updates', updates.title, text.versionsDescription),
+        link('release-channel', '/settings#versions-updates', updates.channel, updates.channelHelp),
+        link('licences', licencesPath, licences.title, text.licencesDescription),
         link('language', '/settings#display', display.language, text.languageDescription),
         link('shortcuts', '/settings#display', shortcuts.setting, shortcuts.settingHelp),
         link('accessibility', '/settings/accessibility', accessibility.title, accessibility.intro),

@@ -1110,3 +1110,7 @@ Market compares the selected scope with its last opening on this device for the 
 ## Character comparison (B-530)
 
 Characters can open a side-by-side comparison of two to four active alts in the current workspace. The selection is stored in the URL. Level, liquid gold, professions, weapon skills, gear, cooldowns and lockouts show their own evidence age and explicit unknowns. The role what-if uses another selected alt's observed loadout, not a recommended build, and saves nothing. Existing demo alts remain labeled and exercise zero, missing and stale data. See [ADR 0325](decisions/0325-character-comparison-and-role-what-if.md). Build, generated proxies and browser behavior are unverified.
+
+## Settings release check and licences (B-528)
+
+Settings shows the running app version, the addon's last scanned version (or unknown), and the supported SavedVariables schema. Stable/Beta is a browser setting searchable and resettable in Settings. An explicit check reads only public release metadata; admins can disable it for offline use. Licences credits bundled app libraries and separately attributes upstream addon formats and data in English and Bokmål. See [ADR 0329](decisions/0329-settings-release-check-and-licences.md). Build, generated proxies, authorization, browser behavior, feed, and links are unverified.

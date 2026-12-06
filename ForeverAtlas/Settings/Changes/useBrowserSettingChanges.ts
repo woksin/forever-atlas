@@ -11,6 +11,8 @@ import { defaultLocalePreference } from '../../Localization/LocalePreference';
 import { useLocalePreference } from '../../Localization/LocalePreferenceContext';
 import { displayText } from '../Display/displayText';
 import { settingsText } from '../settingsText';
+import { defaultReleaseChannel, setReleaseChannel, useReleaseChannel } from '../Updates/releaseChannelPreference';
+import { updatesText } from '../Updates/updatesText';
 import { type SettingChangeGroup } from './settingChanges';
 import { settingsSearchText } from '../Search/settingsSearchText';
 
@@ -23,6 +25,8 @@ export const useBrowserSettingChanges = (): SettingChangeGroup => {
     const { device, setDevice } = useAccessibility();
     const { mode, toggle } = useThemeMode();
     const showShortcuts = useCharacterShortcuts();
+    const releaseChannel = useReleaseChannel();
+    const updates = useTranslation(updatesText);
     const group: SettingChangeGroup = { id: 'browser', scope: 'browser', rows: [] };
     if (preference !== defaultLocalePreference) group.rows.push({
         id: 'language', name: display.language, path: '/settings#display', reset: () => select(defaultLocalePreference),
@@ -35,6 +39,9 @@ export const useBrowserSettingChanges = (): SettingChangeGroup => {
     });
     if (device !== undefined) group.rows.push({
         id: 'device-display', name: accessibility.device.title, path: '/settings/accessibility#device-display', reset: () => setDevice(undefined),
+    });
+    if (releaseChannel !== defaultReleaseChannel) group.rows.push({
+        id: 'release-channel', name: updates.channel, path: '/settings#versions-updates', reset: () => setReleaseChannel(defaultReleaseChannel),
     });
     return group;
 };
