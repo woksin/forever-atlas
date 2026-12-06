@@ -47,7 +47,7 @@ internal sealed record ConnectorSettings
         var settings = JsonSerializer.Deserialize<ConnectorSettings>(await LocalFiles.Read(file, 64 * 1024, cancellationToken), Json)
             ?? throw new InvalidDataException("The connector configuration must be a JSON object.");
         if (settings.ErasureCleanupCredential is { Length: > 0 } && !OperatingSystem.IsWindows() &&
-            (File.GetUnixFileMode(file.SafeFileHandle) & (UnixFileMode.GroupRead | UnixFileMode.OtherRead)) != 0)
+            (File.GetUnixFileMode(file.SafeFileHandle) & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.OtherRead | UnixFileMode.OtherWrite)) != 0)
             throw new ReadableCleanupCredentialConfig();
         if (settings.WowRoots is null || settings.WowRoots.Length > 16 || settings.Sources is null || settings.Sources.Length > 16 ||
             settings.WowRoots.Any(string.IsNullOrWhiteSpace) || settings.Sources.Any(source => source is null) ||

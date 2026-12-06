@@ -71,7 +71,7 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
 
     async Task<CleanupReceipt> Clean(PendingWorkspaceErasure pending, string cursorPath, HashSet<string> removed, CancellationToken token)
     {
-        var skipped = CleanGeneratedFiles(pending.WorkspaceId, removed, token);
+        var skipped = await CleanGeneratedFiles(pending.WorkspaceId, removed, token);
         await Synchronization.RemoveWorkspaceCursor(settings, cursorPath, token);
         foreach (var name in GeneratedCaches.Names)
             await CacheWriteCursor.RemoveForWorkspace(settings, cursorPath, name, token);
@@ -81,7 +81,7 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
         return new(pending.WorkspaceId, pending.ErasureId, removed.Count, skipped);
     }
 
-    int CleanGeneratedFiles(Guid workspace, HashSet<string> removed, CancellationToken token)
+    async Task<int> CleanGeneratedFiles(Guid workspace, HashSet<string> removed, CancellationToken token)
     {
         var directory = VerifiedAddonDirectory(settings);
         var skipped = 0;
