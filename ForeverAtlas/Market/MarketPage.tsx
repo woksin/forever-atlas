@@ -8,6 +8,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
+import { tableViewParam } from '../Layout/SavedViews/tableForSavedView';
 import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
 import { RelistWorklistPanel } from './Auctions/RelistWorklist/RelistWorklistPanel';
 import { DealsPanel } from './Deals/DealsPanel';
@@ -81,11 +82,23 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const wanted = useTranslation(wantedText);
     const { selected: workspace } = useSelectedWorkspace();
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
-    const [params] = useSearchParams();
+    const [params, setParams] = useSearchParams();
     const tradeChat = useTranslation(tradeChatText);
     const opportunity = useTranslation(opportunitiesText);
     const requestedTab = opportunityId ? MarketTab.Opportunities : params.get('tab');
-    const [tab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
+    const [selectedTab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
+    const linkedScreener = !opportunityId && requestedTab === MarketTab.Screener;
+    const tab = linkedScreener ? MarketTab.Screener : selectedTab;
+    const selectTab = (next: MarketTab) => {
+        if (next === MarketTab.Index) return;
+        setTab(next);
+        if (linkedScreener && next !== MarketTab.Screener) setParams(previous => {
+            const query = new URLSearchParams(previous);
+            query.delete('tab');
+            query.delete(tableViewParam);
+            return query;
+        });
+    };
     const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell && tab !== MarketTab.Wanted && tab !== MarketTab.TradeChat;
     const workspaceId = workspace?.id.toString();
     const watchlist = useWatchlist(workspaceId, market?.key);
@@ -116,7 +129,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                 </Alert>
             )}
 
-            <Tabs variant='scrollable' value={tab} onChange={(_, next: MarketTab) => next !== MarketTab.Index && setTab(next)} aria-label={text.sections}>
+            <Tabs variant='scrollable' value={tab} onChange={(_, next: MarketTab) => selectTab(next)} aria-label={text.sections}>
                 <Tab value={MarketTab.Screener} label={text.tabs.screener} />
                 <Tab value={MarketTab.MyAuctions} label={text.tabs.myAuctions} />
                 <Tab value={MarketTab.Sell} label={text.tabs.sell} />

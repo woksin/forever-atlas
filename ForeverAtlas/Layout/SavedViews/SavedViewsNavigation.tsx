@@ -14,6 +14,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { DeleteSavedViewDialog } from './DeleteSavedViewDialog';
 import { SavedViewLink } from './SavedViewLink';
 import { SavedViewNameForm } from './SavedViewNameForm';
+import { SavedViewPath } from './SavedViewPath';
 import { savedViewsText } from './savedViewsText';
 import { useSavedViews } from './SavedViewsProvider';
 
@@ -74,6 +75,8 @@ export const SavedViewsNavigation = ({ onNavigate }: { onNavigate?: () => void }
     const scope = wholeWorkspace ? undefined : target[0];
     const preview = selected.map(view => {
         if (action === 'delete') return { key: view.id, label: view.name, before: text.bulkSaved, after: text.bulkDeleted };
+        if (view.path === SavedViewPath.Market) return { key: view.id, label: view.name, before: text.scopeWorkspace, after: text.scopeWorkspace,
+            skip: text.scopeUnsupported };
         const character = new URLSearchParams(view.query).get('character') ?? undefined;
         return { key: view.id, label: view.name, before: characterLabel(character), after: characterLabel(scope),
             skip: character === scope ? text.scopeSame : undefined };
@@ -92,7 +95,7 @@ export const SavedViewsNavigation = ({ onNavigate }: { onNavigate?: () => void }
                 {undoError && <Alert severity='error' onClose={() => setUndoError(false)}>{text.undoFailed}</Alert>}
                 <BulkEditBar count={selected.length} selection={selection} shown={links.map(view => view.id)}>
                     <Button size='small' variant='outlined' aria-haspopup='dialog' onClick={() => setAction('delete')}>{text.bulkDelete}</Button>
-                    <Button size='small' variant='outlined' aria-haspopup='dialog' onClick={() => setAction('scope')}>{text.scope}</Button>
+                    <Button size='small' variant='outlined' aria-haspopup='dialog' disabled={selected.every(view => view.path === SavedViewPath.Market)} onClick={() => setAction('scope')}>{text.scope}</Button>
                 </BulkEditBar>
             </Box>
             {action && (

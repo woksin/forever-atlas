@@ -1062,3 +1062,7 @@ Ledger and character detail chart dated liquid coin observations with a text sum
 ## Per-item cost basis (B-505)
 
 Implemented, unverified. Inventory detail and item cards show weighted acquisition cost from counted purchases, ended farm sessions and completed Workshop crafts with observed inputs, alongside a labelled market ask and before-fees margin. Missing costs stay unknown; demo asks are labelled and do not produce a margin. This is a read of recorded history, not lot accounting or a ledger change. See [ADR 0306](decisions/0306-item-cost-basis.md) for evidence coverage and limitations. No builds, specs or browser checks were run.
+
+## Table preferences (B-515)
+
+Implemented, unverified. Inventory holdings/totals, Ledger flows and the Market screener have workspace-scoped browser settings for columns, default sort and row limit, with one-click reset and optional saved-view snapshots. Demo uses the same controls; no fixtures changed. Ledger sorting uses its existing latest-500-line statement window. No device sync. See [ADR 0322](decisions/0322-table-preferences.md). Builds, tests and browser interaction were not run.

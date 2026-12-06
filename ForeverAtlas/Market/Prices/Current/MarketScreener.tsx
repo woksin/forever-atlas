@@ -20,6 +20,11 @@ import { WatchedItem } from '../../WatchedItem';
 import { freshnessOf } from '../../marketFormat';
 import { usePricesLabels } from '../usePricesLabels';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
+import { SaveCurrentView } from '../../../Layout/SavedViews/SaveCurrentView';
+import { TableId } from '../../../Layout/TablePreferences/TableId';
+import { TablePreferenceControls } from '../../../Layout/TablePreferences/TablePreferenceControls';
+import { marketSortKeys } from '../../../Layout/TablePreferences/tablePreferenceDefinitions';
+import { useTablePreferences } from '../../../Layout/TablePreferences/useTablePreferences';
 
 export interface MarketScreenerProps {
     marketKey: string;
@@ -31,20 +36,7 @@ export interface MarketScreenerProps {
     addWatchlistEntry?: ReactNode;
 }
 
-type SortKey = 'itemName' | 'askCopper' | 'referenceCopper' | 'depthNearAskQuantity' | 'listings' | 'spreadCopper' | 'change24hPercent' | 'change7dPercent' | 'volatilityPercent' | 'observedAt';
-
-const columnDefinitions: { key: SortKey; numeric: boolean }[] = [
-    { key: 'itemName', numeric: false },
-    { key: 'askCopper', numeric: true },
-    { key: 'referenceCopper', numeric: true },
-    { key: 'depthNearAskQuantity', numeric: true },
-    { key: 'listings', numeric: true },
-    { key: 'spreadCopper', numeric: true },
-    { key: 'change24hPercent', numeric: true },
-    { key: 'change7dPercent', numeric: true },
-    { key: 'volatilityPercent', numeric: true },
-    { key: 'observedAt', numeric: false },
-];
+type SortKey = typeof marketSortKeys[number];
 
 const views: ScreenerView[] = [ScreenerView.All, ScreenerView.Watchlist, ScreenerView.Materials, ScreenerView.Consumables, ScreenerView.Gear, ScreenerView.Recipes];
 
@@ -76,7 +68,8 @@ const ChangeCell = ({ percent }: { percent?: number }) => {
 /** Live price screener of one market scope. Values the source did not report are shown as a dash, never as zero. */
 export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch, itemWorkspaceId, addWatchlistEntry }: MarketScreenerProps) => {
     const { text, format, price: formatPrice, quantity: formatQuantity, categoryLabel, plainPercent } = usePricesLabels();
-    const columns = columnDefinitions.map(column => ({ ...column, ...text.screener.columns[column.key] }));
+    const table = useTablePreferences(workspaceId.toString(), TableId.MarketScreener);
+    const columns = marketSortKeys.map(key => ({ key, numeric: key !== 'itemName' && key !== 'observedAt', ...text.screener.columns[key] }));
     const navigate = useNavigate();
     const [params] = useSearchParams();
     const [result] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey });
@@ -85,8 +78,9 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     const [search, setSearch] = useState('');
     const [onlyListed, setOnlyListed] = useState(false);
     const [hideStale, setHideStale] = useState(false);
-    const [sortKey, setSortKey] = useState<SortKey>('itemName');
-    const [descending, setDescending] = useState(false);
+    const { preferences } = table;
+    const sortKey = marketSortKeys.find(key => key === preferences.sortBy) ?? 'itemName';
+    const descending = preferences.direction === 'desc';
 
     const ageLimits = useEvidenceAgeLimits();
     const watched = useMemo(() => new Map(watchlist.map(item => [item.itemId, item])), [watchlist]);
@@ -106,12 +100,11 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                 : compare(a.price, b.price, sortKey, descending));
     }, [result.data, view, search, onlyListed, hideStale, sortKey, descending, watched, names, ageLimits]);
 
-    const drawn = useRowWindow(rows);
+    const drawn = useRowWindow(rows, preferences.rowLimit, `${table.scope}:${marketKey}:${sortKey}:${descending}`);
 
-    const sortBy = (key: SortKey) => {
-        if (key === sortKey) setDescending(!descending);
-        else { setSortKey(key); setDescending(key !== 'itemName'); }
-    };
+    const sortBy = (key: SortKey) => table.change({ ...preferences,
+        sortBy: key, direction: (key === sortKey ? !descending : key !== 'itemName') ? 'desc' : 'asc',
+    });
 
     const open = (itemId: number) => {
         const next = new URLSearchParams(params);
@@ -125,6 +118,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
 
     return (
         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+            <SaveCurrentView marketKey={marketKey} />
             <Tabs value={view} onChange={(_, next: ScreenerView) => setView(next)} variant='scrollable' aria-label={text.screener.viewsLabel}>
                 {views.map(view => {
                     const label = text.screener.views[view];
@@ -138,6 +132,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                 <FormControlLabel control={<Checkbox checked={hideStale} onChange={event => setHideStale(event.target.checked)} />} label={text.screener.hideStale} />
                 <Typography variant='body2' color='text.secondary' aria-live='polite'>{format.fill(text.screener.count, { shown: rows.length, total: result.data.length })}</Typography>
             </Box>
+            <TablePreferenceControls table={table} headings={[...columns.map(column => column.label), text.screener.confidence, text.screener.source]} />
             <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.screener.noPrices}>
                 {rows.length === 0 ? <Typography color='text.secondary'>{emptyMessage}</Typography> : (
                     <>
@@ -145,7 +140,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                         <CardTable size='small' aria-label={text.screener.tableLabel}>
                             <TableHead>
                                 <TableRow>
-                                    {columns.map(column => (
+                                    {columns.filter(column => table.isVisible(column.key)).map(column => (
                                         <TableCell key={column.key} align={column.numeric ? 'right' : 'left'} sortDirection={sortKey === column.key ? (descending ? 'desc' : 'asc') : false} title={column.hint}>
                                             <TableSortLabel active={sortKey === column.key} direction={sortKey === column.key && descending ? 'desc' : 'asc'} onClick={() => sortBy(column.key)}>
                                                 {column.label}
@@ -167,14 +162,14 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                                             <Typography variant='caption' color='text.secondary'>{format.fill(text.screener.categoryLine, { category: categoryLabel(price.category), id: price.itemId })}</Typography>
                                             {' '}<AlertChip askCopper={price.askCopper} watched={watched.get(price.itemId)} />
                                         </TableCell>
-                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.askCopper == null ? <Typography variant='body2' color='text.secondary'>{text.screener.noneListed}</Typography> : formatPrice(price.askCopper)}</TableCell>
-                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}><ReferencePrice price={price} /></TableCell>
-                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.depthNearAskQuantity)}</TableCell>
-                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.listings)}</TableCell>
-                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(price.spreadCopper)}</TableCell>
-                                        <ChangeCell percent={price.change24hPercent} />
-                                        <ChangeCell percent={price.change7dPercent} />
-                                        <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)}</TableCell>
+                                        {table.isVisible('askCopper') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.askCopper == null ? <Typography variant='body2' color='text.secondary'>{text.screener.noneListed}</Typography> : formatPrice(price.askCopper)}</TableCell>}
+                                        {table.isVisible('referenceCopper') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}><ReferencePrice price={price} /></TableCell>}
+                                        {table.isVisible('depthNearAskQuantity') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.depthNearAskQuantity)}</TableCell>}
+                                        {table.isVisible('listings') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.listings)}</TableCell>}
+                                        {table.isVisible('spreadCopper') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(price.spreadCopper)}</TableCell>}
+                                        {table.isVisible('change24hPercent') && <ChangeCell percent={price.change24hPercent} />}
+                                        {table.isVisible('change7dPercent') && <ChangeCell percent={price.change7dPercent} />}
+                                        {table.isVisible('volatilityPercent') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)}</TableCell>}
                                         <TableCell><FreshnessChip observedAt={price.observedAt} factType={price.factType} /></TableCell>
                                         <TableCell><ConfidenceChip confidence={price.confidence} /></TableCell>
                                         <TableCell><Typography variant='body2' color={price.isFixture ? 'warning.main' : 'text.secondary'}>{price.isFixture ? format.fill(text.screener.fixtureSource, { provider: price.providerId }) : price.providerId}</Typography></TableCell>

@@ -1,15 +1,17 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { decodeTablePreferenceSnapshot } from '../TablePreferences/tablePreferenceStorage';
 import { SavedView } from './SavedView';
 import { SavedViewPath } from './SavedViewPath';
+import { tableForSavedView } from './tableForSavedView';
 
 export const maxSavedViewNameLength = 120;
 export const validSavedViewName = (value: unknown): value is string =>
     typeof value === 'string' && value.trim().length > 0 && value.length <= maxSavedViewNameLength;
 export const savedViewStorageKey = (workspaceId: string) => `forever-atlas.saved-views.v1.${workspaceId}`;
 
-const isSavedView = (value: unknown): value is SavedView => {
+const isSavedView = (value: unknown): value is Pick<SavedView, 'id' | 'name' | 'path' | 'query'> & { tablePreferences?: unknown } => {
     if (value === null || typeof value !== 'object') return false;
     const { id, name, path, query } = value as Record<string, unknown>;
     return typeof id === 'string' && id.length > 0 && validSavedViewName(name) &&
@@ -20,10 +22,13 @@ export const decodeSavedViews = (raw: string | null): SavedView[] => {
     try {
         const parsed: unknown = JSON.parse(raw ?? '[]');
         const ids = new Set<string>();
-        return Array.isArray(parsed) ? parsed.filter((entry: unknown): entry is SavedView => {
-            if (!isSavedView(entry) || ids.has(entry.id)) return false;
+        return Array.isArray(parsed) ? parsed.flatMap((entry: unknown): SavedView[] => {
+            if (!isSavedView(entry) || ids.has(entry.id)) return [];
             ids.add(entry.id);
-            return true;
+            const { id, name, path, query, tablePreferences: stored } = entry;
+            const tableId = tableForSavedView(path, new URLSearchParams(query));
+            const tablePreferences = tableId && decodeTablePreferenceSnapshot(tableId, stored);
+            return [{ id, name, path, query, ...(tablePreferences && { tablePreferences }) }];
         }) : [];
     } catch {
         return [];

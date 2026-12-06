@@ -9,16 +9,19 @@ import { SavedViewPath } from './SavedViewPath';
 const today = todayText.forLocale('en');
 const oneOf = (values: readonly string[]) => (value: string) => values.includes(value);
 const character = (value: string) => value.trim() !== '';
+const market = (value: string) => /^[^/\s]+\/[^/\s]+\/[^/\s]+$/.test(value);
 const rules: Record<SavedViewPath, Record<string, (value: string) => boolean>> = {
     [SavedViewPath.Today]: {
         character: value => character(value) && value !== 'all',
         kind: oneOf(Object.keys(today.kind)),
         eligibility: oneOf(Object.keys(today.eligibility)),
         frontier: value => value === '1',
-        market: value => /^[^/\s]+\/[^/\s]+\/[^/\s]+$/.test(value),
+        market,
     },
     [SavedViewPath.Agenda]: { character },
     [SavedViewPath.Inventory]: { character, tab: oneOf(Object.keys(inventoryText.forLocale('en').tabs)) },
+    [SavedViewPath.Ledger]: { character },
+    [SavedViewPath.Market]: { market },
     [SavedViewPath.Progression]: { character, tab: oneOf(Object.keys(progressionText.forLocale('en').page.tabs)) },
 };
 

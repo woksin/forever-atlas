@@ -31,7 +31,8 @@ public record InventoryOverview(
 
     public static async Task<InventoryOverview?> InventoryForWorkspace(
         WorkspaceId workspaceId, CharacterId? characterId, string? location, string? knowledge, string? term,
-        string? view, int? itemId, bool? largestFirst, int offset, int limit, IReadModels rm, AccountSnapshots snapshots)
+        string? view, int? itemId, bool? largestFirst, int offset, int limit, IReadModels rm, AccountSnapshots snapshots,
+        string? sortBy = null, bool? descending = null)
     {
         if (workspaceId is null || workspaceId == WorkspaceId.NotSet ||
             await rm.GetInstanceById<Workspace>(workspaceId.Value) is not { } workspace)
@@ -55,17 +56,27 @@ public record InventoryOverview(
         return view switch
         {
             "summary" => AddSources(empty, snapshot, characterId, includeCurrency: true),
-            "totals" => TotalsPage(empty, snapshot, filter, limit),
+            "totals" => TotalsPage(empty, snapshot, filter, limit, sortBy, descending == true),
             "restock" => RestockPage(empty, snapshot, filter, limit),
-            _ => HoldingsPage(empty, snapshot, filter, limit, largestFirst == true)
+            _ => HoldingsPage(empty, snapshot, filter, limit, largestFirst == true, sortBy, descending == true)
         };
     }
 
-    static InventoryOverview HoldingsPage(InventoryOverview page, AccountSnapshot snapshot, Filters filter, int limit, bool largestFirst)
+    static InventoryOverview HoldingsPage(InventoryOverview page, AccountSnapshot snapshot, Filters filter, int limit, bool largestFirst,
+        string? sortBy = null, bool descending = false)
     {
         var matches = snapshot.Holdings.Where(filter.MatchesHolding);
         var count = matches.Count();
-        if (largestFirst) matches = matches.OrderByDescending(holding => holding.Quantity);
+        matches = largestFirst ? matches.OrderByDescending(holding => holding.Quantity) : sortBy switch
+        {
+            "itemId" => Sort(matches, holding => holding.ItemId, descending),
+            "character" => Sort(matches, holding => holding.CharacterName, descending, StringComparer.OrdinalIgnoreCase),
+            "quantity" => Sort(matches, holding => holding.Quantity, descending),
+            "observedAt" => descending
+                ? matches.OrderByDescending(holding => holding.ObservedAt)
+                : matches.OrderBy(holding => holding.ObservedAt is null).ThenBy(holding => holding.ObservedAt),
+            _ => matches
+        };
         var usedIn = new Dictionary<int, string[]>();
         page = page with
         {
@@ -75,9 +86,12 @@ public record InventoryOverview(
         return largestFirst ? AddSources(page, snapshot, filter.CharacterId, includeCurrency: false) : page;
     }
 
-    static InventoryOverview TotalsPage(InventoryOverview page, AccountSnapshot snapshot, Filters filter, int limit)
+    static IEnumerable<T> Sort<T, TKey>(IEnumerable<T> rows, Func<T, TKey> key, bool descending, IComparer<TKey>? comparer = null) =>
+        descending ? rows.OrderByDescending(key, comparer) : rows.OrderBy(key, comparer);
+
+    static InventoryOverview TotalsPage(InventoryOverview page, AccountSnapshot snapshot, Filters filter, int limit, string? sortBy, bool descending)
     {
-        var (totals, count) = TotalsOf(snapshot, filter.MatchesItem, page.Offset, limit);
+        var (totals, count) = TotalsOf(snapshot, filter.MatchesItem, page.Offset, limit, sortBy, descending);
         return page with { Totals = totals, TotalRowCount = count };
     }
 
@@ -154,7 +168,8 @@ public record InventoryOverview(
             left < TimeSpan.FromHours(12) ? "long" : "veryLong";
     }
 
-    static (ItemTotal[] Page, int Count) TotalsOf(AccountSnapshot snapshot, Func<int, bool> matches, int offset, int limit)
+    static (ItemTotal[] Page, int Count) TotalsOf(AccountSnapshot snapshot, Func<int, bool> matches, int offset, int limit,
+        string? sortBy = null, bool descending = false)
     {
         // Guild bank references never enter AccountSnapshot.Holdings (and cannot affect reserves, restock, net worth or goals).
         // A total is only a lower bound while any bag or bank in the workspace is unknown or partial.
@@ -166,7 +181,7 @@ public record InventoryOverview(
             .Union(snapshot.Reserves.Where(reserve => reserve.Quantity > 0 || reserve.Earmark.Length > 0).Select(reserve => reserve.ItemId))
             .Where(matches).Order().ToArray();
         var reserves = snapshot.Reserves.GroupBy(candidate => candidate.ItemId).ToDictionary(group => group.Key, group => group.First());
-        var page = itemIds.Skip(offset).Take(limit).Select(itemId =>
+        ItemTotal Total(int itemId)
         {
             var transferable = held[itemId].Where(holding => holding.IsTransferable).ToArray();
             var known = transferable.Where(holding => holding.Knowledge == Knowledge.Known).Sum(holding => holding.Quantity);
@@ -184,8 +199,15 @@ public record InventoryOverview(
                 held[itemId].Where(holding => holding.Location == InventoryLocation.Mail).Sum(holding => holding.Quantity),
                 held[itemId].Where(holding => holding.Location == InventoryLocation.AuctionListing).Sum(holding => holding.Quantity),
                 breakdown.Mailbox, breakdown.Recoverable);
-        }).ToArray();
-        return (page, itemIds.Length);
+        }
+        var page = sortBy switch
+        {
+            "known" => Sort(itemIds.Select(Total), total => total.KnownQuantity, descending),
+            "available" => Sort(itemIds.Select(Total), total => total.AvailableAfterReserve, descending),
+            "holders" => Sort(itemIds.Select(Total), total => total.HolderCount, descending),
+            _ => null,
+        };
+        return (page is null ? [.. itemIds.Skip(offset).Take(limit).Select(Total)] : [.. page.Skip(offset).Take(limit)], itemIds.Length);
     }
 
     static IEnumerable<LocationStatus> LocationsOf(

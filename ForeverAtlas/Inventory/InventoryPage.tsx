@@ -41,6 +41,9 @@ import { stackedFormSx } from '../Design/responsive';
 import { CardTable } from '../Design/CardTable';
 import { useDebounced } from '../Design/useDebounced';
 import { EntityCardTrigger } from '../Layout/Cards/EntityCard';
+import { TableId } from '../Layout/TablePreferences/TableId';
+import { TablePreferenceControls } from '../Layout/TablePreferences/TablePreferenceControls';
+import { useTablePreferences } from '../Layout/TablePreferences/useTablePreferences';
 
 type Row = InventoryOverview['rows'][number];
 type Total = InventoryOverview['totals'][number];
@@ -54,22 +57,22 @@ type TabKey = typeof tabKeys[number];
 const pageSize = 100;
 const guidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 
-const InventoryPager = ({ page, count, setOffset }: { page: InventoryOverview; count: number; setOffset: (offset: number) => void }) => {
+const InventoryPager = ({ page, count, setOffset, limit = pageSize }: { page: InventoryOverview; count: number; setOffset: (offset: number) => void; limit?: number }) => {
     const { text, format } = useInventoryLabels();
     return (
         <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, mt: 1 }}>
             <Typography role='status' variant='body2' color='text.secondary'>
                 {format.fill(text.view.showing, { shown: count, total: page.totalRowCount })}
             </Typography>
-            <Button size='small' disabled={page.offset === 0} onClick={() => setOffset(Math.max(0, page.offset - pageSize))}>{text.view.previousPage}</Button>
-            <Button size='small' disabled={page.offset + count >= page.totalRowCount || count === 0} onClick={() => setOffset(page.offset + pageSize)}>{text.view.nextPage}</Button>
+            <Button size='small' disabled={page.offset === 0} onClick={() => setOffset(Math.max(0, page.offset - limit))}>{text.view.previousPage}</Button>
+            <Button size='small' disabled={page.offset + count >= page.totalRowCount || count === 0} onClick={() => setOffset(page.offset + limit)}>{text.view.nextPage}</Button>
         </Box>
     );
 };
 
 const selectButtonSx = { minWidth: 0, p: 0, textAlign: 'left', textTransform: 'none', justifyContent: 'flex-start' } as const;
 
-const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void }) => {
+const HoldingsTable = ({ rows, names, selectedItemId, onSelect, table }: { rows: Row[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void; table: ReturnType<typeof useTablePreferences> }) => {
     const { text, format, qty, locationLabel, listingLabel, bindingLabel, transferableLabel } = useInventoryLabels();
     return (
     <>
@@ -77,21 +80,23 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
         <CardTable size='small' aria-label={text.holdings.aria}>
             <TableHead>
                 <TableRow>
-                    {text.holdings.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {table.definition.columnIds.map((id, index) => table.isVisible(id) && (
+                        <TableCell key={id} sortDirection={table.preferences.sortBy === id ? table.preferences.direction : false}>{text.holdings.headings[index]}</TableCell>
+                    ))}
                 </TableRow>
             </TableHead>
             <TableBody>
                 {rows.map((row, index) => (
                     <TableRow key={`${row.characterId}:${row.location}:${row.itemId}:${index}`} hover selected={row.itemId === selectedItemId}>
                         <TableCell component='th' scope='row'><Button size='small' aria-pressed={row.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(row.itemId)}><ItemLabel itemId={row.itemId} names={names} fallback={row.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(row.itemId) }} name={itemName(row.itemId, names, row.itemName)} /></TableCell>
-                        <TableCell>{row.itemId}</TableCell>
-                        <TableCell>{row.characterName}<EntityCardTrigger entity={{ kind: 'character', id: row.characterId.toString() }} name={row.characterName} /></TableCell>
-                        <TableCell>{locationLabel(row.location)}</TableCell>
-                        <TableCell>{qty(row.quantity)}</TableCell>
-                        <TableCell>{row.stacks}</TableCell>
-                        <TableCell>{bindingLabel(row)}</TableCell>
-                        <TableCell>{transferableLabel(row)}</TableCell>
-                        <TableCell>{listingLabel(row)}</TableCell>
+                        {table.isVisible('itemId') && <TableCell>{row.itemId}</TableCell>}
+                        {table.isVisible('character') && <TableCell>{row.characterName}<EntityCardTrigger entity={{ kind: 'character', id: row.characterId.toString() }} name={row.characterName} /></TableCell>}
+                        {table.isVisible('location') && <TableCell>{locationLabel(row.location)}</TableCell>}
+                        {table.isVisible('quantity') && <TableCell>{qty(row.quantity)}</TableCell>}
+                        {table.isVisible('stacks') && <TableCell>{row.stacks}</TableCell>}
+                        {table.isVisible('binding') && <TableCell>{bindingLabel(row)}</TableCell>}
+                        {table.isVisible('transferable') && <TableCell>{transferableLabel(row)}</TableCell>}
+                        {table.isVisible('listing') && <TableCell>{listingLabel(row)}</TableCell>}
                         <TableCell><Box sx={{ display: 'flex', gap: 0.5 }}><KnowledgeChip knowledge={row.knowledge} /><CompletenessChip completeness={row.completeness} /></Box></TableCell>
                         <TableCell>{observedLabel(row.observedAt, format.locale)}</TableCell>
                     </TableRow>
@@ -103,7 +108,7 @@ const HoldingsTable = ({ rows, names, selectedItemId, onSelect }: { rows: Row[];
     );
 };
 
-const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Total[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void }) => {
+const TotalsTable = ({ totals, names, selectedItemId, onSelect, table }: { totals: Total[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void; table: ReturnType<typeof useTablePreferences> }) => {
     const { text, format, qty } = useInventoryLabels();
     const atLeast = (total: Total, value: number) => total.isLowerBound ? format.fill(text.totals.atLeast, { value: qty(value) }) : qty(value);
     return (
@@ -112,25 +117,27 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect }: { totals: Tota
         <CardTable size='small' aria-label={text.totals.aria}>
             <TableHead>
                 <TableRow>
-                    {text.totals.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
+                    {table.definition.columnIds.map((id, index) => table.isVisible(id) && (
+                        <TableCell key={id} sortDirection={table.preferences.sortBy === id ? table.preferences.direction : false}>{text.totals.headings[index]}</TableCell>
+                    ))}
                 </TableRow>
             </TableHead>
             <TableBody>
                 {totals.map(total => (
                     <TableRow key={total.itemId} hover selected={total.itemId === selectedItemId}>
                         <TableCell component='th' scope='row'><Button size='small' aria-pressed={total.itemId === selectedItemId} sx={selectButtonSx} onClick={() => onSelect(total.itemId)}><ItemLabel itemId={total.itemId} names={names} fallback={total.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(total.itemId) }} name={itemName(total.itemId, names, total.itemName)} /></TableCell>
-                        <TableCell>{qty(total.knownQuantity)}</TableCell>
-                        <TableCell>{qty(total.staleQuantity)}</TableCell>
-                        <TableCell>{atLeast(total, total.transferableQuantity)}</TableCell>
-                        <TableCell>{qty(total.equippedQuantity)}</TableCell>
-                        <TableCell>{qty(total.mailQuantity)}</TableCell>
-                        <TableCell>{qty(total.mailboxAvailableQuantity)}</TableCell>
-                        <TableCell>{qty(total.listedQuantity)}</TableCell>
-                        <TableCell>{total.recoverableListingQuantity > 0 ? qty(total.recoverableListingQuantity) : text.common.dash}</TableCell>
-                        <TableCell>{total.reserveQuantity > 0 ? qty(total.reserveQuantity) : text.common.dash}{total.reserveShortfall > 0 && <Chip size='small' color='warning' label={format.fill(text.totals.shortBy, { count: total.reserveShortfall })} sx={{ ml: 1 }} />}</TableCell>
-                        <TableCell>{total.earmark || text.common.dash}</TableCell>
-                        <TableCell>{atLeast(total, total.availableAfterReserve)}</TableCell>
-                        <TableCell>{total.holderCount}</TableCell>
+                        {table.isVisible('known') && <TableCell>{qty(total.knownQuantity)}</TableCell>}
+                        {table.isVisible('stale') && <TableCell>{qty(total.staleQuantity)}</TableCell>}
+                        {table.isVisible('transferable') && <TableCell>{atLeast(total, total.transferableQuantity)}</TableCell>}
+                        {table.isVisible('equipped') && <TableCell>{qty(total.equippedQuantity)}</TableCell>}
+                        {table.isVisible('mail') && <TableCell>{qty(total.mailQuantity)}</TableCell>}
+                        {table.isVisible('mailbox') && <TableCell>{qty(total.mailboxAvailableQuantity)}</TableCell>}
+                        {table.isVisible('listed') && <TableCell>{qty(total.listedQuantity)}</TableCell>}
+                        {table.isVisible('recoverable') && <TableCell>{total.recoverableListingQuantity > 0 ? qty(total.recoverableListingQuantity) : text.common.dash}</TableCell>}
+                        {table.isVisible('reserve') && <TableCell>{total.reserveQuantity > 0 ? qty(total.reserveQuantity) : text.common.dash}{total.reserveShortfall > 0 && <Chip size='small' color='warning' label={format.fill(text.totals.shortBy, { count: total.reserveShortfall })} sx={{ ml: 1 }} />}</TableCell>}
+                        {table.isVisible('earmark') && <TableCell>{total.earmark || text.common.dash}</TableCell>}
+                        {table.isVisible('available') && <TableCell>{atLeast(total, total.availableAfterReserve)}</TableCell>}
+                        {table.isVisible('holders') && <TableCell>{total.holderCount}</TableCell>}
                     </TableRow>
                 ))}
             </TableBody>
@@ -292,17 +299,24 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
 
     const term = useDebounced(search.trim().slice(0, 128), 100);
     const showsRows = tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction';
+    const table = useTablePreferences(workspaceId.toString(), tab === 'totals' ? TableId.InventoryTotals : TableId.InventoryHoldings);
+    const hasPreferences = showsRows || tab === 'totals';
+    const { rowLimit, sortBy, direction } = table.preferences;
+    const limit = hasPreferences ? rowLimit : pageSize;
     const hasPage = showsRows || tab === 'totals' || tab === 'restock';
     const selectedCharacter = filter.characterId && guidPattern.test(filter.characterId) ? Guid.parse(filter.characterId) : undefined;
-    const pageKey = JSON.stringify([tab, term, state, filter.characterId]);
+    const pageKey = JSON.stringify([tab, term, state, filter.characterId, table.scope, limit, sortBy, direction]);
     const [position, setPosition] = useState({ key: pageKey, offset: 0 });
+    if (position.key !== pageKey) setPosition({ key: pageKey, offset: 0 });
     const setOffset = (offset: number) => setPosition({ key: pageKey, offset });
     const args = {
         workspaceId, characterId: showsRows ? selectedCharacter : undefined, view: showsRows ? 'holdings' : tab,
         location: showsRows && tab !== 'all' ? tab : undefined,
         knowledge: showsRows && state !== 'any' ? state : undefined,
         term: term || undefined,
-        offset: position.key === pageKey ? position.offset : 0, limit: pageSize,
+        offset: position.key === pageKey ? position.offset : 0, limit,
+        sortBy: hasPreferences && sortBy ? sortBy : undefined,
+        descending: hasPreferences && sortBy ? direction === 'desc' : undefined,
     };
     const [page, refreshPage] = InventoryForWorkspace.when(hasPage).use(args);
 
@@ -354,21 +368,23 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                             {format.fill(text.view.unknownFor, { characters: unknownForTab.map(location => location.characterName).join(', '), location: locationLabel(tab).toLowerCase() })}
                         </Alert>
                     )}
+                    {hasPreferences && <TablePreferenceControls key={tab === 'totals' ? 'totals' : 'holdings'}
+                        table={table} headings={tab === 'totals' ? text.totals.headings : text.holdings.headings} />}
                     {hasPage && (
                         <QueryState isPerforming={page.isPerforming} hasData={page.hasData} isAuthorized={page.isAuthorized} isSuccess={page.isSuccess}>
                             {pageData && showsRows && <>
                                 {pageData.rows.length > 0
-                                    ? <HoldingsTable rows={pageData.rows} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
+                                    ? <HoldingsTable rows={pageData.rows} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} table={table} />
                                     : <Typography color='text.secondary'>{data.hasHoldings ? text.view.noMatches : text.view.noHoldings}</Typography>}
-                                <InventoryPager page={pageData} count={pageData.rows.length} setOffset={setOffset} />
+                                <InventoryPager page={pageData} count={pageData.rows.length} setOffset={setOffset} limit={limit} />
                             </>}
                             {pageData && tab === 'totals' && <>
                                 <Typography variant='body2' color='text.secondary'>{text.view.totalsIntro}</Typography>
                                 {filter.characterId && <Alert severity='info' variant='outlined'>{text.view.totalsUnfiltered}</Alert>}
                                 {pageData.totals.length > 0
-                                    ? <TotalsTable totals={pageData.totals} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} />
+                                    ? <TotalsTable totals={pageData.totals} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} table={table} />
                                     : <Typography color='text.secondary'>{text.view.noItems}</Typography>}
-                                <InventoryPager page={pageData} count={pageData.totals.length} setOffset={setOffset} />
+                                <InventoryPager page={pageData} count={pageData.totals.length} setOffset={setOffset} limit={limit} />
                             </>}
                             {pageData && tab === 'restock' && <>
                                 <InventoryPager page={pageData} count={pageData.observedItems.length} setOffset={setOffset} />

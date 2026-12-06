@@ -168,6 +168,8 @@ export interface InventoryForWorkspaceParameters {
     view?: string;
     itemId?: number;
     largestFirst?: boolean;
+    sortBy?: string;
+    descending?: boolean;
     offset: number;
     limit: number;
 }
@@ -191,6 +193,8 @@ export class InventoryForWorkspace extends QueryFor<InventoryOverview, Inventory
         new ParameterDescriptor('largestFirst', Boolean, false),
         new ParameterDescriptor('offset', Number, false),
         new ParameterDescriptor('limit', Number, false),
+        new ParameterDescriptor('sortBy', String, false),
+        new ParameterDescriptor('descending', Boolean, false),
     ];
 
     workspaceId!: Guid;
@@ -201,6 +205,8 @@ export class InventoryForWorkspace extends QueryFor<InventoryOverview, Inventory
     view?: string;
     itemId?: number;
     largestFirst?: boolean;
+    sortBy?: string;
+    descending?: boolean;
     offset!: number;
     limit!: number;
 
