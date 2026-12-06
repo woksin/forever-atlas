@@ -252,6 +252,8 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Professions.Specializations.Recording.ProfessionSpecializationCleared>]
     [Observes<global::ForeverAtlas.Progression.CombatLogs.Importing.CombatLogImported>]
     [Observes<global::ForeverAtlas.Progression.CombatLogs.Importing.WorkspaceCombatLogIndexed>]
+    [Observes<global::ForeverAtlas.Progression.EncounterPrep.Removing.EncounterPrepNoteRemoved>]
+    [Observes<global::ForeverAtlas.Progression.EncounterPrep.Saving.EncounterPrepNoteSaved>]
     [Observes<global::ForeverAtlas.Progression.Gear.BuildRetirement.TargetBuildRetired>]
     [Observes<global::ForeverAtlas.Progression.Gear.BuildSelection.TargetBuildSelected>]
     [Observes<global::ForeverAtlas.Progression.Gear.GearSets.Importing.GearSetsObserved>]

@@ -77,4 +77,6 @@ export enum RecentChangeKind {
     watchlistItemOrganized = 121,
     consumableGroupSaved = 126,
     consumableGroupRemoved = 127,
+    encounterPrepNoteSaved = 134,
+    encounterPrepNoteRemoved = 135,
 }

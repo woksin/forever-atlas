@@ -21,6 +21,9 @@ The header and Agenda show the estimated realm time, local difference and readin
 ## Consumable substitution groups (B-540)
 
 Inventory → Restock lets players define interchangeable consumables. Raid Prep, Restock (including class/role templates), and Vendor Run count one target and pool observed stock across its members. Fresh market asks show exact copper per use, source and age; substitutions require confirmation and never buy or consume items. Workspace backups and undo include group edits. New demos show a fictional recovery group with pooled stock and a sample vendor offer; market asks remain unknown in demo. Build, generated proxies, browser behavior and live evidence are unverified. See [ADR 0335](decisions/0335-consumable-substitution-groups.md).
+## Encounter prep notes (B-537)
+
+Raid Prep has private, searchable boss notes by raid or dungeon and game build. Group run prep and linked checklists show matching versions, and the Agenda download can include one short, build-matched excerpt for the compact panel. Undo, erasure and private backups cover notes. Build, specs, browser, Connector and live addon behavior remain unverified. See [ADR 0339](decisions/0339-encounter-prep-notes.md).
 
 ## Profession specialization notes and unlearn review (B-526)
 

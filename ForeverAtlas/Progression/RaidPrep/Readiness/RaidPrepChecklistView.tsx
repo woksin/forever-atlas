@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
@@ -103,8 +103,9 @@ const MissingItemsExport = ({ checklist, names, choices }: { checklist: RaidPrep
     );
 };
 
-export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid, now, names, canRestock }: {
+export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid, now, names, canRestock, encounterNotes }: {
     workspaceId: Guid; checklist: RaidPrepChecklist; character: string; raid?: string; now: Date; names?: ItemNames; canRestock: boolean;
+    encounterNotes?: ReactNode;
 }) => {
     const { checklist: msg } = useTranslation(raidPrepText);
     const substitutionLabels = useTranslation(substitutionsText);
@@ -147,6 +148,7 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
                 )}
                 {runner.error && <Alert severity='error'>{runner.error}</Alert>}
                 {canRestock && assignment.items.length > 0 && <RaidPrepRestock workspaceId={workspaceId} assignment={assignment} />}
+                {encounterNotes}
                 <MissingItemsExport checklist={checklist} names={names} choices={choices} />
                 <PrintActions audience={ExportAudience.Private} text={checklistSummary(checklist, character, raid, now, msg, locale, substitutionLabels, names)} />
             </Stack>

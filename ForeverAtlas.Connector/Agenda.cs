@@ -6,7 +6,7 @@ using static ForeverAtlas.Connector.GeneratedAddonFile;
 namespace ForeverAtlas.Connector;
 
 internal sealed record AgendaDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, AgendaItem[] Items,
-    AgendaCharacter[]? Characters = null);
+    AgendaCharacter[]? Characters = null, string? EncounterPrep = null);
 internal sealed record AgendaItem(string Kind, string Label, long At, string Status, string Source,
     string? CharacterDigest = null, long? EvidenceAt = null);
 internal sealed record AgendaCharacter(string Digest, string Name, AgendaChecklistRow[] Checklist);
@@ -34,7 +34,7 @@ internal static class Agenda
         if (!HasCurrentTimestamps(document.GeneratedAt, document.ExpiresAt, now) || !ValidScope(document.Scope, settings)) return false;
         if (!document.Items.All(item => ValidItem(item, document.GeneratedAt))) return false;
 
-        return document.Schema == 2 ? ValidV2(document) : document.Characters is null && document.Items.All(IsV1Item);
+        return document.Schema == 2 ? ValidV2(document) : document.Characters is null && document.EncounterPrep is null && document.Items.All(IsV1Item);
     }
 
     static bool ValidScope(RecommendationScope scope, ConnectorSettings settings) =>
@@ -45,6 +45,7 @@ internal static class Agenda
 
     static bool ValidV2(AgendaDocument document)
     {
+        if (document.EncounterPrep is { } line && !Plain(line, 120)) return false;
         if (document.Characters is not { Length: >= 1 and <= MaxRows }) return false;
         var digests = new HashSet<string>(StringComparer.Ordinal);
         var rows = 0;
@@ -99,9 +100,12 @@ internal static class Agenda
             lua.Append(" },\n");
         }
         if (document.Characters is { } characters) AppendCharacters(lua, characters);
+        if (document.EncounterPrep is { } line) lua.Append("}, encounterPrep = ").Append(Literal(line));
+        else lua.Append('}');
+        lua.Append(" }\n");
         // The renderer emits ASCII only, including for non-ASCII input text.
-        if (lua.Length + 4 > MaxLuaBytes) throw new InvalidDataException("The generated agenda exceeds the supported size.");
-        return lua.Append("} }\n").ToString();
+        if (lua.Length > MaxLuaBytes) throw new InvalidDataException("The generated agenda exceeds the supported size.");
+        return lua.ToString();
     }
 
     static void AppendCharacters(StringBuilder lua, AgendaCharacter[] characters)

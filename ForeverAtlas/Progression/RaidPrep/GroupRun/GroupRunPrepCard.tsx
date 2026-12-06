@@ -22,6 +22,8 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { useEquipmentWarnings } from '../../../Settings/EquipmentWarnings/useEquipmentWarnings';
 import { PreferencesForWorkspace } from '../../../Today/Preferences/Setting/Setting';
+import { EncounterNotesForRun } from '../../EncounterPrep/EncounterNotesForRun';
+import type { EncounterPrepNoteRow } from '../../EncounterPrep/Listing/Listing';
 import type { RaidPlan } from '../../Raids/Plans/Plans';
 import type { RaidPrepOverview } from '../Readiness/Readiness';
 import { checklistLines, cooldownLines, evidenceLines, gearLines, instanceKey, instanceOptions, manualLockoutLines, observedLockoutLines, readIssue, restockLines, shareableChecklistLines, snapshotAge } from './groupRunEvidence';
@@ -35,6 +37,7 @@ interface WorkspaceEvidence {
     isDemo: boolean;
     prep: PrepRead<RaidPrepOverview>;
     raids: PrepRead<RaidPlan>;
+    encounterNotes?: readonly EncounterPrepNoteRow[];
 }
 
 interface EvidenceSection {
@@ -80,6 +83,7 @@ const CopySummary = ({ heading, sections }: { heading: string; sections: Evidenc
 interface RunOption {
     key: string;
     planId?: string;
+    build?: string;
     name: string;
     label: string;
 }
@@ -90,7 +94,7 @@ const planOptions = (plans: RaidPlan[], workspaceId: string, characterId: string
     .filter(plan => !plan.cancelled && plan.workspaceId.toString() === workspaceId &&
         (plan.characters.length === 0 || plan.characters.some(id => id.toString() === characterId)))
     .sort((a, b) => new Date(b.plannedAt).getTime() - new Date(a.plannedAt).getTime())
-    .map(plan => ({ key: `plan:${plan.id.toString()}`, planId: plan.id.toString(), name: plan.contentName,
+    .map(plan => ({ key: `plan:${plan.id.toString()}`, planId: plan.id.toString(), name: plan.contentName, build: plan.gameBuild?.toString(),
         label: format.fill(text.planOption, { name: plan.contentName, when: format.dateTime(plan.plannedAt) }) }));
 
 const useRunLookup = (workspaceId: Guid, characterId: string, { text }: Presentation) => {
@@ -187,9 +191,16 @@ const CharacterPrep = ({ character, initialPlanId, ...evidence }: WorkspaceEvide
     const id = character.id.toString();
     const lookup = useRunLookup(workspaceId, id, view);
     const planIssue = readIssue(raids, text);
+    const instances = new Map(instanceOptions(lookup.observed, lookup.timers).map(name => [instanceKey(name), name]));
+    if (!isDemo && !character.isDemo) {
+        for (const { note: { key } } of evidence.encounterNotes ?? []) {
+            const instance = instanceKey(key.instance);
+            if (!instances.has(instance)) instances.set(instance, key.instance);
+        }
+    }
     const choices: RunOption[] = [
         ...planOptions(planIssue ? [] : raids.data, workspaceId.toString(), id, view),
-        ...instanceOptions(lookup.observed, lookup.timers).map(name => ({ key: `instance:${instanceKey(name)}`, name,
+        ...[...instances.values()].sort().map(name => ({ key: `instance:${instanceKey(name)}`, name,
             label: format.fill(text.instanceOption, { name }) })),
     ];
     const run = choices.find(choice => choice.key === runKey);
@@ -205,6 +216,8 @@ const CharacterPrep = ({ character, initialPlanId, ...evidence }: WorkspaceEvide
             </TextField>
             {demo && <Chip variant='outlined' size='small' label={text.demo} sx={{ alignSelf: 'start' }} />}
             {sections.map(section => <Section key={section.title} {...section} />)}
+            {!demo && run && evidence.encounterNotes && <EncounterNotesForRun
+                rows={evidence.encounterNotes} instance={run.name} build={run.build} />}
             <MoneySection workspaceId={workspaceId} character={character} view={view} />
             <CopySummary key={runKey} heading={summaryHeading} sections={sections} />
             <PrintActions audience={ExportAudience.Private} />

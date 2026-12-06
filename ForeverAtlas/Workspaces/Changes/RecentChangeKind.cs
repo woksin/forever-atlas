@@ -139,5 +139,11 @@ public enum RecentChangeKind
     ConsumableGroupSaved = 126,
 
     /// <summary>A consumable substitution group was removed.</summary>
-    ConsumableGroupRemoved = 127
+    ConsumableGroupRemoved = 127,
+
+    /// <summary>A player saved a note for an encounter and build.</summary>
+    EncounterPrepNoteSaved = 134,
+
+    /// <summary>A player removed a note for an encounter and build.</summary>
+    EncounterPrepNoteRemoved = 135
 }

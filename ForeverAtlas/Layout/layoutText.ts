@@ -81,7 +81,7 @@ export const layoutText = defineTranslations('en', {
         selectWorkspace: 'Select a workspace to search characters.',
         inputLabel: 'Search this workspace',
         scopes: {
-            hint: 'Narrow with item:, char:, goal:, or place:.',
+            hint: 'Narrow with item:, char:, goal:, place:, or boss:.',
             minimum: 'Type at least {count} characters after the prefix.',
             unauthorized: 'You are not authorized to search this workspace.',
             failed: 'Could not search this category.',
@@ -173,6 +173,7 @@ export const layoutText = defineTranslations('en', {
             recipe: 'Recipes',
             goal: 'Goals',
             place: 'Place notes',
+            encounter: 'Encounter prep notes',
             quest: 'Quests',
             reputation: 'Reputation',
             timeline: 'Content timeline',
@@ -270,7 +271,7 @@ export const layoutText = defineTranslations('en', {
             selectWorkspace: 'Velg et arbeidsområde for å søke etter karakterer.',
             inputLabel: 'Søk i dette arbeidsområdet',
             scopes: {
-                hint: 'Avgrens med gjenstand:, karakter:, mål: eller sted:.',
+                hint: 'Avgrens med gjenstand:, karakter:, mål:, sted: eller boss:.',
                 minimum: 'Skriv minst {count} tegn etter prefikset.',
                 unauthorized: 'Du har ikke tilgang til å søke i dette arbeidsområdet.',
                 failed: 'Kunne ikke søke i denne kategorien.',
@@ -362,6 +363,7 @@ export const layoutText = defineTranslations('en', {
                 recipe: 'Oppskrifter',
                 goal: 'Mål',
                 place: 'Stedsnotater',
+                encounter: 'Forberedelsesnotater for bosser',
                 quest: 'Oppdrag',
                 reputation: 'Omdømme',
                 timeline: 'Innholdstidslinje',

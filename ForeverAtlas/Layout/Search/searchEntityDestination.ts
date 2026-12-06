@@ -21,6 +21,8 @@ export const searchEntityDestination = (key: string): { path: string; params?: R
             return rest[0] === 'account' ? { path: '/goals', params: { goal: id } } : undefined;
         case 'place':
             return rest.length === 1 && guid.test(id) ? { path: '/farming/places', params: { note: id } } : undefined;
+        case 'encounter':
+            return rest.length === 1 && /^[0-9a-f]{64}$/.test(id) ? { path: '/raid-prep', params: { encounter: id } } : undefined;
         case 'recipe':
             return rest.length >= 2 && rest.every(Boolean) ? { path: '/professions' } : undefined;
         case 'quest':
