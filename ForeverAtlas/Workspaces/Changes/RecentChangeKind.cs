@@ -109,5 +109,11 @@ public enum RecentChangeKind
     RosterPlanSet = 94,
 
     /// <summary>A player cleared an alt roster plan.</summary>
-    RosterPlanCleared = 95
+    RosterPlanCleared = 95,
+
+    /// <summary>A player recorded a profession specialization note.</summary>
+    ProfessionSpecializationRecorded = 108,
+
+    /// <summary>A player cleared a profession specialization note.</summary>
+    ProfessionSpecializationCleared = 109
 }

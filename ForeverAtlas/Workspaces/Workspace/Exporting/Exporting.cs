@@ -29,6 +29,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Characters.Talents.SpecSnapshot;
 using ForeverAtlas.Characters.Talents.Plans;
+using ForeverAtlas.Professions.Specializations.Recording;
 using ForeverAtlas.Characters.Travel.FlightMaps;
 using ForeverAtlas.Characters.Travel.Hearth;
 using ForeverAtlas.Farming.DropAttempts;
@@ -283,6 +284,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             .Where(row => !row.Plan.IsEmpty).Join(characters, row => row.Id, character => character.Id,
                 (row, character) => new RosterPlanExport(character.Id.Value, row.Plan))
             .OrderBy(row => row.CharacterId).ToArray();
+        var specializations = (await readModels.Current<CharacterSpecializations>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Where(row => row.Entries.Length > 0).Join(characters, row => row.Id, character => character.Id,
+                (row, character) => new ProfessionSpecializationsExport(character.Id.Value, row.Entries))
+            .OrderBy(row => row.CharacterId).ToArray();
         var reputationGoals = new List<ReputationGoalExport>();
         var gearUpgradeGoals = new List<GearUpgradeGoalExport>();
         foreach (var character in characters.OrderBy(character => character.Id.Value))
@@ -304,6 +309,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         // Check the same rows we export; a block or template may have been added after the preflight.
         var templates = await RestockTemplatesAsync(id, cancellationToken);
         var overLimitFound = RestockTemplateLimits(templates).ToList();
+        if (specializations.Length > WorkspaceImportLimits.MaxCharacters)
+            overLimitFound.Add(new(WorkspaceImportSections.ProfessionSpecializations, specializations.Length, WorkspaceImportLimits.MaxCharacters));
         if (talentPlans.Length > WorkspaceImportLimits.MaxCharacters)
             overLimitFound.Add(new(WorkspaceImportSections.TalentPlans, talentPlans.Length, WorkspaceImportLimits.MaxCharacters));
         if (weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks)
@@ -439,7 +446,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             RosterPlans: rosterPlans.Length == 0 ? null : rosterPlans,
             BuyRules: buyRules?.Rules is { Length: > 0 } activeBuyRules ? activeBuyRules : null)
         {
-            TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters)
+            TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters),
+            ProfessionSpecializations = specializations.Length == 0 ? null : specializations
         };
         return new(export, [.. overLimitFound]);
     }
@@ -460,6 +468,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var talentOwners = characters.Select(character => character.Id).ToHashSet();
         var talentPlans = (await readModels.Current<CharacterTalentPlans>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .Count(row => row.Builds.Length > 0 && talentOwners.Contains(row.Id));
+        var specializations = (await readModels.Current<CharacterSpecializations>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Count(row => row.Entries.Length > 0 && talentOwners.Contains(row.Id));
         return
         [
             .. new (string Section, int Count, int Limit)[]
@@ -476,6 +486,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
                 (WorkspaceImportSections.WantedItems, (await WantedAsync(id, cancellationToken))?.Length ?? 0, WantedList.MaximumItems),
                 (WorkspaceImportSections.GearTargets, (await GearTargetsAsync(id, cancellationToken))?.Length ?? 0, GearTargetList.MaximumTargets),
                 (WorkspaceImportSections.TalentPlans, talentPlans, WorkspaceImportLimits.MaxCharacters),
+                (WorkspaceImportSections.ProfessionSpecializations, specializations, WorkspaceImportLimits.MaxCharacters),
                 (WorkspaceImportSections.OpportunityPlans, opportunityRows.Length, PlanInputs.MaxPlans),
                 (WorkspaceImportSections.PlaceNotes, (await readModels.GetInstanceById<PlaceNoteBook>(workspaceId).WaitAsync(cancellationToken))?.Notes.Length ?? 0, PlaceNoteBook.MaximumNotes)
             }.Where(row => row.Count > row.Limit).Select(row => new ExportOverLimit(row.Section, row.Count, row.Limit)),
@@ -873,6 +884,10 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     /// <summary>Optional trainer service names tracked per character.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TrackedWeaponTypesExport[]? TrackedWeaponTypes { get; init; }
+
+    /// <summary>Optional player-entered profession specialization notes per character.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ProfessionSpecializationsExport[]? ProfessionSpecializations { get; init; }
 }
 
 /// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>

@@ -27,6 +27,7 @@ using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Characters.RosterPlan;
 using ForeverAtlas.Characters.Talents;
 using ForeverAtlas.Characters.Talents.Plans;
+using ForeverAtlas.Professions.Specializations.Recording;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Places.Listing;
@@ -157,6 +158,8 @@ public static class WorkspaceImportLimits
         (["rosterPlans", Any, "plan", "secondarySkills"], RosterPlan.MaximumSkillsPerGroup),
         (["rosterPlans", Any, "plan", "roles"], CharacterRolesSet.MaximumRoles),
         (["talentPlans"], MaxCharacters),
+        (["professionSpecializations"], MaxCharacters),
+        (["professionSpecializations", Any, "entries"], CharacterSpecializations.MaximumEntries),
         (["talentPlans", Any, "builds"], CharacterTalentPlans.MaximumBuilds),
         (["talentPlans", Any, "builds", Any, "talents"], PlannedTalent.MaximumEntries),
         (["accountGoals"], GoalTree.MaximumGoals),

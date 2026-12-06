@@ -1117,6 +1117,10 @@ internal sealed class WorkspaceMerge
             (goal, side) => Text(side.Who(goal.CharacterId), goal.Slot), (goal, _) => Text(goal.ItemId, goal.PathKey),
             (draft, taken) => draft.Export = draft.Export with { GearUpgradeGoals = taken }, WorkspaceImportLimits.MaxGearUpgradeGoals);
 
+        Placed(WorkspaceImportSections.ProfessionSpecializations, _settings, _file.ProfessionSpecializations, _live.ProfessionSpecializations,
+            row => row.CharacterId, _ => string.Empty, row => Text(row.CanonicalEntries()),
+            (draft, taken) => draft.Export = draft.Export with { ProfessionSpecializations = taken }, WorkspaceImportLimits.MaxCharacters);
+
         Placed(WorkspaceImportSections.TalentPlans, _entries, _file.TalentPlans, _live.TalentPlans,
             row => row.CharacterId, _ => string.Empty, row => Text(row.CanonicalBuilds(), row.TargetBuildId),
             (draft, taken) => draft.Export = draft.Export with { TalentPlans = taken }, WorkspaceImportLimits.MaxCharacters);

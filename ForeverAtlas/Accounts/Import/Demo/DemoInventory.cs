@@ -6,6 +6,7 @@ using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Profile;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Gear.GearSets.Importing;
+using ForeverAtlas.Professions.Specializations.Demo;
 using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Workspaces;
 using static ForeverAtlas.Accounts.Import.DemoAccountFixture;
@@ -25,12 +26,13 @@ internal static class DemoInventory
             [new(SilkCloth, "Silk Cloth", 60, "Sample workshop supplies"), new(BoltOfMageweave, "Bolt of Mageweave", 2, null),
              new(SilkenThread, "Silken Thread", 12, "Sample vendor run")]));
         yield return new(tailor, new RecipeVendorSightingsObserved(workspace, batch, SampleMerchants(now.AddHours(-2))));
+        foreach (var observation in DemoSpecializations.Events(workspace, tailor, batch, now.AddHours(-2))) yield return observation;
         yield return new(tailor, new GearSetsObserved(workspace, GearSetAddon.ItemRack, now.AddHours(-2),
             [new("Sample expedition set", [new(5, Vest), new(16, Wand), new(17, null)])]));
     }
 
     static ExportedRecipeVendorSightings SampleMerchants(DateTimeOffset at) =>
-        new(ExportedRecipeVendorSightings.CurrentVersion, SectionCompleteness.Partial, at, [])
+        new(ExportedRecipeVendorSightings.CurrentVersion, SectionCompleteness.Partial, at, [DemoSpecializations.MerchantListing(at)])
         {
             Merchants =
             [

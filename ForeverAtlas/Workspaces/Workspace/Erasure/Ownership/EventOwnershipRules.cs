@@ -229,6 +229,8 @@ internal static class EventOwnershipRules
         ["production-plan-step-uncompleted"] = EventOwnership.ViaSource,
         ["profession-cooldown-recorded"] = EventOwnership.ViaSource,
         ["profession-manually-recorded"] = EventOwnership.ViaSource,
+        ["profession-specialization-cleared"] = EventOwnership.CarriesWorkspace,
+        ["profession-specialization-recorded"] = EventOwnership.CarriesWorkspace,
         ["profession-skill-lines-observed"] = EventOwnership.ViaSource,
         ["weapon-skill-lines-observed"] = EventOwnership.ViaSource,
         ["tracked-weapon-type-set"] = EventOwnership.ViaSource,
