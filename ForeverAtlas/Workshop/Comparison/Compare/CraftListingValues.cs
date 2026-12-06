@@ -3,6 +3,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Selling.ListingValues;
 using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Workspaces;
 
@@ -15,8 +16,8 @@ internal sealed class CraftListingValues(IEnumerable<IItemPriceLookup> lookups, 
     internal async Task<IEnumerable<RecipeComparison>> AddTo(IEnumerable<RecipeComparison> recipes, WorkspaceId workspaceId, MarketKey market)
     {
         var preferences = await SellPreferences.Load(workspaceId, models);
-        var fees = preferences.Fees.FirstOrDefault(fee => fee.Market == market.Value);
-        if (fees is null) return recipes;
+        var now = clock.GetUtcNow();
+        var fees = await AuctionFeeEstimates.Load(workspaceId, preferences, models, now);
 
         var rows = recipes.ToArray();
         var itemIds = rows.Where(IsListable).Select(recipe => recipe.OutputItemId).Distinct().ToArray();
@@ -26,8 +27,8 @@ internal sealed class CraftListingValues(IEnumerable<IItemPriceLookup> lookups, 
             foreach (var (id, price) in await lookup.GetQuotes(market.Value, itemIds, workspaceId)) prices.TryAdd(id, price);
         }
 
-        var now = clock.GetUtcNow();
-        var quotes = rows.Select(recipe => QuoteFor(recipe, prices.GetValueOrDefault(recipe.OutputItemId), fees, now)).ToArray();
+        var quotes = rows.Select(recipe => QuoteFor(recipe, prices.GetValueOrDefault(recipe.OutputItemId),
+            fees.For(market.Value, recipe.OutputItemId, recipe.OutputQuantity), now)).ToArray();
         var estimates = await ListingValueCalculator.ForQuotes(workspaceId, quotes, models, now, analytics);
         return rows.Select((recipe, index) => recipe with { SellThroughValue = estimates[index] }).ToArray();
     }
@@ -41,7 +42,7 @@ internal sealed class CraftListingValues(IEnumerable<IItemPriceLookup> lookups, 
         if (!IsFresh(price.ObservedAt, now) || unit > VendorFloorQuote.MaxSafeCopper / recipe.OutputQuantity) return null;
 
         var gross = unit * recipe.OutputQuantity;
-        var afterCut = (long)decimal.Floor(gross * (10_000m - fees.CutBasisPoints) / 10_000m);
+        var afterCut = AuctionFeeAssumptions.AfterCut(gross, fees.CutBasisPoints);
         return new(recipe.OutputItemId, unit, price.AskCopper, afterCut, fees.DepositCopper) { HistoryDepth = price.HistoryDepth };
     }
 

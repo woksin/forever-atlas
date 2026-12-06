@@ -125,8 +125,9 @@ local function appendTargets(lines, itemId)
     for _, row in ipairs(cache.restock) do
         if row.itemId == itemId then
             local bags = ns.LiveBagCount(itemId)
-            lines[#lines + 1] = bags and string.format(L.tooltipRestockBags, row.targetQuantity, bags)
+            local line = bags and string.format(L.tooltipRestockBags, row.targetQuantity, bags)
                 or string.format(L.tooltipRestockTarget, row.targetQuantity)
+            lines[#lines + 1] = string.format(L.tooltipNeededFor, line, ns.Age(cache.generatedAt))
             break
         end
     end
@@ -145,6 +146,71 @@ local function appendTargets(lines, itemId)
             lines[#lines + 1] = line
         end
     end
+end
+
+local itemNeedsIndex = setmetatable({}, { __mode = "k" })
+
+local function cachedItemNeeds(cache, itemId)
+    local index = itemNeedsIndex[cache]
+    if not index then
+        index = {}
+        for _, goal in ipairs(cache.goals) do
+            if goal.itemId and (goal.state == "Open" or goal.state == "Unknown") and goal.shortfall ~= 0 then
+                indexRow(index, goal, L.tooltipNeedGoal)
+            end
+        end
+        for _, row in ipairs(cache.itemNeeds or empty) do
+            local label = row.name and string.format(L.tooltipNeedProduction, row.name)
+                or (row.kind == "keep" and L.tooltipNeedKeep or L.tooltipNeedPlan)
+            indexRow(index, row, label)
+        end
+        itemNeedsIndex[cache] = index
+    end
+    return index[itemId] or empty
+end
+
+local function questNeeds(itemId, add)
+    if not ns.character or not ns.Enabled("questItemNeeds") or ns.LiveCharacterKey() ~= ns.characterKey then return end
+    local section = ns.Value(ns.character.sections.questItemNeeds, "table")
+    local observed = section and ns.Integer(section.observedAt, 1, 253402300799)
+    local now = ns.Now()
+    if not observed or not now or observed > now or now - observed > 86400 then return end
+    local age, seen = ns.Age(observed), {}
+    for _, value in ipairs(ns.Value(section.rows, "table") or empty) do
+        local row = ns.Value(value, "table")
+        local unfinished = row and ns.Value(row.finished, "boolean") == false
+        if unfinished and ns.Integer(row.itemId, 1) == itemId then
+            local title = ns.Plain(row.questTitle, 256)
+            if title and not seen[title] then
+                seen[title] = true
+                if not add(string.format(L.tooltipNeedQuest, title), age) then return end
+            end
+        end
+    end
+end
+
+local function appendItemNeeds(lines, itemId)
+    local expanded = ns.Read(IsShiftKeyDown, "boolean") == true
+    local limit, seen = #lines + (expanded and 10 or 4), {}
+    local function add(label, age)
+        if seen[label] then return true end
+        if #lines >= limit then
+            lines[#lines + 1] = not expanded and type(IsShiftKeyDown) == "function" and L.tooltipItemNeedsExpand or L.tooltipItemNeedsMore
+            return false
+        end
+        seen[label] = true
+        lines[#lines + 1] = string.format(L.tooltipNeededFor, label, age)
+        return true
+    end
+    local cache = ns.CachedGoals()
+    if cache then
+        local age = ns.Age(cache.generatedAt)
+        for _, entry in ipairs(cachedItemNeeds(cache, itemId)) do
+            local label = entry.row.measure and string.format(entry.template, entry.row.name) or entry.template
+            if not add(label, age) then return end
+        end
+    end
+    questNeeds(itemId, add)
 end
 
 local function appendRaidNeeds(lines, itemId, limit)
@@ -204,6 +270,7 @@ local function annotate(tooltip, itemId)
     appendAdvice(lines, ns.Advice(), itemId)
     appendCacheNeeds(lines, itemId)
     if allowed("targets") then appendTargets(lines, itemId) end
+    if allowed("itemNeeds") then appendItemNeeds(lines, itemId) end
     if #lines == 0 then return end
     ns.Call(tooltip.AddLine, tooltip, "Forever Atlas", 0.89, 0.72, 0.43)
     for _, line in ipairs(lines) do ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true) end

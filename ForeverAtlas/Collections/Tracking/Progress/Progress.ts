@@ -36,6 +36,26 @@ export class CollectionProgressInWorkspace extends ObservableQueryFor<Collection
     }
 }
 
+export class CollectibleEvidence {
+    @field(String)
+    kind!: string;
+    @field(Number, true)
+    ids!: number[];
+    @field(Boolean)
+    isComplete!: boolean;
+    @field(Date)
+    observedAt?: Date;
+}
+
+export class KnownCollectible {
+    @field(String)
+    kind!: string;
+    @field(Number)
+    id!: number;
+    @field(String)
+    name!: string;
+}
+
 export class CollectionSection {
     @field(String)
     kind!: string;
@@ -84,6 +104,10 @@ export class CollectionProgress {
     isDemo!: boolean;
     @field(CollectionSection, true)
     sections!: CollectionSection[];
+    @field(CollectibleEvidence, true)
+    collectibleEvidence!: CollectibleEvidence[];
+    @field(KnownCollectible, true)
+    knownCollectibles!: KnownCollectible[];
     @field(ReputationNext, true)
     reputations!: ReputationNext[];
     @field(VendorNext, true)

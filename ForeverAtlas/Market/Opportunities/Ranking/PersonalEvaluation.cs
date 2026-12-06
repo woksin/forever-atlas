@@ -30,7 +30,8 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
         var prefix = row.Acquisition?.PrefixTiers;
         var fill = prefix is { } tiers ? AcquisitionWalker.Walk(book, AcquisitionStrategy.PriceGapScenario, tiers, player.AsOf) : null;
         var fees = policy.Selling.Fees.SingleOrDefault(fee => fee.Market == player.Market.Value);
-        var terms = SensitivityTerms(row, fees, player.AsOf);
+        ScenarioTerms TermsFor(long units) => SensitivityTerms(row,
+            policy.FeeEstimates?.For(player.Market.Value, item, units) ?? fees, player.AsOf);
         var feeCheck = ValidFees(fees, player.AsOf);
         var rows = new List<EvaluatedOpportunity>();
         foreach (var character in player.Characters.OrderBy(character => character.Value).Take(maxCharacters))
@@ -38,6 +39,7 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
             cancellationToken.ThrowIfCancellationRequested();
             if (fill?.Fill is { } position && fill.Status == OpportunityStatus.Available)
             {
+                var terms = TermsFor(position.Units);
                 var prefixOption = Value(position.Units, position.CostCopper, terms) with
                 {
                     Materials = [new(item, 0, position.Units, position.Units, position.CostCopper, 0, fill.Status, fill.Reason,
@@ -53,10 +55,14 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
             var tradable = book.Coverage == BookCoverage.Complete; // Normalization downgrades unverified identity/tradability.
             foreach (var size in Sizes(row, tradable))
             {
-                var comparisons = await alternatives.Evaluate(market, new(item, size, character, recipe?.RecipeId, tradable, terms), input, cancellationToken);
-                rows.Add(CompareOption(row, player, character, book, "Buy", PersonalStrategy.SpeculativeBuy, comparisons.Buy, terms, policy, feeCheck, size));
+                var terms = TermsFor(size);
+                var comparisons = await alternatives.Evaluate(market, new(item, size, character, recipe?.RecipeId, tradable, terms)
+                {
+                    ResolveTerms = TermsFor
+                }, input, cancellationToken);
+                rows.Add(CompareOption(row, player, character, book, "Buy", PersonalStrategy.SpeculativeBuy, comparisons.Buy, TermsFor(comparisons.Buy.Units), policy, feeCheck, size));
                 if (size != 1) continue; // One smallest unit/batch for alternative strategies in V1.
-                rows.Add(CompareOption(row, player, character, book, "Craft", PersonalStrategy.Craft, comparisons.Craft, terms, policy, feeCheck));
+                rows.Add(CompareOption(row, player, character, book, "Craft", PersonalStrategy.Craft, comparisons.Craft, TermsFor(comparisons.Craft.Units), policy, feeCheck));
                 rows.Add(CompareOption(row, player, character, book, "SellOwned", PersonalStrategy.SellOwned, comparisons.UseOwnStock, terms, policy, feeCheck));
             }
         }
@@ -194,7 +200,7 @@ internal sealed class PersonalEvaluation(IBookHistory history, OpportunityFixtur
         var prices = ValidFees(fees, asOf) == true
             ? SalePrices.Select(reference, current) : null;
         return prices is null ? new(long.MaxValue, null, new(0, 0, 0), 0, 0, false) :
-            new(long.MaxValue, prices, new(fees!.CutBasisPoints, 0, fees.DepositCopper!.Value), 0, 1, false);
+            new(long.MaxValue, prices, new(fees!.CutBasisPoints, fees.DepositCopper!.Value, 0), 0, 1, false);
     }
 
     static bool? ValidFees(SellFeeEvidence? fees, DateTimeOffset asOf) => fees?.DepositCopper is null ? null :

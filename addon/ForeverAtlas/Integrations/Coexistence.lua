@@ -38,6 +38,10 @@ function ns.TooltipDeferral(module)
     if module == "stock" or module == "crafters" then
         if loaded.Syndicator then return "Syndicator" end
         if loaded["Alts Forever"] then return "Alts Forever" end
+    elseif module == "itemNeeds" or module == "targets" then
+        -- Conservatively defer to known planning/alt tooltip providers; Forever folder names are unverified.
+        if loaded["Alts Forever"] then return "Alts Forever" end
+        if loaded.Altoholic then return "Altoholic" end
     elseif module == "alsoOn" then
         for _, name in ipairs(altHoldings) do
             if loaded[name] then return name end

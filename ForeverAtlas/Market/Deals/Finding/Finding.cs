@@ -7,6 +7,7 @@ using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Prices.SourceObservations;
 using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Sources.WorkspaceScans;
 using ForeverAtlas.Professions.Matrix;
@@ -39,7 +40,7 @@ public record DealAssumption(string Code, string Text, decimal? Amount = null, s
 /// A price gap observed in the player's own scans. It is a candidate to check in game, never a promised return.
 /// </summary>
 /// <param name="AskCopper">The cheapest observed ask of the item per unit. Null for a craft spread, where the reagents carry the asks.</param>
-/// <param name="CompareCopper">What the cost is compared with: the vendor price, the typical price, or the output's typical value after the cut.</param>
+/// <param name="CompareCopper">What the cost is compared with: the vendor price, the typical price, or the output's typical value after estimated fees.</param>
 /// <param name="CostCopper">What is paid: the ask per unit, or the reagents of one craft.</param>
 /// <param name="ProfitCopper">The comparison gap per unit or per craft, not a realized or forecast profit.</param>
 /// <param name="PercentOfTypical">The ask as a share of the typical price, for a below-typical deal.</param>
@@ -71,7 +72,6 @@ public record MarketDeals(
 
     static readonly DealKindStatus _flipBlocked = new(DealKinds.FlipCandidate, false, false, 0, "flip-blocked");
 
-    const string CutMissing = "cut-missing";
     const string NoKnownRecipes = "no-known-recipes";
 
     /// <summary>Compatibility query for the Market UI: market-wide scans, including legacy scans without ownership.</summary>
@@ -104,13 +104,16 @@ public record MarketDeals(
 
         var catalog = await models.Current<ItemInfo>(item => item.WorkspaceId == workspaceId);
         var floors = catalog.Select(ObservedVendorFloor.QuoteFor).OfType<VendorFloorQuote>().ToDictionary(quote => quote.ItemId);
-        var fees = await RecordedFees(workspaceId, marketKey, models);
+        var fees = await AuctionFeeEstimates.Load(workspaceId, await SellPreferences.Load(workspaceId, models), models, now, catalog);
         var snapshot = await AccountSnapshot.Load(workspaceId, models, clock);
         var professions = await ProfessionState.Load(workspaceId, snapshot, models);
         var recipes = new KnownRecipes(professions.Catalog, professions.Professions, allowFixtures);
         var prices = await scope.ReadMarketLabels(models);
         var names = catalog.ToDictionary(item => item.Observation.ItemId, item => item.Observation.Name);
-        var inputs = new DealInputs(quotes, floors, fees, recipes, itemId => Label(itemId, prices, names, workspace.IsDemo));
+        var inputs = new DealInputs(quotes, floors, null, recipes, itemId => Label(itemId, prices, names, workspace.IsDemo))
+        {
+            ListingFees = (item, units, fixture) => fees.For(marketKey.Value, item, units, fixture: fixture)
+        };
 
         var excluded = preferences.ExcludedItemIds.ToHashSet();
         var found = new Dictionary<string, MarketDeal[]>
@@ -123,11 +126,11 @@ public record MarketDeals(
         var deals = found.Values.SelectMany(kind => kind)
             .OrderBy(deal => deal.Evidence.IsStale).ThenByDescending(deal => deal.ProfitCopper)
             .ThenBy(deal => deal.ItemId).ThenBy(deal => deal.Kind, StringComparer.Ordinal).ToArray();
-        var craftNote = fees is null ? CutMissing : recipes.All.Any() ? null : NoKnownRecipes;
+        var craftNote = recipes.All.Any() ? null : NoKnownRecipes;
         DealKindStatus[] kinds =
         [
             .. DealKinds.Computed.Select(kind => new DealKindStatus(
-                kind, thresholds.Kinds.Contains(kind), kind != DealKinds.CraftSpread || fees is not null, found[kind].Length,
+                kind, thresholds.Kinds.Contains(kind), true, found[kind].Length,
                 kind == DealKinds.CraftSpread ? craftNote : null)),
             _flipBlocked
         ];
@@ -135,7 +138,7 @@ public record MarketDeals(
         if (!workspaceOnly) visible = await IncludeStock(visible, workspace, snapshot, models);
         return new(
             marketKey.Value, now, thresholds, visible, kinds, all.Length, all.Count(quote => quote.IsStale),
-            Math.Max(0, deals.Length - MaximumDeals), fees?.CutBasisPoints)
+            Math.Max(0, deals.Length - MaximumDeals), fees.CutFor(marketKey.Value))
         {
             WarmingUpItems = quotes.Values.Count(quote => quote.HistoryDepth?.IsWarmingUp == true)
         };
@@ -166,10 +169,6 @@ public record MarketDeals(
                 : (await models.Current<ItemPrice>(price => price.MarketKey == marketKey)).ToDictionary(price => price.ItemId);
         }
     }
-
-    static async Task<SellFeeEvidence?> RecordedFees(WorkspaceId workspaceId, MarketKey marketKey, IReadModels models) =>
-        (await SellPreferences.Load(workspaceId, models)).Fees.FirstOrDefault(fee =>
-            fee.Market == marketKey.Value && fee.CutBasisPoints is >= 0 and <= 10_000);
 
     static MarketDeal[] Accepted(IEnumerable<MarketDeal> deals, string kind, DealThresholds thresholds, HashSet<int> excluded) =>
         thresholds.Kinds.Contains(kind)

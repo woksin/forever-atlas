@@ -14,9 +14,10 @@ export const listingValueText = defineTranslations('en', {
     below: 'Below-market band',
     near: 'Near-market band',
     above: 'Above-market band',
+    feeAssumption: 'Fees assumed, not verified on Forever',
     depositUnknown: 'Deposit unknown and omitted',
     unitPrice: 'Listing target: {amount} per item',
-    workshopNote: 'Listing value uses one craft’s output in the selected market, before crafting costs. It needs a fresh real price and a recorded auction-house cut.',
+    workshopNote: 'Listing value uses one craft’s output in the selected market, before crafting costs. It needs a fresh real price and uses the workspace auction fee assumptions.',
 }, {
     nb: {
         title: 'Salgsjustert verdi',
@@ -29,8 +30,9 @@ export const listingValueText = defineTranslations('en', {
         below: 'Prisintervall under markedet',
         near: 'Prisintervall nær markedet',
         above: 'Prisintervall over markedet',
+        feeAssumption: 'Gebyrer antatt, ikke bekreftet på Forever',
         depositUnknown: 'Ukjent depositum er ikke medregnet',
         unitPrice: 'Målpris: {amount} per vare',
-        workshopNote: 'Oppføringsverdien gjelder resultatet av én produksjon i valgt marked, før produksjonskostnader. Anslaget krever en oppdatert reell pris og en registrert provisjon for auksjonshuset.',
+        workshopNote: 'Oppføringsverdien gjelder resultatet av én produksjon i valgt marked, før produksjonskostnader. Anslaget krever en oppdatert reell pris og bruker arbeidsområdets forutsetninger for auksjonsgebyrer.',
     },
 });

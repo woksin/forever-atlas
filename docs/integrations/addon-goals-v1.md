@@ -43,6 +43,12 @@ Send a JSON `POST /api/addon/goals/export` to the local app with `workspaceId`, 
 - Up to five `hints` per row come from the query's next steps, in order, as plain text. No step is generated for a goal that has open children or is waiting on dependencies. There are no executable fields, links or action IDs. All three arrays (`goals`, `owners`, `hints`) are required and may be empty.
 - Goal names, subjects and owner names are bounded to 80 UTF-16 code units; hints to 160; account tokens and character keys to 120; builds to 40. Display text is sanitized and may be shortened; WoW markup, control and formatting characters are not allowed. Oversized documents are refused rather than silently dropping goals. Source JSON is limited to 256 KiB; see the [storage budget](addon-storage-budget.md).
 
+### Schema 2: tooltip item references (B-369)
+
+When exact item references are available, the app emits schema 2 instead of schema 1 with the same scope and 24-hour expiration. A goal may carry an `itemId` only when its measure is `ItemsHeld`. The optional `itemNeeds` array has up to 500 rows, each with a positive `itemId` and a `kind` of `keep` or `production`. Production rows may include a bounded plain-text `name`. These are hints, not required quantities or proof of current demand. The Connector and addon accept both versions. Older clients require an update to read schema 2.
+
+The addon shows item references only for a valid cache and supported tooltip hook. It does not search for quest names or resolve objective text to IDs; quest needs come from recent own-character observations with explicit item IDs. Hook and cache limits on Forever remain unverified.
+
 ## Connector and addon handoff
 
 1. Set `goalsInputRoot` to the approved absolute directory containing the JSON and `goalsScope` to the exact exported `scope`. Configure the matching `workspaceId`, approved `wowRoots` and installed `addonDirectory` as in the [Connector guide](connector.md). The installed TOC must already list `Generated/Goals.lua`.

@@ -10,7 +10,10 @@ internal sealed record AddonGoalOwner(Guid CharacterId, string? Name);
 
 internal sealed record AddonGoalRow(
     string Name, string Measure, string State, string? Subject, long? Observed, long? Required, long? Shortfall,
-    bool IsLowerBound, bool HasMissingObservations, long? Deadline, AddonGoalOwner[] Owners, string[] Hints);
+    bool IsLowerBound, bool HasMissingObservations, long? Deadline, AddonGoalOwner[] Owners, string[] Hints)
+{
+    public int? ItemId { get; init; }
+}
 
 internal static class AddonGoalRows
 {
@@ -55,7 +58,10 @@ internal static class AddonGoalRows
         goal.UnknownOwners > 0,
         goal.Deadline?.ToUnixTimeSeconds(),
         [.. goal.Owners.Take(MaximumOwners + 1).Select(owner => new AddonGoalOwner(owner.Value, Plain(names.GetValueOrDefault(owner), MaximumLabel)))],
-        [.. goal.NextSteps.Take(MaximumHints).Select(step => Plain(Hint(step, names), MaximumHint)!)]);
+        [.. goal.NextSteps.Take(MaximumHints).Select(step => Plain(Hint(step, names), MaximumHint)!)])
+        {
+            ItemId = goal.Target.Measure == GoalMeasure.ItemsHeld && goal.Target.ItemId is > 0 ? goal.Target.ItemId : null
+        };
 
     static string? Subject(AccountGoalProgress goal) => Plain(goal.SubjectName, MaximumLabel) ?? (goal.Target.Measure switch
     {
@@ -95,7 +101,7 @@ internal static class AddonGoalRows
 
     static bool FitsNumber(long? value) => value is null or (>= 0 and <= MaximumExactInteger);
 
-    static string? Plain(string? value, int limit)
+    internal static string? Plain(string? value, int limit)
     {
         if (value is null) return null;
         var clean = new StringBuilder(Math.Min(value.Length, limit));

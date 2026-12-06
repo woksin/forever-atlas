@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { auctionAssumptionText } from '../Assumptions/auctionAssumptionText';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { Box, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
@@ -41,6 +42,7 @@ const StackValues = ({ row, now }: { row: CapturedStackValue; now: Date }) => {
 
 /** One comparison for owned stacks. Market Deals still treats its separate auction flip candidates as purchases. */
 export const VendorCapturePanel = ({ workspaceId, itemId, marketKey }: { workspaceId: Guid; itemId?: number; marketKey?: string }) => {
+    const { label: feeAssumption } = useTranslation(auctionAssumptionText);
     const text = useTranslation(vendorCaptureText);
     const format = useMessageFormat();
     const args = { workspaceId, itemId, marketKey };
@@ -53,6 +55,7 @@ export const VendorCapturePanel = ({ workspaceId, itemId, marketKey }: { workspa
     return <Box component='section' sx={{ display: 'grid', gap: 1 }}>
         <Typography variant='h6' component='h3'>{text.title}</Typography>
         <Typography variant='body2' color='text.secondary'>{text.notice}</Typography>
+        <Typography variant='caption'>{feeAssumption}</Typography>
         <QueryState {...result} isEmpty={result.hasData && report?.totalStacks === 0} emptyMessage={text.empty}>
             {report && report.totalStacks > 0 && <>
                 <Typography variant='body2'>{format.fill(text.coverage, { stacks: report.unknownStacks, units: report.unknownUnits, total: report.totalStacks })}</Typography>

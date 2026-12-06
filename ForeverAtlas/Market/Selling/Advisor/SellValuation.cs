@@ -2,6 +2,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Prices;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Selling.Assumptions;
 
 namespace ForeverAtlas.Market.Selling.Advisor;
 
@@ -86,8 +87,8 @@ internal static class SellValuation
         if (StackValue(unit, advice.Quantity) is not { } gross) return Unknown(advice, "The stack price is outside the supported range.");
         advice = advice with { AuctionUnitCopper = unit };
         if (advice.Fees is not { } fees)
-            return Unknown(advice, "No recorded auction-house cut for this market.");
-        var afterCut = (long)decimal.Floor(gross * (10_000m - fees.CutBasisPoints) / 10_000m);
+            return Unknown(advice, "No auction-house cut could be estimated for this market.");
+        var afterCut = AuctionFeeAssumptions.AfterCut(gross, fees.CutBasisPoints);
         return ChooseOutlet(advice with { AfterCutCopper = afterCut }, afterCut, fees.DepositCopper, vendor);
     }
 
@@ -105,7 +106,7 @@ internal static class SellValuation
             Decision = SellDecision.Post,
             CacheReasonCode = "fresh-ask",
             ProceedsCopper = net,
-            Reasons = [net is null ? "Fresh qualifying ask after the recorded cut; net proceeds are unknown without a deposit estimate."
+            Reasons = [net is null ? "Fresh qualifying ask after the estimated cut; net proceeds are unknown without a deposit estimate."
                 : "Fresh qualifying ask supports a positive after-fee scenario; a sale is not guaranteed."]
         };
     }

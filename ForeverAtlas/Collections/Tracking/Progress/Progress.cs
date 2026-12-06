@@ -21,6 +21,9 @@ public record CollectionProgress(
     CharacterId? CharacterId, string? Character, string? AccountAlias, string? Ruleset, bool IsDemo,
     CollectionSection[] Sections, ReputationNext[] Reputations, VendorNext[] Vendors)
 {
+    public CollectibleEvidence[] CollectibleEvidence { get; init; } = [];
+    public KnownCollectible[] KnownCollectibles { get; init; } = [];
+
     public static ISubject<IEnumerable<CollectionProgress>> CollectionProgressInWorkspace(
         WorkspaceId workspaceId, IReadModels models, ICollectibleCatalogProvider catalog)
     {
@@ -42,6 +45,9 @@ public record CollectionProgress(
             .Switch().AsLiveQuery();
     }
 }
+
+public record CollectibleEvidence(string Kind, int[] Ids, bool IsComplete, DateTimeOffset? ObservedAt);
+public record KnownCollectible(string Kind, int Id, string Name);
 
 public record CollectionSection(string Kind, string[] Observed, int? CatalogCount, int? CatalogObservedCount, string[] NotObserved);
 public record ReputationNext(string Label, int Remaining);
@@ -68,7 +74,11 @@ static class CollectionProgressRows
             yield return ForCharacter(character, sources, reps.GetValueOrDefault(character.Id), known[character.Id],
                 receipts.GetValueOrDefault(character.Id), rareItems, listings[character.Id], demo);
 
-        yield return new(null, null, null, null, demo, [Observed("recipes", RecipeNames(known.SelectMany(group => group)))], [], []);
+        yield return new(null, null, null, null, demo, [Observed("recipes", RecipeNames(known.SelectMany(group => group)))], [], [])
+        {
+            // Only the fixture declares compatible IDs. Live catalogs need an explicit ID mapping.
+            KnownCollectibles = demo ? [.. KnownCatalogEntries(sources)] : []
+        };
     }
 
     static CollectionProgress ForCharacter(CharacterDetail character, ILookup<CollectionKind, CollectibleSource> sources,
@@ -87,7 +97,28 @@ static class CollectionProgressRows
         };
         if (character.Toys is { } toys) sections.Insert(2, Observed("toys", Numbered(toys.Ids)));
         return new(character.Id, character.Name.Value, character.AccountAlias?.Value, character.Ruleset.Value, demo,
-            [.. sections], NearbyReputations(rep, demo), LowCostVendors(vendors));
+            [.. sections], NearbyReputations(rep, demo), LowCostVendors(vendors))
+        {
+            CollectibleEvidence = [.. CollectiblesFor(character)]
+        };
+    }
+
+    static IEnumerable<KnownCollectible> KnownCatalogEntries(ILookup<CollectionKind, CollectibleSource> sources)
+    {
+        foreach (var row in sources[CollectionKind.Mount].Where(row => row.Provenance.IsFixture))
+            yield return new("mounts", row.CollectibleId.Value, row.Name);
+        foreach (var row in sources[CollectionKind.Pet].Where(row => row.Provenance.IsFixture))
+            yield return new("companions", row.CollectibleId.Value, row.Name);
+        foreach (var row in sources[CollectionKind.Appearance].Where(row => row.Provenance.IsFixture))
+            yield return new("appearances", row.CollectibleId.Value, row.Name);
+    }
+
+    static IEnumerable<CollectibleEvidence> CollectiblesFor(CharacterDetail character)
+    {
+        if (character.Mounts is { } mounts)
+            yield return new("mounts", mounts.OwnedMountJournalIds, mounts.Completeness == SectionCompleteness.Complete, mounts.ObservedAt);
+        if (character.Companions is { } pets)
+            yield return new("companions", pets.Ids, pets.Completeness == SectionCompleteness.Complete, pets.ObservedAt);
     }
 
     // The current catalog explicitly uses the same IDs as its synthetic journal/companion rows. Do not join live IDs by number alone.

@@ -6,6 +6,7 @@ using ForeverAtlas.Characters.Roster;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Market.Selling.Preferences;
+using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Sources.Preferences;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Progression.Leveling.Preferences;
@@ -39,15 +40,17 @@ public record WeekBlockExport(Guid Id, Guid? CharacterId, string Kind, string Ti
         new(block.Id.Value, block.CharacterId?.Value, block.Kind, block.Title, block.Day, block.StartMinute, block.Minutes, block.Source, block.PlacedAt);
 }
 
-/// <summary>The sell thresholds the player changed from the defaults, and the items to keep. Fees and vendor evidence are not exported.</summary>
-public record SellPreferencesExport(SellThresholdExport? Thresholds, int[] KeepItemIds)
+/// <summary>The sell thresholds the player changed from the defaults, items to keep and auction assumptions. Recorded fee and vendor evidence are not exported.</summary>
+public record SellPreferencesExport(SellThresholdExport? Thresholds, int[] KeepItemIds,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuctionFeeAssumptions? AuctionAssumptions = null)
 {
     internal static SellPreferencesExport? From(SellPreferences? preferences)
     {
         if (preferences is null) return null;
         var thresholds = preferences.Threshold == SellPreferences.Empty(preferences.Id).Threshold
             ? null : new SellThresholdExport(preferences.Threshold.MaxAgeHours, preferences.Threshold.MinimumConfidence, preferences.Threshold.IncludeFixture);
-        return thresholds is null && preferences.KeepItemIds.Length == 0 ? null : new(thresholds, [.. preferences.KeepItemIds.Order()]);
+        return thresholds is null && preferences.KeepItemIds.Length == 0 && preferences.AuctionAssumptions is null
+            ? null : new(thresholds, [.. preferences.KeepItemIds.Order()], preferences.AuctionAssumptions);
     }
 }
 
