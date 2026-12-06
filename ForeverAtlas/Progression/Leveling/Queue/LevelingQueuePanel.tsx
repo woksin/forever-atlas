@@ -20,10 +20,7 @@ import { LevelPaceRange } from '../LevelPaceRange';
 import { levelingText } from '../levelingText';
 import { SetLevelingQueueOrder } from '../Ordering/Ordering';
 import { LevelingQueueInWorkspace, type LevelingQueueEntry } from './Queue';
-import { LevelingTargetEditor } from '../Targets/LevelingTargetEditor';
-import type { TargetClock } from '../Targets/LevelingTargetSummary';
-import { LevelingTargetsInWorkspace, type LevelingTargetOutlook } from '../Targets/Targets';
-import { levelingTargetText } from '../Targets/levelingTargetText';
+import { LevelingTargetEditor, levelingTargetText, useTargetOutlooks, type LevelingTargetOutlook, type TargetClock } from '../Targets';
 import { levelingQueueText } from './levelingQueueText';
 
 const QueueEvidence = ({ entry }: { entry: LevelingQueueEntry }) => {
@@ -170,7 +167,7 @@ export const LevelingQueuePanel = ({ workspaceId, roster }: Pick<QueueEditorProp
     const etaText = useTranslation(levelingEtaText);
     const targetText = useTranslation(levelingTargetText);
     const now = useNow();
-    const [targets] = LevelingTargetsInWorkspace.use({ workspaceId });
+    const targets = useTargetOutlooks(workspaceId);
     const [availability] = PlayWindowsInWorkspace.use({ workspaceId });
     const windows = availability.isSuccess && availability.isAuthorized && !availability.isPerforming
         ? availability.data.find(row => row.id.toString() === workspaceId.toString())?.windows ?? [] : undefined;

@@ -2,11 +2,11 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Stack, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import type { WeeklyWindow } from '../../../Agenda/Week/goalSchedule';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import type { LevelingTargetOutlook } from './Targets';
+import type { LevelingTargetOutlook } from './useTargetOutlooks';
 import { levelingTargetText } from './levelingTargetText';
 import { targetFeasibility } from './targetFeasibility';
 
@@ -24,26 +24,26 @@ export const LevelingTargetSummary = ({ target, clock }: { target: LevelingTarge
     const hours = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 });
     const xp = new Intl.NumberFormat(locale);
     const reached = status === 'observedReached';
-    return <Stack spacing={0.25}>
-        <Typography variant='subtitle2'>{fill(text.target, { level: target.target.level, date })}</Typography>
-        <Typography variant='body2' color={status === 'slipping' || (!reached && pastDeadline) ? 'warning.main' : undefined}>
+    return <section>
+        <p>{fill(text.target, { level: target.target.level, date })}</p>
+        <Message severity={status === 'slipping' || (!reached && pastDeadline) ? 'warn' : 'info'} live={false}>
             {text.status[status]}{status === 'notEnoughData' && pastDeadline ? ` · ${text.status.deadlinePassed}` : ''}
-        </Typography>
-        <Typography variant='caption' color='text.secondary'>
+        </Message>
+        <p>
             {target.character.level != null && target.character.levelObservedAt
                 ? fill(text.observed, { level: target.character.level, age: formatRelative(target.character.levelObservedAt, clock.now, locale) })
                 : text.observedUnknown}
-        </Typography>
+        </p>
         {!reached && <>
             {!pastDeadline && <>
-                <Typography variant='body2'>{hoursNeeded ? fill(text.needed, { fast: hours.format(hoursNeeded.fast), slow: hours.format(hoursNeeded.slow) }) : text.neededUnknown}</Typography>
-                <Typography variant='body2'>{hoursAvailable != null ? fill(text.available, { hours: hours.format(hoursAvailable) })
-                    : clock.windows ? text.unknownWindows : text.windowsUnavailable}</Typography>
+                <p>{hoursNeeded ? fill(text.needed, { fast: hours.format(hoursNeeded.fast), slow: hours.format(hoursNeeded.slow) }) : text.neededUnknown}</p>
+                <p>{hoursAvailable != null ? fill(text.available, { hours: hours.format(hoursAvailable) })
+                    : clock.windows ? text.unknownWindows : text.windowsUnavailable}</p>
             </>}
-            <Typography variant='caption' color='text.secondary'>{fill(text.samples, { played: target.pace.played.sampleCount, calendar: target.pace.calendar.sampleCount })}</Typography>
-            <Typography variant='caption' color='text.secondary'>
+            <p>{fill(text.samples, { played: target.pace.played.sampleCount, calendar: target.pace.calendar.sampleCount })}</p>
+            <p>
                 {target.rested.forecast ? fill(text.rested, { low: xp.format(target.rested.forecast.low), high: xp.format(target.rested.forecast.high) }) : text.restedUnknown}
-            </Typography>
+            </p>
         </>}
-    </Stack>;
+    </section>;
 };

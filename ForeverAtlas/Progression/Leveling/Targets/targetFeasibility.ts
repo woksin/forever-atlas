@@ -3,7 +3,7 @@
 
 import { daysBetween, offsetInZone, type WeeklyWindow } from '../../../Agenda/Week/goalSchedule';
 import { dateInZone } from '../../../Agenda/Week/weekItems';
-import type { LevelingTargetOutlook } from './Targets';
+import type { LevelingTargetOutlook } from './useTargetOutlooks';
 
 const dayMinutes = 24 * 60;
 const daysPerWeek = 7;
@@ -43,9 +43,9 @@ const capacityUntil = (windows: readonly WeeklyWindow[], weekday: number, todayM
 export const targetFeasibility = (target: LevelingTargetOutlook, windows: readonly WeeklyWindow[], now: Date, zone: string) => {
     const today = dateInZone(now, zone);
     const todayMinute = offsetInZone(now, zone, today);
-    const days = daysBetween(today, target.target.date);
+    const days = daysBetween(today, target.target.date.toString());
     const minutesLeft = (days + 1) * dayMinutes - todayMinute;
-    const played = range(target.pace.played.minimumSeconds, target.pace.played.maximumSeconds, target.rested.optimisticPlayedSecondsSaved);
+    const played = range(target.pace.played.minimumSeconds, target.pace.played.maximumSeconds);
     const calendar = range(target.pace.calendar.minimumSeconds, target.pace.calendar.maximumSeconds);
     const weekday = new Date(`${today}T00:00:00Z`).getUTCDay();
     const capacity = windows.length > 0 && minutesLeft > 0 ? capacityUntil(windows, weekday, todayMinute, days) : undefined;
