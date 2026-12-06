@@ -26,28 +26,35 @@ internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore anal
 
     internal async Task PurgeAndVerify(Guid workspace, WorkspaceErasureSourcesPlanned plan, Dictionary<ErasureResidual, int> residuals, CancellationToken token)
     {
-        try { if (await PurgeMarket(workspace, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores); }
-        catch when (!token.IsCancellationRequested) { ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores); }
-
-        try
+        // ReplayPartition provides no completion acknowledgement. Verify the durable outputs
+        // instead: the index, Players Met, conversations and market history below, and the sealed
+        // backtest event streams in ReadBack. An unknown output cannot be counted as repaired.
+        var exclusiveSources = plan.Sources.Where(source => source.Exclusive).Select(source => source.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var repair in plan.Repairs.Where(repair => repair.Kind == RepairKind.Reactor))
         {
-            if (await players.Locked(() =>
+            var verifiedByReadBack = repair.ObserverId switch
             {
-                players.DeleteWorkspace(workspace);
-                return Task.FromResult(players.Workspaces().Contains(workspace));
-            }, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
+                "execute-forecast-backtest" => repair.Sources.All(exclusiveSources.Contains),
+                WorkspaceSourceIndex.Id or "maintain-private-players-met" or "delete-advisor-workspace-conversations" or
+                    "project-opportunity-book-history" or "capture-selling-evidence-ingestion" => true,
+                _ => false
+            };
+            if (!verifiedByReadBack) throw new ErasureRefused(ErasureFailure.OperationFailed);
         }
-        catch when (!token.IsCancellationRequested) { ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores); }
 
-        try
+        if (await PurgeMarket(workspace, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
+        if (await players.Locked(() =>
         {
-            await conversations.DeleteWorkspace(workspace);
-            if (conversations.HasWorkspaceFiles(workspace)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
-        }
-        catch when (!token.IsCancellationRequested) { ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores); }
+            players.DeleteWorkspace(workspace);
+            return Task.FromResult(players.Workspaces().Contains(workspace));
+        }, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
 
-        try { if (await index.RemoveWorkspace(workspace, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores); }
-        catch when (!token.IsCancellationRequested) { ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores); }
+        // DeleteWorkspace refuses directories containing other files; read back rather than
+        // treating the refusal itself as evidence of a residual.
+        try { await conversations.DeleteWorkspace(workspace); }
+        catch (IOException) { if (!conversations.HasWorkspaceFiles(workspace)) throw; }
+        if (conversations.HasWorkspaceFiles(workspace)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
+        if (await index.RemoveWorkspace(workspace, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
 
         var keys = plan.Sources.Where(source => source.Exclusive).Select(source => source.Id).ToHashSet(StringComparer.OrdinalIgnoreCase);
         keys.Add(workspace.ToString("D"));
@@ -57,18 +64,14 @@ internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore anal
             // Passive read models have no materialized store and are checked by event read-back instead.
             if (!store.Projections.HasFor(model) && !store.Reducers.HasFor(model)) continue;
             if (model.IsDefined(typeof(PassiveAttribute), false)) continue;
-            try
-            {
-                if (await (Task<bool>)_check.MakeGenericMethod(model).Invoke(null, [store.ReadModels.Materialized, keys, token])!)
-                    ErasureJob.Add(residuals, ErasureResidual.WorkspaceReadModels);
-            }
-            catch when (!token.IsCancellationRequested) { ErasureJob.Add(residuals, ErasureResidual.WorkspaceReadModels); }
+            if (await (Task<bool>)_check.MakeGenericMethod(model).Invoke(null, [store.ReadModels.Materialized, keys, token])!)
+                ErasureJob.Add(residuals, ErasureResidual.WorkspaceReadModels);
         }
     }
 
     async Task<bool> PurgeMarket(Guid workspace, CancellationToken token)
     {
-        if (!analytics.IsAvailable) return true;
+        if (!analytics.IsAvailable) throw new ErasureRefused(ErasureFailure.OperationFailed);
         // Installs the pre-existing write barrier and performs the app's logical cleanup first.
         await history.DeleteWorkspace(workspace, token);
         await using var connection = await analytics.Open(token);
@@ -76,6 +79,8 @@ internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore anal
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
         command.Parameters.AddWithValue("$workspace", workspace.ToString("D"));
+        command.CommandText = $"SELECT COUNT(*) FROM {OpportunityTables.RemovedWorkspace} WHERE workspace_id = $workspace";
+        if ((long)(await command.ExecuteScalarAsync(token))! != 1) throw new ErasureRefused(ErasureFailure.OperationFailed);
         // Orphans cannot be attributed safely; count as residual rather than delete across workspaces.
         command.CommandText = $"SELECT COUNT(*) FROM {OpportunityTables.BacktestOutcome} WHERE NOT EXISTS (SELECT 1 FROM {OpportunityTables.ModelRun} AS model WHERE model.run_key = {OpportunityTables.BacktestOutcome}.run_key)";
         var residual = (long)(await command.ExecuteScalarAsync(token))! != 0;

@@ -3,7 +3,7 @@ using Cratis.Chronicle.Events;
 
 namespace ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
-internal enum EventOwnership { CarriesWorkspace, ViaSource, SharedMarket, Global, AttributableShared }
+internal enum EventOwnership { CarriesWorkspace, ViaSource, SharedMarket, Global, AttributableShared, ViaCorrection }
 
 internal static class EventOwnershipRules
 {
@@ -22,6 +22,7 @@ internal static class EventOwnershipRules
         ["account-goal-reached-observed"] = EventOwnership.ViaSource,
         ["account-goal-renamed"] = EventOwnership.ViaSource,
         ["account-goals-restored"] = EventOwnership.ViaSource,
+        ["active-buffs-observed"] = EventOwnership.CarriesWorkspace,
         ["activity-bookmark-set"] = EventOwnership.CarriesWorkspace,
         ["activity-completed"] = EventOwnership.CarriesWorkspace,
         ["activity-dismissed"] = EventOwnership.CarriesWorkspace,
@@ -32,6 +33,8 @@ internal static class EventOwnershipRules
         ["addon-inventory-reported"] = EventOwnership.ViaSource,
         ["addon-observer-errors-observed"] = EventOwnership.CarriesWorkspace,
         ["addon-recipe-cooldown-observed"] = EventOwnership.ViaSource,
+        ["ai-external-sharing-consented"] = EventOwnership.ViaSource,
+        ["ai-external-sharing-revoked"] = EventOwnership.ViaSource,
         ["ai-privacy-settings-changed"] = EventOwnership.Global,
         ["ai-provider-configured"] = EventOwnership.Global,
         ["ai-provider-removed"] = EventOwnership.Global,
@@ -140,9 +143,9 @@ internal static class EventOwnershipRules
         ["item-removed-from-watchlist"] = EventOwnership.CarriesWorkspace,
         ["item-reserve-set"] = EventOwnership.CarriesWorkspace,
         ["journalator-auction-log-imported"] = EventOwnership.ViaSource,
-        ["knowledge-correction-accepted"] = EventOwnership.Global,
+        ["knowledge-correction-accepted"] = EventOwnership.ViaCorrection,
         ["knowledge-correction-proposed"] = EventOwnership.CarriesWorkspace,
-        ["knowledge-correction-rejected"] = EventOwnership.Global,
+        ["knowledge-correction-rejected"] = EventOwnership.ViaCorrection,
         ["known-recipe-observed"] = EventOwnership.CarriesWorkspace,
         ["ledger-cash-flows-linked"] = EventOwnership.CarriesWorkspace,
         ["ledger-cash-flows-unlinked"] = EventOwnership.CarriesWorkspace,
@@ -187,6 +190,7 @@ internal static class EventOwnershipRules
         ["personal-auction-expiry-observed"] = EventOwnership.CarriesWorkspace,
         ["personal-auction-purchase-observed"] = EventOwnership.CarriesWorkspace,
         ["personal-auction-sale-observed"] = EventOwnership.CarriesWorkspace,
+        ["personal-world-buff-gains-observed"] = EventOwnership.CarriesWorkspace,
         ["pinned-adapter-import-accepted"] = EventOwnership.ViaSource,
         ["place-note-removed"] = EventOwnership.ViaSource,
         ["place-note-restored"] = EventOwnership.ViaSource,
@@ -202,7 +206,7 @@ internal static class EventOwnershipRules
         ["prep-window-created"] = EventOwnership.ViaSource,
         ["prep-window-edited"] = EventOwnership.ViaSource,
         ["prep-window-removed"] = EventOwnership.ViaSource,
-        ["price-basket-defined"] = EventOwnership.ViaSource,
+        ["price-basket-defined"] = EventOwnership.Global,
         ["price-source-preference-changed"] = EventOwnership.ViaSource,
         ["production-plan-archived"] = EventOwnership.ViaSource,
         ["production-plan-recomputed"] = EventOwnership.ViaSource,

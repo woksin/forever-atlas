@@ -13,25 +13,28 @@ internal sealed class ErasureApi(ErasureJournal journal, IEventStore store, Owne
     {
         var owner = app.MapGroup("/api/workspaces/{workspace:guid}/erasure").WithMetadata(new OwnerOnly());
         owner.MapGet("/", (Guid workspace, HttpContext http, ErasureApi api) => api.Status(workspace, http));
-        owner.MapPost("/owner-code", (HttpContext http, ErasureApi api) => api.Issue(http));
+        owner.MapPost("/owner-code", (Guid workspace, HttpContext http, ErasureApi api) => api.Issue(workspace, http));
         owner.MapPost("/", (Guid workspace, HttpContext http, ErasureApi api) => api.Change(workspace, http, false));
         owner.MapPost("/retry", (Guid workspace, HttpContext http, ErasureApi api) => api.Change(workspace, http, true));
 
         var connector = app.MapGroup("/api/workspaces/erasure").WithMetadata(new ConnectorErasure());
-        connector.MapGet("/pending-connector-cleanup", (Guid workspace, ErasureApi api) => api.Pending(workspace));
-        connector.MapPost("/connector-cleanup-confirmed", (HttpContext http, ErasureApi api) => api.Confirm(http));
+        // Neither a loopback session nor a host-wide LAN device cookie proves Connector ownership
+        // of a workspace. Leave cleanup pending until workspace-bound Connector pairing is available.
+        connector.MapGet("/pending-connector-cleanup", () => Results.StatusCode(StatusCodes.Status403Forbidden));
+        connector.MapPost("/connector-cleanup-confirmed", () => Results.StatusCode(StatusCodes.Status403Forbidden));
     }
 
     async Task<IResult> Status(Guid workspace, HttpContext http)
     {
-        if (!Direct(http) && !codes.HasStatusGrant(http.Request)) return Results.StatusCode(403);
+        if (!Direct(http) && !codes.HasStatusGrant(workspace, http.Request)) return Results.StatusCode(403);
         return Results.Ok(await journal.Status(workspace));
     }
 
-    IResult Issue(HttpContext http)
+    IResult Issue(Guid workspace, HttpContext http)
     {
+        if (workspace == Guid.Empty) return Results.BadRequest();
         if (Direct(http)) return Results.NoContent();
-        try { codes.Issue(); return Results.NoContent(); }
+        try { return codes.Issue(workspace) ? Results.NoContent() : Results.StatusCode(429); }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return Results.StatusCode(503); }
     }
 
@@ -43,7 +46,7 @@ internal sealed class ErasureApi(ErasureJournal journal, IEventStore store, Owne
         var direct = Direct(http);
         try
         {
-            if (!direct && !codes.Consume(request.OwnerCode, http)) return Results.StatusCode(403);
+            if (!direct && !codes.Consume(workspace, request.OwnerCode, http)) return Results.StatusCode(403);
         }
         catch (Exception error) when (error is IOException or UnauthorizedAccessException) { return Results.StatusCode(503); }
         if (!EraseWorkspace.IsConfirmed(request.Confirmation)) return Result(EraseOutcome.InvalidConfirmation);
@@ -55,30 +58,6 @@ internal sealed class ErasureApi(ErasureJournal journal, IEventStore store, Owne
             if (await journal.Status(workspace) is not { IsTerminal: true } status) return Result(EraseOutcome.NothingToRetry);
             await journal.Append(workspace, new WorkspaceErasureRetryRequested(status.ErasureId));
             return Result(EraseOutcome.Accepted);
-        }
-        finally { gate.Lock.Release(); }
-    }
-
-    async Task<IResult> Pending(Guid workspace)
-    {
-        var status = await journal.Status(workspace);
-        return status is { Stage: ErasureStage.CompletedWithResiduals, ConnectorCleanup: ConnectorCleanup.Pending }
-            ? Results.Ok(new ConnectorPending(workspace, status.ErasureId)) : Results.NoContent();
-    }
-
-    async Task<IResult> Confirm(HttpContext http)
-    {
-        var (request, errorStatus) = await Read<ConnectorConfirmation>(http);
-        if (request is null) return Results.StatusCode(errorStatus);
-        if (request.RemovedFileCount < 0 || request.SkippedOutOfScopeCount < 0) return Results.BadRequest();
-        await gate.Lock.WaitAsync(http.RequestAborted);
-        try
-        {
-            if (await journal.Status(request.WorkspaceId) is not { } status || status.ErasureId != request.ErasureId)
-                return Results.Conflict();
-            if (status.ConnectorCleanup == ConnectorCleanup.Pending)
-                await journal.Append(request.WorkspaceId, new ConnectorWorkspaceCleanupConfirmed(status.ErasureId, request.RemovedFileCount, request.SkippedOutOfScopeCount));
-            return Results.NoContent();
         }
         finally { gate.Lock.Release(); }
     }
@@ -101,8 +80,6 @@ internal sealed class ErasureApi(ErasureJournal journal, IEventStore store, Owne
     static bool Direct(HttpContext http) => LocalRequest.IsDirectLoopback(http);
 
     sealed record OwnerRequest(string? Confirmation, string? OwnerCode);
-    sealed record ConnectorPending(Guid WorkspaceId, Guid ErasureId);
-    sealed record ConnectorConfirmation(Guid WorkspaceId, Guid ErasureId, int RemovedFileCount, int SkippedOutOfScopeCount);
 }
 
 internal sealed class ErasureRequestGate : IDisposable

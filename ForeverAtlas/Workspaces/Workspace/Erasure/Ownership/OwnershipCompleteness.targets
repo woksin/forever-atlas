@@ -13,7 +13,7 @@
             <Using Namespace="System.Text.RegularExpressions" />
             <Code Type="Fragment" Language="cs"><![CDATA[
                 var eventTypes = new Dictionary<string, string>(StringComparer.Ordinal);
-                var declarations = new Regex(@"^\s*\[EventType(?<args>\([^\r\n]*\))?\]\s*(?:\[[^\]\r\n]*\]\s*)*(?:(?:public|internal|sealed|partial|readonly)\s+)*(?:record(?: struct)?|class)\s+(?<name>\w+)", RegexOptions.Multiline);
+                var declarations = new Regex(@"^\s*\[EventType(?<args>\([^\r\n]*\))?\]\s*(?:\[[^\r\n]*\]\s*)*(?:(?:public|internal|sealed|partial|readonly)\s+)*(?:record(?: struct)?|class)\s+(?<name>\w+)", RegexOptions.Multiline);
                 foreach (var source in Sources)
                 {
                     var file = source.GetMetadata("FullPath");

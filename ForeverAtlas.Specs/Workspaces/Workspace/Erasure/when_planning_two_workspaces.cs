@@ -27,12 +27,35 @@ public class when_planning_two_workspaces
         Assert.Equal(2, plan.Sources.Count);
         var source = Assert.Single(plan.Sources.Where(source => source.Id == root));
         Assert.Equal(new ulong[] { 1 }, source.SequencesToRedact);
-        Assert.Contains("workspace-deleted", plan.EventTypes[root]);
+        Assert.DoesNotContain("workspace-deleted", plan.EventTypes[root]);
         var shared = Assert.Single(plan.Sources.Where(source => source.Id == "market"));
         Assert.False(shared.Exclusive);
         Assert.Equal(new ulong[] { 5 }, shared.SequencesToRedact);
-        Assert.Contains("market-snapshots-observed", plan.EventTypes["market"]);
+        Assert.DoesNotContain("market-snapshots-observed", plan.EventTypes["market"]);
         Assert.DoesNotContain(plan.Sources, source => source.Id == "other");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void should_preserve_a_global_price_basket_even_when_its_stream_has_the_same_id_as_owned_data(bool collidesWithWorkspace)
+    {
+        var workspace = Guid.NewGuid();
+        var root = workspace.ToString("D");
+        var basket = collidesWithWorkspace ? root : Guid.NewGuid().ToString("D");
+        Dictionary<string, List<(ulong Sequence, string Type, bool Owned)>> history = new()
+        {
+            [root] = [(1, "workspace-created", true), (2, "workspace-deleted", true)]
+        };
+        if (!history.ContainsKey(basket)) history[basket] = [];
+        history[basket].Add((3, "price-basket-defined", false));
+
+        var plan = ErasurePlan.SelectSources(workspace, new() { [root] = [workspace] }, history);
+
+        var source = Assert.Single(plan.Sources);
+        Assert.Equal(root, source.Id);
+        Assert.Equal(!collidesWithWorkspace, source.Exclusive);
+        Assert.Equal(new ulong[] { 1 }, source.SequencesToRedact);
     }
 
     [Fact]

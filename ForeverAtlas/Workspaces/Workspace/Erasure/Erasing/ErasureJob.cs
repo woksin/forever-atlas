@@ -23,16 +23,17 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
         if (WorkspaceErasureStatus.From(entries) is not { IsTerminal: false } job) return;
 
         var stage = job.Stage;
+        var started = entries.OfType<WorkspaceErasureRedactionStarted>().Any(start => start.ErasureId == job.ErasureId);
         try
         {
             var plan = entries.OfType<WorkspaceErasureSourcesPlanned>().LastOrDefault(entry => entry.ErasureId == job.ErasureId);
-            var started = entries.OfType<WorkspaceErasureRedactionStarted>().Any(start => start.ErasureId == job.ErasureId);
             if (plan is null || (!started && entries.LastOrDefault() is WorkspaceErasureRetryRequested))
             {
                 plan = await PlanWhenIndexed(workspace, job.ErasureId, token);
                 await journal.Append(workspace, plan);
             }
             stage = ErasureStage.Planned;
+            await GuardPlan(workspace, plan, token);
             await Seal(workspace, plan, token);
             if (!started)
             {
@@ -43,17 +44,15 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
             var residuals = _retained.ToDictionary(category => category, _ => 1);
             stage = ErasureStage.Redacting;
             await journal.Append(workspace, new WorkspaceErasureRedactionStarted(job.ErasureId));
-            await Redact(workspace, plan, residuals, token);
+            await Redact(workspace, plan, token);
             await journal.Append(workspace, new WorkspaceErasureRedactionSubmitted(job.ErasureId, plan.SourceCount));
             stage = ErasureStage.Repairing;
-            await Repair(plan, residuals, token);
+            await Repair(plan, token);
             stage = ErasureStage.Verifying;
             await journal.Append(workspace, new WorkspaceErasureVerificationStarted(job.ErasureId));
             await stores.PurgeAndVerify(workspace, plan, residuals, token);
             await VerifyPartitions(plan, residuals, token);
-            var redacted = 0;
-            try { redacted = await ReadBack(workspace, plan, token); }
-            catch when (!token.IsCancellationRequested) { }
+            var redacted = await ReadBack(workspace, plan, token);
             var remaining = plan.SourceCount - redacted;
             if (remaining != 0) residuals[ErasureResidual.UnredactedEvents] = remaining;
             await journal.Append(workspace, new WorkspaceErasureVerified(job.ErasureId, redacted, residuals));
@@ -62,6 +61,10 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
         catch (OperationCanceledException) when (token.IsCancellationRequested) { throw; }
         catch (Exception error)
         {
+            // Missing evidence isn't a residual. Leave the durable plan pending so the worker
+            // can reissue the whole repair set on the next pass, including after restart.
+            if (stage is ErasureStage.Repairing or ErasureStage.Verifying ||
+                (started && error is not ErasureRefused { Reason: ErasureFailure.PlanChanged })) return;
             await journal.Append(workspace, new WorkspaceErasureFailed(job.ErasureId, stage,
                 error is ErasureRefused refused ? refused.Reason : ErasureFailure.OperationFailed));
         }
@@ -82,6 +85,27 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
             }
         }
     }
+
+    async Task GuardPlan(Guid workspace, WorkspaceErasureSourcesPlanned plan, CancellationToken token)
+    {
+        foreach (var source in plan.Sources)
+        {
+            var sequences = source.SequencesToRedact.ToHashSet();
+            var tail = await store.EventLog.GetTailSequenceNumber(source.Id);
+            await foreach (var entry in ErasurePlan.Read(store.EventLog, tail, source.Id, token))
+            {
+                var type = entry.Context.EventType.Id.Value;
+                var planned = sequences.Remove(entry.Context.SequenceNumber.Value);
+                if (type == ErasurePlan.Redacted || MayRedact(type)) continue;
+                if (planned || (source.Exclusive && !IsRetirementBarrier(workspace, source, type)))
+                    throw new ErasureRefused(ErasureFailure.PlanChanged);
+            }
+            if (sequences.Count != 0) throw new ErasureRefused(ErasureFailure.OperationFailed);
+        }
+    }
+
+    static bool MayRedact(string type) => type is not ("workspace-deleted" or "workspace-source-retired") &&
+        EventOwnershipRules.ById.TryGetValue(type, out var ownership) && ownership is not (EventOwnership.Global or EventOwnership.SharedMarket);
 
     async Task Seal(Guid workspace, WorkspaceErasureSourcesPlanned plan, CancellationToken token)
     {
@@ -117,26 +141,13 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
         return later.Count == 1 && later[0].Content is WorkspaceSourceRetired marker && marker.ErasureId == erasure;
     }
 
-    async Task Redact(Guid workspace, WorkspaceErasureSourcesPlanned plan, Dictionary<ErasureResidual, int> residuals, CancellationToken token)
+    async Task Redact(Guid workspace, WorkspaceErasureSourcesPlanned plan, CancellationToken token)
     {
-        foreach (var source in plan.Sources)
+        foreach (var sequence in plan.Sources.SelectMany(source => source.SequencesToRedact))
         {
             token.ThrowIfCancellationRequested();
-            try
-            {
-                if (source.Exclusive && source.Id != workspace.ToString("D"))
-                {
-                    var types = EventOwnershipRules.EventTypes.Where(type => EventOwnershipRules.Id(type) != "workspace-source-retired").ToArray();
-                    await store.EventLog.Redact(new EventSourceId(source.Id), "workspace-erased", types);
-                }
-                else
-                    foreach (var sequence in source.SequencesToRedact)
-                    {
-                        token.ThrowIfCancellationRequested();
-                        await store.EventLog.Redact(new EventSequenceNumber(sequence), "workspace-erased");
-                    }
-            }
-            catch when (!token.IsCancellationRequested) { Add(residuals, ErasureResidual.UnredactedEvents); }
+            try { await store.EventLog.Redact(new EventSequenceNumber(sequence), "workspace-erased"); }
+            catch when (!token.IsCancellationRequested) { /* Read-back determines what actually remains. */ }
         }
         for (var pass = 0; pass < 30; pass++)
         {
@@ -146,7 +157,7 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
         }
     }
 
-    async Task Repair(WorkspaceErasureSourcesPlanned plan, Dictionary<ErasureResidual, int> residuals, CancellationToken token)
+    async Task Repair(WorkspaceErasureSourcesPlanned plan, CancellationToken token)
     {
         var jobs = new HashSet<Guid>();
         var completed = new ConcurrentDictionary<Guid, byte>();
@@ -155,17 +166,10 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
         foreach (var repair in plan.Repairs)
         {
             token.ThrowIfCancellationRequested();
-            try
-            {
-                if (repair.Kind == RepairKind.Projection)
-                    jobs.Add(await ReplayProjection(repair));
-                else
-                    await ReplayReactor(repair, residuals, token);
-            }
-            catch when (!token.IsCancellationRequested)
-            {
-                Add(residuals, repair.Kind == RepairKind.Projection ? ErasureResidual.ProjectionReplayUnverified : ErasureResidual.ReactorRepairUnverified);
-            }
+            if (repair.Kind == RepairKind.Projection)
+                jobs.Add(await ReplayProjection(repair));
+            else
+                await ReplayReactor(repair, token);
         }
 
         for (var pass = 0; jobs.Count > 0 && pass < 30; pass++)
@@ -173,16 +177,12 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
             token.ThrowIfCancellationRequested();
             jobs.RemoveWhere(completed.ContainsKey);
             if (jobs.Count == 0) break;
-            try
-            {
-                foreach (var job in await store.Jobs.GetJobs())
-                    if (job.Status == JobStatus.CompletedSuccessfully) jobs.Remove(job.Id.Value);
-            }
-            catch when (!token.IsCancellationRequested) { break; }
+            foreach (var job in await store.Jobs.GetJobs())
+                if (job.Status == JobStatus.CompletedSuccessfully) jobs.Remove(job.Id.Value);
             if (jobs.Count != 0) await Task.Delay(TimeSpan.FromSeconds(1), clock, token);
         }
         jobs.RemoveWhere(completed.ContainsKey);
-        foreach (var _ in jobs) Add(residuals, ErasureResidual.ProjectionReplayUnverified);
+        if (jobs.Count != 0) throw new ErasureRefused(ErasureFailure.OperationFailed);
     }
 
     async Task<Guid> ReplayProjection(ErasureRepair repair)
@@ -196,19 +196,15 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
         return job;
     }
 
-    async Task ReplayReactor(ErasureRepair repair, Dictionary<ErasureResidual, int> residuals, CancellationToken token)
+    async Task ReplayReactor(ErasureRepair repair, CancellationToken token)
     {
         foreach (var source in repair.Sources)
         {
             token.ThrowIfCancellationRequested();
-            try
+            await planner.Observers.ReplayPartition(new()
             {
-                await planner.Observers.ReplayPartition(new()
-                {
-                    EventStore = store.Name, Namespace = store.Namespace, ObserverId = repair.ObserverId, EventSequenceId = repair.EventSequenceId, Partition = source
-                });
-            }
-            catch when (!token.IsCancellationRequested) { Add(residuals, ErasureResidual.ReactorRepairUnverified); }
+                EventStore = store.Name, Namespace = store.Namespace, ObserverId = repair.ObserverId, EventSequenceId = repair.EventSequenceId, Partition = source
+            });
         }
     }
 
@@ -217,12 +213,9 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
         foreach (var repair in plan.Repairs)
         {
             token.ThrowIfCancellationRequested();
-            try
-            {
-                foreach (var partition in await planner.FailedPartitions(repair.ObserverId))
-                    if (!partition.IsResolved) Add(residuals, ErasureResidual.FailedObserverPartitions);
-            }
-            catch when (!token.IsCancellationRequested) { Add(residuals, ErasureResidual.FailedObserverPartitions); }
+            foreach (var partition in await planner.FailedPartitions(repair.ObserverId))
+                if (!partition.IsResolved && (repair.Kind == RepairKind.Projection || repair.Sources.Contains(partition.Partition)))
+                    Add(residuals, ErasureResidual.FailedObserverPartitions);
         }
     }
 
@@ -230,21 +223,32 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
     {
         var good = 0;
         foreach (var source in plan.Sources)
-        {
-            token.ThrowIfCancellationRequested();
-            var numbers = source.SequencesToRedact.ToHashSet();
-            var correct = true;
-            var tail = await store.EventLog.GetTailSequenceNumber(source.Id);
-            await foreach (var entry in ErasurePlan.Read(store.EventLog, tail, source.Id, token))
-            {
-                var planned = numbers.Remove(entry.Context.SequenceNumber.Value);
-                var type = entry.Context.EventType.Id.Value;
-                if (type == ErasurePlan.Redacted) continue;
-                if (planned || (source.Exclusive && !IsRetirementBarrier(workspace, source, type))) correct = false;
-            }
-            if (correct && numbers.Count == 0) good++;
-        }
+            if (await SourceIsRedacted(workspace, source, token)) good++;
         return good;
+    }
+
+    async Task<bool> SourceIsRedacted(Guid workspace, ErasureSource source, CancellationToken token)
+    {
+        token.ThrowIfCancellationRequested();
+        var numbers = source.SequencesToRedact.ToHashSet();
+        var correct = true;
+        var barrierSeen = false;
+        var tail = await store.EventLog.GetTailSequenceNumber(source.Id);
+        await foreach (var entry in ErasurePlan.Read(store.EventLog, tail, source.Id, token))
+        {
+            var planned = numbers.Remove(entry.Context.SequenceNumber.Value);
+            var type = entry.Context.EventType.Id.Value;
+            if (type == ErasurePlan.Redacted) continue;
+            var barrier = IsRetirementBarrier(workspace, source, type);
+            barrierSeen |= barrier;
+            if (planned || (source.Exclusive && !barrier)) correct = false;
+        }
+        if (numbers.Count != 0) throw new ErasureRefused(ErasureFailure.OperationFailed);
+        if ((source.Exclusive || source.Id == workspace.ToString("D")) && !barrierSeen)
+            throw new ErasureRefused(ErasureFailure.SourceNotSealed);
+        if (source.Exclusive && !await store.EventLog.IsStreamCompleted(ClosedStreamScope.ForEventSource(source.Id)))
+            throw new ErasureRefused(ErasureFailure.SourceNotSealed);
+        return correct;
     }
 
     static bool IsRetirementBarrier(Guid workspace, ErasureSource source, string type) =>

@@ -21,6 +21,7 @@ internal sealed class SourceIndexStore(MarketAnalyticsStore database)
             PRIMARY KEY (workspace_id, event_source_id)
         );
         CREATE INDEX IF NOT EXISTS workspace_source_by_source ON workspace_source(event_source_id);
+        CREATE TABLE IF NOT EXISTS workspace_source_erased (workspace_id TEXT PRIMARY KEY);
         """;
 
     static readonly ConcurrentDictionary<Type, PropertyInfo[]> _workspaceProperties = new();
@@ -39,7 +40,8 @@ internal sealed class SourceIndexStore(MarketAnalyticsStore database)
                 command.Transaction = transaction;
                 command.CommandText = """
                     INSERT INTO workspace_source(workspace_id, event_source_id, first_seq, last_seq, ownership)
-                        VALUES($workspace, $source, $seq, $seq, $ownership)
+                        SELECT $workspace, $source, $seq, $seq, $ownership
+                        WHERE NOT EXISTS (SELECT 1 FROM workspace_source_erased WHERE workspace_id = $workspace)
                         ON CONFLICT(workspace_id, event_source_id) DO UPDATE SET
                             first_seq = MIN(first_seq, excluded.first_seq),
                             last_seq = MAX(last_seq, excluded.last_seq),
@@ -120,11 +122,17 @@ internal sealed class SourceIndexStore(MarketAnalyticsStore database)
         using var transaction = connection.BeginTransaction();
         using var command = connection.CreateCommand();
         command.Transaction = transaction;
-        command.CommandText = "DELETE FROM workspace_source WHERE workspace_id = $workspace";
+        // Install the write barrier in the same transaction: a late reactor replay cannot restore purged rows.
+        command.CommandText = """
+            INSERT OR IGNORE INTO workspace_source_erased (workspace_id) VALUES ($workspace);
+            DELETE FROM workspace_source WHERE workspace_id = $workspace;
+            """;
         command.Parameters.AddWithValue("$workspace", workspace.ToString("D"));
         await command.ExecuteNonQueryAsync(token);
         command.CommandText = "SELECT COUNT(*) FROM workspace_source WHERE workspace_id = $workspace";
         var remaining = (long)(await command.ExecuteScalarAsync(token))!;
+        command.CommandText = "SELECT COUNT(*) FROM workspace_source_erased WHERE workspace_id = $workspace";
+        if ((long)(await command.ExecuteScalarAsync(token))! != 1) throw new IOException("The workspace source index write barrier is missing.");
         await transaction.CommitAsync(token);
         return remaining != 0;
     }
