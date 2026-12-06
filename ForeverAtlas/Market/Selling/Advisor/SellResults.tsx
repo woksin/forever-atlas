@@ -1,6 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useTranslation } from '@cratis/arc.react';
+import { postingRuleText } from '../PostingRules/postingRuleText';
+import { PostingRuleAdvice } from '../PostingRules/PostingRuleAdvice';
+
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { Guid } from '@cratis/fundamentals';
@@ -93,6 +97,7 @@ interface SellResultsProps {
 
 export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResultsProps) => {
     const { text, format, copper, instant, locationLabel } = useSellLabels();
+    const posting = useTranslation(postingRuleText);
     const [sortByValue, setSortByValue] = useState(false);
     const decisions = {
         [SellDecision.keep]: text.decision.keep, [SellDecision.post]: text.decision.post, [SellDecision.vendor]: text.decision.vendor, [SellDecision.unknown]: text.decision.unknown,
@@ -103,6 +108,7 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
             <ExportNotice audience={ExportAudience.Private} />
             <Proceeds rows={rows} /><Button onClick={() => downloadCsv(rows)}>{text.results.exportCsv}</Button>
         </Box>
+        {rows.some(row => row.posting) && <Typography variant='body2'>{posting.baseline}</Typography>}
         <TableContainer component={Paper} variant='outlined'>
             <CardTable size='small' aria-label={text.results.tableLabel}>
                 <TableHead><TableRow>
@@ -114,7 +120,10 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
                         {row.characterName} · {locationLabel(row.location)} · {row.stockKnowledge} · {instant(row.stockObservedAt)}{row.stockSource && ` · ${row.stockSource}`}
                     </Typography></TableCell>
                     <TableCell>
-                        <strong>{decisions[row.decision]}</strong><Typography variant='body2'>{row.reasons.join(' ')}</Typography>
+                        {(!row.posting || row.decision === SellDecision.keep) && <>
+                            <strong>{decisions[row.decision]}</strong><Typography variant='body2'>{row.reasons.join(' ')}</Typography>
+                        </>}
+                        {row.posting && <PostingRuleAdvice rule={row.posting} />}
                         {row.stock && <>
                             <StockSummary position={row.stock} sellQuantity={row.quantity} />
                             <StockDetails workspaceId={workspaceId} itemId={row.itemId} itemName={row.itemName} />

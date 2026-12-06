@@ -5,6 +5,9 @@ using ForeverAtlas.Market.Prices;
 using ForeverAtlas.Market.Selling.Fees;
 using ForeverAtlas.Market.Selling.Assumptions;
 using ForeverAtlas.Market.Selling.Keeping;
+using ForeverAtlas.Market.Selling.PostingRules;
+using ForeverAtlas.Market.Selling.PostingRules.Removing;
+using ForeverAtlas.Market.Selling.PostingRules.Setting;
 using ForeverAtlas.Market.Selling.Thresholds;
 using ForeverAtlas.Market.Selling.Vendor;
 using ForeverAtlas.Workspaces;
@@ -33,6 +36,7 @@ public record SellVendorEvidence(string Market, int ItemId, long UnitCopper, str
 public record SellPreferences(SellPreferencesId Id, SellThreshold Threshold, int[] KeepItemIds, SellFeeEvidence[] Fees, SellVendorEvidence[] VendorPrices)
 {
     public AuctionFeeAssumptions? AuctionAssumptions { get; init; }
+    public PostingRule[]? PostingRules { get; init; }
 
     public static ISubject<IEnumerable<SellPreferences>> SellPreferencesForWorkspace(WorkspaceId workspaceId, IReadModels models)
     {
@@ -77,6 +81,18 @@ public record SellPreferences(SellPreferencesId Id, SellThreshold Threshold, int
 
     public static SellPreferences? Reduce(AuctionFeeAssumptionsCleared cleared, SellPreferences? current) =>
         current is null ? null : current with { AuctionAssumptions = null };
+
+    public static SellPreferences Reduce(AuctionPostingRuleSet set, SellPreferences? current, EventContext context)
+    {
+        var preferences = current ?? Empty(new(Guid.Parse(context.EventSourceId.Value)));
+        return preferences with { PostingRules = WithRule(preferences.PostingRules, set.Rule.Scope, set.Rule) };
+    }
+
+    public static SellPreferences? Reduce(AuctionPostingRuleRemoved removed, SellPreferences? current) =>
+        current is null ? null : current with { PostingRules = WithRule(current.PostingRules, removed.Scope, null) };
+
+    internal static PostingRule[] WithRule(PostingRule[]? rules, PostingRuleScope scope, PostingRule? after) =>
+        [.. (rules ?? []).Where(rule => rule.Scope != scope), .. after is null ? [] : new[] { after }];
 
     public static SellPreferences? Reduce(WorkspaceItemRemoved removed, SellPreferences? current) => null;
 

@@ -56,7 +56,7 @@ internal static class SellValuation
             evidence, prices.Fees, prices.Vendor, null, null, null, null);
     }
 
-    static string? RejectQuote(SellQuote quote, bool includeFixture, DateTimeOffset now, TimeSpan maxAge)
+    internal static string? RejectQuote(SellQuote quote, bool includeFixture, DateTimeOffset now, TimeSpan maxAge)
     {
         if (quote.IsFixture && !includeFixture) return "Synthetic fixture quotes are excluded.";
         if (!quote.IsFixture && quote.FactType is not (FactTypes.Observed or FactTypes.Official or FactTypes.Community))
@@ -119,7 +119,7 @@ internal static class SellValuation
     static long? StackValue(long? unit, int quantity) => (decimal?)unit * quantity is > 0 and <= MaxSafeCopper
         ? unit!.Value * quantity : null;
 
-    static int Rank(string confidence) => confidence switch
+    internal static int Rank(string confidence) => confidence switch
     {
         ConfidenceClasses.High => 3, ConfidenceClasses.Medium => 2, ConfidenceClasses.Low => 1, _ => 0
     };

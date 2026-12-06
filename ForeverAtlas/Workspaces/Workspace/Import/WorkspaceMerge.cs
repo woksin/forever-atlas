@@ -1,4 +1,5 @@
 using System.Globalization;
+using ForeverAtlas.Market.Selling.PostingRules;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
@@ -1142,6 +1143,14 @@ internal sealed class WorkspaceMerge
                     [.. taken.Where(entry => entry.Kind == "item").Select(entry => (int)entry.Value)],
                     taken.Any(entry => entry.Kind == "auction-assumptions") ? _file.SellPreferences!.AuctionAssumptions : null)
             }, WorkspaceImportLimits.MaxSellKeepItems + 2);
+
+        Rows(WorkspaceImportSections.PostingRules, _settings, _file.SellPreferences?.PostingRules, _live.SellPreferences?.PostingRules,
+            (rule, _) => rule.Scope.Key(), (rule, _) => Setting(rule), (draft, taken) =>
+            {
+                if (taken.Length == 0) return;
+                var sell = draft.Export.SellPreferences ?? new SellPreferencesExport(null, []);
+                draft.Export = draft.Export with { SellPreferences = sell with { PostingRules = taken } };
+            }, PostingRule.MaximumRules);
 
         Rows(WorkspaceImportSections.Watchlist, _entries, _file.Watchlist, _live.Watchlist,
             (entry, _) => Text(entry.MarketKey, entry.ItemId), (entry, _) => Text(entry.AlertBelowCopper, entry.AlertAboveCopper),

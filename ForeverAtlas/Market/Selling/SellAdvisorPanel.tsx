@@ -14,6 +14,9 @@ import { useAccountRevision } from '../../Inventory/Holdings/useAccountRevision'
 import { SavedPlansInWorkspace } from '../../Workshop/Production/Listing/Listing';
 import { RaidPrepInWorkspace } from '../../Progression/RaidPrep/Readiness/Readiness';
 import { SellPreferencesForWorkspace } from './Preferences/Preferences';
+import { useTranslation } from '@cratis/arc.react';
+import { postingRuleText } from './PostingRules/postingRuleText';
+import { PostingRulesEditor } from './PostingRules/PostingRulesEditor';
 import { SellSettings } from './Preferences/SellSettings';
 import { SellDownload } from './Export/SellDownload';
 import { SellHintsDownload } from './SellHints/SellHintsDownload';
@@ -39,6 +42,7 @@ const useObservedEvidence = (result: QueryResultWithState<AuctionOutcomeHistory>
 
 export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
     const { text, format } = useSellLabels();
+    const postingText = useTranslation(postingRuleText);
     const [selected, setSelected] = useState('');
     const [decision, setDecision] = useState('');
     const [location, setLocation] = useState('');
@@ -61,8 +65,13 @@ export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; i
     useRefreshOn(revision, () => { refresh(request); });
 
     const term = item.trim().toLowerCase();
-    const visible = holdings.filter(row => (!decision || String(row.decision) === decision) && (!location || row.location === location) &&
-        (!term || row.itemName.toLowerCase().includes(term) || String(row.itemId).includes(term)));
+    const visible = holdings.filter(row => {
+        const outcome = row.posting && row.decision !== SellDecision.keep
+            ? row.posting.unitCopper == null ? 'hold' : String(SellDecision.post)
+            : String(row.decision);
+        return (!decision || outcome === decision) && (!location || row.location === location) &&
+            (!term || row.itemName.toLowerCase().includes(term) || String(row.itemId).includes(term));
+    });
 
     return <Box sx={{ display: 'grid', gap: 2 }}>
         <Typography variant='h2'>{text.panel.title}</Typography>
@@ -79,6 +88,7 @@ export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; i
                 <MenuItem value={String(SellDecision.keep)}>{text.decision.keep}</MenuItem>
                 <MenuItem value={String(SellDecision.post)}>{text.decision.post}</MenuItem>
                 <MenuItem value={String(SellDecision.vendor)}>{text.decision.vendor}</MenuItem>
+                <MenuItem value='hold'>{postingText.holdFilter}</MenuItem>
                 <MenuItem value={String(SellDecision.unknown)}>{text.decision.unknown}</MenuItem>
             </TextField>
             <TextField select label={text.panel.location} value={location} onChange={event => setLocation(event.target.value)} sx={{ minWidth: { sm: 155 } }}>
@@ -93,6 +103,7 @@ export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; i
         </QueryState>
         <AuctionOutcomePanel result={outcomes} isDemo={isDemo} term={term} />
         <QueryState {...settings}>
+            {settings.isSuccess && <PostingRulesEditor key={workspaceId.toString()} workspaceId={workspaceId} rules={preferences?.postingRules ?? []} />}
             {settings.isSuccess && <SellSettings workspaceId={workspaceId} preferences={preferences} marketKeys={marketKeys} />}
         </QueryState>
         <SellDownload workspaceId={workspaceId} />

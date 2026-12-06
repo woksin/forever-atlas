@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.6 shows manual auction posting-rule hints when a Sell export proposes a rule-based price, stack size and duration (B-494). Exports without these rows still use schema 2. Older addons ignore schema 3 sell files; update the addon and Connector. Live Forever behavior is unverified.
+
 - 0.2.5 records daily and weekly quest observations in a private SavedVariables section. Use `/fatlas repeatable` to set or remove unverified cadence, reward and completion-flag assumptions. Live Forever support is unverified (B-493).
 
 - 0.2.4 adds a read-only **Craft Queue** tab for a saved Workshop plan exported through the Connector (B-500). It estimates progress from new output seen in bags; it never crafts or writes progress back to the app. Live Forever behavior is unverified.

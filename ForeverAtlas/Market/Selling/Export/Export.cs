@@ -43,7 +43,7 @@ public class SellExportController(IReadModels models, TimeProvider clock) : Cont
         AddonExportScope.Require(rejections, "scope.build", scope.Build, 40);
         if (rejections.Count > 0) return UnprocessableEntity(rejections);
 
-        var advice = await SellAdvice.Calculate(workspace, character, models, clock, allowFixture: false);
+        var advice = await SellAdvice.ForSellExport(workspace, character, models, clock);
         if (await models.GetInstanceById<WorkspaceContents>(workspace.Value) is not { IsDeleted: false, IsDemo: false } contents ||
             !contents.CharacterIds.Contains(request.CharacterId)) return Refuse("The character is no longer in this workspace roster.");
         return Download(scope, advice);
@@ -53,10 +53,10 @@ public class SellExportController(IReadModels models, TimeProvider clock) : Cont
     {
         var now = clock.GetUtcNow();
         var generatedAt = now.ToUnixTimeSeconds();
-        var candidates = advice.Select(row => (Advice: row, ExpiresAt: CacheExpiry(row, now)?.ToUnixTimeSeconds()))
+        var candidates = ApplyPostingRules(advice).Select(row => (Advice: row, ExpiresAt: CacheExpiry(row, now)?.ToUnixTimeSeconds()))
             .Where(row => row.ExpiresAt > generatedAt).ToArray();
         var items = candidates.Select(row => row.Advice).GroupBy(row => (row.ItemId, row.Decision))
-            .Select(group => Row(group.Key.ItemId, group.Key.Decision, group.ToArray())).ToArray();
+            .Select(group => Row(group.Key.ItemId, group.Key.Decision, group.ToArray())).OfType<SellItem>().ToArray();
         if (items.Length > MaxRows || items.Any(row => row.Quantity > SellValuation.MaxSafeCopper))
             return Refuse("The sell export exceeds the addon row or quantity limit.");
         var expiresAt = candidates.Select(row => row.ExpiresAt!.Value)
@@ -64,9 +64,27 @@ public class SellExportController(IReadModels models, TimeProvider clock) : Cont
         if (generatedAt <= 0 || expiresAt > MaxUnixSecond || expiresAt <= generatedAt)
             return Refuse("The export is not current. Check your observations and system clock.");
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new SellDocument(2, generatedAt, expiresAt, scope, items), _wire);
+        var schema = items.Any(item => item is not { StackSize: null, DurationHours: null }) ? 3 : 2;
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new SellDocument(schema, generatedAt, expiresAt, scope, items), _wire);
         if (bytes.Length > MaxDocumentBytes) return Refuse("The sell export exceeds the Connector's 256 KiB file limit.");
         return File(bytes, "application/json");
+    }
+
+    static IEnumerable<SellAdvice> ApplyPostingRules(IEnumerable<SellAdvice> advice)
+    {
+        foreach (var row in advice)
+        {
+            if (row.Posting is null)
+            {
+                yield return row;
+                continue;
+            }
+
+            if (row.Posting is { UnitCopper: { } target, SuggestedQuantity: > 0 } suggestion && row.Location == InventoryLocation.Bags)
+                yield return row with { Decision = SellDecision.Post, AuctionUnitCopper = target, Quantity = suggestion.SuggestedQuantity,
+                    CacheReasonCode = suggestion.Reason, EvidenceExpiresAt = suggestion.ExpiresAt };
+            else if (row.Decision != SellDecision.Post) yield return row;
+        }
     }
 
     static DateTimeOffset? CacheExpiry(SellAdvice row, DateTimeOffset now) => row.Decision switch
@@ -77,12 +95,19 @@ public class SellExportController(IReadModels models, TimeProvider clock) : Cont
         _ => null
     };
 
-    static SellItem Row(int itemId, SellDecision decision, SellAdvice[] group)
+    static SellItem? Row(int itemId, SellDecision decision, SellAdvice[] group)
     {
         var first = group[0];
         var name = first.Auction is { IsFixture: true } ? "" : AddonExportScope.Clean(first.ItemName);
         if (!AddonExportScope.Fits(name, 180)) name = $"Item {itemId}";
         var quantity = group.Sum(row => (long)row.Quantity);
+        if (decision == SellDecision.Post && first.Posting is { } rule)
+        {
+            // Only export full proposed stacks already in bags, never an estimate that depends on stock in the bank.
+            quantity = quantity / rule.StackSize * rule.StackSize;
+            return quantity > 0 ? new(itemId, name, quantity, "post", first.AuctionUnitCopper, null, first.CacheReasonCode,
+                rule.StackSize, rule.DurationHours) : null;
+        }
         return decision switch
         {
             SellDecision.Keep => new(itemId, name, quantity, "keep", null, KeepReason(group), null),
@@ -118,5 +143,6 @@ public class SellExportController(IReadModels models, TimeProvider clock) : Cont
 
     IActionResult Refuse(string reason) => UnprocessableEntity(new[] { reason });
     sealed record SellDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope, SellItem[] Items);
-    sealed record SellItem(int ItemId, string Name, long Quantity, string Action, long? UnitCopper, string? Reason, string? ReasonCode);
+    sealed record SellItem(int ItemId, string Name, long Quantity, string Action, long? UnitCopper, string? Reason, string? ReasonCode,
+        int? StackSize = null, int? DurationHours = null);
 }

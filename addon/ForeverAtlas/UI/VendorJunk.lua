@@ -6,7 +6,7 @@ local page, pageSize, listLimit, width = 1, 5, 100, 366
 
 local function cache()
     local data = ns.Enabled("bags") and ns.CachedSell()
-    if data and data.schema == 2 then return data end
+    if data and data.schema >= 2 then return data end
 end
 
 local function neverSell()

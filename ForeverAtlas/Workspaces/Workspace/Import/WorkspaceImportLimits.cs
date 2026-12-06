@@ -7,6 +7,7 @@ using ForeverAtlas.Workshop.Enchanting.Yields;
 using ForeverAtlas.Characters.Pets.Roster;
 using ForeverAtlas.Progression.Sightings.Observing;
 using ForeverAtlas.Progression.Instances.Recaps;
+using ForeverAtlas.Market.Selling.PostingRules;
 using System.Text.Json;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
@@ -150,6 +151,7 @@ public static class WorkspaceImportLimits
         (["reminders"], MaxReminders),
         (["weekBlocks"], MaxWeekBlocks),
         (["sellPreferences", "keepItemIds"], MaxSellKeepItems),
+        (["sellPreferences", "postingRules"], PostingRule.MaximumRules),
         (["watchlist"], MaxWatchlistEntries),
         (["wantedItems"], WantedList.MaximumItems),
         (["softReserves"], SoftReserveBook.MaximumEntries),

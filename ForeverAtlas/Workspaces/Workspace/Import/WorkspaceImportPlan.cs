@@ -60,6 +60,7 @@ public static class WorkspaceImportSections
     public const string AccountGoals = "accountGoals";
     public const string Reminders = "reminders";
     public const string SellPreferences = "sellPreferences";
+    public const string PostingRules = "postingRules";
     public const string Watchlist = "watchlist";
     public const string WantedItems = "wantedItems";
     public const string GearTargets = "gearTargets";
