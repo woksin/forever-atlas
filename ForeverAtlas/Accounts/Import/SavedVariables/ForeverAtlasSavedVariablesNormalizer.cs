@@ -236,7 +236,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             OwnMailTransfers = fields.Section("ownMailTransfers", OwnMailTransferFields.Read),
             RepeatableQuests = fields.Section("repeatableQuests", RepeatableQuestFields.Read),
             RecipeBands = fields.Section("recipeBands", RecipeBandFields.Read),
-            ItemSetProgress = fields.Section("itemSetProgress", ItemSetProgressFields.Read),
+            ItemSetProgress = ItemSetProgressFields.Read(fields),
             WeaponSkillLines = fields.Section("weaponSkillLines", WeaponSkillFields.SkillLines)
         };
         fields.WarnAboutUnknownFields();

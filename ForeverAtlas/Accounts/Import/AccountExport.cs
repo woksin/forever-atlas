@@ -114,6 +114,8 @@ public record ExportedSections(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedWeaponSkillLines? WeaponSkillLines { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedItemSetProgress? ItemSetProgress { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]

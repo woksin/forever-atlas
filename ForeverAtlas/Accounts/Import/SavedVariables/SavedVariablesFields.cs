@@ -168,6 +168,31 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         }).ToArray();
     }
 
+    internal SavedVariablesFields? TableOrNull(string field) => Take(field) is LuaTable value
+        ? new(value, $"{path}.{field}", warnings)
+        : null;
+
+    // Optional evidence can retain usable rows without making malformed rows or over-count arrays fatal.
+    internal T[] BoundedRows<T>(string field, Func<SavedVariablesFields, T?> transform, int maximum) where T : class
+    {
+        if (TableOrNull(field) is not { } array) return [];
+
+        var rows = new SortedDictionary<long, LuaTable>();
+        foreach (var entry in array._remaining)
+        {
+            if (entry.Key is LuaNumber { Integer: > 0 and var index } && entry.Value is LuaTable value)
+                rows[index] = value;
+        }
+
+        return rows.Values.Take(maximum).Select((value, index) =>
+        {
+            var row = new SavedVariablesFields(value, $"{path}.{field}[{index + 1}]", warnings);
+            var item = transform(row);
+            row.WarnAboutUnknownFields();
+            return item;
+        }).OfType<T>().ToArray();
+    }
+
     internal int[]? Integers(string field, int maximum = ImportAccountExportValidator.MaximumQuestRows)
     {
         var array = OptionalObject(field);
@@ -258,7 +283,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         }
     }
 
-    LuaValue Take(string field) => _remaining.Remove(new LuaString(field), out var value) ? value : LuaNil.Value;
+    internal LuaValue Take(string field) => _remaining.Remove(new LuaString(field), out var value) ? value : LuaNil.Value;
 
     static Dictionary<LuaValue, LuaValue> FieldsFrom(LuaTable source)
     {
