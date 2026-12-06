@@ -12,6 +12,7 @@ const prefixes = new Map<string, SearchScope>([
     ['char', SearchScope.Character], ['character', SearchScope.Character], ['karakter', SearchScope.Character],
     ['goal', SearchScope.Goal], ['mål', SearchScope.Goal],
     ['place', SearchScope.Place], ['sted', SearchScope.Place],
+    ['encounter', SearchScope.Encounter], ['boss', SearchScope.Encounter],
 ]);
 
 export const searchInput = (value: string) => {

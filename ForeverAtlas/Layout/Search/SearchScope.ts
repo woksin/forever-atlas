@@ -6,4 +6,5 @@ export enum SearchScope {
     Character = 'character',
     Goal = 'goal',
     Place = 'place',
+    Encounter = 'encounter',
 }

@@ -111,6 +111,8 @@ internal static class EventOwnershipRules
         ["drop-target-marked-obtained"] = EventOwnership.ViaSource,
         ["drop-target-removed"] = EventOwnership.ViaSource,
         ["drop-target-reopened"] = EventOwnership.ViaSource,
+        ["encounter-prep-note-removed"] = EventOwnership.CarriesWorkspace,
+        ["encounter-prep-note-saved"] = EventOwnership.CarriesWorkspace,
         ["equipment-observed"] = EventOwnership.ViaSource,
         ["equipment-warnings-set"] = EventOwnership.ViaSource,
         ["event-calendar-observed"] = EventOwnership.ViaSource,

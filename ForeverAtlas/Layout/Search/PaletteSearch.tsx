@@ -102,6 +102,7 @@ const describeHit: Partial<Record<Category, Describe>> = {
         ...(searchEntityDestination(hit.key) ?? { path: '/ledger' }),
         detail: join(hit.key.startsWith('goal:gold:') && text.goldGoal, who && fill(text.forCharacters, { characters: who })),
     }),
+    encounter: hit => ({ ...(searchEntityDestination(hit.key) ?? { path: '/raid-prep' }), detail: hit.context ?? '' }),
     place: hit => ({ ...(searchEntityDestination(hit.key) ?? { path: '/farming/places' }), detail: hit.context ?? '' }),
     quest: (hit, who, text, fill) => ({
         path: '/progression', params: { tab: 'quests' }, detail: join(hit.context, who && fill(text.inJournalOf, { characters: who })),

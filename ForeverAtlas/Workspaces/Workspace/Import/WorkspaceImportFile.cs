@@ -46,7 +46,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
         nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows), nameof(WorkspaceExport.FarmSessions), nameof(WorkspaceExport.FarmRoutes), nameof(WorkspaceExport.OpportunityPlans), nameof(WorkspaceExport.SoftReserves),
         nameof(WorkspaceExport.GuildPoints), nameof(WorkspaceExport.PlayWindows), nameof(WorkspaceExport.OwnMailTransfers), nameof(WorkspaceExport.OpportunityLedgerLinks),
-        nameof(WorkspaceExport.LootAddonHistory), nameof(WorkspaceExport.JournalNotes), nameof(WorkspaceExport.BuyRules)
+        nameof(WorkspaceExport.LootAddonHistory), nameof(WorkspaceExport.JournalNotes), nameof(WorkspaceExport.BuyRules), nameof(WorkspaceExport.EncounterPrepNotes)
     ];
 
     /// <summary>
@@ -112,6 +112,8 @@ public static class WorkspaceImportFile
                 return "The file contains invalid or duplicate roster plans.";
             if (export.FarmRoutes is { } routes && !FarmRouteBackup.Valid(routes))
                 return "The file contains invalid or duplicate farm routes or versions.";
+            if (export.EncounterPrepNotes is { } encounterNotes && !EncounterPrepNoteBackup.Valid(encounterNotes))
+                return "The file contains invalid or duplicate encounter prep notes.";
             if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))
                 return "The file contains invalid or duplicate soft reserves.";
             if (export.LootAddonHistory is { } loot && !LootAddonExport.Valid(loot))

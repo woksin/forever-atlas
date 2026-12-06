@@ -12,6 +12,7 @@ using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Progression.Catalog;
+using ForeverAtlas.Progression.EncounterPrep.Listing;
 using ForeverAtlas.Progression.Quests.Journal;
 using ForeverAtlas.Progression.Reputation.Progress;
 using WorkspaceEntry = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
@@ -27,6 +28,7 @@ public static class SearchCategories
     public const string Recipe = "recipe";
     public const string Goal = "goal";
     public const string Place = "place";
+    public const string Encounter = "encounter";
     public const string Quest = "quest";
     public const string Reputation = "reputation";
     public const string Timeline = "timeline";
@@ -67,7 +69,7 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
         var text = (term ?? string.Empty).Trim();
         if (text.Length > LongestTerm) text = text[..LongestTerm];
         var empty = new WorkspaceSearch(text, false, false, ShortestTerm, []) { WorkspaceId = workspaceId, Scope = scope, Offset = search.Offset };
-        if (text.Length < ShortestTerm || scope is not (null or SearchCategories.Item or SearchCategories.Goal or SearchCategories.Place)) return empty;
+        if (text.Length < ShortestTerm || scope is not (null or SearchCategories.Item or SearchCategories.Goal or SearchCategories.Place or SearchCategories.Encounter)) return empty;
 
         var workspace = (await rm.Current<WorkspaceEntry>(candidate => candidate.Id == workspaceId)).FirstOrDefault();
         if (workspace is null) return empty;
@@ -78,6 +80,8 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
             var notes = await rm.Current<PlaceNoteBook>(book => book.Id == workspaceId);
             return search.Answer(empty, workspace.IsDemo, [search.Group(scope, text, PlaceHits(notes, workspace.IsDemo))]);
         }
+        if (scope == SearchCategories.Encounter)
+            return search.Answer(empty, workspace.IsDemo, [await EncounterGroup(workspaceId, text, rm, workspace.IsDemo, search)]);
         if (scope == SearchCategories.Goal)
         {
             var roster = await rm.Current<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null);
@@ -115,12 +119,24 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
                 await rm.Current<KnownRecipeObservation>(recipe => recipe.WorkspaceId == workspaceId), characters, isDemo)),
             search.Group(SearchCategories.Goal, text, GoalHits(
                 await rm.Current<GoldGoalBook>(book => book.Id == workspaceId), characters, isDemo)),
+            await EncounterGroup(workspaceId, text, rm, isDemo, search),
             search.Group(SearchCategories.Quest, text, QuestHits(text, await rm.Current<QuestJournal>(), characters, isDemo)),
             search.Group(SearchCategories.Reputation, text, ReputationHits(await rm.Current<ReputationState>(), characters, isDemo)),
             search.Group(SearchCategories.Timeline, text, TimelineHits(await rm.Current<ContentTimelineEntry>())),
             search.Group(SearchCategories.Watchlist, text, WatchlistHits(
                 await rm.Current<WatchlistEntry>(entry => entry.WorkspaceId == workspaceId), itemNames, isDemo))
         ];
+    }
+
+    static async Task<SearchGroup> EncounterGroup(WorkspaceId workspaceId, string text, IReadModels models, bool isDemo, SearchPage page)
+    {
+        if (isDemo) return page.Group(SearchCategories.Encounter, text, []);
+        bool MatchesTerm(string field) => field.Contains(text, StringComparison.OrdinalIgnoreCase);
+        var books = await models.Current<EncounterPrepBook>(book => book.Id == workspaceId);
+        var hits = books.SelectMany(book => book.Entries)
+            .Where(note => MatchesTerm(note.Key.Boss) || MatchesTerm(note.Key.Instance) || MatchesTerm(note.Key.Build) || MatchesTerm(note.Text))
+            .Select(note => new SearchHit($"encounter:{note.Key.Id()}", note.Key.Boss, $"{note.Key.Instance} · {note.Key.Build}", [], 0, false));
+        return page.Group(SearchCategories.Encounter, text, hits, alreadyMatched: true);
     }
 
     sealed record SearchPage(int Offset, int? Limit, bool ByName, bool Descending)
@@ -156,9 +172,9 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
         }
 
         // Default relevance puts prefix matches first, followed by names and a stable entity key within each category.
-        public SearchGroup Group(string category, string term, IEnumerable<SearchHit> candidates)
+        public SearchGroup Group(string category, string term, IEnumerable<SearchHit> candidates, bool alreadyMatched = false)
         {
-            var matches = candidates.Where(hit => Matches(term, hit.Name, hit.ItemId) ||
+            var matches = candidates.Where(hit => alreadyMatched || Matches(term, hit.Name, hit.ItemId) ||
                 (category == SearchCategories.Place && hit.Context?.Contains(term, StringComparison.OrdinalIgnoreCase) == true));
             var names = StringComparer.OrdinalIgnoreCase;
             var ordered = ByName

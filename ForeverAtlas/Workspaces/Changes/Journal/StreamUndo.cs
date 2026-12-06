@@ -41,6 +41,9 @@ using ForeverAtlas.Workspaces.Changes.Undoing;
 using ForeverAtlas.Workspaces.Workspace;
 
 using ForeverAtlas.Professions.Specializations.Recording;
+using ForeverAtlas.Progression.EncounterPrep.Listing;
+using ForeverAtlas.Progression.EncounterPrep.Removing;
+using ForeverAtlas.Progression.EncounterPrep.Saving;
 using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
 
@@ -70,6 +73,8 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     readonly Dictionary<Guid, CharacterSpecializations?> _specializations = [];
     AuthoredFarmRouteBook? _farmRoutes;
     bool _readFarmRoutes;
+    EncounterPrepBook? _encounterNotes;
+    bool _readEncounterNotes;
     int? _rules;
     int _rulesDelta;
 
@@ -138,6 +143,16 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         return _farmRoutes;
     }
 
+    internal async Task<EncounterPrepBook?> EncounterNotes()
+    {
+        if (!_readEncounterNotes)
+        {
+            _encounterNotes = (await reads.Get<EncounterPrepBook>(WorkspaceId.Value)).Instance;
+            _readEncounterNotes = true;
+        }
+        return _encounterNotes;
+    }
+
     // The count is a query over the stored rules, not a guarded decision read (ADR 0202, limits).
     internal async Task<int> Rules() =>
         (_rules ??= (await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count) + _rulesDelta;
@@ -153,6 +168,12 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     {
         switch (appended)
         {
+            case EncounterPrepNoteSaved saved:
+                _encounterNotes = EncounterPrepBook.Reduce(saved, await EncounterNotes());
+                break;
+            case EncounterPrepNoteRemoved removed:
+                _encounterNotes = EncounterPrepBook.Reduce(removed, await EncounterNotes());
+                break;
             case FarmRouteCurrentVersionRestored restored:
                 _farmRoutes = AuthoredFarmRouteBook.Reduce(restored, await FarmRoutes(), EventContext.EmptyWithEventSourceId(WorkspaceId));
                 break;
@@ -215,6 +236,7 @@ internal static class StreamUndo
         if (Unavailable(availability, change.GdkpAfter is not null) is { } unavailable) return (null, unavailable);
         if (change.Kind is RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided)
             return await UndoGdkp(journal.Id.Value, change, reads);
+        if (change.EncounterPrep is { } encounter) return await UndoEncounter(journal.Id.Value, encounter, reads);
         if (change.FarmRoute is { } route)
             return journal.Id.Value == reads.WorkspaceId.Value && (await reads.FarmRoutes())?.Find(route.RouteId) is { } history &&
                 history.CurrentVersionId == route.After && (route.Before is null || history.Versions.Any(version => version.Id == route.Before))
@@ -235,6 +257,17 @@ internal static class StreamUndo
         if (change.Reputation is not null || change.Gear is not null) return await UndoCharacterGoal(journal.Id.Value, change, reads);
         var (compensation, problem) = await DecideOther(journal, change, reads);
         return (compensation, problem is null ? null : new UndoProblem(problem));
+    }
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoEncounter(Guid streamId, EncounterPrepChange change, UndoReads reads)
+    {
+        if (streamId != reads.WorkspaceId.Value || reads.Workspace.IsDemo) return (null, UndoProblem.StateChanged);
+        var book = await reads.EncounterNotes();
+        if (book?.Find(change.Key) != change.After ||
+            (change.After is null && change.Before is not null && book?.Entries.Length >= EncounterPrepBook.MaximumEntries))
+            return (null, UndoProblem.StateChanged);
+        return (change.Before is { } before ? new EncounterPrepNoteSaved(reads.WorkspaceId, before)
+            : new EncounterPrepNoteRemoved(reads.WorkspaceId, change.Key), null);
     }
 
     static async Task<(object? Compensation, UndoProblem? Problem)> UndoRosterPlan(StreamChanges journal, StreamChange change, UndoReads reads)

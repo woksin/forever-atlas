@@ -394,6 +394,7 @@ ns.L.compactPanel = {
     expired = "Eksporten er utløpt · lagret %s. Oppdater den og last inn grensesnittet på nytt manuelt.",
     empty = "Ingen rader i denne eksporten.", current = "Nåværende karakter",
     due = "%s · %s", dueDetail = "Forfaller %s · Grunnlag: %s",
+    encounterPrep = "Forberedelsesnotat · %s",
     restockDetail = "Mål: %.0f · I veskene nå: %s", planDetail = "Planlagt kjøpt: %.0f · I veskene nå: %s",
     craft = "%s · %.0f tilvirkninger", craftDetail = "Planlagt produsert: %.0f · I veskene nå: %s", unknownOutput = "Ukjent produkt",
     routeNote = "Kun lagrede rutestopp. Eksporten inneholder ingen innkjøpslinjer.",

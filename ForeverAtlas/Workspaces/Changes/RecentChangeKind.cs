@@ -127,5 +127,11 @@ public enum RecentChangeKind
     SectionSourcePinned = 104,
 
     /// <summary>A player returned a character section to automatic source selection.</summary>
-    SectionSourcePinCleared = 105
+    SectionSourcePinCleared = 105,
+
+    /// <summary>A player saved a note for an encounter and build.</summary>
+    EncounterPrepNoteSaved = 134,
+
+    /// <summary>A player removed a note for an encounter and build.</summary>
+    EncounterPrepNoteRemoved = 135
 }

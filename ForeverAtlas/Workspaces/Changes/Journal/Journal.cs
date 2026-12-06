@@ -51,6 +51,8 @@ using ForeverAtlas.Workspaces.Changes.BulkEditing;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Noting;
 using ForeverAtlas.Professions.Specializations.Recording;
+using ForeverAtlas.Progression.EncounterPrep.Removing;
+using ForeverAtlas.Progression.EncounterPrep.Saving;
 using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
 
@@ -113,7 +115,7 @@ public record StreamChange(
     TalentPlanChange? TalentPlan = null, SpecializationChange? Specialization = null,
     FarmRouteVersionChange? FarmRoute = null,
     FarmSessionRouteChange? FarmSessionRoute = null,
-    SourcedSection? PinnedSection = null);
+    SourcedSection? PinnedSection = null, EncounterPrepChange? EncounterPrep = null);
 
 /// <summary>
 /// The latest player-entered changes in the stream journal (ADR 0202): a reminder, a week
@@ -381,6 +383,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
     internal StreamChanges? After(object appended, EventContext context) => appended switch
     {
         FarmRouteCurrentVersionRestored restored => Reduce(restored, this, context),
+        EncounterPrepNoteSaved saved => Reduce(saved, this, context),
+        EncounterPrepNoteRemoved removed => Reduce(removed, this, context),
         FarmSessionRouteVersionLinked linked => Reduce(linked, this, context),
         FarmSessionNoteRemoved note => Reduce(note, this, context),
         ReputationGoalRestored restored => Reduce(restored, this, context),
@@ -438,13 +442,15 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.TalentPlanChanged or RecentChangeKind.TrackedWeaponTypeChanged
         or RecentChangeKind.RosterPlanSet or RecentChangeKind.RosterPlanCleared
         or RecentChangeKind.ProfessionSpecializationRecorded or RecentChangeKind.ProfessionSpecializationCleared
+        or RecentChangeKind.EncounterPrepNoteSaved or RecentChangeKind.EncounterPrepNoteRemoved
         or RecentChangeKind.SectionSourcePinned or RecentChangeKind.SectionSourcePinCleared;
 
     CharacterId Character() => new(Id.Value);
 
     StreamChanges Record(EventContext context, RecentChangeKind kind, string part, AuthoredState after, string? label, CharacterId? ownerId, int? itemId,
         ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null,
-        SpecializationChange? specialization = null, FarmRouteVersionChange? farmRoute = null, FarmSessionRouteChange? farmSessionRoute = null, SourcedSection? pinnedSection = null) =>
+        SpecializationChange? specialization = null, FarmRouteVersionChange? farmRoute = null, FarmSessionRouteChange? farmSessionRoute = null, SourcedSection? pinnedSection = null,
+        EncounterPrepChange? encounterPrep = null) =>
         this with
         {
             State = after,
@@ -452,7 +458,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
             [
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
                     CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan,
-                    Specialization: specialization, FarmRoute: farmRoute, FarmSessionRoute: farmSessionRoute, PinnedSection: pinnedSection)).TakeLast(MaximumEntries)
+                    Specialization: specialization, FarmRoute: farmRoute, FarmSessionRoute: farmSessionRoute, PinnedSection: pinnedSection,
+                    EncounterPrep: encounterPrep)).TakeLast(MaximumEntries)
             ]
         };
 

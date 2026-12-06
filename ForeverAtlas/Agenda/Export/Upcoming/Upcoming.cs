@@ -20,10 +20,10 @@ using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Agenda.Export.Upcoming;
 
-public record AgendaExportRequest(Guid WorkspaceId, Guid CharacterId, string CharacterKey, int RepairThreshold = 25);
+public record AgendaExportRequest(Guid WorkspaceId, Guid CharacterId, string CharacterKey, int RepairThreshold = 25, string? EncounterNoteId = null);
 
 internal sealed record AgendaDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope,
-    AgendaItem[] Items, AgendaCharacter[] Characters);
+    AgendaItem[] Items, AgendaCharacter[] Characters, string? EncounterPrep = null);
 
 internal sealed record AgendaCharacter(string Digest, string Name, AgendaChecklistRow[] Checklist);
 
@@ -70,6 +70,9 @@ public class AgendaExportController(IReadModels models, TimeProvider clock, IEnu
         var scoped = await ScopedCharacters(identity, build!, roster.Select(entry => entry.Id).ToHashSet());
         if (!scoped.Any(row => row.Id == character)) return Refuse("The character is no longer in this workspace roster.");
 
+        var (encounterPrep, noteRefusal) = await EncounterPrepLine.Select(models, workspace, scope.Build, request.EncounterNoteId);
+        if (noteRefusal is not null) return Refuse(noteRefusal);
+
         var now = clock.GetUtcNow();
         var generatedAt = now.ToUnixTimeSeconds();
         var expiresAt = generatedAt + LifetimeSeconds;
@@ -85,7 +88,7 @@ public class AgendaExportController(IReadModels models, TimeProvider clock, IEnu
         var checkedAt = clock.GetUtcNow().ToUnixTimeSeconds();
         if (checkedAt < generatedAt || checkedAt >= expiresAt) return Refuse("The export is not current. Check the system clock and try again.");
 
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(new AgendaDocument(2, generatedAt, expiresAt, scope, items, characters), _wireOptions);
+        var bytes = JsonSerializer.SerializeToUtf8Bytes(new AgendaDocument(2, generatedAt, expiresAt, scope, items, characters, encounterPrep), _wireOptions);
         if (bytes.Length > MaxDocumentBytes) return Refuse("The agenda exceeds the Connector's 256 KiB file limit.");
         return File(bytes, "application/json");
     }

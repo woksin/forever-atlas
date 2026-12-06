@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.18 displays one optional, build-matched encounter prep excerpt in the compact Agenda panel (B-537). It is never sent in game. Live Forever behavior is unverified.
+
 - 0.2.14 observes visible weapon, defense and other non-profession skill ranks and their age without expanding the skill list or training anything (B-509). The Forever skill API and heading conventions are unverified.
 
 - 0.2.13 adds `/fatlas panel`, a compact Agenda and Shopping view of cached exports with current bag counts when available (B-523). The panel opens only on request and closes for combat. Live Forever behavior is unverified.

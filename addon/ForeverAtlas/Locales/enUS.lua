@@ -597,6 +597,7 @@ ns.L.compactPanel = {
     expired = "Export expired · cached %s. Refresh it and reload the UI manually.",
     empty = "No rows in this export.", current = "Current character",
     due = "%s · %s", dueDetail = "Due %s · Evidence: %s",
+    encounterPrep = "Prep note · %s",
     restockDetail = "Target: %.0f · In bags now: %s", planDetail = "Planned to buy: %.0f · In bags now: %s",
     craft = "%s · %.0f crafts", craftDetail = "Planned output: %.0f · In bags now: %s", unknownOutput = "Output item unknown",
     routeNote = "Cached route stops only; the export contains no purchase lines.",

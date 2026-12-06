@@ -28,7 +28,9 @@ local function agenda()
         if first == second then return a < b end
         return first < second
     end)
+    if cache.encounterPrep then table.insert(dates, 1, 0) end
     return cacheAge(cache.generatedAt), dates, function(index)
+        if index == 0 then return string.format(L.encounterPrep, cache.encounterPrep) end
         local item = cache.items[index]
         local character = item.characterDigest and characters[item.characterDigest]
         local owner = character and character.name or (cache.schema == 2 and ns.L.dataBroker.workspace or L.current)

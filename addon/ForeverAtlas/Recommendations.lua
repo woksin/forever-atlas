@@ -375,7 +375,7 @@ local agendaStatuses = {
     ["gold-goal"] = { scheduled = true },
 }
 
-local agendaV2Keys = { schema = true, scope = true, generatedAt = true, expiresAt = true, items = true, characters = true }
+local agendaV2Keys = { schema = true, scope = true, generatedAt = true, expiresAt = true, items = true, characters = true, encounterPrep = true }
 local agendaV2ItemKeys = { kind = true, label = true, at = true, status = true, source = true, characterDigest = true, evidenceAt = true }
 local agendaCharacterKeys = { digest = true, name = true, checklist = true }
 local checklistKeys = { kind = true, stale = true, evidenceAt = true, label = true, at = true, free = true, total = true }
@@ -410,6 +410,7 @@ local function validateAgenda(raw)
     local v2 = data.schema == 2
     if not shape(data, v2 and agendaV2Keys or connectorKeys) or not validateConnectorHeader(data)
         or data.scope.market ~= "agenda" then return end
+    if ns.IsSecret(data.encounterPrep) or (data.encounterPrep ~= nil and not connectorText(data.encounterPrep, 120)) then return end
     local byDigest, rows = {}, 0
     if v2 then
         if not ns.CharacterDigest or not array(data.characters, 200, function(character)

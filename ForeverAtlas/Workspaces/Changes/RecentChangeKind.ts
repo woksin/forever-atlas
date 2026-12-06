@@ -73,4 +73,6 @@ export enum RecentChangeKind {
     farmSessionRouteChanged = 111,
     sectionSourcePinned = 104,
     sectionSourcePinCleared = 105,
+    encounterPrepNoteSaved = 134,
+    encounterPrepNoteRemoved = 135,
 }

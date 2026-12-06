@@ -14,6 +14,8 @@ using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
+using ForeverAtlas.Progression.EncounterPrep.Listing;
+using ForeverAtlas.Progression.EncounterPrep;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Market.Opportunities.Plans;
 using ForeverAtlas.Professions.Recipes.Bands;
@@ -367,6 +369,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         if (placeNotes is { Length: > PlaceNoteBook.MaximumNotes })
             overLimitFound.Add(new(WorkspaceImportSections.PlaceNotes, placeNotes.Length, PlaceNoteBook.MaximumNotes));
 
+        var encounterNotes = EncounterPrepNoteBackup.From(await readModels.GetInstanceById<EncounterPrepBook>(workspaceId).WaitAsync(cancellationToken));
+        if (encounterNotes is { Length: > EncounterPrepBook.MaximumEntries })
+            overLimitFound.Add(new(WorkspaceImportSections.EncounterPrepNotes, encounterNotes.Length, EncounterPrepBook.MaximumEntries));
+
         var combatLogs = await CombatLogsAsync(id, cancellationToken);
         if (combatLogs.Length > CombatLogCapture.MaximumFiles)
             overLimitFound.Add(new(WorkspaceImportSections.CombatLogs, combatLogs.Length, CombatLogCapture.MaximumFiles));
@@ -452,6 +458,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             RosterPlans: rosterPlans.Length == 0 ? null : rosterPlans,
             BuyRules: buyRules?.Rules is { Length: > 0 } activeBuyRules ? activeBuyRules : null)
         {
+            EncounterPrepNotes = encounterNotes,
             TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters),
             ProfessionSpecializations = specializations.Length == 0 ? null : specializations,
             FarmRoutes = routes.Length == 0 ? null : [.. routes.OrderBy(route => route.Id)]
@@ -888,6 +895,10 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BuyRule[]? BuyRules = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RosterPlanExport[]? RosterPlans = null)
 {
+    /// <summary>Player-entered encounter prep notes, one per instance, boss and build.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public EncounterPrepNote[]? EncounterPrepNotes { get; init; }
+
     /// <summary>Player-authored routes, including immutable versions retained by linked sessions.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public AuthoredFarmRoute[]? FarmRoutes { get; init; }
