@@ -33,4 +33,4 @@ public record AddonSetupVault(WorkspaceId Id, AddonSetupEntry[] Entries)
 
 /// <summary>Restore a portable entry, or reinstate an earlier authored revision during undo.</summary>
 [EventType("addon-setup-restored")]
-public record AddonSetupRestored(WorkspaceId WorkspaceId, Guid EntryId, AddonSetupDetails Details, ulong? Revision = null);
+public record AddonSetupRestored(WorkspaceId WorkspaceId, Guid EntryId, AddonSetupDetails Details, ulong? Revision = null, ulong? PreviousRevision = null);

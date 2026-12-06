@@ -1,13 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+using System.Globalization;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
 namespace ForeverAtlas.Settings.SetupVault;
 
-/// <summary>Player-entered metadata and an opaque string. Only its UTF-8 byte count is inspected.</summary>
+/// <summary>Player-entered metadata and an opaque string validated only for size and control characters.</summary>
 [JsonUnmappedMemberHandling(JsonUnmappedMemberHandling.Disallow)]
 public sealed record AddonSetupDetails(string Name, string Addon, string? ClassTag, string? RoleTag, string? ProfileName, string? Notes, string? ImportString)
 {
@@ -15,11 +16,27 @@ public sealed record AddonSetupDetails(string Name, string Addon, string? ClassT
     public const int MaximumEntries = 200;
     public const int MaximumVaultBytes = 512 * 1024;
 
-    internal bool IsValid() => Name is { Length: > 0 and <= 100 } && !string.IsNullOrWhiteSpace(Name) &&
-        Addon is "WeakAuras" or "Plater" or "DBM" or "BigWigs" && ClassTag is null or { Length: <= 32 } && RoleTag is null or { Length: <= 32 } &&
-        ProfileName is null or { Length: <= 100 } && Notes is null or { Length: <= 500 } &&
-        ImportString is null or { Length: <= MaximumStringBytes } && Bytes(ImportString) <= MaximumStringBytes &&
+    internal bool IsValid() => !string.IsNullOrWhiteSpace(Name) && ValidMetadata(Name, 100) &&
+        Addon is "WeakAuras" or "Plater" or "DBM" or "BigWigs" && ValidMetadata(ClassTag, 32) && ValidMetadata(RoleTag, 32) &&
+        ValidMetadata(ProfileName, 100) && ValidMetadata(Notes, 500, multiline: true) && ValidImportString(ImportString) &&
         (ImportString is { Length: > 0 } || !string.IsNullOrWhiteSpace(ProfileName));
+
+    static bool ValidMetadata(string? value, int maximumLength, bool multiline = false)
+    {
+        if (value is null) return true;
+        if (value.Length > maximumLength) return false;
+        foreach (var rune in value.EnumerateRunes())
+        {
+            if (multiline && rune.Value is ('\n' or '\t')) continue;
+            if (Rune.GetUnicodeCategory(rune) is UnicodeCategory.Control or UnicodeCategory.Format or
+                UnicodeCategory.LineSeparator or UnicodeCategory.ParagraphSeparator) return false;
+        }
+        return true;
+    }
+
+    static bool ValidImportString(string? value) => value is null ||
+        (value.Length <= MaximumStringBytes && Bytes(value) <= MaximumStringBytes &&
+            !value.Any(character => char.IsControl(character) && character is not ('\r' or '\n' or '\t')));
 
     internal int ByteCount => Bytes(Name) + Bytes(Addon) + Bytes(ClassTag) + Bytes(RoleTag) + Bytes(ProfileName) + Bytes(Notes) + Bytes(ImportString);
 

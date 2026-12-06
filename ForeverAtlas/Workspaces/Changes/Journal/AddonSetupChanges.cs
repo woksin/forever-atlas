@@ -26,7 +26,8 @@ public partial record StreamChanges
 
     public static StreamChanges? Reduce(AddonSetupRestored restored, StreamChanges? current, EventContext context) =>
         restored.Revision is { } revision
-            ? AddonSetupJournal(current, context, restored.WorkspaceId, restored.Details.Name, RecentChangeKind.AddonSetupSaved, new(restored.EntryId, null, revision))
+            ? AddonSetupJournal(current, context, restored.WorkspaceId, restored.Details.Name, RecentChangeKind.AddonSetupSaved,
+                new(restored.EntryId, restored.PreviousRevision, revision))
             : current;
 
     static StreamChanges AddonSetupJournal(StreamChanges? current, EventContext context, WorkspaceId workspace, string name,
@@ -51,7 +52,7 @@ internal static class AddonSetupUndo
         var prior = await reads.SetupRevision(change.EntryId, before);
         if (prior is null || !AddonSetupDetails.Fits((vault?.Entries ?? []).Where(entry => entry.Id != change.EntryId).Select(entry => entry.Details).Append(prior)))
             return (null, UndoProblem.StateChanged);
-        return (new AddonSetupRestored(reads.WorkspaceId, change.EntryId, prior, before), null);
+        return (new AddonSetupRestored(reads.WorkspaceId, change.EntryId, prior, before, PreviousRevision: current?.Revision), null);
     }
 
     internal static async Task<AddonSetupDetails?> Revision(IEventLog log, IEventTypes types, WorkspaceId workspace, Guid entry, ulong revision)
