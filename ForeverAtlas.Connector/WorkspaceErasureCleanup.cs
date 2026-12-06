@@ -7,6 +7,8 @@ internal sealed record PendingWorkspaceErasure(Guid WorkspaceId, Guid ErasureId)
 
 internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string configPath, AppClient app)
 {
+    static readonly TimeSpan _pollInterval = TimeSpan.FromMinutes(1);
+    long? _lastPoll;
     static readonly (string Name, string Binding)[] _generated =
     [
         ("Agenda", "ForeverAtlasAgenda"), ("AlsoOn", "ForeverAtlasAlsoOn"), ("Goals", "ForeverAtlasGoals"),
@@ -28,6 +30,8 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
 
     internal async Task<bool> StopIfErased(string cursorPath, CancellationToken token)
     {
+        if (_lastPoll is { } lastPoll && TimeProvider.System.GetElapsedTime(lastPoll) < _pollInterval) return false;
+        _lastPoll = TimeProvider.System.GetTimestamp();
         var receiptPath = configPath + ".erasure-receipt";
         LocalFiles.VerifyNoLinks(receiptPath);
         if (File.Exists(receiptPath))
@@ -43,7 +47,7 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
         PendingWorkspaceErasure? pending;
         try { pending = await app.PendingErasure(token); }
         catch (Exception error) when (!token.IsCancellationRequested && Errors.IsExpected(error)) { return false; }
-        if (pending is null || pending.WorkspaceId != settings.WorkspaceId) return false;
+        if (pending is null || pending.WorkspaceId != settings.WorkspaceId || pending.ErasureId == Guid.Empty) return false;
 
         var removed = 0;
         var skipped = 0;
@@ -84,8 +88,11 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
             OpportunityChecklistScope = null, RaidPrepScope = null, RecommendationsScope = null, SellScope = null,
             SellHintsScope = null, ShoppingScope = null, TargetsScope = null
         };
-        await LocalFiles.Replace(configPath, JsonSerializer.Serialize(cleared, ConnectorSettings.Json), token);
-        await app.ConfirmErasure(receipt, token);
+        await LocalFiles.Replace(configPath, JsonSerializer.Serialize(cleared, ConnectorSettings.Json), token, userOnly: true);
+        // Retain the proof and receipt until acknowledged. On refusal, stop sync and try once on the next start.
+        if (!await app.ConfirmErasure(receipt, token)) return;
+        cleared = cleared with { ErasureCleanupCredential = null };
+        await LocalFiles.Replace(configPath, JsonSerializer.Serialize(cleared, ConnectorSettings.Json), token, userOnly: true);
         File.Delete(receiptPath);
     }
 

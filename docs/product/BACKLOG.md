@@ -414,7 +414,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-488 | [P2, M] Snapshot own active buffs outside combat and compare them with per-character consumable restock targets, with observation age. No in-game actions. **Source implemented; Forever APIs unverified** ([ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md)). | M7 | §11.12 | B-361, Forever API probe |
 | B-489 | [P2, S] Count soul shards, healthstones, conjured food and water, and ammo per alt; offer class-specific suggestions in the existing restock editor. **Source implemented, unverified** ([ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md)). | M7 | §11.12 | B-361 |
 | B-490 | [P3, S] Keep a private log of own world-buff gains, time and zone on a supported flavor; layer stays unknown. **Source implemented; Forever APIs and flavor unverified** ([ADR 0293](../decisions/0293-buffs-consumables-and-supplies.md)). | M7 | §11.12 | B-326, B-488 |
-| B-491 | [P2, M] Workspace-bound Connector credential for erasure cleanup: the Connector proves it is paired to the erased workspace before it may read or acknowledge pending cleanup. Until then both cleanup routes refuse (403) and Connector-side cleanup stays pending (B-479, [ADR 0280](../adr/0280-workspace-erasure.md)). | M6 | §6.3, §17 | B-028 |
+| B-491 | [P2, M] Workspace-bound Connector credential for erasure cleanup: the Connector proves it is paired to the erased workspace before it may read or acknowledge pending cleanup. Unpaired Connector cleanup stays pending (B-479, [ADR 0280](../adr/0280-workspace-erasure.md)). (implemented, unverified: no build or test run) | M6 | §6.3, §17 | B-028 |
 
 ## Security review follow-ups (B-026)
 

@@ -3,6 +3,7 @@ import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack
 import { useTranslation } from '@cratis/arc.react';
 import { hasDirectLoopbackSession, hasHostCodeSession } from '../../../Security/localSession';
 import { workspacesText } from '../../workspacesText';
+import { ConnectorCredentialSettings } from './ConnectorCredentialSettings';
 
 type Status = {
     stage: number;
@@ -101,6 +102,7 @@ export const WorkspaceErasure = ({ id }: { id: string }) => {
                             <TextField label={text.code} type='password' autoComplete='off' value={code} onChange={event => setCode(event.target.value)} disabled={busy} />
                         </>}
                     </>}
+                    {open && status?.connectorCleanup !== 1 && <ConnectorCredentialSettings workspace={id} />}
                     {failed && <Alert severity='error'>{text.failed}</Alert>}
                 </Stack>
             </DialogContent>

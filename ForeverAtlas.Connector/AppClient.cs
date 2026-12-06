@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
@@ -25,6 +26,10 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
     {
         BaseAddress = settings.LocalEndpoint()
     };
+
+    readonly HttpClient? _cleanupHttp = settings.ErasureCleanupCredential is { Length: 64 } credential && credential.All(Uri.IsHexDigit)
+        ? new(new HttpClientHandler { AllowAutoRedirect = false, UseProxy = false, UseCookies = false }) { BaseAddress = settings.LocalEndpoint() }
+        : null;
 
     async Task OpenLocalSession(CancellationToken cancellationToken)
     {
@@ -162,25 +167,28 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 
     internal async Task<PendingWorkspaceErasure?> PendingErasure(CancellationToken token)
     {
+        if (_cleanupHttp is null) return null;
         using var deadline = Deadline(token);
-        await OpenLocalSession(deadline.Token);
         using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/workspaces/erasure/pending-connector-cleanup?workspace={settings.WorkspaceId:D}");
-        AddLocalRequestHeaders(request);
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
-        if (response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.NoContent) return null;
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ErasureCleanupCredential);
+        using var response = await _cleanupHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        if (response.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.NoContent or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
+            return null;
         response.EnsureSuccessStatusCode();
         using var document = await ReadJson(response, 4096, deadline.Token);
         return document.RootElement.Deserialize<PendingWorkspaceErasure>(_responseJson);
     }
 
-    internal async Task ConfirmErasure(CleanupReceipt receipt, CancellationToken token)
+    internal async Task<bool> ConfirmErasure(CleanupReceipt receipt, CancellationToken token)
     {
+        if (_cleanupHttp is null) return false;
         using var deadline = Deadline(token);
-        await OpenLocalSession(deadline.Token);
         using var request = new HttpRequestMessage(HttpMethod.Post, "/api/workspaces/erasure/connector-cleanup-confirmed") { Content = JsonContent.Create(receipt) };
-        AddLocalRequestHeaders(request);
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.ErasureCleanupCredential);
+        using var response = await _cleanupHttp.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden) return false;
         response.EnsureSuccessStatusCode();
+        return response.StatusCode == HttpStatusCode.NoContent;
     }
 
     async Task<JsonElement> Send<T>(string route, T body, CancellationToken cancellationToken)
@@ -209,7 +217,11 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         return deadline;
     }
 
-    public void Dispose() => _http.Dispose();
+    public void Dispose()
+    {
+        _cleanupHttp?.Dispose();
+        _http.Dispose();
+    }
 
     sealed record ClientChangeListing([property: JsonRequired] bool IsSuccess, ClientChangeData? Data);
     sealed record ClientChangeData([property: JsonRequired] Guid WorkspaceId, ConnectorClientChangeNotice?[]? Notices);

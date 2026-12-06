@@ -76,6 +76,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             throw new InvalidDataException("Configure at least one source before syncing.");
         LocalFiles.VerifyNoLinks(cursorPath + ".lock");
         using var exclusive = LocalFiles.OpenWrite(cursorPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite);
+        if (erasure is not null && await erasure.StopIfErased(cursorPath, cancellationToken)) return;
         var cursor = await LoadCursor(cursorPath, cancellationToken);
         var watch = settings.Sources.Select((source, index) => new WatchEntry(settings.SourcePath(source), Key(source), source, null) { Label = $"Source {index + 1}" })
             .Concat(settings.AuctionatorSources.Select((source, index) =>

@@ -68,9 +68,11 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddHostedService<ErasureWorker>();
     builder.Services.AddSingleton<OwnerCode>();
     builder.Services.AddSingleton<ErasureRequestGate>();
+    builder.Services.AddSingleton(ConnectorErasureCredentials.FromConfiguration(builder.Configuration));
     builder.Services.AddScoped<SourceIndexStore>();
     builder.Services.AddScoped<RetiredSources>();
     builder.Services.AddScoped<ErasureApi>();
+    builder.Services.AddScoped<ConnectorErasureApi>();
     builder.Services.AddScoped<ErasureJournal>();
     builder.Services.AddScoped<ErasurePlan>();
     builder.Services.AddScoped<ErasureStores>();
@@ -116,6 +118,7 @@ static async Task RunApplication(string[] commandLine)
     app.UseMiddleware<LoopbackBoundary>();
     app.MapAdvisor();
     ErasureApi.Map(app);
+    ConnectorErasureApi.Map(app);
     // Before the command endpoints, so an import request is refused before its body is read.
     app.Use(WorkspaceImportBoundary.Invoke);
 

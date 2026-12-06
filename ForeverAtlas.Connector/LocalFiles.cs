@@ -59,13 +59,15 @@ internal static class LocalFiles
         }
     }
 
-    internal static FileStream OpenWrite(string path, FileMode mode, FileAccess access, FileOptions options = FileOptions.None)
+    internal static FileStream OpenWrite(string path, FileMode mode, FileAccess access, FileOptions options = FileOptions.None, bool userOnly = false)
     {
         // Do not truncate an existing file before verifying the handle.
         if (mode is not (FileMode.CreateNew or FileMode.OpenOrCreate)) throw new ArgumentOutOfRangeException(nameof(mode));
         path = Path.GetFullPath(path);
         VerifyNoLinks(path);
-        var file = new FileStream(path, mode, access, FileShare.None, 8192, options);
+        var streamOptions = new FileStreamOptions { Mode = mode, Access = access, Share = FileShare.None, BufferSize = 8192, Options = options };
+        if (userOnly && !OperatingSystem.IsWindows()) streamOptions.UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite;
+        var file = new FileStream(path, streamOptions);
         try
         {
             LocalFileHandle.Verify(path, file.SafeFileHandle);
@@ -99,14 +101,14 @@ internal static class LocalFiles
         return bytes;
     }
 
-    internal static async Task Replace(string path, string content, CancellationToken cancellationToken)
+    internal static async Task Replace(string path, string content, CancellationToken cancellationToken, bool userOnly = false)
     {
         VerifyNoLinks(path);
         var temporary = Path.Combine(Path.GetDirectoryName(path)!, $".forever-atlas-{Guid.NewGuid():N}.tmp");
         var created = false;
         try
         {
-            await using (var stream = OpenWrite(temporary, FileMode.CreateNew, FileAccess.Write))
+            await using (var stream = OpenWrite(temporary, FileMode.CreateNew, FileAccess.Write, userOnly: userOnly))
             {
                 created = true;
                 await stream.WriteAsync(Utf8.GetBytes(content), cancellationToken);

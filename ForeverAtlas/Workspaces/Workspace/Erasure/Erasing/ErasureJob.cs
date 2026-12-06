@@ -8,7 +8,8 @@ using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
 
-internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, ErasurePlan planner, ErasureStores stores, TimeProvider clock)
+internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, ErasurePlan planner, ErasureStores stores, TimeProvider clock,
+    ConnectorErasureCredentials credentials)
 {
     static readonly ErasureResidual[] _retained =
     [
@@ -29,7 +30,9 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
     internal async Task Resume(Guid workspace, CancellationToken token)
     {
         var entries = await journal.Read(workspace);
-        if (WorkspaceErasureStatus.From(entries) is not { IsTerminal: false } job)
+        var job = WorkspaceErasureStatus.From(entries);
+        if (job?.ConnectorCleanup == ConnectorCleanup.Confirmed) credentials.Revoke(workspace);
+        if (job is not { IsTerminal: false })
         {
             _backoff.TryRemove(workspace, out _);
             return;

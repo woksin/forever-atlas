@@ -8,6 +8,7 @@ internal sealed record ConnectorSettings
 
     public Uri? AppUrl { get; init; }
     public Guid WorkspaceId { get; init; }
+    public string? ErasureCleanupCredential { get; init; }
     public string[] WowRoots { get; init; } = [];
     public SavedFile[] Sources { get; init; } = [];
     public AuctionatorSource[] AuctionatorSources { get; init; } = [];

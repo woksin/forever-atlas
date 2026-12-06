@@ -44,6 +44,14 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
             return;
         }
 
+        if (http.GetEndpoint()?.Metadata.GetMetadata<ConnectorErasure>() is not null)
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            if (ConnectorErasure.Allows(http)) await next(http);
+            else http.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
+        }
+
         var pairingRefusal = LoopbackPairingRefusal(http);
         if (pairingRefusal != 0)
         {
@@ -206,8 +214,7 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
             return;
         }
 
-        if (http.GetEndpoint()?.Metadata is { } metadata &&
-            (metadata.GetMetadata<OwnerOnly>() is not null || metadata.GetMetadata<ConnectorErasure>() is not null))
+        if (http.GetEndpoint()?.Metadata.GetMetadata<OwnerOnly>() is not null)
         {
             http.Response.Headers.CacheControl = "no-store";
             if (lan || !session.HasCookie(http.Request, port) || !LocalRequest.IsSameOrigin(http.Request, requireOrigin: false) ||
