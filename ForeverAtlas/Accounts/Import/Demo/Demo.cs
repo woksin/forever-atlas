@@ -23,6 +23,7 @@ public record LoadDemoWorkspace
             .. DemoInventory.Events(id, now),
             .. DemoActivities.Events(id, now),
             .. DemoGoals.Events(id, now),
+            .. DemoJournal.Events(id),
             .. DemoEconomy.Events(id, export),
             .. DemoAuctionHistory.Events(id, export),
             .. DemoMarket.Events(id, now),

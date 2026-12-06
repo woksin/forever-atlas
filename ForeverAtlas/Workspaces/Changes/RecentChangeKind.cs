@@ -88,5 +88,10 @@ public enum RecentChangeKind
     AuctionFeeAssumptionsChanged = 55,
 
     /// <summary>A player saved or removed a manual posting rule.</summary>
-    AuctionPostingRuleChanged = 56
+    AuctionPostingRuleChanged = 56,
+    JournalNoteAdded = 57,
+    JournalNoteEdited = 58,
+    JournalNoteDeleted = 59,
+    JournalNotePinChanged = 60,
+    JournalNoteRestored = 61
 }

@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Farming.Places;
 using ForeverAtlas.Farming.Places.Listing;
@@ -64,22 +65,23 @@ public record RecentChange(
     GoldGoalChange? Gold = null,
     CollectionTargetChange? Collection = null,
     Guid? BulkGroupId = null,
-    BulkEditRecorded? Bulk = null)
+    BulkEditRecorded? Bulk = null,
+    JournalNoteChange? JournalNote = null)
 {
-    internal bool IsNote => PlaceNote is not null || BonusWeekNote is not null;
+    internal bool IsNote => PlaceNote is not null || BonusWeekNote is not null || JournalNote is not null;
 
     internal string? NoteLabel => (PlaceNote?.After ?? PlaceNote?.Before)?.Details.Zone.Value;
 }
 
 /// <summary>
 /// The latest player-entered changes on the workspace stream (ADR 0179): goals, wanted items, character links,
-/// place notes and the PvP bonus-week note. Changes on other streams are kept per stream by <see cref="StreamChanges"/>
+/// character journal notes, place notes and the PvP bonus-week note. Changes on other streams are kept per stream by <see cref="StreamChanges"/>
 /// (ADR 0202). This journal keeps its own copy of the authored state needed to record the state before the change.
 /// </summary>
 [ReadModel]
 public partial record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[] Goals, WantedItem[] Wanted,
     PlaceNoteBook? PlaceNotes = null, PvpBonusWeekNote? BonusWeekNote = null,
-    GoldGoalBook? GoldGoals = null, CollectionGoalBook? CollectionGoals = null)
+    GoldGoalBook? GoldGoals = null, CollectionGoalBook? CollectionGoals = null, JournalNoteBook? JournalNotes = null)
 {
     public const int MaximumEntries = 50;
     public static readonly TimeSpan UndoWindow = TimeSpan.FromDays(7);
@@ -236,7 +238,7 @@ public partial record RecentChanges(WorkspaceId Id, RecentChange[] Entries, Acco
 
     static bool HasInverse(RecentChangeKind kind) =>
         kind is not (RecentChangeKind.GoalMarkCleared or RecentChangeKind.GoalRestored or RecentChangeKind.GoalDeadlineChanged
-            or RecentChangeKind.CharacterUnlinked or RecentChangeKind.PlaceNoteRestored);
+            or RecentChangeKind.CharacterUnlinked or RecentChangeKind.PlaceNoteRestored or RecentChangeKind.JournalNoteRestored);
 
     bool TargetIsAsLeft(RecentChange change) => change.Kind switch
     {
@@ -247,6 +249,8 @@ public partial record RecentChanges(WorkspaceId Id, RecentChange[] Entries, Acco
         RecentChangeKind.WantedItemRemoved => !HasWanted(change),
         RecentChangeKind.WantedItemAdded or RecentChangeKind.WantedItemChanged => HasWanted(change),
 
+        RecentChangeKind.JournalNoteAdded or RecentChangeKind.JournalNoteEdited or RecentChangeKind.JournalNoteDeleted or RecentChangeKind.JournalNotePinChanged =>
+            change.JournalNote is { } note && JournalNote.Same(JournalNotes?.Find(note.Id), note.After),
         RecentChangeKind.PlaceNoteAdded or RecentChangeKind.PlaceNoteEdited or RecentChangeKind.PlaceNoteRemoved =>
             change.PlaceNote is { } place && PlaceNotes?.Find(place.Id) == place.After,
         RecentChangeKind.PvpBonusWeekNoteSet or RecentChangeKind.PvpBonusWeekNoteCleared =>
