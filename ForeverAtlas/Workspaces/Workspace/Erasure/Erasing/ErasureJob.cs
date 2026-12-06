@@ -44,6 +44,7 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
             var residuals = _retained.ToDictionary(category => category, _ => 1);
             stage = ErasureStage.Redacting;
             await journal.Append(workspace, new WorkspaceErasureRedactionStarted(job.ErasureId));
+            started = true;
             await Redact(workspace, plan, token);
             await journal.Append(workspace, new WorkspaceErasureRedactionSubmitted(job.ErasureId, plan.SourceCount));
             stage = ErasureStage.Repairing;
