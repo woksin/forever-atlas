@@ -3,6 +3,7 @@ using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Accounts.Import.SavedVariables;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 using Microsoft.AspNetCore.Http.Features;
 using Microsoft.AspNetCore.Mvc;
 
@@ -66,12 +67,16 @@ public sealed class PlayersMetController(PlayersMetStore store, IReadModels mode
             return StatusCode(413);
         body.MaxRequestBodySize = limit;
 
+        var retired = HttpContext.RequestServices?.GetService<RetiredSources>();
+        if (retired is not null && await retired.IsRetired(new WorkspaceId(workspaceId))) return NoContent();
+
         // Reject privately before interpreting the section, then check again under the write lock after parsing.
         if (await PlayersMetWorkspaces.Active(workspaceId, models, token) is not { PlayersMet.Enabled: true }) return NoContent();
         var capture = await ReadCapture(token);
         if (capture is null) return NoContent();
         return await Manage(async () =>
         {
+            if (retired is not null && await retired.IsRetired(new WorkspaceId(workspaceId))) return NoContent();
             if (await PlayersMetWorkspaces.Active(workspaceId, models, token) is not { PlayersMet: { Enabled: true } consent }) return NoContent();
             var batchId = ImportBatchId.For(new WorkspaceId(workspaceId), capture.BatchId);
             var batch = await PlayersMetWorkspaces.Committed<ImportBatch>(batchId.Value, models, token);

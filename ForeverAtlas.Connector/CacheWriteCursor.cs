@@ -34,6 +34,19 @@ internal sealed record CacheWriteCursor(string ScopeHash, DateTimeOffset Written
         catch (Exception error) when (!cancellationToken.IsCancellationRequested && Errors.IsExpected(error)) { return "unavailable"; }
     }
 
+    internal static async Task RemoveForWorkspace(ConnectorSettings settings, string cursorPath, string name, CancellationToken token)
+    {
+        var path = PathFor(cursorPath, name);
+        LocalFiles.VerifyNoLinks(path);
+        if (!File.Exists(path)) return;
+        var entry = JsonSerializer.Deserialize<CacheWriteCursor>(await LocalFiles.Read(path, 1024, token), ConnectorSettings.Json);
+        if (entry?.ScopeHash == ScopeFor(settings))
+        {
+            LocalFiles.VerifyNoLinks(path, requireExisting: true);
+            File.Delete(path);
+        }
+    }
+
     // Separate checkpoints avoid overwriting import progress or the times of other cache writers.
     static string PathFor(string cursorPath, string name) => $"{cursorPath}.{name}";
 

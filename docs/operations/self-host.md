@@ -159,3 +159,7 @@ This procedure is pending verification. Use a fresh test Compose project, a free
 4. Reload the browser to renew its loopback session. Before importing anything, verify that the same workspace, roster, bag quantity and Import history entry survived. Confirm both containers are healthy.
 5. In the same workspace, preview the exact same file again. It must be recognized as already imported. Confirm the import anyway, then verify that the roster and bag quantity are unchanged and Import history still has only the original entry and timestamp.
 6. Record the source revision or release version, Chronicle version, host platform and outcome for each check. If any check fails, record the failure rather than marking the release verified. Stop the test stack without deleting its volumes.
+
+### Owner proof for workspace erasure
+
+After deleting the workspace, open its erasure dialog in Settings to request a code. On the Docker host, in the checkout used to start Compose, run `node scripts/local.mjs erasure-code` and enter the code in the dialog with `ERASE`. The code expires after ten minutes or first use. Do not share it. If it expires, request another code in the dialog. Neither a paired LAN device nor an MCP grant can start or retry erasure. See [workspace erasure and residual copies](../adr/0280-workspace-erasure.md) before proceeding.

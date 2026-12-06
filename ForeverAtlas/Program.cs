@@ -20,6 +20,10 @@ using ForeverAtlas.Security.Pairing;
 using ForeverAtlas.Settings.Addons;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Workspaces.PlayersMet;
+using ForeverAtlas.Workspaces.Workspace.Erasure;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 using Microsoft.AspNetCore.HttpLogging;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
@@ -61,6 +65,16 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddHostedService<CrashReportRetention>();
     builder.Services.AddSingleton<PlayersMetStore>();
     builder.Services.AddHostedService<PlayersMetRetention>();
+    builder.Services.AddHostedService<ErasureWorker>();
+    builder.Services.AddSingleton<OwnerCode>();
+    builder.Services.AddSingleton<ErasureRequestGate>();
+    builder.Services.AddScoped<SourceIndexStore>();
+    builder.Services.AddScoped<RetiredSources>();
+    builder.Services.AddScoped<ErasureApi>();
+    builder.Services.AddScoped<ErasureJournal>();
+    builder.Services.AddScoped<ErasurePlan>();
+    builder.Services.AddScoped<ErasureStores>();
+    builder.Services.AddScoped<ErasureJob>();
     builder.Services.AddMarket(builder.Configuration);
     builder.Services.TryAddTransient<IVendorPriceLookup, ObservedVendorPriceLookup>();
     builder.Services.Configure<AddonOptions>(builder.Configuration.GetSection(AddonOptions.Section));
@@ -101,6 +115,7 @@ static async Task RunApplication(string[] commandLine)
     app.UseWebSockets();
     app.UseMiddleware<LoopbackBoundary>();
     app.MapAdvisor();
+    ErasureApi.Map(app);
     // Before the command endpoints, so an import request is refused before its body is read.
     app.Use(WorkspaceImportBoundary.Invoke);
 

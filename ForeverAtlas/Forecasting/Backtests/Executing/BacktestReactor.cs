@@ -1,3 +1,4 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.EventSequences.Concurrency;
@@ -15,6 +16,8 @@ public class BacktestReactor(IEventStore eventStore, IPriceHistorySource prices,
 {
     public async Task<EventsWithConcurrencyScopes?> Execute(BacktestRequested requested, EventContext context)
     {
+        var retired = new RetiredSources(eventStore);
+        if (await retired.IsRetired(requested.WorkspaceId) || await retired.IsRetired(context.EventSourceId)) return null;
         // Old requests were appended with their outcome. The same check skips terminal, removed and retried runs.
         if (!await IsStillPending(context)) return null;
         var outcome = await Evaluate(requested, context);

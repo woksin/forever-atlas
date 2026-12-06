@@ -139,12 +139,14 @@ try {
         compose(['up', '-d', '--no-build', '--wait', '--wait-timeout', '240']);
     } else if (action === 'package' && (!input || packageRids.includes(input)) && !extra.length) {
         publishLocal(input);
+    } else if (action === 'erasure-code' && !input && !extra.length) {
+        compose(['exec', '-T', 'app', '/bin/busybox', 'cat', '/data/erasure/owner-code']);
     } else if (action === 'backup' && archive && !extra.length) {
         await backup();
     } else if (action === 'restore' && archive && !extra.length) {
         await restore();
     } else {
-        throw new Error('Usage: node scripts/local.mjs start | package [win-x64|osx-arm64|linux-x64] | backup <archive.tar.gz> | restore <archive.tar.gz>');
+        throw new Error('Usage: node scripts/local.mjs start | package [win-x64|osx-arm64|linux-x64] | erasure-code | backup <archive.tar.gz> | restore <archive.tar.gz>');
     }
 } catch (error) {
     console.error(error.message);

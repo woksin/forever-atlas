@@ -3,10 +3,10 @@ using System.Text.Json;
 
 namespace ForeverAtlas.Connector;
 
-internal sealed record CursorEntry(string? Hash, DateTimeOffset? SyncedAt, string? RefusedHash = null, ConnectorAdapterDrift? Drift = null);
+internal sealed record CursorEntry(string? Hash, DateTimeOffset? SyncedAt, string? RefusedHash = null, ConnectorAdapterDrift? Drift = null, string? WorkspaceScope = null);
 internal sealed record StableSnapshot(string Hash, string Text, DateTimeOffset FileModifiedAt);
 
-internal sealed class Synchronization(ConnectorSettings settings, string cursorPath, AppClient app)
+internal sealed class Synchronization(ConnectorSettings settings, string cursorPath, AppClient app, WorkspaceErasureCleanup? erasure = null)
 {
     readonly GeneratedCaches _caches = new(settings, cursorPath);
     DateTimeOffset _nextWaitingCheck;
@@ -19,6 +19,26 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
             await LocalFiles.Read(cursorPath, 256 * 1024, cancellationToken), ConnectorSettings.Json)
             ?? throw new InvalidDataException("The local cursor is invalid.");
     }
+
+    internal static async Task RemoveWorkspaceCursor(ConnectorSettings settings, string cursorPath, CancellationToken cancellationToken)
+    {
+        var cursor = await LoadCursor(cursorPath, cancellationToken);
+        if (cursor.Count == 0) return;
+
+        // Old entries only contain a hash. Only keys reproducible from the current pairing prove legacy ownership.
+        var currentKeys = settings.Sources.Select(source => Key(settings, source, settings.SourcePath(source)))
+            .Concat(settings.AuctionatorSources.Select(source => AuctionatorKey(settings, source, source.PathUnder(settings.WowRoots))))
+            .ToHashSet(StringComparer.Ordinal);
+        var scope = WorkspaceScopeFor(settings);
+        var removed = false;
+        foreach (var (key, entry) in cursor.ToArray())
+            if (entry.WorkspaceScope == scope || (entry.WorkspaceScope is null && currentKeys.Contains(key)))
+                removed |= cursor.Remove(key);
+        if (removed) await LocalFiles.Replace(cursorPath, JsonSerializer.Serialize(cursor, ConnectorSettings.Json), cancellationToken);
+    }
+
+    static string WorkspaceScopeFor(ConnectorSettings settings) => Hash(LocalFiles.Utf8.GetBytes(
+        $"{settings.LocalEndpoint()}\n{settings.WorkspaceId:N}"));
 
     internal string Key(SavedFile source) => Key(settings, source, settings.SourcePath(source));
 
@@ -69,6 +89,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         using var changes = new SourceChanges(watch.Select(entry => (entry.Path, entry.Auctionator is null)));
         while (!cancellationToken.IsCancellationRequested)
         {
+            if (erasure is not null && await erasure.StopIfErased(cursorPath, cancellationToken)) return;
             foreach (var entry in watch)
             {
                 if (entry.RetryAfter <= DateTimeOffset.UtcNow)
@@ -154,7 +175,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
     async Task<Dictionary<string, CursorEntry>> SaveCursor(Dictionary<string, CursorEntry> cursor, string key, CursorEntry status,
         CancellationToken cancellationToken)
     {
-        var next = new Dictionary<string, CursorEntry>(cursor) { [key] = status };
+        var next = new Dictionary<string, CursorEntry>(cursor) { [key] = status with { WorkspaceScope = WorkspaceScopeFor(settings) } };
         // Keep recent status for all configured sources without allowing diagnostics to grow the cursor unboundedly.
         foreach (var expired in next.Where(pair => pair.Key != key && pair.Value.Drift is not null).Reverse().Skip(15).ToArray())
             next[expired.Key] = expired.Value with { RefusedHash = null, Drift = null };

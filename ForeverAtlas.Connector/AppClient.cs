@@ -160,6 +160,29 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
         .Any(character => character.ValueKind != JsonValueKind.Object ||
             !character.TryGetProperty("hasNameConflict", out var conflict) || conflict.ValueKind != JsonValueKind.False);
 
+    internal async Task<PendingWorkspaceErasure?> PendingErasure(CancellationToken token)
+    {
+        using var deadline = Deadline(token);
+        await OpenLocalSession(deadline.Token);
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"/api/workspaces/erasure/pending-connector-cleanup?workspace={settings.WorkspaceId:D}");
+        AddLocalRequestHeaders(request);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        if (response.StatusCode is System.Net.HttpStatusCode.NotFound or System.Net.HttpStatusCode.NoContent) return null;
+        response.EnsureSuccessStatusCode();
+        using var document = await ReadJson(response, 4096, deadline.Token);
+        return document.RootElement.Deserialize<PendingWorkspaceErasure>(_responseJson);
+    }
+
+    internal async Task ConfirmErasure(CleanupReceipt receipt, CancellationToken token)
+    {
+        using var deadline = Deadline(token);
+        await OpenLocalSession(deadline.Token);
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/workspaces/erasure/connector-cleanup-confirmed") { Content = JsonContent.Create(receipt) };
+        AddLocalRequestHeaders(request);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        response.EnsureSuccessStatusCode();
+    }
+
     async Task<JsonElement> Send<T>(string route, T body, CancellationToken cancellationToken)
     {
         // Use the same session and origin policy as the browser; there is no connector bypass.
