@@ -1,3 +1,4 @@
+using System.Reflection;
 using Cratis.Arc;
 using ForeverAtlas;
 using ForeverAtlas.Collections.Catalog.Coverage;
@@ -18,6 +19,7 @@ using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Security;
 using ForeverAtlas.Security.Pairing;
 using ForeverAtlas.Settings.Addons;
+using ForeverAtlas.Settings.Storage.Backups;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Workspaces.PlayersMet;
 using ForeverAtlas.Workspaces.Workspace.Erasure;
@@ -66,6 +68,8 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddSingleton<PlayersMetStore>();
     builder.Services.AddHostedService<PlayersMetRetention>();
     builder.Services.AddHostedService<ErasureWorker>();
+    builder.Services.AddSingleton<WorkspaceBackups>();
+    builder.Services.AddHostedService<WorkspaceBackupWorker>();
     builder.Services.AddSingleton<OwnerCode>();
     builder.Services.AddSingleton<ErasureRequestGate>();
     builder.Services.AddSingleton(ConnectorErasureCredentials.FromConfiguration(builder.Configuration));
@@ -105,7 +109,7 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddEndpointsApiExplorer();
     builder.Services.AddSwaggerGen(options => options.AddConcepts());
 
-    var app = builder.Build();
+    await using var app = builder.Build();
     if (lanAccess is { } configuredLan && configuredLan.SharesLoopbackPort(builder.Configuration, defaultLocalUrl))
     {
         ReviewedDiagnostic.Log(app.Logger, LogLevel.Critical, $"The loopback listener uses LAN port {configuredLan.Port}. Configure distinct ports for loopback and LAN access.");
@@ -129,5 +133,18 @@ static async Task RunApplication(string[] commandLine)
     app.UseSwagger();
     app.UseSwaggerUI();
 
-    await app.RunAsync();
+    // Read the existing store before the HTTP listener, app workers and Chronicle artifact registration start.
+    var version = typeof(ForeverAtlasDbContext).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+    var backups = app.Services.GetRequiredService<WorkspaceBackups>();
+    bool checkpoint;
+    using (var startupBudget = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
+        checkpoint = !string.IsNullOrWhiteSpace(version) && await backups.CheckStartup(version, startupBudget.Token);
+
+    await app.StartAsync();
+    if (checkpoint)
+    {
+        using var checkpointBudget = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+        await backups.CommitStartup(version!, checkpointBudget.Token);
+    }
+    await app.WaitForShutdownAsync();
 }

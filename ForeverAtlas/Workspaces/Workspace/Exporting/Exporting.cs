@@ -1,7 +1,5 @@
 using ForeverAtlas.Characters.Preparation;
 using System.Net;
-using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.EventSequences;
@@ -130,16 +128,12 @@ public class WorkspaceExportController(
 
     IActionResult FileFor(WorkspaceExport document, string? locale)
     {
-        if (!HasRestockTemplateReferences(document) || !HasWantedItemReferences(document) || !HasGearTargetReferences(document) ||
-            !HasHistoricalCharacterReferences(document))
+        if (!WorkspaceBackupFile.HasConsistentReferences(document))
             return DownloadRefusal(StatusCodes.Status409Conflict, locale,
                 "The workspace changed while exporting. Try downloading it again.",
                 "Arbeidsområdet ble endret under eksporten. Prøv å laste det ned på nytt.");
 
-        // Explicit portable shape: never attach the separate local players-met store to workspace or account exports.
-        var result = JsonSerializer.SerializeToNode<WorkspaceExport>(document, json.Value.JsonSerializerOptions);
-        if (result is not null) UseCanonicalCompleteness(result);
-        var bytes = JsonSerializer.SerializeToUtf8Bytes(result);
+        var bytes = WorkspaceBackupFile.Encode(document, json.Value.JsonSerializerOptions);
         if (bytes.Length > WorkspaceImportFile.MaxBytes)
             return DownloadRefusal(StatusCodes.Status413PayloadTooLarge, locale,
                 "The workspace export exceeds the 16 MiB import limit and cannot be downloaded.",
@@ -154,55 +148,12 @@ public class WorkspaceExportController(
         return File(bytes, "application/json", "forever-atlas-workspace.json");
     }
 
-    static bool HasRestockTemplateReferences(WorkspaceExport document)
-    {
-        if (document.RestockTemplates is not { Length: > 0 } templates) return true;
-        var catalogIds = document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
-        return templates.All(template => template.Items.All(item => catalogIds.Contains(item.ItemId)));
-    }
-
-    // A wanted entry may have been added after the roster or catalog was read. Check the actual file, not a fresh read.
-    static bool HasWantedItemReferences(WorkspaceExport document)
-    {
-        if (document.WantedItems is not { Length: > 0 } wanted) return true;
-        var catalogIds = document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
-        var ownerIds = ExportedCharacterIds(document);
-        return wanted.All(item => catalogIds.Contains(item.ItemId) && ownerIds.Contains(item.OwnerId));
-    }
-
-    static bool HasGearTargetReferences(WorkspaceExport document)
-    {
-        if (document.GearTargets is not { Length: > 0 } targets) return true;
-        var characterIds = ExportedCharacterIds(document);
-        return targets.All(target => characterIds.Contains(target.CharacterId));
-    }
-
-    static bool HasHistoricalCharacterReferences(WorkspaceExport document)
-    {
-        if (document.FarmSessions is not { Length: > 0 } && document.OwnMailTransfers is not { Length: > 0 } &&
-            document.LootAddonHistory is not { Length: > 0 } && document.JournalNotes is not { Length: > 0 }) return true;
-        var characters = ExportedCharacterIds(document);
-        return (document.FarmSessions ?? []).All(session => characters.Contains(session.CharacterId)) &&
-            (document.OwnMailTransfers ?? []).All(transfer => characters.Contains(transfer.Sender) && characters.Contains(transfer.Recipient)) &&
-            (document.LootAddonHistory ?? []).All(history => characters.Contains(history.CharacterId)) &&
-            (document.JournalNotes ?? []).All(note => characters.Contains(note.CharacterId));
-    }
-
-    static HashSet<Guid> ExportedCharacterIds(WorkspaceExport document)
-    {
-        var characters = document.AccountExports.SelectMany(account => account.Characters
-            .Select(character => (account.AccountAlias, character.SourceCharacterKey))).ToHashSet();
-        return (document.CharacterIdentities ?? []).Where(owner => characters.Contains((owner.AccountAlias, owner.CharacterKey)))
-            .Select(owner => owner.CharacterId).ToHashSet();
-    }
-
     static ContentResult DownloadRefusal(int status, string? locale, string english, string norwegian) => new()
     {
         StatusCode = status,
         ContentType = "text/plain; charset=utf-8",
         Content = locale == "nb" ? norwegian : english
     };
-
 
     // A file of generated load data could be imported into a real workspace, so none is ever produced (ADR 0197).
     static bool IsStressWorkspace(WorkspaceId workspaceId) => ForeverAtlas.Accounts.Import.Stress.StressWorkspace.Is(workspaceId);
@@ -211,22 +162,6 @@ public class WorkspaceExportController(
         (IPAddress.IsLoopback(client) || (client.IsIPv4MappedToIPv6 && IPAddress.IsLoopback(client.MapToIPv4())));
 
     static bool IsLocalHost(string host) => host.Equals("localhost", StringComparison.OrdinalIgnoreCase) || host is "127.0.0.1" or "[::1]" or "::1";
-
-    // Arc's existing account contract reads string enums case-insensitively. Portable v1 requires lowercase literal values.
-    static void UseCanonicalCompleteness(JsonNode node)
-    {
-        if (node is JsonObject obj)
-        {
-            if (obj["completeness"] is JsonValue value && value.TryGetValue<string>(out var text))
-                obj["completeness"] = text.ToLowerInvariant();
-            foreach (var child in obj.Select(pair => pair.Value).Where(child => child is not null))
-                UseCanonicalCompleteness(child!);
-        }
-        else if (node is JsonArray array)
-        {
-            foreach (var child in array.Where(child => child is not null)) UseCanonicalCompleteness(child!);
-        }
-    }
 }
 
 /// <summary>
@@ -235,17 +170,17 @@ public class WorkspaceExportController(
 /// </summary>
 internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock)
 {
-    internal async Task<bool> IsActive(Guid workspaceId) =>
-        await readModels.GetInstanceById<WorkspaceContents>(workspaceId) is { IsDeleted: false } &&
-        await readModels.GetInstanceById<Listing.Workspace>(workspaceId) is not null;
+    internal async Task<bool> IsActive(Guid workspaceId, CancellationToken cancellationToken = default) =>
+        await readModels.GetInstanceById<WorkspaceContents>(workspaceId).WaitAsync(cancellationToken) is { IsDeleted: false } &&
+        await readModels.GetInstanceById<Listing.Workspace>(workspaceId).WaitAsync(cancellationToken) is not null;
 
     /// <summary>The workspace's sections as exported now, and the sections found over an import's limit while reading them.</summary>
     internal async Task<WorkspaceExportRead> ReadAsync(Guid workspaceId, CancellationToken cancellationToken, FarmSessionBackupReader? farmSessions = null,
         bool includePrivateJournal = false)
     {
         WorkspaceId id = workspaceId;
-        var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId);
-        if (workspace is null || await readModels.GetInstanceById<WorkspaceContents>(workspaceId) is not { IsDeleted: false })
+        var workspace = await readModels.GetInstanceById<Listing.Workspace>(workspaceId).WaitAsync(cancellationToken);
+        if (workspace is null || await readModels.GetInstanceById<WorkspaceContents>(workspaceId).WaitAsync(cancellationToken) is not { IsDeleted: false })
             return WorkspaceExportRead.NotThere;
         var characterIds = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
             .Select(character => character.Id).ToArrayAsync(cancellationToken);
@@ -253,13 +188,13 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         foreach (var characterId in characterIds)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (await readModels.GetInstanceById<CharacterDetail>(characterId.Value) is { } character &&
+            if (await readModels.GetInstanceById<CharacterDetail>(characterId.Value).WaitAsync(cancellationToken) is { } character &&
                 character.WorkspaceId == id && character.IsDemo == workspace.IsDemo)
                 characters.Add(character);
         }
 
         var catalog = await readModels.Current<ItemInfo>(item => item.WorkspaceId == id).WaitAsync(cancellationToken);
-        if (!await IsActive(workspaceId)) return WorkspaceExportRead.NotThere;
+        if (!await IsActive(workspaceId, cancellationToken)) return WorkspaceExportRead.NotThere;
         var alias = new AccountAlias($"workspace-{workspaceId:N}");
         var worldBuffs = (await readModels.Current<CharacterWorldBuffs>(row => row.WorkspaceId == id).WaitAsync(cancellationToken))
             .ToDictionary(row => row.Id);
@@ -325,25 +260,25 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var mailRoutingRules = (await readModels.Current<MailRoutingRule>(rule => rule.WorkspaceId == id).WaitAsync(cancellationToken))
             .OrderBy(rule => rule.DefinedAt).ThenBy(rule => rule.Id.Value).Select(MailRoutingRuleExport.From).ToArray();
         // Only what the player set; the deals are derived again from retained scans. Absent when nothing was ever set.
-        var dealPreferences = await readModels.GetInstanceById<DealPreferences>(DealPreferencesId.For(id).Value);
-        var notificationDelivery = await readModels.GetInstanceById<NotificationDeliveryPreferences>(workspaceId);
+        var dealPreferences = await readModels.GetInstanceById<DealPreferences>(DealPreferencesId.For(id).Value).WaitAsync(cancellationToken);
+        var notificationDelivery = await readModels.GetInstanceById<NotificationDeliveryPreferences>(workspaceId).WaitAsync(cancellationToken);
         // Only the goals that are open now, as the player set them; progress is derived again from observations.
-        var goldGoals = ((await readModels.GetInstanceById<GoldGoalBook>(workspaceId))?.Goals ?? []).OrderBy(goal => goal.SetAt).ThenBy(goal => goal.Id.Value)
+        var goldGoals = ((await readModels.GetInstanceById<GoldGoalBook>(workspaceId).WaitAsync(cancellationToken))?.Goals ?? []).OrderBy(goal => goal.SetAt).ThenBy(goal => goal.Id.Value)
             .Select(GoldGoalExport.From).ToArray();
-        var collectionGoals = ((await readModels.GetInstanceById<CollectionGoalBook>(workspaceId))?.Targets ?? [])
+        var collectionGoals = ((await readModels.GetInstanceById<CollectionGoalBook>(workspaceId).WaitAsync(cancellationToken))?.Targets ?? [])
             .OrderBy(target => target.Kind).ThenBy(target => target.CollectibleId.Value).Select(CollectionGoalExport.From).ToArray();
         var reputationGoals = new List<ReputationGoalExport>();
         var gearUpgradeGoals = new List<GearUpgradeGoalExport>();
         foreach (var character in characters.OrderBy(character => character.Id.Value))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (await readModels.GetInstanceById<ReputationState>(character.Id.Value) is { } reputation)
+            if (await readModels.GetInstanceById<ReputationState>(character.Id.Value).WaitAsync(cancellationToken) is { } reputation)
                 reputationGoals.AddRange(reputation.Goals.OrderBy(goal => goal.Faction.Value).Select(goal => ReputationGoalExport.From(character.Id.Value, goal)));
-            if (await readModels.GetInstanceById<CharacterGearPlan>(character.Id.Value) is { } gearPlan)
+            if (await readModels.GetInstanceById<CharacterGearPlan>(character.Id.Value).WaitAsync(cancellationToken) is { } gearPlan)
                 gearUpgradeGoals.AddRange(gearPlan.Goals.Where(goal => goal.Open).OrderBy(goal => goal.Slot).Select(goal => GearUpgradeGoalExport.From(character.Id.Value, goal)));
         }
 
-        var accountGoals = ((await readModels.GetInstanceById<GoalTree>(workspaceId))?.Goals ?? []).OrderBy(goal => goal.DefinedAt)
+        var accountGoals = ((await readModels.GetInstanceById<GoalTree>(workspaceId).WaitAsync(cancellationToken))?.Goals ?? []).OrderBy(goal => goal.DefinedAt)
             .ThenBy(goal => goal.Id.Value).Select(AccountGoalExport.From).ToArray();
         // Only what the player set and still has; completed reminders and alert history are not state to restore.
         var reminders = (await OpenRemindersAsync(id, cancellationToken)).OrderBy(reminder => reminder.CreatedAt)
@@ -355,7 +290,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var overLimitFound = RestockTemplateLimits(templates).ToList();
         if (weekBlocks.Length > WorkspaceImportLimits.MaxWeekBlocks)
             overLimitFound.Add(new(WorkspaceImportSections.WeekBlocks, weekBlocks.Length, WorkspaceImportLimits.MaxWeekBlocks));
-        var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value));
+        var sellPreferences = SellPreferencesExport.From(await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value).WaitAsync(cancellationToken));
         if (sellPreferences?.PostingRules is { Length: > PostingRule.MaximumRules } rules)
             overLimitFound.Add(new(WorkspaceImportSections.PostingRules, rules.Length, PostingRule.MaximumRules));
         var watchlist = (await WatchedAsync(id, cancellationToken)).OrderBy(entry => entry.MarketKey.Value, StringComparer.Ordinal).ThenBy(entry => entry.ItemId)
@@ -366,16 +301,16 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         var gearTargets = await GearTargetsAsync(id, cancellationToken);
         if (gearTargets is { Length: > GearTargetList.MaximumTargets })
             overLimitFound.Add(new(WorkspaceImportSections.GearTargets, gearTargets.Length, GearTargetList.MaximumTargets));
-        var priceSources = PriceSourcePreferenceExport.From(await readModels.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(id).Value));
-        var planningPreferences = PlanningPreferencesExport.From(await readModels.GetInstanceById<PlanningPreferences>(workspaceId));
-        var accessibilityPreferences = AccessibilityPreferencesExport.From(await readModels.GetInstanceById<AccessibilityPreferences>(workspaceId));
+        var priceSources = PriceSourcePreferenceExport.From(await readModels.GetInstanceById<PriceSourcePreference>(PriceSourcePreferenceId.For(id).Value).WaitAsync(cancellationToken));
+        var planningPreferences = PlanningPreferencesExport.From(await readModels.GetInstanceById<PlanningPreferences>(workspaceId).WaitAsync(cancellationToken));
+        var accessibilityPreferences = AccessibilityPreferencesExport.From(await readModels.GetInstanceById<AccessibilityPreferences>(workspaceId).WaitAsync(cancellationToken));
         var reflections = await readModels.GetInstanceById<WeeklyReflectionBook>(workspaceId).WaitAsync(cancellationToken);
-        var goalDeadlineLead = GoalDeadlineLeadExport.From(await readModels.GetInstanceById<GoalDeadlineLead>(workspaceId));
+        var goalDeadlineLead = GoalDeadlineLeadExport.From(await readModels.GetInstanceById<GoalDeadlineLead>(workspaceId).WaitAsync(cancellationToken));
         var levelingPreferences = new List<LevelingPreferencesExport>();
         foreach (var character in characters.OrderBy(character => character.Id.Value))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (LevelingPreferencesExport.From(character.Id.Value, await readModels.GetInstanceById<LevelingState>(character.Id.Value)) is { } leveling)
+            if (LevelingPreferencesExport.From(character.Id.Value, await readModels.GetInstanceById<LevelingState>(character.Id.Value).WaitAsync(cancellationToken)) is { } leveling)
                 levelingPreferences.Add(leveling);
         }
 
@@ -394,7 +329,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         foreach (var character in characters.OrderBy(character => character.Id.Value))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (CurrencyHistoryExport.From(character.Id.Value, await readModels.GetInstanceById<CharacterCurrencyHistory>(character.Id.Value)) is { } history)
+            if (CurrencyHistoryExport.From(character.Id.Value, await readModels.GetInstanceById<CharacterCurrencyHistory>(character.Id.Value).WaitAsync(cancellationToken)) is { } history)
                 currencyHistory.Add(history);
         }
 
@@ -460,7 +395,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             AccessibilityPreferences: accessibilityPreferences,
             GoalDeadlineLead: goalDeadlineLead,
             WeekBlocks: weekBlocks.Length == 0 ? null : weekBlocks,
-            CharacterIdentityDecisions: CharacterIdentityDecisionsExport.From(characters, await readModels.GetInstanceById<CharacterIdentityLedger>(workspaceId)),
+            CharacterIdentityDecisions: CharacterIdentityDecisionsExport.From(characters, await readModels.GetInstanceById<CharacterIdentityLedger>(workspaceId).WaitAsync(cancellationToken)),
             CharacterRoles: CharacterRolesExport.From(characters),
             CharacterGoldReserves: CharacterGoldReserveExport.From(characters),
             ProductionPlans: plans.Length == 0 ? null : plans,
@@ -492,7 +427,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         ExportOverLimit? sessionLimit = sessions.Length > WorkspaceImportLimits.MaxFarmSessions
             ? new(WorkspaceImportSections.FarmSessions, sessions.Length, WorkspaceImportLimits.MaxFarmSessions)
             : farmSessions is not null ? (await ReadFarmSessionsAsync(id, sessions, farmSessions, cancellationToken)).OverLimit : null;
-        var sell = await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value);
+        var sell = await readModels.GetInstanceById<SellPreferences>(SellPreferencesId.For(id).Value).WaitAsync(cancellationToken);
         var keep = sell?.KeepItemIds.Length ?? 0;
         var opportunityRows = (await OpportunityPlans.Read(id, readModels).WaitAsync(cancellationToken)).ToArray();
         return

@@ -7,13 +7,14 @@ using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Advisor.Chat.Conversations;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Opportunities.History;
+using ForeverAtlas.Settings.Storage.Backups;
 using ForeverAtlas.Workspaces.PlayersMet;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
 
 internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore analytics, AnalyticsBookHistory history,
-    PlayersMetStore players, ConversationStore conversations, SourceIndexStore index)
+    PlayersMetStore players, ConversationStore conversations, SourceIndexStore index, WorkspaceBackups backups)
 {
     static readonly JsonSerializerOptions _json = new() { ReferenceHandler = ReferenceHandler.IgnoreCycles };
     static readonly MethodInfo _check = typeof(ErasureStores).GetMethod(nameof(ContainsOwnedRows), BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -42,6 +43,8 @@ internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore anal
             if (!verifiedByReadBack) throw new ErasureRefused(ErasureFailure.OperationFailed);
         }
 
+        // Restore points contain workspace-owned data; no erasure may complete without verified removal.
+        await backups.Erase(workspace, token);
         if (await PurgeMarket(workspace, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
         if (await players.Locked(() =>
         {

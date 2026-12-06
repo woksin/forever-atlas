@@ -26,6 +26,9 @@ Private exports are labelled for owner use. Shareable outputs preview the minimi
 ## Repeatable quests (B-493)
 
 Agenda → Repeatable quests shows current-reset quest evidence by alt and Today summarizes owed observations. The addon records bounded quest log, turn-in, completion-flag and daily-reset readings. `/fatlas repeatable` edits unverified cadence, flag behavior and reward assumptions. The demo uses fictional quests; live Forever behavior, regional reset rules and runtime verification are pending. See [ADR 0295](decisions/0295-repeatable-quest-evidence.md).
+## Local workspace restore points (B-495)
+
+Settings → Storage has local backup preferences, **Prepare for update**, and a list of timestamped restore points and failed attempts. Version changes attempt a backup before app imports or registration; restore on direct loopback uses the existing preview and explicit confirmation to import into a new workspace. Managed restore points are in the erasure repair set. Synthetic demo/stress workspaces and offline database/Connector backups are out of scope. Implemented, unverified; see [ADR 0297](decisions/0297-b-local-workspace-restore-points.md).
 
 ## Baseline versions
 

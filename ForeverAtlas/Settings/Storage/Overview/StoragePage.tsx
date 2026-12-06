@@ -9,6 +9,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { LocalStorageOverview, type StorageOverview } from './Overview';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { BeforeUpdateBackupCard } from '../BackupCard/BeforeUpdateBackupCard';
+import { LocalBackupsCard } from '../Backups/LocalBackupsCard';
 import { RetentionPanel } from '../Pruning/RetentionPanel';
 import { storageText } from './storageText';
 
@@ -69,7 +70,7 @@ export const StoragePage = () => {
     const number = new Intl.NumberFormat(locale);
     const [result] = LocalStorageOverview.use();
     const overview = result.data;
-    const { selected } = useSelectedWorkspace();
+    const { selected, workspaces, select } = useSelectedWorkspace();
     const workspaceId = selected?.id.toString();
 
     return (
@@ -95,6 +96,7 @@ export const StoragePage = () => {
                     <Typography color='text.secondary' sx={{ mt: 2 }}>{text.deletion}</Typography>
                 </Box>
             </Stack>
+            <LocalBackupsCard names={new Map(workspaces.map(workspace => [workspace.id.toString(), workspace.name]))} onRestored={select} />
             <BeforeUpdateBackupCard key={workspaceId} workspaceId={workspaceId} />
         </Stack>
     );

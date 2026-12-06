@@ -28,6 +28,7 @@ builder.AddProject<Projects.ForeverAtlas>("backend")
         ReferenceExpression.Create($"chronicle://chronicle-dev-client:chronicle-dev-secret@{chronicleGrpc.Property(EndpointProperty.Host)}:{chronicleGrpc.Property(EndpointProperty.Port)}"))
     .WithEnvironment("ConnectionStrings__Cratis", $"Data Source={Path.Combine(dataFolder, "chronicle+ForeverAtlas.db")}")
     .WithEnvironment("Storage__ChronicleDatabasePath", Path.Combine(dataFolder, chronicleDatabaseName))
+    .WithEnvironment("Storage__DataDirectory", dataFolder)
     .WithEnvironment("ConnectionStrings__Market", $"Data Source={Path.Combine(dataFolder, "market.db")}")
     .WaitFor(chronicle);
 

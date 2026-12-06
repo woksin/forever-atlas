@@ -38,20 +38,22 @@ export interface WorkspaceImportProps {
     onImported: (workspaceId: string) => void;
     /** The open workspace, which a file can be merged into (ADR 0161). Without one, only a new workspace is offered. */
     workspace?: { id: Guid; name: string };
+    /** A local restore point supplies the same portable file, but only restores into a new workspace. */
+    restorePoint?: { label: string; load: () => Promise<Blob> };
 }
 
 /**
  * Import a workspace export file: choose where it goes and a file, review what it holds, then confirm. A new workspace
  * takes the whole file (ADR 0136); the open workspace takes the sections chosen in the review (ADR 0161).
  */
-export const WorkspaceImport = ({ onImported, workspace }: WorkspaceImportProps) => {
+export const WorkspaceImport = ({ onImported, workspace, restorePoint }: WorkspaceImportProps) => {
     const { importing: text } = useTranslation(workspacesText);
     const format = useMessageFormat();
     const [previewCommand] = PreviewWorkspaceImport.use();
     const [importCommand] = ImportWorkspace.use();
     const [mergePreviewCommand] = PreviewWorkspaceMerge.use();
     const [chosenMode, setMode] = useState<Mode>('new');
-    const mode: Mode = workspace ? chosenMode : 'new';
+    const mode: Mode = workspace && !restorePoint ? chosenMode : 'new';
     const [review, setReview] = useState<Review>();
     const [mergeReview, setMergeReview] = useState<MergeReview>();
     const [name, setName] = useState('');
@@ -65,22 +67,21 @@ export const WorkspaceImport = ({ onImported, workspace }: WorkspaceImportProps)
         return () => { mounted.current = false; };
     }, []);
 
-    const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
-        const file = event.currentTarget.files?.[0];
-        event.currentTarget.value = '';
-        if (!file || busy) return;
+    const previewFile = async (load: () => Promise<Blob>) => {
+        if (busy) return;
 
         setReview(undefined);
         setMergeReview(undefined);
         setError(undefined);
-        if (file.size > maxBytes) {
-            setError(text.tooLarge);
-            return;
-        }
-
         let failure = text.unreadable;
         setBusy('reading');
         try {
+            const file = await load();
+            if (!mounted.current) return;
+            if (file.size > maxBytes) {
+                setError(text.tooLarge);
+                return;
+            }
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
             if (!mounted.current) return;
             if (mode === 'merge' && workspace) {
@@ -108,6 +109,12 @@ export const WorkspaceImport = ({ onImported, workspace }: WorkspaceImportProps)
         } finally {
             if (mounted.current) setBusy(undefined);
         }
+    };
+
+    const onFile = (event: ChangeEvent<HTMLInputElement>) => {
+        const file = event.currentTarget.files?.[0];
+        event.currentTarget.value = '';
+        if (file) void previewFile(() => Promise.resolve(file));
     };
 
     const confirm = async () => {
@@ -140,7 +147,7 @@ export const WorkspaceImport = ({ onImported, workspace }: WorkspaceImportProps)
     return (
         <Stack spacing={1.5} alignItems='flex-start'>
             <Typography color='text.secondary'>{text.intro}</Typography>
-            {workspace && (
+            {workspace && !restorePoint && (
                 <RadioGroup
                     aria-label={text.mode.label}
                     value={mode}
@@ -160,12 +167,14 @@ export const WorkspaceImport = ({ onImported, workspace }: WorkspaceImportProps)
                     />
                 </RadioGroup>
             )}
-            <Box>
+            {restorePoint ? <Button variant='outlined' onClick={() => void previewFile(restorePoint.load)} disabled={busy !== undefined}>
+                {busy === 'reading' ? text.reading : restorePoint.label}
+            </Button> : <Box>
                 <input id={inputId} type='file' accept='.json,application/json' hidden onChange={onFile} />
                 <Button variant='outlined' component='label' htmlFor={inputId} disabled={busy !== undefined}>
                     {busy === 'reading' ? text.reading : text.choose}
                 </Button>
-            </Box>
+            </Box>}
             {error && <Alert severity='error' role='alert'>{error}</Alert>}
             {mergeReview && workspace && (
                 <WorkspaceMergeReview
