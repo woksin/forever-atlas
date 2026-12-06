@@ -44,7 +44,7 @@ public static class WorkspaceImportFile
         nameof(WorkspaceExport.WeeklyReflections), nameof(WorkspaceExport.GoalDeadlineLead), nameof(WorkspaceExport.WeekBlocks), nameof(WorkspaceExport.SectionSourcePreferences),
         nameof(WorkspaceExport.CharacterIdentityDecisions), nameof(WorkspaceExport.CharacterRoles), nameof(WorkspaceExport.TrackedWeaponTypes), nameof(WorkspaceExport.WantedItems), nameof(WorkspaceExport.CharacterGoldReserves),
         nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
-        nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows), nameof(WorkspaceExport.FarmSessions), nameof(WorkspaceExport.OpportunityPlans), nameof(WorkspaceExport.SoftReserves),
+        nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows), nameof(WorkspaceExport.FarmSessions), nameof(WorkspaceExport.FarmRoutes), nameof(WorkspaceExport.OpportunityPlans), nameof(WorkspaceExport.SoftReserves),
         nameof(WorkspaceExport.GuildPoints), nameof(WorkspaceExport.PlayWindows), nameof(WorkspaceExport.OwnMailTransfers), nameof(WorkspaceExport.OpportunityLedgerLinks),
         nameof(WorkspaceExport.LootAddonHistory), nameof(WorkspaceExport.JournalNotes), nameof(WorkspaceExport.BuyRules)
     ];
@@ -106,6 +106,8 @@ public static class WorkspaceImportFile
                 return "The file contains invalid or duplicate tracked weapon types.";
             if (export.TalentPlans is { } plans && !TalentPlansExport.Valid(plans))
                 return "The file contains invalid or duplicate talent plans.";
+            if (export.FarmRoutes is { } routes && !FarmRouteBackup.Valid(routes))
+                return "The file contains invalid or duplicate farm routes or versions.";
             if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))
                 return "The file contains invalid or duplicate soft reserves.";
             if (export.LootAddonHistory is { } loot && !LootAddonExport.Valid(loot))

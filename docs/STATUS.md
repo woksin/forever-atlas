@@ -678,6 +678,10 @@ Settings → Workspace data → **Import workspace…** reads a portable workspa
 - **Guards (review amendments in ADR 0136):** loopback, same-origin and body-size checks before the body is read; per-section caps before deserialization; 100 000 event cap; conflicting character identities and per-character invalid drop-attempt corrections refuse the file. Observed outgoing mail and currency balances in the account snapshots are restored as exported. 16 MB cap, schema ≤ 2, demo exports refused, one invalid entry refuses the whole file, the same file imported twice resolves to the same workspace and records nothing more.
 - **Not verified:** not built or run. Specs under `ForeverAtlas.Specs/Workspaces/Workspace/Import/` are written but have not been run. Whether the Arc command pipeline forwards `EventForEventSourceId.Occurred` (used to keep entered-at times) is unverified; if it does not, restored entries show the import time.
 
+### Player-authored farm routes (B-531)
+
+Implemented, unverified ([ADR 0327](decisions/0327-player-farm-routes.md)). Farming can save immutable definitions, link a journal session to a specific version and show median/best realized rates from the player's recorded cash. Candidate estimates stay separate and sample routes do not populate the route book. A bounded JSON preview imports definitions as new routes; private workspace backups retain history and session links. No addon or TomTom cache output: the hand-entered waypoints are text, not map coordinates. Build, replay and browser flows have not run.
+
 ### Farm session backups (B-015, B-317, B-412; ADR 0226)
 
 Portable workspace JSON includes active-roster farm sessions (manual and addon-imported) with dated timing, loot, notes, realized cash, recorded valuations and observed coin movement by cause. Reports with no matched own character and sample sessions stay out. Restore and add-only merge warn about unavailable owners and do not append duplicate sessions. Workspace deletion clears the live journals and backup index. No addon format change. Build, specs, and an export/restore/merge rehearsal are pending. See [ADR 0226](decisions/0226-farm-session-backups.md).

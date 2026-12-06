@@ -2,6 +2,8 @@ using System.Globalization;
 using ForeverAtlas.Market.Deals.BuyRules;
 using ForeverAtlas.Market.Selling.PostingRules;
 using System.Text.Json;
+using ForeverAtlas.Farming.Routes;
+using ForeverAtlas.Farming.Routes.ListingAuthored;
 using System.Text.Json.Nodes;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
@@ -146,7 +148,7 @@ internal sealed record WorkspaceMergeSeed(
     FarmSessionBackupKeys? FarmSessions = null,
     IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>? CharacterScopes = null,
     string[]? OpportunityCandidates = null,
-    OpportunityLinkTargets? OpportunityLinks = null);
+    OpportunityLinkTargets? OpportunityLinks = null, AuthoredFarmRoute[]? FarmRoutes = null, AuthoredFarmRoute[]? IncomingFarmRoutes = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -177,7 +179,7 @@ internal sealed record WorkspaceMergeGuards(
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
     WantedList? Wanted, CharacterIdentityLedger? Identities, RestockTemplateBook? RestockTemplates, PlaceNoteBook? Places = null,
     PvpBonusWeekNote? BonusWeekNote = null, GearTargetList? GearTargets = null, PrepWindowBook? PrepWindows = null, FarmSessionBackupIndex? FarmSessions = null, SoftReserveBook? SoftReserves = null,
-    GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null, WeeklyReflectionBook? Reflections = null)
+    GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null, WeeklyReflectionBook? Reflections = null, AuthoredFarmRouteBook? FarmRoutes = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -199,6 +201,7 @@ internal sealed record WorkspaceMergeGuards(
                 .Select(item => new WantedItemExport(item.OwnerId.Value, item.ItemId, item.TargetCopper, item.Note))]
             : null,
         GearTargets = GearTargetExport.From(GearTargets),
+        FarmRoutes = FarmRoutes?.Routes,
         PlaceNotes = PlaceNoteExport.From(Places, (Tree?.Goals ?? []).Select(goal => goal.Id.Value)),
         WeeklyReflections = Reflections?.Weeks,
         PvpBonusWeekNote = PvpBonusWeekNoteExport.From(BonusWeekNote),
@@ -484,7 +487,8 @@ internal sealed class WorkspaceMerge
             [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations, _contents.SpecSnapshots, CombatLogIds: _contents.CombatLogIds,
             FarmSessions: _farmSessions,
             CharacterScopes: export.CharacterIdentityDecisions?.Links is { Length: > 0 } ? LiveCharacterScopes() : null,
-            OpportunityCandidates: [.. (_live.OpportunityPlans ?? []).Select(plan => plan.CandidateKey)], OpportunityLinks: _opportunityLinks);
+            OpportunityCandidates: [.. (_live.OpportunityPlans ?? []).Select(plan => plan.CandidateKey)], OpportunityLinks: _opportunityLinks,
+            FarmRoutes: _live.FarmRoutes, IncomingFarmRoutes: _file.FarmRoutes);
         if (WorkspaceImportPlan.BuildInto(export, seed, out refusal, providers) is not { } plan) return null;
 
         // The ledger names what the builder wrote, not what was chosen: an entry it left out is counted as left out.
@@ -782,6 +786,7 @@ internal sealed class WorkspaceMerge
         ComparePlayerEntries();
         CompareGdkpCash();
         CompareCombatLogs();
+        CompareFarmRoutes();
         CompareFarmSessions();
         CompareOpportunityPlans();
         CompareOpportunityLedgerLinks();
@@ -846,6 +851,19 @@ internal sealed class WorkspaceMerge
 
         string? Owner(OpportunityLedgerLinkExport row) => _opportunityLinks.ExistingCash(row.LedgerEntryId) is { } target
             ? _opportunityLinks.Claimed.GetValueOrDefault(target) : null;
+    }
+
+    void CompareFarmRoutes()
+    {
+        if (_file.FarmRoutes is not { Length: > 0 } incoming) return;
+        var live = (_live.FarmRoutes ?? []).ToDictionary(route => route.Id);
+        var heldVersions = live.Values.SelectMany(route => route.Versions).Select(version => version.Id).ToHashSet();
+        var added = incoming.Where(route => !live.ContainsKey(route.Id) && !route.Versions.Any(version => heldVersions.Contains(version.Id))).ToArray();
+        var same = incoming.Count(route => live.TryGetValue(route.Id, out var held) && FarmRouteBackup.SameHistory(route, held));
+        _parts.Add(new(WorkspaceImportSections.FarmRoutes, _entries, added.Length, same, incoming.Length - added.Length - same,
+            live.Values.Sum(route => route.Versions.Length), added.Sum(route => route.Versions.Length),
+            AuthoredFarmRouteBook.MaximumTotalVersions, _contents.IsDemo,
+            (draft, _) => draft.Export = draft.Export with { FarmRoutes = added }));
     }
 
     void CompareFarmSessions()

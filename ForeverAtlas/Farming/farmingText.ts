@@ -18,7 +18,7 @@ export const farmingText = defineTranslations('en', {
         dropAttempts: 'Drop attempts',
         downloadSessionsCsv: 'Download farm sessions CSV',
         noWorkspace: 'No workspace yet.',
-        caveat: 'Realized gold is coin, sales and costs you recorded. Unsold loot estimates use a synthetic reference price table and are shown separately. Imported addon bag gains have no reference-price estimate. Routes and their benchmarks are synthetic placeholders.',
+        caveat: 'Realized gold is coin, sales and costs you recorded. Unsold loot estimates use a synthetic reference price table and are shown separately. Imported addon bag gains have no reference-price estimate. The sample route catalog and its benchmarks are synthetic placeholders.',
         vendorFloorMetric: 'Unsold loot · vendor floor (minimum)',
     },
     vendorNote: {
@@ -409,7 +409,7 @@ export const farmingText = defineTranslations('en', {
             dropAttempts: 'Dropforsøk',
             downloadSessionsCsv: 'Last ned farmeøkter som CSV',
             noWorkspace: 'Ingen arbeidsområder ennå.',
-            caveat: 'Realisert gull er mynter, salg og kostnader du har registrert. Anslag for usolgt loot bruker en syntetisk referanseprisliste og vises separat. Importerte veskegevinster fra addonen har ikke noe anslag fra referansepriser. Ruter og referanseverdiene deres er syntetiske plassholdere.',
+            caveat: 'Realisert gull er mynter, salg og kostnader du har registrert. Anslag for usolgt loot bruker en syntetisk referanseprisliste og vises separat. Importerte veskegevinster fra addonen har ikke noe anslag fra referansepriser. Eksempelrutene og referanseverdiene deres er syntetiske plassholdere.',
             vendorFloorMetric: 'Usolgt loot · forhandlergulv (minimum)',
         },
         vendorNote: {

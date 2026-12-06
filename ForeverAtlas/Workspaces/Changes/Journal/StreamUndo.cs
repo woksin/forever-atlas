@@ -41,6 +41,9 @@ using ForeverAtlas.Progression.Gear.Plan;
 using ForeverAtlas.Progression.Reputation.Progress;
 
 using ForeverAtlas.Agenda.Reminders.Reassigning;
+using ForeverAtlas.Farming.Routes.LinkingSession;
+using ForeverAtlas.Farming.Routes.ListingAuthored;
+using ForeverAtlas.Farming.Routes.SavingAuthored;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Noting;
 
@@ -59,6 +62,8 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     readonly Dictionary<Guid, CharacterGearPlan?> _gear = [];
     readonly Dictionary<Guid, FarmSession?> _sessions = [];
     readonly Dictionary<Guid, CharacterTalentPlans?> _talentPlans = [];
+    AuthoredFarmRouteBook? _farmRoutes;
+    bool _readFarmRoutes;
     int? _rules;
     int _rulesDelta;
 
@@ -105,6 +110,16 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         return state;
     }
 
+    internal async Task<AuthoredFarmRouteBook?> FarmRoutes()
+    {
+        if (!_readFarmRoutes)
+        {
+            _farmRoutes = (await reads.Get<AuthoredFarmRouteBook>(WorkspaceId.Value)).Instance;
+            _readFarmRoutes = true;
+        }
+        return _farmRoutes;
+    }
+
     // The count is a query over the stored rules, not a guarded decision read (ADR 0202, limits).
     internal async Task<int> Rules() =>
         (_rules ??= (await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count) + _rulesDelta;
@@ -120,6 +135,12 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     {
         switch (appended)
         {
+            case FarmRouteCurrentVersionRestored restored:
+                _farmRoutes = AuthoredFarmRouteBook.Reduce(restored, await FarmRoutes(), EventContext.EmptyWithEventSourceId(WorkspaceId));
+                break;
+            case FarmSessionRouteVersionLinked linked:
+                _sessions[streamId] = FarmSession.Reduce(linked, await Session(streamId));
+                break;
             case FarmSessionNoteRemoved note:
                 _sessions[streamId] = FarmSession.Reduce(note, await Session(streamId));
                 break;
@@ -166,6 +187,15 @@ internal static class StreamUndo
         if (Unavailable(availability, change.GdkpAfter is not null) is { } unavailable) return (null, unavailable);
         if (change.Kind is RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided)
             return await UndoGdkp(journal.Id.Value, change, reads);
+        if (change.FarmRoute is { } route)
+            return journal.Id.Value == reads.WorkspaceId.Value && (await reads.FarmRoutes())?.Find(route.RouteId) is { } history &&
+                history.CurrentVersionId == route.After && (route.Before is null || history.Versions.Any(version => version.Id == route.Before))
+                ? (new FarmRouteCurrentVersionRestored(route.RouteId, route.Before), null) : (null, UndoProblem.StateChanged);
+        if (change.FarmSessionRoute is { } link)
+            return await reads.Session(journal.Id.Value) is { IsSample: false, CharacterId: { } owner } linkedSession &&
+                linkedSession.WorkspaceId == reads.WorkspaceId && reads.Workspace.CharacterIds.Contains(owner.Value) &&
+                linkedSession.AuthoredRouteVersionId == link.After && (link.Before is null || (await reads.FarmRoutes())?.HasVersion(link.Before.Value) == true)
+                ? (new FarmSessionRouteVersionLinked(link.Before), null) : (null, UndoProblem.StateChanged);
         if (change.FarmNote is { } note)
             return await reads.Session(journal.Id.Value) is { } session && session.WorkspaceId == reads.WorkspaceId &&
                 note.Index >= 0 && session.Notes.ElementAtOrDefault(note.Index) == note.Note

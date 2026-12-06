@@ -4,6 +4,7 @@ using ForeverAtlas.Accounts.Import.DataStore;
 using ForeverAtlas.Accounts.Import.Journalator;
 using ForeverAtlas.Accounts.Import.LootAddons;
 using ForeverAtlas.Accounts.Import.SavedVariables;
+using ForeverAtlas.Farming.Routes;
 
 namespace ForeverAtlas.Security;
 
@@ -20,6 +21,7 @@ internal static class ImportUploadBoundary
         return path switch
         {
             "/api/accounts/import/portable" or "/api/accounts/import/importing" => Read(http, next, CanonicalBodyBytes, wrapsFiles: false),
+            "/api/farming/routes/saving-authored" => Read(http, next, WrappedBodyBytes(FarmRouteFile.MaxBytes), wrapsFiles: false),
             "/api/settings/addons/report" => Read(http, next, AddonReportBodyBytes, wrapsFiles: false),
             _ when FileBytes(path) is { } fileBytes => Read(http, next, WrappedBodyBytes(fileBytes), wrapsFiles: true),
             _ => next(http)
@@ -92,6 +94,7 @@ internal static class ImportUploadBoundary
     // Keep route names in step with the command namespaces and the generated proxies.
     static int? FileBytes(string? path) => path switch
     {
+        "/api/farming/routes/previewing-file" or "/api/farming/routes/importing-file" => FarmRouteFile.MaxBytes,
         "/api/accounts/import/loot-addons/previewing" or "/api/accounts/import/loot-addons/importing" => LootAddonFile.MaxBytes,
         "/api/accounts/import/journalator/previewing" or "/api/accounts/import/journalator/importing" => JournalatorFile.MaxInputBytes,
         "/api/accounts/import/data-store/previewing" or "/api/accounts/import/data-store/importing" => DataStoreFiles.MaxBytes,

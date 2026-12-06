@@ -12,6 +12,8 @@ using ForeverAtlas.Agenda.WeekPlan.Placing;
 using ForeverAtlas.Agenda.WeekPlan.Removing;
 using ForeverAtlas.Agenda.WeekPlan.Restoring;
 using ForeverAtlas.Characters.WeaponSkills.Tracking;
+using ForeverAtlas.Farming.Routes.LinkingSession;
+using ForeverAtlas.Farming.Routes.SavingAuthored;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Characters.Talents.Plans;
@@ -94,12 +96,14 @@ public record StreamChange(
     GearGoalChange? Gear = null,
     Guid? BulkGroupId = null,
     FarmNoteChange? FarmNote = null,
-    TalentPlanChange? TalentPlan = null);
+    TalentPlanChange? TalentPlan = null,
+    FarmRouteVersionChange? FarmRoute = null,
+    FarmSessionRouteChange? FarmSessionRoute = null);
 
 /// <summary>
-/// The latest player-entered changes of one stream outside the workspace stream (ADR 0202): a reminder, a week
+/// The latest player-entered changes in the stream journal (ADR 0202): a reminder, a week
 /// block, a mail routing rule, an item reserve, a restock profile, a character (roles and archive), the sell
-/// preferences (keep rules and auction fee assumptions) or a GDKP entry. Like <c>RecentChanges</c> (ADR 0179), it keeps
+/// preferences (keep rules and auction fee assumptions), a GDKP entry or workspace-authored farm routes. Like <c>RecentChanges</c> (ADR 0179), it keeps
 /// a copy of the authored state, advanced with the reducers of the real read models, so that each entry records the
 /// state before the change. <see cref="WorkspaceId"/> is missing while no folded event has named the workspace (role
 /// and sell preference events do not); the list then places the stream by its ID.
@@ -348,6 +352,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
     /// </summary>
     internal StreamChanges? After(object appended, EventContext context) => appended switch
     {
+        FarmRouteCurrentVersionRestored restored => Reduce(restored, this, context),
+        FarmSessionRouteVersionLinked linked => Reduce(linked, this, context),
         FarmSessionNoteRemoved note => Reduce(note, this, context),
         ReputationGoalRestored restored => Reduce(restored, this, context),
         GearGoalSlotRestored restored => Reduce(restored, this, context),
@@ -394,7 +400,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.ItemReserveSet or RecentChangeKind.RestockProfileSaved or RecentChangeKind.CharacterRolesSet
         or RecentChangeKind.CharacterArchived or RecentChangeKind.SellKeepAdded or RecentChangeKind.SellKeepRemoved
         or RecentChangeKind.AuctionFeeAssumptionsChanged or RecentChangeKind.AuctionPostingRuleChanged or RecentChangeKind.AuctionBuyRuleChanged
-        or RecentChangeKind.FarmSessionNoteAdded
+        or RecentChangeKind.FarmSessionNoteAdded or RecentChangeKind.FarmRouteVersionChanged or RecentChangeKind.FarmSessionRouteChanged
         or RecentChangeKind.ReminderCharacterChanged or RecentChangeKind.ReputationGoalChanged or RecentChangeKind.GearGoalChanged
         or RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided
         or RecentChangeKind.TalentPlanChanged or RecentChangeKind.TrackedWeaponTypeChanged;
@@ -402,14 +408,16 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
     CharacterId Character() => new(Id.Value);
 
     StreamChanges Record(EventContext context, RecentChangeKind kind, string part, AuthoredState after, string? label, CharacterId? ownerId, int? itemId,
-        ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null) =>
+        ReputationGoalChange? reputation = null, GearGoalChange? gear = null, FarmNoteChange? farmNote = null, TalentPlanChange? talentPlan = null,
+        FarmRouteVersionChange? farmRoute = null, FarmSessionRouteChange? farmSessionRoute = null) =>
         this with
         {
             State = after,
             Entries =
             [
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
-                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan)).TakeLast(MaximumEntries)
+                    CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan,
+                    FarmRoute: farmRoute, FarmSessionRoute: farmSessionRoute)).TakeLast(MaximumEntries)
             ]
         };
 
