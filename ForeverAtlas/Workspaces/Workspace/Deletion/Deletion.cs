@@ -51,6 +51,7 @@ using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Notifications.AlertHistory.Recording;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Gear.UpgradeScales;
+using ForeverAtlas.Professions.Recipes.Bands;
 using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Progression.Gear.WeightSets;
 using ForeverAtlas.Progression.Raids.Plans;
@@ -105,6 +106,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
     async Task<IEnumerable<Guid>> ProjectedIds(IReadModels rm) =>
     [
         .. await Ids<KnownRecipeObservation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
+        .. await Ids<RecipeDifficultyBands>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
         SellPreferencesId.For(WorkspaceId).Value,
         PriceSourcePreferenceId.For(WorkspaceId).Value,
         DealPreferencesId.For(WorkspaceId).Value,

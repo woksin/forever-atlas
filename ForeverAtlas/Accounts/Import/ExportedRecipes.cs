@@ -27,7 +27,10 @@ public record ObservedRecipe(
     int? RecipeId, string? Name, int? OutputItemId, int? MinMade, int? MaxMade, string? Difficulty,
     ObservedReagent[]? Reagents, DateTimeOffset? ReadyAt)
 {
-    internal string Key => RecipeId is { } id ? FormattableString.Invariant($"id:{id}") : $"name:{Name!.Trim().ToUpperInvariant()}";
+    internal string Key => KeyOf(RecipeId, Name);
+
+    internal static string KeyOf(int? recipeId, string? name) =>
+        recipeId is { } id ? FormattableString.Invariant($"id:{id}") : $"name:{name!.Trim().ToUpperInvariant()}";
 
     internal bool IsValid(DateTimeOffset observedAt) => RecipeId is null or > 0 && (RecipeId.HasValue || Name is not null) &&
         RecipeExportText.IsOptional(Name, 192) && HasValidOutput() && HasValidReagents() &&

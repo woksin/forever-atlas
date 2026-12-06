@@ -3,6 +3,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Matrix;
+using ForeverAtlas.Professions.Recipes.Bands;
 using ForeverAtlas.Workshop;
 using ForeverAtlas.Workspaces;
 
@@ -67,11 +68,14 @@ public record SkillPathPlan(
         var costing = new CraftCosting(prices);
         var request = new SkillPathRequest(key, profession.Skill, targetSkill, profession.KnownRecipeIds, includeLearnable, goal);
         var catalog = state.Catalog.Recipes.Where(recipe => recipe.ProfessionKey == key).ToArray();
-        // A difficulty color at one skill rank does not establish a skill-up curve at any future rank.
-        var fixtures = catalog.Where(recipe => !recipe.IsObserved).ToArray();
-        var floors = await WorkshopVendorFloors.Load(workspaceId, fixtures.Select(recipe => recipe.Output.ItemId), rm, vendorPrices);
+        var characterBands = (await rm.Current<RecipeDifficultyBands>(row => row.WorkspaceId == workspaceId && row.CharacterId == characterId)).FirstOrDefault();
+        var build = snapshot.Characters.FirstOrDefault(character => character.Id == characterId)?.ClientBuild?.Build;
+        var scan = ObservedSkillBands.AtCurrentSkill(characterBands, profession, build, snapshot.Now);
+        var bands = ObservedSkillBands.Match(scan, characterId, catalog);
+        var recipes = WithCatalogEstimates(state.Catalog, key, catalog, bands).ToArray();
+        var floors = await WorkshopVendorFloors.Load(workspaceId, recipes.Select(recipe => recipe.Output.ItemId), rm, vendorPrices);
         decimal Recovery(CatalogRecipe recipe) => floors.GetValueOrDefault(recipe.Output.ItemId)?.TotalFor(recipe.Output.Quantity) ?? 0;
-        var route = SkillPathOptimizer.Plan(request, costing, fixtures, Recovery);
+        var route = SkillPathOptimizer.Plan(request, costing, recipes, Recovery, bands);
         var segments = SegmentsOf(route, profession).ToArray();
         var training = route.Learned.Sum(recipe => recipe.TrainingCostCopper ?? 0);
         var gross = segments.Sum(segment => segment.GrossSpendCopper);
@@ -84,9 +88,33 @@ public record SkillPathPlan(
             gross + training, recovery, gross + training - recovery, training, prices.HasMarketPrices,
             segments,
             [.. MaterialsOf(route, costing)],
-            [.. CandidatesOf(profession, costing, goal, fixtures, Recovery)],
+            [.. CandidatesOf(profession, costing, goal, recipes, Recovery, bands)],
             [.. AssumptionsOf(profession, prices, route), .. VendorEvidence(floors, snapshot.Now), .. prices.SourceEvidence()],
-            [.. GapsOf(profession, route, targetSkill, catalog, costing)]);
+            [.. GapsOf(profession, route, targetSkill, catalog, costing, bands.Count > 0)]);
+    }
+
+    static IEnumerable<CatalogRecipe> WithCatalogEstimates(
+        RecipeLookup catalog, string key, CatalogRecipe[] recipes, IReadOnlyDictionary<int, string> bands)
+    {
+        // The catalog aliases a fixture to an observed recipe only when there is one match by profession and output.
+        // Carry over the estimated thresholds, never the fixture's reagents, output quantity or training cost.
+        var estimates = SyntheticCatalog.RecipesOf(key)
+            .Select(fixture => (Fixture: fixture, Alias: catalog.Find(fixture.RecipeId)))
+            .Where(entry => entry.Alias is { IsObserved: true })
+            .GroupBy(entry => entry.Alias!.RecipeId)
+            .Where(matches => matches.Count() == 1)
+            .ToDictionary(matches => matches.Key, matches => matches.Single().Fixture);
+        foreach (var recipe in recipes.Where(recipe => !recipe.IsObserved || bands.ContainsKey(recipe.RecipeId)))
+        {
+            yield return estimates.TryGetValue(recipe.RecipeId, out var estimate) ? recipe with
+            {
+                RequiredSkill = estimate.RequiredSkill,
+                YellowAt = estimate.YellowAt,
+                GreenAt = estimate.GreenAt,
+                GreyAt = estimate.GreyAt,
+                CooldownGroup = recipe.CooldownGroup ?? estimate.CooldownGroup
+            } : recipe;
+        }
     }
 
     static SkillPathPlan Empty(string professionKey, string objective, int targetSkill, string gap) => new(
@@ -98,7 +126,8 @@ public record SkillPathPlan(
         while (start < route.Steps.Count)
         {
             var end = start;
-            while (end + 1 < route.Steps.Count && route.Steps[end + 1].Recipe.RecipeId == route.Steps[start].Recipe.RecipeId)
+            while (end + 1 < route.Steps.Count && route.Steps[end + 1].Recipe.RecipeId == route.Steps[start].Recipe.RecipeId &&
+                route.Steps[end + 1].UsesObservedBand == route.Steps[start].UsesObservedBand)
             {
                 end++;
             }
@@ -115,7 +144,10 @@ public record SkillPathPlan(
                 decimal.Round(expected, 1), (int)Math.Ceiling((double)expected + (BufferQuantile * Math.Sqrt(variance))),
                 steps.Min(step => step.Chance), steps.Max(step => step.Chance),
                 Copper(gross), Copper(recovered), Copper(gross - recovered), Copper((gross - recovered) / steps.Length),
-                isKnown ? null : recipe.TrainingCostCopper);
+                isKnown ? null : recipe.TrainingCostCopper)
+            {
+                UsesObservedBand = steps[0].UsesObservedBand
+            };
             start = end + 1;
         }
     }
@@ -141,12 +173,13 @@ public record SkillPathPlan(
     }
 
     static IEnumerable<SkillPathCandidate> CandidatesOf(
-        EffectiveProfession profession, CraftCosting costing, string objective, IEnumerable<CatalogRecipe> fixtures,
-        Func<CatalogRecipe, decimal> recoveryOf)
+        EffectiveProfession profession, CraftCosting costing, string objective, IEnumerable<CatalogRecipe> recipes,
+        Func<CatalogRecipe, decimal> recoveryOf, IReadOnlyDictionary<int, string> bands)
     {
-        foreach (var recipe in fixtures)
+        foreach (var recipe in recipes)
         {
-            var chance = SkillColor.Chance(recipe, profession.Skill);
+            var band = bands.GetValueOrDefault(recipe.RecipeId);
+            var chance = band is null ? SkillColor.Chance(recipe, profession.Skill) : ObservedSkillBands.EstimatedChance(band);
             var gross = costing.CostOf(recipe);
             var recovery = recoveryOf(recipe);
             var perPoint = gross is null || chance <= 0m || recipe.CooldownGroup is not null
@@ -154,10 +187,13 @@ public record SkillPathPlan(
                 : Copper(SkillPathOptimizer.Metric(objective, gross.Value, recovery) / chance);
             var note = recipe.CooldownGroup is not null ? "Cooldown recipe: cannot be repeated for skill." :
                 gross is null ? "A reagent has no known price." :
-                chance <= 0m ? (profession.Skill < recipe.RequiredSkill ? "Skill too low." : "Grey: gives no skill.") : string.Empty;
+                chance <= 0m ? (band is null && profession.Skill < recipe.RequiredSkill ? "Skill too low." : "Grey: gives no skill.") : string.Empty;
             yield return new(
-                recipe.RecipeId, recipe.Name, profession.Knows(recipe.RecipeId), SkillColor.Of(recipe, profession.Skill), chance,
-                gross is null ? null : Copper(gross.Value), Copper(recovery), gross is null ? null : Copper(gross.Value - recovery), perPoint, note);
+                recipe.RecipeId, recipe.Name, profession.Knows(recipe.RecipeId), band ?? SkillColor.Of(recipe, profession.Skill), chance,
+                gross is null ? null : Copper(gross.Value), Copper(recovery), gross is null ? null : Copper(gross.Value - recovery), perPoint, note)
+            {
+                UsesObservedBand = band is not null
+            };
         }
     }
 
@@ -200,7 +236,8 @@ public record SkillPathPlan(
     static string ObservedVendorTime(DateTimeOffset? observedAt, DateTimeOffset now) => observedAt is null ? "observation time unknown; verify first" :
         $"observed {observedAt:u}{(observedAt < now.AddDays(-Knowledge.StaleAfterDays) || observedAt > now ? " (stale or clock mismatch; verify first)" : "")}";
 
-    static IEnumerable<string> GapsOf(EffectiveProfession profession, SkillPathRoute route, int targetSkill, CatalogRecipe[] catalog, CraftCosting costing)
+    static IEnumerable<string> GapsOf(
+        EffectiveProfession profession, SkillPathRoute route, int targetSkill, CatalogRecipe[] catalog, CraftCosting costing, bool hasObservedBands)
     {
         if (targetSkill <= profession.Skill)
         {
@@ -220,7 +257,9 @@ public record SkillPathPlan(
 
         if (catalog.Any(recipe => recipe.IsObserved))
         {
-            yield return "Observed recipes do not provide skill-up thresholds or training costs, so they are not used to estimate future skill gains.";
+            yield return hasObservedBands
+                ? "Recipes without estimated thresholds can only be planned at a skill with a matching observation."
+                : "Observed recipes do not provide skill-up thresholds or training costs, so they are not used to estimate future skill gains.";
         }
 
         foreach (var recipe in catalog.Where(recipe => !recipe.IsObserved && recipe.CooldownGroup is null && costing.CostOf(recipe) is null))
@@ -249,7 +288,10 @@ public record SkillPathSegment(
     long RecoveryCopper,
     long NetCostCopper,
     long NetCostPerPointCopper,
-    long? TrainingCostCopper);
+    long? TrainingCostCopper)
+{
+    public bool UsesObservedBand { get; init; }
+}
 
 public record SkillPathMaterial(
     int ItemId,
@@ -273,4 +315,7 @@ public record SkillPathCandidate(
     long RecoveryPerCraftCopper,
     long? NetPerCraftCopper,
     long? PerExpectedPointCopper,
-    string Note);
+    string Note)
+{
+    public bool UsesObservedBand { get; init; }
+}

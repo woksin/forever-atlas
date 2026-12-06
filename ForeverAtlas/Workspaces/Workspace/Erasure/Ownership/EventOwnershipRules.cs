@@ -245,6 +245,7 @@ internal static class EventOwnershipRules
         ["raid-prep-template-saved"] = EventOwnership.ViaSource,
         ["rare-sightings-observed"] = EventOwnership.ViaSource,
         ["recipe-marked-known"] = EventOwnership.ViaSource,
+        ["recipe-difficulty-bands-observed"] = EventOwnership.CarriesWorkspace,
         ["recipe-vendor-sightings-observed"] = EventOwnership.CarriesWorkspace,
         ["recommendation-farm-session-linked"] = EventOwnership.CarriesWorkspace,
         ["recommendation-generated"] = EventOwnership.CarriesWorkspace,

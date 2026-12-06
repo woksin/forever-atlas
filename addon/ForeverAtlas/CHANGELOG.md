@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.10 records recipe difficulty colors, skill and time from the character's own open profession window (B-508). This read-only observation uses an optional SavedVariables section; the Forever APIs are unverified.
+
 - 0.2.7 adds an optional item tooltip line for the last exported market ask, source and scan depth (B-497). Old asks are marked stale. A scoped Connector cache is required; live Forever behavior is unverified.
 
 - 0.2.6 shows manual auction posting-rule hints when a Sell export proposes a rule-based price, stack size and duration (B-494). Exports without these rows still use schema 2. Older addons ignore schema 3 sell files; update the addon and Connector. Live Forever behavior is unverified.

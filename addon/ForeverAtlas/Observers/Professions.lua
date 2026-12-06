@@ -93,7 +93,36 @@ local function reagentsFor(api, index)
     return reagents
 end
 
-local function captureClassic(now, api, name, rank, maximum)
+local function storeBands(book, now)
+    local sections = ns.character and ns.character.sections
+    if not sections or not book.rank or not book.recipes then return end
+    local readings = {}
+    for _, recipe in ipairs(book.recipes) do
+        if recipe.difficulty then
+            readings[#readings + 1] = { recipeId = recipe.recipeId, name = recipe.name, color = recipe.difficulty }
+        end
+    end
+    if #readings == 0 then return end
+    local _, _, build = ns.Call(GetBuildInfo)
+    local scans = { { professionKey = book.professionKey, skill = book.rank, observedAt = now,
+        build = ns.Plain(build, 32), readings = readings } }
+    local previousSection = sections.recipeBands
+    if previousSection and previousSection.version == 1 then
+        for _, previous in ipairs(previousSection.scans or {}) do
+            if previous.professionKey ~= book.professionKey and #scans < 8 then scans[#scans + 1] = previous end
+        end
+    end
+    ns.SetSection("recipeBands", { version = 1, completeness = "partial", scans = scans }, "professions", now)
+end
+
+-- Legacy API candidates only. The Forever return shapes and frame behaviour are not yet verified.
+local function ownTradeWindow()
+    local linked = ns.Api(C_TradeSkillUI, "IsTradeSkillLinked", IsTradeSkillLinked)
+    return linked and notLinked(linked) and notLinked(IsTradeSkillLinked) and notLinked(IsTradeSkillGuild)
+        and notLinked(ns.Api(C_TradeSkillUI, "IsTradeSkillGuild")) and notLinked(ns.Api(C_TradeSkillUI, "IsNPCCrafting"))
+end
+
+local function captureClassic(now, api, name, rank, maximum, readBands)
     name = ns.Plain(name, 96)
     if not name then return end
     local book = { professionKey = "legacy:" .. name, name = name, observedAt = now,
@@ -122,6 +151,7 @@ local function captureClassic(now, api, name, rank, maximum)
         end
     end
     store(book)
+    if readBands and not ns.InCombat() then storeBands(book, now) end
 end
 
 local function readTradeInfo(api, index)
@@ -147,18 +177,20 @@ local function capture()
             captureClassic(now, { count = GetNumTradeSkills, info = GetTradeSkillInfo, readInfo = readTradeInfo,
                 recipeLink = GetTradeSkillRecipeLink, itemLink = GetTradeSkillItemLink, numMade = GetTradeSkillNumMade,
                 reagentCount = GetTradeSkillNumReagents, reagentInfo = GetTradeSkillReagentInfo,
-                reagentLink = GetTradeSkillReagentItemLink, cooldown = GetTradeSkillCooldown }, name, rank, maximum)
+                reagentLink = GetTradeSkillReagentItemLink, cooldown = GetTradeSkillCooldown }, name, rank, maximum, ownTradeWindow())
         elseif base and ns.Api(C_TradeSkillUI, "IsTradeSkillLinked") and ns.Api(C_TradeSkillUI, "IsTradeSkillGuild") then
             captureModern(now, base)
         end
     end
     if craftOpen then
         local _, name, rank, maximum = ns.Call(GetCraftDisplaySkillLine)
-        name = ns.Plain(name, 96) or ns.Read(GetCraftName, "string")
+        local skillLine = ns.Plain(name, 96)
+        name = skillLine or ns.Read(GetCraftName, "string")
         captureClassic(now, { count = GetNumCrafts, info = GetCraftInfo, readInfo = readCraftInfo,
             recipeLink = GetCraftRecipeLink, itemLink = GetCraftItemLink, numMade = GetCraftNumMade,
             reagentCount = GetCraftNumReagents, reagentInfo = GetCraftReagentInfo,
-            reagentLink = GetCraftReagentItemLink, cooldown = GetCraftCooldown }, name, rank, maximum)
+            reagentLink = GetCraftReagentItemLink, cooldown = GetCraftCooldown }, name, rank, maximum,
+            skillLine and not tradeOpen and notLinked(ns.Api(C_TradeSkillUI, "IsNPCCrafting")))
     end
 end
 

@@ -370,6 +370,10 @@ Decisions: ADR 0020–0027. Saved plans were source-reviewed only; proxy generat
 
 Workshop shows what each character saw for sale, including the copper quote, observation age and limited stock at that visit. The addon records recipe-class merchant items only; there is no vendor table or verified link from an item to the craft it teaches. Characters, Workshop and Today list reported profession and secondary lines with their ranks and caps, including unfamiliar names. Legacy imports still work. The client API shapes and app integration have not been verified. See [ADR 0251](decisions/0251-recipe-vendor-sightings-and-observed-professions.md).
 
+### Observed recipe difficulty (B-508, unverified)
+
+The addon reads orange, yellow, green and grey recipe bands with skill and time from the character's own profession window. Workshop prefers a matching observation for the current skill point and distinguishes it from later catalog estimates. The skill-up percentages are planning assumptions, not observed rates. The Forever APIs, app import, erasure and planner integration have not been verified. See [ADR 0308](decisions/0308-observed-recipe-difficulty-bands.md).
+
 ## Track E — M1 connector and setup
 
 Implemented the Alts Forever SavedVariables adapter against [pinned public source](integrations/alts-forever.md), synthetic Lua fixture, detected-format preview, and [local companion](integrations/connector.md). The setup wizard is at `/welcome`; Settings shows source history, unknown character mappings, canonical download and confirmed workspace removal. Remote pairing is disabled. Removal is not historic event erasure; see [ADR 0050](decisions/0050-e-connector-and-workspace-retention.md). No build, tests, client check or app run on this track; verify proxies, import/deletion replay, CLI pairing/watcher/permissions and browser flows during integration.
