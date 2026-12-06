@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ForeverAtlas.Characters.Roster;
 
 /// <summary>The character sections that more than one import source can observe and that a source can be pinned for (ADR 0151).</summary>
@@ -14,4 +16,11 @@ public enum SourcedSection
 /// no source is pinned and the section follows the newest observation again.
 /// </summary>
 [EventType("section-source-preference-set")]
-public record SectionSourcePreferenceSet(SourcedSection Section, string? Source);
+public record SectionSourcePreferenceSet(SourcedSection Section, string? Source)
+{
+    /// <summary>The live command's prior pin, including an explicit unpinned state, for journals added after older pins.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public PriorSectionSourcePin? Before { get; init; }
+}
+
+public record PriorSectionSourcePin(string? Source);

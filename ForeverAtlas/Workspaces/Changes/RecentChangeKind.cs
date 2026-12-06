@@ -121,5 +121,11 @@ public enum RecentChangeKind
     FarmRouteVersionChanged = 110,
 
     /// <summary>A player linked or unlinked a farm session to a route version.</summary>
-    FarmSessionRouteChanged = 111
+    FarmSessionRouteChanged = 111,
+
+    /// <summary>A player chose a source to follow for a character section.</summary>
+    SectionSourcePinned = 104,
+
+    /// <summary>A player returned a character section to automatic source selection.</summary>
+    SectionSourcePinCleared = 105
 }

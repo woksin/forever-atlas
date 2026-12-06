@@ -4,6 +4,7 @@
 import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { Link } from 'react-router-dom';
+import { ImportConflictsInInbox } from '../../Accounts/Import/Conflicts/ImportConflictsPanel';
 import { useDataQuality } from './DataQualityContext';
 import { dataQualityText } from './dataQualityText';
 import { ObserverErrorsInInbox } from '../Coverage/ObserverErrors/ObserverErrorLedger';
@@ -18,6 +19,7 @@ export const DataQualityPage = () => {
             {state === 'unavailable' && <Alert severity='warning'>{text.unavailable}</Alert>}
             {state === 'ready' && issues.length === 0 && <Typography>{text.empty}</Typography>}
             <ObserverErrorsInInbox />
+            <ImportConflictsInInbox />
             {(state === 'loading' || state === 'noWorkspace' || state === 'demo') &&
                 <Typography role='status' color='text.secondary'>{text[state]}</Typography>}
             {issues.length > 0 && <Stack component='ul' gap={1} sx={{ listStyle: 'none', p: 0, m: 0 }}>

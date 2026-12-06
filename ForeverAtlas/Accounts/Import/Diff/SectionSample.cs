@@ -43,7 +43,7 @@ internal sealed record SectionSample(long Value, SectionCompleteness Completenes
         return same ? ImportDiffState.Unchanged : ImportDiffState.Changed;
     }
 
-    static bool SameContents(SectionSample before, SectionSample after) =>
+    internal static bool SameContents(SectionSample before, SectionSample after) =>
         before.Value == after.Value && before.RowsByValue.Count == after.RowsByValue.Count &&
         before.RowsByValue.All(entry => after.RowsByValue.GetValueOrDefault(entry.Key) == entry.Value);
 }

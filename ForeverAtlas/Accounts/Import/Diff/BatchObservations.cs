@@ -47,16 +47,24 @@ internal sealed class BatchObservations(IEventLog log, IEventTypes eventTypes)
 
     public async Task<BatchCharacter[]> Read(WorkspaceContents workspace, BatchHeader header, CharacterDetail[] roster, CancellationToken cancellationToken)
     {
-        var index = workspace.BatchIds.Contains(header.Batch.Id.Value) ? await FindIndex(workspace, header, cancellationToken) : null;
-        var streams = index?.CharacterIds ?? [.. roster.Where(character => character.Batches.Contains(header.Batch.Id)).Select(character => character.Id.Value)];
+        var (streams, until) = await StreamsFor(workspace, header, roster, cancellationToken);
         var types = SectionSample.EventTypes.Select(eventTypes.GetEventTypeFor).ToArray();
         var result = new List<BatchCharacter>();
         foreach (var chunk in streams.Distinct().Chunk(8))
         {
-            var entries = await Task.WhenAll(chunk.Select(id => ReadCharacterStream(header, id, types, index?.Sequence, cancellationToken)));
+            var entries = await Task.WhenAll(chunk.Select(id => ReadCharacterStream(header, id, types, until, cancellationToken)));
             result.AddRange(entries.SelectMany(characters => characters));
         }
         return [.. result.GroupBy(character => character.Id).Select(group => group.Last())];
+    }
+
+    internal async Task<(Guid[] Streams, EventSequenceNumber? Until)> StreamsFor(
+        WorkspaceContents workspace, BatchHeader header, CharacterDetail[] roster, CancellationToken cancellationToken)
+    {
+        var index = workspace.BatchIds.Contains(header.Batch.Id.Value) ? await FindIndex(workspace, header, cancellationToken) : null;
+        return index is not null
+            ? (index.CharacterIds, index.Sequence)
+            : ([.. roster.Where(character => character.Batches.Contains(header.Batch.Id)).Select(character => character.Id.Value)], null);
     }
 
     async Task<BatchIndex?> FindIndex(WorkspaceContents workspace, BatchHeader batch, CancellationToken cancellationToken)
@@ -93,7 +101,7 @@ internal sealed class BatchObservations(IEventLog log, IEventTypes eventTypes)
         return [.. result];
     }
 
-    async IAsyncEnumerable<AppendedEvent> ReadPages(EventSequenceNumber from, EventSequenceNumber? until, EventSequenceFilter filter,
+    internal async IAsyncEnumerable<AppendedEvent> ReadPages(EventSequenceNumber? from, EventSequenceNumber? until, EventSequenceFilter filter,
         [System.Runtime.CompilerServices.EnumeratorCancellation] CancellationToken cancellationToken)
     {
         EventSequenceNumber? next = from;

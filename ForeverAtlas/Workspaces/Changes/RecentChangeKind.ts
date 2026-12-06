@@ -71,4 +71,6 @@ export enum RecentChangeKind {
     professionSpecializationCleared = 109,
     farmRouteVersionChanged = 110,
     farmSessionRouteChanged = 111,
+    sectionSourcePinned = 104,
+    sectionSourcePinCleared = 105,
 }
