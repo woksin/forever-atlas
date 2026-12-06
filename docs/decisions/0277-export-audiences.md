@@ -1,6 +1,6 @@
 # 0277 — Private and shareable exports
 
-Status: Implemented in source (B-476); verification pending.
+Status: Implemented in source (B-476, B-492); verification pending.
 
 ## Context
 
@@ -12,7 +12,9 @@ Mark supported export boundaries with `ExportAudience` (HTTP metadata, browser e
 
 ### HTTP boundaries
 
-[`LoopbackBoundary`](../../ForeverAtlas/Security/LoopbackBoundary.cs) runs after routing and before MVC, minimal handlers and Arc dispatch. It reads `ExportAudience` from the selected endpoint and returns `403` for a Private endpoint unless the connection is direct loopback (not the LAN listener or a forwarded request) and proves same origin. It uses `Origin` or `Referer`; GET and HEAD can use `Sec-Fetch-Site: same-origin` only when both headers are absent. Private responses are not cached. Private MVC exports use `AspNetResult` to avoid parallel Arc command/query routes without the marker. Shareable and `NotAnExport` do not grant access or bypass origin, session, authorization, disclosure or source-rights checks.
+[`LoopbackBoundary`](../../ForeverAtlas/Security/LoopbackBoundary.cs) runs after routing and before MVC, minimal handlers and Arc dispatch. It reads `ExportAudience` from the selected endpoint and returns `403` for a Private endpoint unless the connection is direct loopback (not the LAN listener or a forwarded request) and proves same origin, with the bearer MCP exception below. It uses `Origin` or `Referer`; GET and HEAD can use `Sec-Fetch-Site: same-origin` only when both headers are absent. Private responses are not cached. Private MVC exports use `AspNetResult` to avoid parallel Arc command/query routes without the marker. Shareable and `NotAnExport` do not grant access or bypass origin, session, authorization, disclosure or source-rights checks.
+
+B-492 makes the [`MapAtlasEndpoints` inventory spec](../../ForeverAtlas.Specs/Security/when_discovering_export_endpoints.cs) fail closed: each mapped route needs a Private or Shareable audience, or an exact HTTP method and route template on the reviewed non-export allow-list in that spec. `NotAnExport` metadata alone does not exempt a mapped route. The separate Arc query check and runtime routing policy are unchanged.
 
 | Route | Audience | Included data or exemption |
 | --- | --- | --- |
@@ -43,7 +45,7 @@ Mark supported export boundaries with `ExportAudience` (HTTP metadata, browser e
 | GET `/api/advisor/{workspaceId:guid}/proposals` | Private | Proposal inbox and details. |
 | POST `/api/advisor/{workspaceId:guid}/proposals/settings`, `/api/advisor/{workspaceId:guid}/proposals/{proposalId:guid}/{approve,reject}` | Not an export | Local proposal settings and decisions. |
 | GET `/api/advisor/{workspaceId:guid}/mcp-disclosure` | Private | Local disclosure history. |
-| `/mcp` (enabled) | Private | Workspace-bound, expiring bearer grant still required. Send a same-origin `Referer`, not `Origin`; see the [connection instructions](../integrations/mcp.md). |
+| `/mcp` (enabled) | Private | Direct loopback and a workspace-bound, expiring bearer grant are required. `LocalBoundary(Mcp: true)` skips the same-origin proof; requests with `Origin` are refused. See the [connection instructions](../integrations/mcp.md). |
 | `/mcp` (disabled) | Not an export | Returns 404 without releasing data. |
 
 ### Browser, addon and local commands
