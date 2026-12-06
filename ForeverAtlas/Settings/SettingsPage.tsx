@@ -37,6 +37,8 @@ import { WorkspaceExportDownload } from '../Workspaces/Workspace/Exporting/Works
 import { settingsText } from './settingsText';
 import { workspaceSettingsText } from './workspaceSettingsText';
 import { EquipmentWarningsPanel } from './EquipmentWarnings/Preferences/EquipmentWarningsPanel';
+import { WelcomeBackThresholdPanel } from '../Today/WelcomeBack/Preferences/WelcomeBackThresholdPanel';
+import { welcomeBackText } from '../Today/WelcomeBack/welcomeBackText';
 import { EvidenceAgeLimitsPanel } from './Evidence/Preferences/EvidenceAgeLimitsPanel';
 import { dataQualityPath } from './DataQuality/DataQualityContext';
 import { dataQualityText } from './DataQuality/dataQualityText';
@@ -80,6 +82,7 @@ const Section = ({ title, id, children }: { title: string; id?: string; children
 };
 
 export const SettingsPage = () => {
+    const { setting: welcomeBack } = useTranslation(welcomeBackText);
     const { equipment, age } = useTranslation(workspaceSettingsText);
     const { selected, select } = useSelectedWorkspace();
     const { mode, toggle } = useThemeMode();
@@ -228,6 +231,9 @@ export const SettingsPage = () => {
                 <Section title={age.title} id='evidence-age-limits'>
                     <EvidenceAgeLimitsPanel key={workspaceId} workspaceId={selected.id} />
                 </Section>
+                {!selected.isDemo && <Section title={welcomeBack.title} id='welcome-back'>
+                    <WelcomeBackThresholdPanel key={workspaceId} workspaceId={selected.id} />
+                </Section>}
             </>}
             <Section title={page.accessibility}>
                 <Typography color='text.secondary'>{page.accessibilityIntro}</Typography>

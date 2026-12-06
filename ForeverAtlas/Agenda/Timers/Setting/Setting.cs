@@ -53,7 +53,7 @@ public class SetCharacterTimerValidator : CommandValidator<SetCharacterTimer>
 
 /// <summary>
 /// A character's timer was set. The ready time is an absolute instant; when it was recorded is the event's
-/// occurred time, which an import sets to the observation time.
+/// occurred time unless undo restores the earlier recorded time.
 /// </summary>
 [EventType("character-timer-set")]
 public record CharacterTimerSet(
@@ -63,4 +63,5 @@ public record CharacterTimerSet(
     string Label,
     string? SharedGroup,
     DateTimeOffset? ReadyAt,
-    TimerSource Source);
+    TimerSource Source,
+    DateTimeOffset? RestoredRecordedAt = null);

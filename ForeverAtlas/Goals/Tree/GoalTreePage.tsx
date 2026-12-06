@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Box, Chip, Stack, TextField, Typography } from '@mui/material';
@@ -53,11 +54,25 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     const runner = useCommandRunner();
     const undoToast = useUndoToast(id);
     const selection = useBulkSelection();
-    const [mode, setMode] = useState<GoalFormMode>({ kind: 'define' });
+    const [localMode, setMode] = useState<GoalFormMode>({ kind: 'define' });
+    const [params, setParams] = useSearchParams();
+    const requestedEdit = params.get('edit');
+    const clearRequestedEdit = () => {
+        if (!requestedEdit) return;
+        const next = new URLSearchParams(params);
+        next.delete('edit');
+        setParams(next, { replace: true });
+    };
     // Bumped after each save so a finished form starts empty again.
     const [formRound, setFormRound] = useState(0);
     const overview = result.data?.[0];
     const goals = overview?.goals ?? [];
+    const requestedGoal = requestedEdit ? goals.find(goal => goal.goalId.toString() === requestedEdit) : undefined;
+    const requestedGoalId = requestedGoal?.goalId.toString();
+    useEffect(() => {
+        if (requestedGoalId) document.getElementById('goal-form-title')?.scrollIntoView({ block: 'start' });
+    }, [requestedGoalId]);
+    const mode: GoalFormMode = requestedGoal ? { kind: 'details', goal: requestedGoal } : localMode;
     const term = itemSearch.trim().toLocaleLowerCase(format.locale);
     const visibleIds = term ? goalIdsForItemName(goals, catalog.names, term, format.locale) : undefined;
     const roots = goals.filter(goal => !goal.parentId && (!visibleIds || visibleIds.has(goal.goalId.toString())));
@@ -67,6 +82,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
         .map(goal => [goal.target.goldGoalId?.toString(), goal.observed, goal.required, goal.deadline])));
 
     const open = (next: GoalFormMode) => {
+        clearRequestedEdit();
         setMode(next);
         document.getElementById('goal-form-title')?.scrollIntoView({ block: 'nearest' });
     };
@@ -86,7 +102,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
             }, node.commandFailed);
         },
         onArchive: (goal: GoalView) => {
-            if (mode.kind !== 'define' || mode.parent) setMode({ kind: 'define' });
+            if (mode.kind !== 'define' || mode.parent) { clearRequestedEdit(); setMode({ kind: 'define' }); }
             undoToast.expect({ kind: RecentChangeKind.goalArchived, goalId: goal.goalId });
             void runner.run(() => {
                 archive.workspaceId = Guid.parse(workspaceId);
@@ -100,7 +116,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
         <Stack spacing={2}>
             <GuildPointsSummary workspaceId={id} characters={characters.options} />
             <GoalBulkEdit workspaceId={id} goals={goals} visibleIds={visibleIds} selection={selection} characters={characters}
-                onApplied={() => setMode({ kind: 'define' })} />
+                onApplied={() => { clearRequestedEdit(); setMode({ kind: 'define' }); }} />
             <QueryState {...result} isEmpty={goals.length === 0} emptyMessage={text.empty}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
                     {overview?.containsDemoData && <Chip size='small' color='warning' label={text.demoData} />}
@@ -130,6 +146,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
                 characters={characters}
                 catalog={catalog}
                 onDone={() => {
+                    clearRequestedEdit();
                     setMode({ kind: 'define' });
                     setFormRound(round => round + 1);
                 }}

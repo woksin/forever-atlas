@@ -16,10 +16,14 @@ public record AdvanceReminder(ReminderId ReminderId, DateTimeOffset OccurrenceDu
     {
         if (reminder is not { CompletedAt: null, Recurrence: { } rule } || !ReminderOwner.CanAct(reminder, workspace, character))
             return ValidationResult.Error("Only an active recurring reminder can advance.", [nameof(ReminderId)]);
+        return Decide(reminder, rule, clock.GetUtcNow());
+    }
+
+    internal Result<ReminderOccurrenceAdvanced, ValidationResult> Decide(Reminder reminder, ReminderRecurrence rule, DateTimeOffset now)
+    {
         if (!reminder.MatchesOccurrence(OccurrenceDueAt))
             return ValidationResult.Error("The reminder occurrence has already changed.", [nameof(OccurrenceDueAt)]);
 
-        var now = clock.GetUtcNow();
         var after = now > reminder.DueAt ? now : reminder.DueAt;
         return ReminderSchedule.Parse(rule)?.FirstAfter(after) is { } next
             ? new ReminderOccurrenceAdvanced(reminder.DueAt, next, Skip)

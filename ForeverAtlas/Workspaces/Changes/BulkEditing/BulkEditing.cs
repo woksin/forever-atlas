@@ -79,13 +79,18 @@ public record ApplyBulkEdit(
             _ => InvalidSelection()
         };
         if (problem is not null) return problem;
+        return Record(WorkspaceId, events);
+    }
+
+    internal static Result<IEnumerable<EventForEventSourceId>, ValidationResult> Record(WorkspaceId workspaceId, List<EventForEventSourceId> events)
+    {
         if (events.Count == 0) return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([]);
         if (events.Count > UndoChanges.MaximumChanges) return InvalidSelection();
 
         var group = Guid.NewGuid();
-        var streams = events.Select(entry => Guid.Parse(entry.EventSourceId.Value)).Where(id => id != WorkspaceId.Value).Distinct().ToArray();
+        var streams = events.Select(entry => Guid.Parse(entry.EventSourceId.Value)).Where(id => id != workspaceId.Value).Distinct().ToArray();
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(
-            [.. events.Select(entry => entry with { Tags = [BulkEditRecorded.TagFor(group)] }), new(WorkspaceId, new BulkEditRecorded(group, events.Count, streams))]);
+            [.. events.Select(entry => entry with { Tags = [BulkEditRecorded.TagFor(group)] }), new(workspaceId, new BulkEditRecorded(group, events.Count, streams))]);
     }
 
     async Task<ValidationResult?> Goals(WorkspaceContents workspace, GoalTree? tree, GoldGoalBook? gold, CollectionGoalBook? collections,
@@ -238,7 +243,7 @@ public record ApplyBulkEdit(
         id is { } key && workspace.CharacterIds.Contains(key) &&
         (await reads.Get<CharacterDetail>(key)).Instance is { RetiredAt: null } character && character.WorkspaceId == WorkspaceId ? character : null;
 
-    static bool ValidIds(Guid[]? ids, int maximum = UndoChanges.MaximumChanges) =>
+    internal static bool ValidIds(Guid[]? ids, int maximum = UndoChanges.MaximumChanges) =>
         ids is { Length: > 0 } && ids.Length <= maximum && !ids.Contains(Guid.Empty) && ids.Distinct().Count() == ids.Length;
 
     static ValidationResult InvalidSelection() => ValidationResult.Error("Choose a valid bulk edit of up to 25 changes.", [nameof(Action)]);

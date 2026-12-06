@@ -40,7 +40,7 @@ public record CharacterTimer(
         set.SharedGroup,
         set.ReadyAt,
         set.Source,
-        context.Occurred);
+        set.RestoredRecordedAt ?? context.Occurred);
 
     // Kept and flagged rather than deleted, so setting the same timer again brings it back.
     public static CharacterTimer? Reduce(CharacterTimerRemoved removed, CharacterTimer? current) =>

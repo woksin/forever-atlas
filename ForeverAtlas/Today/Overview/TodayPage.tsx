@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { WelcomeBack } from '../WelcomeBack/WelcomeBack';
 import { ReactNode } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
@@ -59,6 +60,7 @@ export const TodayPage = () => {
         <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
             <Typography variant='h1' component='h1'>{page.title}</Typography>
             {selected && <HtmlSnapshotDownload key={selected.id.toString()} workspaceId={selected.id} />}
+            {selected && !selected.isDemo && <WelcomeBack key={`return:${selected.id}`} workspaceId={selected.id} />}
             {selected && <SinceLastVisitCard workspaceId={selected.id} />}
             {!selected ? (isLoading ? <Typography color='text.secondary'>{page.loading}</Typography> : <EmptyState />) : (
                 <QueryState isPerforming={summary.isPerforming} hasData={summary.hasData} isAuthorized={summary.isAuthorized} isSuccess={summary.isSuccess} isEmpty={!data || data.characterCount === 0} emptyMessage={<EmptyState />}>

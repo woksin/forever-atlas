@@ -151,5 +151,11 @@ public enum RecentChangeKind
     AddonSetupSaved = 136,
 
     /// <summary>A player removed an addon setup vault entry.</summary>
-    AddonSetupRemoved = 137
+    AddonSetupRemoved = 137,
+
+    /// <summary>A player re-dated a manual timer during welcome-back reconciliation.</summary>
+    TimerRedated = 142,
+
+    /// <summary>A player dismissed a manual timer during welcome-back reconciliation.</summary>
+    TimerDismissed = 143
 }

@@ -1,0 +1,11 @@
+# ADR 0343: Reconcile stale evidence on return to Today
+
+Status: Accepted, unverified (B-546).
+
+Today offers the checklist for an active real workspace when its newest character observation, account import, or workspace-owned price-scan import is strictly older than the configured threshold. A fresh shared market feed is not proof that the player returned. No evidence is not an absence. The threshold (1–365 days, default 14) lives in workspace evidence preferences, appears in Settings search, and can be reset from the Settings change list. An optional member on `evidence-age-limits-set` preserves old event payloads and defaults; it does not alter existing age limits or add a backup format. The browser remembers one shown evidence timestamp per workspace. New evidence can establish a new return, but revisiting Today, re-dating a timer, or changing the threshold does not show it again for the same evidence.
+
+The checklist is read-only until an action is selected. It reuses B-334's timer and mail digest readers since the last known visit or the newest workspace evidence, whichever is earlier. Known stale roster sections link to observation coverage for the full matrix. Auction and mail expiry dates are from retained observations, not proof of a sale, return, or collection. Aged market evidence is grouped by market/source and uses the market stale limit. The goal step links to the B-343 edit form for the selected goal; opening the editor does not change the deadline.
+
+The agenda command re-reads selected rows and commits at most 25 changes as one `BulkEditRecorded` group. A one-off reminder is completed, a recurring reminder skips its missed occurrence without closing the series, and changing the date snoozes either kind. Only manual, individually editable Agenda timers can be removed or assigned a new ready time. Observed, profession-record, and shared timers are not rewritten from the checklist. Undo uses the existing reminder inverses and replays the prior manual timer using its original recorded timestamp. If a selected row changed before the edit or an inverse was superseded, the group fails without a partial edit. No new event types, addon data, or UI routes are introduced.
+
+Build, generated proxies, replay/undo, and browser behavior have not been verified.

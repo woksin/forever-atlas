@@ -5,6 +5,9 @@ import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { defaultEquipmentAuditPreferences } from '../../Characters/Equipment/Audit/equipmentPreferences';
 import { defaultAgeHours, evidenceSources } from '../../Design/evidence';
+import { SetWelcomeBackThreshold } from '../../Today/WelcomeBack/Preferences/Preferences';
+import { defaultWelcomeBackDays, welcomeBackSettingPath } from '../../Today/WelcomeBack/Preferences/WelcomeBackThresholdPanel';
+import { welcomeBackText } from '../../Today/WelcomeBack/welcomeBackText';
 import { AccessibilityForWorkspace } from '../Accessibility/Preferences/Preferences';
 import { ResetAccessibilityPreferences } from '../Accessibility/Resetting/Resetting';
 import { EquipmentWarningsInWorkspace, SetEquipmentWarnings } from '../EquipmentWarnings/Preferences/Preferences';
@@ -30,12 +33,14 @@ const useDisplayChanges = (workspaceId?: Guid): SettingChangeGroup => {
 };
 
 const useEvidenceChanges = (workspaceId?: Guid): SettingChangeGroup => {
+    const { setting: welcomeBack } = useTranslation(welcomeBackText);
+    const [threshold] = SetWelcomeBackThreshold.use();
     const { age } = useTranslation(workspaceSettingsText);
     const [query] = EvidenceAgeLimitsInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId } : undefined);
     const [command] = SetEvidenceAgeLimits.use();
     const status = workspaceId ? settingReadStatus(query) : undefined;
     const stored = status === 'ready' && workspaceSetting(query.data, workspaceId);
-    const rows = !workspaceId || !stored ? [] : evidenceSources.filter(source => stored.limits[source] !== defaultAgeHours[source]).map(source => ({
+    const rows: SettingChangeGroup['rows'] = !workspaceId || !stored ? [] : evidenceSources.filter(source => stored.limits[source] !== defaultAgeHours[source]).map(source => ({
         id: source, name: age[source], path: '/settings#evidence-age-limits',
         reset: () => {
             command.workspaceId = workspaceId;
@@ -43,6 +48,12 @@ const useEvidenceChanges = (workspaceId?: Guid): SettingChangeGroup => {
             return command.execute();
         },
     }));
+    if (workspaceId && stored && (stored.limits.welcomeBackDays ?? defaultWelcomeBackDays) !== defaultWelcomeBackDays)
+        rows.push({ id: 'welcome-back', name: welcomeBack.title, path: welcomeBackSettingPath, reset: () => {
+            threshold.workspaceId = workspaceId;
+            threshold.days = defaultWelcomeBackDays;
+            return threshold.execute();
+        } });
     return { id: 'evidence', scope: 'workspace', status, rows };
 };
 

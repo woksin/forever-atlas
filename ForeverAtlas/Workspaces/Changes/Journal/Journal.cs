@@ -51,6 +51,10 @@ using ForeverAtlas.Workspaces.Changes.Listing;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 using ForeverAtlas.Agenda.Reminders.Reassigning;
+using ForeverAtlas.Agenda.Timers;
+using ForeverAtlas.Agenda.Timers.Listing;
+using ForeverAtlas.Agenda.Timers.Removing;
+using ForeverAtlas.Agenda.Timers.Setting;
 using ForeverAtlas.Workspaces.Changes.BulkEditing;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Noting;
@@ -86,7 +90,7 @@ public record AuthoredState(
     PostingRule[]? PostingRules = null, BuyRule[]? BuyRules = null,
     string? TrackedWeaponType = null, RosterPlan? AltPlan = null,
     SectionSourcePreferenceSet[]? SourcePins = null,
-    WatchlistGroup[]? WatchGroups = null, WatchlistEntry? WatchedItem = null)
+    WatchlistGroup[]? WatchGroups = null, WatchlistEntry? WatchedItem = null, CharacterTimer? Timer = null)
 {
     internal string? SourcePin(SourcedSection section) => SourcePins?.FirstOrDefault(pin => pin.Section == section)?.Source;
 
@@ -124,7 +128,8 @@ public record StreamChange(
     FarmRouteVersionChange? FarmRoute = null,
     FarmSessionRouteChange? FarmSessionRoute = null,
     SourcedSection? PinnedSection = null, EncounterPrepChange? EncounterPrep = null,
-    AddonSetupChange? AddonSetup = null);
+    AddonSetupChange? AddonSetup = null,
+    CharacterTimer? TimerAfter = null);
 
 /// <summary>
 /// The latest player-entered changes in the stream journal (ADR 0202): a reminder, a week
@@ -164,6 +169,23 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
 
     public static StreamChanges? Reduce(GdkpCashUnvoided unvoided, StreamChanges? current, EventContext context) =>
         GdkpChanged(current, context, RecentChangeKind.GdkpCashUnvoided, LedgerEntry.Reduce(unvoided, current?.State.Gdkp));
+
+    public static StreamChanges? Reduce(CharacterTimerSet set, StreamChanges? current, EventContext context) =>
+        TimerChanged(current, context, RecentChangeKind.TimerRedated, CharacterTimer.Reduce(set, current?.State.Timer, context));
+
+    public static StreamChanges? Reduce(CharacterTimerRemoved removed, StreamChanges? current, EventContext context) =>
+        TimerChanged(current, context, RecentChangeKind.TimerDismissed, CharacterTimer.Reduce(removed, current?.State.Timer));
+
+    static StreamChanges? TimerChanged(StreamChanges? current, EventContext context, RecentChangeKind kind, CharacterTimer? after)
+    {
+        if (after is null || current is null && after.Source != TimerSource.Manual) return current;
+        var state = Start(current, context, after.WorkspaceId);
+        var updated = state.State with { Timer = after };
+        // Only reconciliation edits are listed; a later ordinary set/removal still invalidates their inverse.
+        return BulkEditRecorded.GroupOf(context) is not null
+            ? state.Record(context, kind, "timer", updated, after.Label, after.CharacterId, null)
+            : state with { State = updated };
+    }
 
     public static StreamChanges? Reduce(ReminderCharacterChanged changed, StreamChanges? current, EventContext context) =>
         ReminderChanged(current, context, null, RecentChangeKind.ReminderCharacterChanged, reminder => Reminder.Reduce(changed, reminder));
@@ -381,6 +403,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         if (change.Kind == RecentChangeKind.WatchlistItemOrganized && LastWatchReset > change.Id) return UndoAvailability.Superseded;
         if (Entries.Any(later => later.Id > change.Id && later is { Undone: false, UndoOf: null } && later.Touches.Intersect(change.Touches).Any()))
             return UndoAvailability.Superseded;
+        if (change.TimerAfter is { } timer && State.Timer != timer) return UndoAvailability.Superseded;
         return GdkpIsAsLeft(change) ? UndoAvailability.Available : UndoAvailability.TargetGone;
     }
 
@@ -407,6 +430,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         TalentPlanChangeRestored restored => Reduce(restored, this, context),
         ProfessionSpecializationRecorded recorded => Reduce(recorded, this, context),
         ProfessionSpecializationCleared cleared => Reduce(cleared, this, context),
+        CharacterTimerSet set => Reduce(set, this, context),
         ReminderCharacterChanged changed => Reduce(changed, this, context),
         ReminderCreationUndone undone => Reduce(undone, this, context),
         ReminderChangeUndone undone => Reduce(undone, this, context),
@@ -459,7 +483,8 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
         or RecentChangeKind.EncounterPrepNoteSaved or RecentChangeKind.EncounterPrepNoteRemoved
         or RecentChangeKind.SectionSourcePinned or RecentChangeKind.SectionSourcePinCleared
         or RecentChangeKind.WatchlistGroupChanged or RecentChangeKind.WatchlistItemOrganized
-        or RecentChangeKind.AddonSetupSaved or RecentChangeKind.AddonSetupRemoved;
+        or RecentChangeKind.AddonSetupSaved or RecentChangeKind.AddonSetupRemoved
+        or RecentChangeKind.TimerRedated or RecentChangeKind.TimerDismissed;
 
     CharacterId Character() => new(Id.Value);
 
@@ -475,7 +500,7 @@ public partial record StreamChanges(ChangeStreamId Id, WorkspaceId? WorkspaceId,
                 .. Entries.Append(new StreamChange((long)context.SequenceNumber.Value, context.Occurred, kind, [part], State, label, ownerId, itemId,
                     CorrelationId: Correlation(context), GdkpAfter: after.Gdkp, Reputation: reputation, Gear: gear, BulkGroupId: BulkEditRecorded.GroupOf(context), FarmNote: farmNote, TalentPlan: talentPlan,
                     Specialization: specialization, FarmRoute: farmRoute, FarmSessionRoute: farmSessionRoute, PinnedSection: pinnedSection,
-                    EncounterPrep: encounterPrep, AddonSetup: addonSetup)).TakeLast(MaximumEntries)
+                    EncounterPrep: encounterPrep, AddonSetup: addonSetup, TimerAfter: after.Timer)).TakeLast(MaximumEntries)
             ]
         };
 

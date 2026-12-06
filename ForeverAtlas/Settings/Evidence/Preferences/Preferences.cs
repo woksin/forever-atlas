@@ -1,6 +1,7 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Staleness;
+using ForeverAtlas.Today.WelcomeBack.Preferences;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -17,7 +18,8 @@ public record SetEvidenceAgeLimits(WorkspaceId WorkspaceId, int CharacterSection
         if (workspace is not { IsDeleted: false })
             return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
 
-        var limits = new EvidenceAgeLimitsSet(CharacterSection, RecordedTimer, Mailbox, MarketFresh, MarketStale, UnsavedLockout).Clamped();
+        var limits = new EvidenceAgeLimitsSet(CharacterSection, RecordedTimer, Mailbox, MarketFresh, MarketStale, UnsavedLockout,
+            current?.Limits.WelcomeBackDays).Clamped();
         return Result<IEnumerable<EvidenceAgeLimitsSet>, ValidationResult>.Success(
             limits == (current?.Limits ?? EvidenceAgeLimitsSet.Defaults) ? [] : [limits]);
     }
@@ -29,15 +31,16 @@ public class SetEvidenceAgeLimitsValidator : CommandValidator<SetEvidenceAgeLimi
 }
 
 [EventType("evidence-age-limits-set")]
-public record EvidenceAgeLimitsSet(int CharacterSection, int RecordedTimer, int Mailbox, int MarketFresh, int MarketStale, int UnsavedLockout)
+public record EvidenceAgeLimitsSet(int CharacterSection, int RecordedTimer, int Mailbox, int MarketFresh, int MarketStale, int UnsavedLockout, int? WelcomeBackDays = null)
 {
     internal static EvidenceAgeLimitsSet Defaults { get; } = new(
         StalenessLimits.CharacterSectionDays * 24, (int)StalenessLimits.RecordedTimer.TotalHours, (int)StalenessLimits.Mailbox.TotalHours,
-        (int)StalenessLimits.MarketFresh.TotalHours, (int)StalenessLimits.MarketStale.TotalHours, (int)StalenessLimits.UnsavedLockout.TotalHours);
+        (int)StalenessLimits.MarketFresh.TotalHours, (int)StalenessLimits.MarketStale.TotalHours, (int)StalenessLimits.UnsavedLockout.TotalHours, WelcomeBackThreshold.DefaultDays);
 
     internal EvidenceAgeLimitsSet Clamped() => new(
         Clamp(CharacterSection, Defaults.CharacterSection), Clamp(RecordedTimer, Defaults.RecordedTimer), Clamp(Mailbox, Defaults.Mailbox),
-        Clamp(MarketFresh, Defaults.MarketFresh), Clamp(MarketStale, Defaults.MarketStale), Clamp(UnsavedLockout, Defaults.UnsavedLockout));
+        Clamp(MarketFresh, Defaults.MarketFresh), Clamp(MarketStale, Defaults.MarketStale), Clamp(UnsavedLockout, Defaults.UnsavedLockout),
+        Math.Clamp(WelcomeBackDays ?? WelcomeBackThreshold.DefaultDays, 1, WelcomeBackThreshold.MaximumDays));
 
     static int Clamp(int value, int defaultHours) => Math.Clamp(value, 0, 2 * defaultHours);
 }
