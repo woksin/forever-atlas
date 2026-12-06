@@ -1,5 +1,8 @@
 local _, ns = ...
 
+-- Rested XP reuses the played-time rows and their existing count, byte and cleanup budgets.
+ns.PlayedTimeSnapshotLimit = 200
+
 local function tableValue(value) return ns.Value(value, "table") end
 
 function ns.ObservationIsOlder(value, cutoff)

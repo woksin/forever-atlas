@@ -26,7 +26,7 @@ No active observer writes an unbounded list on this baseline. The item catalog h
 | `lockouts` | `Lockouts.lua` | 100 instance rows | Replace on saved-instance refresh; no history of resets. |
 | `worldBuffs` | `WorldBuffs.lua` | 40 matching aura rows at most | Replace from 40 scanned aura positions. Buff expiry is a reading, not automatic storage pruning. |
 | `instanceEntries` | `InstanceEntries.lua` | 200 entries | Append and drop oldest captures first. |
-| `playedTime` | `PlayedTime.lua` | 200 snapshots; 8 queued captures in memory | Append and drop oldest captures first; retain the sequence high-water mark. |
+| `playedTime` | `PlayedTime.lua` | 200 snapshots shared with rested XP; 8 queued captures and 1 logout candidate in memory | Append and drop oldest captures first; retain the sequence high-water mark. Rested fields count toward the same byte budget and are aged/cleared with the snapshot. |
 | `quests` | `Quests.lua` | 200 active IDs and up to 200 names; 20,000 completed IDs | Replace active and completed views independently. Completion history is a capped API scan, not a dated log of quest completions. |
 | `reputation` | `Reputation.lua` | 200 standings and up to 200 legacy faction rows from the same scan | Replace both views of the same capped snapshot. |
 | `foreverProgression` | `ForeverProgression.lua` | 1 legacy-points snapshot, 1 well-rested snapshot, 512 challenge rows and 38 allowlisted library-book rows | Replace each successfully read subsection independently. |

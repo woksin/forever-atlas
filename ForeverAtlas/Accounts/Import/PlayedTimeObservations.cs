@@ -1,3 +1,4 @@
+using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
 
@@ -35,7 +36,7 @@ public enum ProgressSnapshotReason
 }
 
 /// <param name="Sequence">The addon's per-character counter. Consecutive values prove that no snapshot between two retained ones was dropped.</param>
-/// <param name="RestedXp">Absent when the character has no rested experience or the client did not report it.</param>
+/// <param name="RestedXp">Absent when the client did not report a number, including clients that use nil for no bonus.</param>
 /// <param name="TotalPlayedSeconds">Only on <see cref="ProgressSnapshotReason.Played"/> snapshots.</param>
 /// <param name="LevelPlayedSeconds">Played time on <paramref name="Level"/> when the client reported it.</param>
 public record ObservedProgressSnapshot(
@@ -45,13 +46,21 @@ public record ObservedProgressSnapshot(
     long? Sequence = null,
     int? Level = null,
     long? Xp = null,
-    long? XpMax = null,
-    long? RestedXp = null,
+    [property: JsonConverter(typeof(OptionalObservedXpConverter))] long? XpMax = null,
+    [property: JsonConverter(typeof(OptionalObservedXpConverter))] long? RestedXp = null,
     long? TotalPlayedSeconds = null,
     long? LevelPlayedSeconds = null)
 {
     const int MaximumLevel = 1000;
     static readonly DateTimeOffset _latest = DateTimeOffset.MaxValue.AddHours(-1);
+
+    /// <summary>Resting status at logout, only when explicitly reported by the client.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonConverter(typeof(OptionalObservedFlagConverter))]
+    public bool? IsResting { get; init; }
+
+    /// <summary>Whether the client identified the login as an initial world entry rather than a UI reload.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull), JsonConverter(typeof(OptionalObservedFlagConverter))]
+    public bool? InitialLogin { get; init; }
 
     internal bool IsValid() => !string.IsNullOrWhiteSpace(RecordId) && RecordId.Length <= 128 &&
         Enum.IsDefined(Reason) && At > DateTimeOffset.UnixEpoch && At <= _latest &&
@@ -60,6 +69,43 @@ public record ObservedProgressSnapshot(
         (Reason == ProgressSnapshotReason.Played
             ? TotalPlayedSeconds is >= 0 && (LevelPlayedSeconds is null || (LevelPlayedSeconds >= 0 && LevelPlayedSeconds <= TotalPlayedSeconds))
             : TotalPlayedSeconds is null && LevelPlayedSeconds is null);
+}
+
+sealed class OptionalObservedXpConverter : JsonConverter<long?>
+{
+    public OptionalObservedXpConverter() { }
+
+    public override long? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.Number && reader.TryGetInt64(out var xp) && xp >= 0) return xp;
+        reader.Skip();
+        return null;
+    }
+
+    public override void Write(Utf8JsonWriter writer, long? value, JsonSerializerOptions options)
+    {
+        if (value is { } xp) writer.WriteNumberValue(xp);
+        else writer.WriteNullValue();
+    }
+}
+
+sealed class OptionalObservedFlagConverter : JsonConverter<bool?>
+{
+    public OptionalObservedFlagConverter() { }
+
+    public override bool? Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options)
+    {
+        if (reader.TokenType == JsonTokenType.True) return true;
+        if (reader.TokenType == JsonTokenType.False) return false;
+        reader.Skip();
+        return null;
+    }
+
+    public override void Write(Utf8JsonWriter writer, bool? value, JsonSerializerOptions options)
+    {
+        if (value is { } flag) writer.WriteBooleanValue(flag);
+        else writer.WriteNullValue();
+    }
 }
 
 [EventType("played-time-observed")]

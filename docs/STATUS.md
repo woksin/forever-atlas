@@ -1166,3 +1166,7 @@ Implemented, unverified. Inventory stacks, Ledger flows, the Market screener and
 ## Observed item binding and group-loot trade windows (B-533)
 
 **Implemented, unverified.** Addon 0.2.19 reads supported bag-slot binding and trade-window text. Inventory flags restricted stock; Mail routing, transfers and auction listing advice exclude it. Vendor advice still shows bound stacks, with a note for an observed open trade window. Agenda shows estimated remaining time and reading age, including a synthetic group-loot example in demo workspaces. Forever APIs, localization, generated proxies and the import/UI flow have not been verified. See [ADR 0333](decisions/0333-observed-bag-binding-and-group-loot-trade.md).
+
+## Rested XP bank across alts (B-543)
+
+Implemented, unverified. Addon 0.2.25 extends the optional played-time snapshots. Progression → Leveling shows logout readings, a range from each alt's own usable pairs, likely-full and wasting alts, and an advice-only next-hour pick. Demo samples are fictional. Generated proxies, builds, import/replay, browser behavior and live Forever readings are pending. See [ADR 0344](decisions/0344-rested-xp-bank.md).

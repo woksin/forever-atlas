@@ -29,6 +29,28 @@ public static class DemoPlayedTime
         return new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, observedAt, snapshots);
     }
 
+    /// <summary>A fictional rested bank with uncapped gains and a repeatable plateau on one level.</summary>
+    public static ExportedPlayedTime RestedBank(string key, int level, DateTimeOffset observedAt)
+    {
+        const int bar = 8_700;
+        ObservedProgressSnapshot[] snapshots =
+        [
+            new($"{key}-rest-1", ProgressSnapshotReason.Logout, observedAt.AddHours(-12), 1, level, 200, bar, 200) { IsResting = true },
+            new($"{key}-rest-2", ProgressSnapshotReason.Login, observedAt.AddHours(-11), 2, level, 200, bar, 1_100) { InitialLogin = true },
+            new($"{key}-rest-3", ProgressSnapshotReason.Logout, observedAt.AddHours(-10), 3, level, 400, bar, 500) { IsResting = true },
+            new($"{key}-rest-4", ProgressSnapshotReason.Login, observedAt.AddHours(-9), 4, level, 400, bar, 1_500) { InitialLogin = true },
+            new($"{key}-rest-5", ProgressSnapshotReason.Logout, observedAt.AddHours(-8), 5, level, 600, bar, 1_000) { IsResting = true },
+            new($"{key}-rest-6", ProgressSnapshotReason.Login, observedAt.AddHours(-7), 6, level, 600, bar, 2_100) { InitialLogin = true },
+            new($"{key}-rest-7", ProgressSnapshotReason.Logout, observedAt.AddHours(-6), 7, level, 800, bar, 2_000) { IsResting = true },
+            new($"{key}-rest-8", ProgressSnapshotReason.Login, observedAt.AddHours(-3), 8, level, 800, bar, 4_000) { InitialLogin = true },
+            new($"{key}-rest-9", ProgressSnapshotReason.Logout, observedAt.AddHours(-2), 9, level, 800, bar, 4_000) { IsResting = true },
+            new($"{key}-1", ProgressSnapshotReason.Login, observedAt.AddMinutes(-40), 10, level, 800, bar, 4_000) { InitialLogin = true },
+            new($"{key}-2", ProgressSnapshotReason.Played, observedAt, 11, level, 2_600, bar, null, 30_600, 4_500),
+            new($"{key}-rest-10", ProgressSnapshotReason.Logout, observedAt, 12, level, 2_600, bar, 3_500) { IsResting = true }
+        ];
+        return new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, observedAt, snapshots);
+    }
+
     /// <summary>A single played-time observation: a total, but no pace and no completed level.</summary>
     public static ExportedPlayedTime SingleObservation(string key, int level, DateTimeOffset observedAt) =>
         new(ExportedPlayedTime.CurrentVersion, SectionCompleteness.Partial, observedAt,
