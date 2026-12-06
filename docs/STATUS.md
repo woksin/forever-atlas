@@ -33,6 +33,10 @@ Saved production plans show intermediates before finals, assigned crafters, obse
 
 Character detail saves named observed-rank allocations, selects one target, compares known ranks, and estimates level points and reset costs under labelled Classic assumptions. Workspace backup and recent changes cover the authored plans. A fresh demo has a synthetic talent snapshot for Demo Aster. No third-party talent format or Forever tree data is inferred. Builds, specs and browser behavior are unverified. See [ADR 0304](decisions/0304-talent-build-plans.md).
 
+## Raid night cost (B-510)
+
+Progression → Recaps compares observed consumable uses at current replacement prices and recorded repair/GDKP expenses against observed loot coin and estimated vendor loot value. It groups owned raid entries by character and date and shows the known copper range with source labels, leaving unsupported amounts unknown. Repair quotes are separate from payments. Demo workspaces show no raid costs. Build, Arc binding, browser and live Forever observations are unverified. See [ADR 0313](decisions/0313-raid-night-cost.md).
+
 ## Export audiences (B-476)
 
 Private exports are labelled for owner use. Shareable outputs preview the minimized payload; offline HTML uses character aliases unless the owner opts in to names. B-492 requires an explicit audience or an exact non-export allow-list entry in the route inventory spec, without changing runtime routing. See the [export inventory](decisions/0277-export-audiences.md). Build, specs and UI behavior are not verified.
