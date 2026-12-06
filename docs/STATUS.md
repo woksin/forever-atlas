@@ -64,6 +64,10 @@ Settings → Storage has local backup preferences, **Prepare for update**, and a
 
 Wanted items, personal and template restock targets, and the market screener’s Watchlist view accept item links, itemstrings, IDs and exact names. The resolver previews the matched base item from the selected workspace's catalog. Unobserved IDs and ambiguous names remain unresolved; demo workspaces use their own observations, not a fallback catalog. Build, generated proxies, UI behavior and live Forever link formats are unverified. See [ADR 0309](decisions/0309-item-paste-resolver.md).
 
+## Dungeon party builder (B-541)
+
+Agenda compares two to five of the workspace's own alts against a named dungeon and player-entered level range, with dated readiness and shared quest evidence. It copies a private text plan and drafts an existing custom week block; it adds no fixtures or in-game actions. Implemented, unverified (build, proxies, browser and real evidence). See [ADR 0337](decisions/0337-dungeon-party-builder.md).
+
 ## Baseline versions
 
 | Tool or dependency | Version |

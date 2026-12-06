@@ -2,10 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience, ExportNotice } from '../../Exporting/ExportNotice';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { Alert, Box, Button, Chip, Link, Paper, TextField, Typography } from '@mui/material';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
@@ -33,6 +33,7 @@ import { GoalSchedulePanel } from './GoalSchedulePanel';
 import type { PlannedBlock } from './weekPlan';
 import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import { dungeonPartyWeekDraft } from '../DungeonParty/Planning/dungeonPartyWeekDraft';
 
 // Stable empty lists, so the schedule proposal is not recomputed while the goals are still loading.
 const noGoals: never[] = [];
@@ -96,6 +97,12 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     const filter = useCharacterFilter(characters);
     const [startDate, setStartDate] = useState(today);
     const [timeZone, setTimeZone] = useState(browserZone);
+    const location = useLocation();
+    const partyDraft = dungeonPartyWeekDraft(location.state, workspaceId.toString(), startDate);
+    const partyDraftKey = partyDraft ? location.key : undefined;
+    useEffect(() => {
+        if (partyDraftKey) document.getElementById('week-block-editor')?.scrollIntoView();
+    }, [partyDraftKey]);
     const [exportFailed, setExportFailed] = useState(false);
     const [blockQuery] = WeekBlocksInWorkspace.use(args);
     const [delivery] = NotificationDeliveryForWorkspace.use(args);
@@ -198,7 +205,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                 {exportFailed && <Typography color='error' role='alert'>{text.week.exportFailed}</Typography>}
                 {!blockQuery.isPerforming && (!blockQuery.isAuthorized || !blockQuery.isSuccess) && <Alert severity='error'>{text.week.plan.loadFailed}</Alert>}
                 {zoneOk && dateOk && (
-                    <WeekPlanner key={editing?.revision ?? 0} initialDraft={editing?.draft} saved={saved.candidates} sourcesFailed={saved.sourcesFailed} workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
+                    <WeekPlanner key={editing?.revision ?? partyDraftKey ?? 0} initialDraft={editing?.draft ?? partyDraft} saved={saved.candidates} sourcesFailed={saved.sourcesFailed} workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
                         blocks={allBlocks} quiet={quiet} characters={characters} />
                 )}
                 {zoneOk && dateOk && (
