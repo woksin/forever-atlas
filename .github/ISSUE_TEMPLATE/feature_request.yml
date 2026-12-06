@@ -1,0 +1,23 @@
+name: Feature request
+description: Suggest an improvement.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Forever Atlas never automates gameplay, botting or protected actions. Requests that need it cannot be accepted.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behaviour
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered

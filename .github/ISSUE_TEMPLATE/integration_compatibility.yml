@@ -1,0 +1,59 @@
+name: Integration compatibility report
+description: An upstream addon or data source (ATT, TSM, Auctionator, GatherMate2, ...) is not read correctly.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste SavedVariables files, account names, realm or character names you want private, tokens, or file paths. Attach only a REDACTED support bundle.
+  - type: input
+    id: upstream-addon
+    attributes:
+      label: Upstream addon or data source
+      description: For example ATT, TSM, Auctionator, GatherMate2.
+    validations:
+      required: true
+  - type: input
+    id: upstream-version
+    attributes:
+      label: Upstream addon version
+    validations:
+      required: true
+  - type: input
+    id: game-build
+    attributes:
+      label: Game build
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Found in Settings.
+    validations:
+      required: true
+  - type: input
+    id: addon-version
+    attributes:
+      label: Addon version
+      description: Found in Settings.
+    validations:
+      required: true
+  - type: input
+    id: schema-version
+    attributes:
+      label: Schema version
+      description: Found in Settings.
+    validations:
+      required: true
+  - type: textarea
+    id: what-broke
+    attributes:
+      label: What broke?
+      description: What you expected to be read or shown, and what happened instead.
+    validations:
+      required: true
+  - type: textarea
+    id: bundle
+    attributes:
+      label: Redacted support bundle
+      description: Paste or attach only the REDACTED support bundle. Review it before posting.
