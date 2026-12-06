@@ -82,7 +82,7 @@ internal static class DemoObservations
         {
             Bags = new(SectionCompleteness.Complete, at,
             [
-                new(SilkCloth, "bag:0:1", 20, Bound: false), new(MageweaveCloth, "bag:0:2", 20, Bound: false),
+                new(SilkCloth, "bag:0:1", 20, SuffixFree: true, Bound: false), new(MageweaveCloth, "bag:0:2", 20, Bound: false),
                 new(BoltOfMageweave, "bag:0:3", 4, Bound: false), new(SilkenThread, "bag:0:4", 6),
                 new(BlackMageweaveVest, "bag:0:5", 1, Bound: false), new(SampleBuckle, "bag:0:6", 3, Bound: false)
             ], Capacity: new(Complete: true, Containers:
