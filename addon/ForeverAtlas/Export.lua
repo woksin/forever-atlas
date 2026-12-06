@@ -3,6 +3,7 @@ local _, ns = ...
 -- ExportAudience: Private. SavedVariables are for the owner’s local import.
 function ns.Export()
     ns.QueueCategory("clientBuild")
+    ns.QueueCategory("realmClock")
     ns.QueueCategory("hearth")
     ns.QueueCategory("activeBuffs")
     ns.QueueCategory("pvpProgress")

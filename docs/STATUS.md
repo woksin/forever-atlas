@@ -15,6 +15,10 @@ This page describes the code on `integration`, not a release. The foundation cov
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Build, specs and browser behavior are not verified.
 
+## Realm clock and time-zone helper (B-542)
+
+The header and Agenda show the estimated realm time, local difference and reading age from addon 0.2.16. Agenda converts pasted server times locally and reuses the unverified regional reset fixtures. New demos include a fictional clock reading. Build, browser behavior and Forever API behavior are unverified. See [ADR 0336](decisions/0336-realm-clock.md).
+
 ## Profession specialization notes and unlearn review (B-526)
 
 Select a profession in the matrix to record an editable specialization note, with optional known trainer evidence. Observed recipes show retained trainer and pattern-merchant name matches, not verified acquisition rules. The drop review warns about recipe losses and opportunity cost and requires acknowledgment before showing advice; it cannot change anything in game. New demos have fictional source and difficulty evidence. Build, browser behavior and Forever specialization rules are unverified. See [ADR 0326](decisions/0326-profession-specializations-and-unlearn-review.md).

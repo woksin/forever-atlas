@@ -230,7 +230,8 @@ public static class ForeverAtlasSavedVariablesNormalizer
             Titles: fields.Section("titles", CollectionIds),
             Toys: fields.Section("toys", CollectionIds),
             ActiveBuffs: fields.Section("activeBuffs", BuffFields.Active),
-            PersonalWorldBuffs: fields.Section("personalWorldBuffs", BuffFields.World));
+            PersonalWorldBuffs: fields.Section("personalWorldBuffs", BuffFields.World),
+            RealmClock: fields.Section("realmClock", RealmClockFields.Read));
         sections = sections with
         {
             OwnMailTransfers = fields.Section("ownMailTransfers", OwnMailTransferFields.Read),

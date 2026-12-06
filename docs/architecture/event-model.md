@@ -412,6 +412,7 @@ See [ADR 0208](../decisions/0208-manual-gdkp-ledger.md). These events record onl
 
 | Fact | Stream | Evidence / read model |
 | --- | --- | --- |
+| `RealmClockObserved` (`realm-clock-observed`) | Character | Workspace, import batch, region and the addon’s realm name, minute of day and server timestamp from the same scan. `CharacterRealmClock` keeps the newest reading; the workspace query returns the freshest reading per region and realm. It is not a clock tick or a user edit. |
 | `CharacterHearthObserved` (`character-hearth-observed`) | Character | Import batch and dated bind text / hearthstone remaining seconds, independently optional in one reading. `CharacterHearth` retains the newest reading. Characters and the server login-route planner use this unverified context; it does not rank stops. |
 | `CharacterFlightMapObserved` (`character-flight-map-observed`) | Character | Import batch and dated map reading per zone where opened; node names are positive evidence only. `CharacterFlightMaps` keeps the latest per zone for active-roster comparison. Missing character/zone pairs are unknown. |
 | `FarmLootRecorded` (`farm-loot-recorded`) | Farm session | Optional `sourceKind` marks a client-confirmed receipt; absent means legacy bag gains or manually recorded loot, not evidence of a receipt. Unknown values normalize to `unknown`. The journal retains quantities by kind without assigning subsequent sales to a kind. |

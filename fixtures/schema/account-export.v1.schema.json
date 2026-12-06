@@ -553,6 +553,16 @@
         "currencyBalances": {
           "$ref": "#/$defs/currencyBalances"
         },
+        "realmClock": {
+          "description": "Latest realm wall-clock minute paired with a server timestamp by the Forever Atlas addon.",
+          "type": ["object", "null"],
+          "properties": {
+            "observedAt": { "type": "string", "format": "date-time" },
+            "realm": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "minuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 }
+          },
+          "required": ["observedAt", "realm", "minuteOfDay"]
+        },
         "hearth": {
           "description": "Latest bind and hearthstone reading from the Forever Atlas addon or a workspace snapshot.",
           "type": ["object", "null"],

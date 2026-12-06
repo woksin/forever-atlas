@@ -74,7 +74,7 @@ public static class ImportTranslation
                 yield return new(id, new CharacterCollectionsObserved(batchId, companions, titles, toys));
             foreach (var fact in SectionsOf(batchId, export.Source.Id, character.Sections)
                 .Concat(WorldBuffsOf(workspaceId, batchId, export, character.Sections))
-                .Concat(CharacterEvidenceOf(workspaceId, batchId, export, character.Sections))
+                .Concat(CharacterEvidenceOf(workspaceId, batchId, export, character))
                 .Concat(StorageCapacityOf(workspaceId, batchId, export.Source.Id, character.Sections))
                 .Concat(AddonCostOf(workspaceId, batchId, export.Source.Id, character.Sections.AddonCost)))
             {
@@ -148,8 +148,9 @@ public static class ImportTranslation
             yield return new OwnLootObserved(workspaceId, batchId, loot);
     }
 
-    static IEnumerable<object> CharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedSections sections)
+    static IEnumerable<object> CharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, AccountExport export, ExportedCharacter character)
     {
+        var sections = character.Sections;
         if (sections.InstanceEntries is { } entries)
             yield return new InstanceEntriesObserved(workspaceId, export.AccountAlias, batchId,
                 export.Source.Id, entries.ObservedAt, entries.Entries);
@@ -181,6 +182,8 @@ public static class ImportTranslation
             yield return new GuildBankTabsObserved(workspaceId, batchId, guildBank);
         if (sections.ObserverErrors is { } errors && errors.IsValid())
             yield return new AddonObserverErrorsObserved(workspaceId, batchId, errors);
+        if (sections.RealmClock is { } clock && clock.IsValid())
+            yield return new RealmClockObserved(workspaceId, batchId, character.Region ?? export.Game.Region, clock);
         if (sections.Hearth is { } hearth && hearth.IsValid())
             yield return new CharacterHearthObserved(workspaceId, batchId, hearth);
         if (sections.FlightMaps is { } maps && ExportedFlightMap.ValidCollection(maps))

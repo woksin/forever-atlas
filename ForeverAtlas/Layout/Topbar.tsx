@@ -5,6 +5,7 @@ import { ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Box, IconButton, Typography } from '@mui/material';
 import { MdDarkMode, MdLightMode, MdMenu } from 'react-icons/md';
+import { RealmClockHeader } from '../Agenda/RealmClock/Reading/RealmClock';
 import { ThemeMode } from '../Design/ThemeMode';
 import { useThemeMode } from '../Design/useThemeMode';
 import { CommandPalette } from './Search/CommandPalette';
@@ -39,6 +40,7 @@ export const Topbar = ({ showMenuButton, onMenuClick, workspaceSelector, workspa
             </Box>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: { xs: 0.75, md: 1.25 }, flexShrink: 0 }}>
                 {demoBadge}
+                <RealmClockHeader />
                 <CommandPalette />
                 <IconButton onClick={toggle} aria-label={toDark ? shell.switchToDark : shell.switchToLight} sx={{ border: '1px solid var(--atlas-border)', borderRadius: '8px' }}>
                     {toDark ? <MdDarkMode /> : <MdLightMode />}

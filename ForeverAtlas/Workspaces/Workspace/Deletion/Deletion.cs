@@ -8,6 +8,7 @@ using ForeverAtlas.Accounts.Import.LootAddons.Reading;
 using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Agenda.Mailbox.Expiring;
+using ForeverAtlas.Agenda.RealmClock.Reading;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.WeekPlan.Listing;
 using ForeverAtlas.Agenda.Timers.Listing;
@@ -165,7 +166,8 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<SavedRecommendation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<SavedFarmSessionLink>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<WorldBuffTimerLog>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
-        .. await Ids<CharacterWorldBuffs>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value)
+        .. await Ids<CharacterWorldBuffs>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        .. await Ids<CharacterRealmClock>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value)
     ];
 
     static async Task<IEnumerable<Guid>> Ids<T>(IReadModels rm, Expression<Func<T, bool>> scope, Func<T, Guid> id) =>

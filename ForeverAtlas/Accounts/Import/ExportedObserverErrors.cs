@@ -19,7 +19,7 @@ public record ObserverFailure(string Observer, string Message, int Count, DateTi
         "apiCapabilities", "auctionMail", "auctions", "bags", "bank", "clientBuild", "coinMovement", "currencies",
         "deaths", "equipment", "eventCalendar", "flightMaps", "hearth", "identity", "instanceEntries", "items",
         "legacyChallenges", "legacyPoints", "libraryBooks", "lockouts", "lootLog", "mail", "money", "mounts",
-        "outgoingMail", "playedTime", "professions", "pvpProgress", "quests", "repairQuote", "reputation",
+        "outgoingMail", "playedTime", "professions", "pvpProgress", "quests", "realmClock", "repairQuote", "reputation",
         "specSnapshot", "stats", "talents", "worldBuffs", "xpGains", "companions", "titles", "toys"
     };
 
@@ -29,7 +29,7 @@ public record ObserverFailure(string Observer, string Message, int Count, DateTi
         "flightMaps", "foreverLegacyChallenges", "foreverLegacyPoints", "foreverLibraryBooks", "foreverWellRested",
         "hearth", "identity", "instanceEntries", "items", "lockouts", "lootLog", "mail", "money", "mounts", "outgoingMail",
         "playedTime", "playerGUID", "professions", "pvpProgress", "questHistory", "quests", "recipeCooldowns", "recipes",
-        "region", "repairQuote", "reputation", "requestTimePlayed", "specSnapshot", "stats", "talents", "worldBuffs", "xpGains", "companions", "titles", "toys"
+        "realmClock", "region", "repairQuote", "reputation", "requestTimePlayed", "specSnapshot", "stats", "talents", "worldBuffs", "xpGains", "companions", "titles", "toys"
     };
 
     internal bool IsValid(DateTimeOffset observedAt) => Observer is { Length: > 0 and <= 48 } &&

@@ -56,7 +56,7 @@ end
 local sectionOrder = {
     "bags", "bank", "guildBank", "equipment", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "weaponSkillLines", "recipes", "recipeBands", "recipeVendorSightings", "mail", "outgoingMail", "ownMailTransfers",
     "auctionMail", "auctions", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "repeatableQuests", "trainerVisits", "ownLoot", "reputation",
-    "foreverProgression", "pvpProgress", "mounts", "companions", "titles", "toys", "clientBuild", "hearth", "flightMaps", "addonCost", "observerErrors",
+    "foreverProgression", "pvpProgress", "mounts", "companions", "titles", "toys", "clientBuild", "realmClock", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
     bags = storageCount, bank = storageCount, equipment = fields("slots", "emptySlots"), flightMaps = nested("maps", "nodes"),
@@ -201,7 +201,7 @@ local function removeSection(name, section, cutoff, now)
         return true, replacement
     end
     if (name == "playedTime" or name == "instanceEntries" or name == "questItemNeeds" or name == "gatheringNodes" or name == "questRewardOffers" or name == "rareSightings" or name == "hunterPets" or name == "disenchantYields" or name == "instanceRecaps" or name == "xpGains" or name == "deaths" or name == "trainerVisits" or name == "ownLoot" or name == "ownMailTransfers" or name == "recipeVendorSightings" or name == "professionSkillLines" or name == "weaponSkillLines" or name == "watchedQuests" or name == "foreverProgression" or name == "outgoingMail" or name == "repairQuote") and section.version ~= 1 then return false end
-    if (name == "flightMaps" or name == "guildBank" or name == "activeBuffs" or name == "personalWorldBuffs" or name == "repeatableQuests") and section.version ~= 1 then return false end
+    if (name == "realmClock" or name == "flightMaps" or name == "guildBank" or name == "activeBuffs" or name == "personalWorldBuffs" or name == "repeatableQuests") and section.version ~= 1 then return false end
     if name == "recipes" and section.version ~= nil and section.version ~= 1 and section.version ~= 2 then return false end
     if name == "auctionMail" then
         if section.version and section.version ~= 1 and section.version ~= 2 then return false end
