@@ -1082,3 +1082,7 @@ Characters shows partial weapon, defense and other skill ranks with the observat
 ## Search scopes and shortcuts (B-516)
 
 Global search and Ctrl/Cmd+K accept English/Bokmål item, character, goal and place prefixes. Place search finds authored notes, not inferred map locations. The empty palette lists recent searches, recently opened entities and pins; the lists are bounded, workspace-scoped and device-local, with Clear search history and Manage pins controls. Existing sample results remain labelled. See [ADR 0320](decisions/0320-search-scopes-and-shortcuts.md). Build, generated proxy, tests and browser behavior are unverified.
+
+## Character comparison (B-530)
+
+Characters can open a side-by-side comparison of two to four active alts in the current workspace. The selection is stored in the URL. Level, liquid gold, professions, weapon skills, gear, cooldowns and lockouts show their own evidence age and explicit unknowns. The role what-if uses another selected alt's observed loadout, not a recommended build, and saves nothing. Existing demo alts remain labeled and exercise zero, missing and stale data. See [ADR 0325](decisions/0325-character-comparison-and-role-what-if.md). Build, generated proxies and browser behavior are unverified.
