@@ -58,6 +58,11 @@ import { pairingText } from '../Security/Pairing/pairingText';
 import { SettingsSearch } from './Search/SettingsSearch';
 import { settingsAnchorSx, useSettingsAnchor } from './Search/useSettingsAnchor';
 import { SettingsChanges } from './Changes/SettingsChanges';
+import { licencesPath } from './Licences/LicencesPage';
+import { licencesText } from './Licences/licencesText';
+import { InstalledVersionDetails } from './Updates/InstalledVersionDetails';
+import { ReleaseCheckSettings } from './Updates/ReleaseCheckSettings';
+import { updatesText } from './Updates/updatesText';
 
 const Section = ({ title, id, children }: { title: string; id?: string; children: ReactNode }) => {
     const headingId = useId();
@@ -76,6 +81,8 @@ export const SettingsPage = () => {
     const { mode, toggle } = useThemeMode();
     const display = useTranslation(displayText);
     const pairing = useTranslation(pairingText);
+    const updates = useTranslation(updatesText);
+    const licences = useTranslation(licencesText);
     const { page } = useTranslation(settingsText);
     const lootAddons = useTranslation(lootAddonText);
     const { title: catalogCoverageTitle } = useTranslation(catalogCoverageText);
@@ -94,6 +101,11 @@ export const SettingsPage = () => {
             <Typography variant='h1' component='h1'>{page.title}</Typography>
             <SettingsSearch />
             <SettingsChanges />
+            <Section title={updates.title} id='versions-updates'>
+                <InstalledVersionDetails workspaceId={selected?.isDemo ? undefined : workspaceId} />
+                <ReleaseCheckSettings />
+                <Box><Button component={RouterLink} to={licencesPath}>{licences.title}</Button></Box>
+            </Section>
             <Section title={page.setup} id='setup'>
                 <GoalSetup workspace={selected} />
             </Section>

@@ -1088,3 +1088,7 @@ Global search and Ctrl/Cmd+K accept English/Bokmål item, character, goal and pl
 ## Settings search and changes (B-518)
 
 Settings search matches localized English and Bokmål names and descriptions and links to existing sections. The changes list shows scoped overrides and resets them through existing settings writes. Demo keeps its normal preferences but does not list notification changes. Actions and credentials are not resettable settings. See [ADR 0319](decisions/0319-settings-search-and-defaults.md). Build, specs, anchor navigation and live reset behavior are unverified.
+
+## Settings release check and licences (B-528)
+
+Settings shows the running app version, the addon's last scanned version (or unknown), and the supported SavedVariables schema. Stable/Beta is a browser setting searchable and resettable in Settings. An explicit check reads only public release metadata; admins can disable it for offline use. Licences credits bundled app libraries and separately attributes upstream addon formats and data in English and Bokmål. See [ADR 0329](decisions/0329-settings-release-check-and-licences.md). Build, generated proxies, authorization, browser behavior, feed, and links are unverified.

@@ -36,6 +36,8 @@ export const settingsSearchText = defineTranslations('en', {
         tour: { name: 'Guided tour', description: 'Replay the demo tour or open the glossary.' },
     },
     languageDescription: 'Choose English, Norwegian Bokmål or follow the browser language.',
+    versionsDescription: 'View installed app and addon versions and the supported schema. Manually check for a newer release.',
+    licencesDescription: 'See bundled libraries, licences and upstream addon attributions.',
     evidenceDescription: 'Set staleness limits: how many hours evidence can age before it is marked stale.',
     evidence: {
         characterSection: 'Set how old an imported character section can be before it is marked stale.',
@@ -81,6 +83,8 @@ export const settingsSearchText = defineTranslations('en', {
             tour: { name: 'Omvisning', description: 'Start omvisningen i demoen på nytt eller åpne ordlisten.' },
         },
         languageDescription: 'Velg engelsk, norsk bokmål eller språket i nettleseren.',
+        versionsDescription: 'Se installerte app- og tilleggsversjoner og hvilket skjema som støttes. Søk manuelt etter en nyere utgivelse.',
+        licencesDescription: 'Se medfølgende biblioteker, lisenser og kreditering av tillegg.',
         evidenceDescription: 'Still inn aldersgrenser for når observasjoner merkes som utdaterte.',
         evidence: {
             characterSection: 'Angi alderen der en importert figurseksjon merkes som utdatert.',

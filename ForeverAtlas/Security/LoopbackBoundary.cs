@@ -251,6 +251,7 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
                 return;
             }
         }
+        if (kind is BrowserRequest.Mutation) http.Features.Set(new AuthorizedBrowserMutation());
         await next(http);
     }
 
@@ -332,3 +333,6 @@ internal sealed class DevelopmentBrowserOrigin
 {
     public const string Value = "http://localhost:9000";
 }
+
+/// <summary>Marks a mutation admitted by the local or paired browser session and CSRF checks.</summary>
+internal sealed class AuthorizedBrowserMutation { }
