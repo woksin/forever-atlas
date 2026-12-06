@@ -1,3 +1,4 @@
+using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
@@ -69,11 +70,12 @@ public record RecentChange(
     Guid? BulkGroupId = null,
     BulkEditRecorded? Bulk = null,
     JournalNoteChange? JournalNote = null,
-    WeeklyReflectionChange? Reflection = null)
+    WeeklyReflectionChange? Reflection = null,
+    ConsumableGroupChange? Substitution = null)
 {
     internal bool IsNote => PlaceNote is not null || BonusWeekNote is not null || JournalNote is not null || Reflection is not null;
 
-    internal string? NoteLabel => (PlaceNote?.After ?? PlaceNote?.Before)?.Details.Zone.Value ?? Reflection?.WeekStart;
+    internal string? NoteLabel => (PlaceNote?.After ?? PlaceNote?.Before)?.Details.Zone.Value ?? Reflection?.WeekStart ?? (Substitution?.After ?? Substitution?.Before)?.Name;
 }
 
 /// <summary>
@@ -84,7 +86,8 @@ public record RecentChange(
 [ReadModel]
 public partial record RecentChanges(WorkspaceId Id, RecentChange[] Entries, AccountGoal[] Goals, WantedItem[] Wanted,
     PlaceNoteBook? PlaceNotes = null, PvpBonusWeekNote? BonusWeekNote = null,
-    GoldGoalBook? GoldGoals = null, CollectionGoalBook? CollectionGoals = null, JournalNoteBook? JournalNotes = null, WeeklyReflectionBook? Reflections = null)
+    GoldGoalBook? GoldGoals = null, CollectionGoalBook? CollectionGoals = null, JournalNoteBook? JournalNotes = null, WeeklyReflectionBook? Reflections = null,
+    ConsumableGroupBook? ConsumableGroups = null)
 {
     public const int MaximumEntries = 50;
     public static readonly TimeSpan UndoWindow = TimeSpan.FromDays(7);
@@ -262,6 +265,8 @@ public partial record RecentChanges(WorkspaceId Id, RecentChange[] Entries, Acco
         RecentChangeKind.WeeklyReflectionChanged =>
             change.Reflection is { } reflection && Reflections?.Find(reflection.WeekStart) == reflection.After &&
             (reflection.After is not null || Reflections?.Weeks.Length < WeeklyReflectionBook.MaximumWeeks),
+
+        RecentChangeKind.ConsumableGroupSaved or RecentChangeKind.ConsumableGroupRemoved => GroupIsAsLeft(change.Substitution),
 
         // Whether the link still stands is read from the workspace when the undo is decided.
         RecentChangeKind.CharacterLinked => true,

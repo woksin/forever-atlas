@@ -34,7 +34,9 @@ internal static class DemoObservations
                     Stats: [new("ITEM_MOD_STAMINA_SHORT", 5)]),
                 new(Wand, now.AddHours(-2), WandName, EquipSlot: "INVTYPE_RANGEDRIGHT"),
                 new(SampleBuckle, now.AddHours(-2), "Sample cracked buckle", Quality: 0, VendorSellCopper: 7),
-                new(BoltOfMageweave, now.AddHours(-2), "Bolt of Mageweave", StackSize: 10)
+                new(BoltOfMageweave, now.AddHours(-2), "Bolt of Mageweave", StackSize: 10),
+                new(DemoInventory.HealingDraught, now.AddHours(-2), DemoInventory.HealingDraughtName),
+                new(DemoInventory.HealingTonic, now.AddHours(-2), DemoInventory.HealingTonicName)
             ],
             WorldBuffTimers = new([new("sample-buff-drop", KnownWorldBuffs.Songflower, "picked", now.AddMinutes(-40), Realm, "Horde")])
         };
@@ -88,9 +90,10 @@ internal static class DemoObservations
             [
                 new(SilkCloth, "bag:0:1", 20, SuffixFree: true, Bound: false), new(MageweaveCloth, "bag:0:2", 20, Bound: false),
                 new(BoltOfMageweave, "bag:0:3", 4, Bound: false), new(SilkenThread, "bag:0:4", 6),
-                new(BlackMageweaveVest, "bag:0:5", 1, Bound: false), new(SampleBuckle, "bag:0:6", 3, Bound: false)
+                new(BlackMageweaveVest, "bag:0:5", 1, Bound: false), new(SampleBuckle, "bag:0:6", 3, Bound: false),
+                new(DemoInventory.HealingDraught, "bag:0:7", 3), new(DemoInventory.HealingTonic, "bag:0:8", 2)
             ], Capacity: new(Complete: true, Containers:
-                [new(Id: 0, Slots: 16, FreeSlots: 10, BagItemId: null, BagSubclass: null, BagFamily: 0),
+                [new(Id: 0, Slots: 16, FreeSlots: 8, BagItemId: null, BagSubclass: null, BagFamily: 0),
                  new(Id: 1, Slots: 12, FreeSlots: 12, BagItemId: null, BagSubclass: null, BagFamily: 32), .. NoBagsEquipped(2, 3)])),
             Bank = new(SectionCompleteness.Complete, at, [new(SilkCloth, "bank:-1:1", 10)],
                 Capacity: new(true, [new(StorageCapacityObservation.MainBankId, 24, 23, null, null), .. NoBagsEquipped(5, 7)])),

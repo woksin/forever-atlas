@@ -394,7 +394,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                             </>}
                         </QueryState>
                     )}
-                    {tab === 'vendorRun' && <VendorRunSection key={selectedCharacter?.toString()} workspaceId={workspaceId} characterId={selectedCharacter} />}
+                    {tab === 'vendorRun' && <VendorRunSection key={selectedCharacter?.toString()} workspaceId={workspaceId} characterId={selectedCharacter} names={names} />}
                     {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
                     {tab === 'sources' && (
                         <>

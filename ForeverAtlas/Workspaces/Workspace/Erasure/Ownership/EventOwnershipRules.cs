@@ -91,6 +91,8 @@ internal static class EventOwnershipRules
         ["combat-log-imported"] = EventOwnership.CarriesWorkspace,
         ["connector-cleanup-credential-removed"] = EventOwnership.Global,
         ["connector-workspace-cleanup-confirmed"] = EventOwnership.Global,
+        ["consumable-group-removed"] = EventOwnership.CarriesWorkspace,
+        ["consumable-group-saved"] = EventOwnership.CarriesWorkspace,
         ["content-announcement-observed"] = EventOwnership.Global,
         ["content-fact-proposed"] = EventOwnership.Global,
         ["content-fact-rejected"] = EventOwnership.Global,

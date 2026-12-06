@@ -1,3 +1,5 @@
+using ForeverAtlas.Inventory.Restock.Substitutions;
+using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -72,6 +74,8 @@ public record RestockCharacter(
 
     internal DateTimeOffset? NextRaidScheduledAt { get; init; }
 
+    public ConsumableNeed[]? Substitutions { get; init; }
+
     public RestockBagRoom? BagRoom { get; init; }
 }
 
@@ -100,11 +104,12 @@ public record RestockOverview(WorkspaceId WorkspaceId, RestockCharacter[] Charac
             models.Observe<RaidPlan>(plan => plan.WorkspaceId == workspaceId),
             RestockConsumptionEvidence.Observe(workspaceId, models),
             models.Observe<CombatLogFile>(file => file.WorkspaceId == workspaceId).OrUnavailable(),
+            ConsumableGroupBook.Observe(workspaceId, models),
             // Knowledge turns stale, samples age out and raids pass with time, without any new event.
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (profiles, characters, templates, raids, consumption, logs, _) =>
+            (profiles, characters, templates, raids, consumption, logs, groups, _) =>
                 RestockShortfalls.Compare(EffectiveRestock.Apply(templates, characters, profiles),
-                    characters, raids, clock.GetUtcNow(), consumption, CombatLogMeasuredUses.Latest(logs ?? [])))
+                    characters, raids, clock.GetUtcNow(), consumption, CombatLogMeasuredUses.Latest(logs ?? []), new GroupTargets(groups)))
             .CombineLatest(models.Observe<CharacterStorageCapacity>(row => row.WorkspaceId == workspaceId).OrUnavailable(),
                 (characters, capacity) => (IEnumerable<RestockOverview>)[new(workspaceId, WithRoom(characters, capacity ?? [], clock.GetUtcNow()))])
             .AsLiveQuery();
@@ -130,7 +135,7 @@ internal static class RestockShortfalls
 {
     internal static RestockCharacter[] Compare(
         IEnumerable<RestockProfile> profiles, IEnumerable<CharacterDetail> characters, IEnumerable<RaidPlan> raids, DateTimeOffset now,
-        RestockConsumptionEvidence consumption, IReadOnlyDictionary<(CharacterId, int), CombatLogMeasuredUse>? measured = null)
+        RestockConsumptionEvidence consumption, IReadOnlyDictionary<(CharacterId, int), CombatLogMeasuredUse>? measured = null, GroupTargets? groups = null)
     {
         var byId = characters.Where(character => character.RetiredAt is null).ToDictionary(character => character.Id);
         var upcoming = raids.Where(plan => !plan.Cancelled && plan.PlannedAt >= now).OrderBy(plan => plan.PlannedAt).ToArray();
@@ -140,6 +145,17 @@ internal static class RestockShortfalls
                 var character = byId[profile.CharacterId];
                 var shortfall = Compare(profile, character, now, upcoming.FirstOrDefault(plan => plan.Characters.Contains(character.Id)));
                 var rates = consumption.For(character, now);
+                if (groups is not null)
+                {
+                    var needs = GroupedRestock.Needs(profile, character, groups, now);
+                    var individual = shortfall.Lines.Where(line => !groups.Includes(line.ItemId)).ToArray();
+                    shortfall = shortfall with
+                    {
+                        Substitutions = needs,
+                        ShortCount = individual.Count(line => line.State == RestockState.Short) + needs.Count(need => need.Shortfall > 0),
+                        UnknownCount = individual.Count(line => line.State == RestockState.Unknown) + needs.Count(need => need.Shortfall is null)
+                    };
+                }
                 return shortfall with
                 {
                     Lines = [.. shortfall.Lines.Select(line => line with

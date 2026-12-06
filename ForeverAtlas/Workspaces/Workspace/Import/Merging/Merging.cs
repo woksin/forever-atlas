@@ -1,3 +1,4 @@
+using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
@@ -52,7 +53,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 [Command]
 public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice> Choices)
 {
-    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, place note book, gear target list, PvP bonus week note, event prep window, farm session backup index, guild points book and weekly reflection book reads, plus decision reads of destination talent and roster plans and specialization notes, guard the append.")]
+    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, consumable group book, place note book, gear target list, PvP bonus week note, event prep window, farm session backup index, guild points book and weekly reflection book reads, plus decision reads of destination talent and roster plans and specialization notes, guard the append.")]
     public async Task<Result<WorkspaceMergePlan, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
         NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
@@ -60,14 +61,15 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
         PvpBonusWeekNote? bonusWeekNote, GearTargetList? gearTargets, PrepWindowBook? prepWindows, FarmSessionBackupIndex? farmSessions, SoftReserveBook? softReserves,
         ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
         IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken, IDecisionReads reads,
-        GuildPointsBook? guildPoints = null, PlayWindowAvailability? playWindows = null, WeeklyReflectionBook? reflections = null)
+        GuildPointsBook? guildPoints = null, PlayWindowAvailability? playWindows = null, WeeklyReflectionBook? reflections = null,
+        ConsumableGroupBook? consumableGroups = null)
     {
         if (contents is not { IsDeleted: false })
             return ValidationResult.Error("Choose an active workspace to merge the file into.", [nameof(WorkspaceId)]);
 
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
-                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections),
+                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, ConsumableGroups: consumableGroups),
             new WorkspaceExportReader(db, rm, clock), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

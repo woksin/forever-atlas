@@ -115,5 +115,11 @@ public enum RecentChangeKind
     ProfessionSpecializationRecorded = 108,
 
     /// <summary>A player cleared a profession specialization note.</summary>
-    ProfessionSpecializationCleared = 109
+    ProfessionSpecializationCleared = 109,
+
+    /// <summary>A consumable substitution group was saved.</summary>
+    ConsumableGroupSaved = 126,
+
+    /// <summary>A consumable substitution group was removed.</summary>
+    ConsumableGroupRemoved = 127
 }

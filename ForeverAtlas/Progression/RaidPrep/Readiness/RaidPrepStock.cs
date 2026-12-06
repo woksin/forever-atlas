@@ -1,3 +1,4 @@
+using ForeverAtlas.Inventory.Restock.Substitutions;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
@@ -34,6 +35,20 @@ internal sealed record RaidPrepStock(RaidPrepStock.Section Bags, RaidPrepStock.S
             ? Math.Max(0, item.RequiredQuantity - usable)
             : null;
         return new(item.ItemId, item.ItemName, item.RequiredQuantity, observed, usable, ready, canCollectMail, missing, holdings);
+    }
+
+    internal ConsumableNeed Evaluate(ConsumableGroup group, long target)
+    {
+        var readings = group.ItemIds.Select(item => Evaluate(new(item, string.Empty, target))).ToArray();
+        ConsumableMemberStock[] members = [.. readings.Select(item => new ConsumableMemberStock(item.ItemId, item.ObservedQuantity))];
+        var usable = readings.Sum(item => item.FreshUsableQuantity);
+        long? shortfall = usable >= target ? 0L : readings.All(item => item.MissingQuantity.HasValue) ? target - usable : null;
+        var evidence = readings.SelectMany(item => item.Holdings).Where(holding => holding.Knowledge != Knowledge.Unknown).ToArray();
+        return new(group, target, members, ConsumableNeed.Observed(members), shortfall, evidence.Select(holding => holding.ObservedAt).Min())
+        {
+            FreshUsableQuantity = usable,
+            StockIsStale = evidence.Any(holding => holding.Knowledge == Knowledge.Stale)
+        };
     }
 
     static long FreshCount(RaidPrepHolding holding) => holding.IsFresh ? holding.Quantity.GetValueOrDefault() : 0;

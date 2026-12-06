@@ -18,6 +18,8 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { RaidPrepText, raidPrepText } from '../raidPrepText';
 import { RaidPrepChecklist, RaidPrepHolding, RaidPrepItemReadiness } from './Readiness';
 import { panelPadding } from '../../../Design/responsive';
+import { SubstitutionNeeds, confirmedReplacement, type ReplacementChoices } from '../../../Inventory/Restock/Substitutions/SubstitutionNeeds';
+import { substitutionsText } from '../../../Inventory/Restock/Substitutions/substitutionsText';
 import { PrintActions } from '../../../Design/PrintActions';
 
 type ChecklistText = RaidPrepText['checklist'];
@@ -36,7 +38,7 @@ const itemStatus = (item: RaidPrepItemReadiness, msg: ChecklistText): string => 
 };
 
 /** The checklist as plain text: each item with its quantities and every holding's location, age and stale mark. */
-const checklistSummary = (checklist: RaidPrepChecklist, character: string, raid: string | undefined, now: Date, msg: ChecklistText, locale: string | undefined, names?: ItemNames): string => {
+const checklistSummary = (checklist: RaidPrepChecklist, character: string, raid: string | undefined, now: Date, msg: ChecklistText, locale: string | undefined, substitutions: ReturnType<typeof substitutionsText.forLocale>, names?: ItemNames): string => {
     const { assignment, items, manualChecks, readyCount, totalCount } = checklist;
     return [
         fillTemplate(msg.heading, { character, template: assignment.templateName }),
@@ -46,6 +48,8 @@ const checklistSummary = (checklist: RaidPrepChecklist, character: string, raid:
             `    ${fillTemplate(msg.quantities, { required: item.requiredQuantity, observed: item.observedQuantity ?? msg.unknown, confirmed: item.freshUsableQuantity > 0 ? item.freshUsableQuantity : msg.noneConfirmed })}`,
             ...item.holdings.map(holding => `    ${fillTemplate(msg.holdingLine, { location: (msg.locations as Record<string, string>)[holding.location], details: holdingDetails(holding, now, msg, locale) })}`),
         ]),
+        ...(checklist.substitutions ?? []).map(need => `- ${need.group.name} · ${fillTemplate(substitutions.stock,
+            { target: need.target, stock: need.observedQuantity ?? substitutions.unknown, shortfall: need.shortfall ?? substitutions.unknown })}`),
         ...(manualChecks.length > 0 ? [msg.manualChecks, ...manualChecks.map(check => `[${check.isChecked ? 'x' : ' '}] ${check.text}`)] : []),
     ].join('\n');
 };
@@ -69,12 +73,15 @@ const ChecklistItem = ({ workspaceId, item, now, names }: { workspaceId: Guid; i
     );
 };
 
-const MissingItemsExport = ({ items, names }: { items: readonly RaidPrepItemReadiness[]; names?: ItemNames }) => {
+const MissingItemsExport = ({ checklist, names, choices }: { checklist: RaidPrepChecklist; names?: ItemNames; choices: ReplacementChoices }) => {
     const { checklist: msg } = useTranslation(raidPrepText);
     const [status, setStatus] = useState('');
-    const text = toPlainText(items.flatMap(item => item.missingQuantity != null && item.missingQuantity > 0
+    const text = toPlainText([...checklist.items.flatMap(item => item.missingQuantity != null && item.missingQuantity > 0
         ? [{ itemId: item.itemId, name: `${itemName(item.itemId, isItemIdLabel(item.itemId, item.itemName) ? names : undefined, item.itemName)} (#${item.itemId})`, quantity: item.missingQuantity }]
-        : []));
+        : []), ...(checklist.substitutions ?? []).flatMap(need => {
+            const confirmed = confirmedReplacement(need, choices);
+            return confirmed ? [{ ...confirmed, name: `${itemName(confirmed.itemId, names)} (#${confirmed.itemId})` }] : [];
+        })]);
     if (!text) return null;
     const copy = async () => {
         try {
@@ -100,6 +107,14 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
     workspaceId: Guid; checklist: RaidPrepChecklist; character: string; raid?: string; now: Date; names?: ItemNames; canRestock: boolean;
 }) => {
     const { checklist: msg } = useTranslation(raidPrepText);
+    const substitutionLabels = useTranslation(substitutionsText);
+    const [choices, setChoices] = useState<ReplacementChoices>({});
+    const choose = (key: string, item?: number) => setChoices(previous => {
+        const next = { ...previous };
+        if (item === undefined) delete next[key];
+        else next[key] = item;
+        return next;
+    });
     const titleId = useId();
     const { locale } = useMessageFormat();
     const runner = useCommandRunner();
@@ -118,6 +133,8 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
                 {items.length > 0 && <Box component='ul' sx={{ pl: 2.5, m: 0 }}>
                     {items.map(item => <ChecklistItem workspaceId={workspaceId} item={item} key={item.itemId} now={now} names={names} />)}
                 </Box>}
+                {!!checklist.substitutions?.length && <SubstitutionNeeds workspaceId={workspaceId} characterId={assignment.characterId}
+                    needs={checklist.substitutions} names={names} choices={choices} onChoice={choose} />}
                 {manualChecks.length > 0 && (
                     <Box component='fieldset' sx={{ m: 0, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, minWidth: 0 }}>
                         <Typography component='legend' variant='subtitle2'>{msg.manualChecks}</Typography>
@@ -129,9 +146,9 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
                     </Box>
                 )}
                 {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-                {canRestock && items.length > 0 && <RaidPrepRestock workspaceId={workspaceId} assignment={assignment} />}
-                <MissingItemsExport items={items} names={names} />
-                <PrintActions audience={ExportAudience.Private} text={checklistSummary(checklist, character, raid, now, msg, locale, names)} />
+                {canRestock && assignment.items.length > 0 && <RaidPrepRestock workspaceId={workspaceId} assignment={assignment} />}
+                <MissingItemsExport checklist={checklist} names={names} choices={choices} />
+                <PrintActions audience={ExportAudience.Private} text={checklistSummary(checklist, character, raid, now, msg, locale, substitutionLabels, names)} />
             </Stack>
         </Paper>
     );

@@ -3,6 +3,7 @@ import { ObservableQueryFor, QueryResultWithState } from '@cratis/arc/queries';
 import { ObservableQueryWhen, useObservableQuery } from '@cratis/arc.react/queries';
 import { SliceLocation as ArcSliceLocation, ParameterDescriptor, PartIdentity } from '@cratis/arc/reflection';
 import { Guid, field } from '@cratis/fundamentals';
+import { ConsumableNeedRow } from '../Substitutions/needContract';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 
 export class RestockSection {
@@ -54,6 +55,7 @@ export class RestockBagRoom {
 }
 
 export class RestockCharacter {
+    @field(ConsumableNeedRow, true) substitutions?: ConsumableNeedRow[];
     @field(Guid) characterId!: Guid;
     @field(String) characterName!: string;
     @field(Boolean) isDemo!: boolean;

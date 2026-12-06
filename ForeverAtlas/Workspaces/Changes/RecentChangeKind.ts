@@ -69,4 +69,6 @@ export enum RecentChangeKind {
     rosterPlanCleared = 95,
     professionSpecializationRecorded = 108,
     professionSpecializationCleared = 109,
+    consumableGroupSaved = 126,
+    consumableGroupRemoved = 127,
 }

@@ -3,6 +3,8 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.Restock.Substitutions;
+using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using ForeverAtlas.Inventory.Restock.Templates;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 
@@ -26,10 +28,12 @@ internal static class RestockShopping
         profile = EffectiveRestock.ForCharacter(await RestockTemplateBook.Load(workspaceId, models), shopper, profile);
         if (profile is not { Items.Length: > 0 }) return [];
 
+        // Workshop exports have no group confirmation control; do not add an unconfirmed substitute.
+        var groups = new GroupTargets((await models.GetInstanceById<ConsumableGroupBook>(workspaceId.Value))?.Groups ?? []);
         var names = (await models.Current<ItemInfo>(item => item.WorkspaceId == workspaceId))
             .GroupBy(item => item.Observation.ItemId).ToDictionary(group => group.Key, group => group.First().Observation.Name);
         return [.. RestockShortfalls.Compare(profile, shopper, now).Lines
-            .Where(line => line.Shortfall is > 0)
+            .Where(line => line.Shortfall is > 0 && !groups.Includes(line.ItemId))
             .Select(line => new RestockShoppingLine(line.ItemId, NameOf(line, names), line.Shortfall!.Value))];
     }
 
