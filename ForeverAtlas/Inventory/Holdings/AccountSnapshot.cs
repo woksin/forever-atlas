@@ -30,7 +30,8 @@ public record Holding(
     DateTimeOffset? ExpiresAt = null,
     bool CashOnDelivery = false,
     long BoundQuantity = 0,
-    long UnboundQuantity = 0)
+    long UnboundQuantity = 0,
+    long? AuctionId = null)
 {
     // Bags and bank: what any other character can be asked to send. Mail is not yet collected and a listed item is
     // not in the character's hands, so neither is ever a transfer source. What counts as available to the owner is
@@ -148,9 +149,12 @@ public record AccountSnapshot(
             .Where(listing => listing.Quantity > 0)
             .OrderBy(listing => listing.ItemId)
             .ThenBy(listing => listing.AuctionId)
+            .ThenBy(listing => listing.BuyoutCopper)
+            .ThenBy(listing => listing.ExpiresAt)
+            .ThenBy(listing => listing.Quantity)
             .Select(listing => new Holding(character.Id, character.Name.Value, character.Faction, listing.ItemId,
                 InventoryLocation.AuctionListing, listing.Quantity, 1, knowledge, auctions.Completeness, auctions.ObservedAt,
-                listing.BuyoutCopper, listing.ExpiresAt));
+                listing.BuyoutCopper, listing.ExpiresAt, AuctionId: listing.AuctionId));
     }
 
     static IEnumerable<Holding> FromSection(CharacterDetail character, string location, InventorySection? section, DateTimeOffset now, bool cashOnDelivery = false)

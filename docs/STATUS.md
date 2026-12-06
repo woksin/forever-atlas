@@ -1118,3 +1118,7 @@ Characters can open a side-by-side comparison of two to four active alts in the 
 ## Settings release check and licences (B-528)
 
 Settings shows the running app version, the addon's last scanned version (or unknown), and the supported SavedVariables schema. Stable/Beta is a browser setting searchable and resettable in Settings. An explicit check reads only public release metadata; admins can disable it for offline use. Licences credits bundled app libraries and separately attributes upstream addon formats and data in English and Bokmål. See [ADR 0329](decisions/0329-settings-release-check-and-licences.md). Build, generated proxies, authorization, browser behavior, feed, and links are unverified.
+
+## Virtualized and server-paged lists (B-517)
+
+Implemented, unverified. Inventory stacks, Ledger flows, the Market screener and search use bounded render windows and sorted server pages. Saved table settings still apply; Ledger paging no longer stops at the latest 500 lines, and totals still cover the full applicable statement. No demo, event or addon changes. See [ADR 0330](decisions/0330-virtualized-server-paged-lists.md). Generated proxies, builds, browser focus/scroll behavior and stress-workspace measurements are pending.

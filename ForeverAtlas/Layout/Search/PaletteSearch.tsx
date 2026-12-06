@@ -1,13 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { KeyboardEvent, useEffect, useId, useRef, useState } from 'react';
-import { Box, Button, Chip, DialogContent, List, ListItemButton, ListItemText, Stack, TextField, Typography } from '@mui/material';
+import { Fragment, KeyboardEvent, useLayoutEffect, useId, useRef, useState } from 'react';
+import { Box, Button, Chip, DialogContent, ListItemButton, ListItemText, Stack, TextField, Typography } from '@mui/material';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useVisitDigest } from '../../Today/SinceLastVisit/visitContext';
+import { RowPageControls, usePageOffset, useViewportRows } from '../../Design/RowWindow';
 import { useDebounced } from '../../Design/useDebounced';
 import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
 import { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
@@ -138,7 +139,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const [managingPins, setManagingPins] = useState(false);
     const [highlightedKey, setHighlightedKey] = useState<string>();
     const [expanded, setExpanded] = useState<{ workspaceId: string; key: string }>();
-    const activeOption = useRef<HTMLLIElement>(null);
+    const activeOption = useRef<HTMLDivElement>(null);
+    const viewport = useRef<HTMLDivElement>(null);
     const input = useRef<HTMLInputElement>(null);
     const listId = useId();
     const answerId = useId();
@@ -153,8 +155,11 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const matchesRequest = scope === debounced.scope && parsed.boundedTerm === serverTerm;
     const searchServer = !!selected && scope !== SearchScope.Character;
     const isSearchable = searchServer && matchesRequest && serverTerm.length >= minimumTermLength;
+    const pageScope = JSON.stringify([workspaceId, scope, serverTerm, managingPins]);
+    const limit = 50;
+    const [offset, setOffset] = usePageOffset(pageScope);
     const [found] = SearchWorkspace.when(isSearchable).use(selected && isSearchable
-        ? { workspaceId: selected.id, term: serverTerm, scope } : undefined);
+        ? { workspaceId: selected.id, term: serverTerm, scope, offset, limit } : undefined);
 
     const named = (names: string[], count: number) => {
         const list = names.join(', ');
@@ -163,7 +168,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
 
     // Proxies may retain the last answer while parameters change; never show or remember it under a different workspace or scope.
     const isCurrentAnswer = isSearchable && found.isAuthorized && found.isSuccess && !!found.data?.isSearched &&
-        found.data.workspaceId?.toString() === workspaceId && (found.data.scope ?? undefined) === scope && found.data.term === serverTerm;
+        found.data.workspaceId?.toString() === workspaceId && (found.data.scope ?? undefined) === scope && found.data.term === serverTerm && found.data.offset === offset;
     const serverGroups: PaletteGroup[] = (isCurrentAnswer ? found.data.groups ?? [] : []).flatMap(group => {
         const category = group.category as Category;
         const describe = describeHit[category];
@@ -231,7 +236,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
         const visible = managingPins ? group.results.filter(result => result.entity) : group.results;
         return visible.length ? [{ ...group, results: visible }] : [];
     });
-    const results = groups.flatMap(group => group.results);
+    const options = groups.flatMap(group => group.results.map((result, index) => ({ category: group.category, result, first: index === 0 })));
+    const results = options.map(option => option.result);
     const expandedResult = expanded?.workspaceId === workspaceId
         ? results.find((result): result is NavigationResult => 'path' in result && result.key === expanded?.key)
         : undefined;
@@ -245,8 +251,15 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const optionId = (result: PaletteResult) => `${listId}-${results.indexOf(result)}`;
     const activeId = activeResult ? optionId(activeResult) : undefined;
 
-    useEffect(() => {
-        activeOption.current?.scrollIntoView({ block: 'nearest' });
+    const window = useViewportRows(viewport, results.map(result => result.key), `${pageScope}:${offset}`, activeResult?.key);
+    useLayoutEffect(() => {
+        const option = activeOption.current;
+        const list = viewport.current;
+        if (!option || !list) return;
+        const bounds = list.getBoundingClientRect();
+        const row = option.getBoundingClientRect();
+        if (row.top < bounds.top) list.scrollTop -= bounds.top - row.top;
+        else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
     }, [activeId, activeResult?.key]);
 
     const remember = (entity?: SearchEntity) => shortcuts.record(parsed.term ? parsed.recent : undefined, entity);
@@ -376,56 +389,58 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                     resultStatus, rosterStatus, workspaceStatus].filter(Boolean).join(' ')}
             </Typography>
             {results.length > 0 && (
-                <Box id={listId} role='listbox' aria-label={search.resultsLabel} sx={{ maxHeight: 'min(45dvh, 24rem)', overflowY: 'auto' }}>
-                    {groups.map(group => {
-                        const headingId = `${listId}-${group.category}`;
+                <Box id={listId} ref={viewport} onScroll={window.onScroll} role='listbox' aria-label={search.resultsLabel}
+                    sx={{ maxHeight: 'min(45dvh, 24rem)', overflowY: 'auto', overflowAnchor: 'none' }}>
+                    {groups.map(group => <span key={group.category} id={`${listId}-${group.category}`} hidden>{search.category[group.category]}</span>)}
+                    {window.slots.map(({ index, before }) => {
+                        const { result, category, first } = options[index];
+                        const isActive = result === activeResult;
+                        const pinned = isPinned(result);
+                        const disabled = isDisabled(result);
                         return (
-                            <Box key={group.category} role='group' aria-labelledby={headingId}>
-                                <Typography id={headingId} role='presentation' variant='overline' color='text.secondary' sx={{ display: 'block', px: 2, pt: 1 }}>
-                                    {search.category[group.category]}
-                                </Typography>
-                                <List role='presentation' disablePadding>
-                                    {group.results.map(result => {
-                                        const isActive = result === activeResult;
-                                        const pinned = isPinned(result);
-                                        const disabled = isDisabled(result);
-                                        return (
-                                            <ListItemButton
-                                                component='li'
-                                                role='option'
-                                                key={result.key}
-                                                id={optionId(result)}
-                                                tabIndex={-1}
-                                                aria-selected={isActive && !disabled}
-                                                aria-disabled={disabled || undefined}
-                                                aria-details={expandedResult === result ? answerId : undefined}
-                                                selected={isActive}
-                                                ref={isActive ? activeOption : undefined}
-                                                onMouseDown={event => event.preventDefault()}
-                                                onClick={() => chooseResult(result)}
-                                                sx={{ gap: 1, ...(disabled && { cursor: 'not-allowed', color: 'text.secondary' }) }}
-                                            >
-                                                <ListItemText
-                                                    primary={result.label}
-                                                    secondary={join(result.detail, !managingPins && result.itemId !== undefined && search.itemAnswer.preview,
-                                                        managingPins && (pinned ? search.shortcuts.unpin : search.shortcuts.pin)) || undefined}
-                                                    slotProps={{ primary: { noWrap: true }, secondary: { noWrap: !disabled } }}
-                                                />
-                                                {pinned && <Chip size='small' variant='outlined' label={search.shortcuts.pinned} sx={{ flexShrink: 0 }} />}
-                                                {result.isSample && <Chip size='small' variant='outlined' label={search.sampleData} sx={{ flexShrink: 0 }} />}
-                                            </ListItemButton>
-                                        );
-                                    })}
-                                </List>
-                                {!managingPins && group.total > group.results.length && (
-                                    <Typography role='presentation' variant='caption' color='text.secondary' sx={{ display: 'block', px: 2, pb: 0.5 }}>
-                                        {format.fill(search.moreInCategory, { shown: group.results.length, total: group.total })}
-                                    </Typography>
-                                )}
-                            </Box>
+                            <Fragment key={result.key}>
+                                {before > 0 && <Box role='presentation' aria-hidden='true' sx={{ height: before }} />}
+                                <Box role='presentation' data-window-row={result.key}>
+                                    {first && <Typography role='presentation' variant='overline' color='text.secondary' sx={{ display: 'block', px: 2, pt: 1 }}>
+                                        {search.category[category]}
+                                    </Typography>}
+                                    <ListItemButton
+                                        component='div'
+                                        aria-describedby={`${listId}-${category}`}
+                                        role='option'
+                                        aria-posinset={index + 1}
+                                        aria-setsize={results.length}
+                                        id={optionId(result)}
+                                        tabIndex={-1}
+                                        aria-selected={isActive && !disabled}
+                                        aria-disabled={disabled || undefined}
+                                        aria-details={expandedResult === result ? answerId : undefined}
+                                        selected={isActive}
+                                        ref={isActive ? activeOption : undefined}
+                                        onMouseDown={event => event.preventDefault()}
+                                        onClick={() => chooseResult(result)}
+                                        sx={{ gap: 1, ...(disabled && { cursor: 'not-allowed', color: 'text.secondary' }) }}
+                                    >
+                                        <ListItemText
+                                            primary={result.label}
+                                            secondary={join(result.detail, !managingPins && result.itemId !== undefined && search.itemAnswer.preview,
+                                                managingPins && (pinned ? search.shortcuts.unpin : search.shortcuts.pin)) || undefined}
+                                            slotProps={{ primary: { noWrap: true }, secondary: { noWrap: !disabled } }}
+                                        />
+                                        {pinned && <Chip size='small' variant='outlined' label={search.shortcuts.pinned} sx={{ flexShrink: 0 }} />}
+                                        {result.isSample && <Chip size='small' variant='outlined' label={search.sampleData} sx={{ flexShrink: 0 }} />}
+                                    </ListItemButton>
+                                </Box>
+                            </Fragment>
                         );
                     })}
+                    {window.after > 0 && <Box role='presentation' aria-hidden='true' sx={{ height: window.after }} />}
                 </Box>
+            )}
+            {isSearchable && (
+                <RowPageControls offset={offset} limit={limit} count={isCurrentAnswer ? found.data.groups.reduce((count, group) => count + group.hits.length, 0) : 0}
+                    total={isCurrentAnswer ? found.data.totalHits : undefined} hasNext={isCurrentAnswer && offset + limit < found.data.totalHits}
+                    ready={isCurrentAnswer} setOffset={next => { setExpanded(undefined); setHighlightedKey(undefined); setOffset(next); }} />
             )}
             {selected && expandedResult && expandedResult.itemId !== undefined && (
                 <ItemAnswerCard

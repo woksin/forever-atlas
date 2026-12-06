@@ -1,23 +1,23 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { clampAgeHours, defaultAgeHours } from '../../../Design/evidence';
+import { useDebounced } from '../../../Design/useDebounced';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
-import { ReactNode, useMemo, useState } from 'react';
+import { ReactNode, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Box, Checkbox, FormControlLabel, Paper, Tab, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography } from '@mui/material';
+import { Box, Checkbox, FormControlLabel, Paper, Tab, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography } from '@mui/material';
 import { CardTable } from '../../../Design/CardTable';
-import { ScreenerPrice, ScreenerPricesInWorkspace } from './Screener';
+import { ScreenerPricesInWorkspace } from './Screener';
 import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
 import { QueryState } from '../../../Design/QueryState';
-import { RowWindowFooter, useRowWindow } from '../../../Design/RowWindow';
+import { RowPageControls, rowViewportSx, usePageOffset, VirtualTableBody } from '../../../Design/RowWindow';
 import type { Guid } from '@cratis/fundamentals';
-import { isItemIdLabel, ItemLabel, itemName, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
-import { Freshness } from '../../Freshness';
+import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ConfidenceChip, FreshnessChip } from '../../MarketChips';
 import { WatchedItem } from '../../WatchedItem';
-import { freshnessOf } from '../../marketFormat';
 import { usePricesLabels } from '../usePricesLabels';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 import { SaveCurrentView } from '../../../Layout/SavedViews/SaveCurrentView';
@@ -40,22 +40,6 @@ type SortKey = typeof marketSortKeys[number];
 
 const views: ScreenerView[] = [ScreenerView.All, ScreenerView.Watchlist, ScreenerView.Materials, ScreenerView.Consumables, ScreenerView.Gear, ScreenerView.Recipes];
 
-const sortValue = (price: ScreenerPrice, key: SortKey): number | string | undefined => {
-    const value = price[key];
-    return value instanceof Date ? value.getTime() : value ?? undefined;
-};
-
-/** Sorts with unknown values last in either direction: a missing price is not a low price. */
-const compare = (a: ScreenerPrice, b: ScreenerPrice, key: SortKey, descending: boolean): number => {
-    const left = sortValue(a, key);
-    const right = sortValue(b, key);
-    if (left === undefined && right === undefined) return a.itemName.localeCompare(b.itemName);
-    if (left === undefined) return 1;
-    if (right === undefined) return -1;
-    const order = typeof left === 'string' ? left.localeCompare(String(right)) : left - Number(right);
-    return descending ? -order : order;
-};
-
 const ChangeCell = ({ percent }: { percent?: number }) => {
     const { percent: formatPercent } = usePricesLabels();
     return (
@@ -72,8 +56,6 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     const columns = marketSortKeys.map(key => ({ key, numeric: key !== 'itemName' && key !== 'observedAt', ...text.screener.columns[key] }));
     const navigate = useNavigate();
     const [params] = useSearchParams();
-    const [result] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey });
-    const names = useItemNames(itemWorkspaceId);
     const [view, setView] = useState(ScreenerView.All);
     const [search, setSearch] = useState('');
     const [onlyListed, setOnlyListed] = useState(false);
@@ -85,22 +67,18 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     const ageLimits = useEvidenceAgeLimits();
     const watched = useMemo(() => new Map(watchlist.map(item => [item.itemId, item])), [watchlist]);
 
-    const rows = useMemo(() => {
-        const text = search.trim().toLowerCase();
-        return result.data
-            .map(price => !price.isFixture && isItemIdLabel(price.itemId, price.itemName)
-                ? { price, name: itemName(price.itemId, names, price.itemName) }
-                : { price, name: price.itemName })
-            .filter(({ price }) => view === ScreenerView.All || (view === ScreenerView.Watchlist ? watched.has(price.itemId) : price.category === view))
-            .filter(({ price, name }) => !text || name.toLowerCase().includes(text) || price.itemId.toString() === text)
-            .filter(({ price }) => !onlyListed || price.askCopper != null)
-            .filter(({ price }) => !hideStale || freshnessOf(price.observedAt, undefined, ageLimits) !== Freshness.Stale)
-            .sort((a, b) => sortKey === 'itemName'
-                ? a.name.localeCompare(b.name) * (descending ? -1 : 1)
-                : compare(a.price, b.price, sortKey, descending));
-    }, [result.data, view, search, onlyListed, hideStale, sortKey, descending, watched, names, ageLimits]);
-
-    const drawn = useRowWindow(rows, preferences.rowLimit, `${table.scope}:${marketKey}:${sortKey}:${descending}`);
+    const limit = preferences.rowLimit;
+    const term = useDebounced(search.trim().slice(0, 128), 100);
+    const staleHours = hideStale ? (ageLimits ? clampAgeHours('marketStale', ageLimits.marketStale) : defaultAgeHours.marketStale) : undefined;
+    const scope = JSON.stringify([table.scope, marketKey, itemWorkspaceId?.toString(), view, term, onlyListed, staleHours, sortKey, descending, limit, format.locale]);
+    const [offset, setOffset] = usePageOffset(scope);
+    const viewport = useRef<HTMLDivElement>(null);
+    const [result] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey, offset, limit, sortBy: sortKey, descending,
+        category: view, term, onlyListed, staleHours, useCatalogNames: !!itemWorkspaceId, locale: format.locale });
+    const ready = result.isAuthorized && result.isSuccess && result.isReady;
+    const rows = ready ? result.data : [];
+    const names: ItemNames = new Map(rows.filter(price => price.usesCatalogName)
+        .map(price => [price.itemId, { name: price.itemName, quality: price.catalogQuality }]));
 
     const sortBy = (key: SortKey) => table.change({ ...preferences,
         sortBy: key, direction: (key === sortKey ? !descending : key !== 'itemName') ? 'desc' : 'asc',
@@ -112,8 +90,8 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
         navigate(`/market/items/${itemId}?${next.toString()}`);
     };
 
-    const emptyMessage = view === ScreenerView.Watchlist && watchlist.length === 0
-        ? text.screener.emptyWatchlist
+    const emptyMessage = view === ScreenerView.Watchlist && watchlist.length === 0 ? text.screener.emptyWatchlist
+        : offset === 0 && view === ScreenerView.All && !term && !onlyListed && !hideStale ? text.screener.noPrices
         : text.screener.emptyFilter;
 
     return (
@@ -130,14 +108,12 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                 <TextField size='small' label={text.screener.search} value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: { sm: 260 }, width: { xs: '100%', sm: 'auto' } }} />
                 <FormControlLabel control={<Checkbox checked={onlyListed} onChange={event => setOnlyListed(event.target.checked)} />} label={text.screener.onlyListed} />
                 <FormControlLabel control={<Checkbox checked={hideStale} onChange={event => setHideStale(event.target.checked)} />} label={text.screener.hideStale} />
-                <Typography variant='body2' color='text.secondary' aria-live='polite'>{format.fill(text.screener.count, { shown: rows.length, total: result.data.length })}</Typography>
             </Box>
             <TablePreferenceControls table={table} headings={[...columns.map(column => column.label), text.screener.confidence, text.screener.source]} />
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.screener.noPrices}>
+            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 {rows.length === 0 ? <Typography color='text.secondary'>{emptyMessage}</Typography> : (
-                    <>
-                    <TableContainer component={Paper} variant='outlined'>
-                        <CardTable size='small' aria-label={text.screener.tableLabel}>
+                    <TableContainer component={Paper} variant='outlined' ref={viewport} tabIndex={0} sx={rowViewportSx}>
+                        <CardTable observeRows size='small' aria-label={text.screener.tableLabel}>
                             <TableHead>
                                 <TableRow>
                                     {columns.filter(column => table.isVisible(column.key)).map(column => (
@@ -152,11 +128,12 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                                     {renderWatch && <TableCell>{text.screener.watch}</TableCell>}
                                 </TableRow>
                             </TableHead>
-                            <TableBody>
-                                {drawn.shown.map(({ price, name }) => (
-                                    <TableRow key={price.itemId} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => open(price.itemId)} onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); open(price.itemId); } }}>
+                            <VirtualTableBody rows={rows} scope={`${scope}:${offset}`} viewport={viewport}
+                                columns={table.preferences.visibleColumns.length + (renderWatch ? 1 : 0)} rowKey={price => String(price.itemId)}
+                                renderRow={(price, key) => (
+                                    <TableRow data-window-row={key} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => open(price.itemId)} onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); open(price.itemId); } }}>
                                         <TableCell component='th' scope='row'>
-                                            <Typography variant='body2'>{!price.isFixture && isItemIdLabel(price.itemId, price.itemName)
+                                            <Typography variant='body2'>{price.usesCatalogName
                                                 ? <ItemLabel itemId={price.itemId} names={names} fallback={price.itemName} />
                                                 : price.itemName}<EntityCardTrigger entity={{ kind: 'item', id: String(price.itemId) }} name={price.itemName} /></Typography>
                                             <Typography variant='caption' color='text.secondary'>{format.fill(text.screener.categoryLine, { category: categoryLabel(price.category), id: price.itemId })}</Typography>
@@ -173,16 +150,16 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                                         <TableCell><FreshnessChip observedAt={price.observedAt} factType={price.factType} /></TableCell>
                                         <TableCell><ConfidenceChip confidence={price.confidence} /></TableCell>
                                         <TableCell><Typography variant='body2' color={price.isFixture ? 'warning.main' : 'text.secondary'}>{price.isFixture ? format.fill(text.screener.fixtureSource, { provider: price.providerId }) : price.providerId}</Typography></TableCell>
-                                        {renderWatch && <TableCell onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, name)}</TableCell>}
+                                        {renderWatch && <TableCell onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, price.itemName)}</TableCell>}
                                     </TableRow>
-                                ))}
-                            </TableBody>
+                                )}
+                            />
                         </CardTable>
                     </TableContainer>
-                    <RowWindowFooter rows={drawn} />
-                    </>
                 )}
             </QueryState>
+            <RowPageControls offset={offset} limit={limit} count={rows.length} hasNext={!!rows[0]?.pageHasNext}
+                ready={ready} setOffset={setOffset} />
         </Box>
     );
 };

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Reactive.Linq;
 using System.Reactive.Threading.Tasks;
 using ForeverAtlas.Accounts.Import;
@@ -77,14 +78,31 @@ public record LedgerStatement(
 
     public int TotalJournalatorEvidence { get; init; }
 
-    public static ISubject<LedgerStatement> StatementForWorkspace(WorkspaceId workspaceId, IReadModels rm, GameRuleset? ruleset = null) =>
-        ObserveWorkspaceWithTransfers(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers) =>
+    public int Offset { get; init; }
+
+    public static ISubject<LedgerStatement> StatementForWorkspace(
+        WorkspaceId workspaceId, IReadModels rm, GameRuleset? ruleset = null, int? offset = null, int? limit = null,
+        string? sortBy = null, bool? descending = null, CharacterId? characterId = null, string? categoryOrder = null, string? locale = null)
+    {
+        var roster = limit is not null && sortBy == "character"
+            ? rm.Observe<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null)
+                .Select(rows => rows.ToDictionary(row => row.Id, row => row.Name.Value))
+            : Observable.Return(new Dictionary<CharacterId, string>());
+        var page = limit is { } size ? new LedgerLinePage(Math.Max(0, offset ?? 0), Math.Clamp(size, 1, 500),
+            sortBy, descending ?? true, characterId, CategoryRanks(categoryOrder), locale is "nb" or "nb-NO") : null;
+
+        return ObserveWorkspaceWithTransfers(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers) =>
             (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers))
             .CombineLatest(rm.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.LinkedInto != null),
-                ObserveRulesetCharacters(workspaceId, rm, ruleset),
-                (rows, aliases, scope) => LedgerMath.Build(workspaceId, rows.entries, rows.sessions, rows.trades, rows.reconciliation,
-                    rows.auctionMail, rows.journalator, rows.transfers, aliases, scope))
+                ObserveRulesetCharacters(workspaceId, rm, ruleset), roster,
+                (rows, aliases, scope, names) => LedgerMath.BuildPaged(workspaceId, rows.entries, rows.sessions, rows.trades, rows.reconciliation,
+                    rows.auctionMail, rows.journalator, rows.transfers, aliases, scope, page, names))
             .AsLiveQuery();
+    }
+
+    static string[] CategoryRanks(string? order) => order is { Length: <= 128 }
+        ? order.Split(',', StringSplitOptions.RemoveEmptyEntries) : [];
+
 
     internal static IObservable<IReadOnlySet<CharacterId>?> ObserveRulesetCharacters(WorkspaceId workspaceId, IReadModels rm, GameRuleset? ruleset) =>
         ruleset is null ? Observable.Return<IReadOnlySet<CharacterId>?>(null) :
@@ -121,6 +139,32 @@ public record LedgerStatement(
             .AsLiveQuery();
 }
 
+internal sealed record LedgerLinePage(int Offset, int Limit, string? SortBy, bool Descending, CharacterId? CharacterId,
+    string[] CategoryRanks, bool IsNorwegian)
+{
+    public (LedgerLine[] Rows, int Total) Read(LedgerLine[] lines, IReadOnlyDictionary<CharacterId, string> roster)
+    {
+        var matches = CharacterId is null ? lines : lines.Where(line => line.CharacterId == CharacterId).ToArray();
+        var names = StringComparer.Create(CultureInfo.GetCultureInfo(IsNorwegian ? "nb-NO" : "en-US"), ignoreCase: true);
+        var ordered = SortBy switch
+        {
+            "amount" => Sort(matches, line => line.SignedCopper),
+            "category" => Sort(matches, line => CategoryRank(line.Category)),
+            "character" => Sort(matches, line => line.CharacterId is { } id
+                ? roster.GetValueOrDefault(id) ?? (IsNorwegian ? "Ukjent karakter" : "Unknown character")
+                : IsNorwegian ? "Konto" : "Account", names),
+            _ => Sort(matches, line => line.At)
+        };
+        return ([.. ordered.ThenBy(line => line.Key, StringComparer.Ordinal).Skip(Offset).Take(Limit)], matches.Length);
+    }
+
+    int CategoryRank(LedgerCategory category) => Array.IndexOf(CategoryRanks, ((int)category).ToString(CultureInfo.InvariantCulture)) is var rank && rank >= 0
+        ? rank : CategoryRanks.Length + (int)category;
+
+    IOrderedEnumerable<LedgerLine> Sort<T>(IEnumerable<LedgerLine> lines, Func<LedgerLine, T> key, IComparer<T>? comparer = null) =>
+        Descending ? lines.OrderByDescending(key, comparer) : lines.OrderBy(key, comparer);
+}
+
 /// <summary>
 /// Builds the ledger from realized facts. Sums are done here, in copper, never in the client.
 /// </summary>
@@ -139,7 +183,16 @@ public static class LedgerMath
         IEnumerable<JournalatorCharacterLog>? journalator = null,
         IEnumerable<OwnMailTransfer>? ownTransfers = null,
         IEnumerable<CharacterDetail>? aliases = null,
-        IReadOnlySet<CharacterId>? rulesetCharacters = null)
+        IReadOnlySet<CharacterId>? rulesetCharacters = null) =>
+        BuildPaged(workspaceId, entries, sessions, trades, reconciliation, auctionMail, journalator, ownTransfers,
+            aliases, rulesetCharacters, null, new Dictionary<CharacterId, string>());
+
+    internal static LedgerStatement BuildPaged(
+        WorkspaceId workspaceId, IEnumerable<LedgerEntry> entries, IEnumerable<FarmSessionView> sessions,
+        IEnumerable<PositionCashFlows>? trades, LedgerReconciliation? reconciliation, IEnumerable<AuctionMailOutcome>? auctionMail,
+        IEnumerable<JournalatorCharacterLog>? journalator, IEnumerable<OwnMailTransfer>? ownTransfers,
+        IEnumerable<CharacterDetail>? aliases, IReadOnlySet<CharacterId>? rulesetCharacters, LedgerLinePage? page,
+        IReadOnlyDictionary<CharacterId, string> roster)
     {
         var linked = (aliases ?? []).Where(row => row.LinkedInto is not null).ToDictionary(row => row.Id);
         var farmed = sessions.ToArray();
@@ -172,6 +225,7 @@ public static class LedgerMath
             .OrderByDescending(totals => totals.NetCopper)
             .ToArray();
 
+        (LedgerLine[] Rows, int Total) listed = page?.Read(visibleLines, roster) ?? ([.. visibleLines.OrderByDescending(line => line.At).Take(ListedLines)], visibleLines.Length);
         return new(
             workspaceId,
             new(
@@ -182,11 +236,12 @@ public static class LedgerMath
                 estimates.Count == 0 ? null : estimates.Values.Sum()),
             characters,
             [.. ByCategory(lines)],
-            [.. visibleLines.OrderByDescending(line => line.At).Take(ListedLines)],
-            visibleLines.Length,
+            listed.Rows,
+            listed.Total,
             actualSessions.Sum(session => session.UnpricedLootLines),
             visibleSessions.Any(session => session.IsSample))
         {
+            Offset = page?.Offset ?? 0,
             JournalatorEvidence = [.. evidence.OrderByDescending(row => row.At).ThenBy(row => row.Key).Take(ListedLines)],
             TotalJournalatorEvidence = evidence.Count
         };

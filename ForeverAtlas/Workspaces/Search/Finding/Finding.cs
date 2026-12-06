@@ -55,13 +55,18 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
 
     public WorkspaceId? WorkspaceId { get; init; }
     public string? Scope { get; init; }
+    public int Offset { get; init; }
+    public int TotalHits { get; init; }
 
     public static async Task<WorkspaceSearch> SearchWorkspace(
-        WorkspaceId workspaceId, string? term, IReadModels rm, TimeProvider clock, AccountSnapshots? snapshots = null, string? scope = null)
+        WorkspaceId workspaceId, string? term, IReadModels rm, TimeProvider clock, AccountSnapshots? snapshots = null, string? scope = null,
+        int? offset = null, int? limit = null, string? sortBy = null, bool? descending = null)
     {
+        var search = new SearchPage(Math.Max(0, offset ?? 0), limit is { } size ? Math.Clamp(size, 1, 200) : null,
+            sortBy == "name", descending == true);
         var text = (term ?? string.Empty).Trim();
         if (text.Length > LongestTerm) text = text[..LongestTerm];
-        var empty = new WorkspaceSearch(text, false, false, ShortestTerm, []) { WorkspaceId = workspaceId, Scope = scope };
+        var empty = new WorkspaceSearch(text, false, false, ShortestTerm, []) { WorkspaceId = workspaceId, Scope = scope, Offset = search.Offset };
         if (text.Length < ShortestTerm || scope is not (null or SearchCategories.Item or SearchCategories.Goal or SearchCategories.Place)) return empty;
 
         var workspace = (await rm.Current<WorkspaceEntry>(candidate => candidate.Id == workspaceId)).FirstOrDefault();
@@ -71,7 +76,7 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
         if (scope == SearchCategories.Place)
         {
             var notes = await rm.Current<PlaceNoteBook>(book => book.Id == workspaceId);
-            return Answer(empty, workspace.IsDemo, [Group(scope, text, PlaceHits(notes, workspace.IsDemo))]);
+            return search.Answer(empty, workspace.IsDemo, [search.Group(scope, text, PlaceHits(notes, workspace.IsDemo))]);
         }
         if (scope == SearchCategories.Goal)
         {
@@ -79,17 +84,17 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
             var names = roster.ToDictionary(character => character.Id, character => character.Name.Value);
             var gold = await rm.Current<GoldGoalBook>(book => book.Id == workspaceId);
             var trees = await rm.Current<GoalTree>(tree => tree.Id == workspaceId);
-            return Answer(empty, workspace.IsDemo, [Group(scope, text,
+            return search.Answer(empty, workspace.IsDemo, [search.Group(scope, text,
                 GoalHits(gold, names, workspace.IsDemo).Concat(AccountGoalHits(trees, names, workspace.IsDemo)))]);
         }
 
         var snapshot = snapshots is null ? await AccountSnapshot.Load(workspaceId, rm, clock) : await snapshots.Read(workspaceId, rm);
         var isDemo = workspace.IsDemo || snapshot.IsDemo;
         var itemNames = await ItemNames(workspaceId, rm);
-        var items = Group(SearchCategories.Item, text, ItemHits(text, snapshot, itemNames, isDemo));
-        if (scope == SearchCategories.Item) return Answer(empty, isDemo, [items]);
+        var items = search.Group(SearchCategories.Item, text, ItemHits(text, snapshot, itemNames, isDemo));
+        if (scope == SearchCategories.Item) return search.Answer(empty, isDemo, [items]);
 
-        return Answer(empty, isDemo, await AllGroups(workspaceId, text, rm, snapshot, isDemo, itemNames, items));
+        return search.Answer(empty, isDemo, await AllGroups(workspaceId, text, rm, snapshot, isDemo, itemNames, items, search));
     }
 
     static async Task<Dictionary<int, string>> ItemNames(WorkspaceId workspaceId, IReadModels rm) =>
@@ -100,39 +105,68 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
 
     static async Task<SearchGroup[]> AllGroups(
         WorkspaceId workspaceId, string text, IReadModels rm, AccountSnapshot snapshot, bool isDemo,
-        Dictionary<int, string> itemNames, SearchGroup items)
+        Dictionary<int, string> itemNames, SearchGroup items, SearchPage search)
     {
         var characters = snapshot.Characters.ToDictionary(character => character.Id, character => character.Name.Value);
         return
         [
             items,
-            Group(SearchCategories.Recipe, text, RecipeHits(
+            search.Group(SearchCategories.Recipe, text, RecipeHits(
                 await rm.Current<KnownRecipeObservation>(recipe => recipe.WorkspaceId == workspaceId), characters, isDemo)),
-            Group(SearchCategories.Goal, text, GoalHits(
+            search.Group(SearchCategories.Goal, text, GoalHits(
                 await rm.Current<GoldGoalBook>(book => book.Id == workspaceId), characters, isDemo)),
-            Group(SearchCategories.Quest, text, QuestHits(text, await rm.Current<QuestJournal>(), characters, isDemo)),
-            Group(SearchCategories.Reputation, text, ReputationHits(await rm.Current<ReputationState>(), characters, isDemo)),
-            Group(SearchCategories.Timeline, text, TimelineHits(await rm.Current<ContentTimelineEntry>())),
-            Group(SearchCategories.Watchlist, text, WatchlistHits(
+            search.Group(SearchCategories.Quest, text, QuestHits(text, await rm.Current<QuestJournal>(), characters, isDemo)),
+            search.Group(SearchCategories.Reputation, text, ReputationHits(await rm.Current<ReputationState>(), characters, isDemo)),
+            search.Group(SearchCategories.Timeline, text, TimelineHits(await rm.Current<ContentTimelineEntry>())),
+            search.Group(SearchCategories.Watchlist, text, WatchlistHits(
                 await rm.Current<WatchlistEntry>(entry => entry.WorkspaceId == workspaceId), itemNames, isDemo))
         ];
     }
 
-    static WorkspaceSearch Answer(WorkspaceSearch request, bool isDemo, SearchGroup[] groups) =>
-        request with { IsDemo = isDemo, IsSearched = true, Groups = [.. groups.Where(group => group.Total > 0)] };
-
-    // Case-insensitive contains on the name; a term of digits also matches that item ID exactly. Names starting with the
-    // term come first, then alphabetical order, so the cap cuts the weakest matches.
-    static SearchGroup Group(string category, string term, IEnumerable<SearchHit> candidates)
+    sealed record SearchPage(int Offset, int? Limit, bool ByName, bool Descending)
     {
-        var matches = candidates
-            .Where(hit => Matches(term, hit.Name, hit.ItemId) ||
-                (category == SearchCategories.Place && hit.Context?.Contains(term, StringComparison.OrdinalIgnoreCase) == true))
-            .OrderByDescending(hit => hit.Name.StartsWith(term, StringComparison.OrdinalIgnoreCase))
-            .ThenBy(hit => hit.Name, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(hit => hit.Key, StringComparer.Ordinal)
-            .ToArray();
-        return new(category, [.. matches.Take(MaximumHitsPerCategory)], matches.Length);
+        public WorkspaceSearch Answer(WorkspaceSearch request, bool isDemo, SearchGroup[] groups)
+        {
+            var total = groups.Sum(group => group.Total);
+            var nonempty = groups.Where(group => group.Total > 0);
+            return request with
+            {
+                IsDemo = isDemo, IsSearched = true, TotalHits = total,
+                Groups = Limit is { } size ? Page(nonempty, size) : [.. nonempty]
+            };
+        }
+
+        SearchGroup[] Page(IEnumerable<SearchGroup> groups, int size)
+        {
+            var skip = Offset;
+            var remaining = size;
+            var page = new List<SearchGroup>();
+            foreach (var group in groups)
+            {
+                if (remaining == 0) break;
+                if (skip < group.Total)
+                {
+                    var hits = group.Hits.Skip(skip).Take(remaining).ToArray();
+                    page.Add(group with { Hits = hits });
+                    remaining -= hits.Length;
+                }
+                skip = Math.Max(0, skip - group.Total);
+            }
+            return [.. page];
+        }
+
+        // Default relevance puts prefix matches first, followed by names and a stable entity key within each category.
+        public SearchGroup Group(string category, string term, IEnumerable<SearchHit> candidates)
+        {
+            var matches = candidates.Where(hit => Matches(term, hit.Name, hit.ItemId) ||
+                (category == SearchCategories.Place && hit.Context?.Contains(term, StringComparison.OrdinalIgnoreCase) == true));
+            var names = StringComparer.OrdinalIgnoreCase;
+            var ordered = ByName
+                ? Descending ? matches.OrderByDescending(hit => hit.Name, names) : matches.OrderBy(hit => hit.Name, names)
+                : matches.OrderByDescending(hit => hit.Name.StartsWith(term, StringComparison.OrdinalIgnoreCase)).ThenBy(hit => hit.Name, names);
+            var sorted = ordered.ThenBy(hit => hit.Key, StringComparer.Ordinal).ToArray();
+            return new(category, Limit is null ? sorted.Take(MaximumHitsPerCategory).ToArray() : sorted, sorted.Length);
+        }
     }
 
     static bool Matches(string term, string name, int? itemId) =>
