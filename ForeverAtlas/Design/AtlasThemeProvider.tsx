@@ -1,14 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode, useCallback, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { ReactNode, useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { CssBaseline } from '@mui/material';
 import { ThemeProvider } from '@mui/material/styles';
 import { ThemeMode } from './ThemeMode';
 import { ThemeModeContext } from './ThemeModeContext';
 import { AccessibilityContext } from './AccessibilityContext';
 import { DisplayPreferences, defaultDisplayPreferences, resolveDisplay } from './DisplayPreferences';
-import { readDevicePreferences, writeDevicePreferences } from './DevicePreferences';
+import { deviceDisplayStorageKey, readDevicePreferences, writeDevicePreferences } from './DevicePreferences';
 import { createAtlasTheme } from './theme';
 
 const storageKey = 'forever-atlas.theme-mode';
@@ -31,6 +31,24 @@ const subscribeTo = (query: string) => (notify: () => void) => {
 const useOsPreference = (query: string): boolean =>
     useSyncExternalStore(useMemo(() => subscribeTo(query), [query]), () => window.matchMedia(query).matches, () => false);
 
+const useStoredDisplay = () => {
+    const [mode, setMode] = useState<ThemeMode>(readStoredMode);
+    const [device, setDeviceState] = useState(readDevicePreferences);
+
+    // The main app and companion strip can be open in separate windows on the same device.
+    useEffect(() => {
+        const applyStoredDisplay = (event: StorageEvent) => {
+            if (event.storageArea !== window.localStorage) return;
+            if (event.key === storageKey || event.key === null) setMode(readStoredMode());
+            if (event.key === deviceDisplayStorageKey || event.key === null) setDeviceState(readDevicePreferences());
+        };
+        window.addEventListener('storage', applyStoredDisplay);
+        return () => window.removeEventListener('storage', applyStoredDisplay);
+    }, []);
+
+    return { mode, setMode, device, setDeviceState };
+};
+
 /**
  * Owns the persisted colour mode (dark by default), provides the matching MUI theme and
  * mirrors the mode onto the document root for atlas.css and the Cratis Components tokens.
@@ -38,9 +56,8 @@ const useOsPreference = (query: string): boolean =>
  * motion); without them it follows the OS. Device overrides, when present, take precedence.
  */
 export const AtlasThemeProvider = ({ children }: { children: ReactNode }) => {
-    const [mode, setMode] = useState<ThemeMode>(readStoredMode);
+    const { mode, setMode, device, setDeviceState } = useStoredDisplay();
     const [applied, apply] = useState<DisplayPreferences>();
-    const [device, setDeviceState] = useState(readDevicePreferences);
     const osReducedMotion = useOsPreference('(prefers-reduced-motion: reduce)');
     const osMoreContrast = useOsPreference('(prefers-contrast: more)');
     const preferences = useMemo(() => ({ ...(applied ?? defaultDisplayPreferences), ...device }), [applied, device]);
@@ -73,9 +90,9 @@ export const AtlasThemeProvider = ({ children }: { children: ReactNode }) => {
         root.dataset.chipIcons = preferences.chipIcons ? 'on' : 'off';
     }, [preferences.rowDensity, preferences.chipIcons]);
 
-    const setDevice = useCallback((next: Partial<DisplayPreferences> | undefined) => { setDeviceState(next); writeDevicePreferences(next); }, []);
+    const setDevice = useCallback((next: Partial<DisplayPreferences> | undefined) => { setDeviceState(next); writeDevicePreferences(next); }, [setDeviceState]);
 
-    const toggle = useCallback(() => setMode(m => (m === ThemeMode.Dark ? ThemeMode.Light : ThemeMode.Dark)), []);
+    const toggle = useCallback(() => setMode(m => (m === ThemeMode.Dark ? ThemeMode.Light : ThemeMode.Dark)), [setMode]);
     const theme = useMemo(() => createAtlasTheme(mode, resolved), [mode, resolved]);
     const value = useMemo(() => ({ mode, toggle }), [mode, toggle]);
 

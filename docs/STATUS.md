@@ -18,6 +18,9 @@ This page describes the code on `integration`, not a release. The foundation cov
 ## Welcome-back reconciliation (B-546)
 
 Today offers a one-time, skippable checklist for stale workspace evidence (14 days by default); selected reminder and manual timer edits can be undone as a group. Recorded expiries and market age are advisory, and re-dating opens the existing goal editor. Build, proxies, undo/replay and browser behavior are unverified. [ADR 0343](decisions/0343-welcome-back-reconciliation.md).
+## Compact companion strip (B-551)
+
+Today opens `/companion` as a narrow browser window; the paired Connector's `open-strip` command opens the same local view. The strip shows up to three timed Agenda items across alts, the farm clock, up to three watched items tagged `strip` in the selected market, and item search. It reads existing data and stays silent during and outside quiet hours. Demo workspaces and fixture quotes are labelled; no new demo data, events, or addon behavior. Build, specs, browser layout/keyboard/live refresh, and Connector launching are unverified. See [ADR 0349](decisions/0349-companion-strip.md).
 
 ## Realm clock and time-zone helper (B-542)
 
