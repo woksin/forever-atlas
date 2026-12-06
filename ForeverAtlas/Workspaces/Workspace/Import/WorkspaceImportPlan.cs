@@ -125,6 +125,9 @@ public static class WorkspaceImportSections
 
     public const string SoftReserves = "softReserves";
     public const string EncounterPrepNotes = "encounterPrepNotes";
+
+    /// <summary>The workspace's authored reputation turn-in recipes.</summary>
+    public const string ReputationTurnIns = "reputationTurnIns";
     public const string GuildPoints = "guildPoints";
 }
 
@@ -357,7 +360,7 @@ public sealed partial record WorkspaceImportPlan(
                 AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlistGroups, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
                 AddLevelingPreferences, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
                 AddCharacterRoles, AddTrackedWeaponTypes, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
-                AddCombatLogs, AddPrepWindows, AddAddonSetupVault, AddFarmRoutes, AddFarmSessions, AddJournalNotes, AddEncounterPrepNotes, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans, AddOpportunityLedgerLinks
+                AddCombatLogs, AddPrepWindows, AddAddonSetupVault, AddFarmRoutes, AddFarmSessions, AddJournalNotes, AddEncounterPrepNotes, AddReputationTurnIns, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans, AddOpportunityLedgerLinks
             ];
             return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }

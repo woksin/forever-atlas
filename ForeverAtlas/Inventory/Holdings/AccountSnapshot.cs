@@ -62,6 +62,13 @@ public record AccountSnapshot(
         var reserves = await readModels.Current<ItemReserve>(reserve => reserve.WorkspaceId == workspaceId);
         var policies = await readModels.Current<WorkspaceAvailabilityPolicy>(policy => policy.WorkspaceId == workspaceId);
         var mailRows = await readModels.Current<CharacterObservedMail>(mail => mail.WorkspaceId == workspaceId);
+        return From(characters, reserves, policies, mailRows, now);
+    }
+
+    internal static AccountSnapshot From(
+        IEnumerable<CharacterDetail> characters, IReadOnlyList<ItemReserve> reserves, IEnumerable<WorkspaceAvailabilityPolicy> policies,
+        IEnumerable<CharacterObservedMail> mailRows, DateTimeOffset now)
+    {
         // Attachments are not tied to mail rows, so one COD row keeps all of that character's mail out of stock.
         var cashOnDelivery = mailRows
             .Where(mail => mail.Mails.Any(row => row.CashOnDelivery || row.CodCopper is > 0))

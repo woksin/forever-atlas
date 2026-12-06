@@ -83,4 +83,6 @@ export enum RecentChangeKind {
     addonSetupRemoved = 137,
     timerRedated = 142,
     timerDismissed = 143,
+    reputationTurnInSaved = 148,
+    reputationTurnInRemoved = 149,
 }

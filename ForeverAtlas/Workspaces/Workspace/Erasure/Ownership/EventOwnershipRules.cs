@@ -282,6 +282,8 @@ internal static class EventOwnershipRules
         ["reputation-goal-set"] = EventOwnership.ViaSource,
         ["repeatable-quests-observed"] = EventOwnership.ViaSource,
         ["reputation-observed"] = EventOwnership.ViaSource,
+        ["reputation-turn-in-removed"] = EventOwnership.CarriesWorkspace,
+        ["reputation-turn-in-saved"] = EventOwnership.CarriesWorkspace,
         ["restock-profile-save-undone"] = EventOwnership.CarriesWorkspace,
         ["restock-profile-saved"] = EventOwnership.CarriesWorkspace,
         ["restock-template-removed"] = EventOwnership.ViaSource,

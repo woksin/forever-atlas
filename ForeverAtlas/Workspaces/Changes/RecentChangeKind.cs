@@ -157,5 +157,11 @@ public enum RecentChangeKind
     TimerRedated = 142,
 
     /// <summary>A player dismissed a manual timer during welcome-back reconciliation.</summary>
-    TimerDismissed = 143
+    TimerDismissed = 143,
+
+    /// <summary>A player saved a reputation turn-in recipe.</summary>
+    ReputationTurnInSaved = 148,
+
+    /// <summary>A player removed a reputation turn-in recipe.</summary>
+    ReputationTurnInRemoved = 149
 }

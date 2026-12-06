@@ -55,6 +55,9 @@ using ForeverAtlas.Workspaces.Workspace;
 
 using ForeverAtlas.Professions.Specializations.Recording;
 using ForeverAtlas.Progression.EncounterPrep.Listing;
+using ForeverAtlas.Progression.Reputation.TurnIns.Planning;
+using ForeverAtlas.Progression.Reputation.TurnIns.Removing;
+using ForeverAtlas.Progression.Reputation.TurnIns.Saving;
 using ForeverAtlas.Progression.EncounterPrep.Removing;
 using ForeverAtlas.Progression.EncounterPrep.Saving;
 using ForeverAtlas.Progression.Gear.Plan;
@@ -91,6 +94,8 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     bool _readFarmRoutes;
     EncounterPrepBook? _encounterNotes;
     bool _readEncounterNotes;
+    TurnInRecipeBook? _turnIns;
+    bool _readTurnIns;
     int? _rules;
     int _rulesDelta;
 
@@ -189,6 +194,16 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
         ? AddonSetupUndo.Revision(log, eventTypes, WorkspaceId, entry, revision)
         : Task.FromResult<AddonSetupDetails?>(null);
 
+    internal async Task<TurnInRecipeBook?> TurnIns()
+    {
+        if (!_readTurnIns)
+        {
+            _turnIns = (await reads.Get<TurnInRecipeBook>(WorkspaceId.Value)).Instance;
+            _readTurnIns = true;
+        }
+        return _turnIns;
+    }
+
     // The count is a query over the stored rules, not a guarded decision read (ADR 0202, limits).
     internal async Task<int> Rules() =>
         (_rules ??= (await models.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count) + _rulesDelta;
@@ -204,6 +219,12 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     {
         switch (appended)
         {
+            case ReputationTurnInSaved turnInSaved:
+                _turnIns = TurnInRecipeBook.Reduce(turnInSaved, await TurnIns());
+                break;
+            case ReputationTurnInRemoved turnInRemoved:
+                _turnIns = TurnInRecipeBook.Reduce(turnInRemoved, await TurnIns());
+                break;
             case EncounterPrepNoteSaved saved:
                 _encounterNotes = EncounterPrepBook.Reduce(saved, await EncounterNotes());
                 break;
@@ -278,6 +299,7 @@ internal static class StreamUndo
         if (Unavailable(availability, change.GdkpAfter is not null) is { } unavailable) return (null, unavailable);
         if (change.Kind is RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided)
             return await UndoGdkp(journal.Id.Value, change, reads);
+        if (change.TurnIn is { } turnIn) return await UndoTurnIn(journal.Id.Value, turnIn, reads);
         if (change.EncounterPrep is { } encounter) return await UndoEncounter(journal.Id.Value, encounter, reads);
         if (change.AddonSetup is { } setup)
             return journal.Id.Value == reads.WorkspaceId.Value ? await AddonSetupUndo.Decide(setup, reads) : (null, UndoProblem.StateChanged);
@@ -341,6 +363,17 @@ internal static class StreamUndo
             return (null, UndoProblem.StateChanged);
         return (new WatchlistItemOrganized(reads.WorkspaceId, current.MarketKey, current.ItemId,
             before is null ? null : before.Organization ?? WatchlistOrganization.Empty), null);
+    }
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoTurnIn(Guid streamId, ReputationTurnInChange change, UndoReads reads)
+    {
+        if (streamId != reads.WorkspaceId.Value || reads.Workspace.IsDemo) return (null, UndoProblem.StateChanged);
+        var book = await reads.TurnIns();
+        if (book?.Find(change.FactionId) != change.After) return (null, UndoProblem.StateChanged);
+        if (change.After is null && book?.Recipes.Length >= TurnInRecipeBook.MaximumEntries)
+            return (null, UndoProblem.StateChanged);
+        return (change.Before is { } before ? new ReputationTurnInSaved(reads.WorkspaceId, before)
+            : new ReputationTurnInRemoved(reads.WorkspaceId, change.FactionId), null);
     }
 
     static async Task<(object? Compensation, UndoProblem? Problem)> UndoEncounter(Guid streamId, EncounterPrepChange change, UndoReads reads)

@@ -21,6 +21,9 @@ Today offers a one-time, skippable checklist for stale workspace evidence (14 da
 ## Compact companion strip (B-551)
 
 Today opens `/companion` as a narrow browser window; the paired Connector's `open-strip` command opens the same local view. The strip shows up to three timed Agenda items across alts, the farm clock, up to three watched items tagged `strip` in the selected market, and item search. It reads existing data and stays silent during and outside quiet hours. Demo workspaces and fixture quotes are labelled; no new demo data, events, or addon behavior. Build, specs, browser layout/keyboard/live refresh, and Connector launching are unverified. See [ADR 0349](decisions/0349-companion-strip.md).
+## Reputation turn-in recipes (B-549)
+
+On a character's Reputation tab, define one repeatable hand-in per faction for the workspace. Enter the gain or confirm that two comparable standing observations bracketed exactly one hand-in. Bags, bank and mail show observed stock and ages; the goal shows the reputation shortfall and offers a shopping export when the item quantity is supported by current evidence. Recipes support undo, erasure and private backup/merge. No recipes are seeded or shipped, and nothing is handed in, bought or mailed. Build, generated proxies, specs and browser behavior are unverified. See [ADR 0346](decisions/0346-reputation-turn-in-recipes.md).
 
 ## Realm clock and time-zone helper (B-542)
 

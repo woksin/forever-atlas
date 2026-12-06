@@ -15,6 +15,7 @@ using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Progression.EncounterPrep.Listing;
+using ForeverAtlas.Progression.Reputation.TurnIns.Planning;
 using ForeverAtlas.Agenda.PlayWindows.Setting;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Accounts.Import.Importing;
@@ -183,6 +184,7 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="GuildPoints">The workspace’s player-entered guild points history (ADR 0254).</param>
 /// <param name="Reflections">The workspace’s private weekly reflections (ADR 0301).</param>
 /// <param name="EncounterNotes">The destination encounter note book (ADR 0339).</param>
+/// <param name="TurnIns">The destination reputation turn-in recipe book (ADR 0346).</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
@@ -191,7 +193,8 @@ internal sealed record WorkspaceMergeGuards(
     GuildPointsBook? GuildPoints = null, PlayWindowAvailability? PlayWindows = null, WeeklyReflectionBook? Reflections = null, AuthoredFarmRouteBook? FarmRoutes = null,
     ConsumableGroupBook? ConsumableGroups = null,
     EncounterPrepBook? EncounterNotes = null,
-    AddonSetupVault? SetupVault = null)
+    AddonSetupVault? SetupVault = null,
+    TurnInRecipeBook? TurnIns = null)
 {
     /// <summary>
     /// The goals and the workspace-wide settings as these models hold them, in place of what the advisory read of
@@ -221,6 +224,7 @@ internal sealed record WorkspaceMergeGuards(
         PrepWindows = PrepWindowExport.From(PrepWindows),
         SoftReserves = SoftReserveExport.From(SoftReserves),
         EncounterPrepNotes = EncounterPrepNoteBackup.From(EncounterNotes),
+        ReputationTurnIns = TurnInRecipeBackup.From(TurnIns),
         GuildPoints = GuildPointExport.From(GuildPoints),
         PlayWindows = PlayWindowExport.From(PlayWindows),
         CharacterIdentityDecisions = Decisions(live.CharacterIdentityDecisions?.Archived),
@@ -814,6 +818,9 @@ internal sealed class WorkspaceMerge
             (note, _) => note.Key.Trimmed().Id(), (note, _) => note.Trimmed().Text,
             (draft, taken) => draft.Export = draft.Export with { EncounterPrepNotes = taken }, EncounterPrepBook.MaximumEntries);
         CompareAddonSetupVault();
+        Rows(WorkspaceImportSections.ReputationTurnIns, _entries, _file.ReputationTurnIns, _live.ReputationTurnIns,
+            (recipe, _) => recipe.FactionId.ToString(CultureInfo.InvariantCulture), (recipe, _) => Setting(recipe.Trimmed()),
+            (draft, taken) => draft.Export = draft.Export with { ReputationTurnIns = taken }, TurnInRecipeBook.MaximumEntries);
         CompareFarmSessions();
         CompareOpportunityPlans();
         CompareOpportunityLedgerLinks();
