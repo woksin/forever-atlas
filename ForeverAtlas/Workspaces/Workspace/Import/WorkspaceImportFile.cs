@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
@@ -78,10 +79,14 @@ public static class WorkspaceImportFile
             return $"The file is larger than {MaxBytes / (1024 * 1024)} MB, which is more than can be imported.";
         try
         {
-            using var json = JsonDocument.Parse(content, new JsonDocumentOptions { MaxDepth = 64 });
+            var utf8 = Encoding.UTF8.GetBytes(content);
+            if (ImportJsonLimits.Refusal(utf8) is { } refusal)
+                return refusal == ImportJsonLimits.InvalidJson ? "The file could not be read as a Forever Atlas workspace export." : refusal;
+            using var json = JsonDocument.Parse(utf8, new JsonDocumentOptions { MaxDepth = ImportJsonLimits.MaximumDepth });
             var root = json.RootElement;
             if (root.ValueKind != JsonValueKind.Object) return "The file is not a Forever Atlas workspace export.";
-            var names = root.EnumerateObject().Select(property => property.Name).ToArray();
+            var names = root.EnumerateObject().Take(WorkspaceImportLimits.MaxSections + 1).Select(property => property.Name).ToArray();
+            if (names.Length > WorkspaceImportLimits.MaxSections) return "The workspace export contains too many sections.";
             if (names.Distinct(StringComparer.OrdinalIgnoreCase).Count() != names.Length) return "The file repeats a section.";
             if (RepeatsAProperty(root, 0)) return "The file repeats a property.";
             if (Section(root, nameof(WorkspaceExport.SchemaVersion)) is not { ValueKind: JsonValueKind.Number } versionValue ||
@@ -116,7 +121,7 @@ public static class WorkspaceImportFile
     // value once and the parser has already bounded the depth and size.
     static bool RepeatsAProperty(JsonElement node, int depth)
     {
-        if (depth > 64) return true;
+        if (depth > ImportJsonLimits.MaximumDepth) return true;
         switch (node.ValueKind)
         {
             case JsonValueKind.Object:

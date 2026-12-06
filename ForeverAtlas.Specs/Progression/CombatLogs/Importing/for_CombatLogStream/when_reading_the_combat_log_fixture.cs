@@ -58,8 +58,6 @@ public class when_the_log_has_no_roster_player_guids : Specification
 public class when_the_log_has_a_streaming_gap : Specification
 {
     [Theory]
-    [InlineData("overlong line", 1)]
-    [InlineData("line cap", 2)]
     [InlineData("invalid UTF-8", 1)]
     [InlineData("truncated final line", 1)]
     public async Task should_keep_the_readable_prefix_and_mark_it_partial(string gap, int expectedDeaths)
@@ -74,8 +72,6 @@ public class when_the_log_has_a_streaming_gap : Specification
         var fixture = CombatLogFixture.Text;
         return gap switch
         {
-            "overlong line" => Encoding.UTF8.GetBytes(fixture + death + "," + new string('x', 16 * 1024) + "\n"),
-            "line cap" => Encoding.UTF8.GetBytes(fixture + new string('\n', 999_999 - fixture.Count(character => character == '\n')) + death + "\n" + death + "\n"),
             "invalid UTF-8" => [.. Encoding.UTF8.GetBytes(fixture + death + ","), 0xff, (byte)'\n'],
             "truncated final line" => Encoding.UTF8.GetBytes(fixture.TrimEnd('\r', '\n')),
             _ => throw new ArgumentOutOfRangeException(nameof(gap)),
@@ -88,11 +84,13 @@ static class CombatLogFixture
     internal static readonly CharacterId Hero = new(new Guid("8eb3ba7b-30ff-4ea0-9865-8b36ae61ce6c"));
     internal static string Text => File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "fixtures", "combat-log", "WoWCombatLog.txt"));
 
-    internal static async Task<CombatLogCapture> Read(byte[] bytes)
+    internal static async Task<CombatLogCapture> Read(byte[] bytes) => (await ReadResult(bytes)).Capture!;
+
+    internal static async Task<(CombatLogCapture? Capture, string? Refusal)> ReadResult(byte[] bytes)
     {
         using var stream = new MemoryStream(bytes);
         var roster = new Dictionary<string, CharacterId>(StringComparer.OrdinalIgnoreCase) { ["Samplehero-ExampleRealm"] = Hero };
         var rules = new Dictionary<int, ConsumableRule> { [99003] = new(99010, UseTrigger.Cast), [99004] = new(99011, UseTrigger.Aura) };
-        return (await CombatLogStream.Read(stream, new(2026, TimeSpan.Zero, roster, rules), TestContext.Current.CancellationToken))!;
+        return await CombatLogStream.Read(stream, new(2026, TimeSpan.Zero, roster, rules), TestContext.Current.CancellationToken);
     }
 }

@@ -76,7 +76,9 @@ public static class NovaSavedVariablesNormalizer
         {
             if (string.IsNullOrWhiteSpace(name) || name.Length > 128) continue;
             var log = entries[name].DistinctBy(entry => entry.RecordId).OrderByDescending(entry => entry.EntryInstant())
-                .Take(ExportedInstanceEntries.MaximumEntries).ToArray();
+                .Take(ExportedInstanceEntries.MaximumEntries + 1).ToArray();
+            if (log.Length > ExportedInstanceEntries.MaximumEntries)
+                throw new InvalidSavedVariablesException("Nova Instance Tracker contains more than 200 instance entries for a character.");
             if (ReadCharacter(key, name, characters.GetValueOrDefault(name), log, warnings) is { } character)
                 yield return character;
         }

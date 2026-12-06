@@ -1,3 +1,5 @@
+using ForeverAtlas.Security;
+
 namespace ForeverAtlas.Workspaces.Workspace.Import;
 
 /// <summary>
@@ -14,7 +16,7 @@ internal static class WorkspaceImportBoundary
     /// Largest request body. The file travels as one JSON string, where a quote, backslash or line break takes two
     /// bytes, so a file at the size cap can need up to twice its size plus the envelope.
     /// </summary>
-    internal const long MaxBodyBytes = (2L * WorkspaceImportFile.MaxBytes) + 4096;
+    internal static readonly long MaxBodyBytes = ImportUploadBoundary.WrappedBodyBytes(WorkspaceImportFile.MaxBytes);
 
     internal static Task Invoke(HttpContext http, RequestDelegate next)
     {
@@ -22,7 +24,7 @@ internal static class WorkspaceImportBoundary
 
         http.Response.Headers.CacheControl = "no-store";
         var refusal = Refusal(http);
-        if (refusal == 0) return next(http);
+        if (refusal == 0) return ImportUploadBoundary.Read(http, next, MaxBodyBytes, wrapsFiles: true);
         http.Response.StatusCode = refusal;
         return Task.CompletedTask;
     }
@@ -31,6 +33,6 @@ internal static class WorkspaceImportBoundary
     {
         if (!HttpMethods.IsPost(http.Request.Method)) return StatusCodes.Status405MethodNotAllowed;
         if (!LocalRequest.IsDirectLoopback(http) || !LocalRequest.IsSameOrigin(http.Request)) return StatusCodes.Status403Forbidden;
-        return LocalRequest.LimitJsonBody(http, MaxBodyBytes);
+        return 0;
     }
 }

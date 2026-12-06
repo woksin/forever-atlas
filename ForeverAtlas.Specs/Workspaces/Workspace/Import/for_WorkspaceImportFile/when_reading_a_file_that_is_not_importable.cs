@@ -24,6 +24,24 @@ public class when_reading_a_file_that_is_not_importable
         (document is null && !string.IsNullOrEmpty(refusal)).ShouldBeTrue();
     }
 
+    [Theory]
+    [InlineData("sections")]
+    [InlineData("string size")]
+    public void should_refuse_oversized_content_including_unknown_sections(string limit)
+    {
+        var values = new Dictionary<string, object?> { ["schemaVersion"] = 2, ["accountExports"] = Array.Empty<object>() };
+        if (limit == "sections")
+        {
+            for (var index = 0; index < 129; index++) values.Add($"future{index}", null);
+        }
+        else values.Add("future", new string('x', (64 * 1024) + 1));
+        var backup = JsonSerializer.Serialize(values, _options);
+
+        var document = WorkspaceImportFile.Read(backup, _options, out var refusal);
+
+        (document is null && !string.IsNullOrEmpty(refusal)).ShouldBeTrue();
+    }
+
     [Fact]
     public void should_cover_every_section_the_export_writes() => WorkspaceImportFile.UnknownSectionsAmong(
         typeof(ForeverAtlas.Workspaces.Workspace.Exporting.WorkspaceExport).GetProperties().Select(property => property.Name)).ShouldBeEmpty();

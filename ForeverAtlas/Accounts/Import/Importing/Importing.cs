@@ -199,7 +199,13 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.WatchedQuests).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.OutgoingMail).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.PvpProgress).Must(section => section is null || section.IsValid());
-                        sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);
+                        sections.RuleFor(value => value.Quests).Must(section => section is null ||
+                            WithinSectionLimit(section.Completed, MaximumQuestRows) && WithinSectionLimit(section.Active, MaximumQuestRows) &&
+                            WithinSectionLimit(section.ActiveNames, 200)).WithMessage("The quest section contains too many rows.");
+                        sections.RuleFor(value => value.Reputation).Must(section => section is null || WithinSectionLimit(section.Factions))
+                            .WithMessage("The reputation section contains too many factions.").Must(ValidStandingRows);
+                        sections.RuleFor(value => value.Attunements).Must(section => section is null || WithinSectionLimit(section.Attunements))
+                            .WithMessage("The attunement section contains too many rows.");
                         sections.RuleFor(value => value.ForeverProgression).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Talents).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.SpecSnapshot).Must(section => section is null || section.IsValid());
@@ -308,7 +314,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
 
     static bool ValidProfessions(ExportedProfessions? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Skills) &&
-            (section.Skills is null || section.Skills.All(skill => skill is not null)));
+            (section.Skills is null || section.Skills.All(skill => skill is not null && WithinSectionLimit(skill.KnownRecipeIds))));
 
     static bool ValidCurrency(ExportedCurrency? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) &&
@@ -326,6 +332,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
 
     /// <summary>Rows one section list may hold; the workspace import checks the same cap on the parsed file.</summary>
     internal const int MaximumSectionRows = 5000;
+    internal const int MaximumQuestRows = 50_000;
 
-    static bool WithinSectionLimit<T>(IEnumerable<T>? values) => values is null || values.Take(MaximumSectionRows + 1).Count() <= MaximumSectionRows;
+    static bool WithinSectionLimit<T>(IEnumerable<T>? values, int maximum = MaximumSectionRows) =>
+        values is null || values.Take(maximum + 1).Count() <= maximum;
 }

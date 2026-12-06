@@ -25,7 +25,8 @@ sealed class JournalatorStoreReader(ReadOnlyMemory<byte> data)
 
     LuaValue ReadValue(int depth)
     {
-        if (depth > MaxDepth || ++_values > MaxValues) throw InvalidStore();
+        if (depth > MaxDepth) throw new JournalatorArchiveLimitException($"A Journalator archive store exceeds the depth limit of {MaxDepth}.");
+        if (++_values > MaxValues) throw new JournalatorArchiveLimitException($"A Journalator archive store contains more than {MaxValues} encoded values.");
         var tag = (int)ReadUnsigned(1);
         if ((tag & 1) != 0) return new LuaNumber((long)(tag >> 1));
         if ((tag & 3) == 2) return ReadInline(tag, depth);
@@ -87,7 +88,9 @@ sealed class JournalatorStoreReader(ReadOnlyMemory<byte> data)
 
     LuaTable ReadTable(int array, int map, int depth)
     {
-        if (array + map > MaxTableEntries || array + 2 * map > data.Length - _offset) throw InvalidStore();
+        if (array + map > MaxTableEntries)
+            throw new JournalatorArchiveLimitException($"A Journalator archive table contains more than {MaxTableEntries} entries.");
+        if (array + 2 * map > data.Length - _offset) throw InvalidStore();
         var entries = new List<KeyValuePair<LuaValue, LuaValue>>(array + map);
         var table = new LuaTable(entries);
         _tables.Add(table);
@@ -98,7 +101,8 @@ sealed class JournalatorStoreReader(ReadOnlyMemory<byte> data)
 
     LuaString ReadString(int length)
     {
-        if (length > MaxStringBytes) throw InvalidStore();
+        if (length > MaxStringBytes)
+            throw new JournalatorArchiveLimitException($"A Journalator archive string exceeds {MaxStringBytes} bytes.");
         var value = new LuaString(Encoding.UTF8.GetString(Take(length)));
         if (length > 2) _strings.Add(value);
         return value;

@@ -13,6 +13,8 @@ namespace ForeverAtlas.Workspaces.PlayersMet;
 [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
 public sealed class PlayersMetController(PlayersMetStore store, IReadModels models, IEventLog log, TimeProvider clock) : ControllerBase
 {
+    const string ImportSizeMessage = "A Players Met upload may not exceed 16 MiB.";
+
     [HttpGet]
     public Task<IActionResult> Read(Guid workspaceId, int page, CancellationToken token) => Manage(async () =>
     {
@@ -63,13 +65,19 @@ public sealed class PlayersMetController(PlayersMetStore store, IReadModels mode
         var limit = LuaParseLimits.Default.MaxInputBytes;
         if (Request.ContentType != "application/octet-stream" || Request.Headers.ContainsKey("Content-Encoding")) return StatusCode(415);
         if (Request.ContentLength > limit || HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is not { IsReadOnly: false } body)
-            return StatusCode(413);
+            return StatusCode(413, new { reason = ImportSizeMessage });
         body.MaxRequestBodySize = limit;
 
         // Reject privately before interpreting the section, then check again under the write lock after parsing.
         if (await PlayersMetWorkspaces.Active(workspaceId, models, token) is not { PlayersMet.Enabled: true }) return NoContent();
-        var capture = await ReadCapture(token);
-        if (capture is null) return NoContent();
+        (PlayersMetCapture? Capture, string? Refusal) read;
+        try { read = await ReadCapture(token); }
+        catch (Microsoft.AspNetCore.Http.BadHttpRequestException error) when (error.StatusCode == StatusCodes.Status413PayloadTooLarge)
+        {
+            return StatusCode(413, new { reason = ImportSizeMessage });
+        }
+        if (read.Refusal is { } refusal) return BadRequest(new { reason = refusal });
+        if (read.Capture is not { } capture) return NoContent();
         return await Manage(async () =>
         {
             if (await PlayersMetWorkspaces.Active(workspaceId, models, token) is not { PlayersMet: { Enabled: true } consent }) return NoContent();
@@ -82,15 +90,16 @@ public sealed class PlayersMetController(PlayersMetStore store, IReadModels mode
         }, token, requireOrigin: false);
     }
 
-    async Task<PlayersMetCapture?> ReadCapture(CancellationToken token)
+    async Task<(PlayersMetCapture? Capture, string? Refusal)> ReadCapture(CancellationToken token)
     {
         using var reader = new StreamReader(Request.Body, LuaDataParser.Utf8, detectEncodingFromByteOrderMarks: false, leaveOpen: true);
         try
         {
             var parsed = LuaDataParser.Parse(await reader.ReadToEndAsync(token), LuaParseLimits.Default);
-            return parsed.Values is { } assignments ? PlayersMetCapture.Read(assignments) : null;
+            if (parsed.Error is { } error) return (null, $"The Players Met file could not be read ({error.Reason}).");
+            return PlayersMetCapture.Read(parsed.Values!);
         }
-        catch (DecoderFallbackException) { return null; }
+        catch (DecoderFallbackException) { return (null, "The Players Met file must use UTF-8."); }
     }
 
     async Task<IActionResult> Append(Guid workspace, object fact) =>

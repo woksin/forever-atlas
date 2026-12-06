@@ -10,13 +10,18 @@ public sealed record LuaParseLimits(
 {
     public static readonly LuaParseLimits Default = new();
 
+    public int MaxNodes { get; init; } = 1_000_001;
+
     internal LuaParseLimits Bounded(int maxStringBytes = 64 * 1024) => new(
         Math.Clamp(MaxInputBytes, 0, Default.MaxInputBytes),
         Math.Clamp(MaxDepth, 0, Default.MaxDepth),
         Math.Clamp(MaxStringBytes, 0, maxStringBytes),
         Math.Clamp(MaxEntries, 0, Default.MaxEntries),
         Math.Clamp(MaxEntriesPerTable, 0, Default.MaxEntriesPerTable),
-        Math.Clamp(MaxNumberCharacters, 0, Default.MaxNumberCharacters));
+        Math.Clamp(MaxNumberCharacters, 0, Default.MaxNumberCharacters))
+    {
+        MaxNodes = Math.Clamp(MaxNodes, 0, Default.MaxNodes)
+    };
 }
 
 public enum LuaParseErrorReason
@@ -41,7 +46,8 @@ public enum LuaParseErrorReason
     UnterminatedString,
     UnterminatedComment,
     InvalidEscape,
-    InvalidNumber
+    InvalidNumber,
+    TooManyNodes
 }
 
 public sealed record LuaParseError(int Line, int Column, LuaParseErrorReason Reason);
