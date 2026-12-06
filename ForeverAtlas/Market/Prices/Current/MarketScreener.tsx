@@ -28,6 +28,7 @@ export interface MarketScreenerProps {
     itemWorkspaceId?: Guid;
     /** Renders the watch control of one row. The screener does not know how watching works. */
     renderWatch?: (itemId: number, itemName: string) => ReactNode;
+    addWatchlistEntry?: ReactNode;
 }
 
 type SortKey = 'itemName' | 'askCopper' | 'referenceCopper' | 'depthNearAskQuantity' | 'listings' | 'spreadCopper' | 'change24hPercent' | 'change7dPercent' | 'volatilityPercent' | 'observedAt';
@@ -73,7 +74,7 @@ const ChangeCell = ({ percent }: { percent?: number }) => {
 };
 
 /** Live price screener of one market scope. Values the source did not report are shown as a dash, never as zero. */
-export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch, itemWorkspaceId }: MarketScreenerProps) => {
+export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch, itemWorkspaceId, addWatchlistEntry }: MarketScreenerProps) => {
     const { text, format, price: formatPrice, quantity: formatQuantity, categoryLabel, plainPercent } = usePricesLabels();
     const columns = columnDefinitions.map(column => ({ ...column, ...text.screener.columns[column.key] }));
     const navigate = useNavigate();
@@ -130,6 +131,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                     return <Tab key={view} value={view} label={view === ScreenerView.Watchlist ? format.fill(text.screener.watchlistTab, { label, count: watchlist.length }) : label} />;
                 })}
             </Tabs>
+            {view === ScreenerView.Watchlist && addWatchlistEntry}
             <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
                 <TextField size='small' label={text.screener.search} value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: { sm: 260 }, width: { xs: '100%', sm: 'auto' } }} />
                 <FormControlLabel control={<Checkbox checked={onlyListed} onChange={event => setOnlyListed(event.target.checked)} />} label={text.screener.onlyListed} />

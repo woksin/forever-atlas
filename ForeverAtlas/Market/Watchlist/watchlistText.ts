@@ -15,6 +15,10 @@ export const watchlistText = defineTranslations('en', {
         watching: 'Watching',
         watchLabel: 'Watch',
     },
+    entry: {
+        alreadyWatched: 'This item is already on the watchlist for this market.',
+        added: 'Item added to the watchlist.',
+    },
     inbox: {
         title: 'Watchlist alert inbox',
         explanation: 'This inbox compares the latest observed ask with your thresholds. Only observations up to four hours old can alert. Acknowledging clears that observation; snoozing also silences the item for the next 24 hours.',
@@ -84,6 +88,10 @@ export const watchlistText = defineTranslations('en', {
             retry: 'Prøv igjen',
             watching: 'Overvåker',
             watchLabel: 'Overvåk',
+        },
+        entry: {
+            alreadyWatched: 'Denne gjenstanden er allerede på overvåkingslisten for dette markedet.',
+            added: 'Gjenstanden er lagt til på overvåkingslisten.',
         },
         inbox: {
             title: 'Innboks for varsler fra overvåkingslisten',

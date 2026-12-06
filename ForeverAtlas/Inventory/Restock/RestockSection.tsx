@@ -210,7 +210,7 @@ export interface RestockSectionProps {
 
 /**
  * Restock targets per character against the last bag and bank observation (ADR 0125).
- * Atlas ships no item list: targets are picked from the observed catalog, the observed inventory or entered by item ID.
+ * Atlas ships no item list: targets are picked from observed items or resolved from a catalog match.
  */
 export const RestockSection = ({ workspaceId, names, observedItems, characters, characterId }: RestockSectionProps) => {
     const { restock: text } = useTranslation(inventoryText);

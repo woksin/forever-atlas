@@ -34,6 +34,10 @@ Agenda → Repeatable quests shows current-reset quest evidence by alt and Today
 
 Settings → Storage has local backup preferences, **Prepare for update**, and a list of timestamped restore points and failed attempts. Version changes attempt a backup before app imports or registration; restore on direct loopback uses the existing preview and explicit confirmation to import into a new workspace. Managed restore points are in the erasure repair set. Synthetic demo/stress workspaces and offline database/Connector backups are out of scope. Implemented, unverified; see [ADR 0297](decisions/0297-b-local-workspace-restore-points.md).
 
+## Item paste resolver (B-512)
+
+Wanted items, personal and template restock targets, and the market screener’s Watchlist view accept item links, itemstrings, IDs and exact names. The resolver previews the matched base item from the selected workspace's catalog. Unobserved IDs and ambiguous names remain unresolved; demo workspaces use their own observations, not a fallback catalog. Build, generated proxies, UI behavior and live Forever link formats are unverified. See [ADR 0309](decisions/0309-item-paste-resolver.md).
+
 ## Baseline versions
 
 | Tool or dependency | Version |

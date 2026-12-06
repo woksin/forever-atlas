@@ -34,6 +34,7 @@ import { RefreshSourceButton } from './Sources/Refreshing/RefreshSourceButton';
 import { AuctionatorScanImportPanel } from './Sources/ScanImporting/AuctionatorScanImportPanel';
 import { SourcePolicyList } from './Sources/Registry/SourcePolicyList';
 import { VendorFloorSource } from './Sources/VendorFloor/VendorFloorSource';
+import { AddWatchlistEntry } from './Watchlist/Adding/AddWatchlistEntry';
 import { AlertInbox } from './Watchlist/AlertInbox/AlertInbox';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
 import { WatchToggle } from './Watchlist/WatchToggle';
@@ -146,6 +147,8 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                             marketKey={market.key}
                             itemWorkspaceId={market.isFixture || workspace?.isDemo ? undefined : workspace?.id}
                             watchlist={screenerWatchlist}
+                            addWatchlistEntry={market.isFixture === workspace.isDemo && <AddWatchlistEntry key={`${workspaceId}:${market.key}`}
+                                workspaceId={workspace.id} marketKey={market.key} watchedIds={watchedIds} />}
                             renderWatch={workspaceId ? (itemId, itemName) => (
                                 <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={itemName} isWatched={watchedIds.has(itemId)} />
                             ) : undefined}

@@ -4,12 +4,13 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Autocomplete, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { characterRolesText } from '../../../Characters/Roster/Roles/characterRolesText';
 import { roleOptions } from '../../../Characters/Roster/Roles/roleOptions';
 import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
+import { ItemPasteInput, type ItemPasteValue } from '../../ItemCatalog/Resolving/ItemPasteInput';
 import type { RestockTemplate } from './Listing/Listing';
 import { RemoveRestockTemplate } from './Removing/Removing';
 import { SaveRestockTemplate } from './Saving/Saving';
@@ -18,8 +19,8 @@ import { restockTemplatesText } from './restockTemplatesText';
 type TargetDraft = { itemId: number; quantity: string; note: string };
 const validQuantity = (value: string) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 1_000_000;
 
-const TemplateTargets = ({ catalog, items, onChange, disabled }: {
-    catalog: ItemNames; items: TargetDraft[]; onChange: (items: TargetDraft[]) => void; disabled: boolean;
+const TemplateTargets = ({ workspaceId, catalog, items, onChange, disabled }: {
+    workspaceId: Guid; catalog: ItemNames; items: TargetDraft[]; onChange: (items: TargetDraft[]) => void; disabled: boolean;
 }) => {
     const text = useTranslation(restockTemplatesText);
     const format = useMessageFormat();
@@ -27,7 +28,19 @@ const TemplateTargets = ({ catalog, items, onChange, disabled }: {
         const name = catalog.get(id)?.name;
         return name ? `${name} (${id})` : `#${id}`;
     };
+    const [picked, setPicked] = useState<ItemPasteValue>({ text: '' });
     const targets = new Set(items.map(item => item.itemId));
+    const options = [...catalog].filter(([id]) => !targets.has(id)).map(([itemId, { name }]) => ({ itemId, name }));
+    const alreadyAdded = picked.item && targets.has(picked.item.itemId);
+    const addTarget = (selection: ItemPasteValue) => {
+        if (!selection.item || targets.has(selection.item.itemId)) return;
+        onChange([...items, { itemId: selection.item.itemId, quantity: '1', note: '' }]);
+        setPicked({ text: '' });
+    };
+    const changePick = (selection: ItemPasteValue) => {
+        if (selection.item && !selection.kind) addTarget(selection);
+        else setPicked(selection);
+    };
     const update = (id: number, patch: Partial<TargetDraft>) => onChange(items.map(item => item.itemId === id ? { ...item, ...patch } : item));
 
     return <Stack spacing={1}>
@@ -41,10 +54,12 @@ const TemplateTargets = ({ catalog, items, onChange, disabled }: {
                 {format.fill(text.removeItem, { item: label(item.itemId) })}
             </Button>
         </Stack>)}
-        <Autocomplete size='small' options={[...catalog.keys()].filter(id => !targets.has(id))} value={null} getOptionLabel={label} noOptionsText={text.noMatches}
-            disabled={disabled || items.length >= 50 || catalog.size === 0}
-            onChange={(_, id) => { if (id !== null) onChange([...items, { itemId: id, quantity: '1', note: '' }]); }}
-            renderInput={params => <TextField {...params} label={text.pick} helperText={catalog.size === 0 ? text.noCatalog : undefined} />} />
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems='flex-start'>
+            <ItemPasteInput workspaceId={workspaceId} label={text.pick} options={options} value={picked} onChange={changePick}
+                disabled={disabled || items.length >= 50} />
+            <Button disabled={disabled || items.length >= 50 || !picked.item || !!alreadyAdded} onClick={() => addTarget(picked)} sx={{ flexShrink: 0 }}>{text.addTarget}</Button>
+        </Stack>
+        {alreadyAdded && <Typography variant='body2' color='text.secondary'>{text.alreadyAdded}</Typography>}
     </Stack>;
 };
 
@@ -98,7 +113,7 @@ export const RestockTemplateEditor = ({ workspaceId, template, classes, catalog,
                 {roleOptions.map(option => <MenuItem key={option.label} value={String(option.value)}>{roles[option.label]}</MenuItem>)}
             </TextField>
         </Stack>
-        <TemplateTargets catalog={catalog} items={items} onChange={setItems} disabled={busy} />
+        <TemplateTargets workspaceId={workspaceId} catalog={catalog} items={items} onChange={setItems} disabled={busy} />
         {saving.errors.length > 0 && <Alert severity='error'>{text.saveFailed}</Alert>}
         {removing.errors.length > 0 && <Alert severity='error'>{text.removeFailed}</Alert>}
         {confirming && <Alert severity='warning'>{text.confirmRemove}</Alert>}
