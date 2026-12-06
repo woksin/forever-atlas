@@ -21,6 +21,11 @@ Inventory exports a private, capped cache for the selected character's market. T
 ## Vendor shopping run (B-503)
 
 Inventory → Vendor run groups a character's known restock shortfalls and unchecked saved Workshop purchases by observed merchant, with estimated coin totals and temporary checkboxes. It puts mapped stops in known faction capitals first, then picks the nearest stop on each map; unmapped vendors stay on the checklist but not in the TomTom export. The demo shows fictional offers and cannot export a route. Build, browser, and live Forever merchant and map APIs are unverified. See [ADR 0303](decisions/0303-vendor-shopping-run.md).
+
+## Addon compact panel (B-523)
+
+`/fatlas panel` opens a movable, scalable, read-only Agenda and Shopping view outside combat. It reads installed exports rather than demo fixtures, showing upcoming dates across exported alts, cache and evidence ages, and current bag counts for restock, purchase and craft item rows when available. The route export shows only stops, not vendor purchase lines. Lua syntax, packaging and live Forever behavior are unverified. See [ADR 0321](decisions/0321-addon-compact-panel.md).
+
 ## Deal watch (B-501)
 
 Market → Deals gives the player a manual checklist ranked against workspace buy rules, using only their own imported scan summaries (or the labelled demo market). Stale scans and unavailable quantity or listing age are explicit. No game actions, addon hooks or Connector output. Build, proxy generation and runtime behavior are unverified. See [ADR 0305](decisions/0305-market-manual-deal-watch.md).

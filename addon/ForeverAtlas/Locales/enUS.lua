@@ -2,7 +2,7 @@ local _, ns = ...
 -- Labels for navigation, collection and tooltip preferences; enUS is the fallback locale.
 ns.L = {
     title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
-    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [character], /fatlas session, /fatlas export, /fatlas watch for quest help, or /fatlas repeatable for daily and weekly assumptions.",
+    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [character], /fatlas panel, /fatlas session, /fatlas export, /fatlas watch for quest help, or /fatlas repeatable for daily and weekly assumptions.",
     craftQueue = "Craft Queue",
     craftQueueText = {
         unavailable = "No current craft queue for this character and build. Export it from Workshop, then reload manually.",
@@ -576,4 +576,17 @@ ns.tooltipOrder = {
     { "raidPrepNeeds", ns.L.tooltipRaidPrep }, { "shoppingNeeds", ns.L.tooltipShopping }, { "sellAdvice", ns.L.tooltipSell },
     { "targets", ns.L.tooltipTargets }, { "itemNeeds", ns.L.tooltipItemNeeds },
     { "tooltipPrices", ns.L.tooltipPrices.option },
+}
+
+ns.L.compactPanel = {
+    title = "Forever Atlas · Compact panel", shopping = "Shopping", scale = "Scale %d%%",
+    restock = "Restock", plan = "Plan purchases", route = "Route",
+    unavailable = "No usable export. Refresh the cache and reload the UI manually.",
+    expired = "Export expired · cached %s. Refresh it and reload the UI manually.",
+    empty = "No rows in this export.", current = "Current character",
+    due = "%s · %s", dueDetail = "Due %s · Evidence: %s",
+    restockDetail = "Target: %.0f · In bags now: %s", planDetail = "Planned to buy: %.0f · In bags now: %s",
+    craft = "%s · %.0f crafts", craftDetail = "Planned output: %.0f · In bags now: %s", unknownOutput = "Output item unknown",
+    routeNote = "Cached route stops only; the export contains no purchase lines.",
+    stopDetail = "Map %d · %.1f%%, %.1f%%",
 }

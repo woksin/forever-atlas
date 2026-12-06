@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.13 adds `/fatlas panel`, a compact Agenda and Shopping view of cached exports with current bag counts when available (B-523). The panel opens only on request and closes for combat. Live Forever behavior is unverified.
+
 - 0.2.10 records recipe difficulty colors, skill and time from the character's own open profession window (B-508). This read-only observation uses an optional SavedVariables section; the Forever APIs are unverified.
 
 - 0.2.8 extends merchant sightings with bounded, coin-only purchase offers and optional map coordinates near the player when the merchant opens (B-503). Existing recipe sightings remain separate. Vendor runs reuse the current Route cache and explicit TomTom action. Live Forever behavior is unverified.
