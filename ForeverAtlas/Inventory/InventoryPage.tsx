@@ -10,6 +10,8 @@ import { Guid } from '@cratis/fundamentals';
 import { inventoryText } from './inventoryText';
 import { GuildBankReference } from './GuildBank/Reference/GuildBankReference';
 import { useInventoryLabels } from './useInventoryLabels';
+import { ItemCostBasisPanel } from './Valuation/CostBasis/ItemCostBasisPanel';
+import { useSelectedMarket } from '../Market/useSelectedMarket';
 import { VendorCapturePanel } from '../Market/Selling/VendorCaptures/VendorCapturePanel';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
 import { ItemLabel, type ItemNames, itemName, useItemNames } from './ItemCatalog/Listing/ItemLabel';
@@ -196,6 +198,7 @@ const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => {
 const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revision }: { workspaceId: Guid; itemId: number; names?: ItemNames; rows: Row[]; total?: Total; recipients: Location[]; revision: string }) => {
     const { text, format, qty, locationLabel, listingLabel, notTransferableReasonLabel } = useInventoryLabels();
     const detail = text.detail;
+    const { selected: market, isLoading: marketLoading } = useSelectedMarket();
     const first = rows[0];
     const fixtureName = first?.itemName ?? total?.itemName;
     const usedIn = first?.usedInRecipes ?? [];
@@ -240,6 +243,7 @@ const ItemDetail = ({ workspaceId, itemId, names, rows, total, recipients, revis
                     {total.isLowerBound ? detail.totalLowerBound : ''}
                 </Typography>
             )}
+            <ItemCostBasisPanel workspaceId={workspaceId} itemId={itemId} marketKey={market?.key ?? ''} marketLoading={marketLoading} />
             <VendorCapturePanel key={`vendor:${itemId}`} workspaceId={workspaceId} itemId={itemId} />
             <WhereToGetIt key={`sources:${itemId}`} workspaceId={workspaceId} itemId={itemId} />
             <ReserveEditor key={itemId} workspaceId={workspaceId} itemId={itemId} quantity={total?.reserveQuantity ?? 0} earmark={total?.earmark ?? ''} />

@@ -132,6 +132,7 @@ sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyLis
                 })
             {
                 ItemId = LogRow.ItemId,
+                ItemQuantity = LogRow.Quantity,
                 ReturnedDepositCopper = LogRow.Kind == JournalatorRowKind.AuctionSale ? LogRow.DepositCopper ?? 0 : 0
             };
         }

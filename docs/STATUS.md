@@ -1024,3 +1024,7 @@ Implemented, unverified. The Sell Advisor accepts default, class/subclass and it
 ## Weekly review (B-504)
 
 Recap now has an English/Bokmål Weekly review view. It compares placed intentions with available dated evidence, shows realized ledger net and top earners, and can copy eligible unmatched blocks from last week into this week's plan. Unlinked blocks and missing records are not treated as proof of completion or nonparticipation. The three private reflections are saved per ISO week, undoable, backed up and erased with the workspace; they are not copied into recap markdown, support bundles or advisor input. Demo disables both writes. See [ADR 0301](decisions/0301-recap-weekly-review.md). Build, generated proxies, tests and browser behavior are unverified.
+
+## Per-item cost basis (B-505)
+
+Implemented, unverified. Inventory detail and item cards show weighted acquisition cost from counted purchases, ended farm sessions and completed Workshop crafts with observed inputs, alongside a labelled market ask and before-fees margin. Missing costs stay unknown; demo asks are labelled and do not produce a margin. This is a read of recorded history, not lot accounting or a ledger change. See [ADR 0306](decisions/0306-item-cost-basis.md) for evidence coverage and limitations. No builds, specs or browser checks were run.

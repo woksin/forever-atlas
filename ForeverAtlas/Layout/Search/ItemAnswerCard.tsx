@@ -11,6 +11,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { formatPrice } from '../../Market/marketFormat';
 import { useSelectedMarket } from '../../Market/useSelectedMarket';
 import { type ItemAnswer, type ItemAnswerCharacter, WhereIsItem } from '../../Workspaces/Search/Answer/Answer';
+import { ItemCostBasisPanel } from '../../Inventory/Valuation/CostBasis/ItemCostBasisPanel';
 import { layoutText } from '../layoutText';
 
 interface ItemAnswerCardProps {
@@ -137,6 +138,7 @@ const AnswerEvidence = ({ answer }: { answer: ItemAnswer }) => {
                 <Typography variant='body2'>{answer.hasSellKeepRule ? text.kept : text.noKeepRule}</Typography>
             </Box>
             <MarketSection answer={answer} />
+            <ItemCostBasisPanel workspaceId={answer.workspaceId} itemId={answer.itemId} marketKey={answer.marketKey} />
         </Stack>
     );
 };
