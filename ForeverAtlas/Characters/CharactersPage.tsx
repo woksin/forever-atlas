@@ -4,6 +4,7 @@
 import { useTranslation } from '@cratis/arc.react';
 import { Box, Button, Typography } from '@mui/material';
 import { Link } from 'react-router-dom';
+import { CharacterComparisonLink } from './Compare/Observing/CharacterComparisonPage';
 import { journalText } from './Journal/journalText';
 import { journalLink } from './Journal/Listing/journalView';
 import { IdentityReviewPanel } from './Identity/Review/IdentityReviewPanel';
@@ -23,6 +24,7 @@ export const CharactersPage = () => {
             <Typography variant='h1' component='h1'>{page.title}</Typography>
             {selected ? <>
                 <Button component={Link} to={journalLink(selected.id)} sx={{ alignSelf: 'flex-start' }}>{journal.title}</Button>
+                <CharacterComparisonLink workspaceId={selected.id} />
                 <CharacterDirectory workspaceId={selected.id.toString()} />
                 <RosterPlanPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <AccountCurrencyTotals workspaceId={selected.id} />

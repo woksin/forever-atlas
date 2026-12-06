@@ -13,6 +13,7 @@ import { PlanHistoryPage, RecordedEvidencePage } from './Today/Sessions/Generate
 import { TodayPage } from './Today/Overview/TodayPage';
 import { JournalPage } from './Characters/Journal/Listing/JournalPage';
 import { CharactersPage } from './Characters/CharactersPage';
+import { CharacterComparisonPage, characterComparisonPath } from './Characters/Compare/Observing/CharacterComparisonPage';
 import { CharacterDetailPage } from './Characters/Roster/Detail/CharacterDetailPage';
 import { ContentPage } from './Content/ContentPage';
 import { WelcomePage } from './Onboarding/WelcomePage';
@@ -76,6 +77,7 @@ function App() {
                         <Route path='/today/evidence/:recommendationId' element={<RecordedEvidencePage />} />
                         <Route path='/characters' element={<CharactersPage />} />
                         <Route path='/characters/journal' element={<JournalPage />} />
+                        <Route path={characterComparisonPath} element={<CharacterComparisonPage />} />
                         <Route path='/characters/:id' element={<CharacterDetailPage />} />
                         <Route path='/market' element={<MarketPage />} />
                         <Route path='/market/items/:itemId' element={<MarketItemPage />} />

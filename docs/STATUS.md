@@ -1102,3 +1102,7 @@ Implemented, unverified. Inventory holdings/totals, Ledger flows and the Market 
 ## Market change feed (B-521)
 
 Market compares the selected scope with its last opening on this device for the workspace. The feed shows supported ask-range breaks for watched and held stock, possible resets, thinning depth and sources gone stale, with ages and evidence. Demo asks remain labelled synthetic, and summary-only imports cannot show depth or resets. Build, proxy generation and browser behavior are unverified. See [ADR 0323](decisions/0323-market-change-feed.md).
+
+## Character comparison (B-530)
+
+Characters can open a side-by-side comparison of two to four active alts in the current workspace. The selection is stored in the URL. Level, liquid gold, professions, weapon skills, gear, cooldowns and lockouts show their own evidence age and explicit unknowns. The role what-if uses another selected alt's observed loadout, not a recommended build, and saves nothing. Existing demo alts remain labeled and exercise zero, missing and stale data. See [ADR 0325](decisions/0325-character-comparison-and-role-what-if.md). Build, generated proxies and browser behavior are unverified.

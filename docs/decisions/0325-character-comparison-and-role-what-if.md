@@ -1,0 +1,11 @@
+# ADR 0325: Compare character observations without changing roles
+
+Status: Accepted, unverified (B-530).
+
+Characters links to `/characters/compare?workspace=<id>&character=<id>&character=<id>`. The repeated parameters store the two to four column IDs in order, so the comparison can be reopened or shared with someone who already has the same workspace and roster. The Arc query independently checks the selection count, unique IDs, workspace and active roster status. Archived and linked-away rows are not columns. Confirmed linked observations from the same demo/real mode can supply evidence for the kept identity.
+
+The live query composes existing character detail, profession and weapon skill lines, talents, profession timers, observed lockouts and B-513 gold history. All metrics use their own observation or record time, not the latest import as a common clock. The comparison uses the existing equipment audit policy. Item level averages only equipped slots that report an item level and shows that coverage. Gold shows the observed liquid balance, honoring the selected detail source; it falls back to a labeled last known balance from history, never ledger movements or estimates. Absent or partial observations don't imply zero, and passed cooldown times do not confirm readiness.
+
+For the what-if, the player chooses a candidate, a hypothetical role and another selected alt's observed loadout as the reference. The default reference prefers an alt already assigned that role, but the player can choose another. Exact equipped items by slot, ranked talents for matching known classes and profession ranks are compared; only observed differences are gaps, and unobserved or unmatchable data stays unknown. This is not a class, role, or realm eligibility check, and Atlas ships no required loadout or skill targets. Demo and real characters and conflicting known regions or rulesets cannot be mixed in a what-if. An unknown region or ruleset is called out. Unlike B-524, the scenario is not a saved plan: it never changes roles, gear, talents or skills. No events, backup or addon changes are needed.
+
+Use the existing labeled demo alts to see observed zero gold, missing item levels and stale ages next to newer evidence. Build, generated proxy, browser and keyboard behavior remain unverified.
