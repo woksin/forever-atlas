@@ -16,6 +16,7 @@ public record SellExportRequest(Guid WorkspaceId, Guid CharacterId, string Chara
 
 [ApiController]
 [Route("api/market/sell/export")]
+[Cratis.Arc.AspNetResult]
 [ExportAudienceAttribute(ExportAudience.Private)]
 public class SellExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {

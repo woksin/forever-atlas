@@ -17,6 +17,7 @@ public record MailExportRequest(Guid WorkspaceId, Guid CharacterId, string Chara
 
 [ApiController]
 [Route("api/inventory/mail-routing/export")]
+[Cratis.Arc.AspNetResult]
 [ExportAudienceAttribute(ExportAudience.Private)]
 public class MailExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {

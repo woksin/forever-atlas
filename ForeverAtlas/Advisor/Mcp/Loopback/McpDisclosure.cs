@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Workspaces;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -59,7 +60,7 @@ internal sealed class McpDisclosure : IDisposable
             WorkspaceId workspace = new(workspaceId);
             if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(workspace, models) is null) return Results.NotFound();
             return Results.Ok(disclosure.ForWorkspace(workspace));
-        });
+        }).WithMetadata(new ExportAudienceAttribute(ExportAudience.Private));
 }
 
 internal static class McpReleaseBoundary

@@ -24,7 +24,7 @@ internal sealed record EgressEvidence(string Id, string Source, string FactType,
 internal static class Egress
 {
     // These references are created once per provider document, never persisted or derived from the ID text.
-    public static IReadOnlyDictionary<Guid, string> References(IEnumerable<Guid> identities) => identities.Distinct()
+    public static IReadOnlyDictionary<Guid, string> References(IEnumerable<Guid> identities) => identities.Distinct().Order()
         .Select((id, index) => (id, reference: FormattableString.Invariant($"C{index + 1}")))
         .ToDictionary(row => row.id, row => row.reference);
 

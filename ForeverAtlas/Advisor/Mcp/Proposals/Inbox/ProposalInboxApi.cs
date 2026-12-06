@@ -3,6 +3,7 @@ using Cratis.Arc.Commands;
 using ForeverAtlas.Advisor.Mcp.Proposals.Deciding;
 using ForeverAtlas.Advisor.Mcp.Proposals.Setting;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
@@ -15,13 +16,17 @@ internal sealed class ProposalInboxApi(IReadModels models, ForeverAtlasDbContext
     {
         var group = advisor.MapGroup("/{workspaceId:guid}/proposals");
         group.MapGet("", (Guid workspaceId, bool decided, int page, ProposalInboxApi api, CancellationToken token) =>
-            api.List(new(workspaceId), decided, page, token));
+            api.List(new(workspaceId), decided, page, token))
+            .WithMetadata(new ExportAudienceAttribute(ExportAudience.Private));
         group.MapPost("/settings", (Guid workspaceId, ChangeSetting request, ProposalInboxApi api, CancellationToken token) =>
-            api.Execute(new(workspaceId), new SetMcpWriteProposals(new(workspaceId), request.Enabled), token));
+            api.Execute(new(workspaceId), new SetMcpWriteProposals(new(workspaceId), request.Enabled), token))
+            .WithMetadata(new NotAnExportAttribute("Changes the local proposal setting."));
         group.MapPost("/{proposalId:guid}/approve", (Guid workspaceId, Guid proposalId, Decision request, ProposalInboxApi api, CancellationToken token) =>
-            api.Decide(new(workspaceId), new(proposalId), request, true, token));
+            api.Decide(new(workspaceId), new(proposalId), request, true, token))
+            .WithMetadata(new NotAnExportAttribute("Applies a proposed write locally."));
         group.MapPost("/{proposalId:guid}/reject", (Guid workspaceId, Guid proposalId, Decision request, ProposalInboxApi api, CancellationToken token) =>
-            api.Decide(new(workspaceId), new(proposalId), request, false, token));
+            api.Decide(new(workspaceId), new(proposalId), request, false, token))
+            .WithMetadata(new NotAnExportAttribute("Rejects a proposed local write."));
     }
 
     async Task<IResult> List(WorkspaceId workspace, bool decided, int page, CancellationToken token)

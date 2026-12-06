@@ -20,6 +20,7 @@ public record OpportunityChecklistExportRequest(Guid WorkspaceId, Guid Character
 
 [ApiController]
 [Route("api/market/opportunities/checklist/export")]
+[Cratis.Arc.AspNetResult]
 [ExportAudienceAttribute(ExportAudience.Private)]
 public class OpportunityChecklistExportController(IReadModels models, GenericOpportunities opportunities, TimeProvider clock) : ControllerBase
 {

@@ -15,6 +15,7 @@ namespace ForeverAtlas.Diagnostics.Crashes.Reports;
 public sealed class CrashReportsController(CrashReportStore store) : ControllerBase
 {
     [HttpGet]
+    [Cratis.Arc.AspNetResult]
     [ExportAudienceAttribute(ExportAudience.Private)]
     public IActionResult Read()
     {
@@ -33,9 +34,11 @@ public sealed class CrashReportsController(CrashReportStore store) : ControllerB
     }
 
     [HttpGet("preference")]
+    [NotAnExport("Reads only the local crash capture preference.")]
     public IActionResult ReadPreference() => Ok(new CrashReportPreference(store.Enabled));
 
     [HttpPut("preference")]
+    [NotAnExport("Changes the local crash capture preference.")]
     public IActionResult SetPreference(CrashReportPreference preference)
     {
         store.SetEnabled(preference.Enabled);
@@ -43,6 +46,7 @@ public sealed class CrashReportsController(CrashReportStore store) : ControllerB
     }
 
     [HttpPost]
+    [NotAnExport("Captures a crash report in local storage.")]
     public IActionResult Capture(BrowserCrash crash)
     {
         store.Capture(capturedAt => CrashReportRedactor.Browser(crash.Source, crash.Category, capturedAt));
@@ -50,6 +54,7 @@ public sealed class CrashReportsController(CrashReportStore store) : ControllerB
     }
 
     [HttpDelete("{id:guid}")]
+    [NotAnExport("Deletes a local crash report.")]
     public IActionResult Delete(Guid id)
     {
         store.Delete(id);
@@ -57,6 +62,7 @@ public sealed class CrashReportsController(CrashReportStore store) : ControllerB
     }
 
     [HttpDelete]
+    [NotAnExport("Clears local crash reports.")]
     public IActionResult Clear()
     {
         store.Delete();

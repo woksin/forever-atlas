@@ -18,6 +18,7 @@ public record RaidPrepExportRequest(Guid WorkspaceId, Guid CharacterId, string C
 
 [ApiController]
 [Route("api/progression/raid-prep/export")]
+[Cratis.Arc.AspNetResult]
 [ExportAudienceAttribute(ExportAudience.Private)]
 public class RaidPrepExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {

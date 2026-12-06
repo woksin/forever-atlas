@@ -69,7 +69,8 @@ internal static class AdvisorHosting
         ProposalInboxApi.Map(advisor);
         McpDisclosure.Map(advisor);
         if (mcpGrant is not null) app.MapMcp("/mcp").WithMetadata(new LocalBoundary(true), new ExportAudienceAttribute(ExportAudience.Private));
-        else app.Map("/mcp", () => Results.NotFound());
+        else app.Map("/mcp", () => Results.NotFound())
+            .WithMetadata(new NotAnExportAttribute("Disabled MCP returns only 404."));
     }
 
     static DirectoryInfo CreateKeyRingDirectory()

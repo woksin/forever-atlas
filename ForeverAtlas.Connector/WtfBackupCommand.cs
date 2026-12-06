@@ -1,5 +1,6 @@
 namespace ForeverAtlas.Connector;
 
+// ExportAudience: Private. Account-scoped WTF files and restore safety copies stay in the local vault.
 internal static class WtfBackupCommand
 {
     internal static bool IsRequested(string[] command) => command is ["backup" or "verify" or "restore", ..];

@@ -41,5 +41,15 @@ public class when_preparing_provider_observations : Specification
     [Fact] public void should_omit_names_identifiers_and_local_labels() =>
         new[] { Name, _character.ToString(), _batch.ToString(), Label }.Any(value => _exported.GetRawText().Contains(value, StringComparison.Ordinal)).ShouldBeFalse();
 
+    [Fact]
+    public void should_include_names_only_when_opted_in()
+    {
+        var references = Egress.References([_character]);
+        var withNames = JsonSerializer.Serialize<object[]>(
+            [Egress.Characters(_roster, references, includeName: true), Egress.Inventory(_inventories, references, includeName: true)], _json);
+        withNames.Contains(Name, StringComparison.Ordinal).ShouldBeTrue();
+        withNames.Contains(_character.ToString(), StringComparison.Ordinal).ShouldBeFalse();
+    }
+
     string? Reference(int page) => _exported[page].GetProperty("items")[0].GetProperty("ref").GetString();
 }

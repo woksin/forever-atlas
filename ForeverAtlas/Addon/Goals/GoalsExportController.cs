@@ -19,6 +19,7 @@ public record GoalsExportRequest(Guid WorkspaceId, Guid CharacterId, string Char
 
 [ApiController]
 [Route("api/addon/goals/export")]
+[Cratis.Arc.AspNetResult]
 [ExportAudienceAttribute(ExportAudience.Private)]
 public class GoalsExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {

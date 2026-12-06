@@ -86,6 +86,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 
 [ApiController]
 [Route("api/workspaces/{workspaceId:guid}/export")]
+[Cratis.Arc.AspNetResult]
 [ExportAudienceAttribute(ExportAudience.Private)]
 public class WorkspaceExportController(
     ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json, MarketProviderRegistry providers,

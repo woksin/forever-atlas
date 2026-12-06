@@ -22,6 +22,7 @@ internal sealed record ShoppingItem(int ItemId, string Name, long Quantity, long
 
 [ApiController]
 [Route("api/workshop/export/shopping")]
+[Cratis.Arc.AspNetResult]
 [ExportAudienceAttribute(ExportAudience.Private)]
 public class ShoppingExportController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> priceLookups) : ControllerBase
 {

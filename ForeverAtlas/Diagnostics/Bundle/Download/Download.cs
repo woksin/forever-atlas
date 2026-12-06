@@ -15,6 +15,7 @@ namespace ForeverAtlas.Diagnostics.Bundle.Download;
 /// </summary>
 [ApiController]
 [Route("api/diagnostics/bundle")]
+// BundleContents projects support-only facts; any explicitly selected crash reports are already redacted.
 [ExportAudienceAttribute(ExportAudience.Shareable)]
 public class DiagnosticsBundleController(ICommandPipeline commands, CrashReportStore crashes) : ControllerBase
 {
