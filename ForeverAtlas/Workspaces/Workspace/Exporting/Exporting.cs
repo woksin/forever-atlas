@@ -718,7 +718,6 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         IReadOnlyDictionary<CharacterId, CharacterPreparation> Preparation,
         IReadOnlyDictionary<CharacterId, ExportedRecipeBands> RecipeBands,
         IReadOnlyDictionary<CharacterId, ExportedRealmClock> RealmClocks,
-
         IReadOnlyDictionary<CharacterId, ExportedItemSetProgress> ItemSets);
 
     sealed record InventoryEvidence(
