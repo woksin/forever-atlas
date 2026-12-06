@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.8 extends merchant sightings with bounded, coin-only purchase offers and optional map coordinates near the player when the merchant opens (B-503). Existing recipe sightings remain separate. Vendor runs reuse the current Route cache and explicit TomTom action. Live Forever behavior is unverified.
+
 - 0.2.7 adds an optional item tooltip line for the last exported market ask, source and scan depth (B-497). Old asks are marked stale. A scoped Connector cache is required; live Forever behavior is unverified.
 
 - 0.2.6 shows manual auction posting-rule hints when a Sell export proposes a rule-based price, stack size and duration (B-494). Exports without these rows still use schema 2. Older addons ignore schema 3 sell files; update the addon and Connector. Live Forever behavior is unverified.

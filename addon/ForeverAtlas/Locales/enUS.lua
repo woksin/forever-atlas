@@ -145,7 +145,7 @@ ns.L = {
             gatheringNodes = "Own gathering nodes",
             activeBuffs = "Active buffs", personalWorldBuffs = "Personal world-buff log",
             questRewardOffers = "Quest reward offers",
-            rareSightings = "Rare and elite sightings", hunterPets = "Hunter pets", disenchantYields = "Disenchant yields", instanceEntries = "Instance entries", instanceRecaps = "Instance run observations", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", repeatableQuests = "Repeatable quests", trainerVisits = "Trainer visits", ownLoot = "Own loot receipts", professionSkillLines = "Observed profession lines", recipeVendorSightings = "Recipe vendor sightings", reputation = "Reputation",
+            rareSightings = "Rare and elite sightings", hunterPets = "Hunter pets", disenchantYields = "Disenchant yields", instanceEntries = "Instance entries", instanceRecaps = "Instance run observations", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", repeatableQuests = "Repeatable quests", trainerVisits = "Trainer visits", ownLoot = "Own loot receipts", professionSkillLines = "Observed profession lines", recipeVendorSightings = "Recipe and merchant sightings", reputation = "Reputation",
             foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", companions = "Companions", titles = "Titles", toys = "Toys", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog", addonCost = "Forever Atlas addon cost (unverified)",
             pvpProgress = "PvP rank and honor (unverified)",
             observerErrors = "Addon observer errors",
@@ -565,7 +565,7 @@ ns.collectionOrder = {
     { "pvpProgress", "PvP rank and honor (unverified)" },
     { "lootLog", "Personal loot log" },
     { "eventCalendar", "Calendar sightings at login (unverified)" }, { "apiCapabilities", "Client API probe (unverified)" },
-    { "watchedQuests", "Watched quest readings" }, { "repeatableQuests", "Repeatable quests" }, { "trainerVisits", "Trainer visits" }, { "ownLoot", "Own loot receipts" }, { "recipeVendorSightings", "Recipe vendor sightings" },
+    { "watchedQuests", "Watched quest readings" }, { "repeatableQuests", "Repeatable quests" }, { "trainerVisits", "Trainer visits" }, { "ownLoot", "Own loot receipts" }, { "recipeVendorSightings", "Recipe and merchant sightings" },
     { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" }, { "deaths", "Death log" },
     { "companions", "Companions" }, { "titles", "Titles" }, { "toys", "Toys" }, { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "addonCost", "Forever Atlas addon cost (unverified)" }, { "sessions", "Manual farm sessions" },
 }

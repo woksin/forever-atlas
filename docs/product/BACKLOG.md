@@ -426,7 +426,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-500 | [P2, M] **Implemented, unverified** ([ADR 0299](../decisions/0299-workshop-craft-queue.md)). Craft queue from a saved Workshop plan with per-crafter materials, shared check-off progress, a shopping list link and a capped read-only addon export that estimates progress from bag gains. No automated crafting or protected tradeskill calls. | M3 | §11.8, §13.4 | B-313, B-316 |
 | B-501 | [P3, M] Manual deal watch: after the player's own scan, rank listings under the player's buy rule net of fees as a passive checklist. Deferred: policy boundary review first. | M4 | §11.5 | B-494 |
 | B-502 | [P3, S] Talent build plans: named builds per character, diff against observed talents, respec cost (Forever talent facts unverified: labelled). | M7 | §11.11 | B-413 |
-| B-503 | [P3, S] Vendor shopping run: group restock by vendor sightings, order stops, export TomTom waypoints. | M3 | §11.4 | B-445 |
+| B-503 | [P3, S] **Implemented, unverified** ([ADR 0303](../decisions/0303-vendor-shopping-run.md)). Build a per-character checklist from known restock shortfalls and open saved-plan purchases, using observed merchant offers and estimated coin totals. Order located stops heuristically and export them via the existing TomTom route bridge. | M3 | §11.4 | B-445 |
 | B-504 | [P2, S] **Implemented, unverified** ([ADR 0301](../decisions/0301-recap-weekly-review.md)). Weekly review in Recap: Week plan vs recorded activity, ledger net and top earners, private weekly reflection and eligible carry-over. | M5 | §11.2 | B-349, B-342 |
 
 ## Batch 10 (cost basis, stock age, observed skill facts, raid cost, background Connector)

@@ -22,6 +22,7 @@ import { TransferChecklistPanel } from './Transfers/Checklist/TransferChecklistP
 import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
 import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
 import { RestockSection } from './Restock/RestockSection';
+import { VendorRunSection } from './Restock/VendorRun/VendorRunSection';
 import { MailRoutingSection } from './MailRouting/MailRoutingSection';
 import { InTransitSection } from './OutgoingMail/Transit/InTransitSection';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
@@ -43,7 +44,7 @@ type Total = InventoryOverview['totals'][number];
 type Location = InventoryOverview['locations'][number];
 type Currency = InventoryOverview['currencies'][number];
 
-const tabKeys = ['all', 'bags', 'bank', 'equipped', 'mail', 'auction', 'totals', 'restock', 'currencies', 'sources', 'routing', 'checklist'] as const;
+const tabKeys = ['all', 'bags', 'bank', 'equipped', 'mail', 'auction', 'totals', 'restock', 'vendorRun', 'currencies', 'sources', 'routing', 'checklist'] as const;
 
 type TabKey = typeof tabKeys[number];
 
@@ -286,12 +287,12 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const term = useDebounced(search.trim().slice(0, 128), 100);
     const showsRows = tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction';
     const hasPage = showsRows || tab === 'totals' || tab === 'restock';
-    const characterId = showsRows && filter.characterId && guidPattern.test(filter.characterId) ? Guid.parse(filter.characterId) : undefined;
+    const selectedCharacter = filter.characterId && guidPattern.test(filter.characterId) ? Guid.parse(filter.characterId) : undefined;
     const pageKey = JSON.stringify([tab, term, state, filter.characterId]);
     const [position, setPosition] = useState({ key: pageKey, offset: 0 });
     const setOffset = (offset: number) => setPosition({ key: pageKey, offset });
     const args = {
-        workspaceId, characterId, view: showsRows ? 'holdings' : tab,
+        workspaceId, characterId: showsRows ? selectedCharacter : undefined, view: showsRows ? 'holdings' : tab,
         location: showsRows && tab !== 'all' ? tab : undefined,
         knowledge: showsRows && state !== 'any' ? state : undefined,
         term: term || undefined,
@@ -323,16 +324,16 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <Typography variant='body2' color='text.secondary'>{text.view.observedNote}</Typography>
                     </Box>
                     <FixtureNotice version={data.catalogVersion} />
-                    <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
+                    {tab !== 'vendorRun' && <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
                         <TextField size='small' label={text.view.searchLabel} value={search} onChange={event => setSearch(event.target.value)} sx={{ flex: '1 1 280px' }} />
                         <TextField size='small' select label={text.view.stateLabel} value={state} onChange={event => setState(event.target.value)} sx={{ width: { xs: '100%', sm: 180 } }}>
                             <MenuItem value='any'>{text.view.stateAny}</MenuItem>
                             <MenuItem value='known'>{text.view.stateKnown}</MenuItem>
                             <MenuItem value='stale'>{text.view.stateStale}</MenuItem>
                         </TextField>
-                    </Box>
+                    </Box>}
                     <CharacterFilterSelect characters={characters} filter={filter} />
-                    <AvailabilityPolicyEditor workspaceId={workspaceId} />
+                    {tab !== 'vendorRun' && <AvailabilityPolicyEditor workspaceId={workspaceId} />}
                     <Tabs value={tab} onChange={(_, value: TabKey) => setTab(value)} variant='scrollable' aria-label={text.page.viewsAria}>
                         {tabs.map(entry => <Tab key={entry.key} value={entry.key} label={entry.label} />)}
                     </Tabs>
@@ -369,6 +370,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                             </>}
                         </QueryState>
                     )}
+                    {tab === 'vendorRun' && <VendorRunSection key={selectedCharacter?.toString()} workspaceId={workspaceId} characterId={selectedCharacter} />}
                     {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
                     {tab === 'sources' && (
                         <>
@@ -381,7 +383,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     {tab === 'routing' && <MailRoutingSection workspaceId={workspaceId} characters={characters} names={names} />}
                     {tab === 'checklist' && <TransferChecklistPanel workspaceId={workspaceId} characters={characters} names={names} />}
-                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'restock' && tab !== 'routing' && tab !== 'checklist' && (
+                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'restock' && tab !== 'vendorRun' && tab !== 'routing' && tab !== 'checklist' && (
                         <SelectedItem key={selectedItemId} names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} />
                     )}
                 </>

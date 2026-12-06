@@ -18,6 +18,9 @@ This page describes the code on `integration`, not a release. The foundation cov
 ## Addon market price tooltips (B-497)
 
 Inventory exports a private, capped cache for the selected character's market. The Connector writes it for manual reload; an optional addon line shows observed ask, age, source and scan depth, and greys out stale asks. No demo prices are exported. Build, packaging and live Forever behavior are unverified. See [ADR 0302](decisions/0302-addon-tooltip-prices.md).
+## Vendor shopping run (B-503)
+
+Inventory → Vendor run groups a character's known restock shortfalls and unchecked saved Workshop purchases by observed merchant, with estimated coin totals and temporary checkboxes. It puts mapped stops in known faction capitals first, then picks the nearest stop on each map; unmapped vendors stay on the checklist but not in the TomTom export. The demo shows fictional offers and cannot export a route. Build, browser, and live Forever merchant and map APIs are unverified. See [ADR 0303](decisions/0303-vendor-shopping-run.md).
 
 ## Workshop craft queue (B-500)
 

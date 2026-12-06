@@ -6,6 +6,7 @@ using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Profile;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Gear.GearSets.Importing;
+using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Workspaces;
 using static ForeverAtlas.Accounts.Import.DemoAccountFixture;
 using static ForeverAtlas.Professions.Catalog.SyntheticCatalog;
@@ -14,15 +15,29 @@ namespace ForeverAtlas.Accounts.Import.Demo;
 
 internal static class DemoInventory
 {
-    internal static IEnumerable<EventForEventSourceId> Events(WorkspaceId workspace, DateTimeOffset now)
+    internal static IEnumerable<EventForEventSourceId> Events(WorkspaceId workspace, ImportBatchId batch, DateTimeOffset now)
     {
         var tailor = CharacterId.For(workspace, Alias, Aster);
         yield return new(MailRoutingRuleId.New(), new MailRoutingRuleDefined(workspace, "Sample cloth to the tailor",
             MailRoutingMatch.ItemList, [SilkCloth, MageweaveCloth], null, tailor, 0, 0));
         yield return new(ItemReserveId.For(workspace, MageweaveCloth), new ItemReserveSet(workspace, MageweaveCloth, 5, "Sample tailoring stock"));
         yield return new(RestockProfileId.For(workspace, tailor), new RestockProfileSaved(workspace, tailor,
-            [new(SilkCloth, "Silk Cloth", 60, "Sample workshop supplies"), new(BoltOfMageweave, "Bolt of Mageweave", 2, null)]));
+            [new(SilkCloth, "Silk Cloth", 60, "Sample workshop supplies"), new(BoltOfMageweave, "Bolt of Mageweave", 2, null),
+             new(SilkenThread, "Silken Thread", 12, "Sample vendor run")]));
+        yield return new(tailor, new RecipeVendorSightingsObserved(workspace, batch, SampleMerchants(now.AddHours(-2))));
         yield return new(tailor, new GearSetsObserved(workspace, GearSetAddon.ItemRack, now.AddHours(-2),
             [new("Sample expedition set", [new(5, Vest), new(16, Wand), new(17, null)])]));
     }
+
+    static ExportedRecipeVendorSightings SampleMerchants(DateTimeOffset at) =>
+        new(ExportedRecipeVendorSightings.CurrentVersion, SectionCompleteness.Partial, at, [])
+        {
+            Merchants =
+            [
+                new("Sample cloth merchant", "Sample capital district", at,
+                    [new(SilkCloth, "Silk Cloth", 80, null, false) { BundleQuantity = 5 }]) { Position = new(1454, 0.51, 0.38) },
+                new("Sample sewing merchant", "Sample Reach", at,
+                    [new(SilkenThread, "Silken Thread", 40, null, false) { BundleQuantity = 1 }])
+            ]
+        };
 }

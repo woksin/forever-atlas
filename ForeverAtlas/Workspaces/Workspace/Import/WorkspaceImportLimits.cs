@@ -289,6 +289,8 @@ public static class WorkspaceImportLimits
             Under(Section("professionSkillLines"), "lines", ExportedProfessionSkillLines.MaximumLines),
             Under(Section("recipeVendorSightings"), "vendors", ExportedRecipeVendorSightings.MaximumVendors),
             ([.. Section("recipeVendorSightings"), "vendors", Any, "items"], ExportedRecipeVendorSightings.MaximumItems),
+            Under(Section("recipeVendorSightings"), "merchants", ExportedRecipeVendorSightings.MaximumVendors),
+            ([.. Section("recipeVendorSightings"), "merchants", Any, "items"], ExportedRecipeVendorSightings.MaximumItems),
             ([.. Section("trainerVisits"), "visits", Any, "services"], ExportedTrainerVisits.MaximumServices),
             Under(Section("watchedQuests"), "watches", ExportedWatchedQuests.MaximumWatches),
             Under(Section("watchedQuests"), "rows", ExportedWatchedQuests.MaximumWatches),
