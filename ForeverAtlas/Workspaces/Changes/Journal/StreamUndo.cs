@@ -1,3 +1,6 @@
+using ForeverAtlas.Agenda.Timers;
+using ForeverAtlas.Agenda.Timers.Listing;
+using ForeverAtlas.Agenda.Timers.Setting;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Accounts.Import;
@@ -98,6 +101,8 @@ internal sealed class UndoReads(WorkspaceId workspaceId, WorkspaceContents works
     internal async Task<WatchlistGroups?> WatchGroups(Guid id) => (await reads.Get<WatchlistGroups>(id)).Instance;
 
     internal async Task<WatchlistEntry?> Watched(Guid id) => (await reads.Get<WatchlistEntry>(id)).Instance;
+
+    internal async Task<CharacterTimer?> Timer(Guid id) => (await reads.Get<CharacterTimer>(id)).Instance;
 
     internal async Task<StreamChanges?> Journal(Guid streamId) => (await reads.Get<StreamChanges>(streamId)).Instance;
 
@@ -224,6 +229,8 @@ internal static class StreamUndo
         if (Unavailable(availability, change.GdkpAfter is not null) is { } unavailable) return (null, unavailable);
         if (change.Kind is RecentChangeKind.GdkpCashRecorded or RecentChangeKind.GdkpCashRevised or RecentChangeKind.GdkpCashVoided)
             return await UndoGdkp(journal.Id.Value, change, reads);
+        if (change.Kind is RecentChangeKind.TimerRedated or RecentChangeKind.TimerDismissed)
+            return await UndoTimer(journal, change, reads);
         if (change.FarmRoute is { } route)
             return journal.Id.Value == reads.WorkspaceId.Value && (await reads.FarmRoutes())?.Find(route.RouteId) is { } history &&
                 history.CurrentVersionId == route.After && (route.Before is null || history.Versions.Any(version => version.Id == route.Before))
@@ -246,6 +253,17 @@ internal static class StreamUndo
         if (change.Reputation is not null || change.Gear is not null) return await UndoCharacterGoal(journal.Id.Value, change, reads);
         var (compensation, problem) = await DecideOther(journal, change, reads);
         return (compensation, problem is null ? null : new UndoProblem(problem));
+    }
+
+    static async Task<(object? Compensation, UndoProblem? Problem)> UndoTimer(StreamChanges journal, StreamChange change, UndoReads reads)
+    {
+        var current = await reads.Timer(journal.Id.Value);
+        if (change.Prior.Timer is not { Source: TimerSource.Manual, IsRemoved: false } prior || current is null || current != journal.State.Timer ||
+            current.WorkspaceId != reads.WorkspaceId || !reads.Workspace.CharacterIds.Contains(prior.CharacterId.Value) ||
+            await reads.Character(prior.CharacterId.Value) is not { RetiredAt: null })
+            return (null, UndoProblem.StateChanged);
+        return (new CharacterTimerSet(prior.WorkspaceId, prior.CharacterId, prior.Kind, prior.Label, prior.SharedGroup,
+            prior.ReadyAt, prior.Source, prior.RecordedAt), null);
     }
 
     static async Task<(object? Compensation, UndoProblem? Problem)> UndoWatchlistGroup(StreamChanges journal, StreamChange change, UndoReads reads)

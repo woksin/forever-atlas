@@ -75,4 +75,6 @@ export enum RecentChangeKind {
     sectionSourcePinCleared = 105,
     watchlistGroupChanged = 120,
     watchlistItemOrganized = 121,
+    timerRedated = 142,
+    timerDismissed = 143,
 }

@@ -133,5 +133,11 @@ public enum RecentChangeKind
     WatchlistGroupChanged = 120,
 
     /// <summary>A watched item’s groups or tags changed, or a suggestion was confirmed.</summary>
-    WatchlistItemOrganized = 121
+    WatchlistItemOrganized = 121,
+
+    /// <summary>A player re-dated a manual timer during welcome-back reconciliation.</summary>
+    TimerRedated = 142,
+
+    /// <summary>A player dismissed a manual timer during welcome-back reconciliation.</summary>
+    TimerDismissed = 143
 }

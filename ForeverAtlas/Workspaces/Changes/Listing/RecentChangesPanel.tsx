@@ -38,6 +38,8 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.reminderCreated: return kinds.reminderCreated;
     case RecentChangeKind.reminderSnoozed: return kinds.reminderSnoozed;
     case RecentChangeKind.reminderCompleted: return kinds.reminderCompleted;
+    case RecentChangeKind.timerRedated: return kinds.timerRedated;
+    case RecentChangeKind.timerDismissed: return kinds.timerDismissed;
     case RecentChangeKind.reminderAdvanced: return kinds.reminderAdvanced;
     case RecentChangeKind.reminderPutBack: return kinds.reminderPutBack;
     case RecentChangeKind.reminderRemoved: return kinds.reminderRemoved;

@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { welcomeBackSettingPath } from '../../Today/WelcomeBack/Preferences/WelcomeBackThresholdPanel';
+import { welcomeBackText } from '../../Today/WelcomeBack/welcomeBackText';
 import { useTranslation } from '@cratis/arc.react';
 import { evidenceSources } from '../../Design/evidence';
 import { layoutText } from '../../Layout/layoutText';
@@ -27,6 +29,7 @@ interface SettingLink {
 export const useSettingsIndex = (): SettingLink[] => {
     const { selected } = useSelectedWorkspace();
     const local = hasDirectLoopbackSession();
+    const { setting: welcomeBack } = useTranslation(welcomeBackText);
     const text = useTranslation(settingsSearchText);
     const { accessibility } = useTranslation(settingsText);
     const { age, equipment } = useTranslation(workspaceSettingsText);
@@ -50,6 +53,7 @@ export const useSettingsIndex = (): SettingLink[] => {
 
     return [
         ...sections,
+        ...(selected && !selected.isDemo ? [link('welcome-back', welcomeBackSettingPath, welcomeBack.title, welcomeBack.description)] : []),
         link('versions-updates', '/settings#versions-updates', updates.title, text.versionsDescription),
         link('release-channel', '/settings#versions-updates', updates.channel, updates.channelHelp),
         link('licences', licencesPath, licences.title, text.licencesDescription),
