@@ -65,8 +65,8 @@ function ns.Initialize()
     end
     local version = ns.Read(ns.Api(C_AddOns, "GetAddOnMetadata", GetAddOnMetadata), "string", addonName, "Version")
     local build = ns.LiveGameBuild() or "Unknown"
-    dirty = db.addonVersion ~= (version or "0.2.25") or db.gameBuild ~= build
-    db.addonVersion, db.gameBuild = version or "0.2.25", build
+    dirty = db.addonVersion ~= (version or "0.2.27") or db.gameBuild ~= build
+    db.addonVersion, db.gameBuild = version or "0.2.27", build
     db.settings = type(db.settings) == "table" and db.settings or {}
     db.settings.disabled = type(db.settings.disabled) == "table" and db.settings.disabled or {}
     db.settings.tooltips = type(db.settings.tooltips) == "table" and db.settings.tooltips or {}
@@ -147,6 +147,9 @@ function ns.SetSection(name, section, category, observedAt)
     local changed = not equal(section, oldSection)
     local refreshed = section.observedAt ~= now
     section.observedAt = now
+    if ns.ObservePlayReceiptSection and (name == "bags" or name == "equipment" or name == "reputation") then
+        ns.RunObserver("playSessions", ns.ObservePlayReceiptSection, name, section, now)
+    end
     local newBytes = measure(section, 1)
     if sectionBytes - oldBytes + newBytes > byteLimit and newBytes > oldBytes then
         ns.limitReached = true

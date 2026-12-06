@@ -178,9 +178,12 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
         : null;
 
     // Optional evidence can retain usable rows without making malformed rows or over-count arrays fatal.
-    internal T[] BoundedRows<T>(string field, Func<SavedVariablesFields, T?> transform, int maximum) where T : class
+    internal T[] BoundedRows<T>(string field, Func<SavedVariablesFields, T?> transform, int maximum) where T : class =>
+        BoundedRowsOrNull(field, transform, maximum) ?? [];
+
+    internal T[]? BoundedRowsOrNull<T>(string field, Func<SavedVariablesFields, T?> transform, int maximum) where T : class
     {
-        if (TableOrNull(field) is not { } array) return [];
+        if (TableOrNull(field) is not { } array) return null;
 
         var rows = new SortedDictionary<long, LuaTable>();
         foreach (var entry in array._remaining)
@@ -188,6 +191,7 @@ sealed class SavedVariablesFields(LuaTable table, string path, List<string> warn
             if (entry.Key is LuaNumber { Integer: > 0 and var index } && entry.Value is LuaTable value)
                 rows[index] = value;
         }
+        if (rows.Count == 0 && array._remaining.Count != 0) return null;
 
         return rows.Values.Take(maximum).Select((value, index) =>
         {

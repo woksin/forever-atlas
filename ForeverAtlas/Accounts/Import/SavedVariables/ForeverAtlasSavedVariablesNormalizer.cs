@@ -242,6 +242,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             RepeatableQuests = fields.Section("repeatableQuests", RepeatableQuestFields.Read),
             RecipeBands = fields.Section("recipeBands", RecipeBandFields.Read),
             ItemSetProgress = ItemSetProgressFields.Read(fields),
+            PlaySessions = PlaySessionLuaFields.Read(fields),
             WeaponSkillLines = fields.Section("weaponSkillLines", WeaponSkillFields.SkillLines)
         };
         fields.WarnAboutUnknownFields();

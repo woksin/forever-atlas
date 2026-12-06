@@ -263,6 +263,7 @@ ns.L.sessionPanel = {
 }
 ns.L.storage.sections.xpGains = "Perioder med erfaringsgevinst"
 ns.L.storage.sections.deaths = "Dødslogg"
+ns.L.storage.sections.playSessions = "Automatiske spilløktskvitteringer"
 ns.L.playersMet = {
     note = "Valgfritt: husk spillere i dine egne grupper i 30 dager. Aktiver også historikk i arbeidsområdet i appen. Slår du av funksjonen, slettes historikken i tillegget.",
     enable = "Registrer spillere du har møtt",
@@ -362,7 +363,7 @@ local collectionTitles = {
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
     eventCalendar = "Kalenderobservasjoner ved innlogging (ubekreftet)", apiCapabilities = "Sjekk av klient-API-er (ubekreftet)",
     pvpProgress = "PvP-rang og ære (ubekreftet)",
-    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo", deaths = "Dødslogg", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
+    lootLog = "Personlig byttelogg", playedTime = "Spilletid og nivåøyeblikksbilder", xpGains = "Erfaringsgevinst og tempo", deaths = "Dødslogg", playSessions = "Automatiske spilløktskvitteringer", hearth = "Bindested og hjemstein", flightMaps = "Flyrutekart",
     companions = "Kjæledyr", titles = "Titler", toys = "Leker", mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", addonCost = "Ressursbruk for Forever Atlas (ubekreftet)", sessions = "Manuelle farmøkter",
 }
 collectionTitles.realmClock = "Servertid (ubekreftet)"

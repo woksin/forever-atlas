@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.27 records automatic play-session receipts at logout or UI reload (B-544). The close uses cached client readings; missing readings stay unknown. Live Forever behavior is unverified.
+
 - 0.2.25 adds the client’s resting flag at logout and an initial-login marker to the optional played-time snapshots for the companion’s Rested XP bank (B-543). The Forever APIs and lifecycle are unverified.
 
 - 0.2.22 records bounded item set progress, member names and bonus lines seen on equipped or carried items (B-538). Collection uses a hidden tooltip outside combat; tooltip layout and API behavior on Forever are unverified.

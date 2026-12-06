@@ -33,6 +33,7 @@ import { GoalSchedulePanel } from './GoalSchedulePanel';
 import type { PlannedBlock } from './weekPlan';
 import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import { PlayReceiptsPanel } from '../PlaySessions/Listing/PlayReceiptsPanel';
 import { dungeonPartyWeekDraft } from '../DungeonParty/Planning/dungeonPartyWeekDraft';
 
 // Stable empty lists, so the schedule proposal is not recomputed while the goals are still loading.
@@ -208,6 +209,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                     <WeekPlanner key={editing?.revision ?? partyDraftKey ?? 0} initialDraft={editing?.draft ?? partyDraft} saved={saved.candidates} sourcesFailed={saved.sourcesFailed} workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
                         blocks={allBlocks} quiet={quiet} characters={characters} />
                 )}
+                <PlayReceiptsPanel workspaceId={workspaceId} now={now} timeZone={zoneOk ? timeZone : browserZone()} />
                 {zoneOk && dateOk && (
                     <GoalSchedulePanel onEdit={editProposal} saved={saved.candidates} items={agendaItems} raids={raids.data} workspaceId={workspaceId} dates={scheduleDates} timeZone={timeZone} now={now}
                         blocks={allBlocks} blocksLoaded={saved.loaded && [timers, mail, trees, goldGoals, raids, directory, resets, delivery, blockQuery].every(query => query.isSuccess && query.isAuthorized && !query.isPerforming)} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}

@@ -70,6 +70,7 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Agenda.Instances.DailyCapping.InstanceEntryDailyCapSet>]
     [Observes<global::ForeverAtlas.Agenda.Instances.Logging.InstanceEntryLogged>]
     [Observes<global::ForeverAtlas.Agenda.Lockouts.BossAttempts.Importing.BossAttemptStatsObserved>]
+    [Observes<global::ForeverAtlas.Agenda.PlaySessions.Observing.PlaySessionsObserved>]
     [Observes<global::ForeverAtlas.Agenda.PlayWindows.Setting.PlayWindowsSet>]
     [Observes<global::ForeverAtlas.Agenda.Pvp.NoteSetting.PvpBonusWeekNoteSet>]
     [Observes<global::ForeverAtlas.Agenda.Reminders.Advancing.ReminderOccurrenceAdvanced>]

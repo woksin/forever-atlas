@@ -429,3 +429,21 @@ Optional `sections.questRewardOffers = { version = 1, completeness = "partial", 
 ### Daily and weekly repeatable quests (B-493)
 
 Optional `sections.repeatableQuests = { version = 1, completeness = "partial", observedAt, dailyResetAt?, rows }` holds up to 32 unique positive quest IDs. Each row is `{ questId, name?, cadence, cadenceAssumed, assumeResetFlag, seenInLog, completionFlag?, turnedInAt?, rewardCopper?, reputation? }`. `cadence` is `"daily"` or `"weekly"` in Lua and `0` (daily) or `1` (weekly) in canonical JSON; `rewardCopper` and `reputation` are user-entered assumptions, not client rewards. A missing completion flag is distinct from explicit `false`. Times are Unix seconds in Lua and ISO timestamps in canonical JSON; the JSON section omits `completeness` because this section is always partial. The newest supported snapshot wins, including an empty snapshot; an absent section does not clear prior evidence. The addon-local `repeatableQuestAssumptions` lookup itself does not enter the account export. See [ADR 0295](../decisions/0295-repeatable-quest-evidence.md).
+
+## Optional `playSessions` section, version 1 (B-544)
+
+Addon 0.2.27 optionally writes `characters[key].sections.playSessions = { version = 1, completeness = "partial", observedAt, receipts }`. `observedAt`, `startedAt` and `endedAt` are Unix seconds; `0 < startedAt <= endedAt <= observedAt`. The newest-first list retains at most 20 receipts per character. Each receipt has a plain opaque `receiptId` (up to 128 UTF-8 bytes) and the two endpoint timestamps. The following fields are optional; a missing field is not a zero:
+
+| Field | Evidence |
+| --- | --- |
+| `coinCopper` | Signed integer net copper (absolute value at most 9,007,199,254,740,991). No source or spend category is inferred. |
+| `xpDelta`, `levelDelta` | Signed XP and level changes; XP requires a comparable bar and an unambiguous single-level rollover when applicable. |
+| `bagItemDelta` | Net quantity of item units across comparable complete bag scans, not the number of occupied slots. |
+| `durabilityDelta` | Net change in current durability points of comparable equipped slots (same item ID and maximum at both readings). Not a repair or breakage attribution. |
+| `deaths` | Nonnegative count of the character's `PLAYER_DEAD` events, with zero only when availability is reported. No cause is captured. |
+| `playedSeconds`, `playedFrom`, `playedTo` | Difference between two observed cumulative `/played` reports during the session, with their timestamps. `startedAt <= playedFrom < playedTo <= endedAt`. Not elapsed wall time. |
+| `reputation` | Up to 20 `{ factionId, name?, points?, standing? }` changes, keyed by positive faction ID. Points come from comparable raw bar values; standing is a signed number of client-reported reaction steps. An empty table means no change among compared standings; absent means no comparable reading. |
+
+The collector uses an opening baseline from login/reload (the first fresh observer snapshots within ten seconds for scan-based readings). Logout or UI reload closes with already-cached values and does not trigger scans for the receipt. A dirty scan cache that has not caught up is unobserved. A crash, skipped close event or a disabled receipt collector yields no new receipt. No extra `/played` requests are made. The per-section collection switches still apply. Live Forever support is unverified.
+
+Canonical JSON uses ISO 8601 timestamps and the same names, except `playedTime: { from, to, seconds }` replaces the three flat Lua played-time fields. Lua and canonical import drop unknown section versions and unusable rows, ignore unknown and malformed optional values and truncate over-count arrays. Existing file-wide limits are unchanged. The app keeps bounded observations without undo, preserves them in workspace backups and includes their streams in erasure. The Week plan total groups sessions by the date they ended in the selected time zone, not by elapsed hours. See [ADR 0350](../decisions/0350-addon-play-session-receipts.md).

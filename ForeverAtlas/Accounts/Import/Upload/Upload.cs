@@ -109,6 +109,7 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
         new("Equipment", sections.Equipment?.Completeness ?? SectionCompleteness.Unknown, sections.Equipment?.ObservedAt),
         new("Professions", sections.ProfessionSkillLines?.Completeness ?? sections.Professions?.Completeness ?? SectionCompleteness.Unknown,
             sections.ProfessionSkillLines?.ObservedAt ?? sections.Professions?.ObservedAt),
+        .. sections.PlaySessions is { } sessions ? new[] { new ImportPreviewSection("playSessions", sessions.Completeness, sessions.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.ItemSetProgress is { } sets ? new[] { new ImportPreviewSection("itemSetProgress", sets.Completeness, sets.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         .. sections.WeaponSkillLines is { } skills ? new[] { new ImportPreviewSection("weaponSkillLines", skills.Completeness, skills.ObservedAt) } : Array.Empty<ImportPreviewSection>(),
         new("Currency", sections.Currency?.Completeness ?? SectionCompleteness.Unknown, sections.Currency?.ObservedAt),

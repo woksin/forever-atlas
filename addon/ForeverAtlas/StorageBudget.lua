@@ -68,7 +68,7 @@ end
 
 local sectionOrder = {
     "bags", "bank", "guildBank", "equipment", "itemSetProgress", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "weaponSkillLines", "recipes", "recipeBands", "recipeVendorSightings", "mail", "outgoingMail", "ownMailTransfers",
-    "auctionMail", "auctions", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "quests", "watchedQuests", "repeatableQuests", "trainerVisits", "ownLoot", "reputation",
+    "auctionMail", "auctions", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "playSessions", "quests", "watchedQuests", "repeatableQuests", "trainerVisits", "ownLoot", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "companions", "titles", "toys", "clientBuild", "realmClock", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
@@ -84,7 +84,7 @@ local countsBySection = {
     questItemNeeds = fields("rows"),
     gatheringNodes = fields("rows"),
     questRewardOffers = fields("rows"),
-    rareSightings = fields("rows"), hunterPets = function(section) return (tableValue(section.active) and 1 or 0) + #list(list(section.stable).pets) end, disenchantYields = fields("rows"), instanceEntries = fields("entries"), instanceRecaps = fields("rows"), playedTime = fields("snapshots"), xpGains = fields("spans"), deaths = fields("records"), quests = fields("active", "activeNames", "completed"),
+    rareSightings = fields("rows"), hunterPets = function(section) return (tableValue(section.active) and 1 or 0) + #list(list(section.stable).pets) end, disenchantYields = fields("rows"), instanceEntries = fields("entries"), instanceRecaps = fields("rows"), playedTime = fields("snapshots"), xpGains = fields("spans"), deaths = fields("records"), playSessions = nested("receipts", "reputation"), quests = fields("active", "activeNames", "completed"),
     ownLoot = fields("rows"), trainerVisits = nested("visits", "services"), watchedQuests = fields("rows"), repeatableQuests = fields("rows"), observerErrors = fields("rows"),
     reputation = fields("factions", "standings"), foreverProgression = progressionCount, mounts = fields("ownedMountJournalIds"),
     companions = fields("ids"), titles = fields("ids"), toys = fields("ids"),
@@ -135,7 +135,8 @@ local function copy(section)
     return result
 end
 
-local logFields = { personalWorldBuffs = { "rows", "at" }, questRewardOffers = { "rows", "at" }, gatheringNodes = { "rows", "at" }, disenchantYields = { "rows", "at" }, rareSightings = { "rows", "at" }, instanceRecaps = { "rows", "exitedAt", "enteredAt" }, instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
+local logFields = {
+    playSessions = { "receipts", "endedAt" }, personalWorldBuffs = { "rows", "at" }, questRewardOffers = { "rows", "at" }, gatheringNodes = { "rows", "at" }, disenchantYields = { "rows", "at" }, rareSightings = { "rows", "at" }, instanceRecaps = { "rows", "exitedAt", "enteredAt" }, instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
     playedTime = { "snapshots", "at" }, xpGains = { "spans", "endedAt", "startedAt" }, recipes = { "books", "observedAt" }, recipeBands = { "scans", "observedAt" },
     ownLoot = { "rows", "at" }, trainerVisits = { "visits", "at" }, watchedQuests = { "rows", "at" },
     deaths = { "records", "at" }, outgoingMail = { "records", "sentAt" }, flightMaps = { "maps", "observedAt" },
@@ -206,7 +207,7 @@ local function pruneProgression(section, cutoff)
 end
 
 local function removeSection(name, section, cutoff, now)
-    if (name == "pvpProgress" or name == "observerErrors" or name == "recipeBands" or name == "itemSetProgress") and section.version ~= 1 then return false end
+    if (name == "pvpProgress" or name == "observerErrors" or name == "recipeBands" or name == "itemSetProgress" or name == "playSessions") and section.version ~= 1 then return false end
     if not cutoff then
         if name ~= "playedTime" then return true end
         if section.version ~= 1 or #list(section.snapshots) == 0 then return false end

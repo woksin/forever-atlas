@@ -24,6 +24,9 @@ Today opens `/companion` as a narrow browser window; the paired Connector's `ope
 ## Reputation turn-in recipes (B-549)
 
 On a character's Reputation tab, define one repeatable hand-in per faction for the workspace. Enter the gain or confirm that two comparable standing observations bracketed exactly one hand-in. Bags, bank and mail show observed stock and ages; the goal shows the reputation shortfall and offers a shopping export when the item quantity is supported by current evidence. Recipes support undo, erasure and private backup/merge. No recipes are seeded or shipped, and nothing is handed in, bought or mailed. Build, generated proxies, specs and browser behavior are unverified. See [ADR 0346](decisions/0346-reputation-turn-in-recipes.md).
+## Automatic play-session receipts (B-544)
+
+Addon 0.2.27 closes bounded character receipts at logout or UI reload from cached client readings. Agenda → Week shows per-session deltas and a combined total across alts by session end date, keeping missing readings unobserved. The shared app/Connector importer handles optional malformed receipt data; workspace backups and erasure include the observation streams. The demo uses fictional receipts on two alts. Build, proxies, specs, browser, Connector and live Forever behavior are unverified. See [ADR 0350](decisions/0350-addon-play-session-receipts.md).
 
 ## Realm clock and time-zone helper (B-542)
 
