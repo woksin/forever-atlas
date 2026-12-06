@@ -1128,17 +1128,20 @@ internal sealed class WorkspaceMerge
             (reminder, _) => Text(reminder.Text.Trim(), Instant(reminder.DueAt), Instant(reminder.SnoozedUntil)),
             (draft, taken) => draft.Export = draft.Export with { Reminders = taken }, WorkspaceImportLimits.MaxReminders);
 
-        // Thresholds are one entry; every keep item is an entry of its own.
+        // Thresholds and auction assumptions are separate entries; every keep item is an entry of its own.
         static IEnumerable<Entry>? Sell(SellPreferencesExport? sell) => sell is null ? null :
-            [.. sell.Thresholds is { } thresholds ? new[] { new Entry("thresholds", thresholds) } : Array.Empty<Entry>(), .. sell.KeepItemIds.Select(itemId => new Entry("item", itemId))];
+            [.. sell.Thresholds is { } thresholds ? new[] { new Entry("thresholds", thresholds) } : Array.Empty<Entry>(),
+                .. sell.AuctionAssumptions is { } assumptions ? new[] { new Entry("auction-assumptions", assumptions) } : Array.Empty<Entry>(),
+                .. sell.KeepItemIds.Select(itemId => new Entry("item", itemId))];
         Rows(WorkspaceImportSections.SellPreferences, _settings, Sell(_file.SellPreferences), Sell(_live.SellPreferences),
             (entry, _) => entry.Kind == "item" ? Setting(entry.Value) : entry.Kind, (entry, _) => Setting(entry.Value),
             (draft, taken) => draft.Export = draft.Export with
             {
                 SellPreferences = new(
                     taken.Any(entry => entry.Kind == "thresholds") ? _file.SellPreferences!.Thresholds : null,
-                    [.. taken.Where(entry => entry.Kind == "item").Select(entry => (int)entry.Value)])
-            }, WorkspaceImportLimits.MaxSellKeepItems + 1);
+                    [.. taken.Where(entry => entry.Kind == "item").Select(entry => (int)entry.Value)],
+                    taken.Any(entry => entry.Kind == "auction-assumptions") ? _file.SellPreferences!.AuctionAssumptions : null)
+            }, WorkspaceImportLimits.MaxSellKeepItems + 2);
 
         Rows(WorkspaceImportSections.Watchlist, _entries, _file.Watchlist, _live.Watchlist,
             (entry, _) => Text(entry.MarketKey, entry.ItemId), (entry, _) => Text(entry.AlertBelowCopper, entry.AlertAboveCopper),

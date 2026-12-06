@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Selling.Advisor;
 using ForeverAtlas.Today.Export.Recommendations;
@@ -15,6 +16,8 @@ public record SellExportRequest(Guid WorkspaceId, Guid CharacterId, string Chara
 
 [ApiController]
 [Route("api/market/sell/export")]
+[Cratis.Arc.AspNetResult]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class SellExportController(IReadModels models, TimeProvider clock) : ControllerBase
 {
     const int MaxRows = 300;

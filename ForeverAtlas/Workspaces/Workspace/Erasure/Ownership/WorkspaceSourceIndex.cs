@@ -191,6 +191,8 @@ internal sealed class WorkspaceSourceIndex(SourceIndexStore store) : IReactor
     [Observes<global::ForeverAtlas.Market.Opportunities.Plans.Linking.OpportunityPlanLedgerLinked>]
     [Observes<global::ForeverAtlas.Market.Opportunities.Plans.Unlinking.OpportunityPlanLedgerUnlinked>]
     [Observes<global::ForeverAtlas.Market.Portfolio.ManualTradeRecorded>]
+    [Observes<global::ForeverAtlas.Market.Selling.Assumptions.AuctionFeeAssumptionsCleared>]
+    [Observes<global::ForeverAtlas.Market.Selling.Assumptions.AuctionFeeAssumptionsSet>]
     [Observes<global::ForeverAtlas.Market.Selling.Fees.SellMarketFeesChanged>]
     [Observes<global::ForeverAtlas.Market.Selling.Keeping.SellKeepItemChanged>]
     [Observes<global::ForeverAtlas.Market.Selling.Thresholds.SellThresholdsSet>]

@@ -17,7 +17,12 @@ namespace ForeverAtlas.Market.Opportunities.Crafting;
 internal sealed record CraftMarket(WorkspaceId Workspace, MarketKey Key, string GameBuild);
 
 internal sealed record CraftAlternativeRequest(int ItemId, int Units, CharacterId Character, int? RecipeId,
-    bool OutputTradabilityVerified, ScenarioTerms Terms);
+    bool OutputTradabilityVerified, ScenarioTerms Terms)
+{
+    internal Func<long, ScenarioTerms>? ResolveTerms { get; init; }
+
+    internal ScenarioTerms TermsFor(long units) => ResolveTerms?.Invoke(units) ?? Terms;
+}
 
 internal sealed record FreeCraftStock(long Units, long ListableUnits, long? NetAlternativeUnitCopper);
 
@@ -117,7 +122,7 @@ internal sealed class CraftAlternative(IBookHistory history, IReadModels models,
 
         var materials = await pricing.Materials(plan.Shopping, owned, inputs, cancellationToken);
         var units = (long)crafts * recipe.Output.Quantity;
-        var option = PriceCraft(units, materials, inputs.CraftTimeAndCooldownOpportunityCopper, request.Terms) with { Plan = evidence };
+        var option = PriceCraft(units, materials, inputs.CraftTimeAndCooldownOpportunityCopper, request.TermsFor(units)) with { Plan = evidence };
         if (demo || option.Cost is null) return option;
         return option with { WorkshopListingValue = await ReadWorkshopListing(market, recipeId) };
     }
@@ -172,7 +177,7 @@ internal sealed class CraftAlternative(IBookHistory history, IReadModels models,
         if (free.NetAlternativeUnitCopper is not { } unit || unit < 0)
             return new(OpportunityStatus.Unknown, CraftConstraint.NetAlternativeValueUnknown) { Units = request.Units };
         var opportunity = checked(unit * request.Units);
-        return CraftOption.Value(request.Units, new(0, opportunity), request.Terms) with
+        return CraftOption.Value(request.Units, new(0, opportunity), request.TermsFor(request.Units)) with
         {
             Materials = [new(request.ItemId, request.Units, 0, 0, 0, opportunity, OpportunityStatus.NotApplicable, OpportunityReason.None, null, [])]
         };

@@ -1,5 +1,7 @@
 # Connect a local MCP client
 
+**Private export.** MCP results can contain personal data. Grant access only to a client you trust not to forward that data.
+
 Forever Atlas has a player-facing MCP endpoint that is read-only by default. It is **off by default**, independent of the built-in advisor and its provider settings. It is not Chronicle MCP: it exposes no event store, generic command, or operator tooling. This release supports **Streamable HTTP** only, not legacy SSE, stdio, or remote HTTP.
 
 ## Opt in
@@ -14,8 +16,8 @@ Forever Atlas has a player-facing MCP endpoint that is read-only by default. It 
    | `Advisor__Mcp__Token` | The 64-hex-digit secret |
    | `Advisor__Mcp__ExpiresAt` | An explicit ISO 8601 expiry with offset, e.g. `YYYY-MM-DDTHH:mm:ssZ`; choose a short lifetime |
 
-4. In the client select Streamable HTTP. Set the URL to the **direct backend loopback** `/mcp` endpoint, e.g. `http://127.0.0.1:5000/mcp` if that is the backend listening address. Send `Authorization: Bearer <token>` on every request, preferably by referencing the client’s secret store. Do not send an `Origin` header. Clients that cannot set this header configuration are not supported. Use a trusted certificate for a local HTTPS address rather than disabling validation. Do not configure a tunnel, reverse proxy, LAN listener, third-party hosted connector, or port forward. A hosted connector’s `localhost` is not your computer.
-5. List tools, then call `get_capability_catalog`. `401` means the token is missing, incorrect, or expired; `403` indicates the direct loopback boundary refused the connection; `404` can mean MCP was not configured. `429` means the local limits were reached: back off rather than retrying in a tight loop.
+4. In the client select Streamable HTTP. Set the URL to the **direct backend loopback** `/mcp` endpoint, e.g. `http://127.0.0.1:5000/mcp` if that is the backend listening address. Send `Authorization: Bearer <token>` on every request, preferably by referencing the client’s secret store. Do not send an `Origin` header; browser-origin requests are refused. Use a trusted certificate for a local HTTPS address rather than disabling validation. Do not configure a tunnel, reverse proxy, LAN listener, third-party hosted connector, or port forward. A hosted connector’s `localhost` is not your computer.
+5. List tools, then call `get_capability_catalog`. `401` means the token is missing, incorrect, or expired; `403` means the request did not meet the direct-loopback or same-origin requirement, or sent an `Origin` header; `404` can mean MCP was not configured. `429` means the local limits were reached: back off rather than retrying in a tight loop.
 
 To revoke immediately, stop the backend. Clear the three values and restart to leave MCP off, or replace the token and expiry and restart to rotate the grant. A running backend uses the grant from startup; editing the environment of a shell does not revoke an already-running grant. Also remove the revoked token from the client. Previously fetched data may remain in the client; manage retention there. A local connector can send the returned data elsewhere, so connect only a client you trust.
 

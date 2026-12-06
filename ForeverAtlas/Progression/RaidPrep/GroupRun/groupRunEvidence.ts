@@ -88,6 +88,11 @@ export const checklistLines = (checklist: RaidPrepChecklist, names: ItemNames, v
     ));
 };
 
+// Group chat gets item IDs and readiness only, never template titles or player-supplied names.
+export const shareableChecklistLines = (checklist: RaidPrepChecklist, view: Presentation): string[] => checklist.items.map(item =>
+    view.format.fill(view.text.stockLine, { item: view.format.fill(view.text.itemId, { id: item.itemId }), target: item.requiredQuantity,
+        state: raidStockState(item, view) }));
+
 const labelOfLocation = (location: string, text: Text): string => {
     switch (location) {
         case 'bags': return text.bags;
@@ -150,16 +155,17 @@ export const instanceOptions = (lockouts: CharacterObservedLockouts | undefined,
 const resetLabel = (at: Instant, { now, text, format }: Presentation): string => !at ? text.resetUnknown
     : format.fill(new Date(at) <= now ? text.resetPassed : text.resetAt, { when: format.dateTime(at) });
 
-export const observedLockoutLines = (name: string, lockouts: CharacterObservedLockouts | undefined, view: Presentation): string[] =>
+export const observedLockoutLines = (name: string, lockouts: CharacterObservedLockouts | undefined, view: Presentation, shareable = false): string[] =>
     lockouts?.instances.filter(instance => instanceKey(instance.name) === instanceKey(name)).map(instance => joinEvidence(
-        instance.name, instance.difficulty ?? (instance.difficultyId != null ? view.format.fill(view.text.difficultyId, { id: instance.difficultyId }) : undefined),
+        shareable ? undefined : instance.name,
+        (!shareable ? instance.difficulty : undefined) ?? (instance.difficultyId != null ? view.format.fill(view.text.difficultyId, { id: instance.difficultyId }) : undefined),
         instance.locked || instance.extended ? view.text.locked : view.text.notLocked,
         resetLabel(instance.resetsAt, view), snapshotAge(lockouts, view), lockouts.completeness === SectionCompleteness.partial && view.text.partialLockoutAge,
     )) ?? [];
 
-export const manualLockoutLines = (name: string, timers: AgendaTimer[], view: Presentation): string[] =>
+export const manualLockoutLines = (name: string, timers: AgendaTimer[], view: Presentation, shareable = false): string[] =>
     timers.filter(timer => isManualLockout(timer) && instanceKey(timer.label) === instanceKey(name)).map(timer =>
-        joinEvidence(timer.label, view.text.manualLockout, resetLabel(timer.readyAt, view), snapshotAge({ observedAt: timer.recordedAt }, view, 'recordedTimer')));
+        joinEvidence(shareable ? undefined : timer.label, view.text.manualLockout, resetLabel(timer.readyAt, view), snapshotAge({ observedAt: timer.recordedAt }, view, 'recordedTimer')));
 
 const cooldownState = (timer: AgendaTimer, { now, text, format }: Presentation): string => {
     if (!timer.recordedAt || isStale(timer.recordedAt, now)) return text.unknown;
@@ -173,7 +179,7 @@ const cooldownState = (timer: AgendaTimer, { now, text, format }: Presentation):
     }
 };
 
-export const cooldownLines = (timers: AgendaTimer[], view: Presentation): string[] => timers
+export const cooldownLines = (timers: AgendaTimer[], view: Presentation, shareable = false): string[] => timers
     .filter(timer => timer.kind === TimerKind.professionCooldown)
-    .map(timer => joinEvidence(timer.label, cooldownState(timer, view), timer.source === TimerSource.manual && view.text.manual,
+    .map(timer => joinEvidence(shareable ? undefined : timer.label, cooldownState(timer, view), timer.source === TimerSource.manual && view.text.manual,
         snapshotAge({ observedAt: timer.recordedAt }, view, 'recordedTimer')));

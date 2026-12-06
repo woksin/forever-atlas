@@ -42,6 +42,8 @@ internal static class EventOwnershipRules
         ["att-collection-observed"] = EventOwnership.CarriesWorkspace,
         ["att-file-accepted"] = EventOwnership.CarriesWorkspace,
         ["attunement-state-observed"] = EventOwnership.ViaSource,
+        ["auction-fee-assumptions-cleared"] = EventOwnership.ViaSource,
+        ["auction-fee-assumptions-set"] = EventOwnership.ViaSource,
         ["auction-listings-observed"] = EventOwnership.ViaSource,
         ["auction-scan-imported-into-workspace"] = EventOwnership.CarriesWorkspace,
         ["auctionator-scan-imported-by-connector"] = EventOwnership.ViaSource,

@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { Box, Button, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
@@ -84,7 +85,7 @@ export const BeforeUpdateBackupCard = ({ workspaceId }: { workspaceId?: string }
                 {(snapshot || invalid) && <Button size='small' sx={{ alignSelf: 'start' }} onClick={() => { setSnapshot(undefined); setInvalid(false); }}>{text.clear}</Button>}
             </Stack>
             <Box component='pre' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', m: 0, p: 2, border: '1px solid', borderColor: 'divider' }}>{card}</Box>
-            <PrintActions text={card} />
+            <PrintActions audience={ExportAudience.Private} text={card} />
         </Stack>
     );
 };

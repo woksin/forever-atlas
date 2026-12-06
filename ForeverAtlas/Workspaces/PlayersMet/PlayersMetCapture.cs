@@ -10,13 +10,15 @@ internal sealed record PlayersMetCapture(string BatchId, GroupEncounter[] Encoun
 {
     const int MaxObservations = 1_000;
 
-    internal static PlayersMetCapture? Read(IReadOnlyDictionary<string, LuaValue> assignments)
+    internal static (PlayersMetCapture? Capture, string? Refusal) Read(IReadOnlyDictionary<string, LuaValue> assignments)
     {
         if (!assignments.TryGetValue(AtlasPrivateSavedVariables.Assignment, out var value) || value is not LuaTable table ||
-            table.Entries.Count is < 1 or > MaxObservations || !assignments.ContainsKey("ForeverAtlasDB")) return null;
+            table.Entries.Count == 0 || !assignments.ContainsKey("ForeverAtlasDB")) return (null, null);
+        if (table.Entries.Count > MaxObservations)
+            return (null, $"A Players Met upload may contain at most {MaxObservations} observations.");
         var export = ForeverAtlasSavedVariablesNormalizer.Normalize(assignments).AccountExport;
-        return export is null ? null : new(export.BatchId, [.. table.Entries
-            .Select(entry => entry.Value is LuaTable row ? ReadEncounter(row) : null).OfType<GroupEncounter>()]);
+        return export is null ? (null, null) : (new PlayersMetCapture(export.BatchId, [.. table.Entries
+            .Select(entry => entry.Value is LuaTable row ? ReadEncounter(row) : null).OfType<GroupEncounter>()]), null);
     }
 
     static GroupEncounter? ReadEncounter(LuaTable row)

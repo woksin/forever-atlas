@@ -7,6 +7,7 @@ using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
 using ForeverAtlas.Diagnostics.Logging;
+using ForeverAtlas.Exporting;
 using Microsoft.AspNetCore.DataProtection;
 using ModelContextProtocol.AspNetCore;
 
@@ -67,8 +68,9 @@ internal static class AdvisorHosting
         ConversationHistoryApi.Map(advisor);
         ProposalInboxApi.Map(advisor);
         McpDisclosure.Map(advisor);
-        if (mcpGrant is not null) app.MapMcp("/mcp").WithMetadata(new LocalBoundary(true));
-        else app.Map("/mcp", () => Results.NotFound());
+        if (mcpGrant is not null) app.MapMcp("/mcp").WithMetadata(new LocalBoundary(true), new ExportAudienceAttribute(ExportAudience.Private));
+        else app.Map("/mcp", () => Results.NotFound())
+            .WithMetadata(new NotAnExportAttribute("Disabled MCP returns only 404."));
     }
 
     static DirectoryInfo CreateKeyRingDirectory()

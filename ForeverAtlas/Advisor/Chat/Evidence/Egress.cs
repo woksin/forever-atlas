@@ -23,18 +23,26 @@ internal sealed record EgressEvidence(string Id, string Source, string FactType,
 
 internal static class Egress
 {
-    public static EgressCharacter Character(CharacterObservation row, string reference, bool includeName) =>
-        new(reference, includeName ? Clean(row.Name) : null, row.Level, row.ObservedAt, row.IsDemo,
-            Section(row.Bags), Section(row.Bank), Section(row.Currency));
+    // These references are created once per provider document, never persisted or derived from the ID text.
+    public static IReadOnlyDictionary<Guid, string> References(IEnumerable<Guid> identities) => identities.Distinct().Order()
+        .Select((id, index) => (id, reference: FormattableString.Invariant($"C{index + 1}")))
+        .ToDictionary(row => row.id, row => row.reference);
 
-    public static EgressInventory Inventory(InventoryObservation row, string reference, bool includeName) =>
-        new(reference, includeName ? Clean(row.Name) : null, Section(row.Bags), Section(row.Bank), row.IsDemo);
+    public static EgressPage<EgressCharacter> Characters(ToolPage<CharacterObservation> page,
+        IReadOnlyDictionary<Guid, string> references, bool includeName = false) =>
+        Page(page, WorkspaceReads.RosterSource, row => new EgressCharacter(references[row.CharacterId], includeName ? Clean(row.Name) : null,
+            row.Level, row.ObservedAt, row.IsDemo, Section(row.Bags), Section(row.Bank), Section(row.Currency)));
 
-    public static EgressImport Import(ImportObservation row) =>
-        new(row.ExportedAt, row.ImportedAt, row.CharacterCount, row.IsDemo, Clean(WorkspaceReads.ImportSource));
+    public static EgressPage<EgressInventory> Inventory(ToolPage<InventoryObservation> page,
+        IReadOnlyDictionary<Guid, string> references, bool includeName = false) =>
+        Page(page, WorkspaceReads.RosterSource, row => new EgressInventory(references[row.CharacterId], includeName ? Clean(row.Name) : null,
+            Section(row.Bags), Section(row.Bank), row.IsDemo));
 
-    public static EgressPage<TOutput> Page<TInput, TOutput>(ToolPage<TInput> page, Func<TInput, TOutput> map) =>
-        new(Clean(page.Source), [.. page.Items.Select(map)], page.NextPage, page.HasMore);
+    public static EgressPage<EgressImport> Imports(ToolPage<ImportObservation> page) =>
+        Page(page, WorkspaceReads.ImportSource, row => new EgressImport(row.ExportedAt, row.ImportedAt, row.CharacterCount, row.IsDemo, WorkspaceReads.ImportSource));
+
+    static EgressPage<TOutput> Page<TInput, TOutput>(ToolPage<TInput> page, string source, Func<TInput, TOutput> map) =>
+        new(source, [.. page.Items.Select(map)], page.NextPage, page.HasMore);
 
     public static EgressActivity Activity(string id, RankedActivity activity, string? reference, bool includeTitle, EgressEvidence[] evidence) =>
         new(Clean(id), activity.Rank, Clean(activity.Kind), Clean(activity.Module), Clean(activity.ReasonCode), activity.Minutes,

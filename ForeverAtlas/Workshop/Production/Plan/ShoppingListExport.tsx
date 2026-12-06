@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { type ReactNode, useState } from 'react';
 import { Box, Button, MenuItem, TextField, Typography } from '@mui/material';
 import type { Guid } from '@cratis/fundamentals';
@@ -66,13 +67,14 @@ export const ShoppingListExport = ({ lines, saved = false, workspaceId, fileTag 
             </Box>
             <Typography variant='subtitle2'>{text.title}</Typography>
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                <ExportNotice audience={ExportAudience.Private} />
                 <Button size='small' variant='outlined' onClick={() => copy(plain, text.labelList)}>{text.copyText}</Button>
                 <Button size='small' variant='outlined' onClick={() => download(plain, `forever-atlas-shopping-list-${fileTag}.txt`, 'text/plain;charset=utf-8')}>{text.downloadText}</Button>
                 <Button size='small' variant='outlined' onClick={() => copy(csv, text.labelCsv)}>{text.copyCsv}</Button>
                 <Button size='small' variant='outlined' onClick={() => download(csv, `forever-atlas-shopping-list-${fileTag}.csv`, 'text/csv;charset=utf-8')}>{text.downloadCsv}</Button>
             </Box>
             <AuctionatorShoppingExport lines={lines} names={names} listName={fileTag === 'restock' ? 'Forever Atlas Restock' : 'Forever Atlas'} />
-            <PrintActions />
+            <PrintActions audience={ExportAudience.Private} />
             <Typography variant='caption' color='text.secondary'>
                 {caption ?? <>{text.caption}{saved ? text.captionSaved : text.captionLive}{text.captionEnd}</>}
             </Typography>

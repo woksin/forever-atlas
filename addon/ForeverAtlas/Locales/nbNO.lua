@@ -161,6 +161,7 @@ ns.L.windowText = {
 ns.L.chat = {
     noExport = "Ingen observerte karakterer, eller eksporttidspunktet er utilgjengelig.", writtenOnLogout = "dataene skrives ved utlogging eller /reload",
     selectImport = "Velg ForeverAtlas.lua i følgeappens manuelle import. Ingen data er sendt.",
+    privateExport = "Privat eksport. Inneholder personopplysninger. Behold den til eget bruk.",
     status = "skjema %d, generasjon %d, karakterer %d.", statusRow = "%s: %s (%s)", secondsOld = "%d s gammel", ageUnknown = "ukjent alder",
     savedVariablesChanged = "SavedVariables er utilgjengelig eller støttes ikke; eksisterende data ble ikke endret.",
     savedVariables = "SavedVariables er utilgjengelig eller støttes ikke.",
@@ -328,7 +329,18 @@ local collectionTitles = {
     companions = "Kjæledyr", titles = "Titler", toys = "Leker", mounts = "Innsamlede ID-er fra riddyrjournalen", clientBuild = "Klientbygg og realm", addonCost = "Ressursbruk for Forever Atlas (ubekreftet)", sessions = "Manuelle farmøkter",
 }
 for _, category in ipairs(ns.collectionOrder) do category[2] = collectionTitles[category[1]] or category[2] end
+ns.L.tooltipItemNeedsExpand = "Hold Shift mens du peker for å se flere behov"
+ns.L.tooltipItemNeedsMore = "Flere behov vises ikke"
+ns.L.tooltipNeededFor = "Trengs til %s · %s"
+ns.L.tooltipNeedGoal = "mål: %s"
+ns.L.tooltipNeedProduction = "produksjonsplan: %s"
+ns.L.tooltipNeedPlan = "en produksjonsplan"
+ns.L.tooltipNeedKeep = "behold-regel i arbeidsområdet"
+ns.L.tooltipNeedQuest = "oppdrag: %s"
+ns.L.tooltipRestockTarget = "lagerpåfylling til %.0f"
+ns.L.tooltipRestockBags = "lagerpåfylling til %.0f (%.0f i poser)"
 local tooltipTitles = {
+    itemNeeds = "Lagrede mål, produksjonsplaner, behold-regler og observerte oppdragsbehov",
     stock = "Observerte egne gjenstander etter karakter og plassering", vendor = "Lagret selgerverdi",
     market = "Lagret netto markedsestimat", de = "Lagret disenchant-estimat", crafters = "Observerte produsenter",
     transfer = "Lagret overføring og reservasjon", upgrade = "Lagret oppgraderingstips",

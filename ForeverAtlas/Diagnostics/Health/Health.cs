@@ -1,3 +1,4 @@
+using ForeverAtlas.Exporting;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ForeverAtlas.Diagnostics.Health;
@@ -7,6 +8,7 @@ namespace ForeverAtlas.Diagnostics.Health;
 /// </summary>
 [ApiController]
 [Route("api/diagnostics/health")]
+[NotAnExport("Redacted health checks for the in-app view; the separate bundle endpoint produces the export.")]
 public class DiagnosticsHealthController(DiagnosticsSnapshot snapshot) : ControllerBase
 {
     [HttpGet]

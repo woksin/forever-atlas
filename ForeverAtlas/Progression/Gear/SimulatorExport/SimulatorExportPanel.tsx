@@ -1,3 +1,4 @@
+import { ExportAudience } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
@@ -48,8 +49,8 @@ export const SimulatorExportPanel = ({ workspaceId, characterId }: { workspaceId
                 <Typography variant='body2' color='text.secondary'>{text.details}</Typography>
                 {!ids && <Typography role='status'>{text.noItems}</Typography>}
                 <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                    <Stack role='group' aria-label={text.wowsims}><Typography component='h3' variant='subtitle2'>{text.wowsims}</Typography><PrintActions key={simText} text={simText} print={false} /></Stack>
-                    <Stack role='group' aria-label={text.ids}><Typography component='h3' variant='subtitle2'>{text.ids}</Typography><PrintActions key={ids} text={ids} print={false} /></Stack>
+                    <Stack role='group' aria-label={text.wowsims}><Typography component='h3' variant='subtitle2'>{text.wowsims}</Typography><PrintActions audience={ExportAudience.Shareable} key={simText} text={simText} print={false} /></Stack>
+                    <Stack role='group' aria-label={text.ids}><Typography component='h3' variant='subtitle2'>{text.ids}</Typography><PrintActions audience={ExportAudience.Shareable} key={ids} text={ids} print={false} /></Stack>
                 </Stack>
             </Stack>}
         </QueryState>

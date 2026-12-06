@@ -19,6 +19,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
     const int MaximumMailRows = MailExpiry.MaximumRows;
     const int MaximumAuctionListings = 150;
     const int MaximumLockouts = 100;
+    const int MaximumSectionsPerCharacter = 128;
 
     public static NormalizationResult Normalize(IReadOnlyDictionary<string, LuaValue> assignments)
     {
@@ -171,6 +172,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             return new(WatchedQuests: questList);
         }
 
+        fields.RequireEntryLimit(MaximumSectionsPerCharacter);
         var readings = fields.Section("watchedQuests", TrainerAndQuestFields.QuestReadings) ?? [];
         var watchedIds = questList?.Watches.Select(watch => watch.QuestId).ToHashSet();
         var sections = new ExportedSections(

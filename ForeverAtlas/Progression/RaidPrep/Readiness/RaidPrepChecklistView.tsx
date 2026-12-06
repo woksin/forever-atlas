@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useId, useState } from 'react';
 import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
@@ -85,6 +86,7 @@ const MissingItemsExport = ({ items, names }: { items: readonly RaidPrepItemRead
     };
     return (
         <Stack spacing={1} alignItems='flex-start'>
+            <ExportNotice audience={ExportAudience.Private} />
             <TextField multiline fullWidth size='small' label={msg.shoppingList} value={text}
                 helperText={msg.shoppingHelp}
                 slotProps={{ input: { readOnly: true } }} />
@@ -129,7 +131,7 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
                 {runner.error && <Alert severity='error'>{runner.error}</Alert>}
                 {canRestock && items.length > 0 && <RaidPrepRestock workspaceId={workspaceId} assignment={assignment} />}
                 <MissingItemsExport items={items} names={names} />
-                <PrintActions text={checklistSummary(checklist, character, raid, now, msg, locale, names)} />
+                <PrintActions audience={ExportAudience.Private} text={checklistSummary(checklist, character, raid, now, msg, locale, names)} />
             </Stack>
         </Paper>
     );

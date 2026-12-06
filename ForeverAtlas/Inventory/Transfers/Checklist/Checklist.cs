@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
@@ -23,6 +24,7 @@ public record TransferChecklist(
     ObservedSectionAge RecipientBags, ObservedSectionAge RecipientBank, MailCapacitySpace RecipientSpace,
     DateTimeOffset EvaluatedAt, DateTimeOffset? StackSizeObservedAt, DateTimeOffset? MailObservedAt, bool IsDemo, TransferChecklistStep[] Steps)
 {
+    [NotAnExport("Reads a workspace transfer checklist for the in-app planning view.")]
     public static async Task<TransferChecklist?> TransferChecklistForItem(
         WorkspaceId workspaceId, CharacterId recipientId, int itemId, IReadModels models, TimeProvider clock)
     {
@@ -109,6 +111,7 @@ public record TransferNeed(int ItemId, string? ItemName, long Restock, long Goal
 {
     public long Quantity => Math.Max(Restock, Goal) + Craft;
 
+    [NotAnExport("Reads recipient needs for the in-app transfer planner.")]
     public static async Task<IEnumerable<TransferNeed>> TransferNeedsForRecipient(
         WorkspaceId workspaceId, CharacterId recipientId, IReadModels models)
     {

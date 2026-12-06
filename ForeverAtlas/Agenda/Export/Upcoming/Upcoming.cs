@@ -11,6 +11,7 @@ using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Professions.Matrix.Records;
 using ForeverAtlas.Today.Advice.Current;
@@ -30,6 +31,8 @@ internal sealed record AgendaItem(string Kind, string Label, long At, string Sta
 
 [ApiController]
 [Route("api/agenda/export/upcoming")]
+[Cratis.Arc.AspNetResult]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class AgendaExportController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices,
     IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog) : ControllerBase
 {

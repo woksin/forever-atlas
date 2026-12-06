@@ -116,23 +116,18 @@ static async Task RunApplication(string[] commandLine)
     app.UseRouting();
     app.UseWebSockets();
     app.UseMiddleware<LoopbackBoundary>();
-    app.MapAdvisor();
-    ErasureApi.Map(app);
-    ConnectorErasureApi.Map(app);
+    app.MapAtlasEndpoints();
     // Before the command endpoints, so an import request is refused before its body is read.
     app.Use(WorkspaceImportBoundary.Invoke);
+    app.Use(ImportUploadBoundary.Invoke);
 
     app.UseDefaultFiles();
     app.UseStaticFiles();
 
-    app.MapControllers();
     app.UseCratis();
 
     app.UseSwagger();
     app.UseSwaggerUI();
-    app.MapDefaultEndpoints();
-    app.MapPairing();
-    app.MapFallbackToFile("/index.html").WithMetadata(new PairingShell());
 
     await app.RunAsync();
 }

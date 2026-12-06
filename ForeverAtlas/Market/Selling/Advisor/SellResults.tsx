@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { Guid } from '@cratis/fundamentals';
 import { useState, type ReactNode } from 'react';
@@ -59,7 +60,8 @@ const Proceeds = ({ rows }: { rows: SellAdvice[] }) => {
         else totals.real += BigInt(row.proceedsCopper);
     }
     return <Typography variant='body2'>{format.fill(text.results.proceeds, { amount: bigCopper(totals.real), unknown: totals.unknown })}
-        {totals.fixture > 0n && format.fill(text.results.fixtureProceeds, { amount: bigCopper(totals.fixture) })}</Typography>;
+        {totals.fixture > 0n && format.fill(text.results.fixtureProceeds, { amount: bigCopper(totals.fixture) })}
+        {rows.some(row => row.decision === SellDecision.post && row.proceedsCopper != null) && ` · ${text.results.feeAssumption}`}</Typography>;
 };
 
 const PriceEvidence = ({ row }: { row: SellAdvice }) => {
@@ -75,7 +77,7 @@ const PriceEvidence = ({ row }: { row: SellAdvice }) => {
             })}</Typography>
         </> : <Typography variant='body2'>{row.market ? format.fill(text.results.pricesUnknownMarket, { market: row.market }) : text.results.pricesUnknown}</Typography>}
         <Typography variant='body2'>{row.fees
-            ? format.fill(text.results.fees, { percent: format.number(row.fees.cutBasisPoints / 100, 2), deposit: copper(row.fees.depositCopper), source: row.fees.source, time: instant(row.fees.recordedAt) })
+            ? format.fill(text.results.fees, { percent: format.number(row.fees.cutBasisPoints / 100, 2), deposit: copper(row.fees.depositCopper), source: row.fees.source === 'workspace-assumptions' ? text.results.feeAssumption : row.fees.source, time: instant(row.fees.recordedAt) })
             : text.results.feesUnknown}</Typography>
         <Typography variant='body2'>{row.vendor
             ? format.fill(text.results.vendor, { price: copper(row.vendor.unitCopper), source: row.vendor.source, time: instant(row.vendor.recordedAt) })
@@ -98,6 +100,7 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
     const headings = [text.results.headings.stack, text.results.headings.advice, text.results.headings.prices, text.results.headings.proceeds];
     return <Box sx={{ display: 'grid', gap: 1 }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+            <ExportNotice audience={ExportAudience.Private} />
             <Proceeds rows={rows} /><Button onClick={() => downloadCsv(rows)}>{text.results.exportCsv}</Button>
         </Box>
         <TableContainer component={Paper} variant='outlined'>
@@ -120,6 +123,7 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
                     <TableCell><PriceEvidence row={row} />{observedEvidence(row.itemId)}</TableCell>
                     <TableCell>{row.decision === SellDecision.keep ? text.results.notForSale : copper(row.proceedsCopper)}
                         {row.auctionUnitCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.askTarget, { price: copper(row.auctionUnitCopper) })}</Typography>}
+                        {row.afterCutCopper != null && <Typography variant='caption' display='block'>{text.results.feeAssumption}</Typography>}
                         {row.afterCutCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.afterCut, { price: copper(row.afterCutCopper) })}</Typography>}
                         {row.evidenceExpiresAt != null && <Typography variant='caption' display='block'>{format.fill(text.results.expires, { time: instant(row.evidenceExpiresAt) })}</Typography>}
                     </TableCell>

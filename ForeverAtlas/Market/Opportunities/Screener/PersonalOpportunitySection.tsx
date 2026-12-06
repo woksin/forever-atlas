@@ -7,6 +7,7 @@ import { Alert, Button, Paper, Stack, Table, TableBody, TableCell, TableContaine
 import { useEffect, useState } from 'react';
 import { QueryState } from '../../../Design/QueryState';
 import { scrollTableSx } from '../../../Design/responsive';
+import { auctionAssumptionText } from '../../Selling/Assumptions/auctionAssumptionText';
 import { PersonalOpportunities } from '../Ranking/Ranking';
 import { opportunitiesText } from '../opportunitiesText';
 import { OpportunityEvidenceDrawer } from './OpportunityEvidenceDrawer';
@@ -15,6 +16,7 @@ import { useOpportunityFormat } from './useOpportunityFormat';
 export const PersonalOpportunitySection = ({ workspaceId, marketKey }: { workspaceId: Guid; marketKey: string }) => {
     const text = useTranslation(opportunitiesText);
     const personal = text.personal;
+    const { label: feeAssumption } = useTranslation(auctionAssumptionText);
     const { copper, format, itemLabel, label } = useOpportunityFormat();
     const request = { workspaceId, marketKey };
     const [result, refresh] = PersonalOpportunities.use(request);
@@ -35,6 +37,7 @@ export const PersonalOpportunitySection = ({ workspaceId, marketKey }: { workspa
 
     return <Stack spacing={2} sx={{ minWidth: 0 }}>
         <Typography variant='body2'>{personal.objective}</Typography>
+        {rows.some(row => row.scenarios && !row.candidate.isFixture) && <Typography variant='caption'>{feeAssumption}</Typography>}
         <Stack direction='row' alignItems='center' gap={1} flexWrap='wrap'>
             <Typography>{personal.spendable}: {copper(result.data?.spendableCopper)}</Typography>
             <Button disabled={result.isPerforming} onClick={() => { setOpened(undefined); refresh(request); }}>{text.refresh}</Button>

@@ -166,7 +166,7 @@ export const opportunitiesText = defineTranslations('en', {
             PortfolioGates: 'No longer passes checks with prior selections',
         },
         inputs: {
-            ObservedSensitivity: 'Historical reference and current ask; workspace fee assumption',
+            ObservedSensitivity: 'Historical reference and current ask; fees assumed, not verified on Forever. Includes one lost deposit.',
             FixtureSensitivity: 'Bundled synthetic scenario',
         },
         outcomes: {
@@ -466,7 +466,7 @@ export const opportunitiesText = defineTranslations('en', {
                 PortfolioGates: 'Består ikke lenger kontrollene etter tidligere valg',
             },
             inputs: {
-                ObservedSensitivity: 'Historisk referanse og observert pris; gebyrforutsetning fra arbeidsområdet',
+                ObservedSensitivity: 'Historisk referanse og observert pris; gebyrer antatt, ikke bekreftet på Forever. Inkluderer ett tapt depositum.',
                 FixtureSensitivity: 'Innebygd syntetisk scenario',
             },
             outcomes: {

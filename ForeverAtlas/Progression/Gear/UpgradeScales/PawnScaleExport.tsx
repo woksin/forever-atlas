@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
@@ -25,6 +26,7 @@ export const PawnScaleExport = ({ name, weights }: { name: string; weights: read
 
     return (
         <Stack spacing={1} alignItems='flex-start'>
+            <ExportNotice audience={ExportAudience.Private} />
             <Button disabled={!tag} onClick={() => void copy()}>{pawn.copy}</Button>
             <Typography variant='body2' color='text.secondary'>
                 {tag ? pawn.usesSaved : pawn.needsStat}

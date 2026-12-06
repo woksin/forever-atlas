@@ -88,7 +88,7 @@ const Details = ({ deal }: { deal: MarketDeal }) => {
             case 'cut-applied':
                 return assumption.amount == null ? assumption.text
                     : format.fill(template, { percent: format.number(assumption.amount), source: assumption.source ?? '' });
-            case 'deposit-not-deducted':
+            case 'deposit-deducted':
                 return assumption.amount == null ? assumption.text
                     : format.fill(template, { deposit: formatCopper(assumption.amount, format.locale) });
             default:
@@ -131,7 +131,7 @@ export interface DealsTableProps {
 
 /** One row per observed price gap, with the scan it rests on beside it and the assumptions one click away. */
 export const DealsTable = ({ workspaceId, deals, renderActions }: DealsTableProps) => {
-    const { table, kinds, comparisons } = useTranslation(dealText);
+    const { table, kinds, comparisons, assumptions } = useTranslation(dealText);
     const format = useMessageFormat();
     const [open, setOpen] = useState<string>();
     return (
@@ -167,11 +167,13 @@ export const DealsTable = ({ workspaceId, deals, renderActions }: DealsTableProp
                                     </TableCell>
                                     <TableCell align='right'>
                                         {formatCopper(deal.compareCopper, format.locale)}
-                                        <Typography variant='body2' color='text.secondary'>{dealLabel(comparisons, deal.kind)}</Typography>
+                                        <Typography variant='body2' color='text.secondary'>{deal.craft && deal.assumptions.some(assumption => assumption.code === 'deposit-unknown')
+                                            ? assumptions['deposit-unknown'] : dealLabel(comparisons, deal.kind)}</Typography>
                                     </TableCell>
                                     <TableCell align='right'>
                                         {formatCopper(deal.profitCopper, format.locale)}
                                         <Typography variant='body2' color='text.secondary'>{deal.craft ? table.craftGap : table.unitGap}</Typography>
+                                        {deal.craft && <Typography variant='caption' display='block'>{assumptions['fee-scenario']}</Typography>}
                                     </TableCell>
                                     <TableCell><Evidence deal={deal} /></TableCell>
                                     <TableCell>

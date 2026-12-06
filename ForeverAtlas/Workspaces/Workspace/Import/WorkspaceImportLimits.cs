@@ -46,6 +46,8 @@ namespace ForeverAtlas.Workspaces.Workspace.Import;
 /// </summary>
 public static class WorkspaceImportLimits
 {
+    internal const int MaxSections = 128;
+
     /// <summary>Account snapshots and catalog, timer, loot log and client observation pages together.</summary>
     public const int MaxAccountExports = 1024;
 
@@ -202,8 +204,7 @@ public static class WorkspaceImportLimits
 
     const int Rows = ImportAccountExportValidator.MaximumSectionRows;
 
-    // The nested arrays of an account snapshot, with the caps the account importer's validator enforces. Lists the
-    // validator leaves unbounded (quests, factions, attunements, known recipes) take its section row cap.
+    // The nested arrays of an account snapshot. Backups retain the stricter general section row cap on quest lists.
     static (string[] Path, int Cap)[] AccountSnapshotCaps()
     {
         string[] snapshot = ["accountExports", Any];

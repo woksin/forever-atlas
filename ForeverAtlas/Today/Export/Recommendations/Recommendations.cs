@@ -5,6 +5,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Today.Advice.Current;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Workspaces;
@@ -61,6 +62,8 @@ public record ExportRequest(Guid WorkspaceId, Guid CharacterId, string MarketKey
 // The exact local key is supplied in a POST body, never in a URL. Only a digest was imported.
 [ApiController]
 [Route("api/today/export/recommendations")]
+[Cratis.Arc.AspNetResult]
+[ExportAudienceAttribute(ExportAudience.Private)]
 public class RecommendationsController(IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices,
     IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog) : ControllerBase
 {

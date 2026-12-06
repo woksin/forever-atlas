@@ -63,6 +63,7 @@ sealed record AddonSessionFile(IReadOnlyList<AddonFarmSessionReport> Sessions, I
 
         AddonFarmSessionReport? ReadRow(SavedVariablesFields row)
         {
+            row.RequireChildEntryLimit("loot", LootLimit);
             try
             {
                 var key = BoundedText(row, "id");

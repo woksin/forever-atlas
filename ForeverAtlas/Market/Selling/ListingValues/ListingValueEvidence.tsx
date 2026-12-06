@@ -23,6 +23,7 @@ export const ListingValueEvidence = ({ value, showPrice }: { value?: Value | nul
         })}
         <Typography variant='caption' component='span' display='block' color='text.secondary'>
             {format.fill(text.evidence, { source: sources[value.source] ?? value.source, count: value.sampleSize })}
+            {amount != null && ` · ${text.feeAssumption}`}
             {amount != null && !value.hasDeposit ? ` · ${text.depositUnknown}` : ''}
         </Typography>
         <PriceHistoryLabel depth={value.historyDepth} />

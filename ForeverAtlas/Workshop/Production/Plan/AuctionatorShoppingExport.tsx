@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { Alert, Box, Button, TextField, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
@@ -32,6 +33,7 @@ export const AuctionatorShoppingExport = ({ lines, names, listName }: {
     return <>
         <Button size='small' variant='outlined' onClick={() => { setShown(!shown); setStatus(undefined); }}>{text.auctionator}</Button>
         {shown && <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <ExportNotice audience={ExportAudience.Private} />
             <Alert severity='info' variant='outlined'>{format.fill(text.auctionatorNote, { version: auctionatorFormatVersion })}</Alert>
             {omitted > 0 && <Alert severity='warning' variant='outlined'>{format.fill(text.auctionatorOmitted, { count: omitted })}</Alert>}
             {value && <>

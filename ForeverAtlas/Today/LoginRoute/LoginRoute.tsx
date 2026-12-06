@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ExportAudience } from '../../Exporting/ExportNotice';
 import { Box, Chip, Link, Typography } from '@mui/material';
 import { Link as RouterLink } from 'react-router-dom';
 import { InstanceCapSummary } from '../../Agenda/Instances';
@@ -70,7 +71,7 @@ export const LoginRoute = (inputs: LoginRouteInputs) => {
             {!loading && !unavailable && stops.length === 0 && <Typography role='status' variant='body2'>{text.empty}</Typography>}
             {stops.length > 0 && (
                 <>
-                    <PrintActions text={loginRouteSummary(route)} />
+                    <PrintActions audience={ExportAudience.Private} text={loginRouteSummary(route)} />
                     <Typography variant='caption' color='text.secondary'>{availableMinutes === undefined ? text.noBudget : format.fill(text.budget, { minutes: availableMinutes })} · {text.estimateNote}</Typography>
                     <Box component='ol' sx={{ m: 0, pl: 2.5, display: 'grid', gap: 1.5 }}>
                         {stops.map(stop => <Stop key={stop.character.id.toString()} stop={stop} route={route} />)}
