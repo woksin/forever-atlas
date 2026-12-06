@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
@@ -304,7 +305,13 @@ public record ProductionPlan(
                 craft.Depth > 0, craft.Crafter is not null && craft.Crafter.CharacterId != producer.CharacterId
                     ? $"Crafted by {craft.Crafter.CharacterName}; send the result to {producer.CharacterName}."
                     : string.Empty)
-                { CrafterId = craft.Crafter?.CharacterId, CatalogSource = craft.Recipe.IsObserved ? "observed" : "synthetic" }).ToArray();
+            {
+                CrafterId = craft.Crafter?.CharacterId,
+                CatalogSource = craft.Recipe.IsObserved ? "observed" : "synthetic",
+                ObservedOutput = craft.Recipe.IsObserved && craft.Recipe.Output is { ItemId: > 0, Quantity: > 0 } output
+                    ? new(output.ItemId, craft.Crafts * output.Quantity)
+                    : null
+            }).ToArray();
             var inputs = ordered.SelectMany((craft, index) => craft.Recipe.Reagents.OrderBy(reagent => reagent.ItemId)
                 .Select(reagent => new PlanStepInput(firstCraftIndex + index, reagent.ItemId, craft.Crafts * reagent.Quantity))).ToArray();
             return (steps, inputs);
@@ -479,7 +486,13 @@ public record CraftStep(int Order, int RecipeId, string RecipeName, long Crafts,
 {
     public CharacterId? CrafterId { get; init; }
     public string CatalogSource { get; init; } = "synthetic";
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public CraftOutput? ObservedOutput { get; init; }
 }
+
+/// <summary>The minimum observed output for this saved craft batch; absent for old snapshots and fixtures.</summary>
+public record CraftOutput(int ItemId, long Units);
 
 /// <summary>
 /// A suggested move of owned stock to the crafter. <paramref name="IsSameFaction"/> false means the move needs checking.

@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { SourceHealth } from '../Onboarding/Setup/SourceHealth';
 import { CharacterMapping } from '../Onboarding/Setup/Mapping/CharacterMapping';
+import { ConnectorCredentialSettings } from '../Workspaces/Workspace/Erasure/ConnectorCredentialSettings';
 import { recentlyDeletedWorkspace, WorkspaceErasure } from '../Workspaces/Workspace/Erasure/WorkspaceErasure';
 import { WorkspaceDeletion } from '../Workspaces/Workspace/Deletion/WorkspaceDeletion';
 import { WorkspaceImport } from '../Workspaces/Workspace/Import/WorkspaceImport';
@@ -152,9 +153,11 @@ export const SettingsPage = () => {
                 <Typography color='text.secondary'>{multiComputer}</Typography>
                 {selected && <>
                     <Box><WorkspaceExportDownload workspaceId={selected.id}>{page.downloadJson}</WorkspaceExportDownload></Box>
+                    {!selected.isDemo && <ConnectorCredentialSettings key={selected.id.toString()} workspace={selected.id.toString()} />}
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
                 {deletedWorkspace && <WorkspaceErasure key={deletedWorkspace} id={deletedWorkspace} />}
+                <WorkspaceErasure />
                 <WorkspaceImport key={workspaceId} onImported={select} workspace={selected && !selected.isDemo ? selected : undefined} />
             </Section>
             <Section title={page.addons} id='addons'>

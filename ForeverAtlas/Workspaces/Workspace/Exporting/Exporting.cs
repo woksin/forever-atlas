@@ -742,7 +742,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             Companions: character.Companions,
             Titles: character.Titles,
             Toys: character.Toys,
-            ClientBuild: character.ClientBuild is { HardcoreActive: not null } build ? build : null),
+            ClientBuild: character.ClientBuild is { HardcoreActive: not null } build ? build : null)
+        {
+            RepeatableQuests = character.RepeatableQuests
+        },
         character.Region, character.Ruleset);
 
     // The character rows are in batch order. Each observation keeps the source that first recorded it.

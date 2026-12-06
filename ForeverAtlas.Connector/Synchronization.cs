@@ -15,26 +15,37 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
     {
         LocalFiles.VerifyNoLinks(cursorPath);
         if (!File.Exists(cursorPath)) return [];
-        return JsonSerializer.Deserialize<Dictionary<string, CursorEntry>>(
+        return await ReadCursor(cursorPath, cancellationToken);
+    }
+
+    static async Task<Dictionary<string, CursorEntry>> ReadCursor(string cursorPath, CancellationToken cancellationToken) =>
+        JsonSerializer.Deserialize<Dictionary<string, CursorEntry>>(
             await LocalFiles.Read(cursorPath, 256 * 1024, cancellationToken), ConnectorSettings.Json)
             ?? throw new InvalidDataException("The local cursor is invalid.");
-    }
 
     internal static async Task RemoveWorkspaceCursor(ConnectorSettings settings, string cursorPath, CancellationToken cancellationToken)
     {
-        var cursor = await LoadCursor(cursorPath, cancellationToken);
-        if (cursor.Count == 0) return;
-
-        // Old entries only contain a hash. Only keys reproducible from the current pairing prove legacy ownership.
-        var currentKeys = settings.Sources.Select(source => Key(settings, source, settings.SourcePath(source)))
-            .Concat(settings.AuctionatorSources.Select(source => AuctionatorKey(settings, source, source.PathUnder(settings.WowRoots))))
-            .ToHashSet(StringComparer.Ordinal);
+        if (!LocalFiles.ExistsForCleanup(cursorPath)) return;
+        var cursor = await ReadCursor(cursorPath, cancellationToken);
         var scope = WorkspaceScopeFor(settings);
-        var removed = false;
-        foreach (var (key, entry) in cursor.ToArray())
-            if (entry.WorkspaceScope == scope || (entry.WorkspaceScope is null && currentKeys.Contains(key)))
-                removed |= cursor.Remove(key);
-        if (removed) await LocalFiles.Replace(cursorPath, JsonSerializer.Serialize(cursor, ConnectorSettings.Json), cancellationToken);
+        var currentKeys = new Lazy<HashSet<string>>(() => settings.Sources.Select(source => Key(settings, source, settings.SourcePath(source)))
+            .Concat(settings.AuctionatorSources.Select(source => AuctionatorKey(settings, source, source.PathUnder(settings.WowRoots))))
+            .ToHashSet(StringComparer.Ordinal));
+
+        // Legacy entries lack a workspace scope. Only a key reproducible from the current pairing proves ownership.
+        var owned = cursor.Where(pair => IsOwned(pair.Key, pair.Value)).Select(pair => pair.Key).ToArray();
+        if (owned.Length == 0) return;
+        foreach (var key in owned) cursor.Remove(key);
+        await LocalFiles.Replace(cursorPath, JsonSerializer.Serialize(cursor, ConnectorSettings.Json), cancellationToken);
+        if ((await ReadCursor(cursorPath, cancellationToken)).Any(pair => IsOwned(pair.Key, pair.Value)))
+            throw new IOException("Workspace cursor removal could not be verified.");
+
+        bool IsOwned(string key, CursorEntry? entry) => entry?.WorkspaceScope switch
+        {
+            { Length: 64 } defined when defined.All(Uri.IsHexDigit) => string.Equals(defined, scope, StringComparison.OrdinalIgnoreCase),
+            null when entry is not null && currentKeys.Value.Contains(key) => true,
+            _ => throw new InvalidDataException("The import cursor scope could not be verified.")
+        };
     }
 
     static string WorkspaceScopeFor(ConnectorSettings settings) => Hash(LocalFiles.Utf8.GetBytes(
@@ -72,10 +83,11 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
 
     internal async Task Watch(CancellationToken cancellationToken)
     {
-        if (settings.Sources.Length + settings.AuctionatorSources.Length == 0)
-            throw new InvalidDataException("Configure at least one source before syncing.");
         LocalFiles.VerifyNoLinks(cursorPath + ".lock");
         using var exclusive = LocalFiles.OpenWrite(cursorPath + ".lock", FileMode.OpenOrCreate, FileAccess.ReadWrite);
+        if (erasure is not null && await erasure.StopIfErased(cursorPath, cancellationToken)) return;
+        if (settings.Sources.Length + settings.AuctionatorSources.Length == 0)
+            throw new InvalidDataException("Configure at least one source before syncing.");
         var cursor = await LoadCursor(cursorPath, cancellationToken);
         var watch = settings.Sources.Select((source, index) => new WatchEntry(settings.SourcePath(source), Key(source), source, null) { Label = $"Source {index + 1}" })
             .Concat(settings.AuctionatorSources.Select((source, index) =>

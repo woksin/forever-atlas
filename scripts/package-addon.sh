@@ -46,6 +46,11 @@ if ! printf '%s\n' 'local _, ns = ...' 'ns.opportunityChecklist = { schema = 1 }
     exit 1
 fi
 
+if ! printf '%s\n' 'ForeverAtlasCraftQueue = { schema = 1 }' | cmp -s - "$addon/Generated/CraftQueue.lua"; then
+    printf 'Refusing to package a non-default Generated/CraftQueue.lua. Use a clean release checkout.\n' >&2
+    exit 1
+fi
+
 if ! printf '%s\n' 'ForeverAtlasAlsoOn = { schema = 1 }' | cmp -s - "$addon/Generated/AlsoOn.lua"; then
     printf 'Refusing to package a non-default Generated/AlsoOn.lua. Use a clean release checkout.\n' >&2
     exit 1

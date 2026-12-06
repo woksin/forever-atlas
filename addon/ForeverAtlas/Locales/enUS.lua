@@ -2,11 +2,24 @@ local _, ns = ...
 -- Labels for navigation, collection and tooltip preferences; enUS is the fallback locale.
 ns.L = {
     title = "Forever Atlas", today = "Today", agenda = "Agenda", characters = "Characters", inventory = "Inventory search",
-    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [character], /fatlas session, /fatlas export, or /fatlas watch for quest help.",
+    slashHelp = "Use /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [character], /fatlas session, /fatlas export, /fatlas watch for quest help, or /fatlas repeatable for daily and weekly assumptions.",
+    craftQueue = "Craft Queue",
+    craftQueueText = {
+        unavailable = "No current craft queue for this character and build. Export it from Workshop, then reload manually.",
+        cachedAt = "Craft queue exported %s", empty = "No unchecked crafts were exported for this character.",
+        notice = "Craft by hand. Check marks estimate progress from bag gains after opening this panel. Moving or buying items can also count. Nothing is sent back to the app.",
+        recipe = "Recipe #%d", row = "%d. %s: %.0f × %s", intermediate = "Intermediate", final = "Final",
+        checked = "[x] Output gain observed", pending = "[ ] Waiting for enough new output in bags",
+        unknownOutput = "[ ] Output unknown; check this step in the app", noCount = "[ ] Bag count unavailable",
+    },
     addonCost = {
         notSaved = "No addon cost reading was saved.", unknown = "unknown",
         row = "Partial, unverified reading: cached memory %s; cached total CPU %s; SavedVariables estimate %s.",
         verdict = "Is Atlas slowing the game down? Unknown. These numbers alone cannot tell.",
+    },
+    repeatableQuests = {
+        help = "Unverified assumptions: /fatlas repeatable ID daily|weekly COPPER|- REP|- flag|noflag. Use flag only if you expect the completion flag to reset. Remove: /fatlas repeatable remove ID.",
+        limit = "You can configure up to 16 repeatable quests.", saved = "Repeatable quest assumptions saved.",
     },
     watch = {
         help = "Watch: /fatlas watch 123, 456; label; optional group (quest links also work). To remove: /fatlas watch remove 123, 456. To see all: /fatlas watch list.",
@@ -132,7 +145,7 @@ ns.L = {
             gatheringNodes = "Own gathering nodes",
             activeBuffs = "Active buffs", personalWorldBuffs = "Personal world-buff log",
             questRewardOffers = "Quest reward offers",
-            rareSightings = "Rare and elite sightings", hunterPets = "Hunter pets", disenchantYields = "Disenchant yields", instanceEntries = "Instance entries", instanceRecaps = "Instance run observations", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", trainerVisits = "Trainer visits", ownLoot = "Own loot receipts", professionSkillLines = "Observed profession lines", recipeVendorSightings = "Recipe vendor sightings", reputation = "Reputation",
+            rareSightings = "Rare and elite sightings", hunterPets = "Hunter pets", disenchantYields = "Disenchant yields", instanceEntries = "Instance entries", instanceRecaps = "Instance run observations", playedTime = "Played time", xpGains = "XP gain windows", deaths = "Death log", quests = "Quests", watchedQuests = "Watched quest readings", repeatableQuests = "Repeatable quests", trainerVisits = "Trainer visits", ownLoot = "Own loot receipts", professionSkillLines = "Observed profession lines", recipeVendorSightings = "Recipe vendor sightings", reputation = "Reputation",
             foreverProgression = "Forever progression", hearth = "Bind location and hearthstone", flightMaps = "Flight maps", companions = "Companions", titles = "Titles", toys = "Toys", mounts = "Mounts", clientBuild = "Client probe", items = "Item catalog", addonCost = "Forever Atlas addon cost (unverified)",
             pvpProgress = "PvP rank and honor (unverified)",
             observerErrors = "Addon observer errors",
@@ -545,7 +558,7 @@ ns.collectionOrder = {
     { "pvpProgress", "PvP rank and honor (unverified)" },
     { "lootLog", "Personal loot log" },
     { "eventCalendar", "Calendar sightings at login (unverified)" }, { "apiCapabilities", "Client API probe (unverified)" },
-    { "watchedQuests", "Watched quest readings" }, { "trainerVisits", "Trainer visits" }, { "ownLoot", "Own loot receipts" }, { "recipeVendorSightings", "Recipe vendor sightings" },
+    { "watchedQuests", "Watched quest readings" }, { "repeatableQuests", "Repeatable quests" }, { "trainerVisits", "Trainer visits" }, { "ownLoot", "Own loot receipts" }, { "recipeVendorSightings", "Recipe vendor sightings" },
     { "playedTime", "Played time and level snapshots" }, { "xpGains", "XP gains and pace" }, { "deaths", "Death log" },
     { "companions", "Companions" }, { "titles", "Titles" }, { "toys", "Toys" }, { "mounts", "Collected mount journal IDs" }, { "clientBuild", "Client build and realm" }, { "addonCost", "Forever Atlas addon cost (unverified)" }, { "sessions", "Manual farm sessions" },
 }

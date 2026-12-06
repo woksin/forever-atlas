@@ -92,6 +92,7 @@ internal static class LinkedObservations
             HunterPets = Merge(members.Select(row => row.HunterPets), (row, prior) => row.Merge(prior)),
             RepairQuote = Latest(members.Select(row => row.RepairQuote), row => row.ObservedAt),
             ProfessionSkillLines = Latest(members.Select(row => row.ProfessionSkillLines), row => row.ObservedAt),
+            RepeatableQuests = Latest(members.Select(row => row.RepeatableQuests), row => row.ObservedAt),
             QuestItemNeeds = Latest(members.Select(row => row.QuestItemNeeds), row => row.ObservedAt),
             QuestRewardOffers = Merge(members.Select(row => row.QuestRewardOffers), (row, prior) => row.Merge(prior)),
             GatheringNodes = Merge(members.Select(row => row.GatheringNodes), (row, prior) => row.Merge(prior)),

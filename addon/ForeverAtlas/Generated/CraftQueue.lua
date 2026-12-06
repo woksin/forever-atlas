@@ -1,0 +1,1 @@
+ForeverAtlasCraftQueue = { schema = 1 }

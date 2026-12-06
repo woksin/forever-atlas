@@ -18,6 +18,7 @@ public static class NovaWorldBuffsSavedVariablesNormalizer
     const long LatestTimestamp = 4102444800;
     const int MaximumBuckets = 64;
     const int MaximumLayersPerBucket = 64;
+    const int MaximumLogRowsPerBucket = 100;
 
     static readonly (string Field, string Buff, string Event)[] _timerFields =
     [
@@ -69,15 +70,25 @@ public static class NovaWorldBuffsSavedVariablesNormalizer
         if (root is not LuaTable database || Field(database, "global") is not LuaTable global)
             return new(null, [], ["Expected a NovaWorldBuffs file (NWBdatabase.global)."]);
 
-        var buckets = Buckets(global).ToArray();
+        try { return NormalizeBuckets(global, accountToken, content, warnings); }
+        catch (InvalidSavedVariablesException error) { return new(null, warnings, [error.Message]); }
+    }
+
+    static NormalizationResult NormalizeBuckets(LuaTable global, Guid accountToken, string content, List<string> warnings)
+    {
+        var buckets = Buckets(global).Take(MaximumBuckets + 1).ToArray();
+        if (buckets.Length > MaximumBuckets)
+            return new(null, warnings, ["NovaWorldBuffs contains too many realm and faction groups."]);
         if (buckets.Length == 0)
             return new(null, [], ["Expected the NovaWorldBuffs 3.51 layout (NWBdatabase.global[realm][faction].myChars)."]);
 
         var characters = buckets.SelectMany(bucket => ReadCharacters(bucket.Realm, bucket.Faction, (LuaTable)Field(bucket.Data, "myChars")))
-            .OrderByDescending(character => character.ObservedAt).Take(200).ToArray();
+            .Take(201).OrderByDescending(character => character.ObservedAt).ToArray();
         var timers = buckets.SelectMany(bucket => ReadTimers(bucket.Realm, bucket.Faction, bucket.Data))
-            .DistinctBy(timer => timer.RecordId).OrderByDescending(timer => timer.OccurredAt)
-            .Take(ExportedWorldBuffTimers.MaximumEvents).ToArray();
+            .DistinctBy(timer => timer.RecordId).Take(ExportedWorldBuffTimers.MaximumEvents + 1)
+            .OrderByDescending(timer => timer.OccurredAt).ToArray();
+        if (characters.Length > 200 || timers.Length > ExportedWorldBuffTimers.MaximumEvents)
+            return new(null, warnings, ["NovaWorldBuffs contains too many characters or distinct timer events."]);
         if (characters.Length == 0 && timers.Length == 0)
             return new(null, warnings, ["This NovaWorldBuffs file has no recorded world buff timers and no character with a recorded world buff."]);
 
@@ -95,8 +106,7 @@ public static class NovaWorldBuffsSavedVariablesNormalizer
 
     static IEnumerable<(string Realm, string Faction, LuaTable Data)> Buckets(LuaTable global) => StringTables(global)
         .SelectMany(realm => StringTables(realm.Table).Select(faction => (Realm: realm.Key, Faction: faction.Key, Data: faction.Table)))
-        .Where(bucket => Field(bucket.Data, "myChars") is LuaTable && Clean(bucket.Realm, 96) is not null && Clean(bucket.Faction, 32) is not null)
-        .Take(MaximumBuckets);
+        .Where(bucket => Field(bucket.Data, "myChars") is LuaTable && Clean(bucket.Realm, 96) is not null && Clean(bucket.Faction, 32) is not null);
 
     static IEnumerable<ExportedCharacter> ReadCharacters(string realm, string faction, LuaTable characters)
     {
@@ -106,8 +116,10 @@ public static class NovaWorldBuffsSavedVariablesNormalizer
             if (Clean(name, 128) is null || Timestamp(Field(character, "lo")) is not { } lastOnline ||
                 Field(character, "buffs") is not LuaTable table) continue;
             var buffs = StringTables(table).Select(pair => ReadBuff(pair.Key, pair.Table)).OfType<ObservedWorldBuff>()
-                .OrderBy(buff => buff.Kind, StringComparer.Ordinal).ThenBy(buff => buff.Name, StringComparer.Ordinal)
-                .Take(ExportedWorldBuffs.MaximumBuffs).ToArray();
+                .Take(ExportedWorldBuffs.MaximumBuffs + 1)
+                .OrderBy(buff => buff.Kind, StringComparer.Ordinal).ThenBy(buff => buff.Name, StringComparer.Ordinal).ToArray();
+            if (buffs.Length > ExportedWorldBuffs.MaximumBuffs)
+                throw new InvalidSavedVariablesException("A NovaWorldBuffs character contains too many recorded buffs.");
             if (buffs.Length == 0) continue;
 
             var key = ForeverAtlasSavedVariablesNormalizer.SourceKeyFor(
@@ -136,18 +148,25 @@ public static class NovaWorldBuffsSavedVariablesNormalizer
     static IEnumerable<ObservedWorldBuffTimer> ReadTimers(string realm, string faction, LuaTable data) =>
         ReadFields(realm, faction, null, data).Concat(ReadLayers(realm, faction, data)).Concat(ReadLog(realm, faction, data));
 
-    static IEnumerable<ObservedWorldBuffTimer> ReadLayers(string realm, string faction, LuaTable data) =>
-        Field(data, "layers") is LuaTable storages
-            ? storages.Entries.Select(entry => entry.Value).OfType<LuaTable>().SelectMany(NumericEntries).Take(MaximumLayersPerBucket)
-                .SelectMany(layer => ReadFields(realm, faction, layer.Key, layer.Table))
-            : [];
+    static IEnumerable<ObservedWorldBuffTimer> ReadLayers(string realm, string faction, LuaTable data)
+    {
+        if (Field(data, "layers") is not LuaTable storages) return [];
+        var layers = storages.Entries.Select(entry => entry.Value).OfType<LuaTable>()
+            .SelectMany(NumericEntries).Take(MaximumLayersPerBucket + 1).ToArray();
+        if (layers.Length > MaximumLayersPerBucket)
+            throw new InvalidSavedVariablesException("A NovaWorldBuffs realm and faction group contains too many layers.");
+        return layers.SelectMany(layer => ReadFields(realm, faction, layer.Key, layer.Table));
+    }
 
     // Each log entry also holds the name of the player who reported it. That name is never read.
-    static IEnumerable<ObservedWorldBuffTimer> ReadLog(string realm, string faction, LuaTable data) =>
-        Field(data, "timerLog") is LuaTable log
-            ? log.Entries.Select(entry => entry.Value).OfType<LuaTable>().Take(100)
-                .Select(entry => ReadLogEntry(realm, faction, entry)).OfType<ObservedWorldBuffTimer>()
-            : [];
+    static IEnumerable<ObservedWorldBuffTimer> ReadLog(string realm, string faction, LuaTable data)
+    {
+        if (Field(data, "timerLog") is not LuaTable log) return [];
+        var rows = log.Entries.Select(entry => entry.Value).OfType<LuaTable>().Take(MaximumLogRowsPerBucket + 1).ToArray();
+        if (rows.Length > MaximumLogRowsPerBucket)
+            throw new InvalidSavedVariablesException("A NovaWorldBuffs timer log contains too many rows.");
+        return rows.Select(entry => ReadLogEntry(realm, faction, entry)).OfType<ObservedWorldBuffTimer>();
+    }
 
     static ObservedWorldBuffTimer? ReadLogEntry(string realm, string faction, LuaTable entry)
     {

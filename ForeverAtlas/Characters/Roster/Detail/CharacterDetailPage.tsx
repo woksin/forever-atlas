@@ -20,6 +20,7 @@ import { PreparationCard } from '../../Preparation/PreparationCard';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
 import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
+import { SlotPressureBadge } from '../../../Inventory/Storage/Planning/SlotPressureBadge';
 import { LootAddonPanel } from '../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
@@ -83,6 +84,7 @@ export const CharacterDetailPage = () => {
                         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
                             <Typography variant='h1' component='h1' sx={{ overflowWrap: 'anywhere' }}>{c.name}</Typography>
                             {c.isDemo && <Chip size='small' color='warning' label={text.demoData} />}
+                            {workspaceId && !c.retiredAt && <SlotPressureBadge key={`${workspaceId}:${c.id}`} workspaceId={workspaceId} characterId={c.id} />}
                         </Box>
                         <Typography color='text.secondary'>
                             {format.fill(text.summary, {

@@ -78,7 +78,7 @@ internal sealed class ChecklistStock(int itemId, TransferRoster roster, Transfer
         }
     }
 
-    static bool SameScope(CharacterDetail source, CharacterDetail recipient) =>
+    internal static bool SameScope(CharacterDetail source, CharacterDetail recipient) =>
         Realm(source) is { } realm && string.Equals(realm, Realm(recipient), StringComparison.OrdinalIgnoreCase) &&
         !TransferScope.Blockers(source, recipient).Any();
 

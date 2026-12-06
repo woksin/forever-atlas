@@ -124,7 +124,9 @@ public static class AltsForeverSavedVariablesNormalizer
         var rows = SectionFields(fields, "runs").Where(row => row.Key is LuaNumber { Integer: > 0 })
             .Select(row => row.Value).OfType<LuaTable>().Select(ReadEntry).OfType<ObservedInstanceEntry>()
             .DistinctBy(row => row.RecordId).OrderByDescending(row => row.EntryInstant())
-            .Take(ExportedInstanceEntries.MaximumEntries).ToArray();
+            .Take(ExportedInstanceEntries.MaximumEntries + 1).ToArray();
+        if (rows.Length > ExportedInstanceEntries.MaximumEntries)
+            throw new InvalidSavedVariablesException("Alts Forever contains more than 200 instance entries for a character.");
         return new(ExportedInstanceEntries.CurrentVersion, SectionCompleteness.Partial, rows.FirstOrDefault()?.EntryInstant(), rows);
     }
 

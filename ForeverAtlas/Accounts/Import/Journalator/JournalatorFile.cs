@@ -31,7 +31,16 @@ public sealed record JournalatorFile(JournalatorFileCharacter[] Characters, int 
         var legacy = values.TryGetValue("JOURNALATOR_LOGS", out var value) && value is LuaTable table && Integer(table, "Version") == 1
             ? table : null;
         // Archivist v1 has its own version; the decoded Journalator payload uses a separate revision (15 at the source pin).
-        var (stores, skippedStores) = archive ? JournalatorArchive.Read(stored!) : (Array.Empty<LuaTable>(), 0);
+        LuaTable[] stores = [];
+        var skippedStores = 0;
+        try
+        {
+            if (archive) (stores, skippedStores) = JournalatorArchive.Read(stored!);
+        }
+        catch (JournalatorArchiveLimitException error)
+        {
+            return Invalid(error.Message);
+        }
         if (!archive && legacy is null)
         {
             return Invalid(value is LuaTable ? "Only uncompressed Journalator log version 1 is supported." : "No uncompressed JOURNALATOR_LOGS table was found.");

@@ -7,6 +7,7 @@ function ns.Export()
     ns.QueueCategory("activeBuffs")
     ns.QueueCategory("pvpProgress")
     ns.QueueCategory("watchedQuests")
+    ns.QueueCategory("repeatableQuests")
     ns.Flush()
     if not ns.SealExport(true) then
         ns.Report(ns.L.chat.noExport)

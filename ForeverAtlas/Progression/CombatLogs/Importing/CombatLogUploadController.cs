@@ -20,7 +20,7 @@ public class CombatLogUploadController(IReadModels models, ICommandPipeline comm
         if (!string.Equals(Request.ContentType, "application/octet-stream", StringComparison.OrdinalIgnoreCase) || Request.Headers.ContainsKey("Content-Encoding"))
             return StatusCode(StatusCodes.Status415UnsupportedMediaType);
         if (Request.ContentLength > CombatLogStream.MaximumBytes || HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is not { IsReadOnly: false } size)
-            return StatusCode(StatusCodes.Status413PayloadTooLarge);
+            return StatusCode(StatusCodes.Status413PayloadTooLarge, new { reason = CombatLogStream.BodyLimitMessage });
         size.MaxRequestBodySize = CombatLogStream.MaximumBytes;
 
         if (CombatLogOptions.Read(Request.Headers) is not { } options) return BadRequest();
@@ -31,20 +31,22 @@ public class CombatLogUploadController(IReadModels models, ICommandPipeline comm
         var roster = CombatLogOptions.Roster(characters.Where(character => contents.CharacterIds.Contains(character.Id.Value)));
         if (roster.Count == 0) return UnprocessableEntity();
 
-        CombatLogCapture? capture;
+        (CombatLogCapture? Capture, string? Refusal) read;
         try
         {
-            capture = await CombatLogStream.Read(Request.Body, new(options.Year, options.Offset, roster, options.Rules), cancellationToken);
+            read = await CombatLogStream.Read(Request.Body, new(options.Year, options.Offset, roster, options.Rules), cancellationToken);
         }
         catch (Microsoft.AspNetCore.Http.BadHttpRequestException error) when (error.StatusCode == StatusCodes.Status413PayloadTooLarge)
         {
-            return StatusCode(StatusCodes.Status413PayloadTooLarge);
+            return StatusCode(StatusCodes.Status413PayloadTooLarge, new { reason = CombatLogStream.BodyLimitMessage });
         }
         catch (IOException) when (!cancellationToken.IsCancellationRequested) { return BadRequest(); }
-        if (capture is null) return StatusCode(StatusCodes.Status413PayloadTooLarge);
+        if (read.Capture is not { } capture)
+            return StatusCode(StatusCodes.Status413PayloadTooLarge, new { reason = read.Refusal, limit = read.Refusal == CombatLogStream.BodyLimitMessage ? "bytes" : "contents" });
         if (!capture.HasObservations) return UnprocessableEntity(new { reason = "nothingRecognised" });
         if ((contents.CombatLogIds ?? []).Contains(CombatLogId.For(workspace, capture.Hash).Value)) return NoContent();
-        if ((contents.CombatLogIds?.Length ?? 0) >= CombatLogCapture.MaximumFiles) return StatusCode(StatusCodes.Status507InsufficientStorage);
+        if ((contents.CombatLogIds?.Length ?? 0) >= CombatLogCapture.MaximumFiles)
+            return StatusCode(StatusCodes.Status507InsufficientStorage, new { reason = "This workspace cannot retain another combat log." });
 
         var result = await commands.Execute(new ImportCombatLog(workspace, capture), HttpContext.RequestServices, cancellationToken);
         return result.IsSuccess ? Accepted() : Conflict();

@@ -138,7 +138,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.BatchId).NotEmpty();
             RuleFor(command => command.Export.AccountAlias).NotNull();
             RuleFor(command => command.Export.AccountAlias).Must(alias => HasSourceIdentity(alias?.Value))
-                .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { QuestRewardOffers: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null }) is true);
+                .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { QuestRewardOffers: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { RepeatableQuests: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null }) is true);
             RuleFor(command => command.Export.Source).NotNull();
             RuleFor(command => command.Export.Game).NotNull();
             RuleFor(command => command.Export.Items).Must(ValidItemInfo);
@@ -155,7 +155,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 {
                     character.RuleFor(value => value.SourceCharacterKey).NotNull();
                     character.RuleFor(value => value.SourceCharacterKey).Must(key => HasSourceIdentity(key?.Value))
-                        .When(value => value?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { QuestRewardOffers: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null } or { ActiveBuffs: not null } or { PersonalWorldBuffs: not null });
+                        .When(value => value?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { QuestRewardOffers: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { RepeatableQuests: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null } or { ActiveBuffs: not null } or { PersonalWorldBuffs: not null });
                     character.RuleFor(value => value.Name).NotNull();
                     character.RuleFor(value => value.Sections).NotNull().ChildRules(sections =>
                     {
@@ -177,6 +177,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.RecipeVendorSightings).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.ProfessionSkillLines).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Lockouts).Must(ValidLockouts);
+                        sections.RuleFor(value => value.RepeatableQuests).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.QuestItemNeeds).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.GatheringNodes).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.QuestRewardOffers).Must(section => section is null || section.IsValid());
@@ -199,7 +200,13 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.WatchedQuests).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.OutgoingMail).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.PvpProgress).Must(section => section is null || section.IsValid());
-                        sections.RuleFor(value => value.Reputation).Must(ValidStandingRows);
+                        sections.RuleFor(value => value.Quests).Must(section => section is null ||
+                            WithinSectionLimit(section.Completed, MaximumQuestRows) && WithinSectionLimit(section.Active, MaximumQuestRows) &&
+                            WithinSectionLimit(section.ActiveNames, 200)).WithMessage("The quest section contains too many rows.");
+                        sections.RuleFor(value => value.Reputation).Must(section => section is null || WithinSectionLimit(section.Factions))
+                            .WithMessage("The reputation section contains too many factions.").Must(ValidStandingRows);
+                        sections.RuleFor(value => value.Attunements).Must(section => section is null || WithinSectionLimit(section.Attunements))
+                            .WithMessage("The attunement section contains too many rows.");
                         sections.RuleFor(value => value.ForeverProgression).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.Talents).Must(section => section is null || section.IsValid());
                         sections.RuleFor(value => value.SpecSnapshot).Must(section => section is null || section.IsValid());
@@ -308,7 +315,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
 
     static bool ValidProfessions(ExportedProfessions? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) && WithinSectionLimit(section.Skills) &&
-            (section.Skills is null || section.Skills.All(skill => skill is not null)));
+            (section.Skills is null || section.Skills.All(skill => skill is not null && WithinSectionLimit(skill.KnownRecipeIds))));
 
     static bool ValidCurrency(ExportedCurrency? section) => section is null ||
         (ValidObservation(section.Completeness, section.ObservedAt) &&
@@ -326,6 +333,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
 
     /// <summary>Rows one section list may hold; the workspace import checks the same cap on the parsed file.</summary>
     internal const int MaximumSectionRows = 5000;
+    internal const int MaximumQuestRows = 50_000;
 
-    static bool WithinSectionLimit<T>(IEnumerable<T>? values) => values is null || values.Take(MaximumSectionRows + 1).Count() <= MaximumSectionRows;
+    static bool WithinSectionLimit<T>(IEnumerable<T>? values, int maximum = MaximumSectionRows) =>
+        values is null || values.Take(maximum + 1).Count() <= maximum;
 }

@@ -9,6 +9,7 @@ import { DemoChip } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { inventoryText } from '../../inventoryText';
+import { SpacePlannerPanel } from '../Planning/SpacePlannerPanel';
 import { StorageForWorkspace } from './Advising';
 import { StorageConsolidationPanel } from './StorageConsolidationPanel';
 import { StorageSpaceTable } from './StorageSpaceTable';
@@ -24,6 +25,7 @@ const StorageWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             isSuccess={result.isSuccess} isEmpty={!overview?.characters.length} emptyMessage={text.noCharacters}>
             {overview && <>
                 {overview.isDemo && <Box><DemoChip /></Box>}
+                <SpacePlannerPanel workspaceId={workspaceId} characters={overview.characters} />
                 <StorageSpaceTable characters={overview.characters} />
                 <StorageVendorPanel characters={overview.characters} />
                 <StorageConsolidationPanel items={overview.consolidation} workspaceId={workspaceId.toString()} />

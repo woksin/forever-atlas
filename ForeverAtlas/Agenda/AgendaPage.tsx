@@ -34,6 +34,7 @@ import { PvpProgressPanel } from '../Progression/Pvp/Overview/PvpProgressPanel';
 import { PrepWindowsPanel } from './EventPrep/PrepWindowsPanel';
 import { PvpBonusWeekNotePanel } from './Pvp/NoteSetting/PvpBonusWeekNotePanel';
 import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, reminderDueAt } from './agendaItems';
+import { repeatablesText } from './Repeatables/repeatablesText';
 import { agendaText, AgendaText } from './agendaText';
 import { toAccountGoalAgendaItems } from './goalAgendaItems';
 import { fillTemplate } from '../Localization/fillTemplate';
@@ -177,6 +178,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
     const { state: goalStates } = useTranslation(goalTreeText);
     const text = useTranslation(agendaText);
     const { page } = text;
+    const repeatables = useTranslation(repeatablesText);
     const { emptyState } = useTranslation(designText);
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
@@ -205,6 +207,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
                 {page.timersNote}
             </Alert>
             <Link component={RouterLink} to='/agenda/week' sx={{ alignSelf: 'flex-start' }}>{page.weekLink}</Link>
+            <Link component={RouterLink} to={`/agenda/repeatables?workspace=${workspaceId}`} sx={{ alignSelf: 'flex-start' }}>{repeatables.title}</Link>
             <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
                     <Typography id='agenda-list-title' variant='h2' component='h2' sx={{ flexGrow: 1 }}>{page.listTitle}</Typography>

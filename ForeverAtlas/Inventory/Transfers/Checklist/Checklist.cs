@@ -97,7 +97,7 @@ public record TransferChecklist(
             .Select(mail => (DateTimeOffset?)mail.SentAt).FirstOrDefault();
     }
 
-    static bool RecentMail(DateTimeOffset at, DateTimeOffset now) => at <= now && now - at <= StalenessLimits.Mailbox;
+    internal static bool RecentMail(DateTimeOffset at, DateTimeOffset now) => at <= now && now - at <= StalenessLimits.Mailbox;
 
     internal static bool Fresh(ObservedSectionAge age, DateTimeOffset now) =>
         age.Knowledge == Knowledge.Known && age.ObservedAt <= now;

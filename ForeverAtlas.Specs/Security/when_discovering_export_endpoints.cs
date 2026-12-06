@@ -48,6 +48,7 @@ public class when_discovering_export_endpoints : Specification
         builder.Services.AddScoped<ProposalInboxApi>();
         builder.Services.AddScoped<McpDisclosure>();
         builder.Services.AddScoped<ErasureApi>(_ => throw new NotSupportedException());
+        builder.Services.AddScoped<ConnectorErasureApi>(_ => throw new NotSupportedException());
         builder.Services.AddScoped<IReadModels>(_ => throw new NotSupportedException());
         builder.Services.AddSingleton<DevicePairing>(_ => throw new NotSupportedException());
         builder.Services.AddMcpServer().WithHttpTransport(options => { options.SessionMode = HttpServerSessionMode.Stateless; options.EnableLegacySse = false; });
@@ -130,11 +131,17 @@ public class when_discovering_export_endpoints : Specification
             "DELETE /api/workspaces/{workspaceId:guid}/players-met",
             "DELETE /api/workspaces/{workspaceId:guid}/players-met/{person:long:min(1)}",
 
-            // Owner erasure controls and status. Connector placeholders only return 403.
+            // Owner-only erasure controls and status, not an export of workspace records.
             "GET /api/workspaces/{workspace:guid}/erasure",
             "POST /api/workspaces/{workspace:guid}/erasure",
             "POST /api/workspaces/{workspace:guid}/erasure/owner-code",
             "POST /api/workspaces/{workspace:guid}/erasure/retry",
+
+            // Owner-only credential lifecycle. Issuance returns a pairing secret, not workspace content.
+            "POST /api/workspaces/{workspace:guid}/connector-cleanup-credential",
+            "DELETE /api/workspaces/{workspace:guid}/connector-cleanup-credential",
+
+            // Direct-loopback Connector protocol: scoped pending IDs and receipt counts, not workspace content.
             "GET /api/workspaces/erasure/pending-connector-cleanup",
             "POST /api/workspaces/erasure/connector-cleanup-confirmed"
         ];

@@ -3,11 +3,24 @@ local locale = ns.Read(GetLocale, "string")
 if locale ~= "nbNO" and locale ~= "nb" then return end
 
 ns.L.storage.sections.pvpProgress = "PvP-rang og ære (ubekreftet)"
-ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [karakter], /fatlas session, /fatlas export eller /fatlas watch for hjelp med oppdragslisten."
+ns.L.slashHelp = "Bruk /fatlas, /fatlas status, /fatlas stale, /fatlas cost, /fatlas due [karakter], /fatlas session, /fatlas export, /fatlas watch for hjelp med oppdragslisten eller /fatlas repeatable for antakelser om daglige og ukentlige oppdrag."
+ns.L.craftQueue = "Produksjonskø"
+ns.L.craftQueueText = {
+    unavailable = "Ingen gyldig produksjonskø for denne karakteren og spillversjonen. Eksporter fra Verksted og last inn grensesnittet på nytt manuelt.",
+    cachedAt = "Produksjonskø eksportert %s", empty = "Ingen uavkryssede produksjonssteg ble eksportert for denne karakteren.",
+    notice = "Lag gjenstandene manuelt. Avkryssing anslår fremdrift fra økninger i sekkene etter at panelet ble åpnet. Flytting og kjøp kan også telle. Ingenting sendes tilbake til appen.",
+    recipe = "Oppskrift nr. %d", row = "%d. %s: %.0f × %s", intermediate = "Mellomprodukt", final = "Sluttprodukt",
+    checked = "[x] Økning i sekkene observert", pending = "[ ] Venter på nok nye gjenstander i sekkene",
+    unknownOutput = "[ ] Ukjent produkt. Kryss av steget i appen.", noCount = "[ ] Sekkebeholdningen er ukjent",
+}
 ns.L.addonCost = {
     notSaved = "Ingen måling av tilleggets ressursbruk ble lagret.", unknown = "ukjent",
     row = "Delvis, ubekreftet måling: mellomlagret minnebruk %s, samlet CPU-tid %s, anslått størrelse på SavedVariables %s.",
     verdict = "Gjør Atlas spillet tregere? Ukjent. Tallene alene gir ikke svar.",
+}
+ns.L.repeatableQuests = {
+    help = "Ubekreftede antakelser: /fatlas repeatable ID daily|weekly KOBBER|- RYKTE|- flag|noflag. Bruk flag bare hvis du tror fullføringsflagget nullstilles. Fjern: /fatlas repeatable remove ID.",
+    limit = "Du kan angi opptil 16 gjentakende oppdrag.", saved = "Antakelser om gjentakende oppdrag ble lagret.",
 }
 ns.L.watch = {
     help = "Følg oppdrag: /fatlas watch 123, 456; etikett; valgfri gruppe (oppdragslenker virker også). Fjern: /fatlas watch remove 123, 456. Vis listen: /fatlas watch list.",
@@ -275,6 +288,7 @@ ns.L.storage.sections.titles = "Titler"
 ns.L.storage.sections.toys = "Leker"
 ns.L.storage.sections.recipeVendorSightings = "Oppskrifter sett hos selgere"
 ns.L.storage.sections.watchedQuests = "Avlesninger av fulgte oppdrag"
+ns.L.storage.sections.repeatableQuests = "Gjentakende oppdrag"
 ns.L.settingsPanel = {
     syncTitle = "Lokal synkronisering og personvern",
     syncNote = "Klienten skriver SavedVariables ved utlogging eller vanlig /reload. Addonen sender aldri data og utløser aldri en innlasting på nytt.",
@@ -310,7 +324,7 @@ ns.L.storage.sections.specSnapshot = "Spesialisering (ubekreftet)"
 
 -- Titles of the observation categories and tooltip modules shown in Settings.
 local collectionTitles = {
-    watchedQuests = "Avlesninger av fulgte oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte", recipeVendorSightings = "Oppskrifter sett hos selgere",
+    watchedQuests = "Avlesninger av fulgte oppdrag", repeatableQuests = "Gjentakende oppdrag", trainerVisits = "Trenerbesøk", ownLoot = "Eget mottatt bytte", recipeVendorSightings = "Oppskrifter sett hos selgere",
     identity = "Karakteridentitet (kreves for innsamling)", bags = "Vesker", bank = "Personlig bank", guildBank = "Viste faner i laugslageret (referanse)",
     mail = "Postvedlegg og auksjonsfakturaer", outgoingMail = "Sendt post", equipment = "Utstyr", repairQuote = "Reparasjonspris (ubekreftede klientdata)",
     money = "Gullbeholdning", currencies = "Valutaer", professions = "Yrker, oppskrifter og nedkjølingstider",

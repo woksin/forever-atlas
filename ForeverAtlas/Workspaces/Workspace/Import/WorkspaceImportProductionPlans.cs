@@ -134,7 +134,8 @@ public sealed partial record WorkspaceImportPlan
         }
 
         static bool ValidCraftStep(CraftStep? step) => step is { RecipeId: > 0, Crafts: >= 0 and <= MaxPlanUnits } && NamesSomebodyOrNobody(step.CrafterId) &&
-            Label(step.RecipeName) && Label(step.CrafterName) && Label(step.CatalogSource) && Note(step.Note);
+            Label(step.RecipeName) && Label(step.CrafterName) && Label(step.CatalogSource) && Note(step.Note) &&
+            (step.ObservedOutput is null || (step.CatalogSource == "observed" && step.ObservedOutput is { ItemId: > 0, Units: > 0 and <= MaxPlanUnits }));
 
         static bool ValidTransfer(TransferLine? line) => line is { ItemId: > 0, Quantity: >= 0 and <= MaxPlanUnits, FromCharacterId: not null } && NamesSomebodyOrNobody(line.FromCharacterId) &&
             Label(line.Name) && Label(line.FromName) && Label(line.ToName) && Label(line.Knowledge) && Note(line.Note);
