@@ -670,7 +670,8 @@ internal sealed class WorkspaceMerge
             content = Text(content, guildBank.ObservedAt.UtcTicks, tabs.Select(tab => tab?.ObservedAt.UtcTicks).ToArray());
         if (row.Sections?.ClientBuild is { HardcoreActive: not null } build) content = Text(content, build.ObservedAt?.UtcTicks);
         if (row.Sections?.TrainerVisits is { } trainers) content = Text(content, trainers.ObservedAt.UtcTicks);
-        return row.Sections?.ProfessionSkillLines is { } lines ? Text(content, lines.ObservedAt.UtcTicks) : content;
+        if (row.Sections?.ProfessionSkillLines is { } lines) content = Text(content, lines.ObservedAt.UtcTicks);
+        return row.Sections?.WeaponSkillLines is { } skills ? Text(content, skills.ObservedAt.UtcTicks) : content;
     }
 
     string Setting(object value) => JsonSerializer.Serialize(value, value.GetType(), _json);
@@ -1265,6 +1266,9 @@ internal sealed class WorkspaceMerge
         Placed(WorkspaceImportSections.CharacterRoles, _settings, _file.CharacterRoles, _live.CharacterRoles,
             entry => entry.CharacterId, _ => string.Empty, entry => Text("roles", entry.Roles.Order().ToArray()),
             (draft, taken) => draft.Export = draft.Export with { CharacterRoles = taken });
+        Placed(WorkspaceImportSections.TrackedWeaponTypes, _settings, _file.TrackedWeaponTypes, _live.TrackedWeaponTypes,
+            entry => entry.CharacterId, _ => string.Empty, entry => Text("weaponType", entry.WeaponType.Trim()),
+            (draft, taken) => draft.Export = draft.Export with { TrackedWeaponTypes = taken });
         Placed(WorkspaceImportSections.CharacterGoldReserves, _settings, _file.CharacterGoldReserves, _live.CharacterGoldReserves,
             entry => entry.CharacterId, _ => string.Empty, entry => Text("reserve", entry.ReserveCopper),
             (draft, taken) => draft.Export = draft.Export with { CharacterGoldReserves = taken });

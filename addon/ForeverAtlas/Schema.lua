@@ -65,8 +65,8 @@ function ns.Initialize()
     end
     local version = ns.Read(ns.Api(C_AddOns, "GetAddOnMetadata", GetAddOnMetadata), "string", addonName, "Version")
     local build = ns.LiveGameBuild() or "Unknown"
-    dirty = db.addonVersion ~= (version or "0.2.13") or db.gameBuild ~= build
-    db.addonVersion, db.gameBuild = version or "0.2.13", build
+    dirty = db.addonVersion ~= (version or "0.2.14") or db.gameBuild ~= build
+    db.addonVersion, db.gameBuild = version or "0.2.14", build
     db.settings = type(db.settings) == "table" and db.settings or {}
     db.settings.disabled = type(db.settings.disabled) == "table" and db.settings.disabled or {}
     db.settings.tooltips = type(db.settings.tooltips) == "table" and db.settings.tooltips or {}

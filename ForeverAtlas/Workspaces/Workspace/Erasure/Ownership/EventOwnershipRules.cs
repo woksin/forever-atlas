@@ -230,6 +230,8 @@ internal static class EventOwnershipRules
         ["profession-cooldown-recorded"] = EventOwnership.ViaSource,
         ["profession-manually-recorded"] = EventOwnership.ViaSource,
         ["profession-skill-lines-observed"] = EventOwnership.ViaSource,
+        ["weapon-skill-lines-observed"] = EventOwnership.ViaSource,
+        ["tracked-weapon-type-set"] = EventOwnership.ViaSource,
         ["professions-observed"] = EventOwnership.ViaSource,
         ["pvp-bonus-week-note-set"] = EventOwnership.ViaSource,
         ["pvp-progress-observed"] = EventOwnership.CarriesWorkspace,

@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Agenda.Resets;
@@ -50,6 +51,8 @@ internal static class DemoObservations
             Sections = sections with
             {
                 ClientBuild = new(SectionCompleteness.Partial, character.ObservedAt, null, "sample-build-01", null, null, Realm, null),
+                WeaponSkillLines = character.SourceCharacterKey.Value == Ember ? new(ExportedWeaponSkillLines.CurrentVersion, SectionCompleteness.Partial,
+                    character.ObservedAt, [new("Sample daggers", "Sample weapon skills", 92, 110), new("Sample defense", "Sample class skills", 84, 110)]) : null,
                 WatchedQuests = SampleWatches(character, now),
                 RepeatableQuests = SampleRepeatables(character, now),
                 // These synthetic ranks exercise the editor; they make no claim about any real talent tree.
@@ -136,6 +139,8 @@ internal static class DemoObservations
                 new(BoltOfMageweave, "bag:0:6", 1, Bound: false)
             ]),
             CurrencyBalances = new(SectionCompleteness.Complete, at, [new(SampleToken, "Sample Token", 0, 100)]),
+            TrainerVisits = new(ExportedTrainerVisits.CurrentVersion, SectionCompleteness.Partial, at,
+                [new("Sample weapons trainer", at, 1, [new("Sample axes", null, "available", 10, 700)])]),
             OutgoingMail = new(ExportedOutgoingMail.CurrentVersion, SectionCompleteness.Partial, at,
             [
                 new()

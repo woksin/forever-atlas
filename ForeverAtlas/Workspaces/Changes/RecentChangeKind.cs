@@ -100,5 +100,8 @@ public enum RecentChangeKind
     TalentPlanChanged = 63,
 
     /// <summary>A player set or removed a manual auction buy rule.</summary>
-    AuctionBuyRuleChanged = 64
+    AuctionBuyRuleChanged = 64,
+
+    /// <summary>A player set or cleared the weapon type tracked for trainer visits.</summary>
+    TrackedWeaponTypeChanged = 86
 }

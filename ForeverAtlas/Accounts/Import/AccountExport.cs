@@ -1,3 +1,4 @@
+using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Exporting;
@@ -109,6 +110,9 @@ public record ExportedSections(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedRepeatableQuests? RepeatableQuests { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExportedWeaponSkillLines? WeaponSkillLines { get; init; }
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedOwnMailTransfer[]? OwnMailTransfers { get; init; }

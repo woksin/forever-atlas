@@ -431,7 +431,10 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             LootAddonHistory: lootAddonHistory.Length == 0 ? null : lootAddonHistory, JournalNotes: journalNotes,
             WeeklyReflections: reflections?.Weeks is { Length: > 0 } weeks ? [.. weeks.OrderBy(week => week.WeekStart, StringComparer.Ordinal)] : null,
             TalentPlans: talentPlans.Length == 0 ? null : talentPlans,
-            BuyRules: buyRules?.Rules is { Length: > 0 } activeBuyRules ? activeBuyRules : null);
+            BuyRules: buyRules?.Rules is { Length: > 0 } activeBuyRules ? activeBuyRules : null)
+        {
+            TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters)
+        };
         return new(export, [.. overLimitFound]);
     }
 
@@ -719,7 +722,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             ClientBuild: character.ClientBuild is { HardcoreActive: not null } build ? build : null)
         {
             RepeatableQuests = character.RepeatableQuests,
-            RecipeBands = supplemental?.RecipeBands.GetValueOrDefault(character.Id)
+            RecipeBands = supplemental?.RecipeBands.GetValueOrDefault(character.Id),
+            WeaponSkillLines = character.WeaponSkillLines
         },
         character.Region, character.Ruleset);
 
@@ -857,7 +861,12 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] JournalNoteExport[]? JournalNotes = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] WeeklyReflection[]? WeeklyReflections = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] TalentPlansExport[]? TalentPlans = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BuyRule[]? BuyRules = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BuyRule[]? BuyRules = null)
+{
+    /// <summary>Optional trainer service names tracked per character.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public TrackedWeaponTypesExport[]? TrackedWeaponTypes { get; init; }
+}
 
 /// <summary>A plan and cash flow reference, never a second copy of the ledger fact.</summary>
 public record OpportunityLedgerLinkExport(string CandidateKey, string LedgerEntryId)

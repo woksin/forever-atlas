@@ -22,6 +22,7 @@ import { PinnedJournalNote } from '../../Journal/Listing/PinnedJournalNote';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
 import { TalentPlansPanel } from '../../Talents/Plans/TalentPlansPanel';
 import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
+import { WeaponSkillsPanel } from '../../WeaponSkills/Tracking/WeaponSkillsPanel';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { SlotPressureBadge } from '../../../Inventory/Storage/Planning/SlotPressureBadge';
 import { LootAddonPanel } from '../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
@@ -112,6 +113,7 @@ export const CharacterDetailPage = () => {
                         </Box>
                         <Box><Button size='small' component={RouterLink} to='/settings/coverage'>{text.coverage}</Button></Box>
                         <ProfessionSkillLinesPanel workspaceId={c.workspaceId} characterId={c.id} />
+                        <WeaponSkillsPanel key={`skills-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} isDemo={c.isDemo} canEdit={!c.retiredAt} />
                         {!c.isDemo && <GuildPointsPanel key={`guild-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} canRecord={!c.retiredAt} />}
                         <SectionSourcesPanel characterId={c.id} onChanged={() => reload({ workspaceId: c.workspaceId, id: c.id })} />
                         <CurrencyBalancesPanel workspaceId={c.workspaceId} characterId={c.id} />

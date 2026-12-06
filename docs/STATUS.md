@@ -1071,3 +1071,7 @@ Ledger and character detail chart dated liquid coin observations with a text sum
 ## Per-item cost basis (B-505)
 
 Implemented, unverified. Inventory detail and item cards show weighted acquisition cost from counted purchases, ended farm sessions and completed Workshop crafts with observed inputs, alongside a labelled market ask and before-fees margin. Missing costs stay unknown; demo asks are labelled and do not produce a margin. This is a read of recorded history, not lot accounting or a ledger change. See [ADR 0306](decisions/0306-item-cost-basis.md) for evidence coverage and limitations. No builds, specs or browser checks were run.
+
+## Weapon and defense skills (B-509)
+
+Characters shows partial weapon, defense and other skill ranks with the observation age. The addon reads the client's visible skill lines without changing them. An optional, undoable weapon-type preference can flag a matching B-436 service as untrained at the dated visit; it does not assert current training status. Fresh demos provide synthetic ranks and a trainer listing for Demo Ember. Backups retain skill observations and preferences. See [ADR 0314](decisions/0314-weapon-and-defense-skill-observations.md). Build, proxies, tests, browser behavior and WoW Forever's skill APIs are unverified.

@@ -13,6 +13,7 @@ import { CharacterMapping } from '../../../Onboarding/Setup/Mapping/CharacterMap
 import { outgoingMailText } from '../../../Inventory/OutgoingMail/outgoingMailText';
 import { pvpText } from '../../../Progression/Pvp/pvpText';
 import { preparationText } from '../../../Characters/Preparation/preparationText';
+import { weaponSkillsText } from '../../../Characters/WeaponSkills/Tracking/weaponSkillsText';
 import { specSnapshotText } from '../../../Characters/Talents/SpecSnapshot/specSnapshotText';
 import { ImportPreview, PreviewSavedVariables } from './Upload';
 import { PreviewPortableExport } from '../Portable/Portable';
@@ -63,6 +64,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
     const outgoingMail = useTranslation(outgoingMailText);
     const pvp = useTranslation(pvpText);
     const spec = useTranslation(specSnapshotText);
+    const weaponSkills = useTranslation(weaponSkillsText);
     const preparation = useTranslation(preparationText);
     const cost = useTranslation(addonCostText);
     const repeatables = useTranslation(repeatablesText);
@@ -78,6 +80,7 @@ export const UploadImport = ({ workspaceId, source = 'auto' }: { workspaceId?: s
         ['deaths', text.deaths],
         ['pvpProgress', pvp.preview],
         ['specSnapshot', spec.preview],
+        ['weaponSkillLines', weaponSkills.title],
         ['activeBuffs', preparation.active],
         ['repeatableQuests', repeatables.title],
         ['personalWorldBuffs', preparation.history],

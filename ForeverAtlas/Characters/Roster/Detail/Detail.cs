@@ -1,3 +1,5 @@
+using ForeverAtlas.Characters.WeaponSkills.Tracking;
+using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
@@ -66,6 +68,8 @@ public record CharacterDetail(
     public ExportedInstanceRecaps? InstanceRecaps { get; init; }
     public ExportedRepairQuote? RepairQuote { get; init; }
     public ProfessionSkillLineSection? ProfessionSkillLines { get; init; }
+    public ExportedWeaponSkillLines? WeaponSkillLines { get; init; }
+    public string? TrackedWeaponType { get; init; }
     public long? GoldReserveCopper { get; init; }
     public DateTimeOffset? GoldReserveSetAt { get; init; }
 
@@ -97,6 +101,9 @@ public record CharacterDetail(
             .AsLiveQuery();
 
     public static CharacterDetail? Reduce(WorkspaceItemRemoved removed, CharacterDetail? current) => null;
+
+    public static CharacterDetail? Reduce(TrackedWeaponTypeSet set, CharacterDetail? current) =>
+        current is null ? null : current with { TrackedWeaponType = set.WeaponType };
 
     public static CharacterDetail? Reduce(CharacterRolesSet set, CharacterDetail? current) =>
         current is null ? null : current with { Roles = set.Roles };
@@ -259,6 +266,11 @@ public record CharacterDetail(
     public static CharacterDetail? Reduce(ProfessionSkillLinesObserved observed, CharacterDetail? current) =>
         current is not null && (current.ProfessionSkillLines is null || observed.Evidence.ObservedAt >= current.ProfessionSkillLines.ObservedAt)
             ? current with { ProfessionSkillLines = new(observed.Evidence.Completeness, observed.Evidence.ObservedAt, observed.Evidence.Lines) }
+            : current;
+
+    public static CharacterDetail? Reduce(WeaponSkillLinesObserved observed, CharacterDetail? current) =>
+        current is not null && (current.WeaponSkillLines is null || observed.Evidence.ObservedAt >= current.WeaponSkillLines.ObservedAt)
+            ? current with { WeaponSkillLines = observed.Evidence }
             : current;
 
     public static CharacterDetail? Reduce(ProfessionsObserved observed, CharacterDetail? current)
