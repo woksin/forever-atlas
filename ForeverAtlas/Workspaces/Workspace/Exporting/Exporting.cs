@@ -1,6 +1,8 @@
 using ForeverAtlas.Characters.Preparation;
 using System.Net;
 using System.Text.Json.Serialization;
+using ForeverAtlas.Farming.Routes;
+using ForeverAtlas.Farming.Routes.ListingAuthored;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Accounts.Import;
@@ -374,6 +376,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         overLimitFound.AddRange(OpportunityPlanLimits(opportunityPlans?.Length ?? 0));
 
         FarmSessionExport[]? sessionExports = null;
+        var routes = (await readModels.GetInstanceById<AuthoredFarmRouteBook>(id.Value).WaitAsync(cancellationToken))?.Routes ?? [];
+        var routeVersions = routes.SelectMany(route => route.Versions).Select(version => version.Id).ToHashSet();
         JournalNoteExport[]? journalNotes = null;
         if (farmSessions is not null)
         {
@@ -399,6 +403,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         AccountExport[] pages = [.. accounts, .. catalogPages, .. timerPages, .. lootPages, .. clientPages];
         if (pages.Length > WorkspaceImportLimits.MaxAccountExports)
             overLimitFound.Add(new("accountExports", pages.Length, WorkspaceImportLimits.MaxAccountExports));
+        sessionExports = sessionExports?.Select(session => session.AuthoredRouteVersionId is { } version && !routeVersions.Contains(version)
+            ? session with { AuthoredRouteVersionId = null } : session).ToArray();
         var export = new WorkspaceExport(2, workspace.IsDemo, pages, dropTargets.Length == 0 ? null : dropTargets,
             gearSets.Length == 0 ? null : gearSets, restockProfiles.Length == 0 ? null : restockProfiles,
             mailRoutingRules.Length == 0 ? null : mailRoutingRules,
@@ -447,7 +453,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
             BuyRules: buyRules?.Rules is { Length: > 0 } activeBuyRules ? activeBuyRules : null)
         {
             TrackedWeaponTypes = TrackedWeaponTypesExport.From(characters),
-            ProfessionSpecializations = specializations.Length == 0 ? null : specializations
+            ProfessionSpecializations = specializations.Length == 0 ? null : specializations,
+            FarmRoutes = routes.Length == 0 ? null : [.. routes.OrderBy(route => route.Id)]
         };
         return new(export, [.. overLimitFound]);
     }
@@ -881,6 +888,10 @@ public record WorkspaceExport(int SchemaVersion, bool IsDemo, AccountExport[] Ac
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] BuyRule[]? BuyRules = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] RosterPlanExport[]? RosterPlans = null)
 {
+    /// <summary>Player-authored routes, including immutable versions retained by linked sessions.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public AuthoredFarmRoute[]? FarmRoutes { get; init; }
+
     /// <summary>Optional trainer service names tracked per character.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TrackedWeaponTypesExport[]? TrackedWeaponTypes { get; init; }

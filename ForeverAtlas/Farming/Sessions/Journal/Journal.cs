@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.Routes;
+using ForeverAtlas.Farming.Routes.LinkingSession;
 using ForeverAtlas.Farming.Sessions.Ending;
 using ForeverAtlas.Farming.Sessions.Logging;
 using ForeverAtlas.Farming.Sessions.Noting;
@@ -84,10 +85,15 @@ public record FarmSession(
 
     public ObservedCoinMovement? CoinMovement { get; init; }
 
+    public Guid? AuthoredRouteVersionId { get; init; }
+
     public FarmLootCapture? LootCapture { get; init; }
 
     public static FarmSession? Reduce(FarmSessionCoinMovementObserved observed, FarmSession? current) =>
         current is null ? null : current with { CoinMovement = observed.Movement };
+
+    public static FarmSession? Reduce(FarmSessionRouteVersionLinked linked, FarmSession? current) =>
+        current is null ? null : current with { AuthoredRouteVersionId = linked.RouteVersionId };
 
     public static FarmSession? Reduce(WorkspaceItemRemoved removed, FarmSession? current) => null;
 
@@ -245,6 +251,8 @@ public record FarmSessionView(
 {
     public ObservedCoinMovement? CoinMovement { get; init; }
 
+    public Guid? AuthoredRouteVersionId { get; init; }
+
     public static ISubject<IEnumerable<FarmSessionView>> SessionsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId)
             .Select(sessions => sessions.Select(FarmSessionMath.ToView).OrderByDescending(session => session.StartedAt).ToArray().AsEnumerable())
@@ -300,7 +308,7 @@ public static class FarmSessionMath
             session.LatestValuation?.Valuation.PriceTableVersion,
             realizedRate,
             rated && provisional is not null ? PerHour(realized + provisional.Value, activeSeconds!.Value) : null,
-            session.IsSample) { CoinMovement = session.CoinMovement };
+            session.IsSample) { CoinMovement = session.CoinMovement, AuthoredRouteVersionId = session.AuthoredRouteVersionId };
     }
 
     internal static bool CanLinkToReputationGoal(FarmSession session) =>
@@ -310,6 +318,11 @@ public static class FarmSessionMath
     internal static long? ActiveSeconds(FarmSession session) => session.EndedAt is { } endedAt
         ? Math.Max(0, (long)(endedAt - session.StartedAt).TotalSeconds - session.InactiveSeconds)
         : null;
+
+    internal static long? RecordedRealizedRate(FarmSession session) =>
+        ActiveSeconds(session) is { } seconds && seconds >= ShortestRatedSeconds && session.Cash.Any()
+            ? PerHour(Sum(session, FarmCashKind.RawGold) + Sum(session, FarmCashKind.Sale) - Sum(session, FarmCashKind.Cost), seconds)
+            : null;
 
     static long? KnownRealizedRate(FarmSession session, long realized, long activeSeconds) =>
         session.Source == FarmSessionSource.LootAppraiserReloaded && !session.Cash.Any() ? null : PerHour(realized, activeSeconds);

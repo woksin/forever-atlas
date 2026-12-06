@@ -1,6 +1,7 @@
 using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming;
+using ForeverAtlas.Farming.Routes.LinkingSession;
 using ForeverAtlas.Farming.Sessions.Ending;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Logging;
@@ -86,6 +87,11 @@ public sealed partial record WorkspaceImportPlan
                     session.Source, session.SourceSessionKey);
                 Events.Add(new(stream, start) { Occurred = session.StartedAt });
                 Events.AddRange(session.Facts.Select(fact => new EventForEventSourceId(stream, fact.Data) { Occurred = fact.At }));
+                if (session.AuthoredRouteVersionId is { } versionId)
+                {
+                    if (_availableRouteLinks.Contains(versionId)) Events.Add(new(stream, new FarmSessionRouteVersionLinked(versionId)));
+                    else Warn(WorkspaceImportWarnings.FarmSessionRouteUnavailable);
+                }
                 Events.Add(new(workspace, new WorkspaceFarmSessionIndexed(new(session.Id, stream.Value))));
                 if (export.JournalNotes is { Length: > 0 }) _restoredJournalSessions[session.Id] = (session.CharacterId, stream);
                 IndexRestoredFarmCash(session, stream);

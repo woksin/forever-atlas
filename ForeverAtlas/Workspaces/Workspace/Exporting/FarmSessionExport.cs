@@ -25,7 +25,10 @@ public record FarmSessionExport(Guid Id, Guid CharacterId, DateTimeOffset Starte
     [property: JsonRequired] FarmSessionSource Source,
     FarmSessionExportFact[] Facts, string? RouteId = null, string? SourceSessionKey = null)
 {
-    internal bool IsValid() => Id != Guid.Empty && StartedAt != default && Enum.IsDefined(Source) &&
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public Guid? AuthoredRouteVersionId { get; init; }
+
+    internal bool IsValid() => AuthoredRouteVersionId != Guid.Empty && Id != Guid.Empty && StartedAt != default && Enum.IsDefined(Source) &&
         (RouteId is null || BoundedText(RouteId, SessionLimits.MaxTextLength)) &&
         (SourceSessionKey is null ? Source == FarmSessionSource.Manual : BoundedText(SourceSessionKey, SessionLimits.MaxTextLength)) &&
         Facts is { Length: <= WorkspaceImportLimits.MaxFarmSessionFacts } &&
@@ -192,11 +195,11 @@ internal sealed class FarmSessionBackupReader(IEventLog eventLog, IEventTypes ev
             if (overLimit is not null) return new(null, overLimit);
             if (start is not { CharacterId: { } owner, IsSample: false } || start.WorkspaceId != session.WorkspaceId || owner != session.CharacterId)
                 continue;
-            eventCount += facts.Length + 2; // Start and index, in addition to the facts.
+            eventCount += facts.Length + 2 + (session.AuthoredRouteVersionId is null ? 0 : 1); // Start, index and optional link.
             if (eventCount > WorkspaceImportLimits.MaxEvents)
                 return new(null, new(WorkspaceImportSections.FarmSessionFacts, eventCount, WorkspaceImportLimits.MaxEvents));
             var id = originals.GetValueOrDefault(session.Id.Value, session.Id.Value);
-            exports.Add(new(id, owner.Value, session.StartedAt, start.Source, facts, start.RouteId?.Value, start.SourceSessionKey));
+            exports.Add(new(id, owner.Value, session.StartedAt, start.Source, facts, start.RouteId?.Value, start.SourceSessionKey) { AuthoredRouteVersionId = session.AuthoredRouteVersionId });
         }
         return new(exports.Count == 0 ? null : [.. exports], null);
     }

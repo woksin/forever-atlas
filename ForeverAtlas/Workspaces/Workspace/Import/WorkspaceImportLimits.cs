@@ -31,6 +31,8 @@ using ForeverAtlas.Professions.Specializations.Recording;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Places.Listing;
+using ForeverAtlas.Farming.Routes;
+using ForeverAtlas.Farming.Routes.ListingAuthored;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Inventory.ItemCatalog;
@@ -196,6 +198,10 @@ public static class WorkspaceImportLimits
         (["lootAddonHistory"], MaxLootAddonCharacters),
         (["lootAddonHistory", Any, "entries"], CharacterLootAddonHistory.MaxEntries),
         (["ownMailTransfers", Any, "receipt", "items"], OwnMailReceipt.MaximumItems),
+        (["farmRoutes"], AuthoredFarmRouteBook.MaximumRoutes),
+        (["farmRoutes", Any, "versions"], AuthoredFarmRoute.MaximumVersions),
+        (["farmRoutes", Any, "versions", Any, "definition", "zones"], FarmRouteDefinition.MaximumZones),
+        (["farmRoutes", Any, "versions", Any, "definition", "waypoints"], FarmRouteDefinition.MaximumWaypoints),
         (["farmSessions"], MaxFarmSessions),
         (["farmSessions", Any, "facts"], MaxFarmSessionFacts),
         (["farmSessions", Any, "facts", Any, "data", "valuation", "prices"], MaxFarmSessionFacts),

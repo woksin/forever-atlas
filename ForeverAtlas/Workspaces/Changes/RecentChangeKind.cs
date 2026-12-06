@@ -115,5 +115,11 @@ public enum RecentChangeKind
     ProfessionSpecializationRecorded = 108,
 
     /// <summary>A player cleared a profession specialization note.</summary>
-    ProfessionSpecializationCleared = 109
+    ProfessionSpecializationCleared = 109,
+
+    /// <summary>A player saved or restored a farm route version.</summary>
+    FarmRouteVersionChanged = 110,
+
+    /// <summary>A player linked or unlinked a farm session to a route version.</summary>
+    FarmSessionRouteChanged = 111
 }
