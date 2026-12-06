@@ -1094,3 +1094,6 @@ Characters compares each active alt's intended professions, secondary skills and
 ## Table preferences (B-515)
 
 Implemented, unverified. Inventory holdings/totals, Ledger flows and the Market screener have workspace-scoped browser settings for columns, default sort and row limit, with one-click reset and optional saved-view snapshots. Demo uses the same controls; no fixtures changed. Ledger sorting uses its existing latest-500-line statement window. No device sync. See [ADR 0322](decisions/0322-table-preferences.md). Builds, tests and browser interaction were not run.
+## Market change feed (B-521)
+
+Market compares the selected scope with its last opening on this device for the workspace. The feed shows supported ask-range breaks for watched and held stock, possible resets, thinning depth and sources gone stale, with ages and evidence. Demo asks remain labelled synthetic, and summary-only imports cannot show depth or resets. Build, proxy generation and browser behavior are unverified. See [ADR 0323](decisions/0323-market-change-feed.md).
