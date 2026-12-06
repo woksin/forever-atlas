@@ -306,6 +306,13 @@ ns.L.settingsPanel = {
     resetNote = "Dette sletter alle Atlas-observasjoner og -økter her og endrer importidentiteten. Kopier som allerede er importert, kan ikke slettes. Aktivert innsamling kan starte på nytt umiddelbart.",
     confirmReset = "Bekreft tilbakestilling av alle lokale Atlas-observasjoner", cancelReset = "Avbryt tilbakestilling", reset = "Tilbakestill alle lokale observasjoner…",
 }
+ns.L.tooltipPrices = {
+    option = "Lagret markedspris med alder og kilde",
+    current = "Atlas: %s (%s, %s, %s)", stale = "Atlas: %s (utdatert, %s, %s, %s)",
+    sources = { ["own-scan"] = "egen skanning" },
+    scan = "%d skanning", scans = "%d skanninger", day = "%d dag", days = "%d dager",
+    depth = "%s over %s", warming = "varmer opp · %s",
+}
 ns.L.tooltipText = {
     observedTotal = "Observert totalt: %s (øyeblikksbilder, kan være ufullstendig)", owner = "%s: %s (%s)",
     moreLocations = "Flere plasseringer i Beholdningssøk", crafters = "Observerte produsenter: %s%s",
@@ -354,6 +361,7 @@ ns.L.tooltipNeedQuest = "oppdrag: %s"
 ns.L.tooltipRestockTarget = "lagerpåfylling til %.0f"
 ns.L.tooltipRestockBags = "lagerpåfylling til %.0f (%.0f i poser)"
 local tooltipTitles = {
+    tooltipPrices = ns.L.tooltipPrices.option,
     itemNeeds = "Lagrede mål, produksjonsplaner, behold-regler og observerte oppdragsbehov",
     stock = "Observerte egne gjenstander etter karakter og plassering", vendor = "Lagret selgerverdi",
     market = "Lagret netto markedsestimat", de = "Lagret disenchant-estimat", crafters = "Observerte produsenter",

@@ -16,6 +16,7 @@ import { ItemLabel, type ItemNames, itemName, useItemNames } from './ItemCatalog
 import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
 import { useAccountRevision } from './Holdings/useAccountRevision';
 import { AlsoOnDownload } from './Holdings/AlsoOn/AlsoOnDownload';
+import { TooltipPricesDownload } from '../Addon/TooltipPrices/TooltipPricesDownload';
 import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
 import { TransferChecklistPanel } from './Transfers/Checklist/TransferChecklistPanel';
 import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
@@ -372,7 +373,10 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     {tab === 'sources' && (
                         <>
                             <SourcesTable locations={shownLocations} />
-                            {!data.isDemo && <AlsoOnDownload workspaceId={workspaceId} />}
+                            {!data.isDemo && <>
+                                <AlsoOnDownload workspaceId={workspaceId} />
+                                <TooltipPricesDownload workspaceId={workspaceId} />
+                            </>}
                         </>
                     )}
                     {tab === 'routing' && <MailRoutingSection workspaceId={workspaceId} characters={characters} names={names} />}

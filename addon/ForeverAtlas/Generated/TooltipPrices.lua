@@ -1,0 +1,1 @@
+ForeverAtlasTooltipPrices = { schema = 1 }

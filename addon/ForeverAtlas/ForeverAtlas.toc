@@ -2,7 +2,7 @@
 ## Interface: 16001
 ## Title: Forever Atlas
 ## Notes: Private character snapshots (including bag families and inbox attachments), manual farm sessions and optional cached companion advice.
-## Version: 0.2.6
+## Version: 0.2.7
 ## Author: Forever Atlas contributors
 ## SavedVariables: ForeverAtlasDB, ForeverAtlasPlayersMet
 ## SavedVariablesPerCharacter: ForeverAtlasCharacterToken
@@ -78,6 +78,7 @@ Generated/SellHints.lua
 Generated/OpportunityChecklist.lua
 Generated/CraftQueue.lua
 Generated/AlsoOn.lua
+Generated/TooltipPrices.lua
 Generated/Route.lua
 Generated/Targets.lua
 Generated/Goals.lua

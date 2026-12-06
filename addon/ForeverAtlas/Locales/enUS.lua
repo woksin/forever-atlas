@@ -533,6 +533,13 @@ ns.L = {
         resetNote = "This clears all Atlas observations and sessions here, and changes the import identity. It cannot delete copies already imported. Enabled collection may begin again immediately.",
         confirmReset = "Confirm reset of all local Atlas observations", cancelReset = "Cancel reset", reset = "Reset all local observations…",
     },
+    tooltipPrices = {
+        option = "Cached market price with age and source",
+        current = "Atlas: %s (%s, %s, %s)", stale = "Atlas: %s (stale, %s, %s, %s)",
+        sources = { ["own-scan"] = "own scan" },
+        scan = "%d scan", scans = "%d scans", day = "%d day", days = "%d days",
+        depth = "%s over %s", warming = "warming up · %s",
+    },
     tooltipText = {
         observedTotal = "Observed total: %s (snapshots, may be incomplete)", owner = "%s: %s (%s)",
         moreLocations = "More locations in Inventory search", crafters = "Observed crafters: %s%s",
@@ -568,4 +575,5 @@ ns.tooltipOrder = {
     { "transfer", "Cached transfer and reservation" }, { "upgrade", "Cached upgrade hint" },
     { "raidPrepNeeds", ns.L.tooltipRaidPrep }, { "shoppingNeeds", ns.L.tooltipShopping }, { "sellAdvice", ns.L.tooltipSell },
     { "targets", ns.L.tooltipTargets }, { "itemNeeds", ns.L.tooltipItemNeeds },
+    { "tooltipPrices", ns.L.tooltipPrices.option },
 }

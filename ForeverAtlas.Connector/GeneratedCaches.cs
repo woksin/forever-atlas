@@ -18,6 +18,7 @@ internal sealed class GeneratedCaches(ConnectorSettings settings, string cursorP
         ["sell-hints"] = SellHints.Write,
         ["shopping"] = Shopping.Write,
         ["targets"] = Targets.Write,
+        ["tooltip-prices"] = TooltipPrices.Write,
         ["opportunity-checklist"] = OpportunityChecklist.Write
     };
 

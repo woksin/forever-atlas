@@ -250,6 +250,28 @@ local function appendCacheNeeds(lines, itemId)
     end
 end
 
+local function appendTooltipPrice(tooltip, itemId)
+    if not allowed("tooltipPrices") then return end
+    local row, freshness = ns.CachedTooltipPrice(itemId)
+    if not row then return end
+    local now = ns.Integer(ns.Read(time, "number"), 1, 253402300799)
+    if not now or row.observedAt > now then return end
+    local age = now - row.observedAt
+    local text = L.tooltipPrices
+    local scans = string.format(row.scans == 1 and text.scan or text.scans, row.scans)
+    local days = string.format(row.days == 1 and text.day or text.days, row.days)
+    local depth = string.format(text.depth, scans, days)
+    if row.warmingUp then depth = string.format(text.warming, depth) end
+    local stale = age > freshness
+    local line = string.format(stale and text.stale or text.current, ns.Copper(row.copper),
+        ns.RelativeAge(age), text.sources[row.source], depth)
+    if stale then
+        ns.Call(tooltip.AddLine, tooltip, line, 0.63, 0.63, 0.63, true)
+    else
+        ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true)
+    end
+end
+
 local function annotate(tooltip, itemId)
     if not ns.db or not itemId or ns.InCombat() or not ns.Enabled("identity") then return end
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
@@ -271,9 +293,11 @@ local function annotate(tooltip, itemId)
     appendCacheNeeds(lines, itemId)
     if allowed("targets") then appendTargets(lines, itemId) end
     if allowed("itemNeeds") then appendItemNeeds(lines, itemId) end
-    if #lines == 0 then return end
-    ns.Call(tooltip.AddLine, tooltip, "Forever Atlas", 0.89, 0.72, 0.43)
-    for _, line in ipairs(lines) do ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true) end
+    if #lines > 0 then
+        ns.Call(tooltip.AddLine, tooltip, "Forever Atlas", 0.89, 0.72, 0.43)
+        for _, line in ipairs(lines) do ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true) end
+    end
+    appendTooltipPrice(tooltip, itemId)
 end
 
 local function hookLegacy(tooltip)
