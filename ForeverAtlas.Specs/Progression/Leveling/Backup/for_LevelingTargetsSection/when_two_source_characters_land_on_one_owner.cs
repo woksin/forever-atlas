@@ -16,5 +16,5 @@ public class when_two_source_characters_land_on_one_owner : Specification
         new { characterId = Guid.NewGuid(), level = 30, date = "2026-06-05" } });
     void Because() => _error = Catch.Exception(() => new LevelingTargetsSection(null!).Restore(_value, WorkspaceId.New(), _ => _destination));
 
-    [Fact] void should_refuse_an_ambiguous_restore() => _error.ShouldBeOfExactType<JsonException>();
+    [Fact] public void should_refuse_an_ambiguous_restore() => _error.ShouldBeOfExactType<JsonException>();
 }

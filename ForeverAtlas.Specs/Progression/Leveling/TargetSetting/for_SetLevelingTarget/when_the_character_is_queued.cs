@@ -11,7 +11,7 @@ public class when_the_character_is_queued : given.an_active_character
     void Establish() => Queue([character]);
     async Task Because() => _result = await scenario.Execute(command);
 
-    [Fact] void should_accept_the_target() => _result.ShouldBeSuccessful();
-    [Fact] Task should_record_the_requested_deadline_on_the_character() => scenario.ShouldHaveAppendedEvent<SetLevelingTarget, LevelingTargetSet>(
+    [Fact] public void should_accept_the_target() => _result.ShouldBeSuccessful();
+    [Fact] public Task should_record_the_requested_deadline_on_the_character() => scenario.ShouldHaveAppendedEvent<SetLevelingTarget, LevelingTargetSet>(
         character, fact => fact.WorkspaceId == workspace && fact.Level == command.Level && fact.Date == command.Date);
 }

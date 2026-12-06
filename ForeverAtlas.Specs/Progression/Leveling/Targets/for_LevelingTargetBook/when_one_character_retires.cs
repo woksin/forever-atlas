@@ -24,5 +24,5 @@ public class when_one_character_retires : Specification
     void Because() => _book = _scenario.InstanceForEventSourceId(_workspace);
     void Destroy() => _scenario.Dispose();
 
-    [Fact] void should_keep_only_the_other_characters_target() => _book!.Entries.Single().CharacterId.ShouldEqual(_remaining);
+    [Fact] public void should_keep_only_the_other_characters_target() => _book!.Entries.Single().CharacterId.ShouldEqual(_remaining);
 }

@@ -1,3 +1,4 @@
+using Cratis.Arc.Testing.Commands;
 using Cratis.Arc.Chronicle.Testing.Commands;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
