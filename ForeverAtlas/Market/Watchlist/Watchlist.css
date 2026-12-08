@@ -1,0 +1,192 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Shared presentation for the watchlist and wanted-item panels. Text sizes are relative so the text scale preference applies. */
+
+.watchlist-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.watchlist-title {
+    margin: 0;
+    font-size: 1.25em;
+    font-weight: 500;
+}
+
+.watchlist-subtitle {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 500;
+}
+
+.watchlist-note {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.watchlist-hint {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
+.watchlist-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.watchlist-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.watchlist-form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.watchlist-form__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.watchlist-form__actions {
+    display: flex;
+    gap: 8px;
+}
+
+@media (min-width: 600px) {
+    .watchlist-form__fields {
+        flex-direction: row;
+    }
+
+    .watchlist-form__fields > * {
+        flex: 1 1 0;
+    }
+}
+
+.watchlist-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.watchlist-suggestion__text {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.watchlist-stack--start {
+    align-items: flex-start;
+}
+
+.watchlist-choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+}
+
+.watchlist-threshold {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.watchlist-evidence {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.watchlist-line {
+    margin: 0;
+}
+
+.watchlist-panel-box {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+}
+
+.watchlist-inline {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.watchlist-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+}
+
+.watchlist-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.watchlist-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+}
+
+.watchlist-card__note {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.watchlist-card__title {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    margin: 0;
+    font-size: 1em;
+    font-weight: 500;
+}
+
+.watchlist-card__market {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    font-weight: 500;
+}
+
+@media (min-width: 600px) {
+    .watchlist-threshold {
+        flex-direction: row;
+        align-items: flex-start;
+    }
+
+    .watchlist-card {
+        flex-direction: row;
+        justify-content: space-between;
+    }
+}
+
+.watchlist-card--column {
+    flex-direction: column;
+    justify-content: flex-start;
+}
+
+.watchlist-form__fields--wrap {
+    flex-wrap: wrap;
+    align-items: flex-start;
+}

@@ -20,7 +20,7 @@ public record OpportunityBookView(MarketKey MarketKey, MarketItemId ItemId, stri
         var book = fixture.Book;
         var depth = book.Levels.Select(level => (Ask: new UnitAsk(level.UnitCopper, 1), Units: level.Quantity, Id: (string?)null,
             Total: checked(level.UnitCopper * level.Quantity)))
-            .Concat(book.Buyouts.Select(lot => (lot.Ask, (long)lot.Quantity, lot.Id, lot.TotalBuyoutCopper!.Value)));
+            .Concat(book.Buyouts.Select(lot => (Ask: lot.Ask, Units: (long)lot.Quantity, Id: (string?)lot.Id, Total: lot.TotalBuyoutCopper!.Value)));
         var cumulative = 0L;
         return new(book.Market, book.Item, fixture.Sample, book.ExecutionMode.ToString(),
             BookEvidenceView.From(book, source, fixture.AsOf),

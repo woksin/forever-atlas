@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market;
 
@@ -6,6 +7,7 @@ namespace ForeverAtlas.Market;
 /// One provider retrieval for one item in one market scope. Carries one or more timestamped snapshots:
 /// a screener refresh carries one, a history retrieval carries a series.
 /// </summary>
+[OwnedBy(EventOwnership.SharedMarket)]
 [EventType("market-snapshots-observed")]
 public record MarketSnapshotsObserved(
     MarketKey MarketKey,
@@ -42,6 +44,7 @@ public record ObservedSnapshot(
 /// </summary>
 public record DepthLevel(long UnitPriceCopper, long Quantity, int Listings);
 
+[OwnedBy(EventOwnership.SharedMarket)]
 [EventType("market-batch-ingested")]
 public record MarketBatchIngested(
     ProviderId ProviderId,
@@ -59,6 +62,7 @@ public record MarketBatchIngested(
     int RejectedRows,
     bool IsFixture);
 
+[OwnedBy(EventOwnership.SharedMarket)]
 [EventType("market-refresh-failed")]
 public record MarketRefreshFailed(
     ProviderId ProviderId,

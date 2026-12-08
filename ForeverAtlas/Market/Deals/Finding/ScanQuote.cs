@@ -29,7 +29,7 @@ internal record ScanQuote(
         var depth = PriceHistoryDepth.From(earlier.Select(point => point.ObservedAt));
         return new(
             itemId, chosen.MinAskCopper!.Value, chosen.Quantity, chosen.ObservedAt, chosen.ProviderId.Value, chosen.FactType,
-            chosen.IsFixture, IsStale(chosen, now, maxAge), TypicalPrice(earlier, depth), depth.Scans,
+            chosen.IsFixture, IsStaleAt(chosen, now, maxAge), TypicalPrice(earlier, depth), depth.Scans,
             ItemPrice.ConfidenceOf(chosen.MinAskCopper, depth.Scans, chosen.Quantity)) { HistoryDepth = depth };
     }
 
@@ -44,7 +44,7 @@ internal record ScanQuote(
             ? own.OrderBy(source => source.IsFixture).ThenByDescending(source => source.ObservedAt)
             : order.SelectMany(rule => own.Where(source => source.ProviderId == rule.ProviderId
                 && now - source.ObservedAt <= TimeSpan.FromHours(rule.MaxAgeHours)));
-        return ranked.OrderBy(source => IsStale(source, now, maxAge)).FirstOrDefault();
+        return ranked.OrderBy(source => IsStaleAt(source, now, maxAge)).FirstOrDefault();
     }
 
     internal static long? TypicalPrice(AuctionSourceObservation source)
@@ -63,7 +63,7 @@ internal record ScanQuote(
             .ToArray();
 
     // An inferred time is the latest the scan can have happened, so it is never treated as fresh.
-    static bool IsStale(AuctionSourceObservation source, DateTimeOffset now, TimeSpan maxAge) =>
+    static bool IsStaleAt(AuctionSourceObservation source, DateTimeOffset now, TimeSpan maxAge) =>
         source.FactType == FactTypes.Inferred || now - source.ObservedAt > maxAge;
 
     internal DealEvidence Evidence() => new(Source, FactType, ObservedAt, IsStale, IsFixture, SampleCount, Confidence, UnitsListed) { HistoryDepth = HistoryDepth };

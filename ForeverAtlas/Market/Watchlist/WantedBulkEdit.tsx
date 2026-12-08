@@ -3,20 +3,22 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { Button, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import type { Guid } from '@cratis/fundamentals';
+import { Button } from '@cratis/components/Common';
 import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
-import { BulkPreviewRow, BulkSelection, maxBulkChanges, applyBulkEdit } from '../../Design/BulkEdit/bulkEdit';
+import { BulkPreviewRow, BulkSelection, maxBulkChanges } from '../../Design/BulkEdit/bulkEdit';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { ItemNames, itemName } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { ApplyBulkEdit } from '../../Workspaces/Changes/BulkEditing/BulkEditing';
-import { BulkEditAction } from '../../Workspaces/Changes/BulkEditing/BulkEditAction';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
+import { ApplyWantedBulkEdit } from './BulkEditing/BulkEditing';
 import { WantedItemStatus } from './ListingWantedItems/ListingWantedItems';
+import { WantedBulkEditViewModel } from './WantedBulkEditViewModel';
 import { wantedText } from './wantedText';
+import './Watchlist.css';
 
 type Action = 'move' | 'remove';
 type Planned = BulkPreviewRow & { row: WantedItemStatus };
@@ -31,11 +33,11 @@ interface WantedBulkEditProps {
 }
 
 /** Previews the selected rows before applying one atomic change. */
-export const WantedBulkEdit = ({ workspaceId, rows, names, selection, onApplied }: WantedBulkEditProps) => {
+export const WantedBulkEdit = withViewModel<WantedBulkEditViewModel, WantedBulkEditProps>(WantedBulkEditViewModel, ({ viewModel, props: { workspaceId, rows, names, selection, onApplied } }) => {
     const text = useTranslation(wantedText);
     const format = useMessageFormat();
     const characters = useCharacterNames(workspaceId.toString());
-    const [bulk, setBulk] = ApplyBulkEdit.use();
+    const [bulk] = ApplyWantedBulkEdit.use();
     const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
     const [target, setTarget] = useState<string[]>([]);
@@ -64,11 +66,10 @@ export const WantedBulkEdit = ({ workspaceId, rows, names, selection, onApplied 
     const planned = !action ? [] : action === 'move' ? moveRows() : selected.map((row): Planned => ({ ...base(row), after: text.bulk.removed }));
 
     const apply = () => {
+        if (!action) return Promise.resolve({});
         const changing = planned.filter(entry => !entry.skip).map(entry => entry.row);
-        setBulk({ workspaceId, action: action === 'move' ? BulkEditAction.wantedMove : BulkEditAction.wantedRemove,
-            characterId: target[0] ? Guid.parse(target[0]) : undefined,
-            wanted: changing.map(({ wanted }) => ({ ownerId: Guid.parse(wanted.ownerId.toString()), itemId: wanted.itemId })) });
-        return applyBulkEdit(() => bulk.execute(), text.bulk.failed, undoToast.expect);
+        return viewModel.apply(bulk, { workspaceId, action, moveTo: target[0], rows: changing.map(row => row.wanted) },
+            text.bulk.failed, undoToast.expect);
     };
     const close = (applied: boolean) => {
         setAction(undefined);
@@ -79,19 +80,19 @@ export const WantedBulkEdit = ({ workspaceId, rows, names, selection, onApplied 
 
     return <>
         <BulkEditBar count={selected.length} selection={selection} shown={rows.map(row => row.id)}>
-            <Button size='small' variant='outlined' onClick={() => setAction('move')}>{text.bulk.move}</Button>
-            <Button size='small' variant='outlined' onClick={() => setAction('remove')}>{text.bulk.remove}</Button>
+            <Button size='small' variant='outline' onClick={() => setAction('move')}>{text.bulk.move}</Button>
+            <Button size='small' variant='outline' onClick={() => setAction('remove')}>{text.bulk.remove}</Button>
         </BulkEditBar>
         {action && (
             <BulkEditDialog title={action === 'move' ? text.bulk.moveTitle : text.bulk.removeTitle} rows={planned} undoable
                 maxRows={action === 'move' ? Math.floor(maxBulkChanges / 2) : maxBulkChanges}
                 ready={action === 'remove' || target.length > 0} onApply={apply} onClose={close}>
                 {action === 'move' && <>
-                    <Typography variant='body2' color='text.secondary'>{text.bulk.moveHelp}</Typography>
+                    <p className='watchlist-hint'>{text.bulk.moveHelp}</p>
                     <BulkCharacterSelect characters={characters} value={target} onChange={setTarget} />
                 </>}
             </BulkEditDialog>
         )}
         {undoToast.element}
     </>;
-};
+});

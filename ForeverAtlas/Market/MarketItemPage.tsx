@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { useSelectedMarket } from './useSelectedMarket';
 import { useMarketFormat } from './useMarketFormat';
 import { CrossMarketPanel } from './Prices/CrossMarket/CrossMarketPanel';
@@ -18,6 +18,7 @@ import { useWatchlist } from './Watchlist/Listing/useWatchlist';
 import { WatchToggle } from './Watchlist/WatchToggle';
 import { ItemCrafters } from '../Workshop/Crafting/Crafters/WhoCanCraftPanel';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import './MarketPage.css';
 
 /** One item in one market scope: current price, history, depth, provider coverage and its watchlist alert. */
 export const MarketItemPage = () => {
@@ -34,11 +35,11 @@ export const MarketItemPage = () => {
     const back = params.toString() ? `/market?${params.toString()}` : '/market';
 
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Button component={RouterLink} to={back} sx={{ alignSelf: 'flex-start' }}>{text.back}</Button>
-            {itemId === 0 && <Alert severity='warning'>{text.invalidAddress}</Alert>}
-            {isFailed && <Alert severity='error'>{marketLabels.page.marketsFailed}</Alert>}
-            {!isFailed && !isLoading && !market && <Typography color='text.secondary'>{text.noData}</Typography>}
+        <section className='market-item-page'>
+            <RouterLink to={back} className='market-item-page__back'>{text.back}</RouterLink>
+            {itemId === 0 && <div role='alert'><Message severity='warn' text={text.invalidAddress} live={false} /></div>}
+            {isFailed && <div role='alert'><Message severity='error' text={marketLabels.page.marketsFailed} live={false} /></div>}
+            {!isFailed && !isLoading && !market && <p className='market-item-page__note'>{text.noData}</p>}
             {itemId > 0 && itemId <= 2147483647 && workspace && (
                 <>
                     <ItemCrafters key={`craft:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
@@ -51,7 +52,7 @@ export const MarketItemPage = () => {
                 key={`cross-market:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />}
             {itemId > 0 && market && (
                 <>
-                    {market.isFixture && <Alert severity='warning'>{format.fill(marketLabels.fixture.itemWarning, { market: market.label })}</Alert>}
+                    {market.isFixture && <div role='alert'><Message severity='warn' text={format.fill(marketLabels.fixture.itemWarning, { market: market.label })} live={false} /></div>}
                     <ItemPriceSummary
                         marketKey={market.key}
                         itemWorkspaceId={market.isFixture || workspace?.isDemo ? undefined : workspace?.id}
@@ -67,13 +68,13 @@ export const MarketItemPage = () => {
                                     key={`${market.key}:${itemId}:${price.providerId}`}
                                     price={price} requestedMarket={params.get('market')} isMarketSelectionFailed={isFailed} />
                                 {workspaceId && watched && (
-                                    <Box component='section' aria-labelledby='alert-title'>
-                                        <Typography id='alert-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.alertTitle}</Typography>
+                                    <section aria-labelledby='alert-title'>
+                                        <h2 id='alert-title' className='market-item-page__section-title'>{text.alertTitle}</h2>
                                         <AlertThresholdEditor
                                             key={`${market.key}-${itemId}`}
                                             workspaceId={workspaceId} marketKey={market.key} itemId={itemId}
                                             belowCopper={watched.alertBelowCopper} aboveCopper={watched.alertAboveCopper} />
-                                    </Box>
+                                    </section>
                                 )}
                                 <ItemHistory key={`${market.key}-${itemId}`} marketKey={market.key} itemId={itemId} latestObservedAt={observedAt}
                                     workspaceId={workspace?.id} />
@@ -84,6 +85,6 @@ export const MarketItemPage = () => {
                         marketKey={market.key} itemId={itemId} workspaceId={workspace?.id} />}
                 </>
             )}
-        </Box>
+        </section>
     );
 };

@@ -2,14 +2,15 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
-import { Box, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { CardTable } from '../../../Design/CardTable';
+import { Tag } from '@cratis/components/Display';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { Guid } from '@cratis/fundamentals';
 import { PositionsInMarket } from './Positions';
 import { ReferenceMark } from '../ReferenceMark';
 import { QueryState } from '../../../Design/QueryState';
 import { FreshnessChip } from '../../MarketChips';
 import { usePortfolioLabels } from '../usePortfolioLabels';
+import '../Portfolio.css';
 
 export interface PositionsTableProps {
     workspaceId: string;
@@ -17,14 +18,12 @@ export interface PositionsTableProps {
     marks: ReferenceMark[];
 }
 
-const numeric = { fontVariantNumeric: 'tabular-nums' } as const;
-
 const Signed = ({ copper }: { copper?: number }) => {
     const { text, price: formatPrice } = usePortfolioLabels();
     return (
-        <Typography variant='body2' component='span' sx={{ ...numeric, color: copper == null || copper === 0 ? 'text.secondary' : copper > 0 ? 'success.main' : 'error.main' }}>
+        <span className='portfolio-signed' data-sign={copper == null || copper === 0 ? undefined : copper > 0 ? 'positive' : 'negative'}>
             {copper == null ? text.common.unknown : `${copper > 0 ? '+' : ''}${formatPrice(copper)}`}
-        </Typography>
+        </span>
     );
 };
 
@@ -53,68 +52,66 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
     const anyFixture = heldRows.some(row => row.mark?.isFixture);
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={rows.length === 0} emptyMessage={labels.empty}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                    <Paper variant='outlined' sx={{ p: 1.5, flex: '1 1 220px' }}>
-                        <Typography variant='caption' color='text.secondary' component='div'>{labels.realizedTitle}</Typography>
-                        <Typography variant='h6' component='div'><Signed copper={realizedTotal} /></Typography>
-                        <Typography variant='caption' color='text.secondary'>{labels.realizedNote}</Typography>
-                    </Paper>
-                    <Paper variant='outlined' sx={{ p: 1.5, flex: '1 1 220px' }}>
-                        <Typography variant='caption' color='text.secondary' component='div'>{labels.capitalTitle}</Typography>
-                        <Typography variant='h6' component='div' sx={numeric}>{formatPrice(basisTotal)}</Typography>
-                        <Typography variant='caption' color='text.secondary'>{labels.capitalNote}</Typography>
-                    </Paper>
-                    <Paper variant='outlined' sx={{ p: 1.5, flex: '1 1 220px' }}>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                            <Typography variant='caption' color='text.secondary'>{labels.unrealizedTitle}</Typography>
-                            <Chip size='small' variant='outlined' label={labels.estimate} />
-                            {anyFixture && <Chip size='small' color='warning' label={labels.fixturePrices} />}
-                        </Box>
-                        <Typography variant='h6' component='div'>{heldRows.length === 0 ? '—' : unmarked === heldRows.length ? text.common.unknown : <Signed copper={unrealizedKnown} />}</Typography>
-                        <Typography variant='caption' color='text.secondary'>
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={rows.length === 0} emptyMessage={labels.empty}>
+            <div className='portfolio-section'>
+                <div className='portfolio-cards'>
+                    <div className='portfolio-card'>
+                        <span className='portfolio-caption'>{labels.realizedTitle}</span>
+                        <div className='portfolio-card__value'><Signed copper={realizedTotal} /></div>
+                        <span className='portfolio-caption'>{labels.realizedNote}</span>
+                    </div>
+                    <div className='portfolio-card'>
+                        <span className='portfolio-caption'>{labels.capitalTitle}</span>
+                        <div className='portfolio-card__value'>{formatPrice(basisTotal)}</div>
+                        <span className='portfolio-caption'>{labels.capitalNote}</span>
+                    </div>
+                    <div className='portfolio-card'>
+                        <div className='portfolio-row'>
+                            <span className='portfolio-caption'>{labels.unrealizedTitle}</span>
+                            <Tag severity='secondary' value={labels.estimate} />
+                            {anyFixture && <Tag severity='warn' value={labels.fixturePrices} />}
+                        </div>
+                        <div className='portfolio-card__value'>{heldRows.length === 0 ? '—' : unmarked === heldRows.length ? text.common.unknown : <Signed copper={unrealizedKnown} />}</div>
+                        <span className='portfolio-caption'>
                             {labels.unrealizedNote}
                             {unmarked > 0 && unmarked < heldRows.length ? format.fill(labels.excludes, { count: unmarked }) : ''}
-                        </Typography>
-                    </Paper>
-                </Box>
-                <TableContainer component={Paper} variant='outlined'>
-                    <CardTable size='small' aria-label={labels.tableLabel}>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>{labels.headings.item}</TableCell>
-                                <TableCell align='right'>{labels.headings.held}</TableCell>
-                                <TableCell align='right'>{labels.headings.averageCost}</TableCell>
-                                <TableCell align='right'>{labels.headings.costBasis}</TableCell>
-                                <TableCell align='right'>{labels.headings.realized}</TableCell>
-                                <TableCell align='right'>{labels.headings.reference}</TableCell>
-                                <TableCell align='right'>{labels.headings.unrealized}</TableCell>
-                                <TableCell>{labels.headings.referenceAge}</TableCell>
-                                <TableCell align='right'>{labels.headings.boughtSold}</TableCell>
-                                <TableCell align='right'>{labels.headings.fees}</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {rows.map(({ position, mark, held, unrealized }) => (
-                                <TableRow key={position.id.toString()}>
-                                    <TableCell component='th' scope='row'>{position.itemName} <Typography variant='caption' color='text.secondary'>#{position.itemId}</Typography></TableCell>
-                                    <TableCell align='right' sx={numeric}>{formatQuantity(position.quantity)}</TableCell>
-                                    <TableCell align='right' sx={numeric}>{held ? formatPrice(Math.round(position.costBasisCopper / position.quantity)) : '—'}</TableCell>
-                                    <TableCell align='right' sx={numeric}>{held ? formatPrice(position.costBasisCopper) : '—'}</TableCell>
-                                    <TableCell align='right'><Signed copper={position.realizedProfitCopper} /></TableCell>
-                                    <TableCell align='right' sx={numeric}>{held ? <>{mark?.referenceCopper != null ? formatPrice(mark.referenceCopper) : text.common.unknown}<PriceHistoryLabel depth={mark?.historyDepth} /></> : '—'}</TableCell>
-                                    <TableCell align='right'>{held ? <Signed copper={unrealized} /> : '—'}</TableCell>
-                                    <TableCell>{held && mark?.referenceCopper != null ? <FreshnessChip observedAt={mark.observedAt} /> : '—'}</TableCell>
-                                    <TableCell align='right' sx={numeric}>{format.fill(labels.boughtSoldValue, { bought: formatQuantity(position.boughtQuantity), sold: formatQuantity(position.soldQuantity) })}</TableCell>
-                                    <TableCell align='right' sx={numeric}>{formatPrice(position.totalFeesCopper)}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </CardTable>
-                </TableContainer>
-                <Typography variant='caption' color='text.secondary'>{labels.method}                </Typography>
-            </Box>
+                        </span>
+                    </div>
+                </div>
+                <NativeCardTable aria-label={labels.tableLabel} regionClassName='portfolio-table-region'>
+                    <thead>
+                        <tr>
+                            <th scope='col'>{labels.headings.item}</th>
+                            <th scope='col' className='portfolio-table__end'>{labels.headings.held}</th>
+                            <th scope='col' className='portfolio-table__end'>{labels.headings.averageCost}</th>
+                            <th scope='col' className='portfolio-table__end'>{labels.headings.costBasis}</th>
+                            <th scope='col' className='portfolio-table__end'>{labels.headings.realized}</th>
+                            <th scope='col' className='portfolio-table__end'>{labels.headings.reference}</th>
+                            <th scope='col' className='portfolio-table__end'>{labels.headings.unrealized}</th>
+                            <th scope='col'>{labels.headings.referenceAge}</th>
+                            <th scope='col' className='portfolio-table__end'>{labels.headings.boughtSold}</th>
+                            <th scope='col' className='portfolio-table__end'>{labels.headings.fees}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map(({ position, mark, held, unrealized }) => (
+                            <tr key={position.id.toString()}>
+                                <th scope='row'>{position.itemName} <span className='portfolio-caption portfolio-caption--inline'>#{position.itemId}</span></th>
+                                <td className='portfolio-table__end portfolio-table__numeric'>{formatQuantity(position.quantity)}</td>
+                                <td className='portfolio-table__end portfolio-table__numeric'>{held ? formatPrice(Math.round(position.costBasisCopper / position.quantity)) : '—'}</td>
+                                <td className='portfolio-table__end portfolio-table__numeric'>{held ? formatPrice(position.costBasisCopper) : '—'}</td>
+                                <td className='portfolio-table__end'><Signed copper={position.realizedProfitCopper} /></td>
+                                <td className='portfolio-table__end portfolio-table__numeric'>{held ? <>{mark?.referenceCopper != null ? formatPrice(mark.referenceCopper) : text.common.unknown}<PriceHistoryLabel depth={mark?.historyDepth} /></> : '—'}</td>
+                                <td className='portfolio-table__end'>{held ? <Signed copper={unrealized} /> : '—'}</td>
+                                <td>{held && mark?.referenceCopper != null ? <FreshnessChip observedAt={mark.observedAt} /> : '—'}</td>
+                                <td className='portfolio-table__end portfolio-table__numeric'>{format.fill(labels.boughtSoldValue, { bought: formatQuantity(position.boughtQuantity), sold: formatQuantity(position.soldQuantity) })}</td>
+                                <td className='portfolio-table__end portfolio-table__numeric'>{formatPrice(position.totalFeesCopper)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </NativeCardTable>
+                <span className='portfolio-caption'>{labels.method}</span>
+            </div>
         </QueryState>
     );
 };

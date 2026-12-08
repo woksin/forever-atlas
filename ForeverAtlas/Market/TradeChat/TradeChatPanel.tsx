@@ -1,9 +1,12 @@
 import { ExportAudience } from '../../Exporting/ExportNotice';
-import { useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Autocomplete, Button, MenuItem, Paper, Stack, TextField, Typography, createFilterOptions } from '@mui/material';
+import { Button, ComboBox } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { useNow } from '../../Agenda/useNow';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { PrintActions } from '../../Design/PrintActions';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
@@ -13,6 +16,7 @@ import { parsePrice } from '../marketFormat';
 import { TradeChatStocksInWorkspace, type TradeChatAsk, type TradeChatStack } from './Stacks/Stacks';
 import { chatItemName, chatLimit, chatMoney, readChatLimit, rememberChatLimit, splitChatLines, type ChatDirection } from './tradeChatLine';
 import { tradeChatText } from './tradeChatText';
+import './TradeChatPanel.css';
 
 interface Choice { key: string; item: string; label: string; stack: TradeChatStack }
 interface StackPick { key: string; label: string; price: string }
@@ -22,7 +26,8 @@ interface PricedPick extends StackPick {
     effectivePrice?: string;
     bound: boolean;
 }
-const filterOptions = createFilterOptions<Choice>({ limit: 50, stringify: option => `${option.label} ${option.stack.itemId}` });
+const maxStackOptions = 50;
+const matchesStack = (option: Choice, query: string) => `${option.label} ${option.stack.itemId}`.toLowerCase().includes(query.trim().toLowerCase());
 const formatAsk = (ask: TradeChatAsk) => ask.lowCopper === ask.highCopper
     ? chatMoney(ask.lowCopper) : `${chatMoney(ask.lowCopper)}–${chatMoney(ask.highCopper)}`;
 
@@ -44,37 +49,37 @@ const TradeChatPick = ({ row, age, onEdit, onRemove }: {
     const stackAge = observedAt ? format.fill(text.seen, { age: age(observedAt) }) : text.undated;
     const ask = row.ask;
     const askText = ask ? format.fill(text.ownAsk, { range: formatAsk(ask), age: age(ask.oldestObservedAt) }) : text.noAsk;
-    return <Stack spacing={0.5}>
-        <Typography variant='body1'>{row.label}</Typography>
-        <Typography variant='body2' color='text.secondary'>{row.choice ? stackAge : text.changed}</Typography>
-        {row.bound && <Alert severity='warning'>{text.bound}</Alert>}
-        {row.choice && <Typography variant='body2'>{askText}</Typography>}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            {row.choice && <TextField size='small' label={text.price} value={row.price} error={!row.effectivePrice}
-                helperText={ask ? `${text.override} ${text.priceHint}` : text.priceHint} onChange={event => onEdit(event.target.value)} />}
-            <Button size='small' sx={{ alignSelf: 'flex-start' }} onClick={onRemove}>{text.remove}</Button>
-        </Stack>
-    </Stack>;
+    return <div className='trade-chat__pick'>
+        <span>{row.label}</span>
+        <span className='trade-chat__note'>{row.choice ? stackAge : text.changed}</span>
+        {row.bound && <div role='alert'><Message severity='warn' text={text.bound} live={false} /></div>}
+        {row.choice && <span className='trade-chat__small'>{askText}</span>}
+        <div className='trade-chat__row'>
+            {row.choice && <LabeledTextInput label={text.price} value={row.price} invalid={!row.effectivePrice}
+                help={ask ? `${text.override} ${text.priceHint}` : text.priceHint} onChange={onEdit} />}
+            <Button size='small' variant='ghost' className='trade-chat__remove' onClick={onRemove}>{text.remove}</Button>
+        </div>
+    </div>;
 };
 
 const ChatLines = ({ rows, direction, limit }: { rows: PricedPick[]; direction: ChatDirection; limit?: number }) => {
     const text = useTranslation(tradeChatText);
     const format = useMessageFormat();
-    if (rows.some(row => row.choice && !row.effectivePrice)) return <Alert severity='info'>{text.needPrice}</Alert>;
+    if (rows.some(row => row.choice && !row.effectivePrice)) return <div role='alert'><Message severity='info' text={text.needPrice} live={false} /></div>;
     if (limit === undefined || rows.some(row => !row.choice || row.bound)) return null;
     const { lines, tooLong } = splitChatLines(direction,
         // Observed catalog labels are imported strings; only the numeric item ID leaves the workspace.
         rows.map(row => `${row.choice!.stack.quantity}x #${row.choice!.stack.itemId} @ ${row.effectivePrice} ea`), limit);
-    if (tooLong.length) return <Alert severity='warning'>
+    if (tooLong.length) return <div role='alert'><Message severity='warn' live={false}>
         {tooLong.map(index => <div key={rows[index].key}>{format.fill(text.tooLong, { item: rows[index].choice!.item })}</div>)}
-    </Alert>;
+    </Message></div>;
     if (!lines.length) return null;
-    return <Stack spacing={1}>
-        <Typography component='h3' variant='h6'>{text.lines}</Typography>
-        {lines.map((line, index) => <Stack key={`${index}:${line}`} spacing={0.5}>
+    return <div className='trade-chat__stack'>
+        <h3 className='trade-chat__subtitle'>{text.lines}</h3>
+        {lines.map((line, index) => <div key={`${index}:${line}`} className='trade-chat__line'>
             <PrintActions audience={ExportAudience.Shareable} text={line} print={false} />
-        </Stack>)}
-    </Stack>;
+        </div>)}
+    </div>;
 };
 
 export const TradeChatPanel = ({ workspaceId }: { workspaceId: Guid }) => {
@@ -86,6 +91,10 @@ export const TradeChatPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const [direction, setDirection] = useState<ChatDirection>('WTS');
     const [limitText, setLimitText] = useState(readChatLimit);
     const [picked, setPicked] = useState<StackPick[]>([]);
+    const [stackQuery, setStackQuery] = useState('');
+    const stackId = useId();
+    // The combobox reports the chosen label as input text right after a selection; the field starts over instead.
+    const justPicked = useRef(false);
     const limit = chatLimit(limitText);
     const age = (at: Date | null | undefined) => formatRelative(at ?? undefined, now, format.locale);
     const available = stock.data.find(row => row.workspaceId.toString() === workspaceId.toString())?.stacks ?? [];
@@ -103,31 +112,39 @@ export const TradeChatPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const editPrice = (key: string, price: string) => setPicked(previous => previous.map(pick => pick.key === key ? { ...pick, price } : pick));
     const removePick = (key: string) => setPicked(previous => previous.filter(pick => pick.key !== key));
 
-    return <Paper component='section' variant='outlined' sx={{ p: 2 }}>
-        <Stack spacing={1.5}>
-            <Typography component='h2' variant='h2'>{text.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>
-            <QueryState {...stock} isEmpty={!choices.length && !picked.length} emptyMessage={text.noStacks}>
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5}>
-                    <TextField select size='small' label={text.direction} value={direction} onChange={event => setDirection(event.target.value === 'WTB' ? 'WTB' : 'WTS')}>
-                        <MenuItem value='WTS'>{text.sell}</MenuItem><MenuItem value='WTB'>{text.buy}</MenuItem>
-                    </TextField>
-                    <TextField size='small' fullWidth label={text.limit} value={limitText} helperText={text.limitHint} error={limit === undefined}
-                        slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }} onChange={event => {
-                            const next = event.target.value;
-                            setLimitText(next);
-                            const validLimit = chatLimit(next);
-                            if (validLimit !== undefined) rememberChatLimit(validLimit);
-                        }} />
-                </Stack>
-                <Autocomplete size='small' value={null} options={choices.filter(choice => !selected.has(choice.key))} filterOptions={filterOptions}
-                    getOptionKey={choice => choice.key} getOptionLabel={choice => choice.label} onChange={(_, choice) => {
-                        if (choice) setPicked(previous => [...previous, { key: choice.key, label: choice.label, price: '' }]);
-                    }} renderInput={params => <TextField {...params} label={text.stack} />} />
-                {rows.map(row => <TradeChatPick key={row.key} row={row} age={age}
-                    onEdit={price => editPrice(row.key, price)} onRemove={() => removePick(row.key)} />)}
-                <ChatLines rows={rows} direction={direction} limit={limit} />
-            </QueryState>
-        </Stack>
-    </Paper>;
+    return <section className='trade-chat'>
+        <h2 className='trade-chat__title'>{text.title}</h2>
+        <p className='trade-chat__note'>{text.intro}</p>
+        <QueryState {...stock} hasData={stock.hasData} isEmpty={!choices.length && !picked.length} emptyMessage={text.noStacks}>
+            <div className='trade-chat__row'>
+                <LabeledDropdown label={text.direction} value={direction} onChange={value => setDirection(value === 'WTB' ? 'WTB' : 'WTS')}
+                    options={[{ value: 'WTS', label: text.sell }, { value: 'WTB', label: text.buy }]} />
+                <LabeledTextInput label={text.limit} value={limitText} help={text.limitHint} invalid={limit === undefined}
+                    inputMode='numeric' maxLength={4} onChange={next => {
+                        setLimitText(next);
+                        const validLimit = chatLimit(next);
+                        if (validLimit !== undefined) rememberChatLimit(validLimit);
+                    }} />
+            </div>
+            <div className='trade-chat__stack'>
+                <label htmlFor={stackId}>{text.stack}</label>
+                <ComboBox id={stackId} filter='none' value={null} inputValue={stackQuery} onInputChange={query => {
+                        setStackQuery(justPicked.current ? '' : query);
+                        justPicked.current = false;
+                    }}
+                    options={choices.filter(choice => !selected.has(choice.key) && matchesStack(choice, stackQuery)).slice(0, maxStackOptions)
+                        .map(choice => ({ key: choice.key, label: choice.label }))}
+                    onChange={key => {
+                        const choice = key === null ? undefined : byKey.get(key);
+                        if (choice) {
+                            setPicked(previous => [...previous, { key: choice.key, label: choice.label, price: '' }]);
+                            justPicked.current = true;
+                        }
+                    }} />
+            </div>
+            {rows.map(row => <TradeChatPick key={row.key} row={row} age={age}
+                onEdit={price => editPrice(row.key, price)} onRemove={() => removePick(row.key)} />)}
+            <ChatLines rows={rows} direction={direction} limit={limit} />
+        </QueryState>
+    </section>;
 };

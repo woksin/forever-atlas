@@ -1,6 +1,8 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Market.Watchlist.AlertThreshold;
@@ -9,16 +11,16 @@ namespace ForeverAtlas.Market.Watchlist.AlertThreshold;
 /// Sets the alert band of a watched item. A null bound clears that side; both null clears the alert.
 /// </summary>
 [Command]
-public record SetWatchlistAlertThreshold(WorkspaceId WorkspaceId, MarketKey MarketKey, int ItemId, long? BelowCopper, long? AboveCopper)
+public record SetWatchlistAlertThreshold(WorkspaceId WorkspaceId, MarketKey MarketKey, ItemKey ItemId, Copper? BelowCopper, Copper? AboveCopper)
     : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is not null && MarketKey is not null
-        ? WatchlistEntryId.For(WorkspaceId, MarketKey, ItemId)
+        ? WatchlistEntryId.For(WorkspaceId, MarketKey, ItemId?.Value ?? 0)
         : EventSourceId.Unspecified;
 
     public Result<WatchlistAlertThresholdSet, ValidationResult> Handle(WatchlistEntry? existing) => existing is null
         ? ValidationResult.Error("Add the item to the watchlist before setting an alert.", [nameof(ItemId)], state: "not-watched")
-        : new WatchlistAlertThresholdSet(WorkspaceId, MarketKey, ItemId, BelowCopper, AboveCopper);
+        : new WatchlistAlertThresholdSet(WorkspaceId, MarketKey, ItemId?.Value ?? 0, BelowCopper?.Value, AboveCopper?.Value);
 }
 
 public class SetWatchlistAlertThresholdValidator : CommandValidator<SetWatchlistAlertThreshold>
@@ -30,12 +32,19 @@ public class SetWatchlistAlertThresholdValidator : CommandValidator<SetWatchlist
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.MarketKey).NotNull().NotEqual(MarketKey.NotSet);
-        RuleFor(command => command.ItemId).GreaterThan(0);
-        RuleFor(command => command.BelowCopper).InclusiveBetween(1, MaxCopper).When(command => command.BelowCopper is not null);
-        RuleFor(command => command.AboveCopper).InclusiveBetween(1, MaxCopper).When(command => command.AboveCopper is not null);
-        RuleFor(command => command.AboveCopper)
-            .Must((command, above) => above > command.BelowCopper)
+        RuleFor(command => command.ItemId == null ? 0 : command.ItemId.Value)
+            .GreaterThan(0)
+            .OverridePropertyName(nameof(SetWatchlistAlertThreshold.ItemId));
+        RuleFor(command => command.BelowCopper == null ? null : (long?)command.BelowCopper.Value)
+            .InclusiveBetween(1, MaxCopper).When(command => command.BelowCopper is not null)
+            .OverridePropertyName(nameof(SetWatchlistAlertThreshold.BelowCopper)).WithName("Below Copper");
+        RuleFor(command => command.AboveCopper == null ? null : (long?)command.AboveCopper.Value)
+            .InclusiveBetween(1, MaxCopper).When(command => command.AboveCopper is not null)
+            .OverridePropertyName(nameof(SetWatchlistAlertThreshold.AboveCopper)).WithName("Above Copper");
+        RuleFor(command => command.AboveCopper == null ? null : (long?)command.AboveCopper.Value)
+            .Must((command, above) => above > command.BelowCopper?.Value)
             .When(command => command.BelowCopper is not null && command.AboveCopper is not null)
-            .WithMessage("The upper alert price must be above the lower alert price.");
+            .WithMessage("The upper alert price must be above the lower alert price.")
+            .OverridePropertyName(nameof(SetWatchlistAlertThreshold.AboveCopper)).WithName("Above Copper");
     }
 }

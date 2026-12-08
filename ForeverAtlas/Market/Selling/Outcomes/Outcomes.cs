@@ -3,6 +3,7 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Journalator;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -39,8 +40,8 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
     static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(1);
 
     public static ISubject<AuctionOutcomeHistory> AuctionOutcomesInWorkspace(
-        WorkspaceId workspaceId, CharacterId? characterId, int? itemId, IReadModels models, TimeProvider clock) =>
-        Observe(workspaceId, new(characterId, itemId), models, clock);
+        WorkspaceId workspaceId, CharacterId? characterId, ItemKey? itemId, IReadModels models, TimeProvider clock) =>
+        Observe(workspaceId, new(characterId, itemId?.Value), models, clock);
 
     static ISubject<AuctionOutcomeHistory> Observe(WorkspaceId workspaceId, OutcomeFilter filter, IReadModels models, TimeProvider clock) =>
         workspaceId is null || workspaceId == WorkspaceId.NotSet
@@ -91,7 +92,7 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
         bool InWindow(DateTimeOffset at) => at >= from && at <= now;
         var journal = JournalatorObservations(logs).Where(row => InWindow(row.At)).ToArray();
         var sold = invoices.Where(row => row.Kind == AuctionMailKind.Sale && !row.IsPending && InWindow(row.ObservedAt))
-            .Select(row => new Observation(row.CharacterId, row.Kind, row.ItemName, row.ItemId, row.ObservedAt, false, row.Quantity, row.GrossCopper));
+            .Select(row => new Observation(row.CharacterId, row.Kind, row.ItemName, row.ItemId?.Value, row.ObservedAt, false, row.Quantity, row.GrossCopper));
         var unsold = returns.Where(row => InWindow(row.ObservedAt))
             .Select(row => new Observation(row.CharacterId, row.Kind, row.ItemName, row.ItemId, row.ObservedAt, false))
             .ToArray();
@@ -143,7 +144,7 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
     static Dictionary<string, int> ResolveNames(
         IEnumerable<JournalatorCharacterLog> logs, IEnumerable<AuctionMailOutcome> invoices, IEnumerable<ReturnedAuctionMail> returns) =>
         IdsByName(logs.SelectMany(log => log.Rows).Select(row => (row.ItemName, row.ItemId))
-            .Concat(invoices.Select(row => (row.ItemName, row.ItemId)))
+            .Concat(invoices.Select(row => (row.ItemName, row.ItemId?.Value)))
             .Concat(returns.Select(row => (row.ItemName, row.ItemId))));
 
     static Dictionary<string, int> IdsByName(IEnumerable<(string? ItemName, int? ItemId)> rows) => rows

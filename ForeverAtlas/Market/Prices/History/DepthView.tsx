@@ -1,11 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { scrollTableSx } from '../../../Design/responsive';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { DepthStep } from './History';
 import { FreshnessChip } from '../../MarketChips';
 import { usePricesLabels } from '../usePricesLabels';
+import '../PricesViews.css';
 
 export interface DepthViewProps {
     depth?: DepthStep[];
@@ -16,57 +16,55 @@ export interface DepthViewProps {
 export const DepthView = ({ depth, observedAt }: DepthViewProps) => {
     const { text, format, price: formatPrice, quantity: formatQuantity } = usePricesLabels();
     if (!depth) {
-        return <Typography color='text.secondary'>{text.depth.unknown}</Typography>;
+        return <p className='prices-text prices-muted'>{text.depth.unknown}</p>;
     }
     if (depth.length === 0) {
         return (
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                <Typography color='text.secondary'>{text.depth.nothingListed}</Typography>
+            <div className='prices-row'>
+                <p className='prices-text prices-muted'>{text.depth.nothingListed}</p>
                 <FreshnessChip observedAt={observedAt} />
-            </Box>
+            </div>
         );
     }
     const total = depth[depth.length - 1].cumulativeQuantity;
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                <Typography variant='body2' color='text.secondary'>{format.fill(text.depth.book, { units: formatQuantity(total), levels: depth.length })}</Typography>
+        <div className='prices-section'>
+            <div className='prices-row'>
+                <p className='prices-text prices-muted'>{format.fill(text.depth.book, { units: formatQuantity(total), levels: depth.length })}</p>
                 <FreshnessChip observedAt={observedAt} />
-            </Box>
-            <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label={text.depth.tableLabel} sx={scrollTableSx}>
-                    <TableHead>
-                        <TableRow>
-                            <TableCell align='right'>{text.depth.unitPrice}</TableCell>
-                            <TableCell align='right'>{text.depth.units}</TableCell>
-                            <TableCell align='right'>{text.depth.listings}</TableCell>
-                            <TableCell align='right'>{text.depth.cumulativeUnits}</TableCell>
-                            <TableCell align='right'>{text.depth.costToBuy}</TableCell>
-                            <TableCell align='right'>{text.depth.averageUnitCost}</TableCell>
-                            <TableCell sx={{ width: '22%' }}>{text.depth.share}</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {depth.map(step => (
-                            <TableRow key={step.unitPriceCopper}>
-                                <TableCell component='th' scope='row' align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(step.unitPriceCopper)}</TableCell>
-                                <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(step.quantity)}</TableCell>
-                                <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(step.listings)}</TableCell>
-                                <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(step.cumulativeQuantity)}</TableCell>
-                                <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(step.cumulativeCostCopper)}</TableCell>
-                                <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(Math.ceil(step.cumulativeCostCopper / step.cumulativeQuantity))}</TableCell>
-                                <TableCell>
-                                    <Box aria-hidden sx={{ height: 8, borderRadius: 1, bgcolor: 'action.hover' }}>
-                                        <Box sx={{ height: 8, borderRadius: 1, bgcolor: 'primary.main', width: `${Math.max(2, (step.cumulativeQuantity / total) * 100)}%` }} />
-                                    </Box>
-                                </TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
-            <Typography variant='caption' color='text.secondary'>{text.depth.note}            </Typography>
-        </Box>
+            </div>
+            <NativeCardTable layout='scroll' regionClassName='prices-table-region' aria-label={text.depth.tableLabel}>
+                <thead>
+                    <tr>
+                        <th scope='col' className='prices-number'>{text.depth.unitPrice}</th>
+                        <th scope='col' className='prices-number'>{text.depth.units}</th>
+                        <th scope='col' className='prices-number'>{text.depth.listings}</th>
+                        <th scope='col' className='prices-number'>{text.depth.cumulativeUnits}</th>
+                        <th scope='col' className='prices-number'>{text.depth.costToBuy}</th>
+                        <th scope='col' className='prices-number'>{text.depth.averageUnitCost}</th>
+                        <th scope='col' className='prices-share-cell'>{text.depth.share}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {depth.map(step => (
+                        <tr key={step.unitPriceCopper}>
+                            <th scope='row' className='prices-number'>{formatPrice(step.unitPriceCopper)}</th>
+                            <td className='prices-number'>{formatQuantity(step.quantity)}</td>
+                            <td className='prices-number'>{formatQuantity(step.listings)}</td>
+                            <td className='prices-number'>{formatQuantity(step.cumulativeQuantity)}</td>
+                            <td className='prices-number'>{formatPrice(step.cumulativeCostCopper)}</td>
+                            <td className='prices-number'>{formatPrice(Math.ceil(step.cumulativeCostCopper / step.cumulativeQuantity))}</td>
+                            <td>
+                                <div className='prices-share-track' aria-hidden>
+                                    <div className='prices-share-bar' style={{ width: `${Math.max(2, (step.cumulativeQuantity / total) * 100)}%` }} />
+                                </div>
+                            </td>
+                        </tr>
+                    ))}
+                </tbody>
+            </NativeCardTable>
+            <span className='prices-muted-caption'>{text.depth.note}</span>
+        </div>
     );
 };

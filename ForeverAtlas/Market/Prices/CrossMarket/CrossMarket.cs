@@ -7,6 +7,7 @@ using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Sources.WorkspaceScans;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -18,12 +19,13 @@ public record MarketReference(
     MarketKey MarketKey, ProviderId ProviderId, string FactType, bool IsFixture, DateTimeOffset ObservedAt,
     long? ReferenceCopper, PriceHistoryDepth HistoryDepth, bool CanRedistribute, bool CanDiscloseToAi, NeutralMarketHint[] Hints)
 {
-    public static ISubject<IEnumerable<MarketReference>> MarketReferencesForItem(WorkspaceId workspaceId, int itemId, IReadModels models, TimeProvider clock)
+    public static ISubject<IEnumerable<MarketReference>> MarketReferencesForItem(WorkspaceId workspaceId, ItemKey itemId, IReadModels models, TimeProvider clock)
     {
+        var itemNumber = itemId?.Value ?? 0;
         var alliance = FixtureMarketProvider.AllianceMarketKey;
         var horde = FixtureMarketProvider.HordeMarketKey;
-        var fixtures = models.Observe<ItemSourceObservations>(row => row.ItemId == itemId && (row.MarketKey == alliance || row.MarketKey == horde));
-        var scans = models.Observe<WorkspaceItemScan>(row => row.WorkspaceId == workspaceId && row.ItemId == itemId);
+        var fixtures = models.Observe<ItemSourceObservations>(row => row.ItemId == itemNumber && (row.MarketKey == alliance || row.MarketKey == horde));
+        var scans = models.Observe<WorkspaceItemScan>(row => row.WorkspaceId == workspaceId && row.ItemId == itemNumber);
         return models.Observe<WorkspaceContents>(workspace => workspace.Id == workspaceId)
             .Select(workspaces => workspaces.SingleOrDefault() switch
             {

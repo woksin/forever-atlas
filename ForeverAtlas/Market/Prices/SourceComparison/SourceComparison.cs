@@ -3,6 +3,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Prices.SourceObservations;
 using ForeverAtlas.Market.Sources;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Market.Prices.SourceComparison;
@@ -15,12 +16,13 @@ public record PriceSourceQuote(
 {
     public PriceHistoryDepth? HistoryDepth { get; init; }
 
-    public static ISubject<IEnumerable<PriceSourceQuote>> SourcesForItem(MarketKey marketKey, int itemId, WorkspaceId? workspaceId, IReadModels rm, TimeProvider clock)
+    public static ISubject<IEnumerable<PriceSourceQuote>> SourcesForItem(MarketKey marketKey, ItemKey itemId, WorkspaceId? workspaceId, IReadModels rm, TimeProvider clock)
     {
-        var id = MarketItemId.For(marketKey, itemId);
+        var itemNumber = itemId?.Value ?? 0;
+        var id = MarketItemId.For(marketKey, itemNumber);
         return Observable.CombineLatest(
             rm.Observe<ItemSourceObservations>(row => row.Id == id && row.MarketKey == marketKey),
-            WorkspacePriceEvidence.Observe(workspaceId, marketKey, itemId, rm),
+            WorkspacePriceEvidence.Observe(workspaceId, marketKey, itemNumber, rm),
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
             (rows, personal, _) => Build(rows.SelectMany(row => row.Sources), personal, clock.GetUtcNow()))
             .AsLiveQuery();

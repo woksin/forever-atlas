@@ -54,8 +54,8 @@ internal static class SellStock
     {
         var inGearSets = GearSetItems(snapshot, gearSets ?? []);
         var keep = keepItemIds.ToHashSet();
-        var planned = savedPlans.OrderBy(plan => plan.Name, StringComparer.Ordinal)
-            .SelectMany(plan => PlanNeeds.ReagentsNeeded(plan).Reagents.Keys.Select(itemId => (ItemId: itemId, plan.Name)))
+        var planned = savedPlans.OrderBy(plan => plan.Name?.Value, StringComparer.Ordinal)
+            .SelectMany(plan => PlanNeeds.ReagentsNeeded(plan).Reagents.Keys.Select(itemId => (ItemId: itemId, Name: plan.Name?.Value ?? string.Empty)))
             .GroupBy(reagent => reagent.ItemId).ToDictionary(group => group.Key, group => group.First().Name);
         var raid = RaidItems(book);
         var transferableRaidItems = raid.Select(requirement => requirement.Item2).ToHashSet();

@@ -29,8 +29,9 @@ public class OpportunityChecklistExportController(IReadModels models, GenericOpp
     [HttpPost]
     [RequestSizeLimit(4096)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Export([FromBody] OpportunityChecklistExportRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Export([FromBody] OpportunityChecklistExportRequest request)
     {
+        var cancellationToken = HttpContext.RequestAborted;
         if (!LocalRequest.IsDirectLoopback(HttpContext) || !LocalRequest.IsSameOrigin(Request))
             return StatusCode(StatusCodes.Status403Forbidden);
         if (!await OnRoster(request)) return Refuse("Choose a character on a non-demo workspace roster.");

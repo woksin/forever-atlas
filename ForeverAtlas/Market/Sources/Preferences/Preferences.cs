@@ -5,6 +5,7 @@ using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market.Sources.Preferences;
 
@@ -47,6 +48,7 @@ public record SetPriceSourcePreference(WorkspaceId WorkspaceId, bool UseDefault,
     public EventForEventSourceId Handle(PriceSourcePreferenceId id) => new(id, new PriceSourcePreferenceChanged(UseDefault, UseDefault ? [] : Sources));
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("price-source-preference-changed")]
 public record PriceSourcePreferenceChanged(bool UseDefault, PriceSourceRule[] Sources);
 

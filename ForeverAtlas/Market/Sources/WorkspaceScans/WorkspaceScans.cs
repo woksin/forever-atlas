@@ -2,10 +2,12 @@ using System.Globalization;
 using ForeverAtlas.Market.Prices.SourceObservations;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market.Sources.WorkspaceScans;
 
 /// <summary>The validated observation this workspace imported, not an ownership claim on a shared read-model row.</summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("auction-scan-imported-into-workspace")]
 public record AuctionScanImportedIntoWorkspace(WorkspaceId WorkspaceId, MarketSnapshotsObserved Observation);
 

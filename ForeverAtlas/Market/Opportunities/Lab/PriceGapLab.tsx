@@ -2,9 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { QueryState } from '../../../Design/QueryState';
 import { AcquisitionStrategy } from '../AcquisitionStrategy';
 import { OpportunityStatus } from '../OpportunityStatus';
@@ -13,6 +14,7 @@ import { EvaluateOpportunityScenario, EvaluateOpportunityScenarioParameters, Lis
 import { initialDraft, ScenarioControls } from './ScenarioControls';
 import { Evidence, ScenarioResult } from './ScenarioResult';
 import { labText } from './labText';
+import '../opportunities.css';
 
 export const priceGapLabPath = '/market/opportunities/lab';
 
@@ -21,9 +23,9 @@ const integer = (draft: string) => /^\d{1,9}$/.test(draft) ? Number(draft) : -1;
 
 const ScenarioQuery = ({ book, args }: { book: OpportunityBookView; args: EvaluateOpportunityScenarioParameters }) => {
     const [result] = EvaluateOpportunityScenario.use(args);
-    const data = result.hasData ? result.data : undefined;
+    const data = result.isReady && result.hasData ? result.data : undefined;
     return <>
-        <QueryState {...result}>
+        <QueryState {...result} hasData={result.hasData}>
             {data && <ScenarioResult result={data} prefix={args.strategy === AcquisitionStrategy.priceGapScenario} />}
         </QueryState>
         <Evidence book={book} evaluation={data?.evidence} model={data?.assumptions?.modelVersion} />
@@ -48,7 +50,7 @@ const BookLab = ({ book }: { book: OpportunityBookView }) => {
         <BookDepth book={book} />
         <ScenarioControls draft={draft} onChange={setDraft} />
         {draft === settled ? <ScenarioQuery book={book} args={args} /> : <>
-            <Typography role='status' color='text.secondary'>{text.pending}</Typography>
+            <Message severity='secondary' text={text.pending} />
             <Evidence book={book} />
         </>}
     </>;
@@ -57,31 +59,28 @@ const BookLab = ({ book }: { book: OpportunityBookView }) => {
 export const PriceGapLab = () => {
     const text = useTranslation(labText);
     const [books] = ListOpportunityDemoBooks.use();
-    const choices = books.hasData ? books.data.books : [];
+    const choices = books.isReady && books.hasData ? books.data.books : [];
     const [selection, setSelection] = useState('');
     const book = choices.find(choice => choice.sample === selection) ?? choices[0];
 
-    return <Stack component='section' spacing={2} minWidth={0}>
-        <Stack direction='row' spacing={1} alignItems='center'>
-            <Button component={Link} to='/market'>{text.back}</Button>
-            <Typography color='text.secondary'>{text.opportunities}</Typography>
-        </Stack>
-        <Typography variant='h1' component='h1'>{text.title}</Typography>
-        <Alert severity='warning'>{text.synthetic}</Alert>
-        <QueryState {...books} isEmpty={books.hasData && books.data.status === OpportunityStatus.available && choices.length === 0}
+    return <section className='opportunities-stack opportunities-stack--loose'>
+        <div className='opportunities-row'>
+            <Link to='/market'>{text.back}</Link>
+            <span className='opportunities-muted'>{text.opportunities}</span>
+        </div>
+        <h1 className='opportunities-heading opportunities-heading--1'>{text.title}</h1>
+        <div role='alert'><Message severity='warn' text={text.synthetic} live={false} /></div>
+        <QueryState {...books} hasData={books.hasData} isEmpty={books.hasData && books.data.status === OpportunityStatus.available && choices.length === 0}
             emptyMessage={text.noBooks}>
-            {books.hasData && books.data.status === OpportunityStatus.blocked && <Alert severity='info'>{text.disabled}</Alert>}
+            {books.hasData && books.data.status === OpportunityStatus.blocked && <div role='alert'><Message severity='info' text={text.disabled} live={false} /></div>}
             {book && <>
-                <TextField select label={text.book} size='small' value={book.sample} onChange={event => setSelection(event.target.value)}
-                    sx={{ maxWidth: 420 }}>
-                    {choices.map(choice => <MenuItem key={choice.sample} value={choice.sample}>
-                        {choice.executionMode === 'WholeLotOnly' ? text.lots : text.divisible} · {choice.sample}
-                    </MenuItem>)}
-                </TextField>
+                <LabeledDropdown label={text.book} value={book.sample} onChange={setSelection} width='min(420px, 100%)'
+                    options={choices.map(choice => ({ value: choice.sample,
+                        label: `${choice.executionMode === 'WholeLotOnly' ? text.lots : text.divisible} · ${choice.sample}` }))} />
                 <BookLab key={book.sample} book={book} />
             </>}
         </QueryState>
-    </Stack>;
+    </section>;
 };
 
 /** Selectable only when the server makes the synthetic research source available. */
@@ -89,5 +88,5 @@ export const MarketOpportunitiesLink = () => {
     const text = useTranslation(labText);
     const [books] = ListOpportunityDemoBooks.use();
     if (!books.hasData || books.data.status !== OpportunityStatus.available) return null;
-    return <Button component={Link} to={priceGapLabPath}>{text.opportunities} · {text.title}</Button>;
+    return <Link to={priceGapLabPath}>{text.opportunities} · {text.title}</Link>;
 };

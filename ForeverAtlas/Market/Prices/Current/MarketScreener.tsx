@@ -4,16 +4,17 @@
 import { clampAgeHours, defaultAgeHours } from '../../../Design/evidence';
 import { useDebounced } from '../../../Design/useDebounced';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
-import { ReactNode, useMemo, useRef, useState } from 'react';
+import { ReactNode, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Box, Checkbox, FormControlLabel, Paper, Tab, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Tabs, TextField, Typography } from '@mui/material';
-import { CardTable } from '../../../Design/CardTable';
+import { Checkbox, ToggleGroup } from '@cratis/components/Common';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { ScreenerPricesInWorkspace } from './Screener';
 import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
 import { QueryState } from '../../../Design/QueryState';
-import { RowPageControls, rowViewportSx, usePageOffset, VirtualTableBody } from '../../../Design/RowWindow';
+import { RowPageControls, usePageOffset, VirtualTableBody } from '../../../Design/RowWindow';
 import type { Guid } from '@cratis/fundamentals';
 import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ConfidenceChip, FreshnessChip } from '../../MarketChips';
@@ -25,6 +26,8 @@ import { TableId } from '../../../Layout/TablePreferences/TableId';
 import { TablePreferenceControls } from '../../../Layout/TablePreferences/TablePreferenceControls';
 import { marketSortKeys } from '../../../Layout/TablePreferences/tablePreferenceDefinitions';
 import { useTablePreferences } from '../../../Layout/TablePreferences/useTablePreferences';
+import '../PricesViews.css';
+import './MarketScreener.css';
 
 export interface MarketScreenerProps {
     marketKey: string;
@@ -42,11 +45,8 @@ const views: ScreenerView[] = [ScreenerView.All, ScreenerView.Watchlist, Screene
 
 const ChangeCell = ({ percent }: { percent?: number }) => {
     const { percent: formatPercent } = usePricesLabels();
-    return (
-    <TableCell align='right' sx={{ color: percent == null || percent === 0 ? 'text.secondary' : percent > 0 ? 'success.main' : 'error.main', fontVariantNumeric: 'tabular-nums' }}>
-        {formatPercent(percent)}
-    </TableCell>
-    );
+    const direction = percent == null || percent === 0 ? 'flat' : percent > 0 ? 'up' : 'down';
+    return <td className={`prices-number market-screener__change--${direction}`}>{formatPercent(percent)}</td>;
 };
 
 /** Live price screener of one market scope. Values the source did not report are shown as a dash, never as zero. */
@@ -73,8 +73,12 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     const scope = JSON.stringify([table.scope, marketKey, itemWorkspaceId?.toString(), view, term, onlyListed, staleHours, sortKey, descending, limit, format.locale]);
     const [offset, setOffset] = usePageOffset(scope);
     const viewport = useRef<HTMLDivElement>(null);
-    const [result] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey, offset, limit, sortBy: sortKey, descending,
-        category: view, term, onlyListed, staleHours, useCatalogNames: !!itemWorkspaceId, locale: format.locale });
+    const sorting = useMemo(() => descending
+        ? ScreenerPricesInWorkspace.sortBy[sortKey].descending
+        : ScreenerPricesInWorkspace.sortBy[sortKey].ascending, [sortKey, descending]);
+    const [result, setSorting] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey, offset, limit,
+        category: view, term, onlyListed, staleHours, useCatalogNames: !!itemWorkspaceId, locale: format.locale }, sorting);
+    useEffect(() => { void setSorting(sorting); }, [setSorting, sorting]);
     const ready = result.isAuthorized && result.isSuccess && result.isReady;
     const rows = ready ? result.data : [];
     const names: ItemNames = new Map(rows.filter(price => price.usesCatalogName)
@@ -95,71 +99,70 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
         : text.screener.emptyFilter;
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <div className='prices-screener'>
             <SaveCurrentView marketKey={marketKey} />
-            <Tabs value={view} onChange={(_, next: ScreenerView) => setView(next)} variant='scrollable' aria-label={text.screener.viewsLabel}>
-                {views.map(view => {
-                    const label = text.screener.views[view];
-                    return <Tab key={view} value={view} label={view === ScreenerView.Watchlist ? format.fill(text.screener.watchlistTab, { label, count: watchlist.length }) : label} />;
-                })}
-            </Tabs>
+            <ToggleGroup value={view} onChange={next => setView(next as ScreenerView)} aria-label={text.screener.viewsLabel} className='prices-screener__views'
+                options={views.map(option => {
+                    const label = text.screener.views[option];
+                    return { value: option, label: option === ScreenerView.Watchlist ? format.fill(text.screener.watchlistTab, { label, count: watchlist.length }) : label };
+                })} />
             {view === ScreenerView.Watchlist && addWatchlistEntry}
-            <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap' }}>
-                <TextField size='small' label={text.screener.search} value={search} onChange={event => setSearch(event.target.value)} sx={{ minWidth: { sm: 260 }, width: { xs: '100%', sm: 'auto' } }} />
-                <FormControlLabel control={<Checkbox checked={onlyListed} onChange={event => setOnlyListed(event.target.checked)} />} label={text.screener.onlyListed} />
-                <FormControlLabel control={<Checkbox checked={hideStale} onChange={event => setHideStale(event.target.checked)} />} label={text.screener.hideStale} />
-            </Box>
+            <div className='prices-screener__filters'>
+                <LabeledTextInput label={text.screener.search} value={search} onChange={setSearch} width='260px' />
+                <Checkbox label={text.screener.onlyListed} checked={onlyListed} onChange={setOnlyListed} />
+                <Checkbox label={text.screener.hideStale} checked={hideStale} onChange={setHideStale} />
+            </div>
             <TablePreferenceControls table={table} headings={[...columns.map(column => column.label), text.screener.confidence, text.screener.source]} />
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-                {rows.length === 0 ? <Typography color='text.secondary'>{emptyMessage}</Typography> : (
-                    <TableContainer component={Paper} variant='outlined' ref={viewport} tabIndex={0} sx={rowViewportSx}>
-                        <CardTable observeRows size='small' aria-label={text.screener.tableLabel}>
-                            <TableHead>
-                                <TableRow>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+                {rows.length === 0 ? <p className='prices-text prices-muted'>{emptyMessage}</p> : (
+                    <NativeCardTable observeRows aria-label={text.screener.tableLabel} regionRef={viewport} regionClassName='market-screener__viewport'>
+                            <thead>
+                                <tr>
                                     {columns.filter(column => table.isVisible(column.key)).map(column => (
-                                        <TableCell key={column.key} align={column.numeric ? 'right' : 'left'} sortDirection={sortKey === column.key ? (descending ? 'desc' : 'asc') : false} title={column.hint}>
-                                            <TableSortLabel active={sortKey === column.key} direction={sortKey === column.key && descending ? 'desc' : 'asc'} onClick={() => sortBy(column.key)}>
+                                        <th key={column.key} scope='col' className={column.numeric ? 'prices-number' : undefined}
+                                            aria-sort={sortKey === column.key ? (descending ? 'descending' : 'ascending') : undefined} title={column.hint}>
+                                            <button type='button' className='market-screener__sort' data-active={sortKey === column.key ? 'true' : undefined} onClick={() => sortBy(column.key)}>
                                                 {column.label}
-                                            </TableSortLabel>
-                                        </TableCell>
+                                                <span aria-hidden='true' className='market-screener__sort-icon'>{sortKey === column.key ? (descending ? '↓' : '↑') : ''}</span>
+                                            </button>
+                                        </th>
                                     ))}
-                                    <TableCell>{text.screener.confidence}</TableCell>
-                                    <TableCell>{text.screener.source}</TableCell>
-                                    {renderWatch && <TableCell>{text.screener.watch}</TableCell>}
-                                </TableRow>
-                            </TableHead>
+                                    <th scope='col'>{text.screener.confidence}</th>
+                                    <th scope='col'>{text.screener.source}</th>
+                                    {renderWatch && <th scope='col'>{text.screener.watch}</th>}
+                                </tr>
+                            </thead>
                             <VirtualTableBody rows={rows} scope={`${scope}:${offset}`} viewport={viewport}
                                 columns={table.preferences.visibleColumns.length + (renderWatch ? 1 : 0)} rowKey={price => String(price.itemId)}
                                 renderRow={(price, key) => (
-                                    <TableRow data-window-row={key} hover tabIndex={0} sx={{ cursor: 'pointer' }} onClick={() => open(price.itemId)} onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); open(price.itemId); } }}>
-                                        <TableCell component='th' scope='row'>
-                                            <Typography variant='body2'>{price.usesCatalogName
+                                    <tr data-window-row={key} className='market-screener__row' tabIndex={0} onClick={() => open(price.itemId)} onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); open(price.itemId); } }}>
+                                        <th scope='row'>
+                                            <p className='prices-text'>{price.usesCatalogName
                                                 ? <ItemLabel itemId={price.itemId} names={names} fallback={price.itemName} />
-                                                : price.itemName}<EntityCardTrigger entity={{ kind: 'item', id: String(price.itemId) }} name={price.itemName} /></Typography>
-                                            <Typography variant='caption' color='text.secondary'>{format.fill(text.screener.categoryLine, { category: categoryLabel(price.category), id: price.itemId })}</Typography>
+                                                : price.itemName}<EntityCardTrigger entity={{ kind: 'item', id: String(price.itemId) }} name={price.itemName} /></p>
+                                            <span className='prices-muted-caption'>{format.fill(text.screener.categoryLine, { category: categoryLabel(price.category), id: price.itemId })}</span>
                                             {' '}<AlertChip askCopper={price.askCopper} watched={watched.get(price.itemId)} />
-                                        </TableCell>
-                                        {table.isVisible('askCopper') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.askCopper == null ? <Typography variant='body2' color='text.secondary'>{text.screener.noneListed}</Typography> : formatPrice(price.askCopper)}</TableCell>}
-                                        {table.isVisible('referenceCopper') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}><ReferencePrice price={price} /></TableCell>}
-                                        {table.isVisible('depthNearAskQuantity') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.depthNearAskQuantity)}</TableCell>}
-                                        {table.isVisible('listings') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatQuantity(price.listings)}</TableCell>}
-                                        {table.isVisible('spreadCopper') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatPrice(price.spreadCopper)}</TableCell>}
+                                        </th>
+                                        {table.isVisible('askCopper') && <td className='prices-number'>{price.askCopper == null ? <span className='prices-muted'>{text.screener.noneListed}</span> : formatPrice(price.askCopper)}</td>}
+                                        {table.isVisible('referenceCopper') && <td className='prices-number'><ReferencePrice price={price} /></td>}
+                                        {table.isVisible('depthNearAskQuantity') && <td className='prices-number'>{formatQuantity(price.depthNearAskQuantity)}</td>}
+                                        {table.isVisible('listings') && <td className='prices-number'>{formatQuantity(price.listings)}</td>}
+                                        {table.isVisible('spreadCopper') && <td className='prices-number'>{formatPrice(price.spreadCopper)}</td>}
                                         {table.isVisible('change24hPercent') && <ChangeCell percent={price.change24hPercent} />}
                                         {table.isVisible('change7dPercent') && <ChangeCell percent={price.change7dPercent} />}
-                                        {table.isVisible('volatilityPercent') && <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)}</TableCell>}
-                                        <TableCell><FreshnessChip observedAt={price.observedAt} factType={price.factType} /></TableCell>
-                                        <TableCell><ConfidenceChip confidence={price.confidence} /></TableCell>
-                                        <TableCell><Typography variant='body2' color={price.isFixture ? 'warning.main' : 'text.secondary'}>{price.isFixture ? format.fill(text.screener.fixtureSource, { provider: price.providerId }) : price.providerId}</Typography></TableCell>
-                                        {renderWatch && <TableCell onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, price.itemName)}</TableCell>}
-                                    </TableRow>
+                                        {table.isVisible('volatilityPercent') && <td className='prices-number'>{price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)}</td>}
+                                        <td><FreshnessChip observedAt={price.observedAt} factType={price.factType} /></td>
+                                        <td><ConfidenceChip confidence={price.confidence} /></td>
+                                        <td><span className={price.isFixture ? 'prices-warning' : 'prices-muted'}>{price.isFixture ? format.fill(text.screener.fixtureSource, { provider: price.providerId }) : price.providerId}</span></td>
+                                        {renderWatch && <td onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, price.itemName)}</td>}
+                                    </tr>
                                 )}
                             />
-                        </CardTable>
-                    </TableContainer>
+                        </NativeCardTable>
                 )}
             </QueryState>
             <RowPageControls offset={offset} limit={limit} count={rows.length} hasNext={!!rows[0]?.pageHasNext}
                 ready={ready} setOffset={setOffset} />
-        </Box>
+        </div>
     );
 };

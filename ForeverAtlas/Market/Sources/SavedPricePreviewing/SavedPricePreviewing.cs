@@ -9,7 +9,7 @@ namespace ForeverAtlas.Market.Sources.SavedPricePreviewing;
 
 /// <summary>Shows the recognized auction-house keys and observation times without recording prices.</summary>
 [Command]
-public record PreviewSavedPrices(string SourceId, [property: NotAudited] string Content)
+public record PreviewSavedPrices(ProviderId SourceId, [property: NotAudited] string Content)
 {
     public Result<SavedPricesPreview, ValidationResult> Provide(MarketProviderRegistry registry, TimeProvider clock)
     {
@@ -41,7 +41,9 @@ public class PreviewSavedPricesValidator : CommandValidator<PreviewSavedPrices>
 {
     public PreviewSavedPricesValidator()
     {
-        RuleFor(command => command.SourceId).NotEmpty().MaximumLength(64);
+        RuleFor(command => command.SourceId == null ? null : command.SourceId.Value)
+            .NotEmpty().MaximumLength(64)
+            .OverridePropertyName(nameof(PreviewSavedPrices.SourceId));
         RuleFor(command => command.Content).NotEmpty().MaximumLength(LuaParseLimits.Default.MaxInputBytes);
     }
 }

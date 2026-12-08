@@ -10,6 +10,7 @@ using ForeverAtlas.Market.Selling.PostingRules.Removing;
 using ForeverAtlas.Market.Selling.PostingRules.Setting;
 using ForeverAtlas.Market.Selling.Thresholds;
 using ForeverAtlas.Market.Selling.Vendor;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -30,7 +31,7 @@ public record SellThreshold(int MaxAgeHours, string MinimumConfidence, bool Incl
 
 public record SellFeeEvidence(string Market, int CutBasisPoints, long? DepositCopper, string Source, DateTimeOffset RecordedAt);
 
-public record SellVendorEvidence(string Market, int ItemId, long UnitCopper, string Source, DateTimeOffset RecordedAt);
+public record SellVendorEvidence(MarketKey Market, ItemKey ItemId, long UnitCopper, string Source, DateTimeOffset RecordedAt);
 
 [ReadModel]
 public record SellPreferences(SellPreferencesId Id, SellThreshold Threshold, int[] KeepItemIds, SellFeeEvidence[] Fees, SellVendorEvidence[] VendorPrices)
@@ -68,7 +69,7 @@ public record SellPreferences(SellPreferencesId Id, SellThreshold Threshold, int
     public static SellPreferences Reduce(SellVendorPriceChanged changed, SellPreferences? current, EventContext context)
     {
         var preferences = current ?? Empty(new(Guid.Parse(context.EventSourceId.Value)));
-        var other = preferences.VendorPrices.Where(price => price.Market != changed.Market || price.ItemId != changed.ItemId);
+        var other = preferences.VendorPrices.Where(price => price.Market?.Value != changed.Market || price.ItemId?.Value != changed.ItemId);
         return preferences with
         {
             VendorPrices = [.. changed.UnitCopper is { } copper

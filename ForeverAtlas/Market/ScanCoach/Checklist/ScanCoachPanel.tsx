@@ -2,10 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Dropdown } from '@cratis/components/Dropdown';
+import { Button } from '@cratis/components/Common';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Button, Stack, Typography } from '@mui/material';
-import { useId, useState } from 'react';
+import { useState } from 'react';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { QueryState } from '../../../Design/QueryState';
 import { useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -13,6 +13,7 @@ import { FixtureChip } from '../../MarketChips';
 import { ScanChecklistInMarket } from './Checklist';
 import { ScanCoachItem } from './ScanCoachItem';
 import { scanCoachText } from './scanCoachText';
+import '../ScanCoachViews.css';
 
 const cadenceOptions = [2, 6, 12, 24, 48, 72, 168, 336];
 
@@ -27,22 +28,17 @@ interface ScanCoachPanelProps {
 export const ScanCoachPanel = ({ workspaceId, marketKey, cadenceHours, marketItemNames, onCadenceChange }: ScanCoachPanelProps) => {
     const text = useTranslation(scanCoachText);
     const format = useMessageFormat();
-    const cadenceId = useId();
     const options = cadenceOptions.map(hours => ({ value: hours, label: format.fill(
         hours < 24 ? text.hours : hours === 24 ? text.day : text.days, { count: hours < 24 ? hours : hours / 24 },
     ) }));
 
-    return <Stack spacing={1.5}>
-        <Typography variant='h2'>{text.title}</Typography>
-        <Typography color='text.secondary'>{text.help}</Typography>
-        <Typography variant='body2' color='text.secondary'>{text.valueHelp}</Typography>
-        <Box sx={{ alignSelf: 'flex-start' }}>
-            <Typography component='label' htmlFor={cadenceId}>{text.cadence}</Typography>
-            <Dropdown id={cadenceId} value={cadenceHours} options={options} optionLabel='label' optionValue='value'
-                onChange={value => { if (typeof value === 'number') onCadenceChange(value); }} />
-        </Box>
+    return <div className='scan-coach'>
+        <h2 className='scan-coach__title'>{text.title}</h2>
+        <p className='scan-coach__text scan-coach__muted'>{text.help}</p>
+        <p className='scan-coach__text scan-coach__muted'>{text.valueHelp}</p>
+        <LabeledDropdown className='scan-coach__cadence' label={text.cadence} value={cadenceHours} options={options} onChange={onCadenceChange} />
         <Checklist key={cadenceHours} workspaceId={workspaceId} marketKey={marketKey} cadenceHours={cadenceHours} marketItemNames={marketItemNames} />
-    </Stack>;
+    </div>;
 };
 
 const Checklist = ({ workspaceId, marketKey, cadenceHours, marketItemNames }: Omit<ScanCoachPanelProps, 'onCadenceChange'>) => {
@@ -54,18 +50,18 @@ const Checklist = ({ workspaceId, marketKey, cadenceHours, marketItemNames }: Om
     const page = result.data.find(row => row.workspaceId.toString() === workspaceId.toString() &&
         row.marketKey === marketKey && row.cadenceHours === cadenceHours);
 
-    return <QueryState {...result} isEmpty={result.hasData && !page?.rows.length} emptyMessage={page ? text.empty : text.noChecklist}>
+    return <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !page?.rows.length} emptyMessage={page ? text.empty : text.noChecklist}>
         {page && <>
-            {page.isFixture && <Box><FixtureChip /></Box>}
-            <Stack component='ul' spacing={1} sx={{ p: 0, my: 0 }}>
+            {page.isFixture && <div><FixtureChip /></div>}
+            <ul className='scan-coach__list'>
                 {page.rows.map(row => <ScanCoachItem key={row.itemId} item={row} names={names}
                     fallbackName={marketItemNames.get(row.itemId)} asOf={page.asOf} />)}
-            </Stack>
-            {page.pageCount > 1 && <Stack direction='row' spacing={1} alignItems='center' useFlexGap flexWrap='wrap'>
-                <Button disabled={result.isPerforming || page.pageIndex === 0} onClick={() => setPageIndex(page.pageIndex - 1)}>{text.previous}</Button>
-                <Typography variant='body2' role='status'>{format.fill(text.page, { page: page.pageIndex + 1, total: page.pageCount })}</Typography>
-                <Button disabled={result.isPerforming || page.pageIndex + 1 >= page.pageCount} onClick={() => setPageIndex(page.pageIndex + 1)}>{text.next}</Button>
-            </Stack>}
+            </ul>
+            {page.pageCount > 1 && <div className='scan-coach__pager'>
+                <Button variant='ghost' disabled={result.isPerforming || page.pageIndex === 0} onClick={() => setPageIndex(page.pageIndex - 1)}>{text.previous}</Button>
+                <span role='status'>{format.fill(text.page, { page: page.pageIndex + 1, total: page.pageCount })}</span>
+                <Button variant='ghost' disabled={result.isPerforming || page.pageIndex + 1 >= page.pageCount} onClick={() => setPageIndex(page.pageIndex + 1)}>{text.next}</Button>
+            </div>}
         </>}
     </QueryState>;
 };

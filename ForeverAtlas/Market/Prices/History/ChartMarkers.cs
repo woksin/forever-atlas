@@ -8,6 +8,7 @@ using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Market.Portfolio;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -27,10 +28,11 @@ public record ChartMarkers(
     ChartSaleMarker[] Sales, ChartContentMarker[] Content)
 {
     public static ISubject<ChartMarkers> ChartMarkersForItem(
-        WorkspaceId workspaceId, MarketKey marketKey, int itemId, long from, long through, IReadModels models)
+        WorkspaceId workspaceId, MarketKey marketKey, ItemKey itemId, long from, long through, IReadModels models)
     {
-        var empty = new ChartMarkers(workspaceId, marketKey, itemId, from, through, [], []);
-        if (itemId <= 0 || from > through || !TryGetHouse(marketKey, out var house))
+        var itemNumber = itemId?.Value ?? 0;
+        var empty = new ChartMarkers(workspaceId, marketKey, itemNumber, from, through, [], []);
+        if (itemNumber <= 0 || from > through || !TryGetHouse(marketKey, out var house))
             return Observable.Return(empty).AsLiveQuery();
 
         return models.Observe<WorkspaceContents>(workspace => workspace.Id == workspaceId)
@@ -105,7 +107,7 @@ public record ChartMarkers(
                            (fact.Kind is ContentFactKind.Release or ContentFactKind.Hotfix &&
                                fact.Subjects.All(subject => subject.Kind == ContentSubjectKind.ContentKey)))
                    orderby fact.EffectiveAt, fact.Id.Value
-                   select new ChartContentMarker(fact.Id.Value, fact.EffectiveAt!.Value, fact.Status, fact.Assertion, source.HeadlineKey, source.SourceUrl)];
+                   select new ChartContentMarker(fact.Id.Value, fact.EffectiveAt!.Value, fact.Status, fact.Assertion, source.HeadlineKey?.Value ?? string.Empty, source.SourceUrl)];
     }
 
     static bool InWindow(ChartMarkers scope, DateTimeOffset at) =>

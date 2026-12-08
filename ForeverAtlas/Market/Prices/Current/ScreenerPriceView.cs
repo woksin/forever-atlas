@@ -2,11 +2,13 @@ using System.Collections.Immutable;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Cratis.Chronicle.ReadModels;
+using Cratis.DependencyInjection;
 using ForeverAtlas.Inventory.Holdings;
 
 namespace ForeverAtlas.Market.Prices.Current;
 
-/// <summary>Projects rolling price state once on connection, then only for changed items. The index retains no windows.</summary>
+/// <summary>Projects rolling price state within the query scope, retaining no windows.</summary>
+[Scoped]
 public sealed class ScreenerPriceView
 {
     readonly object _sync = new();

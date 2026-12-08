@@ -2,33 +2,31 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Guid } from '@cratis/fundamentals';
-import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { scrollTableSx } from '../../../Design/responsive';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { Money } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { VendorFloorEvidence } from '../../../Economy/Pricing/VendorFloorEvidence';
 import { useSourcesLabels } from '../useSourcesLabels';
 import { VendorFloorsInWorkspace } from '../../../Inventory/ItemCatalog/VendorFloor/VendorFloor';
+import '../SourcesViews.css';
 
 export const VendorFloorSource = ({ workspaceId }: { workspaceId: Guid }) => {
     const { text: sources, format } = useSourcesLabels();
     const text = sources.vendor;
     const [result] = VendorFloorsInWorkspace.use({ workspaceId });
     return <>
-        <Typography color='text.secondary' sx={{ mb: 1 }}>{text.explanation}        </Typography>
-        <QueryState {...result} isEmpty={result.hasData && result.data.length === 0} emptyMessage={text.empty}>
-            {result.data.length > 0 && <TableContainer component={Paper} variant='outlined' sx={{ maxHeight: 360 }}>
-                <Table stickyHeader size='small' aria-label={text.tableLabel} sx={scrollTableSx}>
-                    <TableHead><TableRow><TableCell>{text.item}</TableCell><TableCell>{text.perUnit}</TableCell><TableCell>{text.evidence}</TableCell></TableRow></TableHead>
-                    <TableBody>{result.data.map(({ itemName, quote }) => (
-                        <TableRow key={quote.itemId}>
-                            <TableCell component='th' scope='row'>{format.fill(text.itemLine, { item: itemName, id: quote.itemId })}</TableCell>
-                            <TableCell><Money copper={quote.unitCopper} /></TableCell>
-                            <TableCell><VendorFloorEvidence quote={quote} /></TableCell>
-                        </TableRow>
-                    ))}</TableBody>
-                </Table>
-            </TableContainer>}
+        <p className='sources-note'>{text.explanation}</p>
+        <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && result.data.length === 0} emptyMessage={text.empty}>
+            {result.data.length > 0 && <NativeCardTable layout='scroll' regionClassName='sources-table-region sources-table-region--short' aria-label={text.tableLabel}>
+                <thead><tr><th scope='col'>{text.item}</th><th scope='col'>{text.perUnit}</th><th scope='col'>{text.evidence}</th></tr></thead>
+                <tbody>{result.data.map(({ itemName, quote }) => (
+                    <tr key={quote.itemId}>
+                        <th scope='row'>{format.fill(text.itemLine, { item: itemName, id: quote.itemId })}</th>
+                        <td><Money copper={quote.unitCopper} /></td>
+                        <td><VendorFloorEvidence quote={quote} /></td>
+                    </tr>
+                ))}</tbody>
+            </NativeCardTable>}
         </QueryState>
     </>;
 };

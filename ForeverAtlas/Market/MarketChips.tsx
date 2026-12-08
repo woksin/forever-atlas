@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Chip, Tooltip } from '@mui/material';
+import { Tooltip } from '@cratis/components/Common';
+import { Tag, type TagSeverity } from '@cratis/components/Display';
 import { StateShape, useStateIcon } from '../Design/StateIcon';
 import { WithGlossary } from '../Glossary/GlossaryHint';
 import { GlossaryTermKey } from '../Glossary/glossaryTerms';
@@ -11,11 +12,11 @@ import { useEvidenceAgeLimits } from '../Design/EvidenceAgeContext';
 import { marketEvidenceAge } from './marketFormat';
 import { useMarketFormat } from './useMarketFormat';
 
-const freshnessColor: Record<Freshness, 'success' | 'warning' | 'error' | 'default'> = {
+const freshnessSeverity: Record<Freshness, TagSeverity> = {
     [Freshness.Fresh]: 'success',
-    [Freshness.Aging]: 'warning',
-    [Freshness.Stale]: 'error',
-    [Freshness.Unknown]: 'default',
+    [Freshness.Aging]: 'warn',
+    [Freshness.Stale]: 'danger',
+    [Freshness.Unknown]: 'secondary',
 };
 
 const freshnessShape: Record<Freshness, StateShape> = {
@@ -55,30 +56,28 @@ export const FreshnessChip = ({ observedAt, factType }: { observedAt: Date | str
     const label = observedAt ? format.fill(text.freshness.label, { state: freshnessLabel[freshness], age: relative(observedAt) }) : text.freshness.neverObserved;
     return (
         <WithGlossary term={isUpperBound ? 'inferred' : freshnessTerm[freshness]}>
-        <Tooltip title={format.fill(isUpperBound ? text.freshness.observedNoLaterThan : text.freshness.observed, { time: dateTime(observedAt) })}>
-            <Chip
-                size='small'
-                icon={icon}
-                variant={freshness === Freshness.Unknown ? 'outlined' : 'filled'}
-                color={freshnessColor[freshness]}
-                label={[label, ...evidenceAgeMarkers(assessment, format.locale)].join(' · ')}
-            />
-        </Tooltip>
+            <Tooltip content={format.fill(isUpperBound ? text.freshness.observedNoLaterThan : text.freshness.observed, { time: dateTime(observedAt) })}>
+                <span>
+                    <Tag icon={icon} severity={freshnessSeverity[freshness]} value={[label, ...evidenceAgeMarkers(assessment, format.locale)].join(' · ')} />
+                </span>
+            </Tooltip>
         </WithGlossary>
     );
 };
 
-const confidenceColor: Record<string, 'success' | 'warning' | 'default'> = { high: 'success', medium: 'default', low: 'warning', none: 'default' };
+const confidenceSeverity: Record<string, TagSeverity> = { high: 'success', medium: 'secondary', low: 'warn', none: 'secondary' };
 
 /** Evidence class of a price. It rates how much was observed, not how fresh it is. */
 export const ConfidenceChip = ({ confidence }: { confidence: string }) => {
     const { text, format } = useMarketFormat();
-    const key = (confidence in confidenceColor ? confidence : 'none') as 'high' | 'medium' | 'low' | 'none';
+    const key = (confidence in confidenceSeverity ? confidence : 'none') as 'high' | 'medium' | 'low' | 'none';
     const icon = useStateIcon(confidenceShape[key]);
     return (
         <WithGlossary term='confidence'>
-            <Tooltip title={text.confidence[`${key}Why` as const]}>
-                <Chip size='small' icon={icon} variant='outlined' color={confidenceColor[key]} label={format.fill(text.confidence.label, { level: text.confidence[key] })} />
+            <Tooltip content={text.confidence[`${key}Why` as const]}>
+                <span>
+                    <Tag icon={icon} severity={confidenceSeverity[key]} value={format.fill(text.confidence.label, { level: text.confidence[key] })} />
+                </span>
             </Tooltip>
         </WithGlossary>
     );
@@ -90,8 +89,10 @@ export const FixtureChip = () => {
     const icon = useStateIcon('attention');
     return (
         <WithGlossary term='fixture'>
-            <Tooltip title={text.fixture.chipHint}>
-                <Chip size='small' icon={icon} color='warning' label={text.fixture.chip} />
+            <Tooltip content={text.fixture.chipHint}>
+                <span>
+                    <Tag icon={icon} severity='warn' value={text.fixture.chip} />
+                </span>
             </Tooltip>
         </WithGlossary>
     );

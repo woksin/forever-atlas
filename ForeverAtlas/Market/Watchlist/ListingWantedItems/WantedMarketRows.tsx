@@ -2,7 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Checkbox, Chip, Paper, Stack, Typography } from '@mui/material';
+import { Button, Checkbox } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
 import { QueryState } from '../../../Design/QueryState';
 import { ItemLabel, ItemNames, itemName } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
@@ -11,6 +12,7 @@ import { ScreenerPrice, ScreenerPricesInWorkspace } from '../../Prices/Current/S
 import { LootHistoryLink } from '../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
 import { useMarketFormat } from '../../useMarketFormat';
 import { wantedText } from '../wantedText';
+import '../Watchlist.css';
 import { WantedItemStatus } from './ListingWantedItems';
 
 interface WantedMarketRowsProps {
@@ -31,15 +33,15 @@ const ObservedAsk = ({ observation, targetCopper }: { observation?: ScreenerPric
     const text = useTranslation(wantedText);
     const { format, price } = useMarketFormat();
     const ask = observation?.askCopper;
-    return <Stack direction='row' gap={1} flexWrap='wrap' alignItems='center'>
-        <Typography variant='body2'>{ask == null ? text.unknownAsk : format.fill(text.ask, { price: price(ask) })}</Typography>
+    return <div className='watchlist-inline'>
+        <span>{ask == null ? text.unknownAsk : format.fill(text.ask, { price: price(ask) })}</span>
         {observation && <>
-            <Typography variant='caption'>{format.fill(text.source, { provider: observation.providerId })}</Typography>
+            <small>{format.fill(text.source, { provider: observation.providerId })}</small>
             <FreshnessChip observedAt={observation.observedAt} factType={observation.factType} />
             {observation.isFixture && <FixtureChip />}
         </>}
-        {ask != null && targetCopper != null && ask <= targetCopper && <Chip size='small' color='success' label={text.met} />}
-    </Stack>;
+        {ask != null && targetCopper != null && ask <= targetCopper && <Tag severity='success' value={text.met} />}
+    </div>;
 };
 
 export const WantedMarketRows = ({ workspaceId, marketKey, rows, names, isDemo, busy, received, onEdit, onRemove, selection }: WantedMarketRowsProps) => {
@@ -48,37 +50,34 @@ export const WantedMarketRows = ({ workspaceId, marketKey, rows, names, isDemo, 
     const [result] = ScreenerPricesInWorkspace.when(!!marketKey).use(marketKey ? { workspaceId, marketKey } : undefined);
     const prices = new Map(result.data.filter(row => row.marketKey === marketKey && row.isFixture === isDemo).map(row => [row.itemId, row]));
 
-    return <Stack spacing={1} aria-label={marketKey ?? text.unknownMarket}>
-        <Typography variant='subtitle2'>{marketKey ?? text.unknownMarket}</Typography>
+    return <div className='watchlist-stack' role='group' aria-label={marketKey ?? text.unknownMarket}>
+        <h3 className='watchlist-card__market'>{marketKey ?? text.unknownMarket}</h3>
         {rows.map(row => {
             const { itemId, targetCopper, note } = row.wanted;
-            return <Paper key={row.id} variant='outlined' sx={{ p: 2 }}>
-                <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} justifyContent='space-between'>
-                    <Box>
-                        <Typography component='h3' variant='subtitle1'>
-                            <Checkbox size='small' sx={{ p: 0.25, mr: 0.5 }} disabled={busy} checked={selection.has(row.id)} onChange={() => selection.toggle(row.id)}
-                                slotProps={{ input: { 'aria-label': format.fill(text.bulk.select, { item: itemName(itemId, names), owner: row.ownerName ?? text.retired }) } }} />
-                            <ItemLabel itemId={itemId} names={names} />
-                        </Typography>
-                        <Typography variant='body2' color='text.secondary'>{row.ownerName ?? text.retired}</Typography>
-                        <Stack direction='row' gap={1} flexWrap='wrap' alignItems='center'>
-                            <Typography variant='body2'>{targetCopper == null ? text.noTarget : format.fill(text.targetLine, { price: price(targetCopper) })}</Typography>
-                            {received.get(row.wanted.ownerId.toString())?.has(itemId) && <LootHistoryLink workspaceId={row.workspaceId} characterId={row.wanted.ownerId} />}
-                            {row.heldObserved && <Chip size='small' label={text.done}
-                                title={row.heldObservedAt ? format.fill(text.heldAge, { age: relative(row.heldObservedAt) }) : undefined} />}
-                            {!row.ownerIsActive && row.ownerName && <Chip size='small' label={text.retired} />}
-                        </Stack>
-                        {marketKey ? <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-                            <ObservedAsk observation={prices.get(itemId)} targetCopper={targetCopper} />
-                        </QueryState> : <ObservedAsk />}
-                        {note && <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>{note}</Typography>}
-                    </Box>
-                    <Box>
-                        {row.ownerIsActive && <Button onClick={() => onEdit(row)} disabled={busy}>{text.edit}</Button>}
-                        <Button onClick={() => onRemove(row)} disabled={busy}>{text.remove}</Button>
-                    </Box>
-                </Stack>
-            </Paper>;
+            return <div key={row.id} className='watchlist-card'>
+                <div className='watchlist-card__body'>
+                    <h4 className='watchlist-card__title'>
+                        <Checkbox disabled={busy} checked={selection.has(row.id)} onChange={() => selection.toggle(row.id)}
+                            aria-label={format.fill(text.bulk.select, { item: itemName(itemId, names), owner: row.ownerName ?? text.retired })} />
+                        <ItemLabel itemId={itemId} names={names} />
+                    </h4>
+                    <span className='watchlist-hint'>{row.ownerName ?? text.retired}</span>
+                    <div className='watchlist-inline'>
+                        <span>{targetCopper == null ? text.noTarget : format.fill(text.targetLine, { price: price(targetCopper) })}</span>
+                        {received.get(row.wanted.ownerId.toString())?.has(itemId) && <LootHistoryLink workspaceId={row.workspaceId} characterId={row.wanted.ownerId} />}
+                        {row.heldObserved && <span title={row.heldObservedAt ? format.fill(text.heldAge, { age: relative(row.heldObservedAt) }) : undefined}><Tag severity='secondary' value={text.done} /></span>}
+                        {!row.ownerIsActive && row.ownerName && <Tag severity='secondary' value={text.retired} />}
+                    </div>
+                    {marketKey ? <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+                        <ObservedAsk observation={prices.get(itemId)} targetCopper={targetCopper} />
+                    </QueryState> : <ObservedAsk />}
+                    {note && <span className='watchlist-card__note'>{note}</span>}
+                </div>
+                <div className='watchlist-card__actions'>
+                    {row.ownerIsActive && <Button variant='ghost' onClick={() => onEdit(row)} disabled={busy}>{text.edit}</Button>}
+                    <Button variant='ghost' onClick={() => onRemove(row)} disabled={busy}>{text.remove}</Button>
+                </div>
+            </div>;
         })}
-    </Stack>;
+    </div>;
 };

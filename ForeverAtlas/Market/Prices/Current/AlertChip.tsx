@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Chip } from '@mui/material';
+import { Tag } from '@cratis/components/Display';
 import { useTranslation } from '@cratis/arc.react';
 import { useMarketFormat } from '../../useMarketFormat';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -17,10 +17,10 @@ export const AlertChip = ({ askCopper, watched }: { askCopper?: number; watched?
     const icon = useStateIcon('attention');
     if (askCopper === undefined || askCopper === null || !watched) return null;
     if (watched.alertBelowCopper != null && askCopper <= watched.alertBelowCopper) {
-        return <Chip size='small' icon={icon} color='info' label={format.fill(text.atOrBelow, { price: price(watched.alertBelowCopper) })} />;
+        return <Tag rounded icon={icon} severity='info' value={format.fill(text.atOrBelow, { price: price(watched.alertBelowCopper) })} />;
     }
     if (watched.alertAboveCopper != null && askCopper >= watched.alertAboveCopper) {
-        return <Chip size='small' icon={icon} color='info' label={format.fill(text.atOrAbove, { price: price(watched.alertAboveCopper) })} />;
+        return <Tag rounded icon={icon} severity='info' value={format.fill(text.atOrAbove, { price: price(watched.alertAboveCopper) })} />;
     }
     return null;
 };

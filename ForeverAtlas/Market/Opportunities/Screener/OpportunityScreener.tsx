@@ -3,11 +3,13 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, MenuItem, Paper, Stack, Tab, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Tabs, TextField, Typography } from '@mui/material';
+import { Button, Tabs } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { QueryState } from '../../../Design/QueryState';
-import { scrollTableSx } from '../../../Design/responsive';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { priceGapLabPath } from '../Lab/PriceGapLab';
 import { GenericOpportunitiesInMarket } from '../Candidates/Candidates';
 import { PlanList } from '../Plans/PlanList';
@@ -15,6 +17,7 @@ import { opportunitiesText } from '../opportunitiesText';
 import { OpportunityEvidenceDrawer } from './OpportunityEvidenceDrawer';
 import { PersonalOpportunitySection } from './PersonalOpportunitySection';
 import { useOpportunityFormat } from './useOpportunityFormat';
+import '../opportunities.css';
 
 export const opportunitiesPath = '/market/opportunities';
 
@@ -39,70 +42,68 @@ export const OpportunityScreener = ({ workspaceId, marketKey, candidateId, expec
     const priceColumns = [text.ask, text.reference, text.buyout, text.depth, text.discount, text.gap];
     const columns = [text.item, text.strategy, ...priceColumns, text.observed, text.evidence];
 
-    return <Box component='section' sx={{ display: 'grid', gap: 2, minWidth: 0 }}>
-        <Stack direction='row' justifyContent='space-between' alignItems='center' gap={1} flexWrap='wrap'>
-            <Typography variant='h2'>{text.title}</Typography>
-            <Button component={Link} to={priceGapLabPath}>{text.lab}</Button>
-        </Stack>
-        <Alert severity='info'>{text.intro}</Alert>
-        {!candidateId && <Tabs value={personal ? 1 : 0} onChange={(_, value: number) => setPersonal(value === 1)} aria-label={text.title}>
-            <Tab label={text.personal.generic} id='opportunities-generic-tab' aria-controls='opportunities-panel' />
-            <Tab label={text.personal.title} id='opportunities-personal-tab' aria-controls='opportunities-panel' />
-        </Tabs>}
-        {candidateId ? <OpportunityEvidenceDrawer workspaceId={workspaceId} marketKey={marketKey} candidateId={candidateId} expectedVersion={expectedVersion} /> :
-            <Box role='tabpanel' id='opportunities-panel' aria-labelledby={personal ? 'opportunities-personal-tab' : 'opportunities-generic-tab'}
-                sx={{ display: 'grid', gap: 2, minWidth: 0 }}>
-                {personal ? <PersonalOpportunitySection key={`${workspaceId}/${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} /> : <>
-                    <Stack direction={{ xs: 'column', sm: 'row' }} alignItems={{ sm: 'center' }} gap={1}>
-                        <TextField select size='small' label={text.strategy} value={strategy} disabled={result.isPerforming}
-                            onChange={event => { setStrategy(event.target.value); setPage(0); }} sx={{ minWidth: 200 }}>
-                            <MenuItem value=''>{text.all}</MenuItem>
-                            {Object.entries(text.strategies).map(([value, name]) => <MenuItem key={value} value={value}>{name}</MenuItem>)}
-                        </TextField>
-                        <TextField select size='small' label={text.order} value={sort} disabled={result.isPerforming}
-                            onChange={event => { setSort(event.target.value); setPage(0); }} sx={{ minWidth: 160 }}>
-                            <MenuItem value='Newest'>{text.newest}</MenuItem>
-                            <MenuItem value='Discount'>{text.discountOrder}</MenuItem>
-                            <MenuItem value='Gap'>{text.gapOrder}</MenuItem>
-                        </TextField>
-                        <Button disabled={result.isPerforming} onClick={() => refresh(request)}>{text.refresh}</Button>
-                    </Stack>
-                    <QueryState {...result} isEmpty={result.hasData && !data?.reason && rows.length === 0} emptyMessage={text.empty}>
-                        {data?.reason && <Alert severity='warning'>{label(text.reasons, data.reason)}</Alert>}
-                        {rows.some(row => row.isFixture) && <Alert severity='warning'>{text.fixture}</Alert>}
-                        {!!rows.length && <TableContainer component={Paper} variant='outlined' tabIndex={0} aria-label={text.title} sx={{ maxHeight: 640 }}>
-                            <Table stickyHeader size='small' sx={scrollTableSx}>
-                                <TableHead><TableRow>{columns.map((column, index) =>
-                                    <TableCell key={column} align={index >= 2 && index < 2 + priceColumns.length ? 'right' : 'left'}>{column}</TableCell>)}</TableRow></TableHead>
-                                <TableBody>{rows.map(row => <TableRow key={row.id}>
-                                    <TableCell component='th' scope='row'>{itemLabel(row)}</TableCell>
-                                    <TableCell>{label(text.strategies, row.strategy)}
-                                        <Typography variant='caption' display='block' color='text.secondary'>{label(text.statuses, row.status)} · {label(text.reasons, row.reason)}</Typography>
-                                    </TableCell>
-                                    <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{ask(row.observedAsk)}</TableCell>
-                                    <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{copper(row.referenceCopper)}</TableCell>
-                                    <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{copper(row.acquisition?.buyoutCopper)}</TableCell>
-                                    <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>
-                                        {row.acquisition ? format.number(row.acquisition.units) : text.unknown}
-                                    </TableCell>
-                                    <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{percent(row.discountPercent)}</TableCell>
-                                    <TableCell align='right' sx={{ fontVariantNumeric: 'tabular-nums' }}>{percent(row.acquisition?.gapPercent)}</TableCell>
-                                    <TableCell>{format.instant(row.evidence.observedAt)}
-                                        <Typography variant='caption' display='block' color='text.secondary'>{row.evidence.source}</Typography>
-                                    </TableCell>
-                                    <TableCell><Button component={Link} size='small' color='warning' disabled={result.isPerforming}
-                                        to={`${opportunitiesPath}/${encodeURIComponent(row.id)}?v=${encodeURIComponent(row.version)}`}>{text.evidence}</Button></TableCell>
-                                </TableRow>)}</TableBody>
-                            </Table>
-                        </TableContainer>}
-                    </QueryState>
-                    {(page > 0 || data?.hasMore) && <Stack direction='row' gap={1} alignItems='center' flexWrap='wrap'>
-                        <Button disabled={result.isPerforming || page === 0} onClick={() => setPage(page - 1)}>{text.previous}</Button>
-                        <Typography variant='body2' aria-live='polite'>{format.fill(text.page, { page: page + 1 })}</Typography>
-                        <Button disabled={result.isPerforming || !data?.hasMore} onClick={() => setPage(page + 1)}>{text.next}</Button>
-                    </Stack>}
-                </>}
-            </Box>}
+    const strategyOptions = [{ value: '', label: text.all },
+        ...Object.entries(text.strategies).map(([value, name]) => ({ value, label: name }))];
+    const orderOptions = [
+        { value: 'Newest', label: text.newest }, { value: 'Discount', label: text.discountOrder }, { value: 'Gap', label: text.gapOrder },
+    ];
+    const generic = <>
+        <div className='opportunities-row opportunities-row--fields'>
+            <LabeledDropdown label={text.strategy} value={strategy} disabled={result.isPerforming} options={strategyOptions} width='200px'
+                onChange={value => { setStrategy(value); setPage(0); }} />
+            <LabeledDropdown label={text.order} value={sort} disabled={result.isPerforming} options={orderOptions} width='160px'
+                onChange={value => { setSort(value); setPage(0); }} />
+            <Button disabled={result.isPerforming} onClick={() => refresh(request)}>{text.refresh}</Button>
+        </div>
+        <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !data?.reason && rows.length === 0} emptyMessage={text.empty}>
+            {data?.reason && <div role='alert'><Message severity='warn' text={label(text.reasons, data.reason)} live={false} /></div>}
+            {rows.some(row => row.isFixture) && <div role='alert'><Message severity='warn' text={text.fixture} live={false} /></div>}
+            {!!rows.length && <NativeCardTable aria-label={text.title} layout='scroll' regionClassName='opportunities-region--bounded'>
+                <thead><tr>{columns.map((column, index) =>
+                    <th key={column} scope='col' className={index >= 2 && index < 2 + priceColumns.length ? 'opportunities-align-end' : undefined}>{column}</th>)}</tr></thead>
+                <tbody>{rows.map(row => <tr key={row.id}>
+                    <th scope='row'>{itemLabel(row)}</th>
+                    <td>{label(text.strategies, row.strategy)}
+                        <span className='opportunities-caption opportunities-muted'>{label(text.statuses, row.status)} · {label(text.reasons, row.reason)}</span>
+                    </td>
+                    <td className='opportunities-align-end opportunities-number'>{ask(row.observedAsk)}</td>
+                    <td className='opportunities-align-end opportunities-number'>{copper(row.referenceCopper)}</td>
+                    <td className='opportunities-align-end opportunities-number'>{copper(row.acquisition?.buyoutCopper)}</td>
+                    <td className='opportunities-align-end opportunities-number'>
+                        {row.acquisition ? format.number(row.acquisition.units) : text.unknown}
+                    </td>
+                    <td className='opportunities-align-end opportunities-number'>{percent(row.discountPercent)}</td>
+                    <td className='opportunities-align-end opportunities-number'>{percent(row.acquisition?.gapPercent)}</td>
+                    <td>{format.instant(row.evidence.observedAt)}
+                        <span className='opportunities-caption opportunities-muted'>{row.evidence.source}</span>
+                    </td>
+                    <td><Link aria-disabled={result.isPerforming || undefined} onClick={event => { if (result.isPerforming) event.preventDefault(); }}
+                        to={`${opportunitiesPath}/${encodeURIComponent(row.id)}?v=${encodeURIComponent(row.version)}`}>{text.evidence}</Link></td>
+                </tr>)}</tbody>
+            </NativeCardTable>}
+        </QueryState>
+        {(page > 0 || data?.hasMore) && <div className='opportunities-row'>
+            <Button disabled={result.isPerforming || page === 0} onClick={() => setPage(page - 1)}>{text.previous}</Button>
+            <span aria-live='polite'>{format.fill(text.page, { page: page + 1 })}</span>
+            <Button disabled={result.isPerforming || !data?.hasMore} onClick={() => setPage(page + 1)}>{text.next}</Button>
+        </div>}
+    </>;
+    const tabs = [
+        { id: 'generic', label: text.personal.generic, content: personal ? null : <div className='opportunities-section'>{generic}</div> },
+        { id: 'personal', label: text.personal.title, content: personal
+            ? <div className='opportunities-section'><PersonalOpportunitySection key={`${workspaceId}/${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} /></div>
+            : null },
+    ];
+
+    return <section className='opportunities-section'>
+        <div className='opportunities-row opportunities-row--between'>
+            <h2 className='opportunities-heading opportunities-heading--2'>{text.title}</h2>
+            <Link to={priceGapLabPath}>{text.lab}</Link>
+        </div>
+        <div role='alert'><Message severity='info' text={text.intro} live={false} /></div>
+        {candidateId
+            ? <OpportunityEvidenceDrawer workspaceId={workspaceId} marketKey={marketKey} candidateId={candidateId} expectedVersion={expectedVersion} />
+            : <Tabs aria-label={text.title} tabs={tabs} value={personal ? 'personal' : 'generic'} onChange={value => setPersonal(value === 'personal')} />}
         {!candidateId && <PlanList key={String(workspaceId)} workspaceId={workspaceId} />}
-    </Box>;
+    </section>;
 };

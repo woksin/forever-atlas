@@ -32,8 +32,9 @@ public class SellHintsExportController(IReadModels models, TimeProvider clock, M
 
     [HttpPost]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Export([FromBody] SellHintsExportRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Export([FromBody] SellHintsExportRequest request)
     {
+        var cancellationToken = HttpContext.RequestAborted;
         if (!await OnRoster(request))
             return Refuse("Choose a character on a non-demo workspace roster.");
 

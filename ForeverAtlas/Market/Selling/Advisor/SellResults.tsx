@@ -9,13 +9,15 @@ import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { Guid } from '@cratis/fundamentals';
 import { useState, type ReactNode } from 'react';
-import { Box, Button, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
 import { useSellLabels } from '../useSellLabels';
-import { byListingValue, ListingValueEvidence, ListingValueHeading } from '../ListingValues/ListingValueEvidence';
+import { byListingValue, ListingValueEvidence, ListingValueHeadingCell } from '../ListingValues/ListingValueEvidence';
 import { SellAdvice } from './Advisor';
 import { SellDecision } from './SellDecision';
-import { CardTable } from '../../../Design/CardTable';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { StockDetails, StockSummary } from '../../../Inventory/Stock/Claims/StockEvidence';
+import '../Selling.css';
 
 // The CSV is a data export and stays English.
 const csvDecisions = {
@@ -63,29 +65,29 @@ const Proceeds = ({ rows }: { rows: SellAdvice[] }) => {
         else if (row.auction?.isFixture) totals.fixture += BigInt(row.proceedsCopper);
         else totals.real += BigInt(row.proceedsCopper);
     }
-    return <Typography variant='body2'>{format.fill(text.results.proceeds, { amount: bigCopper(totals.real), unknown: totals.unknown })}
+    return <p className='sell-text'>{format.fill(text.results.proceeds, { amount: bigCopper(totals.real), unknown: totals.unknown })}
         {totals.fixture > 0n && format.fill(text.results.fixtureProceeds, { amount: bigCopper(totals.fixture) })}
-        {rows.some(row => row.decision === SellDecision.post && row.proceedsCopper != null) && ` · ${text.results.feeAssumption}`}</Typography>;
+        {rows.some(row => row.decision === SellDecision.post && row.proceedsCopper != null) && ` · ${text.results.feeAssumption}`}</p>;
 };
 
 const PriceEvidence = ({ row }: { row: SellAdvice }) => {
     const { text, format, copper, instant, confidenceLabel } = useSellLabels();
     return <>
         {row.auction ? <>
-            {row.auction.isFixture && <Chip variant='outlined' color='warning' size='small' label={text.results.fixture} />}
-            <Typography variant='body2'>{format.fill(text.results.askReference, { ask: copper(row.auction.askCopper), reference: copper(row.auction.referenceCopper), method: row.auction.referenceMethod })}</Typography>
+            {row.auction.isFixture && <Tag severity='warn' value={text.results.fixture} />}
+            <p className='sell-text'>{format.fill(text.results.askReference, { ask: copper(row.auction.askCopper), reference: copper(row.auction.referenceCopper), method: row.auction.referenceMethod })}</p>
             <PriceHistoryLabel depth={row.auction.historyDepth} />
-            <Typography variant='caption' display='block'>{format.fill(text.results.provenance, {
+            <span className='sell-caption'>{format.fill(text.results.provenance, {
                 market: row.market ?? '', provider: row.auction.provider, factType: row.auction.factType,
                 confidence: confidenceLabel(row.auction.confidence), time: instant(row.auction.observedAt),
-            })}</Typography>
-        </> : <Typography variant='body2'>{row.market ? format.fill(text.results.pricesUnknownMarket, { market: row.market }) : text.results.pricesUnknown}</Typography>}
-        <Typography variant='body2'>{row.fees
+            })}</span>
+        </> : <p className='sell-text'>{row.market ? format.fill(text.results.pricesUnknownMarket, { market: row.market }) : text.results.pricesUnknown}</p>}
+        <p className='sell-text'>{row.fees
             ? format.fill(text.results.fees, { percent: format.number(row.fees.cutBasisPoints / 100, 2), deposit: copper(row.fees.depositCopper), source: row.fees.source === 'workspace-assumptions' ? text.results.feeAssumption : row.fees.source, time: instant(row.fees.recordedAt) })
-            : text.results.feesUnknown}</Typography>
-        <Typography variant='body2'>{row.vendor
+            : text.results.feesUnknown}</p>
+        <p className='sell-text'>{row.vendor
             ? format.fill(text.results.vendor, { price: copper(row.vendor.unitCopper), source: row.vendor.source, time: instant(row.vendor.recordedAt) })
-            : text.results.vendorUnknown}</Typography>
+            : text.results.vendorUnknown}</p>
     </>;
 };
 
@@ -103,46 +105,44 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
         [SellDecision.keep]: text.decision.keep, [SellDecision.post]: text.decision.post, [SellDecision.vendor]: text.decision.vendor, [SellDecision.unknown]: text.decision.unknown,
     };
     const headings = [text.results.headings.stack, text.results.headings.advice, text.results.headings.prices, text.results.headings.proceeds];
-    return <Box sx={{ display: 'grid', gap: 1 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
+    return <div className='sell-section'>
+        <div className='sell-row sell-row--wide'>
             <ExportNotice audience={ExportAudience.Private} />
-            <Proceeds rows={rows} /><Button onClick={() => downloadCsv(rows)}>{text.results.exportCsv}</Button>
-        </Box>
-        {rows.some(row => row.posting) && <Typography variant='body2'>{posting.baseline}</Typography>}
-        <TableContainer component={Paper} variant='outlined'>
-            <CardTable size='small' aria-label={text.results.tableLabel}>
-                <TableHead><TableRow>
-                    {headings.map(header => <TableCell key={header}>{header}</TableCell>)}
-                    <ListingValueHeading sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />
-                </TableRow></TableHead>
-                <TableBody>{byListingValue(rows, sortByValue).map(row => <TableRow key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
-                    <TableCell component='th' scope='row' sx={{ fontWeight: 'normal' }}>{format.fill(text.results.stack, { item: row.itemName, quantity: row.quantity, id: row.itemId })}<Typography variant='caption' display='block'>
+            <Proceeds rows={rows} /><Button variant='outline' onClick={() => downloadCsv(rows)}>{text.results.exportCsv}</Button>
+        </div>
+        {rows.some(row => row.posting) && <p className='sell-text'>{posting.baseline}</p>}
+        <NativeCardTable layout='scroll' aria-label={text.results.tableLabel} regionClassName='sell-table-region'>
+                <thead><tr>
+                    {headings.map(header => <th key={header} scope='col'>{header}</th>)}
+                    <ListingValueHeadingCell sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />
+                </tr></thead>
+                <tbody>{byListingValue(rows, sortByValue).map(row => <tr key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
+                    <th scope='row'>{format.fill(text.results.stack, { item: row.itemName, quantity: row.quantity, id: row.itemId })}<span className='sell-caption'>
                         {row.characterName} · {locationLabel(row.location)} · {row.stockKnowledge} · {instant(row.stockObservedAt)}{row.stockSource && ` · ${row.stockSource}`}
-                    </Typography></TableCell>
-                    <TableCell>
+                    </span></th>
+                    <td>
                         {(!row.posting || row.decision === SellDecision.keep) && <>
-                            <strong>{decisions[row.decision]}</strong><Typography variant='body2'>{row.reasons.join(' ')}</Typography>
+                            <strong>{decisions[row.decision]}</strong><p className='sell-text'>{row.reasons.join(' ')}</p>
                         </>}
                         {row.posting && <PostingRuleAdvice rule={row.posting} />}
-                        {row.isBound && <Chip size='small' variant='outlined' label={text.results.bound} />}
-                        {row.tradeWindowEndsAt && <Typography variant='body2'>{format.fill(text.results.tradeWindow, {
+                        {row.isBound && <Tag severity='secondary' value={text.results.bound} />}
+                        {row.tradeWindowEndsAt && <p className='sell-text'>{format.fill(text.results.tradeWindow, {
                             end: instant(row.tradeWindowEndsAt),
-                        })}</Typography>}
+                        })}</p>}
                         {row.stock && <>
                             <StockSummary position={row.stock} sellQuantity={row.quantity} />
                             <StockDetails workspaceId={workspaceId} itemId={row.itemId} itemName={row.itemName} />
                         </>}
-                    </TableCell>
-                    <TableCell><PriceEvidence row={row} />{observedEvidence(row.itemId)}</TableCell>
-                    <TableCell>{row.decision === SellDecision.keep ? text.results.notForSale : copper(row.proceedsCopper)}
-                        {row.auctionUnitCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.askTarget, { price: copper(row.auctionUnitCopper) })}</Typography>}
-                        {row.afterCutCopper != null && <Typography variant='caption' display='block'>{text.results.feeAssumption}</Typography>}
-                        {row.afterCutCopper != null && <Typography variant='caption' display='block'>{format.fill(text.results.afterCut, { price: copper(row.afterCutCopper) })}</Typography>}
-                        {row.evidenceExpiresAt != null && <Typography variant='caption' display='block'>{format.fill(text.results.expires, { time: instant(row.evidenceExpiresAt) })}</Typography>}
-                    </TableCell>
-                    <TableCell><ListingValueEvidence value={row.sellThroughValue} /></TableCell>
-                </TableRow>)}</TableBody>
-            </CardTable>
-        </TableContainer>
-    </Box>;
+                    </td>
+                    <td><PriceEvidence row={row} />{observedEvidence(row.itemId)}</td>
+                    <td>{row.decision === SellDecision.keep ? text.results.notForSale : copper(row.proceedsCopper)}
+                        {row.auctionUnitCopper != null && <span className='sell-caption'>{format.fill(text.results.askTarget, { price: copper(row.auctionUnitCopper) })}</span>}
+                        {row.afterCutCopper != null && <span className='sell-caption'>{text.results.feeAssumption}</span>}
+                        {row.afterCutCopper != null && <span className='sell-caption'>{format.fill(text.results.afterCut, { price: copper(row.afterCutCopper) })}</span>}
+                        {row.evidenceExpiresAt != null && <span className='sell-caption'>{format.fill(text.results.expires, { time: instant(row.evidenceExpiresAt) })}</span>}
+                    </td>
+                    <td><ListingValueEvidence value={row.sellThroughValue} /></td>
+                </tr>)}</tbody>
+        </NativeCardTable>
+    </div>;
 };

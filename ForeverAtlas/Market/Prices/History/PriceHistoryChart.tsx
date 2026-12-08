@@ -3,7 +3,7 @@
 
 import { useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, ToggleButton, ToggleButtonGroup, Typography, useTheme } from '@mui/material';
+import { Button } from '@cratis/components/Common';
 import type { HistoryPoint } from './History';
 import type { ChartPriceBucket } from './ChartHistory';
 import { ChartRange } from './ChartRange';
@@ -15,6 +15,7 @@ import { ChartAlternative } from '../../../Design/ChartAlternative';
 import { chartText } from '../../../Design/chartText';
 import { summarizeSeries } from '../../../Design/chartSummary';
 import { ChartAnnotationMarks, ChartAnnotationNotes, useChartAnnotations, type ChartAnnotationScope } from './ChartAnnotations';
+import '../PricesViews.css';
 
 export interface PriceHistoryChartProps {
     points: HistoryPoint[];
@@ -131,7 +132,6 @@ const BucketMarker = ({ x, y, bucket, color, description }: BucketMarkerProps) =
 
 /** Price history as plain SVG: minimum ask and snapshot median over time, with gaps left open. */
 export const PriceHistoryChart = ({ points, buckets, isFixture, markers, annotationScope }: PriceHistoryChartProps) => {
-    const theme = useTheme();
     const { text, format, relative, price: formatPrice, dateTime: formatDateTime } = usePricesLabels();
     const [range, setRange] = useState(ChartRange.Week);
     const alternative = useTranslation(chartText);
@@ -165,51 +165,53 @@ export const PriceHistoryChart = ({ points, buckets, isFixture, markers, annotat
         ] })),
     ].sort((a, b) => a.time - b.time).map(row => row.cells) : [];
     const columns = [alternative.time, text.chart.minimumAsk, text.chart.snapshotMedian, ...(hasBuckets ? [text.chart.aggregates] : [])];
-    const askColor = theme.palette.primary.main;
-    const midColor = theme.palette.text.secondary;
-    const aggregateColor = theme.palette.secondary.main;
+    const askColor = 'var(--cratis-primary-color)';
+    const midColor = 'var(--cratis-text-color-secondary)';
+    const aggregateColor = 'var(--cratis-info-background)';
+
+    const ranges = [[ChartRange.Day, text.chart.rangeDay], [ChartRange.Week, text.chart.rangeWeek], [ChartRange.All, text.chart.rangeAll]] as const;
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                <ToggleButtonGroup size='small' exclusive value={range} onChange={(_, next: ChartRange | null) => { if (next) setRange(next); }} aria-label={text.chart.range}>
-                    <ToggleButton value={ChartRange.Day}>{text.chart.rangeDay}</ToggleButton>
-                    <ToggleButton value={ChartRange.Week}>{text.chart.rangeWeek}</ToggleButton>
-                    <ToggleButton value={ChartRange.All}>{text.chart.rangeAll}</ToggleButton>
-                </ToggleButtonGroup>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 18, height: 0, borderTop: `2px solid ${askColor}` }} /><Typography variant='caption'>{text.chart.minimumAsk}</Typography>
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 18, height: 0, borderTop: `2px dashed ${midColor}` }} /><Typography variant='caption'>{text.chart.snapshotMedian}</Typography>
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 2, height: 10, bgcolor: 'warning.main' }} /><Typography variant='caption'>{text.chart.nothingListed}</Typography>
-                </Box>
-                {hasBuckets && <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
-                    <Box sx={{ width: 2, height: 10, bgcolor: aggregateColor }} /><Typography variant='caption'>{text.chart.aggregates}</Typography>
-                </Box>}
-            </Box>
-            {!model ? <Typography color='text.secondary'>{text.chart.noHistory}</Typography> : (
+        <div className='prices-section'>
+            <div className='prices-row prices-row--wide'>
+                <div className='prices-range' role='group' aria-label={text.chart.range}>
+                    {ranges.map(([value, label]) => (
+                        <Button key={value} size='small' aria-pressed={range === value} variant={range === value ? 'solid' : 'outline'} onClick={() => setRange(value)}>{label}</Button>
+                    ))}
+                </div>
+                <div className='prices-legend'>
+                    <span className='prices-legend__line' style={{ borderTop: `2px solid ${askColor}` }} /><span className='prices-muted-caption'>{text.chart.minimumAsk}</span>
+                </div>
+                <div className='prices-legend'>
+                    <span className='prices-legend__line' style={{ borderTop: `2px dashed ${midColor}` }} /><span className='prices-muted-caption'>{text.chart.snapshotMedian}</span>
+                </div>
+                <div className='prices-legend'>
+                    <span className='prices-legend__tick' style={{ backgroundColor: 'var(--cratis-warning-text)' }} /><span className='prices-muted-caption'>{text.chart.nothingListed}</span>
+                </div>
+                {hasBuckets && <div className='prices-legend'>
+                    <span className='prices-legend__tick' style={{ backgroundColor: aggregateColor }} /><span className='prices-muted-caption'>{text.chart.aggregates}</span>
+                </div>}
+            </div>
+            {!model ? <p className='prices-text prices-muted'>{text.chart.noHistory}</p> : (
                 <ChartAlternative label={`${text.chart.minimumAsk} / ${text.chart.snapshotMedian}`} summary={summary} columns={columns} rows={tableRows}>
-                    <Box component='svg' viewBox={`0 0 ${width} ${height}`} role='img'
+                    <svg className='prices-chart' viewBox={`0 0 ${width} ${height}`} role='img'
                         aria-label={hasBuckets ? text.chart.ariaAggregated : model.empty
                             ? text.chart.ariaEmpty
                             : format.fill(text.chart.aria, {
                                 fixture: isFixture ? text.chart.ariaFixture : '', start: formatDateTime(new Date(model.start)), end: formatDateTime(new Date(model.end)),
                                 count: model.priced, low: formatPrice(model.min), high: formatPrice(model.max),
                             })}
-                        sx={{ width: '100%', height: 'auto', maxHeight: 360, display: 'block' }}>
+                    >
                         {!model.empty && model.ticks.map(tick => (
                             <g key={tick}>
-                                <line x1={margin.left} x2={width - margin.right} y1={model.y(tick)} y2={model.y(tick)} stroke={theme.palette.divider} strokeWidth={1} />
-                                <text x={margin.left - 8} y={model.y(tick) + 4} textAnchor='end' fontSize={11} fill={theme.palette.text.secondary}>{formatPrice(tick)}</text>
+                                <line x1={margin.left} x2={width - margin.right} y1={model.y(tick)} y2={model.y(tick)} stroke={'var(--cratis-surface-border)'} strokeWidth={1} />
+                                <text x={margin.left - 8} y={model.y(tick) + 4} textAnchor='end' fontSize={11} fill={midColor}>{formatPrice(tick)}</text>
                             </g>
                         ))}
                         <BuildMarkerLines markers={markers} from={model.start} through={model.end} x={model.x}
                             top={margin.top} bottom={height - margin.bottom} />
-                        <text x={margin.left} y={height - 10} fontSize={11} fill={theme.palette.text.secondary}>{formatDateTime(new Date(model.start))}</text>
-                        <text x={width - margin.right} y={height - 10} textAnchor='end' fontSize={11} fill={theme.palette.text.secondary}>{formatDateTime(new Date(model.end))}</text>
+                        <text x={margin.left} y={height - 10} fontSize={11} fill={midColor}>{formatDateTime(new Date(model.start))}</text>
+                        <text x={width - margin.right} y={height - 10} textAnchor='end' fontSize={11} fill={midColor}>{formatDateTime(new Date(model.end))}</text>
                         {!model.empty && (
                             <>
                                 <path d={model.midPath} fill='none' stroke={midColor} strokeWidth={1.5} strokeDasharray='5 4' />
@@ -220,7 +222,7 @@ export const PriceHistoryChart = ({ points, buckets, isFixture, markers, annotat
                                 ))}
                                 {model.lone.map(sample => <circle key={`${sample.time}-${sample.value}`} cx={model.x(sample.time)} cy={model.y(sample.value)} r={2.5} fill={askColor} />)}
                                 {model.unlisted.map(point => (
-                                    <line key={point.time} x1={model.x(point.time)} x2={model.x(point.time)} y1={margin.top + plotHeight - 10} y2={margin.top + plotHeight} stroke={theme.palette.warning.main} strokeWidth={2}>
+                                    <line key={point.time} x1={model.x(point.time)} x2={model.x(point.time)} y1={margin.top + plotHeight - 10} y2={margin.top + plotHeight} stroke={'var(--cratis-warning-text)'} strokeWidth={2}>
                                         <title>{format.fill(text.chart.unlistedPoint, { time: formatDateTime(new Date(point.time)) })}</title>
                                     </line>
                                 ))}
@@ -228,16 +230,16 @@ export const PriceHistoryChart = ({ points, buckets, isFixture, markers, annotat
                         )}
                         <ChartAnnotationMarks rows={annotations.rows} x={model.x} top={margin.top} bottom={height - margin.bottom}
                             priceScale={model.empty ? undefined : model} />
-                        {model.empty && <text x={width / 2} y={height / 2} textAnchor='middle' fontSize={13} fill={theme.palette.text.secondary}>{text.chart.emptyInRange}</text>}
-                    </Box>
-                    <Typography variant='caption' color='text.secondary'>
+                        {model.empty && <text x={width / 2} y={height / 2} textAnchor='middle' fontSize={13} fill={midColor}>{text.chart.emptyInRange}</text>}
+                    </svg>
+                    <span className='prices-muted-caption'>
                         {format.fill(text.chart.note, { count: model.visible.length })}
                         {isFixture ? text.chart.fixtureNote : ''}
-                    </Typography>
+                    </span>
                     <BuildMarkerNotes markers={markers} from={model.start} through={model.end} />
                     <ChartAnnotationNotes {...annotations} />
                 </ChartAlternative>
             )}
-        </Box>
+        </div>
     );
 };

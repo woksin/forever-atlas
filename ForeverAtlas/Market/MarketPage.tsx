@@ -3,8 +3,9 @@
 
 import { useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
-import { Alert, Box, Stack, Tab, Tabs, Typography } from '@mui/material';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Tabs } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -48,6 +49,7 @@ import { WorkspaceWantedPanel } from './Watchlist/WantedPanel';
 import { useScreenerWatchlist } from './Watchlist/ListingWantedItems/useWantedItems';
 import { wantedText } from './Watchlist/wantedText';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import './MarketPage.css';
 
 const fixtureProviderId = 'fixture';
 const auctionatorScanProviderId = 'auctionator-scan';
@@ -75,10 +77,10 @@ const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const names = useItemNames(id);
     if (!id) return <EmptyState reason='noImport' section='market' message={text.page.selectWorkspaceListings} />;
 
-    return <Stack key={workspaceId} spacing={3} sx={{ minWidth: 0 }}>
+    return <div key={workspaceId} className='market-page__auctions'>
         <RelistWorklistPanel workspaceId={id} names={names} />
         <MyAuctions workspaceId={id} names={names} />
-    </Stack>;
+    </div>;
 };
 
 /** Market terminal: the screener of one market scope and the health and policy of every source behind it. */
@@ -89,6 +91,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const { selected: workspace } = useSelectedWorkspace();
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params, setParams] = useSearchParams();
+    const navigate = useNavigate();
     const tradeChat = useTranslation(tradeChatText);
     const opportunity = useTranslation(opportunitiesText);
     const scanCoach = useTranslation(scanCoachText);
@@ -98,7 +101,10 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const linkedScreener = !opportunityId && requestedTab === MarketTab.Screener;
     const tab = linkedScreener ? MarketTab.Screener : selectedTab;
     const selectTab = (next: MarketTab) => {
-        if (next === MarketTab.Index) return;
+        if (next === MarketTab.Index) {
+            navigate('/market/index');
+            return;
+        }
         setTab(next);
         if (linkedScreener && next !== MarketTab.Screener) setParams(previous => {
             const query = new URLSearchParams(previous);
@@ -117,162 +123,147 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     }));
 
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <section className='market-page'>
             <UnscopedCharactersNotice workspaceId={workspace?.id} />
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                <Typography variant='h1' component='h1'>{text.title}</Typography>
+            <div className='market-page__header'>
+                <h1 className='market-page__title'>{text.title}</h1>
                 <MarketOpportunitiesLink />
                 {usesSelectedMarket && (
                     <>
                         {market?.isFixture && <FixtureChip />}
-                        <Box sx={{ flex: 1 }} />
+                        <span className='market-page__spacer' />
                         {markets.length > 0 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
                     </>
                 )}
-            </Box>
+            </div>
 
-            {usesSelectedMarket && market?.isFixture && (
-                <Alert severity='warning'>
-                    {marketLabels.fixture.marketWarning}
-                </Alert>
-            )}
+            {usesSelectedMarket && market?.isFixture && <div role='alert'><Message severity='warn' text={marketLabels.fixture.marketWarning} live={false} /></div>}
 
             {workspaceId && <MarketChangeFeed key={workspaceId} workspaceId={workspaceId} marketKey={market?.key} marketLoading={isLoading} />}
 
-            <Tabs variant='scrollable' value={tab} onChange={(_, next: MarketTab) => selectTab(next)} aria-label={text.sections}>
-                <Tab value={MarketTab.Screener} label={text.tabs.screener} />
-                <Tab value={MarketTab.MyAuctions} label={text.tabs.myAuctions} />
-                <Tab value={MarketTab.Sell} label={text.tabs.sell} />
-                <Tab value={MarketTab.Deals} label={text.tabs.deals} />
-                <Tab value={MarketTab.ScanCoach} label={scanCoach.tab} />
-                <Tab value={MarketTab.Alerts} label={text.tabs.alerts} />
-                <Tab value={MarketTab.Wanted} label={wanted.title} />
-                <Tab value={MarketTab.TradeChat} label={tradeChat.title} />
-                <Tab value={MarketTab.Portfolio} label={text.tabs.portfolio} />
-                <Tab value={MarketTab.Sources} label={text.tabs.sources} />
-                <Tab value={MarketTab.Index} label={text.tabs.index} component={Link} to='/market/index' />
-                <Tab value={MarketTab.Opportunities} label={opportunity.title} />
-            </Tabs>
-
-            {tab === MarketTab.Screener && (
-                <>
-                    {isFailed && <Alert severity='error'>{text.marketsFailed}</Alert>}
-                    {!isFailed && !isLoading && !market && (
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 640 }}>
-                            <Typography color='text.secondary'>
-                                {text.noData}
-                            </Typography>
-                            {workspace?.isDemo && <RefreshSourceButton local providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />}
-                        </Box>
-                    )}
-                    {market && workspace && (
-                        <MarketScreener
-                            workspaceId={workspace.id}
-                            marketKey={market.key}
-                            itemWorkspaceId={market.isFixture || workspace?.isDemo ? undefined : workspace?.id}
-                            watchlist={screenerWatchlist}
-                            addWatchlistEntry={market.isFixture === workspace.isDemo && <>
-                                <AddWatchlistEntry key={`entry:${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} watchedIds={watchedIds} />
-                                <WatchlistGroupsPanel key={`groups:${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />
-                            </>}
-                            renderWatch={workspaceId ? (itemId, itemName) => (
-                                <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={itemName} isWatched={watchedIds.has(itemId)} />
-                            ) : undefined}
-                        />
-                    )}
-                </>
-            )}
-
-            {tab === MarketTab.Opportunities && (market && workspace
-                ? <OpportunityScreener key={`${workspace.id}:${market.key}:${opportunityId ?? ''}:${params.get('v') ?? ''}`}
-                    workspaceId={workspace.id} marketKey={market.key} candidateId={opportunityId} expectedVersion={params.get('v') ?? undefined} />
-                : <EmptyState reason='noImport' section='market' message={opportunity.selectScope} />)}
-
-            {tab === MarketTab.MyAuctions && <WorkspaceAuctions workspaceId={workspaceId} />}
-
-            {tab === MarketTab.Sell && (workspace
-                ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} isDemo={workspace.isDemo} />
-                : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceSell} />)}
-
-            {tab === MarketTab.Deals && (
-                market && workspace
-                    ? <DealsPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />
-                    : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceDeals} />
-            )}
-
-            {tab === MarketTab.ScanCoach && (
-                market && workspace
-                    ? <ScanCoachPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key}
-                        cadenceHours={scanCadenceHours} onCadenceChange={setScanCadenceHours}
-                        marketItemNames={new Map(marks.map(item => [item.itemId, item.itemName]))} />
-                    : <EmptyState reason='noImport' section='market' message={scanCoach.selectScope} />
-            )}
-
-            {tab === MarketTab.Alerts && (
-                market && workspaceId
-                    ? <AlertInbox key={`${workspaceId}:${market.key}`} workspaceId={workspaceId} marketKey={market.key} />
-                    : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceAlerts} />
-            )}
-
-            {tab === MarketTab.Wanted && <Stack spacing={2}>
-                <WorkspaceWantedPanel workspace={workspace} />
-                {workspace && !workspace.isDemo && <ShoppingListImportPanel key={workspaceId} workspaceId={workspace.id} markets={markets} />}
-            </Stack>}
-
-            {tab === MarketTab.TradeChat && (workspace && !workspace.isDemo
-                ? <TradeChatPanel key={workspaceId} workspaceId={workspace.id} />
-                : <EmptyState reason='noImport' section='market' message={tradeChat.selectWorkspace} />)}
-
-            {tab === MarketTab.Portfolio && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    {!market || !workspaceId
-                        ? <EmptyState reason='noImport' section='market' message={text.selectWorkspaceTrades} />
-                        : (
-                            <>
-                                <Box component='section' aria-labelledby='positions-title'>
-                                    <Typography id='positions-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.positions}</Typography>
-                                    <PositionsTable workspaceId={workspaceId} marketKey={market.key} marks={marks} />
-                                </Box>
-                                <Box component='section' aria-labelledby='trade-title'>
-                                    <Typography id='trade-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.recordTrade}</Typography>
-                                    <RecordTradeForm workspaceId={workspaceId} marketKey={market.key} items={marks} />
-                                </Box>
-                            </>
-                        )}
-                    {workspace && <TradePerformancePanel key={workspace.id.toString()} workspaceId={workspace.id} isDemo={workspace.isDemo} />}
-                </Box>
-            )}
-
-            {tab === MarketTab.Sources && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <Box component='section' aria-labelledby='source-coverage-title'>
-                        <Typography id='source-coverage-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.sourceCoverage}</Typography>
-                        <PriceSourceCoverageTable key={`${market?.key}:${workspaceId}`} marketKey={market?.key} workspaceId={workspace?.id} />
-                    </Box>
-                    <Box component='section' aria-labelledby='source-preference-title'>
-                        <Typography id='source-preference-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.sourceOrder}</Typography>
-                        {workspace ? <PriceSourceEditor key={workspaceId} workspaceId={workspace.id} />
-                            : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceOrder} />}
-                    </Box>
-                    <Box component='section' aria-labelledby='health-title'>
-                        <Typography id='health-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.sourceHealth}</Typography>
-                        <SourceHealthPanel />
-                    </Box>
-                    <Box component='section' aria-labelledby='policy-title'>
-                        <Typography id='policy-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.sourceRegistry}</Typography>
-                        <SourcePolicyList renderAction={(providerId, isFixture) => (
-                            providerId === auctionatorScanProviderId
-                                ? <AuctionatorScanImportPanel key={workspaceId} workspaceId={workspace?.id} />
-                                : <RefreshSourceButton local={isFixture} providerId={providerId} label={isFixture ? text.loadFixtureData : text.refreshNow} />
-                        )} />
-                    </Box>
-                    <Box component='section' aria-labelledby='vendor-floor-title'>
-                        <Typography id='vendor-floor-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.vendorFloor}</Typography>
-                        {workspace ? <VendorFloorSource key={workspace.id.toString()} workspaceId={workspace.id} />
-                            : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceVendor} />}
-                    </Box>
-                </Box>
-            )}
-        </Box>
+            <Tabs value={tab} onChange={value => selectTab(value as MarketTab)} aria-label={text.sections} pt={{ list: { className: 'market-page__tabs' } }} tabs={[
+                { id: MarketTab.Screener, label: text.tabs.screener, content:
+                    tab === MarketTab.Screener && (
+                        <>
+                            {isFailed && <div role='alert'><Message severity='error' text={text.marketsFailed} live={false} /></div>}
+                            {!isFailed && !isLoading && !market && (
+                                <div className='market-page__empty'>
+                                    <p className='market-page__note'>
+                                        {text.noData}
+                                    </p>
+                                    {workspace?.isDemo && <RefreshSourceButton local providerId={fixtureProviderId} label={text.loadFixture} busyLabel={text.loadingFixture} variant='contained' />}
+                                </div>
+                            )}
+                            {market && workspace && (
+                                <MarketScreener
+                                    workspaceId={workspace.id}
+                                    marketKey={market.key}
+                                    itemWorkspaceId={market.isFixture || workspace?.isDemo ? undefined : workspace?.id}
+                                    watchlist={screenerWatchlist}
+                                    addWatchlistEntry={market.isFixture === workspace.isDemo && <>
+                                        <AddWatchlistEntry key={`entry:${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} watchedIds={watchedIds} />
+                                        <WatchlistGroupsPanel key={`groups:${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />
+                                    </>}
+                                    renderWatch={workspaceId ? (itemId, itemName) => (
+                                        <WatchToggle workspaceId={workspaceId} marketKey={market.key} itemId={itemId} itemName={itemName} isWatched={watchedIds.has(itemId)} />
+                                    ) : undefined}
+                                />
+                            )}
+                        </>
+                    ) },
+                { id: MarketTab.MyAuctions, label: text.tabs.myAuctions, content:
+                    tab === MarketTab.MyAuctions && <WorkspaceAuctions workspaceId={workspaceId} /> },
+                { id: MarketTab.Sell, label: text.tabs.sell, content:
+                    tab === MarketTab.Sell && (workspace
+                        ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} isDemo={workspace.isDemo} />
+                        : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceSell} />) },
+                { id: MarketTab.Deals, label: text.tabs.deals, content:
+                    tab === MarketTab.Deals && (
+                        market && workspace
+                            ? <DealsPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />
+                            : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceDeals} />
+                    ) },
+                { id: MarketTab.ScanCoach, label: scanCoach.tab, content:
+                    tab === MarketTab.ScanCoach && (
+                        market && workspace
+                            ? <ScanCoachPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key}
+                                cadenceHours={scanCadenceHours} onCadenceChange={setScanCadenceHours}
+                                marketItemNames={new Map(marks.map(item => [item.itemId, item.itemName]))} />
+                            : <EmptyState reason='noImport' section='market' message={scanCoach.selectScope} />
+                    ) },
+                { id: MarketTab.Alerts, label: text.tabs.alerts, content:
+                    tab === MarketTab.Alerts && (
+                        market && workspaceId
+                            ? <AlertInbox key={`${workspaceId}:${market.key}`} workspaceId={workspaceId} marketKey={market.key} />
+                            : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceAlerts} />
+                    ) },
+                { id: MarketTab.Wanted, label: wanted.title, content:
+                    tab === MarketTab.Wanted && <div className='market-page__stack'>
+                        <WorkspaceWantedPanel workspace={workspace} />
+                        {workspace && !workspace.isDemo && <ShoppingListImportPanel key={workspaceId} workspaceId={workspace.id} markets={markets} />}
+                    </div> },
+                { id: MarketTab.TradeChat, label: tradeChat.title, content:
+                    tab === MarketTab.TradeChat && (workspace && !workspace.isDemo
+                        ? <TradeChatPanel key={workspaceId} workspaceId={workspace.id} />
+                        : <EmptyState reason='noImport' section='market' message={tradeChat.selectWorkspace} />) },
+                { id: MarketTab.Portfolio, label: text.tabs.portfolio, content:
+                    tab === MarketTab.Portfolio && (
+                        <div className='market-page__group'>
+                            {!market || !workspaceId
+                                ? <EmptyState reason='noImport' section='market' message={text.selectWorkspaceTrades} />
+                                : (
+                                    <>
+                                        <section aria-labelledby='positions-title'>
+                                            <h2 id='positions-title' className='market-page__section-title'>{text.positions}</h2>
+                                            <PositionsTable workspaceId={workspaceId} marketKey={market.key} marks={marks} />
+                                        </section>
+                                        <section aria-labelledby='trade-title'>
+                                            <h2 id='trade-title' className='market-page__section-title'>{text.recordTrade}</h2>
+                                            <RecordTradeForm workspaceId={workspaceId} marketKey={market.key} items={marks} />
+                                        </section>
+                                    </>
+                                )}
+                            {workspace && <TradePerformancePanel key={workspace.id.toString()} workspaceId={workspace.id} isDemo={workspace.isDemo} />}
+                        </div>
+                    ) },
+                { id: MarketTab.Sources, label: text.tabs.sources, content:
+                    tab === MarketTab.Sources && (
+                        <div className='market-page__group'>
+                            <section aria-labelledby='source-coverage-title'>
+                                <h2 id='source-coverage-title' className='market-page__section-title'>{text.sourceCoverage}</h2>
+                                <PriceSourceCoverageTable key={`${market?.key}:${workspaceId}`} marketKey={market?.key} workspaceId={workspace?.id} />
+                            </section>
+                            <section aria-labelledby='source-preference-title'>
+                                <h2 id='source-preference-title' className='market-page__section-title'>{text.sourceOrder}</h2>
+                                {workspace ? <PriceSourceEditor key={workspaceId} workspaceId={workspace.id} />
+                                    : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceOrder} />}
+                            </section>
+                            <section aria-labelledby='health-title'>
+                                <h2 id='health-title' className='market-page__section-title'>{text.sourceHealth}</h2>
+                                <SourceHealthPanel />
+                            </section>
+                            <section aria-labelledby='policy-title'>
+                                <h2 id='policy-title' className='market-page__section-title'>{text.sourceRegistry}</h2>
+                                <SourcePolicyList renderAction={(providerId, isFixture) => (
+                                    providerId === auctionatorScanProviderId
+                                        ? <AuctionatorScanImportPanel key={workspaceId} workspaceId={workspace?.id} />
+                                        : <RefreshSourceButton local={isFixture} providerId={providerId} label={isFixture ? text.loadFixtureData : text.refreshNow} />
+                                )} />
+                            </section>
+                            <section aria-labelledby='vendor-floor-title'>
+                                <h2 id='vendor-floor-title' className='market-page__section-title'>{text.vendorFloor}</h2>
+                                {workspace ? <VendorFloorSource key={workspace.id.toString()} workspaceId={workspace.id} />
+                                    : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceVendor} />}
+                            </section>
+                        </div>
+                    ) },
+                { id: MarketTab.Index, label: text.tabs.index, content: null },
+                { id: MarketTab.Opportunities, label: opportunity.title, content:
+                    tab === MarketTab.Opportunities && (market && workspace
+                        ? <OpportunityScreener key={`${workspace.id}:${market.key}:${opportunityId ?? ''}:${params.get('v') ?? ''}`}
+                            workspaceId={workspace.id} marketKey={market.key} candidateId={opportunityId} expectedVersion={params.get('v') ?? undefined} />
+                        : <EmptyState reason='noImport' section='market' message={opportunity.selectScope} />) },
+            ]} />
+        </section>
     );
 };

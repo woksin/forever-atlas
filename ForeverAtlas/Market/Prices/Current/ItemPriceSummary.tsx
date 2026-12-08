@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
-import { Box, Paper, Typography } from '@mui/material';
 import { ItemPrice, PriceForItem } from './Current';
 import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
@@ -14,6 +13,7 @@ import { WatchedItem } from '../../WatchedItem';
 import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { usePricesLabels } from '../usePricesLabels';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
+import '../PricesViews.css';
 
 export interface ItemPriceSummaryProps {
     marketKey: string;
@@ -27,11 +27,11 @@ export interface ItemPriceSummaryProps {
 }
 
 const Metric = ({ label, value, hint }: { label: string; value: ReactNode; hint: string }) => (
-    <Paper variant='outlined' sx={{ p: 1.5, flex: '1 1 150px', minWidth: 150 }}>
-        <Typography variant='caption' color='text.secondary' component='div'>{label}</Typography>
-        <Typography variant='h6' component='div' sx={{ fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-        <Typography variant='caption' color='text.secondary' component='div'>{hint}</Typography>
-    </Paper>
+    <div className='prices-metric'>
+        <div className='prices-muted-caption'>{label}</div>
+        <div className='prices-metric__value'>{value}</div>
+        <div className='prices-muted-caption'>{hint}</div>
+    </div>
 );
 
 /** Live current price of one item in one market scope, with the method and evidence behind each number. */
@@ -42,26 +42,26 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
     const price = result.data.find(price => price.marketKey === marketKey && price.itemId === itemId);
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!price} emptyMessage={text.summary.neverObserved}>
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!price} emptyMessage={text.summary.neverObserved}>
             {price && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                        <Typography variant='h1' component='h1'>{!price.isFixture && isItemIdLabel(itemId, price.itemName)
+                <div className='prices-summary'>
+                    <div className='prices-summary__title-row'>
+                        <h1 className='prices-summary__title'>{!price.isFixture && isItemIdLabel(itemId, price.itemName)
                             ? <ItemLabel itemId={itemId} names={names} fallback={price.itemName} />
-                            : price.itemName}<EntityCardTrigger entity={{ kind: 'item', id: String(itemId) }} name={price.itemName} /></Typography>
+                            : price.itemName}<EntityCardTrigger entity={{ kind: 'item', id: String(itemId) }} name={price.itemName} /></h1>
                         {price.isFixture && <FixtureChip />}
                         <FreshnessChip observedAt={price.observedAt} factType={price.factType} />
                         <ConfidenceChip confidence={price.confidence} />
                         <AlertChip askCopper={price.askCopper} watched={watched} />
                         {actions}
-                    </Box>
-                    <Typography variant='body2' color='text.secondary'>
+                    </div>
+                    <p className='prices-text prices-muted'>
                         {format.fill(text.summary.details, {
                             category: categoryLabel(price.category), id: price.itemId, market: price.marketKey, provider: price.providerId, factType: price.factType,
                             observed: formatDateTime(price.observedAt), retrieved: formatDateTime(price.retrievedAt),
                         })}
-                    </Typography>
-                    <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+                    </p>
+                    <div className='prices-summary__metrics'>
                         <Metric label={text.summary.ask} value={price.askCopper == null ? text.screener.noneListed : formatPrice(price.askCopper)} hint={text.summary.askHint} />
                         <Metric label={text.summary.reference} value={<ReferencePrice price={price} />} hint={text.screener.columns.referenceCopper.hint} />
                         <Metric label={text.summary.nearAsk} value={formatQuantity(price.depthNearAskQuantity)} hint={text.summary.nearAskHint} />
@@ -69,11 +69,11 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
                         <Metric label={text.summary.spread} value={formatPrice(price.spreadCopper)} hint={text.summary.spreadHint} />
                         <Metric label={text.summary.change} value={format.fill(text.summary.changeValue, { day: formatPercent(price.change24hPercent), week: formatPercent(price.change7dPercent) })} hint={text.summary.changeHint} />
                         <Metric label={text.summary.volatility} value={price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)} hint={text.summary.volatilityHint} />
-                    </Box>
-                    <Typography variant='caption' color='text.secondary'>{text.summary.dashNote}                    </Typography>
+                    </div>
+                    <span className='prices-muted-caption'>{text.summary.dashNote}</span>
                     {itemWorkspaceId && <WhereToGetIt key={itemId} workspaceId={itemWorkspaceId} itemId={itemId} />}
                     {children?.(price.observedAt, price)}
-                </Box>
+                </div>
             )}
         </QueryState>
     );

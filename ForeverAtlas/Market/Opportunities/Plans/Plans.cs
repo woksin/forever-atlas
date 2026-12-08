@@ -4,6 +4,7 @@
 using System.Reactive.Linq;
 using Cratis.Chronicle.Events.Constraints;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Opportunities.Candidates;
 using ForeverAtlas.Market.Opportunities.Plans.Linking;
 using ForeverAtlas.Market.Opportunities.Plans.Unlinking;
@@ -12,6 +13,7 @@ using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market.Opportunities.Plans;
 
@@ -40,20 +42,24 @@ public record OpportunityPlanEvidence(string Version, string Source, string Snap
 }
 
 // The stream is derived from the workspace and canonical candidate key; the append allows one adoption on that stream.
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("opportunity-plan-adopted")]
 [Unique("opportunity-plan-adopted-once", "This candidate already has a plan in this workspace.")]
 public record OpportunityPlanAdopted(WorkspaceId WorkspaceId, string CandidateKey, OpportunityPlanScenario Scenario,
     OpportunityPlanEvidence? Evidence, DateTimeOffset ValidUntil, OpportunityItemClaim[] ItemClaims, long GoldBudgetCopper,
     DateTimeOffset? RestoredAdoptedAt = null);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("opportunity-plan-abandoned")]
 [Unique("opportunity-plan-closed-once", "This opportunity plan is already closed.")]
 public record OpportunityPlanAbandoned;
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("opportunity-plan-completed")]
 [Unique("opportunity-plan-closed-once", "This opportunity plan is already closed.")]
 public record OpportunityPlanCompleted;
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("opportunity-plan-evidence-expired")]
 [Unique("opportunity-plan-expired-once", "This opportunity plan's evidence already expired.")]
 public record OpportunityPlanEvidenceExpired;

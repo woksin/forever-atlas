@@ -3,11 +3,13 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import { scrollTableSx } from '../../../Design/responsive';
+import { Message } from '@cratis/components/Display';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { useMarketFormat } from '../../useMarketFormat';
 import { investmentText } from '../investmentText';
 import { parseSaleFeeBasisPoints, parseScenarioPrice, simulateInvestment } from './simulateInvestment';
+import './investment.css';
 
 const initialDraft = { budget: '', downside: '', base: '', upside: '', expenses: '0', saleFee: '0' };
 const fieldNames = ['budget', 'downside', 'base', 'upside', 'expenses', 'saleFee'] as const;
@@ -21,55 +23,51 @@ interface ScenarioFieldProps {
 }
 
 const ScenarioField = ({ label, value, onChange, invalid, error }: ScenarioFieldProps) => (
-    <TextField
-        size='small'
+    <LabeledTextInput
         label={label}
         value={value}
-        onChange={event => onChange(event.target.value)}
+        onChange={onChange}
         required
-        error={invalid}
-        helperText={invalid ? error : undefined}
-        slotProps={{ htmlInput: { maxLength: 40 } }}
+        error={invalid ? error : undefined}
+        maxLength={40}
     />
 );
 
 const ScenarioResults = ({ simulation }: { simulation: ReturnType<typeof simulateInvestment> }) => {
     const { calculator: text } = useTranslation(investmentText);
     const { format, price: formatPrice, quantity: formatQuantity } = useMarketFormat();
-    if (!simulation.ok) return <Alert severity='warning'>{text.problems[simulation.problem]}</Alert>;
+    if (!simulation.ok) return <div role='alert'><Message severity='warn' text={text.problems[simulation.problem]} live={false} /></div>;
 
     return (
         <>
-            <Typography variant='body2' role='status'>
+            <p className='investment-text' role='status'>
                 {format.fill(text.summary, {
                     quantity: formatQuantity(simulation.quantity), purchase: formatPrice(simulation.purchaseCopper),
                     expenses: formatPrice(simulation.expenseCopper), unspent: formatPrice(simulation.unspentCopper),
                 })}
-            </Typography>
-            <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label={text.tableLabel} sx={scrollTableSx}>
-                    <TableHead>
-                        <TableRow>
-                            <TableCell>{text.headings.case}</TableCell>
-                            <TableCell align='right'>{text.headings.exit}</TableCell>
-                            <TableCell align='right'>{text.headings.gross}</TableCell>
-                            <TableCell align='right'>{text.headings.fee}</TableCell>
-                            <TableCell align='right'>{text.headings.net}</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
-                        {simulation.outcomes.map(outcome => (
-                            <TableRow key={outcome.label}>
-                                <TableCell component='th' scope='row'>{text.cases[outcome.label]}</TableCell>
-                                <TableCell align='right'>{formatPrice(outcome.exitCopper)}</TableCell>
-                                <TableCell align='right'>{formatPrice(outcome.grossCopper)}</TableCell>
-                                <TableCell align='right'>{formatPrice(outcome.feeCopper)}</TableCell>
-                                <TableCell align='right'>{outcome.netCopper > 0 ? '+' : ''}{formatPrice(outcome.netCopper)}</TableCell>
-                            </TableRow>
-                        ))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
+            </p>
+            <NativeCardTable aria-label={text.tableLabel} layout='scroll'>
+                <thead>
+                    <tr>
+                        <th scope='col'>{text.headings.case}</th>
+                        <th scope='col' className='investment-align-end'>{text.headings.exit}</th>
+                        <th scope='col' className='investment-align-end'>{text.headings.gross}</th>
+                        <th scope='col' className='investment-align-end'>{text.headings.fee}</th>
+                        <th scope='col' className='investment-align-end'>{text.headings.net}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {simulation.outcomes.map(outcome => (
+                        <tr key={outcome.label}>
+                            <th scope='row'>{text.cases[outcome.label]}</th>
+                            <td className='investment-align-end'>{formatPrice(outcome.exitCopper)}</td>
+                            <td className='investment-align-end'>{formatPrice(outcome.grossCopper)}</td>
+                            <td className='investment-align-end'>{formatPrice(outcome.feeCopper)}</td>
+                            <td className='investment-align-end'>{outcome.netCopper > 0 ? '+' : ''}{formatPrice(outcome.netCopper)}</td>
+                        </tr>
+                    ))}
+                </tbody>
+            </NativeCardTable>
         </>
     );
 };
@@ -91,16 +89,16 @@ export const ScenarioCalculator = ({ entryCopper }: { entryCopper: number }) => 
 
     return (
         <>
-            <Typography variant='body2' color='text.secondary'>{text.inputsNote}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.costsNote}</Typography>
-            <Box role='group' aria-label={text.inputs} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', md: 'repeat(3, minmax(0, 1fr))' }, gap: 1.5 }}>
+            <p className='investment-text investment-muted'>{text.inputsNote}</p>
+            <p className='investment-text investment-muted'>{text.costsNote}</p>
+            <div role='group' aria-label={text.inputs} className='investment-inputs'>
                 {fieldNames.map(name => (
                     <ScenarioField key={name} label={text.fields[name]} value={draft[name]}
                         onChange={value => setDraft(previous => ({ ...previous, [name]: value }))}
                         invalid={draft[name] !== '' && amounts[name] === undefined}
                         error={name === 'budget' ? text.budgetInvalid : name === 'saleFee' ? text.saleFeeInvalid : text.priceInvalid} />
                 ))}
-            </Box>
+            </div>
             {simulation && <ScenarioResults simulation={simulation} />}
         </>
     );

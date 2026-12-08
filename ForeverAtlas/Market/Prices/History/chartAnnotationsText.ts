@@ -3,7 +3,7 @@
 
 import { defineTranslations } from '@cratis/arc/localization';
 
-export const chartAnnotationsText = defineTranslations('en', {
+const english = {
     heading: 'Own sales and content events',
     empty: 'No sourced sales or confirmed content events in this range.',
     unavailable: 'Sale and content markers could not be loaded.',
@@ -15,7 +15,9 @@ export const chartAnnotationsText = defineTranslations('en', {
     mailNote: 'Auction mail dates are invoice observations, not the time of sale.',
     contentNote: 'Long dashed lines mark verified effective dates. Timing alone does not establish what caused a price change. For tentative and other unplotted events, see the',
     timeline: 'content timeline',
-}).add('nb', {
+};
+
+const norwegianBokmal = {
     heading: 'Egne salg og innholdshendelser',
     empty: 'Ingen salg med kilde eller bekreftede innholdshendelser i dette tidsrommet.',
     unavailable: 'Kunne ikke laste salgs- og innholdsmarkørene.',
@@ -27,4 +29,6 @@ export const chartAnnotationsText = defineTranslations('en', {
     mailNote: 'Datoer fra auksjonspost viser når kvitteringen ble observert, ikke når salget skjedde.',
     contentNote: 'Lange stiplede linjer markerer bekreftede virkningsdatoer. Tidspunktene alene viser ikke hva som forårsaket en prisendring. Foreløpige og andre hendelser som ikke vises her, finner du i',
     timeline: 'innholdstidslinjen',
-});
+};
+
+export const chartAnnotationsText = defineTranslations('en', english, { nb: norwegianBokmal });

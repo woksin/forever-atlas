@@ -1,41 +1,42 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState, type FormEvent } from 'react';
+import type { FormEvent } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Stack, Typography } from '@mui/material';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
-import { ItemPasteInput, type ItemPasteValue } from '../../../Inventory/ItemCatalog/Resolving/ItemPasteInput';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { ItemPasteInput } from '../../../Inventory/ItemCatalog/Resolving/ItemPasteInput';
 import { watchlistText } from '../watchlistText';
 import { AddWatchlistItem } from './Adding';
+import { AddWatchlistEntryViewModel } from './AddWatchlistEntryViewModel';
+import './AddWatchlistEntry.css';
 
-export const AddWatchlistEntry = ({ workspaceId, marketKey, watchedIds }: {
+interface Props {
     workspaceId: Guid; marketKey: string; watchedIds: ReadonlySet<number>;
-}) => {
-    const text = useTranslation(watchlistText);
-    const [entry, setEntry] = useState<ItemPasteValue>({ text: '' });
-    const [command, setValues] = AddWatchlistItem.use();
-    const { busy, run, succeeded, errors } = useCommandRunner(text.toggle.failedHint);
-    const itemId = entry.item?.itemId;
-    const alreadyWatched = itemId !== undefined && watchedIds.has(itemId);
+}
 
-    const add = async (event: FormEvent) => {
+export const AddWatchlistEntry = withViewModel<AddWatchlistEntryViewModel, Props>(AddWatchlistEntryViewModel, ({ viewModel, props: { workspaceId, marketKey, watchedIds } }) => {
+    const text = useTranslation(watchlistText);
+    const [command, setValues] = AddWatchlistItem.use();
+    const { entry } = viewModel;
+    const { busy, succeeded, errors } = viewModel.feedback;
+    const itemId = entry.item?.itemId;
+    const alreadyWatched = viewModel.alreadyWatched(watchedIds);
+
+    const add = (event: FormEvent) => {
         event.preventDefault();
-        if (itemId === undefined || alreadyWatched || busy) return;
-        if (await run(() => {
-            setValues({ workspaceId, marketKey, itemId });
-            return command.execute();
-        })) setEntry({ text: '' });
+        return viewModel.add(command, setValues, workspaceId, marketKey, watchedIds, text.toggle.failedHint);
     };
 
-    return <Stack component='form' onSubmit={add} spacing={1}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems='flex-start'>
-            <ItemPasteInput workspaceId={workspaceId} value={entry} onChange={setEntry} disabled={busy} />
-            <Button type='submit' variant='outlined' disabled={busy || itemId === undefined || alreadyWatched} sx={{ flexShrink: 0 }}>{text.toggle.add}</Button>
-        </Stack>
-        {alreadyWatched && <Typography variant='body2' color='text.secondary'>{text.entry.alreadyWatched}</Typography>}
-        {succeeded && !entry.text && <Alert severity='success'>{text.entry.added}</Alert>}
-        {!!errors.length && <Alert severity='error'>{text.toggle.failedHint}</Alert>}
-    </Stack>;
-};
+    return <form onSubmit={add} className='add-watchlist-entry'>
+        <div className='add-watchlist-entry__row'>
+            <ItemPasteInput workspaceId={workspaceId} value={entry} onChange={value => viewModel.setEntry(value)} disabled={busy} />
+            <Button type='submit' variant='outline' disabled={busy || itemId === undefined || alreadyWatched} className='add-watchlist-entry__submit'>{text.toggle.add}</Button>
+        </div>
+        {alreadyWatched && <p className='add-watchlist-entry__note'>{text.entry.alreadyWatched}</p>}
+        {succeeded && !entry.text && <div role='alert'><Message severity='success' text={text.entry.added} live={false} /></div>}
+        {!!errors.length && <div role='alert'><Message severity='error' text={text.toggle.failedHint} live={false} /></div>}
+    </form>;
+});

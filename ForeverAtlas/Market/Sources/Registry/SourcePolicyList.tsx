@@ -2,12 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
-import { Box, Chip, Paper, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
 import { MarketSource, RegisteredSources } from './Registry';
 import { QueryState } from '../../../Design/QueryState';
 import { FixtureChip } from '../../MarketChips';
 import { useSourcesLabels } from '../useSourcesLabels';
 import { useStateIcon } from '../../../Design/StateIcon';
+import '../SourcesViews.css';
 
 export interface SourcePolicyListProps {
     /** Action shown for a source that is enabled and has an adapter, such as a refresh button. */
@@ -22,10 +24,10 @@ const termsKeys: Record<string, 'notApplicable' | 'reviewed' | 'unreviewed' | 'u
 };
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
-    <Box sx={{ minWidth: 180, flex: '1 1 180px' }}>
-        <Typography variant='caption' color='text.secondary' component='div'>{label}</Typography>
-        <Typography variant='body2'>{children}</Typography>
-    </Box>
+    <div className='sources-fact'>
+        <div className='sources-muted-caption'>{label}</div>
+        <div>{children}</div>
+    </div>
 );
 
 const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNode }) => {
@@ -37,18 +39,18 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
     const capabilityStates: Record<string, string> = registry.capabilityStates;
     const terms = termsKeys[source.termsStatus] ? registry.terms[termsKeys[source.termsStatus]] : source.termsStatus;
     return (
-    <Paper variant='outlined' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            <Typography variant='h6' component='h3'>{source.name}</Typography>
+    <Surface className='sources-card'>
+        <div className='sources-row'>
+            <h3 className='sources-heading'>{source.name}</h3>
             {source.isFixture && <FixtureChip />}
-            <Chip size='small' variant='outlined' label={factTypes[source.factType] ?? source.factType} />
-            <Chip size='small' icon={enabledIcon} color={source.enabled ? 'success' : 'default'} variant={source.enabled ? 'filled' : 'outlined'} label={source.enabled ? registry.enabled : registry.disabled} />
-            {!source.hasAdapter && <Chip size='small' variant='outlined' label={registry.noAdapter} />}
-            <Chip size='small' variant='outlined' color={['unreviewed', 'unverified'].includes(source.termsStatus) ? 'warning' : 'default'}
-                label={source.termsReviewedOn ? format.fill(registry.termsWithDate, { terms, date: source.termsReviewedOn }) : terms} />
-        </Box>
-        <Typography variant='body2' color='text.secondary'>{source.limitations}</Typography>
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+            <Tag rounded severity='secondary' value={factTypes[source.factType] ?? source.factType} />
+            <Tag rounded icon={enabledIcon} severity={source.enabled ? 'success' : 'secondary'} value={source.enabled ? registry.enabled : registry.disabled} />
+            {!source.hasAdapter && <Tag rounded severity='secondary' value={registry.noAdapter} />}
+            <Tag rounded severity={['unreviewed', 'unverified'].includes(source.termsStatus) ? 'warn' : 'secondary'}
+                value={source.termsReviewedOn ? format.fill(registry.termsWithDate, { terms, date: source.termsReviewedOn }) : terms} />
+        </div>
+        <p className='sources-text sources-muted'>{source.limitations}</p>
+        <div className='sources-card__facts'>
             <Fact label={registry.origin}>{source.origin}</Fact>
             <Fact label={registry.authorization}>{source.authorization}</Fact>
             <Fact label={registry.rateLimit}>{source.rateLimit}</Fact>
@@ -57,23 +59,23 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
             <Fact label={registry.attribution}>{source.attribution}</Fact>
             <Fact label={registry.schemaVersion}>{source.schemaVersion}</Fact>
             <Fact label={registry.remediation}>{source.remediation}</Fact>
-        </Box>
-        <Box component='ul' aria-label={registry.matrix} sx={{ m: 0, pl: 2.5 }}>
+        </div>
+        <ul className='sources-card__capabilities' aria-label={registry.matrix}>
             {source.capabilities.map(capability => {
                 const status = 'status' in capability && typeof capability.status === 'string'
                     ? capability.status
                     : capability.implemented ? 'supported' : 'unavailable';
                 return (
-                    <Typography key={capability.name} component='li' variant='body2'>
+                    <li key={capability.name}>
                         <strong>{capabilityNames[capability.name] ?? capability.name}</strong>{' '}
                         {format.fill(registry.capability, { state: capabilityStates[status] ?? status })}{' '}
                         {capability.description}
-                    </Typography>
+                    </li>
                 );
             })}
-        </Box>
+        </ul>
         {action}
-    </Paper>
+    </Surface>
     );
 };
 
@@ -82,12 +84,12 @@ export const SourcePolicyList = ({ renderAction }: SourcePolicyListProps) => {
     const { text } = useSourcesLabels();
     const [result] = RegisteredSources.use();
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.registry.empty}>
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.registry.empty}>
+            <div className='sources-cards'>
                 {result.data.map(source => (
                     <SourceCard key={source.id} source={source} action={source.enabled && source.hasAdapter ? renderAction?.(source.id, source.isFixture) : undefined} />
                 ))}
-            </Box>
+            </div>
         </QueryState>
     );
 };

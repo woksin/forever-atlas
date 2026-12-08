@@ -7,14 +7,16 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.Events.Constraints;
 using Cratis.Monads;
+using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market.Opportunities.Plans.Linking;
 
 [Command]
-public record LinkOpportunityLedgerEntry(WorkspaceId WorkspaceId, OpportunityPlanId PlanId, string LedgerEntryId) : ICanProvideEventSourceId
+public record LinkOpportunityLedgerEntry(WorkspaceId WorkspaceId, OpportunityPlanId PlanId, CashFlowKey LedgerEntryId) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => PlanId is null ? EventSourceId.Unspecified : PlanId;
 
@@ -24,18 +26,20 @@ public record LinkOpportunityLedgerEntry(WorkspaceId WorkspaceId, OpportunityPla
     {
         if (!PlanTransitions.OwnsPlan(workspace, WorkspaceId, plan, PlanId))
             return ValidationResult.Error("Choose an opportunity plan in this workspace.", [nameof(PlanId)]);
-        if (!OpportunityLedgerCash.IsKey(LedgerEntryId))
+        var key = LedgerEntryId?.Value ?? string.Empty;
+        if (!OpportunityLedgerCash.IsKey(key))
             return ValidationResult.Error("Choose an existing cash flow in this workspace.", [nameof(LedgerEntryId)]);
-        if (plan!.LedgerEntryIds.Contains(LedgerEntryId, StringComparer.Ordinal)) return PlanTransitions.Unchanged();
+        if (plan!.LedgerEntryIds.Contains(key, StringComparer.Ordinal)) return PlanTransitions.Unchanged();
 
         var lines = await LedgerStatement.ReadLines(WorkspaceId, models, cancellationToken);
-        if (!lines.Any(line => line.Key == LedgerEntryId && OpportunityLedgerCash.CanAttribute(line)))
+        if (!lines.Any(line => line.Key == key && OpportunityLedgerCash.CanAttribute(line)))
             return ValidationResult.Error("Choose an existing cash flow in this workspace.", [nameof(LedgerEntryId)]);
-        return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([new(PlanId, new OpportunityPlanLedgerLinked(LedgerEntryId))]);
+        return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([new(PlanId, new OpportunityPlanLedgerLinked(key))]);
     }
 }
 
 /// <summary>Claims an existing Ledger cash-flow key on the plan's stream. No economic fact is copied.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("opportunity-plan-ledger-linked")]
 public record OpportunityPlanLedgerLinked(
     [property: Unique(OpportunityPlanLedgerLinked.ConstraintName, Mode = UniqueConstraintMode.PerValue)] string LedgerEntryId)

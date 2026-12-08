@@ -1,31 +1,32 @@
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
-using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Market.Watchlist.DismissingAlert;
 
 /// <summary>Acknowledges the shown observation and optionally snoozes the item for future observations.</summary>
 [Command]
-public record DismissWatchlistAlert(WorkspaceId WorkspaceId, MarketKey MarketKey, int ItemId, string ObservationKey, bool Snooze)
+public record DismissWatchlistAlert(WorkspaceId WorkspaceId, MarketKey MarketKey, ItemKey ItemId, WatchlistObservationKey ObservationKey, bool Snooze)
     : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is not null && MarketKey is not null
-        ? WatchlistEntryId.For(WorkspaceId, MarketKey, ItemId)
+        ? WatchlistEntryId.For(WorkspaceId, MarketKey, ItemId?.Value ?? 0)
         : EventSourceId.Unspecified;
 
     public async Task<Result<IEnumerable<WatchlistAlertDismissed>, ValidationResult>> Handle(
-        WatchlistEntry? entry, AlertDismissals? dismissals, IDecisionReads reads, TimeProvider clock)
+        WatchlistEntry? entry, AlertDismissals? dismissals, ICommandPipeline pipeline, TimeProvider clock, CancellationToken cancellationToken)
     {
         if (entry is null || !AlertRules.HasThreshold(entry))
         {
             return ValidationResult.Error("The item no longer has a watchlist threshold.", [nameof(ItemId)], state: "no-threshold");
         }
 
-        var price = (await reads.Get<ItemPrice>(MarketItemId.For(MarketKey, ItemId).Value)).Instance;
-        if (price is null || price.MarketKey != MarketKey || price.ItemId != ItemId || AlertRules.ObservationKey(price) != ObservationKey)
+        var itemNumber = ItemId?.Value ?? 0;
+        var price = await new ReadWatchlistAlertPrice(MarketItemId.For(MarketKey, itemNumber)).Read(pipeline, cancellationToken);
+        if (price is null || price.MarketKey != MarketKey || price.ItemId != itemNumber || AlertRules.ObservationKey(price) != ObservationKey.Value)
         {
             return AlertChanged();
         }
@@ -57,7 +58,11 @@ public class DismissWatchlistAlertValidator : CommandValidator<DismissWatchlistA
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.MarketKey).NotNull().NotEqual(MarketKey.NotSet);
-        RuleFor(command => command.ItemId).GreaterThan(0);
-        RuleFor(command => command.ObservationKey).NotEmpty().MaximumLength(64);
+        RuleFor(command => command.ItemId == null ? 0 : command.ItemId.Value)
+            .GreaterThan(0)
+            .OverridePropertyName(nameof(DismissWatchlistAlert.ItemId));
+        RuleFor(command => command.ObservationKey == null ? null : command.ObservationKey.Value)
+            .NotEmpty().MaximumLength(64)
+            .OverridePropertyName(nameof(DismissWatchlistAlert.ObservationKey));
     }
 }

@@ -38,7 +38,7 @@ internal static class RelistPosting
         var comparable = ask is not null && quote is not null && AuctionComparisonRules.IsRecent(ask.ObservedAt, now) &&
             SellValuation.RejectQuote(quote, false, now, TimeSpan.FromHours(threshold.MaxAgeHours)) is null &&
             SellValuation.Rank(quote.Confidence) >= SellValuation.Rank(threshold.MinimumConfidence);
-        var vendor = preferences.VendorPrices.FirstOrDefault(price => price.Market == market.Value && price.ItemId == item && price.RecordedAt <= now)?.UnitCopper;
+        var vendor = preferences.VendorPrices.FirstOrDefault(price => price.Market?.Value == market.Value && price.ItemId?.Value == item && price.RecordedAt <= now)?.UnitCopper;
         var floor = evidence.FloorFor(rule, market.Value, item, vendor);
         return PostingSuggestion.Evaluate(rule, stack, quote, comparable, floor?.UnitCopper, fees.For(market.Value, item, stack, vendor));
     }

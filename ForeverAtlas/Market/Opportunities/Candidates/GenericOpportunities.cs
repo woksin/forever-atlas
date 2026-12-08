@@ -1,4 +1,5 @@
 using ForeverAtlas.Advisor.Providers.Configuration;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Opportunities.Backtesting;

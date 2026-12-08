@@ -2,10 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Checkbox, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Checkbox, Surface } from '@cratis/components/Common';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { AcquisitionStrategy } from '../AcquisitionStrategy';
 import { ScenarioPreset } from './Lab';
 import { labText } from './labText';
+import '../opportunities.css';
 
 const horizons = [2, 6, 24, 72, 168];
 
@@ -42,31 +45,31 @@ export const ScenarioControls = ({ draft, onChange }: { draft: ScenarioDraft; on
         ['openDepositCopper', text.open], ['baseTargetUnits', text.baseSold], ['optimisticTargetUnits', text.optimisticSold],
     ];
 
-    return <Paper variant='outlined' sx={{ p: 2 }}>
-        <Stack spacing={2}>
-            <Typography variant='h6' component='h2'>{text.controls}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.controlsNote}</Typography>
-            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' } }}>
-                <TextField select size='small' label={text.strategy} value={draft.strategy}
-                    onChange={event => onChange({ ...draft, strategy: Number(event.target.value) === AcquisitionStrategy.fixedQuantity
-                        ? AcquisitionStrategy.fixedQuantity : AcquisitionStrategy.priceGapScenario })}>
-                    <MenuItem value={AcquisitionStrategy.priceGapScenario}>{text.prefix}</MenuItem>
-                    <MenuItem value={AcquisitionStrategy.fixedQuantity}>{text.fixed}</MenuItem>
-                </TextField>
-                <TextField select size='small' label={text.horizon} value={draft.horizonHours}
-                    onChange={event => onChange({ ...draft, horizonHours: Number(event.target.value) })}>
-                    {horizons.map(hours => <MenuItem key={hours} value={hours}>{hours}</MenuItem>)}
-                </TextField>
-                {fields.map(([field, label]) => <TextField key={field} size='small' label={label} value={draft[field]}
-                    slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 16 } }}
-                    onChange={event => onChange({ ...draft, [field]: event.target.value })} />)}
-            </Box>
-            <Box>
-                <FormControlLabel label={text.liquidate} control={<Checkbox checked={draft.liquidateFallback}
-                    onChange={(_, checked) => onChange({ ...draft, liquidateFallback: checked })} />} />
-                <FormControlLabel label={text.expired} control={<Checkbox checked={draft.replayExpired}
-                    onChange={(_, checked) => onChange({ ...draft, replayExpired: checked })} />} />
-            </Box>
-        </Stack>
-    </Paper>;
+    const strategies = [
+        { value: AcquisitionStrategy.priceGapScenario, label: text.prefix },
+        { value: AcquisitionStrategy.fixedQuantity, label: text.fixed },
+    ];
+    const horizonOptions = horizons.map(hours => ({ value: hours, label: String(hours) }));
+
+    return <Surface as='section' className='opportunities-card'>
+        <div className='opportunities-stack opportunities-stack--loose'>
+            <h2 className='opportunities-heading opportunities-heading--3'>{text.controls}</h2>
+            <p className='opportunities-text opportunities-muted'>{text.controlsNote}</p>
+            <div className='opportunities-controls'>
+                <LabeledDropdown label={text.strategy} value={draft.strategy} options={strategies}
+                    onChange={value => onChange({ ...draft, strategy: Number(value) === AcquisitionStrategy.fixedQuantity
+                        ? AcquisitionStrategy.fixedQuantity : AcquisitionStrategy.priceGapScenario })} />
+                <LabeledDropdown label={text.horizon} value={draft.horizonHours} options={horizonOptions}
+                    onChange={value => onChange({ ...draft, horizonHours: Number(value) })} />
+                {fields.map(([field, label]) => <LabeledTextInput key={field} label={label} value={draft[field]}
+                    inputMode='numeric' maxLength={16} onChange={value => onChange({ ...draft, [field]: value })} />)}
+            </div>
+            <div className='opportunities-row'>
+                <Checkbox label={text.liquidate} checked={draft.liquidateFallback}
+                    onChange={checked => onChange({ ...draft, liquidateFallback: checked })} />
+                <Checkbox label={text.expired} checked={draft.replayExpired}
+                    onChange={checked => onChange({ ...draft, replayExpired: checked })} />
+            </div>
+        </div>
+    </Surface>;
 };

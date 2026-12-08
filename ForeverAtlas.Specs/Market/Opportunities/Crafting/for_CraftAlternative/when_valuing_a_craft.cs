@@ -23,7 +23,7 @@ public class when_valuing_a_craft : Specification
         var book = Book(BookCoverage.Complete, item, _now,
             [new("buy-reagent", item, 1, vector.GetProperty("cashInputCopper").GetInt64(), false)]);
         var pricing = new CraftPricing(new BookHistory([book]), _market, _now, true);
-        var materials = await pricing.Materials([new(102, "Purchased reagent", 1, null, null, "", false)],
+        var materials = await pricing.Materials([new(102, "Purchased reagent", 1, "", null, null, null, 0, null, "")],
             new Dictionary<int, long> { [101] = 1 }, inputs, CancellationToken.None);
 
         var terms = _terms with { Prices = new(vector.GetProperty("targetCopper").GetInt64(), 0), Fees = new(vector.GetProperty("feeBasisPoints").GetInt32(), 0, 0) };
@@ -50,7 +50,7 @@ public class when_valuing_a_craft : Specification
             Book(BookCoverage.Complete, item, _now, [new("current", item, 1, 100, evidence == "short" ? false : null)]);
         var pricing = new CraftPricing(new BookHistory([earlier, current]), _market, _now, true);
         var inputs = new CraftPlayerInputs(new Dictionary<int, FreeCraftStock>(), new HashSet<int>(), new HashSet<int>(), new Dictionary<int, VerifiedVendorSupply>(), 0);
-        var materials = await pricing.Materials([new(102, "Reagent", 2, 5, 10, "", false)],
+        var materials = await pricing.Materials([new(102, "Reagent", 2, "", 5, 10, null, 0, null, "")],
             new Dictionary<int, long>(), inputs, CancellationToken.None);
         var craft = CraftAlternative.PriceCraft(1, materials, inputs.CraftTimeAndCooldownOpportunityCopper, _terms);
 

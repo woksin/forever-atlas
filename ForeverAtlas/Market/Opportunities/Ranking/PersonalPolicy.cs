@@ -23,7 +23,7 @@ internal sealed record PersonalPolicy(long? ProgressionCopper, RiskLimits Limits
         var scans = await models.Current<WorkspaceItemScan>(row => row.WorkspaceId == workspace && row.MarketKey == market);
         var positions = await models.Current<Position>(row => row.WorkspaceId == workspace && row.MarketKey == market);
         var selling = await SellPreferences.Load(workspace, models);
-        return new(await ProgressionProtection.Read(workspace, player.IsDemo, player.AsOf, models), new(GoldFloorCopper: planning?.ReserveCopper),
+        return new(await ProgressionProtection.Read(workspace, player.IsDemo, player.AsOf, models), new(GoldFloorCopper: planning?.ReserveCopper?.Value),
             selling, await DealPreferences.Load(workspace, models),
             scans.ToDictionary(row => row.ItemId), positions.Where(row => row.Quantity > 0).Select(row => row.ItemId).ToHashSet())
         {

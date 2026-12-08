@@ -7,6 +7,7 @@ using ForeverAtlas.Market.Opportunities.Features;
 using ForeverAtlas.Market.Opportunities.History;
 using ForeverAtlas.Market.Opportunities.Sources;
 using ForeverAtlas.Market.Prices.SourceObservations;
+using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Market.Selling.Outcomes;
 using ForeverAtlas.Market.Sources.Health;

@@ -3,13 +3,14 @@
 
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { scrollTableSx } from '../../../Design/responsive';
+import { Message } from '@cratis/components/Display';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { FixtureChip } from '../../MarketChips';
 import { usePricesLabels } from '../usePricesLabels';
 import { PriceSourceQuote, SourcesForItem } from './SourceComparison';
+import '../PricesViews.css';
 
 const disagreementPercent = 20;
 
@@ -36,29 +37,28 @@ export const SourceComparisonPanel = ({ marketKey, itemId, workspaceId }: { mark
     const [result] = SourcesForItem.use({ marketKey, itemId, workspaceId });
     const quotes = result.data;
     const spread = spreadOf(quotes);
-    return <Box component='section' aria-labelledby='source-comparison-title' sx={{ display: 'grid', gap: 1 }}>
-        <Typography variant='h6' component='h2' id='source-comparison-title'>{text.comparison.title}</Typography>
-        <Typography variant='body2' color='text.secondary'>{text.comparison.explanation}</Typography>
-        <QueryState {...result} isEmpty={result.hasData && quotes.length === 0} emptyMessage={text.comparison.empty}>
-            {spread !== undefined && spread > disagreementPercent && <Alert severity='warning'>{format.fill(text.comparison.disagreement, { percent: format.number(spread, 1) })}            </Alert>}
-            {quotes.length > 0 && <TableContainer component={Paper} variant='outlined'>
-                <Table size='small' aria-label={text.comparison.tableLabel} sx={scrollTableSx}>
-                    <TableHead><TableRow>{[text.comparison.headings.source, text.comparison.headings.basis, text.comparison.headings.price, text.comparison.headings.observed,
-                        text.comparison.headings.age, text.comparison.headings.confidence, text.comparison.headings.provenance]
-                        .map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow></TableHead>
-                    <TableBody>{quotes.map(quote => <TableRow key={`${quote.source}:${quote.isFixture}:${quote.basis}`}>
-                        <TableCell component='th' scope='row'>{quote.source} {quote.isFixture && <FixtureChip />}</TableCell>
-                        <TableCell>{quote.basis}</TableCell>
-                        <TableCell>{!quote.historyDepth?.isWarmingUp && unitPrice(quote.unitCopper)}<PriceHistoryLabel depth={quote.historyDepth} /></TableCell>
-                        <TableCell>{formatDateTime(quote.observedAt)}</TableCell>
-                        <TableCell>{relativeAge(quote.ageSeconds)}</TableCell>
-                        <TableCell>{quote.confidence}</TableCell>
-                        <TableCell>{[quote.factType, quote.providerMarketKey, quote.schemaVersion].filter(Boolean).join(' · ')}
-                            {quote.retrievedAt && <Typography variant='caption' display='block'>{format.fill(text.comparison.retrieved, { time: formatDateTime(quote.retrievedAt) })}</Typography>}
-                        </TableCell>
-                    </TableRow>)}</TableBody>
-                </Table>
-            </TableContainer>}
+    return <section className='prices-section' aria-labelledby='source-comparison-title'>
+        <h2 className='prices-heading' id='source-comparison-title'>{text.comparison.title}</h2>
+        <p className='prices-text prices-muted'>{text.comparison.explanation}</p>
+        <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && quotes.length === 0} emptyMessage={text.comparison.empty}>
+            {spread !== undefined && spread > disagreementPercent && <div role='alert'><Message severity='warn' live={false}
+                text={format.fill(text.comparison.disagreement, { percent: format.number(spread, 1) })} /></div>}
+            {quotes.length > 0 && <NativeCardTable layout='scroll' regionClassName='prices-table-region' aria-label={text.comparison.tableLabel}>
+                <thead><tr>{[text.comparison.headings.source, text.comparison.headings.basis, text.comparison.headings.price, text.comparison.headings.observed,
+                    text.comparison.headings.age, text.comparison.headings.confidence, text.comparison.headings.provenance]
+                    .map(heading => <th scope='col' key={heading}>{heading}</th>)}</tr></thead>
+                <tbody>{quotes.map(quote => <tr key={`${quote.source}:${quote.isFixture}:${quote.basis}`}>
+                    <th scope='row'>{quote.source} {quote.isFixture && <FixtureChip />}</th>
+                    <td>{quote.basis}</td>
+                    <td>{!quote.historyDepth?.isWarmingUp && unitPrice(quote.unitCopper)}<PriceHistoryLabel depth={quote.historyDepth} /></td>
+                    <td>{formatDateTime(quote.observedAt)}</td>
+                    <td>{relativeAge(quote.ageSeconds)}</td>
+                    <td>{quote.confidence}</td>
+                    <td>{[quote.factType, quote.providerMarketKey, quote.schemaVersion].filter(Boolean).join(' · ')}
+                        {quote.retrievedAt && <span className='prices-caption'>{format.fill(text.comparison.retrieved, { time: formatDateTime(quote.retrievedAt) })}</span>}
+                    </td>
+                </tr>)}</tbody>
+            </NativeCardTable>}
         </QueryState>
-    </Box>;
+    </section>;
 };

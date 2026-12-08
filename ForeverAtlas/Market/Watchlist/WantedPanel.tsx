@@ -1,11 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useRef, useState } from 'react';
+import { useRef } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Stack, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { LootAddonItemsInWorkspace } from '../../Accounts/Import/LootAddons/Reading/Reading';
 import { useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
 import { EmptyState } from '../../Design/EmptyState';
@@ -17,11 +18,13 @@ import { RemoveWantedItem } from './RemovingWantedItem/RemovingWantedItem';
 import { WantedBulkEdit } from './WantedBulkEdit';
 import { WantedItemForm } from './SettingWantedItem/WantedItemForm';
 import { wantedText } from './wantedText';
+import { WantedPanelViewModel } from './WantedPanelViewModel';
 import { WantedItemStatus } from './ListingWantedItems/ListingWantedItems';
 import { WantedMarketRows } from './ListingWantedItems/WantedMarketRows';
 import { useWantedItems } from './ListingWantedItems/useWantedItems';
+import './Watchlist.css';
 
-const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
+const WantedPanel = withViewModel<WantedPanelViewModel, { workspaceId: Guid; isDemo: boolean }>(WantedPanelViewModel, ({ viewModel, props: { workspaceId, isDemo } }) => {
     const text = useTranslation(wantedText);
     const names = useItemNames(workspaceId);
     const { result, rows } = useWantedItems(workspaceId);
@@ -32,11 +35,7 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
     const [confirm] = useConfirmationDialog();
     const undoToast = useUndoToast(workspaceId);
     const selection = useBulkSelection();
-    const [editing, setEditing] = useState<WantedItemStatus>();
-    const [formRevision, setFormRevision] = useState(0);
-    const [saved, setSaved] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const [removeFailed, setRemoveFailed] = useState(false);
+    const { editing, formRevision, saved, busy, removeFailed } = viewModel;
     const form = useRef<HTMLDivElement>(null);
 
     const markets = new Map<string | undefined, WantedItemStatus[]>();
@@ -47,52 +46,37 @@ const WantedPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boole
     }
 
     const edit = (row: WantedItemStatus) => {
-        setSaved(false);
-        setEditing(row);
+        viewModel.edit(row);
         form.current?.focus();
     };
 
-    const removeItem = async (row: WantedItemStatus) => {
-        if (busy) return;
-        setBusy(true);
-        setRemoveFailed(false);
-        try {
-            if (await confirm(text.removeTitle, text.removeBody, DialogButtons.YesNo) !== DialogResult.Yes) return;
-            remove.workspaceId = workspaceId;
-            remove.ownerId = row.wanted.ownerId;
-            remove.itemId = row.wanted.itemId;
-            undoToast.expect({ kind: RecentChangeKind.wantedItemRemoved, ownerId: row.wanted.ownerId, itemId: row.wanted.itemId });
-            const result = await remove.execute();
-            if (!result.isSuccess) {
-                undoToast.cancel();
-                setRemoveFailed(true);
-            } else if (editing?.id === row.id) setEditing(undefined);
-        } catch {
-            undoToast.cancel();
-            setRemoveFailed(true);
-        } finally {
-            setBusy(false);
-        }
-    };
+    const removeItem = (row: WantedItemStatus) => viewModel.remove(row, {
+        workspaceId, command: remove,
+        undoToast: {
+            expectRemoval: (ownerId, itemId) => undoToast.expect({ kind: RecentChangeKind.wantedItemRemoved, ownerId, itemId }),
+            cancel: undoToast.cancel,
+        },
+        confirmed: async () => await confirm(text.removeTitle, text.removeBody, DialogButtons.YesNo) === DialogResult.Yes,
+    });
 
-    return <Stack component='section' aria-labelledby='wanted-items-title' spacing={2}>
-        <Typography id='wanted-items-title' component='h2' variant='h6'>{text.title}</Typography>
-        <Typography color='text.secondary'>{text.explanation}</Typography>
-        <Box ref={form} tabIndex={-1}>
-            {saved && <Alert severity='success' sx={{ mb: 1 }}>{text.saved}</Alert>}
+    return <section aria-labelledby='wanted-items-title' className='watchlist-panel'>
+        <h2 id='wanted-items-title' className='watchlist-title'>{text.title}</h2>
+        <p className='watchlist-note'>{text.explanation}</p>
+        <div ref={form} tabIndex={-1}>
+            {saved && <div role='alert'><Message severity='success' text={text.saved} live={false} /></div>}
             <WantedItemForm key={editing?.id ?? formRevision} workspaceId={workspaceId} names={names} editing={editing?.wanted}
-                onFinish={() => { setEditing(undefined); setFormRevision(value => value + 1); setSaved(true); }} onCancel={() => setEditing(undefined)} />
-        </Box>
-        {removeFailed && <Alert severity='error'>{text.removeFailed}</Alert>}
-        <WantedBulkEdit workspaceId={workspaceId} rows={rows} names={names} selection={selection} onApplied={() => setEditing(undefined)} />
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+                onFinish={() => viewModel.finishEditing()} onCancel={() => viewModel.stopEditing()} />
+        </div>
+        {removeFailed && <div role='alert'><Message severity='error' text={text.removeFailed} live={false} /></div>}
+        <WantedBulkEdit workspaceId={workspaceId} rows={rows} names={names} selection={selection} onApplied={() => viewModel.stopEditing()} />
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
             isEmpty={!rows.length} emptyMessage={text.empty}>
             {[...markets].map(([marketKey, rows]) => <WantedMarketRows workspaceId={workspaceId} key={marketKey ?? ''} marketKey={marketKey} rows={rows} names={names}
                 isDemo={isDemo} busy={busy} received={received} onEdit={edit} onRemove={removeItem} selection={selection} />)}
         </QueryState>
         {undoToast.element}
-    </Stack>;
-};
+    </section>;
+});
 
 export const WorkspaceWantedPanel = ({ workspace }: { workspace?: { id: Guid; isDemo: boolean } | null }) => {
     const text = useTranslation(wantedText);

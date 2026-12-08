@@ -1,3 +1,4 @@
+using Cratis.Arc.Chronicle.ReadModels;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.AuctionHouseTk;
@@ -11,6 +12,7 @@ namespace ForeverAtlas.Market.Sources.Refreshing;
 [Command]
 public record RefreshMarketData(ProviderId ProviderId)
 {
+    [Unprotected("Provider health across all markets is a cooldown snapshot; the refresh allowance independently gates external calls.")]
     public Task<(MarketRefreshOutcome, IEnumerable<EventForEventSourceId>)> Handle(MarketProviderRegistry registry, TimeProvider clock, IReadModels? models = null) =>
         Refresh(registry, clock, [], models, CancellationToken.None);
 

@@ -1,8 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Alert, Box, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Message } from '@cratis/components/Display';
 import { Freshness } from '../../Freshness';
 import { FixtureChip, FreshnessChip } from '../../MarketChips';
 import { ItemPrice } from '../../Prices/Current/Current';
@@ -12,6 +12,7 @@ import { useMarketFormat } from '../../useMarketFormat';
 import { investmentText } from '../investmentText';
 import { ScenarioCalculator } from './ScenarioCalculator';
 import { isCopperAmount } from './simulateInvestment';
+import './investment.css';
 
 const ScenarioEntry = ({ price }: { price: ItemPrice }) => {
     const { panel: text } = useTranslation(investmentText);
@@ -22,22 +23,22 @@ const ScenarioEntry = ({ price }: { price: ItemPrice }) => {
     return (
         <>
             {hasProvenance && (
-                <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                    <Typography variant='body2' color='text.secondary'>
+                <div className='investment-row'>
+                    <p className='investment-text investment-muted'>
                         {format.fill(text.provenance, { market: price.marketKey, provider: price.providerId ?? '', factType: price.factType ?? '' })}{' '}
                         <time dateTime={new Date(price.observedAt).toISOString()}>{formatDateTime(price.observedAt)}</time>
-                    </Typography>
+                    </p>
                     <FreshnessChip observedAt={price.observedAt} factType={price.factType} />
                     {price.isFixture && <FixtureChip />}
-                </Box>
+                </div>
             )}
             {hasProvenance && isCopperAmount(price.askCopper, 1) ? (
                 <>
-                    <Typography variant='body2'>{format.fill(text.entry, { price: formatPrice(price.askCopper) })}</Typography>
-                    {freshness === Freshness.Stale && <Alert severity='warning'>{text.stale}</Alert>}
+                    <p className='investment-text'>{format.fill(text.entry, { price: formatPrice(price.askCopper) })}</p>
+                    {freshness === Freshness.Stale && <div role='alert'><Message severity='warn' text={text.stale} live={false} /></div>}
                     <ScenarioCalculator entryCopper={price.askCopper} />
                 </>
-            ) : <Alert severity='info'>{text.noAsk}</Alert>}
+            ) : <div role='alert'><Message severity='info' text={text.noAsk} live={false} /></div>}
         </>
     );
 };
@@ -53,14 +54,14 @@ export const InvestmentScenarioPanel = ({ price, requestedMarket, isMarketSelect
     const { panel: text } = useTranslation(investmentText);
     if (isMarketSelectionFailed) return null;
     if (requestedMarket !== null && requestedMarket !== price.marketKey) {
-        return <Alert severity='warning'>{text.unavailableMarket}</Alert>;
+        return <div role='alert'><Message severity='warn' text={text.unavailableMarket} live={false} /></div>;
     }
 
     return (
-        <Box component='section' aria-labelledby='investment-scenario-title' sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Typography id='investment-scenario-title' variant='h6' component='h2'>{text.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
+        <section aria-labelledby='investment-scenario-title' className='investment-section'>
+            <h2 id='investment-scenario-title' className='investment-heading'>{text.title}</h2>
+            <p className='investment-text investment-muted'>{text.note}</p>
             <ScenarioEntry price={price} />
-        </Box>
+        </section>
     );
 };
