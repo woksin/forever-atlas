@@ -25,6 +25,11 @@ Dictionary<string, (string Version, string Metadata)> nugetExceptions = new(Stri
     ["fractions"] = ("7.3.0", "file:license.txt"),
     // The bundled LICENSE contains Apache-2.0 terms.
     ["jsoncons.jmespath"] = ("1.0.0", "file:LICENSE"),
+    // The generator's implicit netstandard2.0 reference: old licenseUrl metadata; the bundled LICENSE.TXT contains MIT terms.
+    ["netstandard.library"] = ("2.0.3", "url:https://github.com/dotnet/standard/blob/master/LICENSE.TXT"),
+    // Owner-approved (Q-522, 2026-12-08): Microsoft's proprietary redistributable SNI runtime arrives transitively via
+    // Cratis.Arc.EntityFrameworkCore -> EF Core SqlServer; Forever Atlas uses SQLite only. Remove once Arc makes providers optional.
+    ["microsoft.data.sqlclient.sni.runtime"] = ("7.1.0", "file:LICENSE.txt"),
     // SQLite's bundled LICENSE.txt declares public domain and links to sqlite.org/copyright.html.
     ["sqlite"] = ("3.53.4", "file:LICENSE.txt"),
     // This alternate native SQLite package carries the same public-domain notice.

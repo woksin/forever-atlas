@@ -143,37 +143,56 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cratis/arc.react@npm:25.16.2":
-  version: 25.16.2
-  resolution: "@cratis/arc.react@npm:25.16.2"
+"@cratis/arc.react.mvvm@npm:25.20.1":
+  version: 25.20.1
+  resolution: "@cratis/arc.react.mvvm@npm:25.20.1"
   dependencies:
-    "@cratis/arc": "npm:25.16.2"
+    "@cratis/arc": "npm:25.20.1"
+    "@cratis/arc.react": "npm:25.20.1"
+    "@cratis/fundamentals": "npm:^7.34.4"
+    mobx: "npm:^7.1.7"
+    mobx-react: "npm:^10.0.4"
+    rxjs: "npm:^7.8.2"
+    tsyringe: "npm:^4.10.0"
+  peerDependencies:
+    react: ^18.0.0 || ^19.0.0
+    react-dom: ^18.0.0 || ^19.0.0
+    react-router-dom: ^7.0.0
+  checksum: 10c0/e3b71e452d89ed0a0fa0fa415b2de7956e6f14f49e02886fc7b2b422f7053527dcb1f110c863f977656a616ddabf1d80b16745dbeb000557778e2b474e8daa63
+  languageName: node
+  linkType: hard
+
+"@cratis/arc.react@npm:25.20.1":
+  version: 25.20.1
+  resolution: "@cratis/arc.react@npm:25.20.1"
+  dependencies:
+    "@cratis/arc": "npm:25.20.1"
     "@cratis/fundamentals": "npm:^7.34.4"
     tsyringe: "npm:^4.10.0"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
-  checksum: 10c0/91bc9a2865ae8510c218f8104456d7d092c0a581349dc18fb529a84aa449eda9d79635908ac35c2352e47e9e619797bd4baee1109c1f6b4a461e39f76f236de3
+  checksum: 10c0/8890d8bced495843d4ece783e604d0c4230bd1a61e0376fa29c7a472b25d8fa4691d5584a5ae485254e3ee9cd20e69bfc5527501391e55a3bf95756405cabcd1
   languageName: node
   linkType: hard
 
-"@cratis/arc.vite@npm:25.16.2":
-  version: 25.16.2
-  resolution: "@cratis/arc.vite@npm:25.16.2"
+"@cratis/arc.vite@npm:25.20.1":
+  version: 25.20.1
+  resolution: "@cratis/arc.vite@npm:25.20.1"
   dependencies:
-    "@cratis/arc": "npm:25.16.2"
+    "@cratis/arc": "npm:25.20.1"
     "@swc/core": "npm:^1.16.22"
     magic-string: "npm:^1.4.5"
     oxc-parser: "npm:^0.160.0"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
     vite: ^6.0.0 || ^7.0.0 || ^8.0.0
-  checksum: 10c0/410f3c56337ca417899d0e90d788c00f0e178a295482e10c48a70683077fe0e681e4ebec1e8260395aec320d2ed44354cc5b685ab1e7966540278502b04ad9a9
+  checksum: 10c0/c76c41336007ae451bdb8b98bafb1680d547019f42779a159b70c666fce4b7b8ac3bda26b72a2db16b861bc942c50b145ac735f15b5a191c7968d9f6107031a1
   languageName: node
   linkType: hard
 
-"@cratis/arc@npm:25.16.2":
-  version: 25.16.2
-  resolution: "@cratis/arc@npm:25.16.2"
+"@cratis/arc@npm:25.20.1":
+  version: 25.20.1
+  resolution: "@cratis/arc@npm:25.20.1"
   dependencies:
     "@cratis/fundamentals": "npm:^7.34.4"
     intl-messageformat: "npm:^10.7.18"
@@ -181,7 +200,7 @@ __metadata:
     semver: "npm:^7.7.3"
   bin:
     cratis-l10n: dist/esm/localization/tooling/cli.js
-  checksum: 10c0/16d616e51b4a5047694982fdc6281463ddcbc2620e079c8cfb9d571cf8b821801b8679d7e09c817880bd1ad689afe4c3a18b91741928acaef6a9dc2f163f5674
+  checksum: 10c0/0353fa568d80e96b61066cf4ca18946f0e0b826a33493517ebce3a706d1f53794e37c17dd48734b7998fd36e579c7b79599b5e608a684b60114e34095be95de0
   languageName: node
   linkType: hard
 
@@ -247,12 +266,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@cratis/eslint-plugin-arc@npm:25.16.2":
-  version: 25.16.2
-  resolution: "@cratis/eslint-plugin-arc@npm:25.16.2"
+"@cratis/eslint-plugin-arc@npm:25.20.1":
+  version: 25.20.1
+  resolution: "@cratis/eslint-plugin-arc@npm:25.20.1"
   peerDependencies:
     eslint: ">=9"
-  checksum: 10c0/173d12f8c8b51d657406af003a53bca2a1c7d7de5ad12c3b67d6dd4900671e004f3eb39dab195186985dd64f10a30626114f5390055de3cf48052259143a4fa6
+  checksum: 10c0/e6e279dfdca7a636379bd17f7f3374203939c22e9f5ce44ff54c23def217f7ae33cf2b92c237d65dd1eafa9f719294f04cade92285d8ff775cba5e1404269780
   languageName: node
   linkType: hard
 
@@ -2426,13 +2445,14 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "foreveratlas@workspace:."
   dependencies:
-    "@cratis/arc": "npm:25.16.2"
-    "@cratis/arc.react": "npm:25.16.2"
-    "@cratis/arc.vite": "npm:25.16.2"
+    "@cratis/arc": "npm:25.20.1"
+    "@cratis/arc.react": "npm:25.20.1"
+    "@cratis/arc.react.mvvm": "npm:25.20.1"
+    "@cratis/arc.vite": "npm:25.20.1"
     "@cratis/components": "npm:^4.1.1"
     "@cratis/components.mui": "npm:4.82.0"
     "@cratis/eslint-config": "npm:^7.18.3"
-    "@cratis/eslint-plugin-arc": "npm:25.16.2"
+    "@cratis/eslint-plugin-arc": "npm:25.20.1"
     "@cratis/eslint-plugin-components": "npm:^4.1.1"
     "@cratis/fundamentals": "npm:^7.18.3"
     "@emotion/react": "npm:^11.14.0"
@@ -2444,6 +2464,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.0.2"
     "@vitejs/plugin-react": "npm:^6.1.1"
     eslint: "npm:^10.10.0"
+    mobx: "npm:^7.1.7"
     react: "npm:^19.2.8"
     react-dom: "npm:^19.2.8"
     react-icons: "npm:^5.7.0"
@@ -2916,6 +2937,35 @@ __metadata:
   dependencies:
     minipass: "npm:^7.1.2"
   checksum: 10c0/5aad75ab0090b8266069c9aabe582c021ae53eb33c6c691054a13a45db3b4f91a7fb1bd79151e6b4e9e9a86727b522527c0a06ec7d45206b745d54cd3097bcec
+  languageName: node
+  linkType: hard
+
+"mobx-react-lite@npm:^5.1.3":
+  version: 5.1.4
+  resolution: "mobx-react-lite@npm:5.1.4"
+  peerDependencies:
+    mobx: ^7.0.0
+    react: ^18 || ^19
+  checksum: 10c0/64f7cba0d9621adf9d6234a54efc6cb02f2ada1c2a68a99dc4cfd8cd19e4400ce6544f18e7a1c178ef48c8f716d8e658a09508ed5e6ca96c5698225873cfd881
+  languageName: node
+  linkType: hard
+
+"mobx-react@npm:^10.0.4":
+  version: 10.0.4
+  resolution: "mobx-react@npm:10.0.4"
+  dependencies:
+    mobx-react-lite: "npm:^5.1.3"
+  peerDependencies:
+    mobx: ^7.0.0
+    react: ^18 || ^19
+  checksum: 10c0/86a7a667c31eca70ca0123ef0f09c262dee994b05e0f8110321686a4c4e9f38689ea894a4e74f8a4ead35d1864d827f5aec6c17b26489138ee8de6ff4c6db974
+  languageName: node
+  linkType: hard
+
+"mobx@npm:^7.1.7":
+  version: 7.1.8
+  resolution: "mobx@npm:7.1.8"
+  checksum: 10c0/03688f3f9c07a96763a0f7af620042fb65a9f414d6bf37510818b4f371e9ac920bc20425d94d4ce9e97b332541910734a3d3908fcc5c068e8d1ccbaa27c1c16c
   languageName: node
   linkType: hard
 

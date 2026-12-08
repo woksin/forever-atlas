@@ -53,6 +53,9 @@ jobs:
         working-directory: ForeverAtlas
         run: yarn install --immutable && yarn build && yarn lint
 
+      - name: Run frontend behavior specs
+        run: node --test 'ForeverAtlas/**/*.test.mjs'
+
       - name: Check dependency licenses
         run: dotnet run --file scripts/check-dependency-licenses.cs -- ForeverAtlas/node_modules ForeverAtlas*/obj/project.assets.json
 
