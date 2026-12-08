@@ -1,6 +1,7 @@
 using System.Collections.Frozen;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -137,6 +138,7 @@ public static class KnownWorldBuffs
         _spells.TryGetValue(spellId, out var spell) ? new(spellId, spell.Kind, spell.Name, remainingSeconds) : null;
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("world-buffs-observed")]
 public record WorldBuffsObserved(
     WorkspaceId WorkspaceId,
@@ -147,6 +149,7 @@ public record WorldBuffsObserved(
     DateTimeOffset ObservedAt,
     IEnumerable<ObservedWorldBuff> Buffs);
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("world-buff-timers-observed")]
 public record WorldBuffTimersObserved(
     WorkspaceId WorkspaceId,

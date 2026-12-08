@@ -9,7 +9,7 @@ using ForeverAtlas.Workspaces.Workspace;
 namespace ForeverAtlas.Accounts.Import.AllTheThings.Previewing;
 
 [Command]
-public record PreviewAllTheThings(WorkspaceId WorkspaceId, string Account, [property: NotAudited] string Content)
+public record PreviewAllTheThings(WorkspaceId WorkspaceId, AccountAlias Account, [property: NotAudited] string Content)
 {
     [Unprotected("Preview does not write; import rereads workspace and the file receipt under Chronicle protection.")]
     public async Task<Result<AttPreview, ValidationResult>> Provide(IReadModels readModels, CancellationToken cancellationToken)
@@ -23,9 +23,9 @@ public record PreviewAllTheThings(WorkspaceId WorkspaceId, string Account, [prop
         var parsed = AllTheThingsFile.Parse(Content);
         if (!parsed.TryGetResult(out var file)) return parsed.GetError();
 
-        var id = AllTheThingsFile.BatchId(WorkspaceId, Account, Content);
+        var id = AllTheThingsFile.BatchId(WorkspaceId, Account.Value, Content);
         var receipt = await readModels.GetInstanceById<AttFileReceipt>(id.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
-        return new AttPreview(Account.Trim(), Counts(file.Account), [.. file.Characters.Select(character => new AttCharacterPreview(
+        return new AttPreview(Account.Value.Trim(), Counts(file.Account), [.. file.Characters.Select(character => new AttCharacterPreview(
             character.CharacterKey, character.Name, character.Realm, Counts(character.Categories)))], receipt is not null);
     }
 
@@ -40,8 +40,10 @@ public class PreviewAllTheThingsValidator : CommandValidator<PreviewAllTheThings
     public PreviewAllTheThingsValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Account).Must(AllTheThingsFile.ValidAlias)
-            .WithMessage("Enter an account alias of 1 to 80 characters without control characters.");
+        RuleFor(command => command.Account == null ? null : command.Account.Value)
+            .Must(AllTheThingsFile.ValidAlias)
+            .WithMessage("Enter an account alias of 1 to 80 characters without control characters.")
+            .OverridePropertyName(nameof(PreviewAllTheThings.Account));
         RuleFor(command => command.Content).NotEmpty().MaximumLength(AllTheThingsFile.MaxBytes);
     }
 }

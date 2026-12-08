@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -36,5 +37,6 @@ public record GuildBankTab(int TabIndex, string Name, DateTimeOffset ObservedAt,
 
 public record GuildBankStack(int Slot, int ItemId, int Quantity);
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("guild-bank-tabs-observed")]
 public record GuildBankTabsObserved(WorkspaceId WorkspaceId, ImportBatchId BatchId, ExportedGuildBank Reading);

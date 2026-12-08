@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -41,6 +42,7 @@ public record StorageContainerSlots(
         (BagFamily is null || Slots > 0);
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("storage-container-capacity-observed")]
 public record StorageContainerCapacityObserved(
     WorkspaceId WorkspaceId, ImportBatchId BatchId, InventoryContainer Section, DateTimeOffset? ObservedAt, StorageCapacityObservation Capacity,

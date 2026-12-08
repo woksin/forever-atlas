@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -17,6 +18,7 @@ public record ExportedLockouts(
 /// </summary>
 public record ObservedLockout(string Name, int? DifficultyId, string? Difficulty, bool Locked, bool? Extended, bool? Raid, DateTimeOffset? ResetsAt);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("lockouts-observed")]
 public record LockoutsObserved(
     ImportBatchId ImportBatchId,

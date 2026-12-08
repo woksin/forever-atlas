@@ -1,9 +1,11 @@
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import.LootAddons.Reading;
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("loot-addon-cost-observed")]
 public sealed record LootAddonCostObserved(string AdapterId, ExportedAddonCost Reading);
 

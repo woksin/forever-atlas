@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -51,6 +52,7 @@ static class OutgoingMailValidation
 
 public record OutgoingMailItem(int ItemId, int Quantity);
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("outgoing-mail-observed")]
 public record OutgoingMailObserved(
     WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, SourceName Source, DateTimeOffset ObservedAt, ObservedOutgoingMail[] Records);

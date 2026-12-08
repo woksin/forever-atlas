@@ -1,4 +1,5 @@
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -17,5 +18,6 @@ public record ExportedFlightMap(string Zone, DateTimeOffset ObservedAt, string[]
             maps.Select(map => map.Zone).Distinct(StringComparer.Ordinal).Count() == maps.Length);
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("character-flight-map-observed")]
 public record CharacterFlightMapObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, ExportedFlightMap Reading);

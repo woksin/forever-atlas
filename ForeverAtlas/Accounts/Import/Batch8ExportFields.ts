@@ -1,8 +1,8 @@
 import { Fields, field } from '@cratis/fundamentals';
-import { InstanceRecap } from '../../Progression/Instances/Recaps/RecapQuery';
-import { RareSighting } from '../../Progression/Sightings/Observing/SightingQuery';
-import { ExportedHunterPets } from '../../Characters/Pets/Roster/HunterPetQuery';
-import { DisenchantReceipt } from '../../Workshop/Enchanting/Yields/DisenchantYieldQuery';
+import { InstanceRecap } from '../../Progression/Instances/Recaps/Recaps';
+import { RareSighting } from '../../Progression/Sightings/Observing/Sightings';
+import { ExportedHunterPets } from '../../Characters/Pets/Roster/Roster';
+import { DisenchantReceipt } from '../../Workshop/Enchanting/Yields/Yields';
 import { ExportedSections } from './AccountExport';
 
 class ExportedInstanceRecaps {

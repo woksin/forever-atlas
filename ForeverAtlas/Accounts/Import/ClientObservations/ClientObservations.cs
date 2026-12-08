@@ -1,3 +1,5 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+
 namespace ForeverAtlas.Accounts.Import.ClientObservations;
 
 /// <summary>A positive, unverified sighting. The reported end is not a schedule or forecast.</summary>
@@ -55,9 +57,11 @@ public record ExportedApiCapabilities(int Version, ApiCapabilityInterval[] Rows)
         Rows.All(row => row is not null && row.IsValid()) && Rows.Select(row => row.Key).Distinct().Count() == Rows.Length;
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("event-calendar-observed")]
 public record EventCalendarObserved(CalendarSighting[] Rows);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("api-capabilities-observed")]
 public record ApiCapabilitiesObserved(ApiCapabilityInterval[] Rows);
 

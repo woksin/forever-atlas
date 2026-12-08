@@ -1,7 +1,9 @@
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import.QuestProgress.Importing;
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("quest-progress-import-recorded")]
 public record QuestProgressImportRecorded;
 

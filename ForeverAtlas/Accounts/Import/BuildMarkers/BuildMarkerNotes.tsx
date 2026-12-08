@@ -2,12 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Typography } from '@mui/material';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { BuildMarker } from './BuildMarkers';
 import { markersInWindow, markerTime } from './buildMarkerWindow';
 import { buildMarkerText } from './buildMarkerText';
+import './BuildMarkers.css';
 
 interface Props {
     markers: readonly BuildMarker[];
@@ -32,21 +32,21 @@ export const BuildMarkerNotes = ({ markers, from, through }: Props) => {
         ].join(' · ');
     };
     return (
-        <Box sx={{ color: 'text.secondary', overflowWrap: 'anywhere' }}>
+        <div className='build-marker-notes'>
             {visible.some(marker => markerTime(marker) > from) &&
-                <Typography component='p' variant='caption' color='text.primary'>{text.spansChange}</Typography>}
-            <Box component='details' sx={{ typography: 'caption' }}>
+                <p className='build-marker-notes__spans'>{text.spansChange}</p>}
+            <details className='build-marker-notes__details'>
                 <summary>{fill(text.summary, { count: visible.length })}</summary>
-                <Typography component='p' variant='caption'>{text.source}</Typography>
-                <Box component='ul' sx={{ my: 0.5, pl: 2 }}>
+                <p className='build-marker-notes__source'>{text.source}</p>
+                <ul className='build-marker-notes__list'>
                     {visible.map(marker => {
                         const fields = describe(marker);
                         return <li key={`${markerTime(marker)}:${fields}`}>
                             {fill(text.observed, { when: instant(marker.observedAt), age: formatRelative(marker.observedAt, undefined, locale) })} · {fields}
                         </li>;
                     })}
-                </Box>
-            </Box>
-        </Box>
+                </ul>
+            </details>
+        </div>
     );
 };

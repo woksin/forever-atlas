@@ -3,6 +3,7 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.LootAddons.Reading;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 

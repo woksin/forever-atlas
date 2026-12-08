@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -108,6 +109,7 @@ sealed class OptionalObservedFlagConverter : JsonConverter<bool?>
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("played-time-observed")]
 public record PlayedTimeObserved(
     WorkspaceId WorkspaceId,

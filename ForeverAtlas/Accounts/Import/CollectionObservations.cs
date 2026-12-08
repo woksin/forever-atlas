@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -15,5 +16,6 @@ public record ExportedCollectionIds(
     internal static bool FromSupportedSource(SourceName source) => source.Value is "forever-atlas-addon" or AccountExport.WorkspaceSnapshotSource;
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("character-collections-observed")]
 public record CharacterCollectionsObserved(ImportBatchId ImportBatchId, ExportedCollectionIds? Companions, ExportedCollectionIds? Titles, ExportedCollectionIds? Toys);

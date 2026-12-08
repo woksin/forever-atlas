@@ -42,7 +42,7 @@ internal sealed class BatchCharacter
                 _sections[Equipment] = SectionSample.Rows(gear.Slots, gear.Completeness, gear.ObservedAt);
                 break;
             case ProfessionsObserved professions when professions.ImportBatchId == batchId:
-                _sections[Professions] = SectionSample.Rows(professions.Skills.Select(skill =>
+                _sections[ImportDiffSection.Professions] = SectionSample.Rows(professions.Skills.Select(skill =>
                     (skill.ProfessionKey, skill.Skill, skill.MaxSkill, Recipes: string.Join(',', skill.KnownRecipeIds.Distinct().Order()))),
                     professions.Completeness, professions.ObservedAt);
                 break;

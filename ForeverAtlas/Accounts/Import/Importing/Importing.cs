@@ -1,8 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
 using ForeverAtlas.Characters.Preparation;
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Commands;
+using Cratis.Arc.Commands.ModelBound;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
@@ -35,17 +37,17 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             return ValidationResult.Error("Pair the connector with an existing workspace.", [nameof(WorkspaceId)]);
         if (ViaConnector is true && workspace?.IsDemo is true)
             return ValidationResult.Error("Choose a real workspace for connector imports.", [nameof(WorkspaceId)]);
-        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations, SpecSnapshots: workspace?.SpecSnapshots);
+        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds?.Select(id => id.Value).ToArray() ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations, SpecSnapshots: workspace?.SpecSnapshots);
     }
 
     public async Task<IEnumerable<EventForEventSourceId>> Handle(
-        ImportBatch? existing, ImportWorkspaceDecision workspace, IDecisionReads reads, CancellationToken cancellationToken, IHttpContextAccessor requests)
+        ImportBatch? existing, ImportWorkspaceDecision workspace, ICommandPipeline pipeline, CancellationToken cancellationToken, IHttpContextAccessor requests)
     {
         if (existing is not null) return [];
         var observations = Translate(workspace);
         if (!BuffEvidence.CanReadPersonalLog(requests.HttpContext))
             observations = observations.Where(observation => observation.Event is not PersonalWorldBuffGainsObserved);
-        return await WithoutCompletedTransfers(observations, reads, cancellationToken);
+        return await WithoutCompletedTransfers(observations, pipeline, cancellationToken);
     }
 
     internal IEnumerable<EventForEventSourceId> Translate(ImportWorkspaceDecision workspace)
@@ -79,14 +81,22 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
     }
 
     static async Task<IEnumerable<EventForEventSourceId>> WithoutCompletedTransfers(
-        IEnumerable<EventForEventSourceId> observations, IDecisionReads reads, CancellationToken cancellationToken)
+        IEnumerable<EventForEventSourceId> observations, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         var pending = new List<EventForEventSourceId>();
         foreach (var observation in observations)
         {
-            if (observation.Event is OwnMailTransferCompleted &&
-                (await reads.Get<OwnMailTransfer>(observation.EventSourceId.Value, cancellationToken)).Instance is not null)
-                continue;
+            if (observation.Event is OwnMailTransferCompleted)
+            {
+                CheckOwnMailTransferPresence.RequireReadProtection();
+                var check = await pipeline.Execute(new CheckOwnMailTransferPresence(new OwnMailTransferId(Guid.Parse(observation.EventSourceId.Value))), cancellationToken);
+                if (!check.IsSuccess)
+                    throw new OwnMailTransferPresenceCheckFailed(check);
+                if (check.ResponsePayload is not bool completed)
+                    throw new InvalidOperationException("The own mail transfer presence check did not return a decision.");
+                if (completed)
+                    continue;
+            }
             pending.Add(observation);
         }
         return pending;
@@ -123,6 +133,41 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
         SpecSnapshotIndexEntry[]? SpecSnapshots = null);
 }
 
+[Command, ProtocolOnly]
+internal sealed record CheckOwnMailTransferPresence(OwnMailTransferId TransferSource)
+{
+    public bool Handle([LookUpBy(nameof(TransferSource))] OwnMailTransferPresence? transfer)
+    {
+        RequireReadProtection();
+        return transfer?.Completed == true;
+    }
+
+    // The import and the nested check resolve their effective protection independently.
+    internal static void RequireReadProtection()
+    {
+        if (CommandDecisionPolicy.ReadProtection != ReadProtectionMode.On)
+        {
+            throw new ProtectedDecisionReadRequiresProtectedCommand();
+        }
+    }
+}
+
+internal sealed class OwnMailTransferPresenceCheckFailed(CommandResult result) : Exception("The own mail transfer presence check failed.")
+{
+    public CommandResult Result { get; } = result;
+}
+
+internal sealed class OwnMailTransferPresenceCheckFailureMapper : ICommandExceptionMapper
+{
+    public bool TryMap(CommandContext context, Exception exception, [NotNullWhen(true)] out CommandResult? result)
+    {
+        result = context.Type == typeof(ImportAccountExport) && exception is OwnMailTransferPresenceCheckFailed failure
+            ? failure.Result
+            : null;
+        return result is not null;
+    }
+}
+
 public class ImportAccountExportValidator : CommandValidator<ImportAccountExport>
 {
     public ImportAccountExportValidator() : this(false) { }
@@ -137,7 +182,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.SchemaVersion).Equal(1);
             RuleFor(command => command.Export.BatchId).NotEmpty();
             RuleFor(command => command.Export.AccountAlias).NotNull();
-            RuleFor(command => command.Export.AccountAlias).Must(alias => HasSourceIdentity(alias?.Value))
+            RuleFor<AccountAlias>(command => command.Export.AccountAlias).Must(alias => HasSourceIdentity(alias?.Value))
                 .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { QuestRewardOffers: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { RepeatableQuests: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null } or { WeaponSkillLines: not null } or { ItemSetProgress: not null }) is true);
             RuleFor(command => command.Export.Source).NotNull();
             RuleFor(command => command.Export.Game).NotNull();

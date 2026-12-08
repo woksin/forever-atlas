@@ -18,6 +18,10 @@ internal static class DemoObservations
 {
     internal const string Instance = "Fixture Sunken Hall";
     internal const string WandName = "Sample driftwood wand";
+    internal const int HealingDraught = 9951005;
+    internal const int HealingTonic = 9951006;
+    internal const string HealingDraughtName = "Sample healing draught";
+    internal const string HealingTonicName = "Sample healing tonic";
     const int SampleBuckle = 9951004;
     const int SampleGroupLoot = 9951005;
     const int SampleToken = 9952001;
@@ -38,8 +42,8 @@ internal static class DemoObservations
                 new(Wand, now.AddHours(-2), WandName, EquipSlot: "INVTYPE_RANGEDRIGHT"),
                 new(SampleBuckle, now.AddHours(-2), "Sample cracked buckle", Quality: 0, VendorSellCopper: 7),
                 new(BoltOfMageweave, now.AddHours(-2), "Bolt of Mageweave", StackSize: 10),
-                new(DemoInventory.HealingDraught, now.AddHours(-2), DemoInventory.HealingDraughtName),
-                new(DemoInventory.HealingTonic, now.AddHours(-2), DemoInventory.HealingTonicName),
+                new(HealingDraught, now.AddHours(-2), HealingDraughtName),
+                new(HealingTonic, now.AddHours(-2), HealingTonicName),
                 new(SampleGroupLoot, now.AddMinutes(-10), "Sample group loot cloak")
             ],
             WorldBuffTimers = new([new("sample-buff-drop", KnownWorldBuffs.Songflower, "picked", now.AddMinutes(-40), Realm, "Horde")])
@@ -112,7 +116,7 @@ internal static class DemoObservations
                 new(SilkCloth, "bag:0:1", 20, SuffixFree: true, Bound: false), new(MageweaveCloth, "bag:0:2", 20, Bound: false),
                 new(BoltOfMageweave, "bag:0:3", 4, Bound: false), new(SilkenThread, "bag:0:4", 6),
                 new(BlackMageweaveVest, "bag:0:5", 1, Bound: false), new(SampleBuckle, "bag:0:6", 3, Bound: false),
-                new(DemoInventory.HealingDraught, "bag:0:7", 3), new(DemoInventory.HealingTonic, "bag:0:8", 2),
+                new(HealingDraught, "bag:0:7", 3), new(HealingTonic, "bag:0:8", 2),
                 new(SampleGroupLoot, "bag:0:9", 1, Bound: true, Binding: ItemBinding.Soulbound,
                     TradeWindow: new(5_400, now.AddMinutes(-10)))
             ], Capacity: new(Complete: true, Containers:

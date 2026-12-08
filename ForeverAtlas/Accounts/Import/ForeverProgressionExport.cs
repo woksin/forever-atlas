@@ -1,3 +1,5 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+
 namespace ForeverAtlas.Accounts.Import;
 
 /// <summary>
@@ -55,5 +57,6 @@ public record LibraryBookObservation(DateTimeOffset ObservedAt, ObservedLibraryB
 
 public record ObservedLibraryBook(int QuestId);
 
-[EventType]
+[OwnedBy(EventOwnership.ViaSource)]
+[EventType("ForeverProgressionObserved")]
 public record ForeverProgressionObserved(ImportBatchId BatchId, SourceName Source, ExportedForeverProgression Progression);

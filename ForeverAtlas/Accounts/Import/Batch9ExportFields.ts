@@ -1,7 +1,7 @@
 import { Fields, field } from '@cratis/fundamentals';
-import { GatheringNodeReceipt } from '../../Farming/Gathering/Observing/GatheringNodeQuery';
-import { QuestRewardOffer } from '../../Progression/Quests/RewardChoices/QuestRewardQuery';
-import { QuestItemObjective } from '../../Progression/Quests/ItemNeeds/QuestItemNeedQuery';
+import { GatheringNodeReceipt } from '../../Farming/Gathering/Observing/GatheringNodes';
+import { QuestRewardOffer } from '../../Progression/Quests/RewardChoices/QuestRewardOffers';
+import { QuestItemObjective } from '../../Progression/Quests/ItemNeeds/ItemNeeds';
 import { ExportedSections } from './AccountExport';
 
 class ExportedQuestItemNeeds {

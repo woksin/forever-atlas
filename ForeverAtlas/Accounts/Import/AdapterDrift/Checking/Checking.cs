@@ -10,6 +10,7 @@ using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Accounts.Import.Journalator;
 using ForeverAtlas.Accounts.Import.LootAddons;
 using ForeverAtlas.Accounts.Import.SavedVariables;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Providers.SavedPrices;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -18,7 +19,7 @@ namespace ForeverAtlas.Accounts.Import.AdapterDrift.Checking;
 
 /// <summary>Diagnoses a selected file before preview. Only the server-derived shape can be appended.</summary>
 [Command]
-public record CheckAdapterLayout(WorkspaceId WorkspaceId, string AdapterId, [property: NotAudited] string[] Files, bool Report = true, string? ExpectedAdapterId = null) : ICanProvideEventSourceId
+public record CheckAdapterLayout(WorkspaceId WorkspaceId, ImportAdapterId AdapterId, [property: NotAudited] string[] Files, bool Report = true, ImportAdapterId? ExpectedAdapterId = null) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is not null ? WorkspaceId : EventSourceId.Unspecified;
 
@@ -28,11 +29,12 @@ public record CheckAdapterLayout(WorkspaceId WorkspaceId, string AdapterId, [pro
         if (workspace is not { IsDeleted: false, IsDemo: false })
             return ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
 
+        var adapter = AdapterId?.Value ?? string.Empty;
         var differences = new List<LayoutDifference>();
         PinnedLayouts.Layout? layout = null;
         foreach (var file in Files)
         {
-            var parsed = AdapterId switch
+            var parsed = adapter switch
             {
                 "auctioneer" => LuaDataParser.ParsePackedAssignments(file, AuctioneerScanProvider.OuterLimits),
                 "journalator" => LuaDataParser.ParsePackedAssignments(file, JournalatorFile.Limits),
@@ -41,22 +43,23 @@ public record CheckAdapterLayout(WorkspaceId WorkspaceId, string AdapterId, [pro
                 _ => LuaDataParser.Parse(file, LuaParseLimits.Default)
             };
             if (parsed.Values is not { } values) continue; // Syntax and size errors are not evidence of a new layout.
-            layout = AdapterId switch
+            layout = adapter switch
             {
                 "account" => PinnedLayouts.Identify(values, PinnedLayouts.AccountAdapterIds) ?? Expected(PinnedLayouts.AccountAdapterIds),
                 "gear" => PinnedLayouts.Identify(values, "itemrack", "outfitter") ?? Expected("itemrack", "outfitter"),
                 "quest" => PinnedLayouts.Identify(values, "questie", "restedxp") ?? Expected("questie", "restedxp"),
-                "farm" => PinnedLayouts.IdentifyFarm(values, ExpectedAdapterId),
-                _ => PinnedLayouts.For(AdapterId)
+                "farm" => PinnedLayouts.IdentifyFarm(values, ExpectedAdapterId?.Value),
+                _ => PinnedLayouts.For(adapter)
             };
             if (layout is null) continue;
             // Preserve the existing one-adapter-per-file decision. A source hint only identifies a missing root.
-            if (AdapterId != "datastore" && !layout.Roots.Any(values.ContainsKey) && PinnedLayouts.RecognizesAny(values))
+            if (adapter != "datastore" && !layout.Roots.Any(values.ContainsKey) && PinnedLayouts.RecognizesAny(values))
                 continue;
             foreach (var difference in PinnedLayouts.Check(layout, values)) LayoutShape.Add(difference, differences);
         }
 
         if (layout is null || differences.Count == 0) return new AdapterLayoutCheck(null, false);
+        // Layout recency is a workspace-wide batch history read, not a lookup of the command stream.
         var batches = await models.Current<ImportBatch>(batch => batch.WorkspaceId == WorkspaceId).WaitAsync(cancellationToken);
         var finding = AdapterDriftReport.For(layout.Id, [.. differences], current, batches);
         var previous = current?.Adapters.FirstOrDefault(state => state.AdapterId == layout.Id);
@@ -65,7 +68,7 @@ public record CheckAdapterLayout(WorkspaceId WorkspaceId, string AdapterId, [pro
         return new AdapterLayoutCheck(finding, append);
 
         PinnedLayouts.Layout? Expected(params string[] allowed) =>
-            ExpectedAdapterId is { } id && allowed.Contains(id) ? PinnedLayouts.For(id) : null;
+            ExpectedAdapterId?.Value is { } id && allowed.Contains(id) ? PinnedLayouts.For(id) : null;
     }
 
     public (AdapterLayoutCheck, IEnumerable<EventForEventSourceId>) Handle(AdapterLayoutCheck check) =>
@@ -80,9 +83,11 @@ public class CheckAdapterLayoutValidator : CommandValidator<CheckAdapterLayout>
     public CheckAdapterLayoutValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.AdapterId).Must(id => id is "account" or "gear" or "quest" or "farm" || PinnedLayouts.For(id) is not null);
+        RuleFor(command => command.AdapterId == null ? null : command.AdapterId.Value)
+            .Must(id => id is "account" or "gear" or "quest" or "farm" || PinnedLayouts.For(id ?? string.Empty) is not null)
+            .OverridePropertyName(nameof(CheckAdapterLayout.AdapterId));
         RuleFor(command => command.Files).Must((command, files) => files is { Length: >= 1 and <= 6 } &&
-            (command.AdapterId == "datastore" || files.Length == 1) &&
-            files.All(file => !string.IsNullOrWhiteSpace(file)) && files.Sum(file => (long)file.Length) <= (command.AdapterId == "datastore" ? DataStoreFiles.MaxBytes : LuaParseLimits.Default.MaxInputBytes));
+            (command.AdapterId?.Value == "datastore" || files.Length == 1) &&
+            files.All(file => !string.IsNullOrWhiteSpace(file)) && files.Sum(file => (long)file.Length) <= (command.AdapterId?.Value == "datastore" ? DataStoreFiles.MaxBytes : LuaParseLimits.Default.MaxInputBytes));
     }
 }

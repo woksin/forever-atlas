@@ -48,7 +48,9 @@ public class when_parsing_the_fixture : Specification
             .ShouldEqual(((ExportedInventory?)null, (ExportedInventory?)null, (ExportedAuctions?)null, (ExportedCurrency?)null));
 
     [Fact]
-    public void should_count_what_it_skipped() => _file.Skipped.Sum(skipped => skipped.Count).ShouldEqual(6);
+    public void should_import_the_currency_balance_and_count_the_unsupported_rows() =>
+        (_juniper.Sections.Currency!.Currencies!.Single(), _file.Skipped.Sum(skipped => skipped.Count))
+            .ShouldEqual((new ObservedCurrency(1901, null, 12), 5));
 
     [Fact]
     public void should_not_carry_guild_names_or_item_links() =>

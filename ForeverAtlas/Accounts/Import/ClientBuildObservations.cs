@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -20,5 +21,6 @@ public record ExportedClientBuild(
     bool? SeasonActive = null,
     int? ActiveSeasonId = null);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("client-build-observed")]
 public record ClientBuildObserved(ImportBatchId ImportBatchId, ExportedClientBuild Snapshot);

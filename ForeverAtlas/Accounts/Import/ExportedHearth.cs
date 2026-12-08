@@ -1,4 +1,5 @@
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -15,5 +16,6 @@ public record ExportedHearth(DateTimeOffset ObservedAt, string? BindLocation, in
         !string.IsNullOrWhiteSpace(text) && !text.Any(character => char.IsControl(character) || character == '|');
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("character-hearth-observed")]
 public record CharacterHearthObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, ExportedHearth Reading);

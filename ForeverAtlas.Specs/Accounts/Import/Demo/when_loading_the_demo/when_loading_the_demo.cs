@@ -1,10 +1,13 @@
 using Cratis.Arc.Chronicle.Testing.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Testing.Commands;
+using Cratis.Types;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.Demo;
+using ForeverAtlas.Specs.Accounts.Import.Demo.given;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Creation;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace ForeverAtlas.Specs.Accounts.Import.Demo.when_loading_the_demo;
 
@@ -19,6 +22,7 @@ public class when_loading_the_demo : Specification
     {
         _scenario.Clock(_now);
         _scenario.PinGeneratedValue("id", _workspace);
+        _scenario.Services.AddSingleton<IInstancesOf<IDemoSeed>>(new KnownInstancesOf<IDemoSeed>(all_demo_seeds.Create()));
     }
 
     async Task Because() => _result = await _scenario.Execute(new());

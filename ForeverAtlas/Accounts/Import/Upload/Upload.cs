@@ -16,7 +16,7 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Accounts.Import.Upload;
 
 [Command]
-public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudited] string Content, Guid? AccountToken = null)
+public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudited] string Content, ImportAccountToken? AccountToken = null)
 {
     [Unprotected("Preview is advisory and appends no events; confirmation protects the import decision.")]
     public async Task<Result<ImportPreview, ValidationResult>> Provide(IReadModels rm, CancellationToken cancellationToken, IHttpContextAccessor requests)
@@ -42,7 +42,7 @@ public record PreviewSavedVariables(WorkspaceId WorkspaceId, [property: NotAudit
 
         if (PinnedLayouts.Refusal(assignments, PinnedLayouts.AccountAdapterIds) is { } drift) return drift;
 
-        var token = AccountToken.GetValueOrDefault();
+        var token = AccountToken?.Value ?? Guid.Empty;
         var (format, normalized) = hasWorldBuffs
             ? ("NovaWorldBuffs", NovaWorldBuffsSavedVariablesNormalizer.Normalize(worldBuffs!, token, Content))
             : (hasNova, hasAltStable, hasAlts) switch
@@ -81,6 +81,7 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
     internal static async Task<ImportPreview> Build(WorkspaceId workspaceId, AccountExport export, string format,
         IEnumerable<string> warnings, IReadModels rm, CancellationToken cancellationToken)
     {
+        // Both preview callers are advisory. The batch key is derived from the normalized export.
         var batchId = ImportBatchId.For(workspaceId, export.BatchId);
         // A session read folds the batch's events instead of waiting for its materialized row.
         var alreadyImported = await rm.GetInstanceById<ImportBatch>(batchId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken) is not null;

@@ -1,19 +1,23 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Box, Button, Chip, MenuItem, TextField, Typography } from '@mui/material';
+import { Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { formatCopper } from '../../../Design/format';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { dataQualityPath } from '../../../Settings/DataQuality/DataQualityContext';
 import { ImportConflictsForDiff } from '../Conflicts/ImportConflictsPanel';
 import type { ImportBatch } from '../History/History';
-import { ImportDiffForBatch, ImportDiffSection, ImportDiffState, type ImportDiffCharacterGroup, type ImportSectionDiff } from './Diff';
+import { ImportDiffForBatch, type ImportDiffCharacterGroup, type ImportSectionDiff } from './Diff';
+import { ImportDiffSection } from './ImportDiffSection';
+import { ImportDiffState } from './ImportDiffState';
 import { importDiffText } from './importDiffText';
+import './ImportDiffPanel.css';
 
 const SectionChange = ({ section }: { section: ImportSectionDiff }) => {
     const text = useTranslation(importDiffText);
@@ -45,21 +49,21 @@ const CharacterChanges = ({ group }: { group: ImportDiffCharacterGroup }) => {
         ? format.fill(changed === 1 ? text.characterChangedOne : text.characterChanged, { name: group.name, count: changed })
         : group.name;
     return (
-        <Box component='details'>
-            <Typography component='summary' sx={{ cursor: 'pointer', fontWeight: 700 }}>{summary}</Typography>
+        <details>
+            <summary className='import-diff__summary'>{summary}</summary>
             {group.observations.map(character => (
-                <Box key={character.id.toString()} sx={{ pl: 2 }}>
-                    {character.id.toString() !== group.id.toString() && <Typography variant='subtitle2'>
+                <div key={character.id.toString()} className='import-diff__observation'>
+                    {character.id.toString() !== group.id.toString() && <h6 className='import-diff__heading'>
                         {format.fill(text.alias, { name: character.name })}
-                    </Typography>}
+                    </h6>}
                     {character.observedInCurrent
-                        ? <Box component='ul' sx={{ my: 0, pl: 3 }}>
+                        ? <ul className='import-diff__list'>
                             {character.sections.map(section => <SectionChange key={section.section} section={section} />)}
-                        </Box>
-                        : <Typography variant='body2'>{format.fill(text.notObservedCharacter, { name: character.name })}</Typography>}
-                </Box>
+                        </ul>
+                        : <p className='import-diff__text'>{format.fill(text.notObservedCharacter, { name: character.name })}</p>}
+                </div>
             ))}
-        </Box>
+        </details>
     );
 };
 
@@ -69,31 +73,31 @@ export const ImportDiffPanel = ({ workspaceId, batchKey, isDemo, warnings = [] }
     const text = useTranslation(importDiffText);
     const format = useMessageFormat();
     const [result] = ImportDiffForBatch.use({ workspaceId: Guid.parse(workspaceId), batchKey });
-    const diff = result.hasData ? result.data : undefined;
+    const diff = result.isReady && result.hasData ? result.data : undefined;
 
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant='h6' component='h2'>{text.title}</Typography>
-                {isDemo && <Chip size='small' color='warning' label={text.demo} />}
-            </Box>
-            {warnings.length > 0 && <Box>
-                <Typography variant='subtitle2'>{text.reviewNotes}</Typography>
-                <Box component='ul' sx={{ my: 0, pl: 3 }}>{warnings.map(warning => <li key={warning}>{warning}</li>)}</Box>
-            </Box>}
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized}
+        <section className='import-diff'>
+            <div className='import-diff__header'>
+                <h2 className='import-diff__title'>{text.title}</h2>
+                {isDemo && <Tag severity='warn' value={text.demo} />}
+            </div>
+            {warnings.length > 0 && <div>
+                <h6 className='import-diff__heading'>{text.reviewNotes}</h6>
+                <ul className='import-diff__list'>{warnings.map(warning => <li key={warning}>{warning}</li>)}</ul>
+            </div>}
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized}
                 isSuccess={result.isSuccess} isEmpty={!diff?.characters.length} emptyMessage={text.noCharacters}>
                 {diff && <>
-                    <Typography variant='body2' color='text.secondary'>
+                    <p className='import-diff__text import-diff__text--muted'>
                         {diff.previousImportedAt == null ? text.noBaseline : format.fill(text.comparedWith, { time: format.instant(diff.previousImportedAt) })}
-                    </Typography>
-                    <Typography variant='body2' color='text.secondary'>{text.evidence}</Typography>
+                    </p>
+                    <p className='import-diff__text import-diff__text--muted'>{text.evidence}</p>
                     {diff.characters.map(group => <CharacterChanges key={group.id.toString()} group={group} />)}
                 </>}
             </QueryState>
             {!isDemo && <ImportConflictsForDiff key={`${workspaceId}:${batchKey}`} workspaceId={workspaceId} batchKey={batchKey} />}
-            <Button component={RouterLink} to={dataQualityPath} size='small' sx={{ alignSelf: 'start' }}>{text.dataQuality}</Button>
-        </Box>
+            <RouterLink className='import-diff__link' to={dataQualityPath}>{text.dataQuality}</RouterLink>
+        </section>
     );
 };
 
@@ -109,14 +113,13 @@ export const CoverageImportDiff = ({ workspaceId, batches }: { workspaceId: stri
     if (!selected) return null;
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <TextField select size='small' label={text.batch} value={selected.id.toString()} onChange={event => setSelectedId(event.target.value)}
-                sx={{ alignSelf: 'start', maxWidth: '100%' }}>
-                {options.map(batch => <MenuItem key={batch.id.toString()} value={batch.id.toString()}>
-                    {format.fill(text.batchOption, { source: batch.sourceName, time: format.instant(batch.importedAt) })}
-                </MenuItem>)}
-            </TextField>
+        <div className='import-diff'>
+            <LabeledDropdown label={text.batch} value={selected.id.toString()} onChange={setSelectedId} className='import-diff__batch'
+                options={options.map(batch => ({
+                    value: batch.id.toString(),
+                    label: format.fill(text.batchOption, { source: batch.sourceName, time: format.instant(batch.importedAt) }),
+                }))} />
             <ImportDiffPanel key={selected.id.toString()} workspaceId={workspaceId} batchKey={selected.batchKey} isDemo={selected.isDemo} />
-        </Box>
+        </div>
     );
 };

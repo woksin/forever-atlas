@@ -27,8 +27,9 @@ public class StressWorkspaceController(
     /// <param name="cancellationToken">Stops the generation between appends.</param>
     /// <returns>What was generated, or why nothing was.</returns>
     [HttpPost]
-    public async Task<IActionResult> Generate([FromQuery] string? profile, CancellationToken cancellationToken)
+    public async Task<IActionResult> Generate([FromQuery] string? profile)
     {
+        var cancellationToken = HttpContext.RequestAborted;
         if (!StressWorkspace.IsEnabled(environment, configuration) || !IsLoopbackRequest()) return NotFound();
         if (StressProfile.Named(profile) is not { IsValid: true } size) return BadRequest("Unknown profile. Use full or smoke.");
 

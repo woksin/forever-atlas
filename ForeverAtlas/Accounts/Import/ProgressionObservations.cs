@@ -1,8 +1,11 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+
 namespace ForeverAtlas.Accounts.Import;
 
 /// <summary>
 /// One event per observed section, like inventory. Quest ids are the game's own ids.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("quest-state-observed")]
 public record QuestStateObserved(
     ImportBatchId ImportBatchId,
@@ -15,6 +18,7 @@ public record QuestStateObserved(
     DateTimeOffset? ActiveObservedAt = null,
     DateTimeOffset? CompletedObservedAt = null);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("reputation-observed")]
 public record ReputationObserved(
     ImportBatchId ImportBatchId,
@@ -23,6 +27,7 @@ public record ReputationObserved(
     IEnumerable<ObservedFaction> Factions,
     IEnumerable<ObservedFactionStanding>? Standings = null);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("talents-observed")]
 public record TalentsObserved(
     ImportBatchId ImportBatchId,
@@ -31,6 +36,7 @@ public record TalentsObserved(
     ObservedTalentTab[] Tabs,
     int? UnspentPoints);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("attunement-state-observed")]
 public record AttunementStateObserved(
     ImportBatchId ImportBatchId,

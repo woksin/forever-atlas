@@ -1,5 +1,6 @@
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import.AddonCost;
 
@@ -14,6 +15,7 @@ public record ExportedAddonCost(DateTimeOffset ObservedAt, double? MemoryKiB, do
         (SavedVariablesEstimatedBytes is null or (> 0 and <= MaximumEstimatedBytes));
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("character-addon-cost-observed")]
 public record CharacterAddonCostObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, ExportedAddonCost Reading);
 

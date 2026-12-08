@@ -37,9 +37,9 @@ public sealed record JournalatorFile(JournalatorFileCharacter[] Characters, int 
         {
             if (archive) (stores, skippedStores) = JournalatorArchive.Read(stored!);
         }
-        catch (JournalatorArchiveLimitException error)
+        catch (JournalatorArchiveLimitException limit)
         {
-            return Invalid(error.Message);
+            return Invalid(limit.Message);
         }
         if (!archive && legacy is null)
         {
