@@ -66,6 +66,15 @@ export function queryRows(body) {
 
 const notReady = Symbol('notReady');
 
+// Boolean Arc result flags only; never messages or data from the body.
+function resultFlags(text) {
+    let body;
+    try { body = JSON.parse(text); } catch { return ''; }
+    const flags = ['isSuccess', 'isAuthorized', 'isValid', 'hasExceptions'].filter(name => typeof body?.[name] === 'boolean')
+        .map(name => `${name}=${body[name]}`);
+    return flags.length ? ` (${flags.join(', ')})` : '';
+}
+
 export function loopback(path, { status = 200, body, cookie } = {}) {
     const headers = Object.entries(appHeaders).map(([name, value]) => `${name}: ${value}`);
     if (cookie) headers.push(`Cookie: ${cookie}`);
@@ -76,7 +85,7 @@ export function loopback(path, { status = 200, body, cookie } = {}) {
     const statuses = [...result.stderr.matchAll(/^\s*HTTP\/\d\.\d (\d{3})\b/gm)].map(match => Number(match[1]));
     if (!body && status === 200 && statuses.length === 1 && statuses[0] === 202) return notReady;
     requireProof(statuses.length === 1 && statuses[0] === status,
-        `Loopback ${path.split('?')[0]}: expected HTTP ${status}; got ${statuses.join(', ') || 'no status'}.`);
+        `Loopback ${path.split('?')[0]}: expected HTTP ${status}; got ${statuses.join(', ') || 'no status'}${resultFlags(result.stdout)}.`);
     if (status === 204) {
         const cookies = [...result.stderr.matchAll(/^\s*set-cookie:\s*([^;\r\n]+)/gim)].map(match => match[1]);
         requireProof(cookies.length > 0 && /^\s*x-forever-atlas-loopback:\s*1\s*$/im.test(result.stderr),
@@ -142,7 +151,10 @@ export async function workbench() {
     }, form)).access_token;
     requireProof(typeof token === 'string' && token.length > 0, 'Chronicle did not issue a client token.');
     return async (path, parameters = {}) => {
-        const query = new URLSearchParams({ ...parameters, eventStore: 'ForeverAtlas', namespace: 'Default' });
+        // Workbench queries are Arc queries too: observable ones answer 202 unless asked to wait for the first result.
+        const query = new URLSearchParams({
+            ...parameters, eventStore: 'ForeverAtlas', namespace: 'Default', waitForFirstResult: 'true', waitForFirstResultTimeout: '10'
+        });
         const result = await readChronicle(connection, `/api/${path}?${query}`, { Authorization: `Bearer ${token}` });
         return queryRows(chronicleJson(result));
     };

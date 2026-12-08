@@ -21,6 +21,17 @@ for (const service of ['app', 'chronicle']) {
         for (const pattern of patterns) {
             lines.push(`${pattern}: ${sample.filter(line => line.includes(pattern.toLowerCase())).length}`);
         }
+        // The app logs JSON with messages redacted; keep only level, logger category and numeric event id.
+        const events = new Map();
+        for (const line of `${result.stdout}\n${result.stderr}`.split('\n')) {
+            let entry;
+            try { entry = JSON.parse(line); } catch { continue; }
+            const { LogLevel: level, Category: category, EventId: id } = entry ?? {};
+            if (!['Warning', 'Error', 'Critical'].includes(level) || !/^[\w.`]{1,120}$/.test(category ?? '') || !Number.isSafeInteger(id)) continue;
+            const key = `${level} ${category} #${id}`;
+            events.set(key, (events.get(key) ?? 0) + 1);
+        }
+        for (const [key, count] of [...events].sort(([a], [b]) => a.localeCompare(b)).slice(0, 40)) lines.push(`${key}: ${count}`);
     } catch {
         lines.push('Log capture unavailable or exceeded its bounds.');
         process.exitCode = 1;
