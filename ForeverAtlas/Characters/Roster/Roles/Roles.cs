@@ -9,7 +9,7 @@ namespace ForeverAtlas.Characters.Roster.Roles;
 
 /// <summary>Replaces the player-assigned roles of one active character (ADR 0169).</summary>
 [Command]
-public record SetCharacterRoles(WorkspaceId WorkspaceId, CharacterId CharacterId, CharacterRole[] Roles) : ICanProvideEventSourceId
+public record SetCharacterRoles(WorkspaceId WorkspaceId, CharacterId CharacterId, CharacterRole[] AssignedRoles) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
 
@@ -18,7 +18,7 @@ public record SetCharacterRoles(WorkspaceId WorkspaceId, CharacterId CharacterId
         if (character is not { RetiredAt: null } || character.WorkspaceId != WorkspaceId)
             return ValidationResult.Error("Choose an active character in this workspace.", [nameof(CharacterId)]);
 
-        var roles = Roles.Order().ToArray();
+        var roles = AssignedRoles.Order().ToArray();
         return Result<IEnumerable<CharacterRolesSet>, ValidationResult>.Success(
             roles.SequenceEqual(character.Roles ?? []) ? [] : [new(roles)]);
     }
@@ -30,6 +30,6 @@ public class SetCharacterRolesValidator : CommandValidator<SetCharacterRoles>
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.Roles).Must(CharacterRolesSet.IsValid).WithMessage("Choose only the listed roles, once each.");
+        RuleFor(command => command.AssignedRoles).Must(CharacterRolesSet.IsValid).WithMessage("Choose only the listed roles, once each.");
     }
 }

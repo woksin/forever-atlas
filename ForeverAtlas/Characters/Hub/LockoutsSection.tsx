@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { ObservedLockoutsInWorkspace } from '../../Agenda/Lockouts/Observing/Observing';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -28,7 +27,7 @@ export const LockoutsSection = ({ characterId, workspaceId }: HubProps) => {
             howToImport={text.howToImport}
             link={{ to: `/agenda?character=${characterId}`, label: text.open }}>
             {rows.length === 0
-                ? <Typography variant='body2'>{text.none}</Typography>
+                ? <p className='hub-section__text'>{text.none}</p>
                 : (
                     <HubRows label={text.ariaLabel}>
                         {rows.map(row => (
@@ -38,7 +37,7 @@ export const LockoutsSection = ({ characterId, workspaceId }: HubProps) => {
                         ))}
                     </HubRows>
                 )}
-            {(mine?.instances.length ?? 0) > top && <Typography variant='caption' color='text.secondary'>{format.fill(text.showing, { shown: top, total: mine?.instances.length ?? 0 })}</Typography>}
+            {(mine?.instances.length ?? 0) > top && <span className='hub-section__caption'>{format.fill(text.showing, { shown: top, total: mine?.instances.length ?? 0 })}</span>}
         </HubSection>
     );
 };

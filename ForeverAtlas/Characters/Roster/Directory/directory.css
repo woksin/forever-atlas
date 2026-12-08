@@ -1,0 +1,79 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.directory-filter {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-inline-size: 260px;
+}
+
+.directory-empty {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.directory-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.directory-card {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+    cursor: pointer;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 8px;
+    background-color: var(--cratis-surface-card, Canvas);
+}
+
+.directory-card__header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+}
+
+.directory-card__name {
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.directory-card__text {
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.directory-card__caption {
+    font-size: var(--cratis-font-size-xs);
+    line-height: 1.66;
+}
+
+.directory-card__text--secondary,
+.directory-card__caption {
+    color: var(--cratis-text-color-secondary);
+}
+
+.directory-table-region {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 4px;
+}
+
+.directory-table__select {
+    inline-size: 1%;
+    padding-inline: 4px;
+}
+
+.directory-row {
+    cursor: pointer;
+}
+
+.directory-row:hover {
+    background-color: var(--cratis-surface-hover, color-mix(in srgb, currentColor 4%, transparent));
+}

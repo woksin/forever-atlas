@@ -1,7 +1,6 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Typography } from '@mui/material';
 import type { Advice } from '../../Today/Advice/Current/adviceTypes';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -30,7 +29,7 @@ export const TodaySection = ({ characterId, data, isLoading }: { characterId: st
                     <li key={activity.key}>{format.fill(text.row, { title: activity.title, kind: labelOf(kindLabels, activity.kind), eligibility: activity.eligibility, stale: activity.hasStaleInputs ? text.staleInputs : '' })}</li>
                 ))}
             </HubRows>
-            {mine.length > 0 && <Typography variant='caption' color='text.secondary'>{format.fill(text.ranked, { time: data?.evaluatedAt ? format.time(data.evaluatedAt) : text.unknownTime })}</Typography>}
+            {mine.length > 0 && <span className='hub-section__caption'>{format.fill(text.ranked, { time: data?.evaluatedAt ? format.time(data.evaluatedAt) : text.unknownTime })}</span>}
         </HubSection>
     );
 };

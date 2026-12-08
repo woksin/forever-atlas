@@ -1,14 +1,15 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, FormControlLabel, Checkbox, TextField, Typography } from '@mui/material';
+import { Button, Checkbox, TextInput } from '@cratis/components/Common';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { PlannedTalent, TalentBuild } from './planTypes';
 import { sameTalent, talentKey } from './talentPlanComparison';
 import { useTalentLabel } from './TalentPlanDiff';
 import { talentPlansText } from './talentPlansText';
+import './talents.css';
 
 export const TalentBuildEditor = ({ build, observed, busy, onSave }: {
     build?: TalentBuild;
@@ -19,6 +20,7 @@ export const TalentBuildEditor = ({ build, observed, busy, onSave }: {
     const text = useTranslation(talentPlansText);
     const format = useMessageFormat();
     const label = useTalentLabel();
+    const ids = useId();
     const [name, setName] = useState(build?.name ?? '');
     const [ranks, setRanks] = useState<Record<string, string>>({});
     const [removed, setRemoved] = useState<ReadonlySet<string>>(new Set());
@@ -33,26 +35,30 @@ export const TalentBuildEditor = ({ build, observed, busy, onSave }: {
         ...retained.filter(row => !removed.has(talentKey(row))),
     ]);
 
-    return <Box component='form' onSubmit={event => { event.preventDefault(); if (canSave && !busy) save(); }} sx={{ display: 'grid', gap: 1 }}>
-        {!build && <TextField label={text.name} required size='small' value={name} onChange={event => setName(event.target.value)}
-            slotProps={{ htmlInput: { maxLength: 80 } }} />}
-        {editable.length === 0 && <Typography variant='body2'>{text.noRows}</Typography>}
-        <Box sx={{ display: 'grid', gap: 1, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 225px), 1fr))' }}>
-            {editable.map(row => <TextField key={talentKey(row)} size='small' type='number' label={label(row)}
-                value={input(row)} error={!valid(row)} helperText={format.fill(text.rankRange, { max: row.maxRank })}
-                slotProps={{ htmlInput: { min: 0, max: row.maxRank, step: 1 } }}
-                onChange={event => setRanks({ ...ranks, [talentKey(row)]: event.target.value })} />)}
-        </Box>
-        {retained.map(row => <Box key={talentKey(row)}>
-            <Typography variant='body2'>{format.fill(text.retained, { talent: label(row), rank: row.rank })}</Typography>
-            <FormControlLabel label={format.fill(text.removeRank, { talent: label(row) })} control={<Checkbox
-                checked={removed.has(talentKey(row))} onChange={(_, checked) => {
-                    const next = new Set(removed);
-                    if (checked) next.add(talentKey(row));
-                    else next.delete(talentKey(row));
-                    setRemoved(next);
-                }} />} />
-        </Box>)}
-        <Box><Button type='submit' variant='contained' disabled={!canSave || busy}>{text.save}</Button></Box>
-    </Box>;
+    return <form className='talents__grid' onSubmit={event => { event.preventDefault(); if (canSave && !busy) save(); }}>
+        {!build && <div className='talents__field'>
+            <label htmlFor={`${ids}-name`}>{text.name}</label>
+            <TextInput id={`${ids}-name`} required value={name} maxLength={80} onChange={setName} />
+        </div>}
+        {editable.length === 0 && <p className='talents__text'>{text.noRows}</p>}
+        <div className='talents__fields'>
+            {editable.map(row => <div key={talentKey(row)} className='talents__field'>
+                <label htmlFor={`${ids}-${talentKey(row)}`}>{label(row)}</label>
+                <input id={`${ids}-${talentKey(row)}`} className='talents__number' type='number' min={0} max={row.maxRank} step={1}
+                    value={input(row)} aria-invalid={!valid(row)} aria-describedby={`${ids}-${talentKey(row)}-hint`}
+                    onChange={event => setRanks({ ...ranks, [talentKey(row)]: event.target.value })} />
+                <span id={`${ids}-${talentKey(row)}-hint`} className='talents__caption'>{format.fill(text.rankRange, { max: row.maxRank })}</span>
+            </div>)}
+        </div>
+        {retained.map(row => <div key={talentKey(row)}>
+            <p className='talents__text'>{format.fill(text.retained, { talent: label(row), rank: row.rank })}</p>
+            <Checkbox label={format.fill(text.removeRank, { talent: label(row) })} checked={removed.has(talentKey(row))} onChange={checked => {
+                const next = new Set(removed);
+                if (checked) next.add(talentKey(row));
+                else next.delete(talentKey(row));
+                setRemoved(next);
+            }} />
+        </div>)}
+        <div><Button type='submit' disabled={!canSave || busy} label={text.save} /></div>
+    </form>;
 };

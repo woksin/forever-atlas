@@ -3,7 +3,6 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
@@ -13,6 +12,7 @@ import { levelingText } from '../../../Progression/Leveling/levelingText';
 import { PlayedTimeForCharacter } from '../../../Progression/Leveling/PlayedTime/PlayedTime';
 import type { CharacterDetail } from '../../Roster/Detail/Detail';
 import { hardcoreText } from './hardcoreText';
+import './HardcoreFactsPanel.css';
 
 interface Props {
     characterId: Guid;
@@ -30,18 +30,18 @@ export const HardcoreFactsPanel = ({ characterId, workspaceId, identity, childre
     const latest = [...snapshots].reverse().find(snapshot => snapshot.totalPlayedSeconds != null);
     const { level, clientBuild } = identity;
     const active = clientBuild?.hardcoreActive;
-    return <Box component='section' sx={{ display: 'grid', gap: 0.5 }}>
-        <Typography component='h3' variant='subtitle1'>{text.title}</Typography>
-        <Typography variant='body2' color='text.secondary'>{text.notice}</Typography>
-        <Typography variant='body2'>{format.fill(text.flag, { value: active == null ? text.unknown : active ? text.active : text.inactive })}
+    return <section className='hardcore-facts'>
+        <h3 className='hardcore-facts__heading'>{text.title}</h3>
+        <p className='hardcore-facts__line hardcore-facts__line--secondary'>{text.notice}</p>
+        <p className='hardcore-facts__line'>{format.fill(text.flag, { value: active == null ? text.unknown : active ? text.active : text.inactive })}
             {active != null && clientBuild?.observedAt && ` · ${formatRelative(clientBuild.observedAt, undefined, format.locale)}`}
-        </Typography>
-        <Typography variant='body2'>{format.fill(text.level, { value: level ?? text.unknown })}</Typography>
-        <QueryState {...result}>
-            <Typography variant='body2'>{format.fill(text.playedTime, { value: formatPlayed(latest?.totalPlayedSeconds, played) })}
+        </p>
+        <p className='hardcore-facts__line'>{format.fill(text.level, { value: level ?? text.unknown })}</p>
+        <QueryState {...result} hasData={result.hasData}>
+            <p className='hardcore-facts__line'>{format.fill(text.playedTime, { value: formatPlayed(latest?.totalPlayedSeconds, played) })}
                 {latest?.at && ` · ${formatRelative(latest.at, undefined, format.locale)}`}
-            </Typography>
+            </p>
         </QueryState>
         {children}
-    </Box>;
+    </section>;
 };

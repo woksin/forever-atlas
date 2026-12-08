@@ -1,17 +1,21 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, MenuItem, Stack, TextField } from '@mui/material';
+import { Button, TextArea, TextInput } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { SessionsInWorkspace } from '../../../Farming/Sessions/Journal/Journal';
 import type { CharacterDirectoryEntry } from '../../Roster/Directory/Directory';
 import { AddJournalNote } from '../Adding/Adding';
 import { journalText } from '../journalText';
-import { useJournalCommand } from '../useJournalCommand';
 import type { JournalNote } from '../Listing/Listing';
 import { EditJournalNote } from './Editing';
+import { JournalNoteFormViewModel } from './JournalNoteFormViewModel';
+import '../journal.css';
 
 interface Props {
     workspaceId: Guid;
@@ -21,7 +25,7 @@ interface Props {
     onDone: () => void;
 }
 
-export const JournalNoteForm = ({ workspaceId, roster, initialCharacter, note, onDone }: Props) => {
+export const JournalNoteForm = withViewModel<JournalNoteFormViewModel, Props>(JournalNoteFormViewModel, ({ viewModel: form, props: { workspaceId, roster, initialCharacter, note, onDone } }) => {
     const text = useTranslation(journalText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const [add] = AddJournalNote.use();
@@ -33,7 +37,7 @@ export const JournalNoteForm = ({ workspaceId, roster, initialCharacter, note, o
     const [activity, setActivity] = useState(note?.details.activity ?? '');
     const [session, setSession] = useState(note?.details.sessionId?.toString() ?? '');
     const [sessions] = SessionsInWorkspace.use({ workspaceId });
-    const runner = useJournalCommand();
+    const ids = useId();
     const options = sessions.data.filter(row => row.workspaceId.toString() === workspaceId.toString() && !row.isSample && row.characterId?.toString() === character);
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
     const tagList = tags.split(',').map(tag => tag.trim()).filter(Boolean);
@@ -42,49 +46,54 @@ export const JournalNoteForm = ({ workspaceId, roster, initialCharacter, note, o
 
     const save = async (event: FormEvent) => {
         event.preventDefault();
-        if (!valid || runner.busy) return;
+        if (!valid || form.busy) return;
         const details = { text: body, tags: tagList, activity: activity.trim() || undefined, sessionId: session ? Guid.parse(session) : undefined };
-        const saved = await runner.run(() => {
-            if (note) {
-                edit.workspaceId = workspaceId;
-                edit.noteId = id;
-                edit.details = details;
-                return edit.execute();
-            }
-            add.workspaceId = workspaceId;
-            add.noteId = id;
-            add.characterId = Guid.parse(character);
-            add.details = details;
-            return add.execute();
-        });
+        const saved = await form.save({
+            workspaceId, noteId: id, characterId: note ? undefined : Guid.parse(character), details, editing: !!note,
+            messages: { failed: text.failed, invalid: text.invalid, refusals: text.refusals },
+        }, add, edit);
         if (saved) onDone();
     };
 
+    const hint = (id: string, content: string) => <p id={id} className='journal-form__hint'>{content}</p>;
+
     return (
-        <Box component='form' onSubmit={event => void save(event)}>
-            <Stack spacing={1.5}>
-                {!note && <TextField select size='small' required label={text.character} value={character}
-                    onChange={event => { setCharacter(event.target.value); setSession(''); }}>
-                    <MenuItem value='' disabled>{text.character}</MenuItem>
-                    {roster.map(row => <MenuItem key={row.id.toString()} value={row.id.toString()}>{row.name}</MenuItem>)}
-                </TextField>}
-                <TextField size='small' required multiline minRows={3} label={text.note} value={body} helperText={text.noteHint}
-                    onChange={event => setBody(event.target.value)} slotProps={{ htmlInput: { maxLength: 4000 } }} />
-                <TextField size='small' label={text.tags} value={tags} error={!validTags} helperText={text.tagsHint}
-                    onChange={event => setTags(event.target.value)} slotProps={{ htmlInput: { maxLength: 338 } }} />
-                <TextField size='small' label={text.activity} value={activity}
-                    onChange={event => setActivity(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
-                <TextField select size='small' disabled={!character} label={text.session} value={session} onChange={event => setSession(event.target.value)}>
-                    <MenuItem value=''>{text.noSession}</MenuItem>
-                    {session && !options.some(row => row.id.toString() === session) && <MenuItem value={session}>{text.sessionUnavailable}</MenuItem>}
-                    {options.map(row => <MenuItem key={row.id.toString()} value={row.id.toString()}>{[date.format(new Date(row.startedAt)), row.routeName].filter(Boolean).join(' · ')}</MenuItem>)}
-                </TextField>
-                {runner.errors.map((error, index) => <Alert key={index} severity='error'>{error}</Alert>)}
-                <Stack direction='row' spacing={1}>
-                    <Button type='submit' variant='contained' disabled={!valid || runner.busy}>{text.save}</Button>
-                    <Button onClick={onDone} disabled={runner.busy}>{text.cancel}</Button>
-                </Stack>
-            </Stack>
-        </Box>
+        <form className='journal-form' onSubmit={event => void save(event)}>
+            {!note && <div className='journal-form__field'>
+                <label id={`${ids}-character-label`} htmlFor={`${ids}-character`}>{text.character}</label>
+                <Dropdown<string | null> id={`${ids}-character`} aria-labelledby={`${ids}-character-label`} placeholder='' value={character}
+                    onChange={value => { if (value != null) { setCharacter(value); setSession(''); } }}
+                    options={roster.map(row => ({ value: row.id.toString(), label: row.name.toString() }))} />
+            </div>}
+            <div className='journal-form__field'>
+                <label htmlFor={`${ids}-note`}>{text.note}</label>
+                <TextArea id={`${ids}-note`} required rows={3} value={body} aria-describedby={`${ids}-note-hint`}
+                    onChange={setBody} maxLength={4000} />
+                {hint(`${ids}-note-hint`, text.noteHint)}
+            </div>
+            <div className='journal-form__field'>
+                <label htmlFor={`${ids}-tags`}>{text.tags}</label>
+                <TextInput id={`${ids}-tags`} value={tags} invalid={!validTags} aria-describedby={`${ids}-tags-hint`}
+                    onChange={setTags} maxLength={338} />
+                {hint(`${ids}-tags-hint`, text.tagsHint)}
+            </div>
+            <div className='journal-form__field'>
+                <label htmlFor={`${ids}-activity`}>{text.activity}</label>
+                <TextInput id={`${ids}-activity`} value={activity} onChange={setActivity} maxLength={120} />
+            </div>
+            <div className='journal-form__field'>
+                <label id={`${ids}-session-label`} htmlFor={`${ids}-session`}>{text.session}</label>
+                <Dropdown<string | null> id={`${ids}-session`} aria-labelledby={`${ids}-session-label`} placeholder='' disabled={!character} value={session}
+                    onChange={value => { if (value != null) setSession(value); }}
+                    options={[{ value: '', label: text.noSession },
+                        ...(session && !options.some(row => row.id.toString() === session) ? [{ value: session, label: text.sessionUnavailable }] : []),
+                        ...options.map(row => ({ value: row.id.toString(), label: [date.format(new Date(row.startedAt)), row.routeName].filter(Boolean).join(' · ') }))]} />
+            </div>
+            {form.errors.map((error, index) => <Message key={index} severity='error' text={error} />)}
+            <div className='journal-form__actions'>
+                <Button type='submit' disabled={!valid || form.busy} label={text.save} />
+                <Button variant='ghost' onClick={onDone} disabled={form.busy} label={text.cancel} />
+            </div>
+        </form>
     );
-};
+});

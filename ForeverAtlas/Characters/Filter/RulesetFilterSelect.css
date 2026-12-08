@@ -1,0 +1,16 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.ruleset-filter-select {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 200px;
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .ruleset-filter-select {
+        inline-size: auto;
+    }
+}

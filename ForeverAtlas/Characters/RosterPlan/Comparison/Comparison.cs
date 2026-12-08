@@ -14,7 +14,7 @@ using ForeverAtlas.Workspaces.Workspace;
 namespace ForeverAtlas.Characters.RosterPlan.Comparison;
 
 [ReadModel]
-public record AltRosterCoverage(CharacterId Id, string Name, bool IsDemo, RosterPlan Plan,
+public record AltRosterCoverage(CharacterId Id, CharacterName Name, bool IsDemo, RosterPlan Plan,
     CharacterRole[]? CurrentRoles, RosterSkillEvidence[] CurrentSkills, RosterSkillCoverage[] Skills)
 {
     const int MaximumAlternatives = 5;
@@ -64,7 +64,7 @@ public record AltRosterCoverage(CharacterId Id, string Name, bool IsDemo, Roster
         {
             var plan = byPlan.GetValueOrDefault(character.Id, RosterPlan.Empty);
             var skills = byOwner[character.Id].ToArray();
-            yield return new(character.Id, character.Name.Value, character.IsDemo, plan, character.Roles, skills,
+            yield return new(character.Id, character.Name, character.IsDemo, plan, character.Roles, skills,
                 [.. plan.Professions.Concat(plan.SecondarySkills).Select(key => CoverageFor(character, key, skills.FirstOrDefault(row => row.Key == key), peersBySkill[key], now))]);
         }
     }

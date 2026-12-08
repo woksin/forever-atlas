@@ -92,3 +92,5 @@ export const journalText = defineTranslations('en', {
         edited: 'Redigert',
     },
 });
+
+export type JournalText = ReturnType<typeof journalText.forLocale>;

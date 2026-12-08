@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Pets.Roster;
 
@@ -33,15 +34,16 @@ public record ExportedHunterPets(int Version, DateTimeOffset ObservedAt, ActiveH
     bool ValidTime(DateTimeOffset at) => at > DateTimeOffset.UnixEpoch && at <= ObservedAt;
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("hunter-pets-observed")]
 public record HunterPetsObserved(ImportBatchId ImportBatchId, ExportedHunterPets Evidence);
 
 [ReadModel]
-public record HunterPetRoster(CharacterId CharacterId, string CharacterName, ExportedHunterPets Pets)
+public record HunterPetRoster(CharacterId CharacterId, CharacterName CharacterName, ExportedHunterPets Pets)
 {
     public static ISubject<IEnumerable<HunterPetRoster>> HunterPetsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null && row.HunterPets != null)
             .Select(rows => rows.Where(row => row.HunterPets is not null)
-                .Select(row => new HunterPetRoster(row.Id, row.Name.Value, row.HunterPets!))
-                .OrderBy(row => row.CharacterName, StringComparer.OrdinalIgnoreCase)).AsLiveQuery();
+                .Select(row => new HunterPetRoster(row.Id, row.Name, row.HunterPets!))
+                .OrderBy(row => row.CharacterName.Value, StringComparer.OrdinalIgnoreCase).AsEnumerable()).AsLiveQuery();
 }

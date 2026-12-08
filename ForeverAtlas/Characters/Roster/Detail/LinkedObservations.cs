@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Characters.Roster.Detail;

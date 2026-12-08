@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { JourneyMomentKind } from '../JourneyMoment';
+import { JourneyMomentKind } from '../JourneyMomentKind';
 import { charactersText, type CharactersText } from '../../charactersText';
 
 type MessageFormat = { fill: (template: string, values: Record<string, string | number>) => string };

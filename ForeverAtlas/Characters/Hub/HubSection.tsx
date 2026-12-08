@@ -2,15 +2,17 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode, useId } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Chip, Paper, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
+import { AtlasLinkButton } from '../../Design/AtlasLink';
 import { Freshness } from './freshness';
 import { assessEvidenceAge, evidenceAgeMarkers, type EvidenceSource } from '../../Design/evidence';
 import { useEvidenceAgeLimits } from '../../Design/EvidenceAgeContext';
 import { formatRelative } from '../../Design/format';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText } from '../charactersText';
+import './CharacterHub.css';
 
 export interface HubSectionProps {
     title: string;
@@ -36,25 +38,25 @@ export const HubSection = ({ title, freshness: coverage, observedAt, evidenceSou
     const markers = evidenceAgeMarkers(assessment, format.locale);
     const relative = formatRelative(observedAt, undefined, format.locale);
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-                <Typography id={headingId} variant='h6' component='h2'>{title}</Typography>
-                {!isLoading && freshness === 'none' && <Chip size='small' variant='outlined' label={text.noData} />}
-                {!isLoading && freshness === 'stale' && <Chip size='small' color='warning' label={format.fill(text.stale, { time: relative })} />}
-                {!isLoading && freshness === 'fresh' && <Chip size='small' color='success' label={format.fill(text.observed, { time: relative })} />}
-            </Box>
-            {!isLoading && markers.length > 0 && <Typography variant='caption' color='text.secondary'>{markers.join(' · ')}</Typography>}
-            {isLoading && <Typography variant='body2' color='text.secondary'>{text.loading}</Typography>}
-            {!isLoading && freshness === 'none' && <Typography variant='body2' color='text.secondary'>{howToImport}</Typography>}
+        <Surface as='section' aria-labelledby={headingId} className='hub-section'>
+            <div className='hub-section__header'>
+                <h2 id={headingId} className='hub-section__title'>{title}</h2>
+                {!isLoading && freshness === 'none' && <Tag severity='secondary' value={text.noData} />}
+                {!isLoading && freshness === 'stale' && <Tag severity='warn' value={format.fill(text.stale, { time: relative })} />}
+                {!isLoading && freshness === 'fresh' && <Tag severity='success' value={format.fill(text.observed, { time: relative })} />}
+            </div>
+            {!isLoading && markers.length > 0 && <span className='hub-section__caption'>{markers.join(' · ')}</span>}
+            {isLoading && <p className='hub-section__text hub-section__text--secondary'>{text.loading}</p>}
+            {!isLoading && freshness === 'none' && <p className='hub-section__text hub-section__text--secondary'>{howToImport}</p>}
             {!isLoading && freshness !== 'none' && children}
             {footer}
-            {link && <Button component={RouterLink} to={link.to} size='small' sx={{ alignSelf: 'flex-start' }}>{link.label}</Button>}
-        </Paper>
+            {link && <AtlasLinkButton to={link.to} size='small' variant='ghost' style={{ alignSelf: 'flex-start' }}>{link.label}</AtlasLinkButton>}
+        </Surface>
     );
 };
 
 export const HubRows = ({ label, children }: { label: string; children: ReactNode }) => (
-    <Box component='ul' aria-label={label} sx={{ m: 0, pl: 2, display: 'grid', gap: 0.25 }}>{children}</Box>
+    <ul aria-label={label} className='hub-rows'>{children}</ul>
 );
 
 export interface HubProps { characterId: string; workspaceId: string }

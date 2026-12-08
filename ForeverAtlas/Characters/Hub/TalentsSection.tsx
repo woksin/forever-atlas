@@ -2,10 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useSpecSnapshot } from '../Talents/SpecSnapshot/useSpecSnapshot';
-import { TalentsForCharacter } from '../Talents/Observing/TalentsQuery';
+import { TalentsForCharacter } from '../Talents/Observing/Observing';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText } from '../charactersText';
 import { freshnessOf } from './freshness';
@@ -29,22 +28,22 @@ export const TalentsSection = ({ characterId, workspaceId }: HubProps) => {
             freshness={freshnessOf(snapshot?.observedAt, snapshot?.completeness)}
             observedAt={snapshot?.observedAt}
             howToImport={text.howToImport}
-            footer={<Typography variant='body2'>{spec.line}</Typography>}>
-            <Typography variant='body2'>{format.fill(text.pointsPerTab, { points: spent })}</Typography>
-            <Typography variant='body2'>{format.fill(text.unspent, { points: snapshot?.unspentPoints ?? text.unknown })}</Typography>
+            footer={<p className='hub-section__text'>{spec.line}</p>}>
+            <p className='hub-section__text'>{format.fill(text.pointsPerTab, { points: spent })}</p>
+            <p className='hub-section__text'>{format.fill(text.unspent, { points: snapshot?.unspentPoints ?? text.unknown })}</p>
             {rankedTabs.length > 0 ? (
-                <Box component='details'>
-                    <Typography component='summary' variant='body2'>{text.rankedTalents}</Typography>
+                <details>
+                    <summary className='hub-section__text'>{text.rankedTalents}</summary>
                     {rankedTabs.map(tab => (
-                        <Box key={tab.index} sx={{ pt: 1 }}>
-                            <Typography component='h3' variant='subtitle2'>{tab.name ?? format.fill(text.tab, { index: tab.index })}</Typography>
+                        <div key={tab.index} className='hub-section__tab'>
+                            <h3 className='hub-section__subheading'>{tab.name ?? format.fill(text.tab, { index: tab.index })}</h3>
                             <HubRows label={tab.name ?? format.fill(text.tab, { index: tab.index })}>
                                 {tab.talents.map(talent => <li key={talent.index}>{talent.name} ({talent.rank}/{talent.maxRank})</li>)}
                             </HubRows>
-                        </Box>
+                        </div>
                     ))}
-                </Box>
-            ) : <Typography variant='body2' color='text.secondary'>{text.none}</Typography>}
+                </details>
+            ) : <p className='hub-section__text hub-section__text--secondary'>{text.none}</p>}
         </HubSection>
     );
 };

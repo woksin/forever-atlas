@@ -33,10 +33,10 @@ public record ComparisonCooldown(Guid Id, string Label, DateTimeOffset RecordedA
 public record CharacterComparison(
     CharacterId Id,
     WorkspaceId WorkspaceId,
-    string Name,
+    CharacterName Name,
     string? Class,
-    string Region,
-    string Ruleset,
+    GameRegion Region,
+    GameRuleset Ruleset,
     bool IsDemo,
     int? Level,
     DateTimeOffset? LevelObservedAt,
@@ -133,7 +133,7 @@ static class ComparisonEvidence
         var weapons = LinkedObservations.Latest(group.Members.Select(member => member.WeaponSkillLines), row => row.ObservedAt);
         var talent = LinkedObservations.Latest(group.Members.Join(talents, member => member.Id, row => row.Id, (_, row) => row), row => row.ObservedAt);
         var locked = LinkedObservations.Latest(lockouts, row => row.ObservedAt);
-        return new(character.Id, character.WorkspaceId, character.Name.Value, character.Class, character.Region.Value, character.Ruleset.Value,
+        return new(character.Id, character.WorkspaceId, character.Name, character.Class, character.Region, character.Ruleset,
             character.IsDemo, level?.Level, level?.LastObservedAt, character.LastObservedAt, character.Roles ?? [], Gold(character.Currency, coins),
             character.Equipment, Professions(character),
             weapons is null ? null : new([.. weapons.Lines.Select(line => new ComparisonSkill(line.Name, line.Name, line.Header, line.Rank, line.MaxRank))],

@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.WeaponSkills.Observing;
 
@@ -27,5 +28,6 @@ public record ExportedWeaponSkillLines(
         Lines.DistinctBy(line => (line.Header, line.Name)).Count() == Lines.Length;
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("weapon-skill-lines-observed")]
 public record WeaponSkillLinesObserved(ImportBatchId ImportBatchId, ExportedWeaponSkillLines Evidence);

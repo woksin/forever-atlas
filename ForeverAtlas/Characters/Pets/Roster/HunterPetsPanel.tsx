@@ -1,10 +1,11 @@
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Card, CardContent, Stack, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { HunterPetsInWorkspace, type ObservedHunterPet } from './HunterPetQuery';
+import { HunterPetsInWorkspace, type ObservedHunterPet } from './Roster';
 import { hunterPetText } from './hunterPetText';
+import './HunterPetsPanel.css';
 
 export const HunterPetsPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const [query] = HunterPetsInWorkspace.use({ workspaceId });
@@ -17,25 +18,23 @@ export const HunterPetsPanel = ({ workspaceId }: { workspaceId: Guid }) => {
             format.fill(text.happiness, { happiness: happiness ?? text.unknown })].join(' · ');
     };
     return (
-        <QueryState {...query} isEmpty={query.data.length === 0} emptyMessage={text.empty}>
-            <Stack spacing={2}>
+        <QueryState {...query} hasData={query.hasData} isEmpty={query.data.length === 0} emptyMessage={text.empty}>
+            <div className='hunter-pets'>
                 {query.data.map(({ characterId, characterName, pets }) => (
-                    <Card key={String(characterId)} variant='outlined'>
-                        <CardContent>
-                            <Typography component='h2' variant='h6'>{characterName}</Typography>
-                            <Typography component='h3' variant='subtitle1'>{text.active}</Typography>
-                            <Typography>{pets.active ? petLine(pets.active.pet) : text.unknown}</Typography>
-                            {pets.active && <Typography color='text.secondary'>{format.fill(text.at, { time: format.instant(pets.active.at) })}</Typography>}
-                            <Typography component='h3' variant='subtitle1'>{text.stable}</Typography>
-                            {pets.stable ? <>
-                                {pets.stable.pets.map((pet, index) => <Typography key={`${index}:${pet.name}`}>{petLine(pet)}</Typography>)}
-                                {pets.stable.pets.length === 0 && <Typography>{text.stableEmpty}</Typography>}
-                                <Typography color='text.secondary'>{format.fill(text.at, { time: format.instant(pets.stable.at) })}</Typography>
-                            </> : <Typography>{text.unknown}</Typography>}
-                        </CardContent>
-                    </Card>
+                    <Surface key={String(characterId)} className='hunter-pets__card'>
+                        <h2 className='hunter-pets__name'>{characterName}</h2>
+                        <h3 className='hunter-pets__heading'>{text.active}</h3>
+                        <p className='hunter-pets__line'>{pets.active ? petLine(pets.active.pet) : text.unknown}</p>
+                        {pets.active && <p className='hunter-pets__line hunter-pets__line--secondary'>{format.fill(text.at, { time: format.instant(pets.active.at) })}</p>}
+                        <h3 className='hunter-pets__heading'>{text.stable}</h3>
+                        {pets.stable ? <>
+                            {pets.stable.pets.map((pet, index) => <p className='hunter-pets__line' key={`${index}:${pet.name}`}>{petLine(pet)}</p>)}
+                            {pets.stable.pets.length === 0 && <p className='hunter-pets__line'>{text.stableEmpty}</p>}
+                            <p className='hunter-pets__line hunter-pets__line--secondary'>{format.fill(text.at, { time: format.instant(pets.stable.at) })}</p>
+                        </> : <p className='hunter-pets__line'>{text.unknown}</p>}
+                    </Surface>
                 ))}
-            </Stack>
+            </div>
         </QueryState>
     );
 };

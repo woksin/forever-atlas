@@ -3,11 +3,11 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import type { ExportedSpecSnapshot } from '../../../Accounts/Import/SpecSnapshotExportFields';
+import type { ExportedSpecSnapshot } from '../../../Accounts/Import/ExportedSpecSnapshot';
 import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { SpecSnapshotForCharacter } from './SpecSnapshotQuery';
+import { SpecSnapshotForCharacter } from './SpecSnapshot';
 import { specSnapshotText } from './specSnapshotText';
 
 const dayMs = 86_400_000;

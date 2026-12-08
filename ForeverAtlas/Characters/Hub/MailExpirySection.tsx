@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Chip, Typography } from '@mui/material';
+import { Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { MailExpiriesInWorkspace } from '../../Agenda/Mailbox/Expiring/Expiring';
 import { useEvidenceAgeLimits } from '../../Design/EvidenceAgeContext';
@@ -33,11 +33,11 @@ export const MailExpirySection = ({ characterId, workspaceId }: HubProps) => {
             link={{ to: `/agenda?character=${characterId}`, label: text.open }}>
             {mine && (
                 <>
-                    <Typography variant='body2'>
+                    <p className='hub-section__text'>
                         {format.fill(text.summary, { count: mine.mailCount, time: mine.earliestExpiresAt ? format.instant(mine.earliestExpiresAt) : unknownTime })}
-                    </Typography>
-                    {mine.hasCashOnDelivery && <Chip size='small' color='warning' label={text.cashOnDelivery} sx={{ alignSelf: 'flex-start' }} />}
-                    {(mailboxAge.stale || (mine.earliestExpiresAt && new Date(mine.earliestExpiresAt) <= now)) && <Typography variant='caption' color='text.secondary'>{text.old}</Typography>}
+                    </p>
+                    {mine.hasCashOnDelivery && <Tag severity='warn' value={text.cashOnDelivery} className='hub-section__tag' />}
+                    {(mailboxAge.stale || (mine.earliestExpiresAt && new Date(mine.earliestExpiresAt) <= now)) && <span className='hub-section__caption'>{text.old}</span>}
                 </>
             )}
         </HubSection>

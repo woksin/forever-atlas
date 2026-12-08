@@ -52,7 +52,7 @@ public class DismissCharacterLinkSuggestionValidator : CommandValidator<DismissC
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.EarlierCharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.LaterCharacterId).NotNull().NotEqual(CharacterId.NotSet)
+        RuleFor<CharacterId>(command => command.LaterCharacterId).NotNull().NotEqual(CharacterId.NotSet)
             .Must((command, later) => later != command.EarlierCharacterId).WithMessage("Choose two different characters.");
     }
 }

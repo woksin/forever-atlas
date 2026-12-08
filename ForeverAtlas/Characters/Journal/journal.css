@@ -1,0 +1,105 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.journal-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.journal-page__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.journal-page__text {
+    margin: 0;
+}
+
+.journal-page__text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.journal-page__text--wrap {
+    overflow-wrap: anywhere;
+}
+
+.journal-page__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.journal-page__list {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.journal-note[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-inline-size: 0;
+    padding: 16px;
+}
+
+.journal-note__name {
+    margin: 0;
+    font-weight: 600;
+}
+
+.journal-note__body {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.journal-note__clamp {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
+}
+
+.journal-note__heading {
+    margin: 0;
+    font-size: 1.15em;
+}
+
+.journal-note__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.journal-note__actions {
+    display: flex;
+    gap: 8px;
+}
+
+.journal-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.journal-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.journal-form__hint {
+    margin: 0;
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.journal-form__actions {
+    display: flex;
+    gap: 8px;
+}

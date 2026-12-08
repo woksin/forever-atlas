@@ -1,4 +1,4 @@
-import { defineTranslations } from '@cratis/arc.react';
+import { defineTranslations } from '@cratis/arc/localization';
 
 export const talentBuildText = defineTranslations('en', {
     empty: 'No characters to compare.', character: 'Character', className: 'Class', build: 'Active build',

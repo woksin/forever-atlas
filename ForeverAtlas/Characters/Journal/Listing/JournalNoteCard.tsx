@@ -1,15 +1,17 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Chip, Paper, Stack, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { DeleteJournalNote } from '../Deleting/Deleting';
 import { journalText } from '../journalText';
-import { useJournalCommand } from '../useJournalCommand';
 import { PinJournalNote } from '../Pinning/Pinning';
 import type { JournalNote } from './Listing';
+import { JournalNoteCardViewModel } from './JournalNoteCardViewModel';
+import '../journal.css';
 
 interface Props {
     workspaceId: Guid;
@@ -19,52 +21,40 @@ interface Props {
     onEdit: () => void;
 }
 
-export const JournalNoteCard = ({ workspaceId, note, character, canEdit, onEdit }: Props) => {
+export const JournalNoteCard = withViewModel<JournalNoteCardViewModel, Props>(JournalNoteCardViewModel, ({ viewModel: card, props: { workspaceId, note, character, canEdit, onEdit } }) => {
     const text = useTranslation(journalText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
-    const [confirm, setConfirm] = useState(false);
     const [pin] = PinJournalNote.use();
     const [remove] = DeleteJournalNote.use();
-    const runner = useJournalCommand();
-    const togglePin = () => runner.run(() => {
-        pin.workspaceId = workspaceId;
-        pin.noteId = note.id;
-        pin.pinned = !note.pinnedAt;
-        return pin.execute();
-    });
-    const deleteNote = () => runner.run(() => {
-        remove.workspaceId = workspaceId;
-        remove.noteId = note.id;
-        return remove.execute();
-    });
+    const messages = { failed: text.failed, invalid: text.invalid, refusals: text.refusals };
     return (
-        <Stack component={Paper} variant='outlined' spacing={1} sx={{ p: 2, minWidth: 0 }}>
-            <Stack direction='row' spacing={1} alignItems='center' useFlexGap sx={{ flexWrap: 'wrap' }}>
-                <Typography variant='subtitle1' component='h3'>{character}</Typography>
-                {note.pinnedAt && <Chip size='small' label={text.pinned} />}
-            </Stack>
-            <Typography variant='body2' color='text.secondary'>
+        <Surface className='journal-note'>
+            <div className='journal-page__row'>
+                <h3 className='journal-note__name'>{character}</h3>
+                {note.pinnedAt && <Tag value={text.pinned} />}
+            </div>
+            <p className='journal-page__text journal-page__text--secondary'>
                 {date.format(new Date(note.createdAt))}{note.editedAt && ` · ${text.edited}: ${date.format(new Date(note.editedAt))}`}
-            </Typography>
-            <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{note.details.text}</Typography>
-            {note.details.activity && <Typography color='text.secondary' sx={{ overflowWrap: 'anywhere' }}>{note.details.activity}</Typography>}
-            {note.details.sessionId && <Typography variant='body2' color='text.secondary'>{text.attachedSession}</Typography>}
-            {!!note.details.tags.length && <Stack direction='row' spacing={0.5} useFlexGap sx={{ flexWrap: 'wrap' }}>
-                {note.details.tags.map(tag => <Chip key={tag} size='small' label={tag} />)}
-            </Stack>}
-            {runner.errors.map((error, index) => <Alert key={index} severity='error'>{error}</Alert>)}
-            {confirm && <Alert severity='warning'>{text.confirmDelete}</Alert>}
-            <Stack direction='row' spacing={1}>
-                {confirm ? <>
-                    <Button size='small' color='error' disabled={runner.busy} onClick={() => void deleteNote()}>{text.delete}</Button>
-                    <Button size='small' disabled={runner.busy} onClick={() => setConfirm(false)}>{text.cancel}</Button>
+            </p>
+            <p className='journal-note__body'>{note.details.text}</p>
+            {note.details.activity && <p className='journal-page__text journal-page__text--secondary journal-page__text--wrap'>{note.details.activity}</p>}
+            {note.details.sessionId && <p className='journal-page__text journal-page__text--secondary'>{text.attachedSession}</p>}
+            {!!note.details.tags.length && <div className='journal-note__tags'>
+                {note.details.tags.map(tag => <Tag key={tag} value={tag} />)}
+            </div>}
+            {card.errors.map((error, index) => <Message key={index} severity='error' text={error} />)}
+            {card.confirming && <div role='alert'><Message severity='warn' text={text.confirmDelete} live={false} /></div>}
+            <div className='journal-note__actions'>
+                {card.confirming ? <>
+                    <Button size='small' variant='ghost' tone='critical' disabled={card.busy} onClick={() => void card.remove(remove, workspaceId, note, messages)} label={text.delete} />
+                    <Button size='small' variant='ghost' disabled={card.busy} onClick={() => card.confirmDelete(false)} label={text.cancel} />
                 </> : <>
-                    {canEdit && <Button size='small' disabled={runner.busy} onClick={onEdit}>{text.edit}</Button>}
-                    <Button size='small' disabled={runner.busy} onClick={() => void togglePin()}>{note.pinnedAt ? text.unpin : text.pin}</Button>
-                    <Button size='small' color='error' disabled={runner.busy} onClick={() => setConfirm(true)}>{text.delete}</Button>
+                    {canEdit && <Button size='small' variant='ghost' disabled={card.busy} onClick={onEdit} label={text.edit} />}
+                    <Button size='small' variant='ghost' disabled={card.busy} onClick={() => void card.togglePin(pin, workspaceId, note, messages)} label={note.pinnedAt ? text.unpin : text.pin} />
+                    <Button size='small' variant='ghost' tone='critical' disabled={card.busy} onClick={() => card.confirmDelete(true)} label={text.delete} />
                 </>}
-            </Stack>
-        </Stack>
+            </div>
+        </Surface>
     );
-};
+});

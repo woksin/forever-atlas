@@ -9,6 +9,7 @@ using ForeverAtlas.Characters.Talents.SettingTarget;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Talents.Plans;
 
@@ -55,5 +56,6 @@ public record CharacterTalentPlans(CharacterId Id, WorkspaceId WorkspaceId, Tale
         new(new(Guid.Parse(context.EventSourceId.Value)), workspaceId, [], null);
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("talent-plan-change-restored")]
 public record TalentPlanChangeRestored(WorkspaceId WorkspaceId, TalentBuildId? BuildId, TalentBuild? Build, TalentBuildId? TargetBuildId);

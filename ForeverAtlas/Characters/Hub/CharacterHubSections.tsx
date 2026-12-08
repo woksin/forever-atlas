@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Guid } from '@cratis/fundamentals';
-import { Box } from '@mui/material';
 import { useSelectedMarket } from '../../Market/useSelectedMarket';
 import { LevelingEtaPanel } from '../../Progression/Leveling/Eta/LevelingEtaPanel';
 import { AdviceForWorkspace } from '../../Today/Advice/Current/Current';
@@ -18,18 +17,19 @@ import { QuestsSection } from './QuestsSection';
 import { TalentsSection } from './TalentsSection';
 import { TodaySection } from './TodaySection';
 import { UpgradesSection } from './UpgradesSection';
+import './CharacterHub.css';
 
 /** The per-character hub: compact sections, each linking to the page that owns its data. */
 export const CharacterHubSections = ({ characterId, workspaceId, characterName }: { characterId: string; workspaceId: string; characterName: string }) => {
     const { selected: market } = useSelectedMarket();
     const workspace = Guid.parse(workspaceId);
     const [result] = AdviceForWorkspace.use({ workspaceId: workspace, marketKey: market?.key ?? 'default' });
-    const advice = result.hasData ? result.data : undefined;
+    const advice = result.isReady && result.hasData ? result.data : undefined;
     const adviceLoading = !result.hasData && result.isPerforming;
     return <>
         <LoginChecklist characterId={characterId} characterName={characterName} workspaceId={workspace} advice={advice}
             adviceLoading={adviceLoading} adviceUnavailable={!result.isAuthorized || (!result.isPerforming && !result.isSuccess)} />
-        <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 320px), 1fr))' }}>
+        <div className='character-hub__sections'>
             <TodaySection characterId={characterId} data={advice} isLoading={adviceLoading} />
             <HoldingsSection characterId={characterId} workspaceId={workspaceId} />
             <EquipmentAuditSection characterId={characterId} workspaceId={workspaceId} />
@@ -42,6 +42,6 @@ export const CharacterHubSections = ({ characterId, workspaceId, characterName }
             <InstanceEntriesSection characterId={characterId} workspaceId={workspaceId} />
             <MailExpirySection characterId={characterId} workspaceId={workspaceId} />
             <LedgerSection characterId={characterId} workspaceId={workspaceId} />
-        </Box>
+        </div>
     </>;
 };

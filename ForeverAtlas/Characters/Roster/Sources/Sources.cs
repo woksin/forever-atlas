@@ -10,12 +10,12 @@ namespace ForeverAtlas.Characters.Roster.Sources;
 /// Pins the source one section of a character follows, or clears the pin when no source is given (ADR 0151).
 /// </summary>
 [Command]
-public record PinSectionSource(CharacterId CharacterId, SourcedSection Section, string? Source)
+public record PinSectionSource(CharacterId CharacterId, SourcedSection Section, SourceName? Source)
 {
     public Result<SectionSourcePreferenceSet, ValidationResult> Handle(CharacterDetail? character)
     {
         if (character is null) return ValidationResult.Error("Select a character.", [nameof(CharacterId)]);
-        var source = Source;
+        var source = Source?.Value;
 
         // Only a source that holds a value can be followed, so pinning never turns a known section into an unknown one.
         var isObserved = SectionSourceComparison.For(character)
@@ -45,7 +45,7 @@ public class PinSectionSourceValidator : CommandValidator<PinSectionSource>
         RuleFor(command => command.Section).IsInEnum();
 
         // No source clears the pin; that is valid for the live command only.
-        RuleFor(command => command.Source).Must(source => source is null || IsSourceName(source))
+        RuleFor<SourceName?>(command => command.Source).Must(source => source is null || IsSourceName(source.Value))
             .WithMessage("Choose a source by its name.");
     }
 }

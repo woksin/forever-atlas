@@ -1,0 +1,25 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.role-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.role-form__options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.role-form__save {
+    align-self: start;
+}
+
+.role-picker {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-inline-size: 280px;
+}

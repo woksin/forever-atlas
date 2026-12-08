@@ -3,7 +3,8 @@
 
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, Paper, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState, type QueryStateProps } from '../../../Design/QueryState';
 import { DeathDescription, type DeathRecord } from '../../Deaths/DeathDescription';
@@ -11,12 +12,14 @@ import { DeathsForCharacter } from '../../Deaths/Observing/Observing';
 import { deathLogText } from '../../Deaths/deathLogText';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { charactersText, type CharactersText } from '../../charactersText';
-import { JourneyMoment, JourneyMomentKind } from '../JourneyMoment';
+import type { JourneyMoment } from '../JourneyMoment';
+import { JourneyMomentKind } from '../JourneyMomentKind';
 import { JourneyForCharacter } from './Timeline';
 import { JourneyImport } from './JourneyImport';
 import { HardcoreFactsPanel } from '../Hardcore/HardcoreFactsPanel';
 import type { CharacterDetail } from '../../Roster/Detail/Detail';
 import { formatDuration, timeToLevel } from './journeyStats';
+import './JourneyPanel.css';
 
 type Filter = 'all' | 'levels' | 'deaths' | 'firsts';
 
@@ -61,18 +64,18 @@ const timelineRows = (moments: JourneyMoment[], records: DeathRecord[], filter: 
     return rows.sort((left, right) => new Date(right.at).getTime() - new Date(left.at).getTime());
 };
 
-type DeathLogStatusProps = Pick<QueryStateProps, 'isPerforming' | 'hasData' | 'isAuthorized' | 'isSuccess'> & { count: number };
+type DeathLogStatusProps = Pick<QueryStateProps, 'isReady' | 'isPerforming' | 'hasData' | 'isAuthorized' | 'isSuccess'> & { count: number };
 
 const DeathLogStatus = ({ count, ...query }: DeathLogStatusProps) => {
     const text = useTranslation(deathLogText);
     const { fill } = useMessageFormat();
-    return <Box>
-        <Typography component='h4' variant='subtitle1'>{text.timelineTitle}</Typography>
-        <QueryState {...query} isEmpty={count === 0} emptyMessage={text.noRecords}>
-            <Typography variant='body2'>{fill(text.retained, { count })}</Typography>
-            <Typography variant='caption' color='text.secondary'>{text.unverified}</Typography>
+    return <div>
+        <h4 className='journey-panel__heading'>{text.timelineTitle}</h4>
+        <QueryState {...query} hasData={query.hasData} isEmpty={count === 0} emptyMessage={text.noRecords}>
+            <p className='journey-panel__line'>{fill(text.retained, { count })}</p>
+            <span className='journey-panel__caption'>{text.unverified}</span>
         </QueryState>
-    </Box>;
+    </div>;
 };
 
 type Props = { characterId: string; workspaceId: string; isDemo: boolean; identity: Pick<CharacterDetail, 'level' | 'clientBuild'> };
@@ -96,55 +99,56 @@ export const JourneyPanel = ({ characterId, workspaceId, isDemo, identity }: Pro
     const highest = moments.reduce((level, moment) => moment.kind === JourneyMomentKind.levelReached ? Math.max(level, moment.number ?? 0) : level, 0);
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1.5 }}>
-            <Typography id={headingId} variant='h2' component='h2'>{text.title}</Typography>
+        <Surface as='section' className='journey-panel' aria-labelledby={headingId}>
+            <h2 id={headingId} className='journey-panel__title'>{text.title}</h2>
             <JourneyImport characterId={characterId} workspaceId={workspaceId} isDemo={isDemo} />
             <HardcoreFactsPanel characterId={character} workspaceId={workspace} identity={identity}>
-                <DeathLogStatus count={records.length} isPerforming={deathLog.isPerforming} hasData={deathLog.hasData}
+                <DeathLogStatus count={records.length} isReady={deathLog.isReady} isPerforming={deathLog.isPerforming} hasData={deathLog.hasData}
                     isAuthorized={deathLog.isAuthorized} isSuccess={deathLog.isSuccess} />
             </HardcoreFactsPanel>
             {moments.length === 0 && records.length === 0 ? (
-                <Typography color='text.secondary'>{text.empty}</Typography>
+                <p className='journey-panel__line journey-panel__line--secondary'>{text.empty}</p>
             ) : (
                 <>
-                    {moments.length > 0 && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }} aria-label={text.totals}>
-                        <Chip label={format.fill(text.highest, { level: highest || text.none })} />
-                        <Chip label={format.fill(records.length ? deathText.importedDeaths : text.deaths, { count: deaths })} />
-                        <Chip label={format.fill(text.moments, { count: moments.length })} />
-                    </Box>}
+                    {moments.length > 0 && <div className='journey-panel__chips' aria-label={text.totals}>
+                        <Tag value={format.fill(text.highest, { level: highest || text.none })} />
+                        <Tag value={format.fill(records.length ? deathText.importedDeaths : text.deaths, { count: deaths })} />
+                        <Tag value={format.fill(text.moments, { count: moments.length })} />
+                    </div>}
                     {durations.length > 0 && (
-                        <Box>
-                            <Typography variant='subtitle1'>{text.timeToLevel}</Typography>
-                            <Box component='ul' aria-label={text.timeToLevel} sx={{ m: 0, pl: 2, columnWidth: 160 }}>
+                        <div>
+                            <h6 className='journey-panel__heading'>{text.timeToLevel}</h6>
+                            <ul aria-label={text.timeToLevel} className='journey-panel__list journey-panel__durations'>
                                 {durations.map(item => <li key={item.level}>{format.fill(text.levelDuration, { level: item.level, duration: formatDuration(item.seconds, text, format) })}</li>)}
-                            </Box>
-                            <Typography variant='body2' color='text.secondary'>{text.timeToLevelNote}</Typography>
-                        </Box>
+                            </ul>
+                            <p className='journey-panel__line journey-panel__line--secondary'>{text.timeToLevelNote}</p>
+                        </div>
                     )}
-                    <Box role='group' aria-label={text.filterLabel} sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    <div role='group' aria-label={text.filterLabel} className='journey-panel__chips'>
                         {filters.map(item => (
-                            <Chip
+                            <Button
                                 key={item.value}
+                                size='small'
+                                shape='pill'
+                                variant={filter === item.value ? 'solid' : 'outline'}
                                 label={text[item.label]}
-                                clickable
-                                color={filter === item.value ? 'primary' : 'default'}
                                 aria-pressed={filter === item.value}
                                 onClick={() => setFilter(item.value)}
                             />
                         ))}
-                    </Box>
-                    {shown.length === 0 ? <Alert severity='info'>{text.nothingOfKind}</Alert> : (
-                        <Box component='ol' aria-label={text.timeline} sx={{ listStyle: 'none', m: 0, p: 0, display: 'grid', gap: 0.5 }}>
+                    </div>
+                    {shown.length === 0 ? <div role='alert'><Message severity='info' text={text.nothingOfKind} live={false} /></div> : (
+                        <ol aria-label={text.timeline} className='journey-panel__timeline'>
                             {shown.map(row => (
-                                <Box component='li' key={row.key} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                                    <Typography variant='body2' color='text.secondary' sx={{ minWidth: { sm: 150 } }}>{format.instant(row.at)}</Typography>
-                                    <Typography variant='body2'>{row.description}</Typography>
-                                </Box>
+                                <li key={row.key} className='journey-panel__moment'>
+                                    <p className='journey-panel__line journey-panel__line--secondary journey-panel__when'>{format.instant(row.at)}</p>
+                                    <p className='journey-panel__line'>{row.description}</p>
+                                </li>
                             ))}
-                        </Box>
+                        </ol>
                     )}
                 </>
             )}
-        </Paper>
+        </Surface>
     );
 };

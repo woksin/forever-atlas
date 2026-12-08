@@ -3,7 +3,8 @@
 
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { MenuItem, Paper, TableContainer, TextField, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { useId, useState } from 'react';
 import { useNow } from '../../../Agenda/useNow';
 import { formatRelative } from '../../../Design/format';
@@ -12,6 +13,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { PerformanceTrend } from './PerformanceTrend';
 import { PerformanceHistoryForCharacter } from './Reading';
 import { performanceText } from './performanceText';
+import './PerformancePanel.css';
 
 export const PerformancePanel = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: Guid }) => {
     const text = useTranslation(performanceText);
@@ -28,21 +30,23 @@ export const PerformancePanel = ({ workspaceId, characterId }: { workspaceId: Gu
     }
     const encounterId = selected !== undefined && encounters.has(selected) ? selected : encounters.keys().next().value;
     const points = history?.points.filter(point => point.encounter.encounterId === encounterId).reverse() ?? [];
-    return <Paper variant='outlined' component='section' aria-labelledby={titleId} sx={{ p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1, minWidth: 0 }}>
-        <Typography id={titleId} component='h2' variant='h2'>{text.title}</Typography>
-        <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
-        <QueryState {...result} isEmpty={!history || points.length === 0} emptyMessage={text.notObserved}>
+    return <Surface as='section' className='performance-panel' aria-labelledby={titleId}>
+        <h2 id={titleId} className='performance-panel__title'>{text.title}</h2>
+        <p className='performance-panel__text performance-panel__text--secondary'>{text.note}</p>
+        <QueryState {...result} hasData={result.hasData} isEmpty={!history || points.length === 0} emptyMessage={text.notObserved}>
             {history && <>
-                <Typography variant='body2' color='text.secondary'>{format.fill(text.fileAge, {
+                <p className='performance-panel__text performance-panel__text--secondary'>{format.fill(text.fileAge, {
                     when: format.instant(history.fileModifiedAt), age: formatRelative(history.fileModifiedAt, now, format.locale),
-                })}</Typography>
-                <TextField select size='small' label={text.encounter} value={encounterId ?? ''}
-                    onChange={event => setSelected(Number(event.target.value))} sx={{ justifySelf: 'start', minWidth: 200 }}>
-                    {[...encounters].map(([id, name]) => <MenuItem key={id} value={id}>{`${name} (#${id})`}</MenuItem>)}
-                </TextField>
-                <Typography variant='body2' color='text.secondary'>{text.contextNote}</Typography>
-                <TableContainer><PerformanceTrend points={points} /></TableContainer>
+                })}</p>
+                <div className='performance-panel__encounter'>
+                    <label id={`${titleId}-encounter-label`} htmlFor={`${titleId}-encounter`}>{text.encounter}</label>
+                    <Dropdown<number | null> id={`${titleId}-encounter`} aria-labelledby={`${titleId}-encounter-label`} placeholder='' value={encounterId ?? null}
+                        onChange={value => { if (value != null) setSelected(value); }}
+                        options={[...encounters].map(([id, name]) => ({ value: id, label: `${name} (#${id})` }))} />
+                </div>
+                <p className='performance-panel__text performance-panel__text--secondary'>{text.contextNote}</p>
+                <div className='performance-panel__table'><PerformanceTrend points={points} /></div>
             </>}
         </QueryState>
-    </Paper>;
+    </Surface>;
 };

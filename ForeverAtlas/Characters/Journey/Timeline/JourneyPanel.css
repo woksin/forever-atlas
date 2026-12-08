@@ -1,0 +1,82 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.journey-panel[data-cratis-part='root'] {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+}
+
+.journey-panel__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.journey-panel__heading {
+    margin: 0;
+    font-weight: 600;
+}
+
+.journey-panel__line {
+    margin: 0;
+}
+
+.journey-panel__line--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.journey-panel__caption {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.journey-panel__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.journey-panel__list {
+    margin: 0;
+    padding-inline-start: 16px;
+}
+
+.journey-panel__durations {
+    column-width: 160px;
+}
+
+.journey-panel__timeline {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.journey-panel__moment {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.journey-import {
+    display: grid;
+    gap: 8px;
+}
+
+.journey-import__file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (min-width: 600px) {
+    .journey-panel[data-cratis-part='root'] {
+        padding: 16px;
+    }
+
+    .journey-panel__when {
+        min-inline-size: 150px;
+    }
+}

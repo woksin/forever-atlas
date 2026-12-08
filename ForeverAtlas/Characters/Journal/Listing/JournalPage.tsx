@@ -1,11 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Button as ActionButton, TextInput } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import { AtlasLinkButton } from '../../../Design/AtlasLink';
 import { QueryState } from '../../../Design/QueryState';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../../Roster/Directory/Directory';
@@ -14,12 +16,14 @@ import { journalText } from '../journalText';
 import { JournalNoteCard } from './JournalNoteCard';
 import { journalLink, newestFirst, useJournalNotes } from './journalView';
 import type { JournalNote } from './Listing';
+import '../journal.css';
 
 const Journal = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: string }) => {
     const text = useTranslation(journalText);
     const { result, book } = useJournalNotes(workspaceId);
     const [characters] = CharactersInWorkspace.use({ workspaceId });
     const [search, setSearch] = useState('');
+    const searchId = useId();
     const navigate = useNavigate();
     const [editor, setEditor] = useState<JournalNote | 'new'>();
     const roster = characters.data.filter(row => row.workspaceId.toString() === workspaceId.toString());
@@ -35,28 +39,33 @@ const Journal = ({ workspaceId, characterId }: { workspaceId: Guid; characterId:
     const returnTo = `/characters${characterId ? `/${encodeURIComponent(characterId)}` : ''}?workspace=${workspaceId}`;
 
     return (
-        <QueryState {...result}>
-            <Stack spacing={2}>
-                <Stack direction='row' spacing={1}>
-                    <Button component={Link} to={returnTo}>{text.back}</Button>
-                    {!editor && <Button variant='contained' disabled={!active.length} onClick={() => setEditor('new')}>{text.add}</Button>}
-                </Stack>
+        <QueryState {...result} hasData={result.hasData}>
+            <div className='journal-page'>
+                <div className='journal-page__row'>
+                    <AtlasLinkButton to={returnTo} variant='ghost'>{text.back}</AtlasLinkButton>
+                    {!editor && <ActionButton disabled={!active.length} onClick={() => setEditor('new')} label={text.add} />}
+                </div>
                 {editor ? <JournalNoteForm workspaceId={workspaceId} roster={active}
                     initialCharacter={active.find(row => row.id.toString() === characterId)?.id.toString()}
                     note={editor === 'new' ? undefined : editor} onDone={() => setEditor(undefined)} /> : <>
-                    <TextField select size='small' label={text.character} value={characterId}
-                        onChange={event => navigate(journalLink(workspaceId, event.target.value))}>
-                        <MenuItem value=''>{text.all}</MenuItem>
-                        {characterId && !names.has(characterId) && <MenuItem value={characterId}>{text.unknownCharacter}</MenuItem>}
-                        {roster.map(row => <MenuItem key={row.id.toString()} value={row.id.toString()}>{row.name}</MenuItem>)}
-                    </TextField>
-                    <TextField size='small' label={text.search} value={search} onChange={event => setSearch(event.target.value)} />
-                    {visible.length === 0 && <Typography role='status' color='text.secondary'>{filtered.length ? text.noMatches : text.empty}</Typography>}
+                    <div className='journal-form__field'>
+                        <label id={`${searchId}-character-label`} htmlFor={`${searchId}-character`}>{text.character}</label>
+                        <Dropdown<string | null> id={`${searchId}-character`} aria-labelledby={`${searchId}-character-label`} placeholder='' value={characterId}
+                            onChange={value => { if (value != null) navigate(journalLink(workspaceId, value)); }}
+                            options={[{ value: '', label: text.all },
+                                ...(characterId && !names.has(characterId) ? [{ value: characterId, label: text.unknownCharacter }] : []),
+                                ...roster.map(row => ({ value: row.id.toString(), label: row.name.toString() }))]} />
+                    </div>
+                    <div className='journal-form__field'>
+                        <label htmlFor={searchId}>{text.search}</label>
+                        <TextInput id={searchId} value={search} onChange={setSearch} />
+                    </div>
+                    {visible.length === 0 && <p role='status' className='journal-page__text journal-page__text--secondary'>{filtered.length ? text.noMatches : text.empty}</p>}
                     {visible.map(note => <JournalNoteCard key={note.id.toString()} workspaceId={workspaceId} note={note}
                         character={names.get(note.characterId.toString()) ?? text.unknownCharacter}
                         canEdit={names.has(note.characterId.toString())} onEdit={() => setEditor(note)} />)}
                 </>}
-            </Stack>
+            </div>
         </QueryState>
     );
 };
@@ -69,11 +78,11 @@ export const JournalPage = () => {
     const workspace = !explicitWorkspace || selected?.id.toString() === explicitWorkspace ? selected : undefined;
     const characterId = params.get('character') ?? '';
     return (
-        <Stack component='section' spacing={2}>
-            <Typography variant='h1' component='h1'>{text.title}</Typography>
-            <Typography color='text.secondary'>{text.intro}</Typography>
+        <section className='journal-page'>
+            <h1 className='journal-page__title'>{text.title}</h1>
+            <p className='journal-page__text journal-page__text--secondary'>{text.intro}</p>
             {workspace ? <Journal key={`${workspace.id}:${characterId}`} workspaceId={workspace.id} characterId={characterId} />
-                : <Typography color='text.secondary'>{isLoading ? text.loading : text.noWorkspace}</Typography>}
-        </Stack>
+                : <p className='journal-page__text journal-page__text--secondary'>{isLoading ? text.loading : text.noWorkspace}</p>}
+        </section>
     );
 };

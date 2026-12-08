@@ -7,6 +7,7 @@ using ForeverAtlas.Characters.Performance.History;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Performance.Importing;
 
@@ -56,5 +57,6 @@ public class ImportCharacterPerformanceValidator : CommandValidator<ImportCharac
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("character-performance-observed")]
 public record CharacterPerformanceObserved(WorkspaceId WorkspaceId, string Layout, DateTimeOffset FileModifiedAt, PerformanceRow[] Rows);

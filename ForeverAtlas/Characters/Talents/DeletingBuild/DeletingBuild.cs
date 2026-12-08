@@ -7,6 +7,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Talents.DeletingBuild;
 
@@ -26,5 +27,6 @@ public record DeleteTalentBuild(WorkspaceId WorkspaceId, CharacterId CharacterId
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("talent-build-deleted")]
 public record TalentBuildDeleted(WorkspaceId WorkspaceId, TalentBuildId BuildId);

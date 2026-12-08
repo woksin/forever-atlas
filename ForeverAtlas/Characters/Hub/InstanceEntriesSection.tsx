@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { HourlyCapInWorkspace, InstanceCapSummary } from '../../Agenda/Instances';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -27,7 +26,7 @@ export const InstanceEntriesSection = ({ characterId, workspaceId }: HubProps) =
             howToImport={text.howToImport}
             link={{ to: `/agenda?character=${characterId}`, label: text.open }}>
             {cap && <>
-                <Typography variant='body2'>{format.fill(text.summary, { used: cap.entriesInLastHour, mine: mine.length })}</Typography>
+                <p className='hub-section__text'>{format.fill(text.summary, { used: cap.entriesInLastHour, mine: mine.length })}</p>
                 <InstanceCapSummary estimate={cap.estimate} />
             </>}
             <HubRows label={text.ariaLabel}>

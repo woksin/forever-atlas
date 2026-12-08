@@ -7,6 +7,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Talents.SettingTarget;
 
@@ -26,5 +27,6 @@ public record SetTalentBuildTarget(WorkspaceId WorkspaceId, CharacterId Characte
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("talent-build-target-set")]
 public record TalentBuildTargetSet(WorkspaceId WorkspaceId, TalentBuildId? BuildId);

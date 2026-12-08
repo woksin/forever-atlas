@@ -7,7 +7,7 @@ using ForeverAtlas.Workspaces;
 namespace ForeverAtlas.Characters.Talents.Compare;
 
 [ReadModel]
-public record AltTalentBuild(CharacterId CharacterId, string CharacterName, string? ClassName,
+public record AltTalentBuild(CharacterId CharacterId, CharacterName CharacterName, string? ClassName,
     ExportedSpecSnapshot? Snapshot, DateTimeOffset? PreviousBuildAt)
 {
     public static ISubject<IEnumerable<AltTalentBuild>> TalentBuildsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
@@ -21,7 +21,7 @@ public record AltTalentBuild(CharacterId CharacterId, string CharacterName, stri
         return characters.Select(character =>
         {
             var reading = byCharacter.GetValueOrDefault(character.Id);
-            return new AltTalentBuild(character.Id, character.Name.Value, character.Class, reading?.Snapshot, reading?.PreviousBuildAt);
-        }).OrderBy(row => row.ClassName, StringComparer.OrdinalIgnoreCase).ThenBy(row => row.CharacterName, StringComparer.OrdinalIgnoreCase);
+            return new AltTalentBuild(character.Id, character.Name, character.Class, reading?.Snapshot, reading?.PreviousBuildAt);
+        }).OrderBy(row => row.ClassName, StringComparer.OrdinalIgnoreCase).ThenBy(row => row.CharacterName.Value, StringComparer.OrdinalIgnoreCase);
     }
 }

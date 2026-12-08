@@ -1,6 +1,7 @@
 using ForeverAtlas.Characters.WeaponSkills.Tracking;
 using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Agenda.Repeatables.Observing;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Progression.Quests.RewardChoices;
 using ForeverAtlas.Farming.Gathering.Observing;
 using ForeverAtlas.Progression.Quests.ItemNeeds;
@@ -11,7 +12,6 @@ using ForeverAtlas.Progression.Instances.Recaps;
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Identity;
-using ForeverAtlas.Characters.Roster.Currencies;
 using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Goals.Gold.Reserving;
 using ForeverAtlas.Onboarding.Setup.Mapping;
@@ -86,19 +86,8 @@ public record CharacterDetail(
         return LinkedObservations.Combine(kept, await rm.Current<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.LinkedInto == id));
     }
 
-    public static ISubject<IEnumerable<CharacterEquipment>> EquipmentInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        LinkedObservations.Observe(workspaceId, rm)
-            .Select(characters => characters.Where(character => character.Equipment is not null || character.RepairQuote is not null))
-            .Select(characters => characters.Select(character => new CharacterEquipment(character.Id, character.Equipment, character.RepairQuote)))
-            .AsLiveQuery();
-
-    public static async Task<CurrencyBalanceSnapshot?> CurrencyBalancesOnCharacter(WorkspaceId workspaceId, CharacterId id, IReadModels rm) =>
-        (await CharacterById(workspaceId, id, rm))?.ObservedBalances();
-
-    public static ISubject<IEnumerable<AccountCurrencyTotal>> CurrencyTotalsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
-        LinkedObservations.Observe(workspaceId, rm)
-            .Select(AccountCurrencyTotal.FromCharacters)
-            .AsLiveQuery();
+    public static Task<CharacterDetail?> CharacterByIdInWorkspace(CharacterId id, WorkspaceId workspaceId, IReadModels rm) =>
+        CharacterById(workspaceId, id, rm);
 
     public static CharacterDetail? Reduce(WorkspaceItemRemoved removed, CharacterDetail? current) => null;
 
@@ -354,7 +343,15 @@ public record InventorySection(SectionCompleteness Completeness, DateTimeOffset?
 
 public record AuctionSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedAuctionListing>? Listings, string? Source = null);
 
-public record CharacterEquipment(CharacterId Id, EquipmentSection? Equipment, ExportedRepairQuote? RepairQuote = null);
+[ReadModel]
+public record CharacterEquipment(CharacterId Id, EquipmentSection? Equipment, ExportedRepairQuote? RepairQuote = null)
+{
+    public static ISubject<IEnumerable<CharacterEquipment>> EquipmentInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        LinkedObservations.Observe(workspaceId, rm)
+            .Select(characters => characters.Where(character => character.Equipment is not null || character.RepairQuote is not null))
+            .Select(characters => characters.Select(character => new CharacterEquipment(character.Id, character.Equipment, character.RepairQuote)))
+            .AsLiveQuery();
+}
 
 public record EquipmentSection(
     SectionCompleteness Completeness,
@@ -364,7 +361,12 @@ public record EquipmentSection(
 
 public record ProfessionsSection(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, IEnumerable<ObservedProfession> Skills, string? Source = null);
 
-public record CurrencyBalanceSnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, ObservedCurrencyBalance[] Balances, string? Source);
+[ReadModel]
+public record CurrencyBalanceSnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, ObservedCurrencyBalance[] Balances, string? Source)
+{
+    public static async Task<CurrencyBalanceSnapshot?> CurrencyBalancesOnCharacter(WorkspaceId workspaceId, CharacterId id, IReadModels rm) =>
+        (await CharacterDetail.CharacterById(workspaceId, id, rm))?.ObservedBalances();
+}
 
 public record CurrencySnapshot(SectionCompleteness Completeness, DateTimeOffset? ObservedAt, Copper? Copper,
     string? Source = null, IEnumerable<ObservedCurrency>? Currencies = null);

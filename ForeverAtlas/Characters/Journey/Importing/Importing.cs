@@ -9,6 +9,7 @@ using ForeverAtlas.Characters.Journey.Timeline;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Journey.Importing;
 
@@ -78,5 +79,6 @@ public class ImportAutoBiographerJourneyValidator : CommandValidator<ImportAutoB
 /// </summary>
 /// <param name="SourceId">Opaque identity of the AutoBiographer character the moments came from, when the file named one.</param>
 /// <param name="Moments">The moments added.</param>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("character-journey-moments-recorded")]
 public record JourneyMomentsRecorded(string? SourceId, JourneyMoment[] Moments);

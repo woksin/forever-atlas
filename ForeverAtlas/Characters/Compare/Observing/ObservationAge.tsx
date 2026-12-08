@@ -2,13 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Typography } from '@mui/material';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { assessEvidenceAge, evidenceAgeMarkers, type EvidenceSource } from '../../../Design/evidence';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { characterComparisonText } from './characterComparisonText';
+import './CharacterComparison.css';
 
 interface ObservationAgeProps {
     observedAt?: Date | null;
@@ -30,7 +30,7 @@ export const ObservationAge = ({ observedAt, completeness, source = 'characterSe
         age.stale && text.stale,
         ...evidenceAgeMarkers(age, format.locale),
     ].filter(Boolean).join(' · ');
-    return <Typography component='div' variant='caption' color='text.secondary' title={at ? format.instant(at) : undefined}>
+    return <div className='observation-age' title={at ? format.instant(at) : undefined}>
         {label ? format.fill(label, { evidence }) : evidence}
-    </Typography>;
+    </div>;
 };

@@ -1,10 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Chip, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Chip, Message } from '@cratis/components/Display';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { useId } from 'react';
+import { AtlasLinkButton } from '../../../Design/AtlasLink';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { useEquipmentWarnings } from '../../../Settings/EquipmentWarnings/useEquipmentWarnings';
@@ -14,6 +17,7 @@ import { ComparisonForCharacters, type CharacterComparison } from './Observing';
 import { ComparisonTable } from './ComparisonTable';
 import { RoleWhatIf } from './RoleWhatIf';
 import { characterComparisonText } from './characterComparisonText';
+import './CharacterComparison.css';
 
 export const characterComparisonPath = '/characters/compare';
 const selectionKey = 'character';
@@ -23,7 +27,7 @@ type LabelOf = (character: Pick<CharacterComparison, 'name' | 'class' | 'region'
 
 export const CharacterComparisonLink = ({ workspaceId }: { workspaceId: Guid }) => {
     const { title } = useTranslation(characterComparisonText);
-    return <Button component={Link} to={`${characterComparisonPath}?workspace=${workspaceId.toString()}`} sx={{ alignSelf: 'flex-start' }}>{title}</Button>;
+    return <AtlasLinkButton to={`${characterComparisonPath}?workspace=${workspaceId.toString()}`} variant='ghost' style={{ alignSelf: 'flex-start' }}>{title}</AtlasLinkButton>;
 };
 
 const ComparisonResults = ({ workspaceId, ids, labelOf }: { workspaceId: Guid; ids: string[]; labelOf: LabelOf }) => {
@@ -34,7 +38,7 @@ const ComparisonResults = ({ workspaceId, ids, labelOf }: { workspaceId: Guid; i
         .map(character => [character.id.toString(), character]));
     const ordered = ids.flatMap(id => { const row = rows.get(id); return row ? [row] : []; });
     const isComplete = ordered.length === ids.length;
-    return <QueryState {...result} isEmpty={!isComplete} emptyMessage={text.unavailable}>
+    return <QueryState {...result} hasData={result.hasData} isEmpty={!isComplete} emptyMessage={text.unavailable}>
         {isComplete && <>
             <ComparisonTable characters={ordered} labelOf={labelOf} policy={query.isSuccess && query.isAuthorized ? policy : undefined} />
             <RoleWhatIf characters={ordered} labelOf={labelOf} />
@@ -59,6 +63,7 @@ const ComparisonSelection = ({ workspaceId }: { workspaceId: Guid }) => {
         .sort((first, second) => first.label.localeCompare(second.label, format.locale) || first.id.localeCompare(second.id));
     const requested = params.getAll(selectionKey).map(id => id.toLowerCase());
     const ids = [...new Set(requested.filter(id => options.some(option => option.id === id)))].slice(0, maximumSelection);
+    const addId = useId();
     const canAdd = ids.length < maximumSelection && ids.length < options.length;
     const select = (nextIds: string[]) => {
         const next = new URLSearchParams(params);
@@ -68,24 +73,26 @@ const ComparisonSelection = ({ workspaceId }: { workspaceId: Guid }) => {
         setParams(next);
     };
 
-    return <QueryState {...directory} isEmpty={options.length < 2} emptyMessage={text.tooFew}>
-        {requested.length !== ids.length && <Alert severity='warning'>{text.unavailable}</Alert>}
-        <Stack spacing={1}>
-            {canAdd && <TextField select size='small' label={text.addCharacter} value='' onChange={event => select([...ids, event.target.value])}
-                sx={{ width: { xs: '100%', sm: 320 } }}>
-                {options.filter(option => !ids.includes(option.id)).map(option => <MenuItem key={option.id} value={option.id} sx={{ whiteSpace: 'normal' }}>{option.label}</MenuItem>)}
-            </TextField>}
-            <Stack direction='row' flexWrap='wrap' gap={1} role='group' aria-label={text.selection}>
+    return <QueryState {...directory} hasData={directory.hasData} isEmpty={options.length < 2} emptyMessage={text.tooFew}>
+        {requested.length !== ids.length && <div role='alert'><Message severity='warn' text={text.unavailable} live={false} /></div>}
+        <div className='character-comparison__selection'>
+            {canAdd && <div className='character-comparison__add'>
+                <label id={`${addId}-label`} htmlFor={addId}>{text.addCharacter}</label>
+                <Dropdown<string | null> id={addId} aria-labelledby={`${addId}-label`} placeholder='' value={null}
+                    onChange={value => { if (value != null) select([...ids, value]); }}
+                    options={options.filter(option => !ids.includes(option.id)).map(option => ({ value: option.id, label: option.label }))} />
+            </div>}
+            <div className='character-comparison__chips' role='group' aria-label={text.selection}>
                 {ids.flatMap(id => {
                     const option = options.find(item => item.id === id);
-                    return option ? [<Chip key={id} label={option.label} aria-label={format.fill(text.remove, { name: option.label })}
-                        onDelete={() => select(ids.filter(value => value !== id))} sx={{ maxWidth: '100%' }} />] : [];
+                    return option ? [<Chip key={id} label={option.label} removable removeAriaLabel={format.fill(text.remove, { name: option.label })}
+                        onRemove={() => select(ids.filter(value => value !== id))} />] : [];
                 })}
-            </Stack>
-            {ids.length === maximumSelection && <Typography role='status' color='text.secondary'>{text.limit}</Typography>}
-        </Stack>
+            </div>
+            {ids.length === maximumSelection && <p role='status' className='character-comparison__status'>{text.limit}</p>}
+        </div>
         {ids.length >= 2 ? <ComparisonResults key={ids.join(',')} workspaceId={workspaceId} ids={ids} labelOf={labelOf} />
-            : <Typography role='status' color='text.secondary'>{text.pickTwo}</Typography>}
+            : <p role='status' className='character-comparison__status'>{text.pickTwo}</p>}
     </QueryState>;
 };
 
@@ -93,12 +100,12 @@ export const CharacterComparisonPage = () => {
     const text = useTranslation(characterComparisonText);
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const back = selected ? `/characters?workspace=${selected.id.toString()}` : '/characters';
-    return <Stack component='section' spacing={2} sx={{ minWidth: 0 }}>
-        <Button component={Link} to={back} sx={{ alignSelf: 'flex-start' }}>{text.back}</Button>
-        <Typography component='h1' variant='h1'>{text.title}</Typography>
-        <Typography color='text.secondary'>{text.intro}</Typography>
-        <QueryState isPerforming={isLoading} hasData={!!selected} isAuthorized isSuccess={!isFailed} isEmpty={!selected} emptyMessage={text.noWorkspace}>
+    return <section className='character-comparison'>
+        <AtlasLinkButton to={back} variant='ghost' style={{ alignSelf: 'flex-start' }}>{text.back}</AtlasLinkButton>
+        <h1 className='character-comparison__title'>{text.title}</h1>
+        <p className='character-comparison__note'>{text.intro}</p>
+        <QueryState isReady isPerforming={isLoading} hasData={!!selected} isAuthorized isSuccess={!isFailed} isEmpty={!selected} emptyMessage={text.noWorkspace}>
             {selected && <ComparisonSelection key={selected.id.toString()} workspaceId={selected.id} />}
         </QueryState>
-    </Stack>;
+    </section>;
 };

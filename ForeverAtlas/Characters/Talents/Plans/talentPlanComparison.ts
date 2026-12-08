@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import type { CharacterTalents } from '../Observing/TalentsQuery';
+import type { CharacterTalents } from '../Observing/Observing';
 import type { PlannedTalent } from './planTypes';
 
 export const talentKey = (row: PlannedTalent) => `${row.treeIndex}:${row.index}`;

@@ -9,12 +9,13 @@ using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.WeaponSkills.Tracking;
 
 /// <summary>Names one weapon type as it appears in the trainer service list; blank clears tracking.</summary>
 [Command]
-public record SetTrackedWeaponType(WorkspaceId WorkspaceId, CharacterId CharacterId, string? WeaponType) : ICanProvideEventSourceId
+public record SetTrackedWeaponType(WorkspaceId WorkspaceId, CharacterId CharacterId, TrackedWeaponType? WeaponType) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
 
@@ -23,7 +24,7 @@ public record SetTrackedWeaponType(WorkspaceId WorkspaceId, CharacterId Characte
         if (character is not { RetiredAt: null } || character.WorkspaceId != WorkspaceId)
             return ValidationResult.Error("Choose an active character in this workspace.", [nameof(CharacterId)]);
 
-        var name = WeaponType?.Trim();
+        var name = WeaponType?.Value.Trim();
         var tracked = string.IsNullOrEmpty(name) ? null : name;
         return Result<IEnumerable<TrackedWeaponTypeSet>, ValidationResult>.Success(
             tracked == character.TrackedWeaponType ? [] : [new(tracked)]);
@@ -36,11 +37,12 @@ public class SetTrackedWeaponTypeValidator : CommandValidator<SetTrackedWeaponTy
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.WeaponType).Must(TrackedWeaponTypeSet.ValidInput)
+        RuleFor<TrackedWeaponType?>(command => command.WeaponType).Must(weaponType => TrackedWeaponTypeSet.ValidInput(weaponType?.Value))
             .WithMessage("Enter a trainer service name of at most 96 characters, or leave it blank to stop tracking.");
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("tracked-weapon-type-set")]
 public record TrackedWeaponTypeSet(string? WeaponType)
 {

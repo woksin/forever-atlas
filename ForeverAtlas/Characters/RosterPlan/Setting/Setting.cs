@@ -8,6 +8,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.RosterPlan.Plans;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.RosterPlan.Setting;
 
@@ -38,5 +39,6 @@ public class SetRosterPlanValidator : CommandValidator<SetRosterPlan>
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("roster-plan-set")]
 public record RosterPlanSet(WorkspaceId WorkspaceId, RosterPlan Plan);

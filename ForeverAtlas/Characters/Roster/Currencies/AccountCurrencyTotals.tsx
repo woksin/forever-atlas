@@ -4,13 +4,13 @@
 import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
 import { formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
-import { panelPadding, scrollTableSx } from '../../../Design/responsive';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { charactersText } from '../../charactersText';
-import { CurrencyTotalsInWorkspace } from '../Detail/Detail';
+import { CurrencyTotalsInWorkspace } from './AccountCurrencyTotal';
+import './Currencies.css';
 
 export const AccountCurrencyTotals = ({ workspaceId }: { workspaceId: Guid }) => {
     const { currencies: text, detail } = useTranslation(charactersText);
@@ -20,42 +20,41 @@ export const AccountCurrencyTotals = ({ workspaceId }: { workspaceId: Guid }) =>
     const totals = result.data ?? [];
 
     return (
-        <Paper component='section' variant='outlined' aria-labelledby={heading} sx={{ p: panelPadding, minWidth: 0 }}>
-            <Typography id={heading} component='h2' variant='h6'>{text.totalsTitle}</Typography>
-            <Typography color='text.secondary'>{text.totalsNote}</Typography>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized}
+        <Surface as='section' className='currency-panel' aria-labelledby={heading}>
+            <h2 id={heading} className='currency-panel__title'>{text.totalsTitle}</h2>
+            <p className='currency-panel__text currency-panel__text--secondary'>{text.totalsNote}</p>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized}
                 isSuccess={result.isSuccess} isEmpty={totals.length === 0} emptyMessage={text.noTotals}>
-                <TableContainer role='region' aria-labelledby={heading} tabIndex={0}
-                    sx={{ '& table td:first-of-type:not(:first-child)': { position: 'static' } }}>
-                    <Table size='small' aria-labelledby={heading} sx={scrollTableSx}>
-                        <TableHead><TableRow>
-                            <TableCell scope='col'>{text.currency}</TableCell>
-                            <TableCell scope='col'>{text.account}</TableCell>
-                            <TableCell scope='col' align='right'>{text.total}</TableCell>
-                            <TableCell scope='col'>{text.coverage}</TableCell>
-                            <TableCell scope='col'>{text.age}</TableCell>
-                        </TableRow></TableHead>
-                        <TableBody>
+                <div className='currency-scroll' role='region' aria-labelledby={heading} tabIndex={0}>
+                    <table className='currency-table' aria-labelledby={heading}>
+                        <thead><tr>
+                            <th scope='col'>{text.currency}</th>
+                            <th scope='col'>{text.account}</th>
+                            <th scope='col' className='currency-table__number'>{text.total}</th>
+                            <th scope='col'>{text.coverage}</th>
+                            <th scope='col'>{text.age}</th>
+                        </tr></thead>
+                        <tbody>
                             {totals.map(row => (
-                                <TableRow key={JSON.stringify([row.accountAlias, row.region, row.ruleset, row.isDemo, row.currencyId])}>
-                                    <TableCell component='th' scope='row' sx={{ overflowWrap: 'anywhere' }}>
+                                <tr key={JSON.stringify([row.accountAlias, row.region, row.ruleset, row.isDemo, row.currencyId])}>
+                                    <th scope='row'>
                                         {row.name?.trim() ? format.fill(text.namedId, { name: row.name, id: row.currencyId }) : format.fill(text.unnamedId, { id: row.currencyId })}
-                                    </TableCell>
-                                    <TableCell sx={{ overflowWrap: 'anywhere' }}>
+                                    </th>
+                                    <td className='currency-table__wrap'>
                                         {row.accountAlias} · {row.region} / {row.ruleset}{row.isDemo && ` · ${detail.demoData}`}
-                                    </TableCell>
-                                    <TableCell align='right'>{format.number(row.quantity)}</TableCell>
-                                    <TableCell>{format.fill(text.observedCount, { count: row.charactersObserved, total: row.charactersInScope })}</TableCell>
-                                    <TableCell>
+                                    </td>
+                                    <td className='currency-table__number'>{format.number(row.quantity)}</td>
+                                    <td>{format.fill(text.observedCount, { count: row.charactersObserved, total: row.charactersInScope })}</td>
+                                    <td>
                                         {row.oldestObservedAt ? formatRelative(row.oldestObservedAt, undefined, format.locale) : text.undated}
-                                        {row.oldestObservedAt && row.hasUndatedBalances && <Typography variant='body2'>{text.someUndated}</Typography>}
-                                    </TableCell>
-                                </TableRow>
+                                        {row.oldestObservedAt && row.hasUndatedBalances && <p className='currency-panel__text'>{text.someUndated}</p>}
+                                    </td>
+                                </tr>
                             ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                        </tbody>
+                    </table>
+                </div>
             </QueryState>
-        </Paper>
+        </Surface>
     );
 };

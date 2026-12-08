@@ -1,11 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { useId, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Accordion, AccordionDetails, AccordionSummary, Box, Chip, Link, Paper, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
 import { useCharacterAgendaItems } from '../../Agenda/useAgendaItems';
 import { useNow } from '../../Agenda/useNow';
 import { formatRelative } from '../../Design/format';
@@ -18,6 +19,7 @@ import { labelOf, todayText } from '../../Today/todayText';
 import { agendaChecklistRows, bagChecklistRows, todayChecklistRows } from './loginChecklistRows';
 import type { ChecklistRow } from './loginChecklistRows';
 import { loginChecklistText } from './loginChecklistText';
+import './LoginChecklist.css';
 
 interface EvidenceProps {
     characterId: string;
@@ -34,14 +36,14 @@ const ChecklistLine = ({ row, now }: { row: ChecklistRow; now: Date }) => {
         ? format.fill(row.page === 'today' ? text.oldestEvidenceAge : text.evidenceAge, { age: formatRelative(row.evidenceAt, now, format.locale) })
         : text.unknownAge;
     return (
-        <Box component='li' sx={{ display: 'flex', gap: 1, alignItems: 'baseline', flexWrap: 'wrap' }}>
-            <Typography variant='body2' component='span'>{row.title}</Typography>
-            <Typography variant='caption' color='text.secondary'>{age}</Typography>
-            {row.someUndated && <Typography variant='caption' color='text.secondary'>{text.undatedEvidence}</Typography>}
-            {row.stale && <Chip size='small' color='warning' label={text.stale} />}
-            {row.usesFixture && <Chip size='small' variant='outlined' label={text.fixture} />}
-            <Link component={RouterLink} to={row.to} variant='body2'>{text[row.page]}</Link>
-        </Box>
+        <li className='login-checklist__line'>
+            <span>{row.title}</span>
+            <span className='login-checklist__caption'>{age}</span>
+            {row.someUndated && <span className='login-checklist__caption'>{text.undatedEvidence}</span>}
+            {row.stale && <Tag severity='warn' value={text.stale} />}
+            {row.usesFixture && <Tag severity='secondary' value={text.fixture} />}
+            <Link to={row.to}>{text[row.page]}</Link>
+        </li>
     );
 };
 
@@ -59,7 +61,7 @@ const useChecklistRows = ({ characterId, workspaceId, advice, adviceLoading, adv
     const presentation = { now, text, format };
     const rows = [
         ...agendaChecklistRows(agenda.items, characterId, presentation),
-        ...(!capacity.isPerforming || capacity.hasData ? bagChecklistRows(capacity.data[0]?.bags ?? undefined, presentation) : []),
+        ...(!capacity.isPerforming || capacity.isReady && capacity.hasData ? bagChecklistRows(capacity.data[0]?.bags ?? undefined, presentation) : []),
         ...todayChecklistRows(advice?.activities ?? [], characterId, now, (activity, stale) => format.fill(text.pick, {
             label: activityText.checklistTitle(activity),
             state: labelOf(eligibility, stale ? 'verify-first' : activity.eligibility),
@@ -71,17 +73,17 @@ const useChecklistRows = ({ characterId, workspaceId, advice, adviceLoading, adv
 const ChecklistEvidence = (props: EvidenceProps) => {
     const { rows, now, loading, unavailable, text } = useChecklistRows(props);
     return (
-        <Box sx={{ display: 'grid', gap: 1, overflowWrap: 'anywhere' }}>
-            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
-            {props.advice?.isDemo && <Box><DemoChip /></Box>}
-            {loading && <Typography variant='body2' role='status'>{text.loading}</Typography>}
-            {unavailable && <Typography variant='body2' role='status'>{text.unavailable}</Typography>}
+        <div className='login-checklist__evidence'>
+            <p className='login-checklist__text login-checklist__text--secondary'>{text.note}</p>
+            {props.advice?.isDemo && <div><DemoChip /></div>}
+            {loading && <p role='status' className='login-checklist__text'>{text.loading}</p>}
+            {unavailable && <p role='status' className='login-checklist__text'>{text.unavailable}</p>}
             {rows.length > 0
-                ? <Box component='ul' sx={{ m: 0, p: 0, display: 'grid', gap: 0.75 }}>
+                ? <ul className='login-checklist__list'>
                     {rows.map(row => <ChecklistLine key={row.key} row={row} now={now} />)}
-                </Box>
-                : !loading && !unavailable && <Typography variant='body2' color='text.secondary'>{text.empty}</Typography>}
-        </Box>
+                </ul>
+                : !loading && !unavailable && <p className='login-checklist__text login-checklist__text--secondary'>{text.empty}</p>}
+        </div>
     );
 };
 
@@ -90,19 +92,20 @@ export const LoginChecklist = ({ compact, characterName, ...evidence }: Evidence
     const text = useTranslation(loginChecklistText);
     const format = useMessageFormat();
     const id = useId();
+    const [open, setOpen] = useState(false);
     const title = compact ? format.fill(text.forCharacter, { character: characterName }) : text.title;
     if (compact) return (
-        <Accordion variant='outlined' disableGutters slotProps={{ transition: { unmountOnExit: true } }}>
-            <AccordionSummary id={id} aria-controls={`${id}-content`} expandIcon={<span aria-hidden='true'>▾</span>}>
-                <Typography component='h3'>{title}</Typography>
-            </AccordionSummary>
-            <AccordionDetails><ChecklistEvidence {...evidence} /></AccordionDetails>
-        </Accordion>
+        <details className='login-checklist__accordion' open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+            <summary id={id} className='login-checklist__summary'>
+                <h3 className='login-checklist__compact-title'>{title}</h3>
+            </summary>
+            {open && <div id={`${id}-content`} className='login-checklist__accordion-content'><ChecklistEvidence {...evidence} /></div>}
+        </details>
     );
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={id} sx={{ p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1 }}>
-            <Typography id={id} variant='h6' component='h2'>{title}</Typography>
+        <Surface as='section' className='login-checklist' aria-labelledby={id}>
+            <h2 id={id} className='login-checklist__title'>{title}</h2>
             <ChecklistEvidence {...evidence} />
-        </Paper>
+        </Surface>
     );
 };

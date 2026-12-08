@@ -3,9 +3,10 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { Dropdown } from '@cratis/components/Dropdown';
 import type { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
-import { panelPadding } from '../../../Design/responsive';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { characterRolesText } from '../../Roster/Roles/characterRolesText';
 import { roleOptions } from '../../Roster/Roles/roleOptions';
@@ -15,6 +16,7 @@ import { EvidenceList } from './ComparisonFacts';
 import { buildRolePreview } from './buildRolePreview';
 import { RoleEvidenceState } from './RoleEvidenceState';
 import { characterComparisonText } from './characterComparisonText';
+import './CharacterComparison.css';
 
 interface PreviewSectionProps {
     title: string;
@@ -27,14 +29,14 @@ interface PreviewSectionProps {
 
 const PreviewSection = ({ title, candidate, reference, states, noTarget, children }: PreviewSectionProps) => {
     const text = useTranslation(characterComparisonText);
-    return <Stack>
-        <Typography component='h3' variant='subtitle1'>{title}</Typography>
+    return <div className='character-comparison__section'>
+        <h3 className='character-comparison__subheading'>{title}</h3>
         <ObservationAge observedAt={candidate?.observedAt} completeness={candidate?.completeness} label={text.candidateAge} />
         <ObservationAge observedAt={reference?.observedAt} completeness={reference?.completeness} label={text.referenceAge} />
-        {states.length === 0 ? <Typography>{noTarget ?? text.noTarget}</Typography>
-            : states.every(state => state === RoleEvidenceState.Matches) ? <Typography>{text.allMatched}</Typography>
+        {states.length === 0 ? <p className='character-comparison__text'>{noTarget ?? text.noTarget}</p>
+            : states.every(state => state === RoleEvidenceState.Matches) ? <p className='character-comparison__text'>{text.allMatched}</p>
                 : <EvidenceList>{children}</EvidenceList>}
-    </Stack>;
+    </div>;
 };
 
 const RolePreviewEvidence = ({ candidate, reference, role }: { candidate: CharacterComparison; reference: CharacterComparison; role: string }) => {
@@ -48,11 +50,11 @@ const RolePreviewEvidence = ({ candidate, reference, role }: { candidate: Charac
     const rank = (name: string, value: number, cap?: number | null) => format.fill(text.rank, { name, rank: value, cap: cap ?? text.unknown });
     const item = (id: number) => format.fill(text.item, { id });
     const assigned = roleOptions.filter(option => candidate.roles.includes(option.value)).map(option => roles[option.label]);
-    return <Stack spacing={1.5} aria-live='polite'>
-        <Typography>{format.fill(text.scenario, { candidate: candidate.name, reference: reference.name, role })}</Typography>
-        <Typography color='text.secondary'>{format.fill(text.assigned, { roles: assigned.join(', ') || text.unknown })}</Typography>
-        {preview.contextMismatch ? <Alert severity='warning'>{text.contextMismatch}</Alert> : <>
-            {preview.contextUnknown && <Alert severity='info'>{text.contextUnknown}</Alert>}
+    return <div className='character-comparison__preview' aria-live='polite'>
+        <p className='character-comparison__text'>{format.fill(text.scenario, { candidate: candidate.name, reference: reference.name, role })}</p>
+        <p className='character-comparison__note'>{format.fill(text.assigned, { roles: assigned.join(', ') || text.unknown })}</p>
+        {preview.contextMismatch ? <div role='alert'><Message severity='warn' text={text.contextMismatch} live={false} /></div> : <>
+            {preview.contextUnknown && <div role='alert'><Message severity='info' text={text.contextUnknown} live={false} /></div>}
             <PreviewSection title={text.gearTarget} candidate={candidate.equipment} reference={reference.equipment} states={preview.gear.map(line => line.state)}>
                 {preview.gear.filter(line => line.state !== RoleEvidenceState.Matches).map(({ target, actual, empty, state }) => <li key={target.slot}>{gap(
                     format.fill(text.targetItem, { slot: format.fill(text.slot, { slot: target.slot }), item: item(target.itemId) }),
@@ -71,7 +73,7 @@ const RolePreviewEvidence = ({ candidate, reference, role }: { candidate: Charac
                 </li>)}
             </PreviewSection>
         </>}
-    </Stack>;
+    </div>;
 };
 
 export const RoleWhatIf = ({ characters, labelOf }: { characters: CharacterComparison[]; labelOf: (character: CharacterComparison) => string }) => {
@@ -86,22 +88,32 @@ export const RoleWhatIf = ({ characters, labelOf }: { characters: CharacterCompa
     const references = characters.filter(character => character !== candidate);
     const preferred = selectedRole && references.find(character => character.roles.includes(selectedRole.value));
     const reference = references.find(character => character.id.toString() === target) || preferred || references[0];
-    const option = (character: CharacterComparison) => <MenuItem key={character.id.toString()} value={character.id.toString()}>{labelOf(character)}</MenuItem>;
+    const ids = useId();
+    const option = (character: CharacterComparison) => ({ value: character.id.toString(), label: labelOf(character) });
 
-    return <Paper component='section' variant='outlined' aria-labelledby={heading} sx={{ p: panelPadding }}>
-        <Stack spacing={1.5}>
-            <Typography id={heading} component='h2' variant='h2'>{text.whatIf}</Typography>
-            <Typography color='text.secondary'>{text.whatIfIntro}</Typography>
-            <Stack direction={{ xs: 'column', md: 'row' }} spacing={1.5}>
-                <TextField select size='small' label={text.candidate} value={candidate ? choice : ''} onChange={event => setChoice(event.target.value)}>{characters.map(option)}</TextField>
-                <TextField select size='small' label={text.role} value={role} onChange={event => { setRole(event.target.value); setTarget(''); }} sx={{ minWidth: 140 }}>
-                    {roleOptions.map(option => <MenuItem key={option.value} value={String(option.value)}>{roles[option.label]}</MenuItem>)}
-                </TextField>
-                <TextField select size='small' label={text.reference} value={reference?.id.toString() ?? ''} onChange={event => setTarget(event.target.value)}>{references.map(option)}</TextField>
-            </Stack>
-            {candidate && reference && selectedRole
-                ? <RolePreviewEvidence candidate={candidate} reference={reference} role={roles[selectedRole.label]} />
-                : <Typography role='status' color='text.secondary'>{text.chooseScenario}</Typography>}
-        </Stack>
-    </Paper>;
+    return <Surface as='section' className='character-comparison__what-if' aria-labelledby={heading}>
+        <h2 id={heading} className='character-comparison__heading'>{text.whatIf}</h2>
+        <p className='character-comparison__note'>{text.whatIfIntro}</p>
+        <div className='character-comparison__pickers'>
+            <div className='character-comparison__picker'>
+                <label id={`${ids}-candidate-label`} htmlFor={`${ids}-candidate`}>{text.candidate}</label>
+                <Dropdown<string | null> id={`${ids}-candidate`} aria-labelledby={`${ids}-candidate-label`} placeholder='' value={candidate ? choice : ''}
+                    onChange={value => { if (value != null) setChoice(value); }} options={characters.map(option)} />
+            </div>
+            <div className='character-comparison__picker'>
+                <label id={`${ids}-role-label`} htmlFor={`${ids}-role`}>{text.role}</label>
+                <Dropdown<string | null> id={`${ids}-role`} aria-labelledby={`${ids}-role-label`} placeholder='' value={role}
+                    onChange={value => { if (value != null) { setRole(value); setTarget(''); } }}
+                    options={roleOptions.map(item => ({ value: String(item.value), label: roles[item.label] }))} />
+            </div>
+            <div className='character-comparison__picker'>
+                <label id={`${ids}-reference-label`} htmlFor={`${ids}-reference`}>{text.reference}</label>
+                <Dropdown<string | null> id={`${ids}-reference`} aria-labelledby={`${ids}-reference-label`} placeholder='' value={reference?.id.toString() ?? ''}
+                    onChange={value => { if (value != null) setTarget(value); }} options={references.map(option)} />
+            </div>
+        </div>
+        {candidate && reference && selectedRole
+            ? <RolePreviewEvidence candidate={candidate} reference={reference} role={roles[selectedRole.label]} />
+            : <p role='status' className='character-comparison__status'>{text.chooseScenario}</p>}
+    </Surface>;
 };

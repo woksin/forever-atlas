@@ -1,13 +1,14 @@
-using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
+
+using ForeverAtlas.Specs.Infrastructure;
 
 namespace ForeverAtlas.Specs.Characters.Roster.Detail;
 
 public class when_a_character_id_is_outside_the_selected_workspace : Specification
 {
-    IReadModels _models;
+    readonly InMemoryReadModels _models = new();
     WorkspaceId _selected;
     CharacterDetail _foreign;
 
@@ -16,8 +17,7 @@ public class when_a_character_id_is_outside_the_selected_workspace : Specificati
         _selected = WorkspaceId.New();
         _foreign = new(CharacterId.New(), WorkspaceId.New(), "Juniper", "Mage", "Human", 60, "Alliance", "EU", "PvE", DateTimeOffset.UnixEpoch, false, [],
             CurrencyBalances: new(SectionCompleteness.Complete, DateTimeOffset.UnixEpoch, [new(1, "Token", 5)], "test"));
-        _models = Substitute.For<IReadModels>();
-        _models.GetInstanceById<CharacterDetail>(_foreign.Id.Value).Returns(Task.FromResult<CharacterDetail?>(_foreign));
+        _models.SetInstance(_foreign.Id.Value, _foreign);
     }
 
     [Fact]
@@ -26,7 +26,7 @@ public class when_a_character_id_is_outside_the_selected_workspace : Specificati
 
     [Fact]
     public async Task should_return_currency_balances_in_the_characters_own_workspace() =>
-        (await CharacterDetail.CurrencyBalancesOnCharacter(_foreign.WorkspaceId, _foreign.Id, _models)).ShouldEqual(_foreign.CurrencyBalances);
+        (await CurrencyBalanceSnapshot.CurrencyBalancesOnCharacter(_foreign.WorkspaceId, _foreign.Id, _models)).ShouldEqual(_foreign.CurrencyBalances);
 
     [Theory]
     [InlineData(false)]
@@ -38,5 +38,5 @@ public class when_a_character_id_is_outside_the_selected_workspace : Specificati
     [InlineData(false)]
     [InlineData(true)]
     public async Task should_not_return_currency_balances(bool exists) =>
-        (await CharacterDetail.CurrencyBalancesOnCharacter(_selected, exists ? _foreign.Id : CharacterId.New(), _models)).ShouldBeNull();
+        (await CurrencyBalanceSnapshot.CurrencyBalancesOnCharacter(_selected, exists ? _foreign.Id : CharacterId.New(), _models)).ShouldBeNull();
 }

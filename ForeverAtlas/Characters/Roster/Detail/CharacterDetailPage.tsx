@@ -2,9 +2,11 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
-import { Link as RouterLink, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Chip, Paper, Typography } from '@mui/material';
+import { AtlasLinkButton } from '../../../Design/AtlasLink';
+import { Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { GoldHistoryPanel } from '../../../Ledger/GoldHistory/GoldHistoryPanel';
 import { GuildPointsPanel } from '../../../Agenda/GuildPoints/GuildPointsPanel';
@@ -35,6 +37,7 @@ import { formatCopper, formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { charactersText } from '../../charactersText';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import './detail.css';
 
 interface SectionCardProps {
     title: string;
@@ -51,18 +54,18 @@ const SectionCard = ({ title, completeness, observedAt, detail, howToRefresh }: 
     const age = assessEvidenceAge(observedAt, 'characterSection', useEvidenceAgeLimits());
     const evidence = format.fill(text.observed, { time: observedAt ? formatRelative(observedAt, undefined, format.locale) : text.never });
     return (
-        <Paper variant='outlined' sx={{ p: { xs: 1.5, sm: 2 }, flex: { xs: '1 1 100%', sm: '1 1 260px' } }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-                <Typography variant='h6' component='h2'>{title}</Typography>
-                <Box sx={{ display: 'flex', gap: 0.5 }}>
-                    {!unknown && age.stale && <Chip size='small' color='warning' label={text.stale} />}
+        <Surface className='section-card'>
+            <div className='section-card__header'>
+                <h2 className='section-card__title'>{title}</h2>
+                <div className='section-card__tags'>
+                    {!unknown && age.stale && <Tag severity='warn' value={text.stale} />}
                     <CompletenessChip completeness={completeness} />
-                </Box>
-            </Box>
-            <Typography variant='body2' color='text.secondary'>{[evidence, ...evidenceAgeMarkers(age, format.locale)].join(' · ')}</Typography>
-            {detail && <Typography variant='body2' sx={{ mt: 0.5 }}>{detail}</Typography>}
-            {unknown && <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>{howToRefresh}</Typography>}
-        </Paper>
+                </div>
+            </div>
+            <p className='section-card__text section-card__text--secondary'>{[evidence, ...evidenceAgeMarkers(age, format.locale)].join(' · ')}</p>
+            {detail && <p className='section-card__text section-card__detail'>{detail}</p>}
+            {unknown && <p className='section-card__text section-card__text--secondary section-card__refresh'>{howToRefresh}</p>}
+        </Surface>
     );
 };
 
@@ -82,38 +85,38 @@ export const CharacterDetailPage = () => {
     };
 
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Button component={RouterLink} to='/characters' sx={{ alignSelf: 'flex-start' }}>{text.back}</Button>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!c || !c.name} emptyMessage={text.notFound}>
+        <section className='character-detail'>
+            <AtlasLinkButton to='/characters' variant='ghost' style={{ alignSelf: 'flex-start' }}>{text.back}</AtlasLinkButton>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!c || !c.name} emptyMessage={text.notFound}>
                 {c && (
                     <>
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
-                            <Typography variant='h1' component='h1' sx={{ overflowWrap: 'anywhere' }}>{c.name}</Typography>
-                            {c.isDemo && <Chip size='small' color='warning' label={text.demoData} />}
+                        <div className='character-detail__heading'>
+                            <h1 className='character-detail__title'>{c.name}</h1>
+                            {c.isDemo && <Tag severity='warn' value={text.demoData} />}
                             {workspaceId && !c.retiredAt && <SlotPressureBadge key={`${workspaceId}:${c.id}`} workspaceId={workspaceId} characterId={c.id} />}
-                        </Box>
-                        <Typography color='text.secondary'>
+                        </div>
+                        <p className='character-detail__summary'>
                             {format.fill(text.summary, {
                                 identity: [c.level != null ? format.fill(text.level, { level: c.level }) : text.levelUnknown, c.race, c.class, c.faction].filter(Boolean).join(' · '),
                                 region: c.region, ruleset: c.ruleset, time: formatRelative(c.lastObservedAt, undefined, format.locale),
                             })}
-                        </Typography>
-                        {c.conflictingRuleset && <Alert severity='warning'>
-                            {format.fill(text.rulesetConflict, { observed: c.conflictingRuleset, ruleset: c.ruleset })}
-                        </Alert>}
-                        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                        </p>
+                        {c.conflictingRuleset && <div role='alert'>
+                            <Message severity='warn' text={format.fill(text.rulesetConflict, { observed: c.conflictingRuleset, ruleset: c.ruleset })} live={false} />
+                        </div>}
+                        <div className='character-detail__row'>
                             {[['gear', text.tabGear], ['leveling', text.tabLeveling], ['quests', text.tabQuests], ['reputation', text.tabReputation], ['training', text.tabTraining]].map(([tab, label]) => (
-                                <Button key={tab} size='small' variant='outlined' component={RouterLink} to={`/progression?tab=${tab}&character=${c.id}`}>{label}</Button>
+                                <AtlasLinkButton key={tab} size='small' variant='outline' to={`/progression?tab=${tab}&character=${c.id}`}>{label}</AtlasLinkButton>
                             ))}
-                        </Box>
-                        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                        </div>
+                        <div className='character-detail__cards'>
                             <SectionCard title={text.bags} completeness={c.bags?.completeness} observedAt={c.bags?.observedAt} detail={c.bags?.items ? stacks(c.bags.items.length, c.bags.source) : undefined} howToRefresh={text.bagsRefresh} />
                             <SectionCard title={text.bank} completeness={c.bank?.completeness} observedAt={c.bank?.observedAt} detail={c.bank?.items ? stacks(c.bank.items.length, c.bank.source) : undefined} howToRefresh={text.bankRefresh} />
                             <SectionCard title={text.equipment} completeness={c.equipment?.completeness} observedAt={c.equipment?.observedAt} detail={c.equipment ? format.fill(text.equipmentDetail, { count: c.equipment.slots.length }) : undefined} howToRefresh={text.equipmentRefresh} />
                             <SectionCard title={text.professions} completeness={professionSection?.completeness} observedAt={professionSection?.observedAt} detail={professionCount == null ? undefined : format.fill(text.professionsDetail, { count: professionCount })} howToRefresh={text.professionsRefresh} />
                             <SectionCard title={text.currency} completeness={c.currency?.completeness} observedAt={c.currency?.observedAt} detail={c.currency?.copper != null ? formatCopper(c.currency.copper, format.locale) : undefined} howToRefresh={text.currencyRefresh} />
-                        </Box>
-                        <Box><Button size='small' component={RouterLink} to='/settings/coverage'>{text.coverage}</Button></Box>
+                        </div>
+                        <div><AtlasLinkButton size='small' to='/settings/coverage'>{text.coverage}</AtlasLinkButton></div>
                         <ProfessionSkillLinesPanel workspaceId={c.workspaceId} characterId={c.id} />
                         <WeaponSkillsPanel key={`skills-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} isDemo={c.isDemo} canEdit={!c.retiredAt} />
                         {!c.isDemo && <GuildPointsPanel key={`guild-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} canRecord={!c.retiredAt} />}
@@ -135,6 +138,6 @@ export const CharacterDetailPage = () => {
                     </>
                 )}
             </QueryState>
-        </Box>
+        </section>
     );
 };
