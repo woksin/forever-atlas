@@ -112,7 +112,6 @@ services:
       Cratis__Chronicle__Tls__SkipCertificateValidation: 'false'
       Cratis__Chronicle__Tls__CaCertificatePath: /certs/ca.pem
       HealthChecks__Expose: 'true'
-      HealthChecks__ChronicleReadinessUrl: http://chronicle:35001/health/ready
       Logging__Console__FormatterName: json
       Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
     healthcheck:

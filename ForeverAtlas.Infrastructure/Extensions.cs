@@ -50,19 +50,16 @@ public static class Extensions
     /// <summary>
     /// Adds default health check registrations.
     /// </summary>
+    /// <remarks>
+    /// Chronicle readiness is the <c>chronicle</c> check registered by the Cratis Chronicle client; registering
+    /// another check under that name fails the health check service at startup.
+    /// </remarks>
     /// <param name="builder">The <see cref="IHostApplicationBuilder"/> to configure.</param>
     /// <returns>The <see cref="IHostApplicationBuilder"/> for chaining.</returns>
     public static IHostApplicationBuilder AddDefaultHealthChecks(this IHostApplicationBuilder builder)
     {
-        var checks = builder.Services.AddHealthChecks()
+        builder.Services.AddHealthChecks()
             .AddCheck("self", () => HealthCheckResult.Healthy(), ["live"]);
-
-        if (!string.IsNullOrEmpty(builder.Configuration[ChronicleReadinessCheck.ConfigurationKey]))
-        {
-            builder.Services.AddHttpClient(nameof(ChronicleReadinessCheck))
-                .ConfigurePrimaryHttpMessageHandler(() => new HttpClientHandler { AllowAutoRedirect = false });
-            checks.AddCheck<ChronicleReadinessCheck>("chronicle", timeout: TimeSpan.FromSeconds(3));
-        }
 
         return builder;
     }
