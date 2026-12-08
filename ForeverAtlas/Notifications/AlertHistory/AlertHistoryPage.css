@@ -1,0 +1,88 @@
+/* Copyright (c) Cratis. All rights reserved.
+ * Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.alert-history-stack {
+    display: grid;
+    gap: 16px;
+    min-inline-size: 0;
+    font-size: var(--cratis-font-size-md);
+}
+
+.alert-history-heading,
+.alert-history-stack > p,
+.alert-history-entry > :is(h2, p) {
+    margin: 0;
+}
+
+.alert-history-heading {
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+    line-height: 1.167;
+}
+
+.alert-history-secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.alert-history-filters {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.alert-history-filter {
+    display: grid;
+    gap: 4px;
+    min-inline-size: 0;
+}
+
+.alert-history-filter > label {
+    color: var(--cratis-text-color-secondary);
+    font-size: 0.875em;
+}
+
+.alert-history-feed {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.alert-history-entry {
+    padding: 12px;
+    background: transparent;
+    box-shadow: none;
+    overflow-wrap: anywhere;
+}
+
+.alert-history-entry > h2 {
+    font-size: 1.25em;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.alert-history-entry > p {
+    font-size: 0.875em;
+    line-height: 1.43;
+}
+
+.alert-history-entry > .alert-history-metadata {
+    margin-block: 8px;
+}
+
+.alert-history-stack > .alert-history-progress {
+    inline-size: 22px;
+    block-size: 22px;
+}
+
+@media (min-width: 600px) {
+    .alert-history-filters {
+        flex-flow: row wrap;
+    }
+
+    .alert-history-entry {
+        padding: 16px;
+    }
+}

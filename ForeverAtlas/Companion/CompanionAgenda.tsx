@@ -3,13 +3,13 @@
 
 import type { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Stack, Typography } from '@mui/material';
 import { agendaText } from '../Agenda/agendaText';
 import { formatUntil, type AgendaItem } from '../Agenda/agendaItems';
 import { useAgendaItems } from '../Agenda/useAgendaItems';
 import { QueryState } from '../Design/QueryState';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { companionText } from './companionText';
+import './CompanionStrip.css';
 
 const isTimedDueItem = (item: AgendaItem): item is AgendaItem & { at: Date } =>
     !!item.at && Number.isFinite(item.at.getTime()) && item.state !== 'unknown' && item.state !== 'stale' && item.type !== 'goldGoal';
@@ -22,22 +22,22 @@ export const CompanionAgenda = ({ workspaceId, now }: { workspaceId: Guid; now: 
     const sources = [timers, reminders, mail, tradeWindows];
     const next = items.filter(isTimedDueItem).sort((a, b) => a.at.getTime() - b.at.getTime()).slice(0, 3);
 
-    return <Stack component='section' aria-labelledby='strip-due' spacing={0.5}>
-        <Typography id='strip-due' component='h2' variant='h6'>{text.due}</Typography>
-        <QueryState isAuthorized={sources.every(query => query.isAuthorized)}
+    return <section aria-labelledby='strip-due' className='companion-strip__section'>
+        <h2 id='strip-due' className='companion-strip__heading'>{text.due}</h2>
+        <QueryState isReady={sources.every(query => query.isReady)} isAuthorized={sources.every(query => query.isAuthorized)}
             isSuccess={sources.every(query => query.isSuccess || query.isPerforming)}
             isPerforming={sources.some(query => query.isPerforming)} hasData={next.length > 0}
             isEmpty={next.length === 0} emptyMessage={text.noDue}>
-            <Box component='ol' sx={{ m: 0, pl: 3 }}>
-                {next.map(item => <Box component='li' key={item.key} sx={{ mb: 0.5 }}>
-                    <Typography sx={{ fontWeight: 600 }}>{item.title}</Typography>
-                    <Typography variant='body2' color='text.secondary'>
+            <ol className='companion-strip__list'>
+                {next.map(item => <li key={item.key} className='companion-strip__item'>
+                    <p className='companion-strip__item-title'>{item.title}</p>
+                    <p className='companion-strip__detail'>
                         {characters.nameOf(item.characterId)} · {formatUntil(item.at, now, until)}
                         {item.state === 'inferred' && ` · ${states.inferred}`}
                         {(item.type === 'mail' || item.type === 'tradeWindow') && ` · ${text.estimated}`}
-                    </Typography>
-                </Box>)}
-            </Box>
+                    </p>
+                </li>)}
+            </ol>
         </QueryState>
-    </Stack>;
+    </section>;
 };

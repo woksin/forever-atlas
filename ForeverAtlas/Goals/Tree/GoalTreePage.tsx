@@ -1,16 +1,17 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, Stack, TextField, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { TextInput } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { QueryState } from '../../Design/QueryState';
 import { designText } from '../../Design/designText';
 import { GuildPointsSummary } from '../../Agenda/GuildPoints/GuildPointsSummary';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
-import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { RecentChangeKind } from '../../Workspaces/Changes/RecentChangeKind';
 import { useUndoToast } from '../../Workspaces/Changes/UndoToast';
@@ -23,8 +24,10 @@ import { MarkAccountGoalCompletion } from './Completing/Completing';
 import { GoalTreeInWorkspace } from './Overview/Overview';
 import { useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
 import { GoalBulkEdit } from './GoalBulkEdit';
+import '../Goals.css';
 import { GoalForm, GoalFormMode } from './GoalForm';
 import { GoalNode, GoalNodeActions } from './GoalNode';
+import { GoalTreePageViewModel } from './GoalTreePageViewModel';
 import { goalIdsForItemName, GoalView } from './goalTreeModel';
 import { useGoalItems } from './useGoalItems';
 import { goalTreeText } from './goalTreeText';
@@ -40,7 +43,7 @@ const goldGoalCards = (goals: readonly GoalView[]) => {
     return cards;
 };
 
-const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
+const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(GoalTreePageViewModel, ({ viewModel: runner, props: { workspaceId } }) => {
     const { page: text, node } = useTranslation(goalTreeText);
     const { query } = useTranslation(designText);
     const format = useMessageFormat();
@@ -49,9 +52,10 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
     const [result] = GoalTreeInWorkspace.use({ workspaceId: id });
     const catalog = useGoalItems(id);
     const [itemSearch, setItemSearch] = useState('');
+    const searchId = useId();
+    const searchErrorId = useId();
     const [mark] = MarkAccountGoalCompletion.use();
     const [archive] = ArchiveAccountGoal.use();
-    const runner = useCommandRunner();
     const undoToast = useUndoToast(id);
     const selection = useBulkSelection();
     const [localMode, setMode] = useState<GoalFormMode>({ kind: 'define' });
@@ -98,7 +102,7 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
                 mark.workspaceId = Guid.parse(workspaceId);
                 mark.goalId = goal.goalId;
                 mark.completed = completed;
-                return mark.execute();
+                return mark;
             }, node.commandFailed);
         },
         onArchive: (goal: GoalView) => {
@@ -107,36 +111,37 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
             void runner.run(() => {
                 archive.workspaceId = Guid.parse(workspaceId);
                 archive.goalId = goal.goalId;
-                return archive.execute();
+                return archive;
             }, node.commandFailed).then(archived => { if (!archived) undoToast.cancel(); });
         },
     };
 
     return (
-        <Stack spacing={2}>
+        <div className='goals-column goals-column--gap-2'>
             <GuildPointsSummary workspaceId={id} characters={characters.options} />
             <GoalBulkEdit workspaceId={id} goals={goals} visibleIds={visibleIds} selection={selection} characters={characters}
                 onApplied={() => { clearRequestedEdit(); setMode({ kind: 'define' }); }} />
-            <QueryState {...result} isEmpty={goals.length === 0} emptyMessage={text.empty}>
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-                    {overview?.containsDemoData && <Chip size='small' color='warning' label={text.demoData} />}
-                    <Typography role='status'>
+            <QueryState {...result} hasData={result.hasData} isEmpty={goals.length === 0} emptyMessage={text.empty}>
+                <div className='goals-row'>
+                    {overview?.containsDemoData && <Tag severity='warn' value={text.demoData} />}
+                    <p className='goals-body' role='status'>
                         {format.fill(text.summary, { open: overview?.openGoals ?? 0, leaves: overview?.openLeafGoals ?? 0, overdue: overview?.overdueGoals ?? 0 })}
-                    </Typography>
-                </Box>
-                <TextField size='small' type='search' label={text.findItemGoals} value={itemSearch}
-                    onChange={event => setItemSearch(event.target.value)}
-                    error={!!catalog.error}
-                    helperText={catalog.error}
-                    sx={{ maxWidth: 380 }} />
+                    </p>
+                </div>
+                <div className='goals-field goals-field-narrow'>
+                    <label htmlFor={searchId} className='goals-field__label'>{text.findItemGoals}</label>
+                    <TextInput id={searchId} type='search' value={itemSearch} onChange={setItemSearch}
+                        invalid={!!catalog.error} aria-describedby={catalog.error ? searchErrorId : undefined} />
+                    {catalog.error && <span id={searchErrorId} className='goals-field__error'>{catalog.error}</span>}
+                </div>
                 {visibleIds?.size === 0 && !catalog.error && (
-                    <Typography role='status' color='text.secondary'>{catalog.loading ? query.loading : text.noItemGoalsMatch}</Typography>
+                    <p className='goals-body goals-secondary' role='status'>{catalog.loading ? query.loading : text.noItemGoalsMatch}</p>
                 )}
-                <Box component='ul' aria-label={text.treeLabel} sx={{ m: 0, p: 0, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <ul aria-label={text.treeLabel} className='goals-list goals-list--stacked'>
                     {roots.map(goal => <GoalNode key={goal.goalId.toString()} goal={goal} goals={goals} visibleIds={visibleIds} itemNames={catalog.names} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} />)}
-                </Box>
+                </ul>
             </QueryState>
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+            {runner.error && <Message severity='error' text={runner.error} />}
             <GoalForm
                 key={`${formKey(mode)}:${formRound}`}
                 workspaceId={workspaceId}
@@ -153,21 +158,21 @@ const GoalTree = ({ workspaceId }: { workspaceId: string }) => {
             />
             <CommittedGoldPanel workspaceId={workspaceId} goalCards={goldGoalCards(goals)} />
             {undoToast.element}
-        </Stack>
+        </div>
     );
-};
+});
 
 /** The goal tree of the selected workspace: authored goals, observed progress and next steps. */
 export const GoalTreePage = () => {
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const { page: text } = useTranslation(goalTreeText);
     return (
-        <Stack spacing={2}>
-            <Typography variant='h1' component='h1'>{text.title}</Typography>
-            <Typography color='text.secondary'>{text.intro}</Typography>
+        <div className='goals-column goals-column--gap-2'>
+            <h1 className='goals-h1'>{text.title}</h1>
+            <p className='goals-body goals-secondary'>{text.intro}</p>
             {selected
                 ? <GoalTree key={selected.id.toString()} workspaceId={selected.id.toString()} />
-                : <Typography>{isLoading ? text.loadingWorkspaces : isFailed ? text.workspacesFailed : text.chooseWorkspace}</Typography>}
-        </Stack>
+                : <p className='goals-body'>{isLoading ? text.loadingWorkspaces : isFailed ? text.workspacesFailed : text.chooseWorkspace}</p>}
+        </div>
     );
 };

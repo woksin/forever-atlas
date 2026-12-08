@@ -3,34 +3,33 @@
 
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Paper, Stack, Typography } from '@mui/material';
 import { AllTheThingsImportPanel } from '../../../Accounts/Import/AllTheThings/Importing/AllTheThingsImportPanel';
 import { QueryState } from '../../../Design/QueryState';
 import { collectionsText } from '../../collectionsText';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { AttCollectionsInWorkspace, type AttCollectionObservation } from './AllTheThings';
-import { panelPadding } from '../../../Design/responsive';
+import './AllTheThingsCollections.css';
 
 const CategoryList = ({ categories }: { categories: AttCollectionObservation['accountCategories'] }) => {
     const { allTheThings } = useTranslation(collectionsText);
     const locale = useLocale()?.formatLocale ?? 'en';
     return categories.length === 0
-    ? <Typography color='text.secondary'>{allTheThings.noTables}</Typography>
-    : categories.map(category => <details key={category.category}>
-        <summary>{fillTemplate(allTheThings.collected, { category: category.category, count: category.collectedIds.length })}</summary>
-        <Typography>{fillTemplate(allTheThings.cacheUpdated, { time: category.cacheUpdatedAt ? new Date(category.cacheUpdatedAt).toLocaleString(locale) : allTheThings.unknown })}</Typography>
-        <Typography sx={{ overflowWrap: 'anywhere' }}>{fillTemplate(allTheThings.ids, { ids: category.collectedIds.join(', ') || allTheThings.none })}</Typography>
-    </details>);
+        ? <p className='all-the-things-collections__secondary'>{allTheThings.noTables}</p>
+        : categories.map(category => <details key={category.category}>
+            <summary>{fillTemplate(allTheThings.collected, { category: category.category, count: category.collectedIds.length })}</summary>
+            <p>{fillTemplate(allTheThings.cacheUpdated, { time: category.cacheUpdatedAt ? new Date(category.cacheUpdatedAt).toLocaleString(locale) : allTheThings.unknown })}</p>
+            <p>{fillTemplate(allTheThings.ids, { ids: category.collectedIds.join(', ') || allTheThings.none })}</p>
+        </details>);
 };
 
 const Observations = ({ workspaceId }: { workspaceId: Guid }) => {
     const [query] = AttCollectionsInWorkspace.use({ workspaceId });
     const { allTheThings } = useTranslation(collectionsText);
     const locale = useLocale()?.formatLocale ?? 'en';
-    return <QueryState {...query} isEmpty={query.data.length === 0} emptyReason='needsAddon' emptySection='collections' emptyMessage={allTheThings.empty}>
-        {query.data.map(snapshot => <Paper variant='outlined' key={snapshot.id.toString()} sx={{ p: panelPadding }}>
-            <Typography variant='h3' component='h3'>{snapshot.account}</Typography>
-            <Typography color='text.secondary'>{fillTemplate(allTheThings.source, { source: snapshot.source, revision: snapshot.sourceRevision, time: new Date(snapshot.importedAt).toLocaleString(locale) })}</Typography>
+    return <QueryState {...query} hasData={query.hasData} isEmpty={query.data.length === 0} emptyReason='needsAddon' emptySection='collections' emptyMessage={allTheThings.empty}>
+        {query.data.map(snapshot => <article className='all-the-things-collections__snapshot' key={snapshot.id.toString()}>
+            <h3>{snapshot.account}</h3>
+            <p className='all-the-things-collections__secondary'>{fillTemplate(allTheThings.source, { source: snapshot.source, revision: snapshot.sourceRevision, time: new Date(snapshot.importedAt).toLocaleString(locale) })}</p>
             <details>
                 <summary>{allTheThings.accountCache}</summary>
                 <CategoryList categories={snapshot.accountCategories} />
@@ -39,16 +38,16 @@ const Observations = ({ workspaceId }: { workspaceId: Guid }) => {
                 <summary>{character.name ?? character.characterKey}{character.realm && ` — ${character.realm}`}</summary>
                 <CategoryList categories={character.categories} />
             </details>)}
-        </Paper>)}
+        </article>)}
     </QueryState>;
 };
 
 export const AllTheThingsCollections = ({ workspaceId }: { workspaceId: Guid }) => {
     const { allTheThings } = useTranslation(collectionsText);
-    return <Stack spacing={2} component='section' id='allthethings'>
-        <Typography variant='h2' component='h2'>{allTheThings.title}</Typography>
-        <Typography>{allTheThings.notice}</Typography>
+    return <section className='all-the-things-collections' id='allthethings' aria-labelledby='all-the-things-collections-title'>
+        <h2 id='all-the-things-collections-title'>{allTheThings.title}</h2>
+        <p>{allTheThings.notice}</p>
         <Observations workspaceId={workspaceId} />
         <AllTheThingsImportPanel workspaceId={workspaceId} />
-    </Stack>;
+    </section>;
 };

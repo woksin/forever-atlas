@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useEffect, useMemo, useRef } from 'react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { QueryResultWithState } from '@cratis/arc/queries';
 import type { Guid } from '@cratis/fundamentals';
 import { GoldGoalStatus } from '../../Gold/GoldGoalStatus';
@@ -11,6 +12,7 @@ import { useReachedGoalNotifications } from '../../Notifications/useReachedGoalN
 import { GoalTreeInWorkspace } from '../../Tree/Overview/Overview';
 import { GoalKind } from '../GoalKind';
 import { type GoalMilestone, GoalMilestonesInWorkspace } from '../Listing/Listing';
+import { GoalReachedRecorderViewModel } from './GoalReachedRecorderViewModel';
 import { RecordGoalsReached } from './Observing';
 
 const observedKeys = (milestones: QueryResultWithState<GoalMilestone[]>): ReadonlySet<string> | undefined =>
@@ -22,7 +24,7 @@ const pendingIds = (kind: GoalKind, goals: { goalId: Guid }[], observed: Readonl
     observed ? goals.map(goal => goal.goalId).filter(id => !observed.has(goalKey(kind, id)) && !sent.has(goalKey(kind, id))) : [];
 
 /** Records first-seen milestones for the selected non-demo workspace, independent of browser alert opt-in. */
-export const GoalReachedRecorder = ({ workspaceId }: { workspaceId: Guid }) => {
+export const GoalReachedRecorder = withViewModel<GoalReachedRecorderViewModel, { workspaceId: Guid }>(GoalReachedRecorderViewModel, ({ viewModel, props: { workspaceId } }) => {
     const [tree] = GoalTreeInWorkspace.use({ workspaceId });
     const [gold] = GoldGoalsInWorkspace.use({ workspaceId });
     const [milestones] = GoalMilestonesInWorkspace.use({ workspaceId });
@@ -43,27 +45,12 @@ export const GoalReachedRecorder = ({ workspaceId }: { workspaceId: Guid }) => {
     const signature = `${account.map(String).join(',')}|${golden.map(String).join(',')}`;
 
     useEffect(() => {
-        const send = async (kind: GoalKind, ids: Guid[]) => {
-            const unsent = ids.filter(id => !sent.current.has(goalKey(kind, id)));
-            if (!unsent.length) return;
-            unsent.forEach(id => sent.current.add(goalKey(kind, id)));
-            let recorded = false;
-            try {
-                command.workspaceId = workspaceId;
-                command.kind = kind;
-                command.goalIds = unsent;
-                recorded = (await command.execute()).isSuccess;
-            } catch {
-                // Best effort: pending observations can be tried again on the next load.
-            }
-            if (!recorded) unsent.forEach(id => sent.current.delete(goalKey(kind, id)));
-        };
+        const send = (kind: GoalKind, ids: Guid[]) => viewModel.record(command, workspaceId, kind, ids, sent.current);
         void (async () => {
             await send(GoalKind.account, account);
             await send(GoalKind.gold, golden);
         })();
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [signature]);
 
     return null;
-};
+});

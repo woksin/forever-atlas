@@ -12,7 +12,7 @@ public record InflationIndexSeries(
     string Name,
     int Version,
     int LatestVersion,
-    MarketKey Market,
+    ForecastSeriesKey Market,
     IEnumerable<BasketItem> Items,
     DateTimeOffset BasePeriodStart,
     DateTimeOffset BasePeriodEnd,
@@ -40,7 +40,7 @@ public record InflationIndexSeries(
     /// <returns>The series, or null when the basket or version is unknown.</returns>
     public static async Task<InflationIndexSeries?> InflationIndex(
         BasketId basketId,
-        MarketKey market,
+        ForecastSeriesKey market,
         int? version,
         IPriceHistorySource prices,
         IReadModels readModels,

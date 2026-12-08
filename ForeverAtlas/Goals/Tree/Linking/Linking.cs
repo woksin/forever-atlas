@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Goals.Tree.Linking;
 
@@ -42,5 +43,6 @@ public class LinkAccountGoalValidator : CommandValidator<LinkAccountGoal>
 /// <summary>
 /// A goal was given its place in the tree. A null parent makes it a root; the dependency list is complete, not a delta.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("account-goal-linked")]
 public record AccountGoalLinked(AccountGoalId GoalId, AccountGoalId? ParentId, AccountGoalId[] DependsOn);

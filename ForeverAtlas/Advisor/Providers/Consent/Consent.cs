@@ -1,5 +1,6 @@
 using Cratis.Arc.Commands.ModelBound;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Advisor.Providers.Consent;
 
@@ -10,6 +11,7 @@ public record ConsentToExternalSharing(WorkspaceId WorkspaceId, AiExternalSharin
     public AiExternalSharingConsented Handle() => Consent;
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("ai-external-sharing-consented")]
 public record AiExternalSharingConsented(AiProviderKind Kind, ProviderHost Host, Guid Revision);
 
@@ -20,6 +22,7 @@ public record RevokeExternalSharing(WorkspaceId WorkspaceId, Guid Revision)
     public AiExternalSharingRevoked Handle() => new(Revision);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("ai-external-sharing-revoked")]
 public record AiExternalSharingRevoked(Guid Revision);
 

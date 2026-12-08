@@ -3,9 +3,10 @@
 
 import { WelcomeBack } from '../WelcomeBack/WelcomeBack';
 import { ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Paper, Typography } from '@mui/material';
+import { AtlasLinkButton } from '../../Design/AtlasLink';
+import { Surface } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { SummaryForWorkspace } from './Overview';
 import { PrepWindowsTodayCard } from '../../Agenda/EventPrep/PrepWindowsPanel';
 import { RepeatablesTodaySignal } from '../../Agenda/Repeatables/Listing/RepeatablesTodaySignal';
@@ -28,13 +29,14 @@ import { EmptyState as SharedEmptyState } from '../../Design/EmptyState';
 import { formatCopper } from '../../Design/format';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { todayText } from '../todayText';
+import './TodayPage.css';
 
 const MetricCard = ({ label, value, subtitle }: { label: string; value: ReactNode; subtitle: string }) => (
-    <Paper variant='outlined' sx={{ p: { xs: 1.5, sm: 2 }, flex: '1 1 220px', minWidth: 0 }}>
-        <Typography variant='overline' color='text.secondary'>{label}</Typography>
-        <Typography variant='h4' component='div' sx={{ my: 0.5 }}>{value}</Typography>
-        <Typography variant='body2' color='text.secondary'>{subtitle}</Typography>
-    </Paper>
+    <Surface className='today-page__metric'>
+        <span className='today-page__metric-label'>{label}</span>
+        <div className='today-page__metric-value'>{value}</div>
+        <p className='today-page__muted'>{subtitle}</p>
+    </Surface>
 );
 
 const EmptyState = () => {
@@ -45,7 +47,7 @@ const EmptyState = () => {
             section='today'
             message={page.emptyMessage}
             action={{ label: page.importExport, to: '/welcome' }}
-            secondary={<Button variant='outlined' component={RouterLink} to='/welcome?source=demo'>{page.loadDemo}</Button>} />
+            secondary={<AtlasLinkButton variant='outline' to='/welcome?source=demo'>{page.loadDemo}</AtlasLinkButton>} />
     );
 };
 
@@ -58,19 +60,19 @@ export const TodayPage = () => {
     const data = summary.data;
 
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2.5 }}>
-            <Typography variant='h1' component='h1'>{page.title}</Typography>
+        <section className='today-page'>
+            <h1 className='today-page__title'>{page.title}</h1>
             {selected && <>
                 <CompanionStripLink workspaceId={selected.id.toString()} />
                 <HtmlSnapshotDownload key={selected.id.toString()} workspaceId={selected.id} />
             </>}
             {selected && !selected.isDemo && <WelcomeBack key={`return:${selected.id}`} workspaceId={selected.id} />}
             {selected && <SinceLastVisitCard workspaceId={selected.id} />}
-            {!selected ? (isLoading ? <Typography color='text.secondary'>{page.loading}</Typography> : <EmptyState />) : (
-                <QueryState isPerforming={summary.isPerforming} hasData={summary.hasData} isAuthorized={summary.isAuthorized} isSuccess={summary.isSuccess} isEmpty={!data || data.characterCount === 0} emptyMessage={<EmptyState />}>
+            {!selected ? (isLoading ? <p role='status' className='today-page__muted'>{page.loading}</p> : <EmptyState />) : (
+                <QueryState isReady={summary.isReady} isPerforming={summary.isPerforming} hasData={summary.hasData} isAuthorized={summary.isAuthorized} isSuccess={summary.isSuccess} isEmpty={!data || data.characterCount === 0} emptyMessage={<EmptyState />}>
                     {data && (
                         <>
-                            <Box sx={{ display: 'flex', gap: { xs: 1.5, sm: 2 }, flexWrap: 'wrap' }}>
+                            <div className='today-page__metrics'>
                                 <MetricCard
                                     label={overview.liquidGold}
                                     value={data.observedLiquidCopper == null ? overview.unknown : formatCopper(data.observedLiquidCopper, format.locale)}
@@ -79,9 +81,12 @@ export const TodayPage = () => {
                                 <MetricCard label={overview.characters} value={format.number(data.characterCount)} subtitle={overview.charactersSubtitle} />
                                 <MetricCard label={overview.stale} value={format.number(data.staleCount)} subtitle={overview.staleSubtitle} />
                                 <MetricCard label={overview.unknownBanks} value={format.number(data.charactersWithUnknownBank)} subtitle={overview.unknownBanksSubtitle} />
-                            </Box>
-                            <Button size='small' component={RouterLink} to={`/raid-prep?workspace=${selected.id.toString()}`} sx={{ alignSelf: 'start' }}>{groupRunPrep}</Button>
-                            <Alert severity='info' action={<Button size='small' color='inherit' component={RouterLink} to='/settings/coverage'>{page.coverageAction}</Button>}>{page.coverageNotice}</Alert>
+                            </div>
+                            <AtlasLinkButton size='small' variant='ghost' to={`/raid-prep?workspace=${selected.id.toString()}`} className='today-page__link'>{groupRunPrep}</AtlasLinkButton>
+                            <div role='status' className='today-page__notice'>
+                                <Message severity='info' text={page.coverageNotice} live={false} />
+                                <AtlasLinkButton size='small' variant='ghost' to='/settings/coverage'>{page.coverageAction}</AtlasLinkButton>
+                            </div>
                         </>
                     )}
                 </QueryState>
@@ -97,6 +102,6 @@ export const TodayPage = () => {
             {selected && !selected.isDemo && <IdleCooldownTodayHint key={String(selected.id)} workspaceId={selected.id} />}
             {selected && <ProfessionSkillLinesPanel key={`professions:${selected.id}`} workspaceId={selected.id} />}
             {selected && <TodayAdvisor workspaceId={selected.id} />}
-        </Box>
+        </section>
     );
 };

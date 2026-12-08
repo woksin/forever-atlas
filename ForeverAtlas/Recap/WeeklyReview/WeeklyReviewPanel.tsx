@@ -3,7 +3,9 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Chip, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import type { Guid } from '@cratis/fundamentals';
 import { clockTime } from '../../Agenda/Week/weekPlan';
 import { WeekBlocksInWorkspace } from '../../Agenda/WeekPlan/Listing/Listing';
@@ -13,7 +15,6 @@ import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directo
 import { useAccessibility } from '../../Design/AccessibilityContext';
 import { Panel } from '../../Design/Planning';
 import { formatSignedCopper } from '../../Farming/money';
-import { useCommandRunner } from '../../Farming/useCommandRunner';
 import { readStatus } from '../recapBlocks';
 import { formatInZone, RecapPeriod } from '../recapPeriod';
 import { WeeklyComparisonInWorkspace } from './Comparison/Comparison';
@@ -22,7 +23,9 @@ import { WeeklyActivityKind } from './Comparison/WeeklyActivityKind';
 import type { WeeklyActivity } from './Comparison/Comparison';
 import { RecordedWeeklyGold } from './Money/Money';
 import { ReflectionPanel } from './Reflection/ReflectionPanel';
+import { WeeklyReviewPanelViewModel } from './WeeklyReviewPanelViewModel';
 import { weeklyReviewText } from './weeklyReviewText';
+import './WeeklyReviewPanel.css';
 
 const nextDay = (day: string) => {
     const date = new Date(`${day}T00:00:00Z`);
@@ -35,7 +38,7 @@ const matchesCopy = (other: WeekBlock, block: WeekBlock) =>
     other.kind === block.kind && other.title === block.title && other.source === block.source &&
     other.sourceId?.toString() === block.sourceId?.toString() && other.characterId?.toString() === block.characterId?.toString();
 
-export const WeeklyReviewPanel = ({ workspaceId, period, isDemo, canCarry }: { workspaceId: Guid; period: RecapPeriod; isDemo: boolean; canCarry: boolean }) => {
+export const WeeklyReviewPanel = withViewModel<WeeklyReviewPanelViewModel, { workspaceId: Guid; period: RecapPeriod; isDemo: boolean; canCarry: boolean }>(WeeklyReviewPanelViewModel, ({ viewModel: carry, props: { workspaceId, period, isDemo, canCarry } }) => {
     const text = useTranslation(weeklyReviewText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const { preferences } = useAccessibility();
@@ -44,7 +47,6 @@ export const WeeklyReviewPanel = ({ workspaceId, period, isDemo, canCarry }: { w
     const [directory] = CharactersInWorkspace.use({ workspaceId });
     const [plan] = WeekBlocksInWorkspace.use({ workspaceId });
     const [place] = PlaceWeekBlock.use();
-    const carry = useCommandRunner();
     const [copied, setCopied] = useState<string[]>([]);
     const activity = comparison.data?.activities ?? [];
     const blocks = comparison.data?.blocks ?? [];
@@ -70,46 +72,46 @@ export const WeeklyReviewPanel = ({ workspaceId, period, isDemo, canCarry }: { w
         place.minutes = block.minutes;
         place.source = block.source;
         place.sourceId = (block.sourceId ?? undefined) as never;
-        if (await carry.run(async () => ({ isSuccess: (await place.execute()).isSuccess }), text.carryFailed)) setCopied(previous => [...previous, block.id.toString()]);
+        if (await carry.run(place, text.carryFailed)) setCopied(previous => [...previous, block.id.toString()]);
     };
 
     return <>
         <Panel title={text.plan}>
-            <Typography color='text.secondary'>{text.planHint}</Typography>
-            {canCarry && !isDemo && <Typography color='text.secondary'>{text.carryHint}</Typography>}
-            {compareStatus ? <Typography role='status'>{text[compareStatus]}</Typography> : blocks.length === 0 ?
-                <Typography>{text.emptyPlan}</Typography> : <Box component='ul' sx={{ display: 'grid', gap: 1, m: 0, pl: 3 }}>
+            <p className='weekly-review-text weekly-review-muted'>{text.planHint}</p>
+            {canCarry && !isDemo && <p className='weekly-review-text weekly-review-muted'>{text.carryHint}</p>}
+            {compareStatus ? <p role='status' className='weekly-review-text'>{text[compareStatus]}</p> : blocks.length === 0 ?
+                <p className='weekly-review-text'>{text.emptyPlan}</p> : <ul className='weekly-review-plan'>
                     {blocks.map(({ block, outcome, evidence, canCarryOver }) => {
                         const already = copied.includes(block.id.toString()) || plan.data?.some(other => matchesCopy(other, block));
-                        return <Box component='li' key={block.id.toString()} sx={{ overflowWrap: 'anywhere' }}>
-                            <Typography>{block.title} · {block.day} · {clockTime(block.startMinute, locale)}{block.characterId ? ` · ${nameOf(block.characterId)}` : ''}</Typography>
-                            <Chip size='small' color={outcome === WeekBlockOutcome.hit ? 'success' : 'default'}
-                                label={text.outcomes[WeekBlockOutcome[outcome] as keyof typeof text.outcomes]} />
-                            {evidence && <Typography variant='body2'>{activityLine(evidence)}</Typography>}
-                            {canCarry && canCarryOver && !isDemo && (already ? <Typography variant='body2'>{text.carried}</Typography> :
-                                <Button size='small' disabled={carry.busy || !!readStatus(plan)} onClick={() => void copyBlock(block)}>{text.carry}</Button>)}
-                        </Box>;
+                        return <li key={block.id.toString()} className='weekly-review-block'>
+                            <p className='weekly-review-text'>{block.title} · {block.day} · {clockTime(block.startMinute, locale)}{block.characterId ? ` · ${nameOf(block.characterId)}` : ''}</p>
+                            <Tag severity={outcome === WeekBlockOutcome.hit ? 'success' : 'secondary'}
+                                value={text.outcomes[WeekBlockOutcome[outcome] as keyof typeof text.outcomes]} />
+                            {evidence && <p className='weekly-review-text'>{activityLine(evidence)}</p>}
+                            {canCarry && canCarryOver && !isDemo && (already ? <p className='weekly-review-text'>{text.carried}</p> :
+                                <Button type='button' size='small' variant='ghost' disabled={carry.busy || !!readStatus(plan)} onClick={() => void copyBlock(block)}>{text.carry}</Button>)}
+                        </li>;
                     })}
-                </Box>}
-            {carry.error && <Alert severity='error'>{carry.error}</Alert>}
+                </ul>}
+            {carry.error && <Message severity='error' text={carry.error} />}
         </Panel>
         <Panel title={text.activity}>
-            <Typography color='text.secondary'>{text.activityHint}</Typography>
-            {compareStatus ? <Typography role='status'>{text[compareStatus]}</Typography> : activity.length === 0 ?
-                <Typography>{text.emptyActivity}</Typography> : <Box component='ul' sx={{ m: 0, pl: 3, overflowWrap: 'anywhere' }}>
-                    {activity.map((row, index) => <Typography component='li' key={`${row.kind}:${row.at.toString()}:${index}`}>{activityLine(row)}</Typography>)}
-                </Box>}
+            <p className='weekly-review-text weekly-review-muted'>{text.activityHint}</p>
+            {compareStatus ? <p role='status' className='weekly-review-text'>{text[compareStatus]}</p> : activity.length === 0 ?
+                <p className='weekly-review-text'>{text.emptyActivity}</p> : <ul className='weekly-review-list'>
+                    {activity.map((row, index) => <li key={`${row.kind}:${row.at.toString()}:${index}`}>{activityLine(row)}</li>)}
+                </ul>}
         </Panel>
         <Panel title={text.gold}>
-            <Typography color='text.secondary'>{text.goldHint}</Typography>
-            {goldStatus ? <Typography role='status'>{text[goldStatus]}</Typography> : <>
-                <Typography>{net == null ? text.noGold : copper(net)}</Typography>
-                <Typography component='h3' variant='subtitle1'>{text.earners}</Typography>
-                {earners.length === 0 ? <Typography>{text.noEarners}</Typography> :
-                    <Box component='ol' sx={{ m: 0, pl: 3 }}>{earners.map(row =>
-                        <Typography component='li' key={row.characterId.toString()}>{nameOf(row.characterId)} · {copper(row.netCopper)}</Typography>)}</Box>}
+            <p className='weekly-review-text weekly-review-muted'>{text.goldHint}</p>
+            {goldStatus ? <p role='status' className='weekly-review-text'>{text[goldStatus]}</p> : <>
+                <p className='weekly-review-text'>{net == null ? text.noGold : copper(net)}</p>
+                <h3 className='weekly-review-subheading'>{text.earners}</h3>
+                {earners.length === 0 ? <p className='weekly-review-text'>{text.noEarners}</p> :
+                    <ol className='weekly-review-list weekly-review-earners'>{earners.map(row =>
+                        <li key={row.characterId.toString()}>{nameOf(row.characterId)} · {copper(row.netCopper)}</li>)}</ol>}
             </>}
         </Panel>
-        {isDemo ? <Alert severity='info'>{text.demo}</Alert> : <ReflectionPanel workspaceId={workspaceId} weekStart={period.start} />}
+        {isDemo ? <div role='alert'><Message severity='info' text={text.demo} live={false} /></div> : <ReflectionPanel workspaceId={workspaceId} weekStart={period.start} />}
     </>;
-};
+});

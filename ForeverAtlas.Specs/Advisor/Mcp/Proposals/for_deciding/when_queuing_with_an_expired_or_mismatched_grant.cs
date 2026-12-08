@@ -18,7 +18,7 @@ public class when_queuing_with_an_expired_or_mismatched_grant
         var clock = new FakeTimeProvider();
         var now = clock.GetUtcNow();
         var command = new ProposeMcpWrite(ProposalId.New(), local, WriteToolArguments.Goal,
-            WriteToolArguments.ForGoal(0, 71, 15), Guid.NewGuid(), expired ? now : now.AddMinutes(1));
+            WriteToolArguments.ForGoal(0, 71, 15), new(Guid.NewGuid()), expired ? now : now.AddMinutes(1));
 
         var result = command.Handle(new Workspace(local, "Local", false, now), new(expired ? local : foreign, true), null, clock);
 

@@ -11,9 +11,9 @@ public record PlannedDay(string Date, DateTimeOffset StartsAtUtc, DateTimeOffset
 public record MultiDayPlan(PlannedDay[] Days, int UnscheduledClaims, string? InputError = null)
 {
     public static ISubject<MultiDayPlan> MultiDayPlanInWorkspace(
-        WorkspaceId workspaceId, string? startDate, string? timeZoneId, int[]? dailyBudgets, IReadModels rm, ICollectionBlockSource source)
+        WorkspaceId workspaceId, PlanStartDate? startDate, string? timeZoneId, int[]? dailyBudgets, IReadModels rm, ICollectionBlockSource source)
     {
-        var horizon = MakeHorizon(startDate, timeZoneId, dailyBudgets);
+        var horizon = MakeHorizon(startDate?.Value, timeZoneId, dailyBudgets);
         if (horizon.InputError is not null) return new BehaviorSubject<MultiDayPlan>(horizon);
 
         return rm.Observe<CollectionGoalBook>(book => book.Id == workspaceId && !book.IsDeleted)

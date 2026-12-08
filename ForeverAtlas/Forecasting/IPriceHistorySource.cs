@@ -1,6 +1,6 @@
 namespace ForeverAtlas.Forecasting;
 
-public record PriceSeriesKey(MarketKey Market, PriceItemKey Item);
+public record PriceSeriesKey(ForecastSeriesKey Market, PriceItemKey Item);
 
 /// <summary>
 /// One observation of a series. A null price means the source saw the item but had no price; it is never zero.
@@ -24,7 +24,7 @@ public record PriceObservation(DateTimeOffset ObservedAt, long? PriceCopper)
 /// <param name="HighCopper">Highest price in the bucket, or null when no observation in it had a price.</param>
 public record PriceAggregate(int ResolutionHours, int Samples, long? LowCopper, long? HighCopper);
 
-public record PriceSeriesDescriptor(MarketKey Market, string MarketName, PriceItemKey Item, string ItemName, bool IsFixture);
+public record PriceSeriesDescriptor(ForecastSeriesKey Market, string MarketName, PriceItemKey Item, string ItemName, bool IsFixture);
 
 /// <summary>
 /// The observations of one series, oldest first, within the window the source still retains.

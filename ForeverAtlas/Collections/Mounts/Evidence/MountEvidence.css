@@ -1,0 +1,17 @@
+/* Copyright (c) Cratis. All rights reserved.
+ * Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.mount-evidence > h2 {
+    margin: 0;
+    font-size: 3.75em;
+    font-weight: 300;
+    line-height: 1.2;
+    letter-spacing: -0.00833em;
+}
+
+.mount-evidence > p,
+.mount-evidence > details > p {
+    margin: 0;
+    line-height: 1.5;
+    letter-spacing: 0.00938em;
+}

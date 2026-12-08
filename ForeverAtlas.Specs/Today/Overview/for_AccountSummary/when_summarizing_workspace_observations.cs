@@ -1,11 +1,10 @@
-using Cratis.Arc.Chronicle.Testing.Queries;
-using Cratis.Arc.Queries;
-using Cratis.Arc.Testing.Queries;
+using System.Reactive.Linq;
+using System.Reactive.Threading.Tasks;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Specs.Infrastructure;
 using ForeverAtlas.Today.Overview;
 using ForeverAtlas.Workspaces;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Time.Testing;
 
 namespace ForeverAtlas.Specs.Today.Overview.for_AccountSummary;
@@ -15,7 +14,7 @@ public class when_summarizing_workspace_observations : Specification
     readonly DateTimeOffset _now = new(2025, 12, 4, 12, 0, 0, TimeSpan.Zero);
     readonly WorkspaceId _workspace = WorkspaceId.New();
     readonly WorkspaceId _unobserved = WorkspaceId.New();
-    readonly QueryScenario<AccountSummary> _scenario = new();
+    readonly InMemoryReadModels _models = new();
     AccountSummary _summary = null!;
     AccountSummary _withoutCompleteCurrency = null!;
 
@@ -28,11 +27,7 @@ public class when_summarizing_workspace_observations : Specification
             Character(_workspace, _now.AddDays(-8), SectionCompleteness.Partial, 900, SectionCompleteness.Unknown),
             Character(_unobserved, _now, SectionCompleteness.Partial, null, SectionCompleteness.Unknown)
         ];
-        foreach (var character in characters)
-        {
-            _scenario.Given.ForEventSource(character.Id.Value).ReadModel(character);
-        }
-        _scenario.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(_now));
+        _models.SetRows(characters);
     }
 
     async Task Because()
@@ -41,10 +36,8 @@ public class when_summarizing_workspace_observations : Specification
         _withoutCompleteCurrency = await Summarize(_unobserved);
     }
 
-    void Destroy() => _scenario.Dispose();
-
     [Fact]
-    public void should_sum_only_complete_currency_in_the_workspace() => _summary.ObservedLiquidCopper.ShouldEqual(125L);
+    public void should_sum_only_complete_currency_in_the_workspace() => (_summary.ObservedLiquidCopper?.Value).ShouldEqual(125L);
 
     [Fact]
     public void should_not_report_a_zero_total_when_no_currency_is_complete() => _withoutCompleteCurrency.ObservedLiquidCopper.ShouldBeNull();
@@ -55,8 +48,8 @@ public class when_summarizing_workspace_observations : Specification
     [Fact]
     public void should_treat_observed_zero_as_known_currency() => _summary.CharactersWithUnknownCurrency.ShouldEqual(1);
 
-    async Task<AccountSummary> Summarize(WorkspaceId workspace) =>
-        (AccountSummary)(await _scenario.Perform(nameof(AccountSummary.SummaryForWorkspace), new QueryArguments { ["workspaceId"] = workspace.Value })).Data;
+    Task<AccountSummary> Summarize(WorkspaceId workspace) => AccountSummary.SummaryForWorkspace(workspace, _models, new FakeTimeProvider(_now))
+        .FirstAsync().ToTask(TestContext.Current.CancellationToken);
 
     static CharacterDirectoryEntry Character(WorkspaceId workspace, DateTimeOffset at, SectionCompleteness completeness, long? copper, SectionCompleteness bank) =>
         new(new(Guid.NewGuid()), workspace, "Fixture Mage", null, null, null, null, GameRegion.Unknown, GameRuleset.Unknown, at, false,

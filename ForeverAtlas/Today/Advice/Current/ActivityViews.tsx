@@ -2,12 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Chip, Divider, Drawer, Link, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
+import { Tag, type TagProps } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { Activity, Gold, Plan, eligibilityColors, riskClass } from './adviceTypes';
 import { ActivityActions } from '../../Actions/ActivityActions';
+import { AtlasLinkButton } from '../../../Design/AtlasLink';
 import { Money, NoteList, Panel, formatSignedCopper } from '../../../Design/Planning';
 import { formatRange } from '../../../Design/evidence';
 import { formatRelative } from '../../../Design/format';
@@ -16,8 +18,11 @@ import { labelOf, todayText } from '../../todayText';
 import { InstanceCapSummary, useInstanceCapText } from '../../../Agenda/Instances';
 import { useActivityText } from './useActivityText';
 import { useMailCollectionText } from './useMailCollectionText';
-import { CardTable } from '../../../Design/CardTable';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
+import './ActivityViews.css';
+
+const tagSeverities: Record<string, NonNullable<TagProps['severity']>> = { success: 'success', warning: 'warn', default: 'secondary' };
 
 /**
  * The entity-card buttons for a row that carries ids (B-402). A row with no id shows plain text: nothing is guessed from the title.
@@ -37,43 +42,43 @@ export const GoldRangeText = ({ gold, unknownReason }: { gold: Gold | undefined;
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
     return gold
         ? (
-            <Box component='span' title={gold.basis}>
+            <span title={gold.basis}>
                 {gold.lowCopper === gold.highCopper
-                    ? <>{signed(gold.midCopper)} <Typography component='span' variant='caption' color='text.secondary'>{text.pointEstimate}</Typography></>
-                    : <>{formatRange(signed(gold.lowCopper), signed(gold.highCopper), format.locale)} <Typography component='span' variant='caption' color='text.secondary'>{format.fill(text.middle, { mid: signed(gold.midCopper) })}</Typography></>}
-            </Box>
+                    ? <>{signed(gold.midCopper)} <span className='activity-views__caption'>{text.pointEstimate}</span></>
+                    : <>{formatRange(signed(gold.lowCopper), signed(gold.highCopper), format.locale)} <span className='activity-views__caption'>{format.fill(text.middle, { mid: signed(gold.midCopper) })}</span></>}
+            </span>
         )
-        : <Box component='span' title={unknownReason}>{text.unknown}</Box>;
+        : <span title={unknownReason}>{text.unknown}</span>;
 };
 
 export const EligibilityChip = ({ eligibility }: { eligibility: string }) => {
     const { eligibility: labels } = useTranslation(todayText);
     const token = Object.prototype.hasOwnProperty.call(eligibilityColors, eligibility) ? eligibility : 'blocked';
-    return <Chip size='small' variant='outlined' color={eligibilityColors[token]} label={labelOf(labels, token)} />;
+    return <Tag severity={tagSeverities[eligibilityColors[token]]} value={labelOf(labels, token)} />;
 };
 
 export const ActivityChips = ({ activity }: { activity: Activity }) => {
     const { activity: text, confidence } = useTranslation(todayText);
     return (
-        <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap' }}>
+        <div className='activity-views__chips'>
             <EligibilityChip eligibility={activity.eligibility} />
-            <Chip size='small' variant='outlined' label={labelOf(confidence, activity.confidence)} />
-            {activity.contentAffectedBy.length > 0 && <Chip size='small' variant='outlined' color='warning' label={text.affectedByContent} title={text.affectedByContentHint} />}
-            {activity.hasStaleInputs && <Chip size='small' variant='outlined' color='warning' label={text.staleInput} />}
-            {activity.evidence.some(evidence => evidence.isFixture) && <Chip size='small' variant='outlined' color='warning' label={text.fixtureData} />}
-            {activity.onFrontier && <Chip size='small' variant='outlined' color='info' label={text.bestTradeOff} title={text.bestTradeOffHint} />}
-            {activity.isBookmarked && <Chip size='small' color='primary' label={text.bookmarked} />}
-            {activity.inPlan && <Chip size='small' variant='outlined' color='primary' label={text.inPlan} />}
-            {activity.supersededByKey && <Chip size='small' variant='outlined' label={text.superseded} />}
-        </Box>
+            <Tag severity='secondary' value={labelOf(confidence, activity.confidence)} />
+            {activity.contentAffectedBy.length > 0 && <span title={text.affectedByContentHint}><Tag severity='warn' value={text.affectedByContent} /></span>}
+            {activity.hasStaleInputs && <Tag severity='warn' value={text.staleInput} />}
+            {activity.evidence.some(evidence => evidence.isFixture) && <Tag severity='warn' value={text.fixtureData} />}
+            {activity.onFrontier && <span title={text.bestTradeOffHint}><Tag severity='info' value={text.bestTradeOff} /></span>}
+            {activity.isBookmarked && <Tag severity='contrast' value={text.bookmarked} />}
+            {activity.inPlan && <Tag severity='contrast' value={text.inPlan} />}
+            {activity.supersededByKey && <Tag severity='secondary' value={text.superseded} />}
+        </div>
     );
 };
 
 const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
-    <Box sx={{ minWidth: 140 }}>
-        <Typography variant='overline' color='text.secondary' component='div'>{label}</Typography>
-        <Typography variant='body1' component='div'>{children}</Typography>
-    </Box>
+    <div className='activity-views__fact'>
+        <div className='activity-views__fact-label'>{label}</div>
+        <div>{children}</div>
+    </div>
 );
 
 export interface HeroProps {
@@ -88,25 +93,25 @@ export const HeroAction = ({ activity, comparison, onEvidence }: HeroProps) => {
     const format = useMessageFormat();
     const display = useActivityText().forActivity(activity);
     return (
-        <Paper variant='outlined' sx={{ p: 2.5, borderColor: 'primary.main' }} component='section' aria-label={text.ariaLabel}>
-            <Typography variant='overline' color='primary'>{text.title}</Typography>
-            <Typography variant='h5' component='h2' sx={{ mb: 1, overflowWrap: 'anywhere' }}>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></Typography>
+        <Surface as='section' className='activity-views__hero' aria-label={text.ariaLabel}>
+            <span className='activity-views__hero-label'>{text.title}</span>
+            <h2 className='activity-views__hero-title'>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></h2>
             <ActivityChips activity={activity} />
-            <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', my: 2 }}>
+            <div className='activity-views__facts'>
                 <Fact label={text.expectedOutcome}><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></Fact>
                 <Fact label={text.time}>{format.fill(text.minutes, { count: activity.minutes })}</Fact>
                 <Fact label={text.risk}><span title={display.riskReason}>{risk[riskClass(activity.risk)]}</span></Fact>
                 {activity.costCopper > 0 && <Fact label={text.cashFirst}><Money copper={activity.costCopper} /></Fact>}
-            </Box>
-            <Typography variant='body2'><strong>{text.why}</strong> {display.why}</Typography>
-            {activity.gold ? <Typography variant='body2' color='text.secondary'>{activity.gold.basis}</Typography> : <Typography variant='body2' color='text.secondary'>{display.goldUnknownReason}</Typography>}
-            <Typography variant='body2' color='text.secondary'>{format.fill(text.riskReason, { reason: display.riskReason })}</Typography>
-            {comparison.map(line => <Typography key={line} variant='body2' color='text.secondary'>{line}</Typography>)}
-            <Box sx={{ display: 'flex', gap: 1, mt: 1.5, flexWrap: 'wrap' }}>
-                {activity.link && <Button variant='contained' size='small' component={RouterLink} to={activity.link}>{format.fill(text.openIn, { module: activity.module })}</Button>}
-                <Button variant='outlined' size='small' onClick={onEvidence}>{text.evidence}</Button>
-            </Box>
-        </Paper>
+            </div>
+            <p className='activity-views__text'><strong>{text.why}</strong> {display.why}</p>
+            <p className='activity-views__muted'>{activity.gold ? activity.gold.basis : display.goldUnknownReason}</p>
+            <p className='activity-views__muted'>{format.fill(text.riskReason, { reason: display.riskReason })}</p>
+            {comparison.map(line => <p key={line} className='activity-views__muted'>{line}</p>)}
+            <div className='activity-views__actions'>
+                {activity.link && <AtlasLinkButton variant='solid' size='small' to={activity.link}>{format.fill(text.openIn, { module: activity.module })}</AtlasLinkButton>}
+                <Button variant='outline' size='small' label={text.evidence} onClick={onEvidence} />
+            </div>
+        </Surface>
     );
 };
 
@@ -117,44 +122,42 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
     const { forActivity: displayFor } = useActivityText();
     const cap = useInstanceCapText();
     return (
-        <TableContainer component={Paper} variant='outlined'>
-            <CardTable size='small' aria-label={text.ariaLabel}>
-                <TableHead>
-                    <TableRow>
-                        <TableCell>{text.rank}</TableCell>
-                        <TableCell>{text.action}</TableCell>
-                        <TableCell>{text.kind}</TableCell>
-                        <TableCell>{text.expectedOutcome}</TableCell>
-                        <TableCell align='right'>{text.time}</TableCell>
-                        <TableCell>{text.risk}</TableCell>
-                        <TableCell align='right'>{text.score}</TableCell>
-                        <TableCell />
-                    </TableRow>
-                </TableHead>
-                <TableBody>
-                    {activities.map(activity => {
-                        const display = displayFor(activity);
-                        return (
-                            <TableRow key={activity.key} hover>
-                                <TableCell>{activity.rank}</TableCell>
-                                <TableCell>
-                                    <Typography variant='body2' sx={{ mb: 0.5, overflowWrap: 'anywhere' }}>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></Typography>
-                                    {activity.kind === 'instance-cap' && <Typography variant='caption' component='p' color='text.secondary'>{cap.range(activity.instanceCap)}</Typography>}
-                                    {activity.mailCollection && <Typography variant='caption' component='p' color='text.secondary'>{display.why}</Typography>}
-                                    <ActivityChips activity={activity} />
-                                </TableCell>
-                                <TableCell>{labelOf(kindLabels, activity.kind)}</TableCell>
-                                <TableCell><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></TableCell>
-                                <TableCell align='right'>{format.fill(hero.minutes, { count: activity.minutes })}</TableCell>
-                                <TableCell>{risk[riskClass(activity.risk)]}</TableCell>
-                                <TableCell align='right'>{activity.eligibility === 'blocked' ? '—' : format.number(activity.score, 2)}</TableCell>
-                                <TableCell align='right'><Button size='small' onClick={() => onSelect(activity.key)}>{text.evidence}</Button></TableCell>
-                            </TableRow>
-                        );
-                    })}
-                </TableBody>
-            </CardTable>
-        </TableContainer>
+        <NativeCardTable aria-label={text.ariaLabel} regionClassName='activity-views__table-region'>
+            <thead>
+                <tr>
+                    <th scope='col'>{text.rank}</th>
+                    <th scope='col'>{text.action}</th>
+                    <th scope='col'>{text.kind}</th>
+                    <th scope='col'>{text.expectedOutcome}</th>
+                    <th scope='col' className='activity-views__end'>{text.time}</th>
+                    <th scope='col'>{text.risk}</th>
+                    <th scope='col' className='activity-views__end'>{text.score}</th>
+                    <th scope='col' />
+                </tr>
+            </thead>
+            <tbody>
+                {activities.map(activity => {
+                    const display = displayFor(activity);
+                    return (
+                        <tr key={activity.key}>
+                            <td>{activity.rank}</td>
+                            <td>
+                                <p className='activity-views__row-title'>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></p>
+                                {activity.kind === 'instance-cap' && <p className='activity-views__row-note'>{cap.range(activity.instanceCap)}</p>}
+                                {activity.mailCollection && <p className='activity-views__row-note'>{display.why}</p>}
+                                <ActivityChips activity={activity} />
+                            </td>
+                            <td>{labelOf(kindLabels, activity.kind)}</td>
+                            <td><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></td>
+                            <td className='activity-views__end'>{format.fill(hero.minutes, { count: activity.minutes })}</td>
+                            <td>{risk[riskClass(activity.risk)]}</td>
+                            <td className='activity-views__end'>{activity.eligibility === 'blocked' ? '—' : format.number(activity.score, 2)}</td>
+                            <td className='activity-views__end'><Button size='small' variant='ghost' label={text.evidence} onClick={() => onSelect(activity.key)} /></td>
+                        </tr>
+                    );
+                })}
+            </tbody>
+        </NativeCardTable>
     );
 };
 
@@ -177,41 +180,41 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
     return (
         <Panel
             title={format.fill(text.title, { planned: plan.plannedMinutes, available: plan.availableMinutes })}
-            aside={<Chip size='small' variant='outlined' label={plan.method === 'exact' ? text.exact : text.greedy} />}
+            aside={<Tag severity='secondary' value={plan.method === 'exact' ? text.exact : text.greedy} />}
         >
             {plan.steps.length === 0
-                ? <Typography variant='body2' color='text.secondary'>{text.nothingFits}</Typography>
+                ? <p className='activity-views__muted'>{text.nothingFits}</p>
                 : (
-                    <CardTable size='small' aria-label={text.ariaLabel}>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>{text.start}</TableCell>
-                                <TableCell>{text.step}</TableCell>
-                                <TableCell>{text.expectedOutcome}</TableCell>
-                                <TableCell>{text.placed}</TableCell>
-                                <TableCell>{text.fallback}</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
+                    <NativeCardTable aria-label={text.ariaLabel}>
+                        <thead>
+                            <tr>
+                                <th scope='col'>{text.start}</th>
+                                <th scope='col'>{text.step}</th>
+                                <th scope='col'>{text.expectedOutcome}</th>
+                                <th scope='col'>{text.placed}</th>
+                                <th scope='col'>{text.fallback}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
                             {plan.steps.map(step => (
-                                <TableRow key={step.key}>
-                                    <TableCell>{format.fill(text.startAt, { minute: step.startMinute })}</TableCell>
-                                    <TableCell>{mailTitles.get(step.key) ?? step.title}<RowEntityCards itemId={step.itemId} characterId={step.characterId} characterName={step.characterName} title={mailTitles.get(step.key) ?? step.title} /> <Typography component='span' variant='caption' color='text.secondary'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</Typography></TableCell>
-                                    <TableCell><GoldRangeText gold={step.gold} unknownReason={text.noReturnEstimate} /></TableCell>
-                                    <TableCell>{labelOf(placed, step.placedBecause)}</TableCell>
-                                    <TableCell>{(step.fallbackKey ? mailTitles.get(step.fallbackKey) : undefined) ?? step.fallbackTitle ?? text.noAlternative}</TableCell>
-                                </TableRow>
+                                <tr key={step.key}>
+                                    <td>{format.fill(text.startAt, { minute: step.startMinute })}</td>
+                                    <td>{mailTitles.get(step.key) ?? step.title}<RowEntityCards itemId={step.itemId} characterId={step.characterId} characterName={step.characterName} title={mailTitles.get(step.key) ?? step.title} /> <span className='activity-views__caption'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</span></td>
+                                    <td><GoldRangeText gold={step.gold} unknownReason={text.noReturnEstimate} /></td>
+                                    <td>{labelOf(placed, step.placedBecause)}</td>
+                                    <td>{(step.fallbackKey ? mailTitles.get(step.fallbackKey) : undefined) ?? step.fallbackTitle ?? text.noAlternative}</td>
+                                </tr>
                             ))}
-                        </TableBody>
-                    </CardTable>
+                        </tbody>
+                    </NativeCardTable>
                 )}
             {plan.steps.length > 0 && (
-                <Typography variant='body2' color='text.secondary' sx={{ mt: 1 }}>
+                <p className='activity-views__muted activity-views__note-after'>
                     {plan.midCopper == null
                         ? text.noGoldTotal
                         : format.fill(text.sum, { range: formatRange(signed(plan.lowCopper ?? 0), signed(plan.highCopper ?? 0), format.locale), mid: signed(plan.midCopper) })}
                     {plan.stepsWithoutEstimate > 0 && ` ${format.fill(text.withoutEstimate, { count: plan.stepsWithoutEstimate })}`}
-                </Typography>
+                </p>
             )}
             <NoteList title={text.verifyFirst} notes={verifyFirst} severity='warning' />
             <NoteList title={text.notes} notes={plan.notes} severity='info' />
@@ -236,77 +239,75 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
     const display = activity && displayFor(activity);
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
     return (
-        <Drawer anchor='right' open={!!activity} onClose={onClose} slotProps={{ paper: { 'aria-labelledby': 'evidence-drawer-title', sx: { width: { xs: '100%', sm: 520 }, p: 2.5 } } as object }}>
+        <Dialog title={display?.title ?? ''} placement='end' width='min(520px, 100vw)' visible={!!activity} buttons={null} dismissable
+            initialFocus={DialogInitialFocus.Content} closeAriaLabel={text.close} onClose={() => onClose()}>
             {activity && display && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'flex-start' }}>
-                        <Typography id='evidence-drawer-title' variant='h6' component='h2' sx={{ overflowWrap: 'anywhere', minWidth: 0 }}>{display.title}</Typography>
-                        <Button size='small' onClick={onClose}>{text.close}</Button>
-                    </Box>
+                <div className='activity-views__drawer'>
                     <ActivityChips activity={activity} />
-                    <Typography variant='body2'>{display.why}</Typography>
+                    <p className='activity-views__text'>{display.why}</p>
                     <ActivityCapEvidence activity={activity} />
-                    <Typography variant='caption' color='text.secondary'>
+                    <span className='activity-views__caption'>
                         {format.fill(text.reason, { code: activity.reasonCode, model: modelVersion, time: formatRelative(evaluatedAt, undefined, format.locale), module: activity.module })}
-                    </Typography>
+                    </span>
 
-                    <Divider />
-                    <Typography variant='subtitle2'>{text.outcomeHeading}</Typography>
-                    <Typography variant='body2'>{text.expectedOutcome} <GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></Typography>
-                    <Typography variant='body2' color='text.secondary'>{activity.gold?.basis ?? display.goldUnknownReason}</Typography>
-                    <Typography variant='body2'>{format.fill(text.timeAndRisk, { minutes: activity.minutes, risk: risk[riskClass(activity.risk)], reason: display.riskReason })}</Typography>
-                    {activity.costCopper > 0 && <Typography variant='body2'>{format.fill(text.cashFirst, { amount: signed(activity.costCopper) })}</Typography>}
-                    {activity.deadline && <Typography variant='body2'>{format.fill(text.deadline, { time: format.dateTime(activity.deadline) })}</Typography>}
+                    <hr className='activity-views__rule' />
+                    <h6 className='activity-views__heading'>{text.outcomeHeading}</h6>
+                    <p className='activity-views__text'>{text.expectedOutcome} <GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></p>
+                    <p className='activity-views__muted'>{activity.gold?.basis ?? display.goldUnknownReason}</p>
+                    <p className='activity-views__text'>{format.fill(text.timeAndRisk, { minutes: activity.minutes, risk: risk[riskClass(activity.risk)], reason: display.riskReason })}</p>
+                    {activity.costCopper > 0 && <p className='activity-views__text'>{format.fill(text.cashFirst, { amount: signed(activity.costCopper) })}</p>}
+                    {activity.deadline && <p className='activity-views__text'>{format.fill(text.deadline, { time: format.dateTime(activity.deadline) })}</p>}
 
                     <ActivityPrerequisites activity={activity} />
 
-                    <Divider />
-                    <Typography variant='subtitle2'>{format.fill(text.score, { score: format.number(activity.score, 2) })}</Typography>
-                    <CardTable size='small' aria-label={text.scoreTerms}>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>{text.term}</TableCell>
-                                <TableCell align='right'>{text.rawPerHour}</TableCell>
-                                <TableCell align='right'>{text.rank}</TableCell>
-                                <TableCell align='right'>{text.weight}</TableCell>
-                                <TableCell align='right'>{text.adds}</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
+                    <hr className='activity-views__rule' />
+                    <h6 className='activity-views__heading'>{format.fill(text.score, { score: format.number(activity.score, 2) })}</h6>
+                    <NativeCardTable aria-label={text.scoreTerms}>
+                        <thead>
+                            <tr>
+                                <th scope='col'>{text.term}</th>
+                                <th scope='col' className='activity-views__end'>{text.rawPerHour}</th>
+                                <th scope='col' className='activity-views__end'>{text.rank}</th>
+                                <th scope='col' className='activity-views__end'>{text.weight}</th>
+                                <th scope='col' className='activity-views__end'>{text.adds}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
                             {activity.components.map(component => (
-                                <TableRow key={component.name}>
-                                    <TableCell>{component.name}{component.note ? ` (${component.note})` : ''}</TableCell>
-                                    <TableCell align='right'>
+                                <tr key={component.name}>
+                                    <td>{component.name}{component.note ? ` (${component.note})` : ''}</td>
+                                    <td className='activity-views__end'>
                                         {component.rawPerHour == null ? '—' : component.name === 'gold-per-hour' ? signed(Math.round(component.rawPerHour)) : format.number(component.rawPerHour, 1)}
-                                    </TableCell>
-                                    <TableCell align='right'>{format.number(component.normalized, 2)}</TableCell>
-                                    <TableCell align='right'>{format.number(component.weight, 2)}</TableCell>
-                                    <TableCell align='right'>{format.number(component.contribution, 2)}</TableCell>
-                                </TableRow>
+                                    </td>
+                                    <td className='activity-views__end'>{format.number(component.normalized, 2)}</td>
+                                    <td className='activity-views__end'>{format.number(component.weight, 2)}</td>
+                                    <td className='activity-views__end'>{format.number(component.contribution, 2)}</td>
+                                </tr>
                             ))}
-                        </TableBody>
-                    </CardTable>
-                    <Typography variant='caption' color='text.secondary'>
+                        </tbody>
+                    </NativeCardTable>
+                    <span className='activity-views__caption'>
                         {text.goldPerHourNote}
-                    </Typography>
+                    </span>
 
-                    <Divider />
-                    <Typography variant='subtitle2'>{text.sources}</Typography>
+                    <hr className='activity-views__rule' />
+                    <h6 className='activity-views__heading'>{text.sources}</h6>
                     <ActivityLogEvidence activity={activity} evaluatedAt={evaluatedAt} />
                     {activity.contentAffectedBy.map(affect => (
-                        <Typography key={affect.factId} variant='caption' color='text.secondary' component='div'>
+                        <span key={affect.factId.toString()} className='activity-views__caption activity-views__block'>
                             {format.fill(affect.isFixture ? text.contentChangeFixture : text.contentChange, { time: format.dateTime(affect.effectiveAt) })}
-                        </Typography>
+                        </span>
                     ))}
                     <NoteList title={text.assumptions} notes={display.assumptions} severity='info' />
 
-                    <Divider />
-                    <Typography variant='subtitle2'>{text.actions}</Typography>
+                    <hr className='activity-views__rule' />
+                    <h6 className='activity-views__heading'>{text.actions}</h6>
                     <ActivityActions workspaceId={workspaceId} activityKey={activity.key} occurrenceKey={activity.occurrenceKey} isBookmarked={activity.isBookmarked} onChanged={onChanged} />
-                    {activity.link && <Button size='small' variant='outlined' component={RouterLink} to={activity.link} sx={{ alignSelf: 'flex-start' }}>{format.fill(hero.openIn, { module: activity.module })}</Button>}
-                </Box>
+                    {activity.link && <AtlasLinkButton size='small' variant='outline' to={activity.link} className='activity-views__open'>{format.fill(hero.openIn, { module: activity.module })}</AtlasLinkButton>}
+                    <div className='activity-views__open'><Button variant='ghost' label={text.close} onClick={onClose} /></div>
+                </div>
             )}
-        </Drawer>
+        </Dialog>
     );
 };
 
@@ -317,18 +318,18 @@ const ActivityPrerequisites = ({ activity }: { activity: Activity }) => {
     const { drawer: text } = useTranslation(todayText);
     const cap = useInstanceCapText();
     const format = useMessageFormat();
-    if (activity.kind === 'instance-cap') return <Typography variant='body2'>{cap.text.verify}</Typography>;
+    if (activity.kind === 'instance-cap') return <p className='activity-views__text'>{cap.text.verify}</p>;
     return activity.prerequisites.length > 0 && (
         <>
-            <Divider />
-            <Typography variant='subtitle2'>{text.prerequisites}</Typography>
+            <hr className='activity-views__rule' />
+            <h6 className='activity-views__heading'>{text.prerequisites}</h6>
             {activity.prerequisites.map(prerequisite => (
-                <Box key={prerequisite.label}>
-                    <Typography variant='body2'>
+                <div key={prerequisite.label}>
+                    <p className='activity-views__text'>
                         {format.fill(text.prerequisite, { state: prerequisite.state === 'satisfied' ? text.met : prerequisite.state === 'unknown' ? text.unknown : text.notMet, label: prerequisite.label })}
-                    </Typography>
-                    {prerequisite.resolution && <Typography variant='caption' color='text.secondary'>{prerequisite.resolution}</Typography>}
-                </Box>
+                    </p>
+                    {prerequisite.resolution && <span className='activity-views__caption'>{prerequisite.resolution}</span>}
+                </div>
             ))}
         </>
     );
@@ -339,23 +340,23 @@ const ActivityLogEvidence = ({ activity, evaluatedAt }: { activity: Activity; ev
     const mail = useMailCollectionText();
     const format = useMessageFormat();
     if (activity.kind === 'instance-cap') return <InstanceCapLogEvidence activity={activity} />;
-    if (activity.mailCollection) return mail.evidence(activity.mailCollection, evaluatedAt).map(line => <Typography key={line} variant='body2'>{line}</Typography>);
+    if (activity.mailCollection) return mail.evidence(activity.mailCollection, evaluatedAt).map(line => <p key={line} className='activity-views__text'>{line}</p>);
     return activity.evidence.map(evidence => (
-        <Box key={`${evidence.source}-${evidence.detail}`}>
-            <Typography variant='body2'>
+        <div key={`${evidence.source}-${evidence.detail}`}>
+            <p className='activity-views__text'>
                 {format.fill(text.source, { source: evidence.source, type: evidence.factType })}{evidence.isFixture ? text.fixtureFlag : ''}{evidence.isStale ? text.staleFlag : ''}
-            </Typography>
-            <Typography variant='caption' color='text.secondary'>
+            </p>
+            <span className='activity-views__caption'>
                 {evidence.observedAt
                     ? format.fill(text.observed, { detail: evidence.detail, time: format.dateTime(evidence.observedAt), relative: formatRelative(evidence.observedAt, undefined, format.locale) })
                     : format.fill(text.noObservationTime, { detail: evidence.detail })}
-            </Typography>
+            </span>
             {evidence.link && (
-                <Typography variant='caption' component='div'>
-                    <Link href={evidence.link} target='_blank' rel='noopener noreferrer'>{text.sourceLink}</Link>
-                </Typography>
+                <div className='activity-views__caption'>
+                    <a className='activity-views__link' href={evidence.link} target='_blank' rel='noopener noreferrer'>{text.sourceLink}</a>
+                </div>
             )}
-        </Box>
+        </div>
     ));
 };
 
@@ -366,9 +367,9 @@ const InstanceCapLogEvidence = ({ activity }: { activity: Activity }) => {
     const source = activity.instanceCap?.logSource ? cap.source(activity.instanceCap.logSource) : cap.text.noLog;
     return <>{activity.evidence.map(evidence => {
         const type = evidence.factType === 'manual' ? cap.text.manual : evidence.factType === 'fixture' ? cap.text.fixture : cap.text.estimated;
-        return <Typography key={evidence.source} variant='caption' color='text.secondary'>
+        return <span key={evidence.source} className='activity-views__caption'>
             {format.fill(text.source, { source, type })}{evidence.isFixture ? text.fixtureFlag : ''}{evidence.isStale ? text.staleFlag : ''}
             {evidence.observedAt && ` · ${format.instant(evidence.observedAt)}`}
-        </Typography>;
+        </span>;
     })}</>;
 };

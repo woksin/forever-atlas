@@ -6,6 +6,7 @@ using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Goals.Milestones.Observing;
 
@@ -16,7 +17,7 @@ namespace ForeverAtlas.Goals.Milestones.Observing;
 /// Demo workspaces record nothing.
 /// </summary>
 [Command]
-public record RecordGoalsReached(WorkspaceId WorkspaceId, GoalKind Kind, Guid[] GoalIds) : ICanProvideEventSourceId
+public record RecordGoalsReached(WorkspaceId WorkspaceId, GoalKind Kind, GoalId[] GoalIds) : ICanProvideEventSourceId
 {
     public const int MaximumGoalIds = 250;
 
@@ -32,13 +33,13 @@ public record RecordGoalsReached(WorkspaceId WorkspaceId, GoalKind Kind, Guid[] 
         var available = Kind == GoalKind.Account
             ? (tree?.Goals ?? []).Select(goal => goal.Id.Value).ToHashSet()
             : (goldGoals?.Goals ?? []).Select(goal => goal.Id.Value).ToHashSet();
-        if (GoalIds.Any(id => !available.Contains(id)))
+        if (GoalIds.Any(id => !available.Contains(id.Value)))
             return ValidationResult.Error("Goal not found in this workspace.", [nameof(GoalIds)]);
 
         // Goals already recorded keep their first time; repeating them records nothing.
         var known = (log?.Entries ?? []).Where(entry => entry.Kind == Kind).Select(entry => entry.GoalId).ToHashSet();
         return Result<IEnumerable<GoalReachedObserved>, ValidationResult>.Success(
-            [.. GoalIds.Distinct().Where(id => !known.Contains(id)).Select(id => new GoalReachedObserved(Kind, id))]);
+            [.. GoalIds.Select(id => id.Value).Distinct().Where(id => !known.Contains(id)).Select(id => new GoalReachedObserved(Kind, id))]);
     }
 }
 
@@ -50,13 +51,14 @@ public class RecordGoalsReachedValidator : CommandValidator<RecordGoalsReached>
         RuleFor(command => command.Kind).IsInEnum();
         RuleFor(command => command.GoalIds).NotNull().Must(ids => ids is { Length: > 0 and <= RecordGoalsReached.MaximumGoalIds })
             .WithMessage($"Give between 1 and {RecordGoalsReached.MaximumGoalIds} goals.");
-        RuleForEach(command => command.GoalIds).NotEqual(Guid.Empty);
+        RuleForEach(command => command.GoalIds).NotNull().NotEqual(new GoalId(Guid.Empty));
     }
 }
 
 /// <summary>
 /// A goal was first seen reached by the app. It is an observation, not the player's mark of completion.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("account-goal-reached-observed")]
 public record GoalReachedObserved(GoalKind Kind, Guid GoalId);
 

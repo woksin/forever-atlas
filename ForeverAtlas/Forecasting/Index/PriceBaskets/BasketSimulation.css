@@ -1,0 +1,39 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.basket-simulation[data-cratis-part='root'] {
+    display: grid;
+    gap: 8px;
+}
+
+.basket-simulation__title {
+    margin: 0;
+    font-size: 1.43em;
+    font-weight: 500;
+}
+
+.basket-simulation__text {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.basket-simulation__caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.basket-simulation__fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.basket-simulation__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.basket-simulation__field > label {
+    font-size: var(--cratis-font-size-sm);
+    color: var(--cratis-text-color-secondary);
+}

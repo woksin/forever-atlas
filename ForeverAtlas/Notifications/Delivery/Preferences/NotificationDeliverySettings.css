@@ -1,0 +1,91 @@
+.notification-delivery-settings,
+.notification-delivery-settings__time {
+    display: flex;
+    flex-direction: column;
+}
+
+.notification-delivery-settings {
+    align-items: stretch;
+    gap: 0.75rem;
+}
+
+.notification-delivery-settings__title {
+    margin: 0;
+    font-size: 1.286em;
+    font-weight: var(--cratis-type-weight-medium);
+    line-height: 1.6;
+}
+
+.notification-delivery-settings__secondary {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.notification-delivery-settings__times,
+.notification-delivery-settings__weekdays {
+    display: flex;
+    gap: 0.75rem;
+}
+
+.notification-delivery-settings__time {
+    gap: 0.25rem;
+    min-width: 0;
+}
+
+.notification-delivery-settings__time > span {
+    font-size: var(--cratis-font-size-md);
+    color: var(--cratis-text-color-secondary);
+}
+
+.notification-delivery-settings__time > input {
+    box-sizing: border-box;
+    width: 100%;
+    min-height: var(--cratis-control-height-small);
+    padding: 0 0.75rem;
+    border: 1px solid var(--cratis-control-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-control-background);
+    color: var(--cratis-text-color);
+    font: inherit;
+}
+
+.notification-delivery-settings__time > input:disabled {
+    opacity: var(--cratis-disabled-opacity);
+}
+
+.notification-delivery-settings__time > input:focus-visible {
+    outline: var(--cratis-focus-outline);
+    outline-offset: var(--cratis-focus-outline-offset);
+    box-shadow: var(--cratis-focus-ring);
+}
+
+.notification-delivery-settings__time > input[aria-invalid='true'] {
+    border-color: var(--cratis-danger-background);
+}
+
+.notification-delivery-settings__days {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.notification-delivery-settings__days > legend {
+    padding: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.notification-delivery-settings__days[aria-invalid='true'] > legend {
+    color: var(--cratis-danger-background);
+}
+
+.notification-delivery-settings__weekdays {
+    flex-wrap: wrap;
+    row-gap: 0;
+}
+
+@media (width < 600px) {
+    .notification-delivery-settings__times {
+        flex-direction: column;
+    }
+}

@@ -3,6 +3,7 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Goals.Gold.Closing;
 
@@ -29,5 +30,6 @@ public class CloseGoldGoalValidator : CommandValidator<CloseGoldGoal>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("gold-goal-closed")]
 public record GoldGoalClosed(GoldGoalId GoalId);

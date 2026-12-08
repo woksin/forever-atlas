@@ -3,10 +3,12 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { InflationIndex } from './Series/Series';
 import { BasketSimulation } from './BasketSimulation';
 import { PriceBasket } from './Listing/Listing';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { forecastingText } from '../../forecastingText';
 import { scenarioText } from '../../scenarioText';
 import { useForecastLabels } from '../../useForecastLabels';
@@ -19,6 +21,8 @@ import { formatRange } from '../../../Design/evidence';
 import { ChartAlternative } from '../../../Design/ChartAlternative';
 import { chartText } from '../../../Design/chartText';
 import { summarizeSeries } from '../../../Design/chartSummary';
+import '../../forecastTable.css';
+import './InflationIndexPanel.css';
 
 interface InflationIndexPanelProps {
     basket: PriceBasket;
@@ -73,74 +77,72 @@ export const InflationIndexPanel = ({ basket, series }: InflationIndexPanelProps
     const names = new Map(series.map(s => [s.item as unknown as string, s.itemName]));
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                <TextField select size='small' label={text.market} value={market} onChange={e => setMarket(e.target.value)} sx={{ minWidth: { sm: 240 }, width: { xs: '100%', sm: 'auto' } }}>
-                    {markets.map(([key, label]) => <MenuItem key={key} value={key}>{label}</MenuItem>)}
-                </TextField>
-                <TextField select size='small' label={text.version} value={wanted} onChange={e => setVersion(Number(e.target.value))} sx={{ minWidth: { sm: 160 }, width: { xs: '100%', sm: 'auto' } }}>
-                    {[...basket.versions].sort((a, b) => b.version - a.version).map(v => <MenuItem key={v.version} value={v.version}>{format.fill(v.version === basket.latestVersion ? text.versionLatest : text.versionOption, { version: v.version })}</MenuItem>)}
-                </TextField>
-            </Box>
-            {market === '' && <Typography color='text.secondary'>{text.chooseMarket}</Typography>}
+        <div className='inflation-index-panel'>
+            <div className='inflation-index-panel__selectors'>
+                <LabeledDropdown label={text.market} value={market} onChange={setMarket} className='inflation-index-panel__market' width='240px'
+                    options={markets.map(([key, label]) => ({ value: key, label }))} />
+                <LabeledDropdown label={text.version} value={String(wanted)} onChange={next => setVersion(Number(next))} className='inflation-index-panel__version' width='160px'
+                    options={[...basket.versions].sort((a, b) => b.version - a.version).map(v => ({ value: String(v.version), label: format.fill(v.version === basket.latestVersion ? text.versionLatest : text.versionOption, { version: v.version }) }))} />
+            </div>
+            {market === '' && <p className='inflation-index-panel__hint'>{text.chooseMarket}</p>}
             {market !== '' && (
-                <QueryState isPerforming={result.isPerforming} hasData={!!view} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!view} emptyMessage={text.unknown}>
+                <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={!!view} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!view} emptyMessage={text.unknown}>
                     {view && (
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                <Chip size='small' label={text.asksChip} variant='outlined' />
-                                {view.isFixture && <Chip size='small' color='warning' variant='outlined' label={common.fixtureData} />}
-                                <Typography variant='body2'>{format.fill(text.heading, { name: basket.isBuiltIn ? builtIn : view.name, version: view.version, at: instant(view.computedAt) })}</Typography>
-                            </Box>
-                            <Alert severity={view.isFixture ? 'warning' : 'info'}>{text.asksNotSales} {format.fill(text.sourceNote, { source: view.sourceLabel })}</Alert>
-                            <Paper variant='outlined' sx={{ p: 2 }}>
-                                <Typography variant='subtitle2' component='h3'>{text.published}</Typography>
-                                <Typography variant='body2'>{format.fill(text.publishedBody, { range: formatRange(instant(view.basePeriodStart), instant(view.basePeriodEnd), format.locale), base: view.baseValue, policy: policyLabels[view.policy] })}</Typography>
-                                <TableContainer>
-                                    <Table size='small' aria-label={text.itemsAria}>
-                                        <TableHead><TableRow>{text.itemHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
-                                        <TableBody>
+                        <div className='inflation-index-panel'>
+                            <div className='inflation-index-panel__header'>
+                                <Tag value={text.asksChip} />
+                                {view.isFixture && <Tag severity='warn' value={common.fixtureData} />}
+                                <p className='inflation-index-panel__text'>{format.fill(text.heading, { name: basket.isBuiltIn ? builtIn : view.name, version: view.version, at: instant(view.computedAt) })}</p>
+                            </div>
+                            <div role='alert'><Message severity={view.isFixture ? 'warn' : 'info'} live={false}>{text.asksNotSales} {format.fill(text.sourceNote, { source: view.sourceLabel })}</Message></div>
+                            <Surface as='section' className='inflation-index-panel__published'>
+                                <h3 className='inflation-index-panel__subtitle'>{text.published}</h3>
+                                <p className='inflation-index-panel__text'>{format.fill(text.publishedBody, { range: formatRange(instant(view.basePeriodStart), instant(view.basePeriodEnd), format.locale), base: view.baseValue, policy: policyLabels[view.policy] })}</p>
+                                <div className='forecast-scroll'>
+                                    <table className='forecast-table' aria-label={text.itemsAria}>
+                                        <thead><tr>{text.itemHeadings.map(h => <th scope='col' key={h}>{h}</th>)}</tr></thead>
+                                        <tbody>
                                             {[...view.items].map(item => {
                                                 const basis = [...view.itemBases].find(b => (b.item as unknown as string) === (item.item as unknown as string));
                                                 return (
-                                                    <TableRow key={item.item as unknown as string}>
-                                                        <TableCell>{names.get(item.item as unknown as string) ?? (item.item as unknown as string)}</TableCell>
-                                                        <TableCell>{format.number(item.weight)}</TableCell>
-                                                        <TableCell>{basis?.basePriceCopper != null ? formatCopper(basis.basePriceCopper, format.locale) : basis?.historyFound === false ? text.noMarketHistory : text.noBasePrice}</TableCell>
-                                                        <TableCell>{basis?.baseObservations ?? 0}</TableCell>
-                                                    </TableRow>
+                                                    <tr key={item.item as unknown as string}>
+                                                        <td>{names.get(item.item as unknown as string) ?? (item.item as unknown as string)}</td>
+                                                        <td>{format.number(item.weight)}</td>
+                                                        <td>{basis?.basePriceCopper != null ? formatCopper(basis.basePriceCopper, format.locale) : basis?.historyFound === false ? text.noMarketHistory : text.noBasePrice}</td>
+                                                        <td>{basis?.baseObservations ?? 0}</td>
+                                                    </tr>
                                                 );
                                             })}
-                                        </TableBody>
-                                    </Table>
-                                </TableContainer>
-                            </Paper>
-                            {view.version !== view.latestVersion && <Alert severity='info'>{format.fill(text.newerVersion, { latest: view.latestVersion, version: view.version })}</Alert>}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </Surface>
+                            {view.version !== view.latestVersion && <div role='alert'><Message severity='info' text={format.fill(text.newerVersion, { latest: view.latestVersion, version: view.version })} live={false} /></div>}
                             <BasketSimulation key={`${view.basketId}:${view.market}:${view.version}`} points={view.points} computedAt={view.computedAt} />
                             <IndexChart points={[...view.points].map(p => ({ at: new Date(p.day).getTime(), value: p.value ?? null }))} />
-                            {[...view.points].length === 0 && <Alert severity='info'>{text.noDays}</Alert>}
+                            {[...view.points].length === 0 && <div role='alert'><Message severity='info' text={text.noDays} live={false} /></div>}
                             {[...view.points].length > 0 && (
-                                <TableContainer>
-                                    <Table size='small' aria-label={text.dayAria}>
-                                        <TableHead><TableRow>{text.dayHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
-                                        <TableBody>
+                                <div className='forecast-scroll'>
+                                    <table className='forecast-table' aria-label={text.dayAria}>
+                                        <thead><tr>{text.dayHeadings.map(h => <th scope='col' key={h}>{h}</th>)}</tr></thead>
+                                        <tbody>
                                             {[...view.points].map(point => (
-                                                <TableRow key={new Date(point.day).getTime()}>
-                                                    <TableCell>{formatInstant(point.day).slice(0, 10)}</TableCell>
-                                                    <TableCell>{point.value != null ? format.number(point.value, 1) : text.suppressed}</TableCell>
-                                                    <TableCell>{format.fill(text.coverage, { share: percentOf(point.coverage) })}</TableCell>
-                                                    <TableCell>{format.fill(text.itemsOf, { included: point.itemsIncluded, total: point.itemsTotal })}</TableCell>
-                                                    <TableCell>{[...point.missingItems].map(i => names.get(i as unknown as string) ?? (i as unknown as string)).join(', ') || '—'}</TableCell>
-                                                </TableRow>
+                                                <tr key={new Date(point.day).getTime()}>
+                                                    <td>{formatInstant(point.day).slice(0, 10)}</td>
+                                                    <td>{point.value != null ? format.number(point.value, 1) : text.suppressed}</td>
+                                                    <td>{format.fill(text.coverage, { share: percentOf(point.coverage) })}</td>
+                                                    <td>{format.fill(text.itemsOf, { included: point.itemsIncluded, total: point.itemsTotal })}</td>
+                                                    <td>{[...point.missingItems].map(i => names.get(i as unknown as string) ?? (i as unknown as string)).join(', ') || '—'}</td>
+                                                </tr>
                                             ))}
-                                        </TableBody>
-                                    </Table>
-                                </TableContainer>
+                                        </tbody>
+                                    </table>
+                                </div>
                             )}
-                        </Box>
+                        </div>
                     )}
                 </QueryState>
             )}
-        </Box>
+        </div>
     );
 };

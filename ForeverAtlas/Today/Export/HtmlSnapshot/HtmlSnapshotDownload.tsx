@@ -4,12 +4,14 @@
 import { useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
-import { Alert, Box, Button, Checkbox, FormControlLabel, FormGroup, Typography } from '@mui/material';
+import { Button, Checkbox } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import type { Guid } from '@cratis/fundamentals';
-import { readEquipmentAuditPreferences } from '../../../Characters/Equipment/Audit/equipmentPreferences';
+import { defaultEquipmentAuditPreferences, readStoredEquipmentAuditPreferences } from '../../../Characters/Equipment/Audit/equipmentPreferences';
 import { useSelectedMarket } from '../../../Market/useSelectedMarket';
 import { renderSnapshot, type SnapshotDocument, type SnapshotSectionKey } from './renderSnapshot';
 import { snapshotText } from './snapshotText';
+import './HtmlSnapshotDownload.css';
 
 const defaultSections = { today: true, agenda: true, loginRoute: true, shopping: true, raidPrep: true } satisfies Record<SnapshotSectionKey, boolean>;
 const sections = Object.keys(defaultSections) as SnapshotSectionKey[];
@@ -52,7 +54,7 @@ const SnapshotDialog = ({ workspaceId, marketKey, onClose }: SnapshotDialogProps
         setState('saving');
         try {
             const id = workspaceId.toString();
-            const { repairThreshold } = readEquipmentAuditPreferences(id);
+            const { repairThreshold } = readStoredEquipmentAuditPreferences(id) ?? defaultEquipmentAuditPreferences;
             const response = await fetch('/api/today/export/html-snapshot', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -89,38 +91,29 @@ const SnapshotDialog = ({ workspaceId, marketKey, onClose }: SnapshotDialogProps
     if (html) return (
         <Dialog title={text.preview} buttons={null} dismissable initialFocus={DialogInitialFocus.Content}
             closeAriaLabel={text.cancel} onClose={onClose}>
-            <Box component='iframe' srcDoc={html} sandbox='' title={text.preview}
-                sx={{ width: '100%', height: 'min(45vh, 24rem)', border: 0 }} />
-            {state === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
-            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 1 }}>
-                <Button onClick={() => { setHtml(undefined); setState('idle'); }}>{text.back}</Button>
-                <Button variant='contained' onClick={save}>{text.download}</Button>
-            </Box>
+            <iframe srcDoc={html} sandbox='' title={text.preview} className='html-snapshot__preview' />
+            {state === 'failed' && <div role='alert'><Message severity='error' text={text.failed} live={false} /></div>}
+            <div className='html-snapshot__actions'>
+                <Button variant='ghost' label={text.back} onClick={() => { setHtml(undefined); setState('idle'); }} />
+                <Button label={text.download} onClick={save} />
+            </div>
         </Dialog>
     );
     return (
         <Dialog title={text.dialog} buttons={null} isBusy={busy} dismissable initialFocus={DialogInitialFocus.Content}
             closeAriaLabel={text.cancel} onClose={onClose}>
-            <Typography>{text.choose}</Typography>
-            <FormGroup>
-                {sections.map(key => <FormControlLabel key={key} label={text.sections[key]} control={
-                    <Checkbox checked={selected[key]} disabled={busy} onChange={event => toggleSection(key, event.target.checked)} />
-                } />)}
-            </FormGroup>
-            <FormControlLabel label={text.includeGold} control={
-                <Checkbox checked={includeGoldAndLedger} disabled={busy} onChange={event => setIncludeGoldAndLedger(event.target.checked)} />
-            } />
-            <FormControlLabel label={text.includeNames} control={
-                <Checkbox checked={includeCharacterNames} disabled={busy} onChange={event => setIncludeCharacterNames(event.target.checked)} />
-            } />
-            {state === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
-            {busy && <Typography role='status'>{text.saving}</Typography>}
-            <Box sx={{ display: 'flex', gap: 1, justifyContent: 'flex-end', mt: 1 }}>
-                <Button onClick={onClose}>{text.cancel}</Button>
-                <Button variant='contained' onClick={preview} disabled={busy || (!includeGoldAndLedger && !Object.values(selected).some(Boolean))}>
-                    {text.preview}
-                </Button>
-            </Box>
+            <p className='html-snapshot__text'>{text.choose}</p>
+            <div className='html-snapshot__sections'>
+                {sections.map(key => <Checkbox key={key} label={text.sections[key]} checked={selected[key]} disabled={busy} onChange={checked => toggleSection(key, checked)} />)}
+            </div>
+            <Checkbox label={text.includeGold} checked={includeGoldAndLedger} disabled={busy} onChange={setIncludeGoldAndLedger} />
+            <Checkbox label={text.includeNames} checked={includeCharacterNames} disabled={busy} onChange={setIncludeCharacterNames} />
+            {state === 'failed' && <div role='alert'><Message severity='error' text={text.failed} live={false} /></div>}
+            {busy && <p role='status' className='html-snapshot__text'>{text.saving}</p>}
+            <div className='html-snapshot__actions'>
+                <Button variant='ghost' label={text.cancel} onClick={onClose} />
+                <Button label={text.preview} onClick={preview} disabled={busy || (!includeGoldAndLedger && !Object.values(selected).some(Boolean))} />
+            </div>
         </Dialog>
     );
 };
@@ -130,7 +123,7 @@ export const HtmlSnapshotDownload = ({ workspaceId }: { workspaceId: Guid }) => 
     const { selected: market, isLoading } = useSelectedMarket();
     const [open, setOpen] = useState(false);
     return <>
-        <Button size='small' variant='outlined' sx={{ alignSelf: 'start' }} disabled={isLoading} onClick={() => setOpen(true)}>{text.open}</Button>
+        <div className='html-snapshot__open'><Button size='small' variant='outline' disabled={isLoading} label={text.open} onClick={() => setOpen(true)} /></div>
         {open && <SnapshotDialog workspaceId={workspaceId} marketKey={market?.key ?? 'default'} onClose={() => setOpen(false)} />}
     </>;
 };

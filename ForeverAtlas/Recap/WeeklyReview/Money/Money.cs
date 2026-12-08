@@ -11,10 +11,11 @@ public record WeeklyEarner(CharacterId CharacterId, long NetCopper);
 [ReadModel]
 public record WeeklyGold(long? NetCopper, WeeklyEarner[] Earners, bool Available = true)
 {
-    public static ISubject<WeeklyGold> RecordedWeeklyGold(WorkspaceId workspaceId, string weekStart, string weekEnd, string timeZoneId,
+    public static ISubject<WeeklyGold> RecordedWeeklyGold(WorkspaceId workspaceId, ReviewWeekStart weekStart, string weekEnd, string timeZoneId,
         IReadModels models, TimeProvider clock)
     {
-        if (!Reflection.WeeklyReflection.IsWeekStart(weekStart) || !LedgerPeriod.TryRange(weekStart, weekEnd, out var start, out var end) ||
+        if (weekStart is not { Value: var startDate } || !Reflection.WeeklyReflection.IsWeekStart(startDate) ||
+            !LedgerPeriod.TryRange(startDate, weekEnd, out var start, out var end) ||
             end.DayNumber - start.DayNumber != 6 || string.IsNullOrWhiteSpace(timeZoneId) ||
             !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var zone))
             return new BehaviorSubject<WeeklyGold>(new(null, [], false));

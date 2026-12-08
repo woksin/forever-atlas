@@ -1,52 +1,42 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { QueryState } from '../../../Design/QueryState';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { EvidenceAgeLimitsInWorkspace } from '../../../Settings/Evidence/Preferences/Preferences';
 import { welcomeBackText } from '../welcomeBackText';
 import { SetWelcomeBackThreshold } from './Preferences';
+import { WelcomeBackThresholdPanelViewModel } from './WelcomeBackThresholdPanelViewModel';
+import './WelcomeBackThresholdPanel.css';
 
 export const defaultWelcomeBackDays = 14;
 export const welcomeBackSettingPath = '/settings#welcome-back';
 
-export const WelcomeBackThresholdPanel = ({ workspaceId }: { workspaceId: Guid }) => {
+export const WelcomeBackThresholdPanel = withViewModel<WelcomeBackThresholdPanelViewModel, { workspaceId: Guid }>(WelcomeBackThresholdPanelViewModel, ({ viewModel: threshold, props: { workspaceId } }) => {
     const { setting: text } = useTranslation(welcomeBackText);
     const [query] = EvidenceAgeLimitsInWorkspace.use({ workspaceId });
     const [command] = SetWelcomeBackThreshold.use();
-    const runner = useCommandRunner();
     const saved = query.data[0]?.limits.welcomeBackDays ?? defaultWelcomeBackDays;
-    const [draft, setDraft] = useState(String(saved));
-    useEffect(() => setDraft(String(saved)), [saved]);
-    const days = Number(draft);
-    const valid = /^\d+$/.test(draft) && days >= 1 && days <= 365;
+    useEffect(() => threshold.setDraft(String(saved)), [threshold, saved]);
 
-    const save = async (value: number) => {
-        const done = await runner.run(() => {
-            command.workspaceId = workspaceId;
-            command.days = value;
-            return command.execute();
-        }, text.failure);
-        if (done) setDraft(String(value));
-    };
-
-    return <QueryState {...query} isEmpty={false}>
-        <Stack component='form' spacing={1} sx={{ maxWidth: 520 }} onSubmit={event => {
+    return <QueryState {...query} hasData={query.hasData} isEmpty={false}>
+        <form className='welcome-back-threshold' onSubmit={event => {
             event.preventDefault();
-            if (valid && !runner.busy) void save(days);
+            if (threshold.isValid && !threshold.busy) void threshold.save(command, workspaceId, threshold.days, text.failure);
         }}>
-            <Typography color='text.secondary'>{text.description}</Typography>
-            <TextField label={text.days} value={draft} onChange={event => setDraft(event.target.value)}
-                helperText={text.range} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
-            <Stack direction='row' spacing={1}>
-                <Button type='submit' variant='outlined' disabled={runner.busy || !valid || days === saved}>{text.save}</Button>
-                <Button disabled={runner.busy} onClick={() => void save(defaultWelcomeBackDays)}>{text.reset}</Button>
-            </Stack>
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-        </Stack>
+            <p className='welcome-back-threshold__description'>{text.description}</p>
+            <LabeledTextInput label={text.days} value={threshold.draft} onChange={value => threshold.setDraft(value)} help={text.range} inputMode='numeric' />
+            <div className='welcome-back-threshold__actions'>
+                <Button type='submit' variant='outline' disabled={threshold.busy || !threshold.isValid || threshold.days === saved} label={text.save} />
+                <Button variant='ghost' disabled={threshold.busy} label={text.reset} onClick={() => void threshold.save(command, workspaceId, defaultWelcomeBackDays, text.failure)} />
+            </div>
+            {threshold.error && <div role='alert'><Message severity='error' text={threshold.error} live={false} /></div>}
+        </form>
     </QueryState>;
-};
+});

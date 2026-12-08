@@ -1,6 +1,9 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+
 namespace ForeverAtlas.Goals.Gold.Progress;
 
 /// <summary>Restores the exact authored state of one target, including its original timestamps.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("gold-goal-restored")]
 public record GoldGoalRestored(GoldGoalId GoalId, GoldGoal? Goal);
 

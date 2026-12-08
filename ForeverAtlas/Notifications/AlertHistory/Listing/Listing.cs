@@ -32,4 +32,7 @@ public record FiredAlert(
                     (acknowledged is null || (alert.AcknowledgedAt is not null) == acknowledged.Value))
                 .OrderByDescending(alert => alert.FiredAt).ThenBy(alert => alert.Id.Value).AsEnumerable())
             .AsLiveQuery();
+
+    public static async Task<FiredAlert?> AlertByIdInWorkspace(AlertId id, WorkspaceId workspaceId, IReadModels rm) =>
+        await rm.GetInstanceById<FiredAlert>(id.Value) is { } alert && alert.WorkspaceId == workspaceId ? alert : null;
 }

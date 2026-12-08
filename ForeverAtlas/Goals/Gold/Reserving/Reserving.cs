@@ -4,12 +4,13 @@ using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Goals.Gold.Reserving;
 
 /// <summary>Sets or clears the gold this character should keep, independent of any gold goal.</summary>
 [Command]
-public record SetCharacterGoldReserve(WorkspaceId WorkspaceId, CharacterId CharacterId, long? ReserveCopper) : ICanProvideEventSourceId
+public record SetCharacterGoldReserve(WorkspaceId WorkspaceId, CharacterId CharacterId, Copper? ReserveCopper) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
 
@@ -19,7 +20,7 @@ public record SetCharacterGoldReserve(WorkspaceId WorkspaceId, CharacterId Chara
             return ValidationResult.Error("Choose an active character in this workspace.", [nameof(CharacterId)]);
 
         return Result<IEnumerable<CharacterGoldReserveSet>, ValidationResult>.Success(
-            character.GoldReserveCopper == ReserveCopper ? [] : [new(ReserveCopper)]);
+            character.GoldReserveCopper == ReserveCopper?.Value ? [] : [new(ReserveCopper?.Value)]);
     }
 }
 
@@ -29,12 +30,13 @@ public class SetCharacterGoldReserveValidator : CommandValidator<SetCharacterGol
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.ReserveCopper).Must(amount => amount is null || CharacterGoldReserveSet.IsValid(amount.Value))
+        RuleFor<Copper?>(command => command.ReserveCopper).Must(amount => amount is null || CharacterGoldReserveSet.IsValid(amount.Value))
             .WithMessage("Enter a non-negative reserve with up to nine gold digits and four decimal places, or leave it blank to clear.");
     }
 }
 
 /// <summary>The player's reserve in whole copper. Null clears it; zero is an explicit reserve.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("character-gold-reserve-set")]
 public record CharacterGoldReserveSet(long? ReserveCopper)
 {

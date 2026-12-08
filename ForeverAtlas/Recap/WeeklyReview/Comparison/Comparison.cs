@@ -29,14 +29,15 @@ public record WeekBlockResult(WeekBlock Block, WeekBlockOutcome Outcome, WeeklyA
 [ReadModel]
 public record WeeklyComparison(WeekBlockResult[] Blocks, WeeklyActivity[] Activities, bool Available = true)
 {
-    public static ISubject<WeeklyComparison> WeeklyComparisonInWorkspace(WorkspaceId workspaceId, string weekStart, string timeZoneId,
+    public static ISubject<WeeklyComparison> WeeklyComparisonInWorkspace(WorkspaceId workspaceId, ReviewWeekStart weekStart, string timeZoneId,
         IReadModels models, TimeProvider clock)
     {
-        if (!Reflection.WeeklyReflection.IsWeekStart(weekStart) || string.IsNullOrWhiteSpace(timeZoneId) ||
+        if (weekStart is not { Value: var startDate } || !Reflection.WeeklyReflection.IsWeekStart(startDate) ||
+            string.IsNullOrWhiteSpace(timeZoneId) ||
             !TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var zone))
             return new BehaviorSubject<WeeklyComparison>(new([], [], false));
 
-        var start = DateOnly.ParseExact(weekStart, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var start = DateOnly.ParseExact(startDate, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var end = start.AddDays(6);
         var weekEnd = end.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         return Observable.CombineLatest(
@@ -63,7 +64,7 @@ public record WeeklyComparison(WeekBlockResult[] Blocks, WeeklyActivity[] Activi
                 }
 
                 var week = new WeekEvidence(InWeek, reminders, actions, recommendations, links, sessions, RaidActivities(attendance, InWeek), goals);
-                var planned = blocks.Where(block => string.CompareOrdinal(block.Day, weekStart) >= 0 &&
+                var planned = blocks.Where(block => string.CompareOrdinal(block.Day, startDate) >= 0 &&
                         string.CompareOrdinal(block.Day, weekEnd) <= 0)
                     .OrderBy(block => block.Day, StringComparer.Ordinal).ThenBy(block => block.StartMinute).ThenBy(block => block.Id.Value);
                 return new WeeklyComparison([.. week.Compare(planned, Day(now) > end)], week.Activities());
@@ -82,7 +83,7 @@ internal sealed class WeekEvidence(Func<DateTimeOffset?, bool> inWeek, IEnumerab
     IEnumerable<ActivityState> actions, IEnumerable<SavedRecommendation> recommendations, IEnumerable<SavedFarmSessionLink> links,
     IEnumerable<FarmSession> sessions, IEnumerable<WeeklyActivity> raids, IEnumerable<GoalMilestone> goals)
 {
-    readonly Dictionary<string, ActivityState> _actions = actions.Where(row => inWeek(row.CompletedAt)).ToDictionary(row => row.ActivityKey, StringComparer.Ordinal);
+    readonly Dictionary<string, ActivityState> _actions = actions.Where(row => inWeek(row.CompletedAt)).ToDictionary(row => row.ActivityKey?.Value ?? string.Empty, StringComparer.Ordinal);
     readonly Dictionary<Guid, SavedRecommendation> _recommendations = recommendations.ToDictionary(row => row.Id.Value);
     readonly Dictionary<Guid, SavedFarmSessionLink> _links = links.ToDictionary(row => row.Id.Value);
     readonly Dictionary<Guid, FarmSession> _sessions = sessions.Where(row => inWeek(row.EndedAt)).ToDictionary(row => row.Id.Value);
@@ -123,7 +124,7 @@ internal sealed class WeekEvidence(Func<DateTimeOffset?, bool> inWeek, IEnumerab
         if (LinkedSession(recommendation) is { } session)
             return (("farm-session", session.Id.Value), Farm(session));
 
-        return _actions.TryGetValue(recommendation.ActivityKey, out var action) && action.CompletedOccurrence == recommendation.Occurrence
+        return _actions.TryGetValue(recommendation.ActivityKey?.Value ?? string.Empty, out var action) && action.CompletedOccurrence?.Value == recommendation.Occurrence
             ? (("today-action", action.Id.Value), Today(action, recommendation.CharacterId)) : null;
     }
 

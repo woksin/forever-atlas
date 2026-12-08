@@ -4,7 +4,7 @@
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Accordion, AccordionDetails, AccordionSummary, Button, Stack, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { Evidence, ProviderKind } from '../../advisorApi';
 import { advisorText } from '../../advisorText';
@@ -12,6 +12,7 @@ import { EvidenceDetails, EvidenceDrawer } from '../Evidence/EvidenceDrawer';
 import { AnswerCard } from '../GroundedChat/AnswerCard';
 import { Conversation } from './conversationApi';
 import { downloadConversation } from './downloadConversation';
+import '../../advisor.css';
 
 export const ConversationDetail = ({ conversation }: { conversation: Conversation }) => {
     const { conversations: text, setup } = useTranslation(advisorText);
@@ -25,20 +26,20 @@ export const ConversationDetail = ({ conversation }: { conversation: Conversatio
     };
     const { provider } = conversation;
     const providerName = providerNames[provider.kind];
-    return <Stack spacing={1}>
-        <Typography variant='h3' sx={{ overflowWrap: 'anywhere' }}>{conversation.title}</Typography>
-        <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>{text.provider}: {providerName} · {provider.model} · {provider.host}</Typography>
-        <Typography variant='body2'>{text.consented}: {dateTime(conversation.consentedAt)} · {text.answered}: {dateTime(conversation.answeredAt)}</Typography>
+    return <div className='advisor-stack'>
+        <h3 className='advisor-subheading advisor-text--wrap'>{conversation.title}</h3>
+        <p className='advisor-text advisor-text--small advisor-text--wrap'>{text.provider}: {providerName} · {provider.model} · {provider.host}</p>
+        <p className='advisor-text advisor-text--small'>{text.consented}: {dateTime(conversation.consentedAt)} · {text.answered}: {dateTime(conversation.answeredAt)}</p>
         <AnswerCard question={conversation.question} result={conversation.result} onEvidence={setCited} />
-        <Accordion disableGutters>
-            <AccordionSummary>{text.observations}</AccordionSummary>
-            <AccordionDetails><Stack spacing={2}>
+        <details className='advisor-details'>
+            <summary>{text.observations}</summary>
+            <div className='advisor-stack advisor-stack--roomy'>
                 {conversation.observations.map(item => <EvidenceDetails key={item.id} item={item} />)}
-            </Stack></AccordionDetails>
-        </Accordion>
-        <Typography variant='body2' color='text.secondary'>{text.exportWarning}</Typography>
+            </div>
+        </details>
+        <p className='advisor-text advisor-text--small advisor-text--secondary'>{text.exportWarning}</p>
         <ExportNotice audience={ExportAudience.Private} />
-        <Button sx={{ alignSelf: 'start' }} onClick={() => downloadConversation(conversation, text, providerName)}>{text.exportMarkdown}</Button>
+        <Button className='advisor-start' variant='ghost' onClick={() => downloadConversation(conversation, text, providerName)}>{text.exportMarkdown}</Button>
         <EvidenceDrawer item={cited} onClose={() => setCited(undefined)} />
-    </Stack>;
+    </div>;
 };

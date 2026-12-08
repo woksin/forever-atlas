@@ -2,74 +2,58 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Autocomplete, Checkbox, FormControlLabel, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
-import { useId, useMemo, useState } from 'react';
-import { panelPadding } from '../../../Design/responsive';
+import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
+import { Checkbox, ComboBox, Surface } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { useId, useMemo } from 'react';
 import { useMarketFormat } from '../../../Market/useMarketFormat';
 import type { CollectionProgress } from './Progress';
+import { WhoStillNeedsItViewModel, kinds, type Kind } from './WhoStillNeedsItViewModel';
 import { collectionProgressText } from './collectionProgressText';
+import './WhoStillNeedsIt.css';
 
-const kinds = ['mounts', 'companions', 'appearances'] as const;
-type Kind = (typeof kinds)[number];
-
-const optionsFor = (rows: CollectionProgress[], kind: Kind) => {
-    const names = new Map<number, string>();
-    for (const row of rows) {
-        for (const evidence of (row.collectibleEvidence ?? [])) {
-            if (evidence.kind !== kind) continue;
-            for (const id of evidence.ids) if (!names.has(id)) names.set(id, `#${id}`);
-        }
-        for (const item of (row.knownCollectibles ?? [])) {
-            if (item.kind === kind) names.set(item.id, `${item.name} (#${item.id})`);
-        }
-    }
-    return [...names].sort(([left], [right]) => left - right).map(([id, label]) => ({ id, label }));
-};
-
-export const WhoStillNeedsIt = ({ rows }: { rows: CollectionProgress[] }) => {
+export const WhoStillNeedsIt = withViewModel(WhoStillNeedsItViewModel, (
+    { props: { rows }, viewModel }: IViewContext<WhoStillNeedsItViewModel, { rows: CollectionProgress[] }>,
+) => {
     const { needs, unknown } = useTranslation(collectionProgressText);
     const { format, dateTime, relative } = useMarketFormat();
     const titleId = useId();
-    const [assumeMissing, setAssumeMissing] = useState(false);
-    const [kind, setKind] = useState<Kind>('mounts');
-    const [item, setItem] = useState<number | null>(null);
-    const rulesets = useMemo(() => [...new Set(rows.flatMap(row => row.ruleset ? [row.ruleset] : []))].sort(), [rows]);
-    const [ruleset, setRuleset] = useState('');
-    const activeRuleset = rulesets.includes(ruleset) ? ruleset : rulesets[0];
-    const scoped = useMemo(() => rows.filter(row => !row.characterId || row.ruleset === activeRuleset), [rows, activeRuleset]);
-    const options = useMemo(() => optionsFor(scoped, kind), [scoped, kind]);
-    const selected = options.find(option => option.id === item) ?? null;
-    return <Paper variant='outlined' component='section' aria-labelledby={titleId} sx={{ p: panelPadding }}>
-        <Stack spacing={1}>
-            <Typography id={titleId} component='h3' variant='h3'>{needs.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>{needs.coverage}</Typography>
-            {rulesets.length > 1 && <TextField select size='small' label={needs.ruleset} value={activeRuleset}
-                onChange={event => { setRuleset(event.target.value); setItem(null); }}>
-                {rulesets.map(key => <MenuItem key={key} value={key}>{key}</MenuItem>)}
-            </TextField>}
-            <TextField select size='small' label={needs.kind} value={kind} onChange={event => { setKind(event.target.value as Kind); setItem(null); }}>
-                {kinds.map(key => <MenuItem key={key} value={key}>{needs.kinds[key]}</MenuItem>)}
-            </TextField>
-            <Autocomplete size='small' options={options} value={selected} noOptionsText={needs.empty}
-                onChange={(_, option) => setItem(option?.id ?? null)} renderInput={params => <TextField {...params} label={needs.item} />} />
-            {selected && <FormControlLabel label={needs.assumeMissing} control={<Checkbox checked={assumeMissing}
-                onChange={(_, checked) => setAssumeMissing(checked)} />} />}
-            {selected && <Stack component='ul' spacing={0.5} sx={{ pl: 2.5, my: 0 }}>
-                {scoped.filter(row => row.characterId).map(row => {
-                    const evidence = row.collectibleEvidence?.find(section => section.kind === kind);
-                    const state = evidence?.ids.includes(selected.id) ? needs.observed
-                        : !evidence?.observedAt ? needs.unknown
-                        : evidence.isComplete ? needs.missing
-                        : assumeMissing ? needs.assumedMissing : needs.partial;
-                    return <Typography component='li' key={row.characterId!.toString()}>
-                        {format.fill(needs.character, { name: row.character ?? unknown, account: row.accountAlias ?? unknown, ruleset: row.ruleset ?? unknown })}
-                        {' · '}{evidence?.observedAt ? format.fill(needs.withEvidence, {
-                            state, source: needs.sources[kind], time: dateTime(evidence.observedAt),
-                            age: relative(evidence.observedAt),
-                        }) : state}
-                    </Typography>;
-                })}
-            </Stack>}
-        </Stack>
-    </Paper>;
-};
+    const { kind, assumeMissing } = viewModel;
+    const { rulesets, activeRuleset, options, selected, characters } = viewModel.lookup(rows);
+    const rulesetId = useId();
+    const kindId = useId();
+    const itemId = useId();
+    const itemOptions = useMemo(() => options.map(option => ({ key: String(option.id), label: option.label })), [options]);
+    return <Surface as='section' aria-labelledby={titleId} className='who-still-needs-it'>
+        <h3 id={titleId} className='who-still-needs-it__title'>{needs.title}</h3>
+        <p className='who-still-needs-it__coverage'>{needs.coverage}</p>
+        {rulesets.length > 1 && <div className='who-still-needs-it__field'>
+            <label id={`${rulesetId}-label`} htmlFor={rulesetId}>{needs.ruleset}</label>
+            <Dropdown<string | null> id={rulesetId} aria-labelledby={`${rulesetId}-label`} placeholder='' value={activeRuleset}
+                onChange={next => { if (next != null) viewModel.selectRuleset(next); }}
+                options={rulesets.map(key => ({ value: key, label: key }))} />
+        </div>}
+        <div className='who-still-needs-it__field'>
+            <label id={`${kindId}-label`} htmlFor={kindId}>{needs.kind}</label>
+            <Dropdown<string | null> id={kindId} aria-labelledby={`${kindId}-label`} placeholder='' value={kind}
+                onChange={next => { if (next != null) viewModel.selectKind(next as Kind); }}
+                options={kinds.map(key => ({ value: key, label: needs.kinds[key] }))} />
+        </div>
+        <div className='who-still-needs-it__field'>
+            <label htmlFor={itemId}>{needs.item}</label>
+            <ComboBox id={itemId} options={itemOptions} value={selected ? String(selected.id) : null} emptyMessage={needs.empty}
+                onChange={key => viewModel.selectItem(key === null ? null : Number(key))} />
+        </div>
+        {selected && <Checkbox label={needs.assumeMissing} checked={assumeMissing}
+            onChange={checked => viewModel.setAssumeMissing(checked)} />}
+        {selected && <ul className='who-still-needs-it__characters'>
+            {characters.map(({ row, characterId, state, observedAt }) => <li key={characterId.toString()}>
+                {format.fill(needs.character, { name: row.character ?? unknown, account: row.accountAlias ?? unknown, ruleset: row.ruleset ?? unknown })}
+                {' · '}{observedAt ? format.fill(needs.withEvidence, {
+                    state: needs[state], source: needs.sources[kind], time: dateTime(observedAt),
+                    age: relative(observedAt),
+                }) : needs[state]}
+            </li>)}
+        </ul>}
+    </Surface>;
+});

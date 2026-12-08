@@ -1,0 +1,26 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.forecast-scenarios {
+    display: grid;
+    gap: 8px;
+}
+
+.forecast-scenarios__text {
+    display: block;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.forecast-scenarios__caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.forecast-scenarios__list {
+    display: block;
+    padding-inline-start: 16px;
+}
+
+.forecast-scenarios__list > [role='listitem'] {
+    display: list-item;
+}

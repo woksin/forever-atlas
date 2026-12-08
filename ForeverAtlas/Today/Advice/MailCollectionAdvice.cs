@@ -26,13 +26,13 @@ internal static class MailCollectionAdvice
     static ActivityCandidate ToCandidate(IGrouping<CharacterId, AgendaSentMail> sends)
     {
         var latest = sends.First();
-        var details = new MailCollectionDetails(sends.Sum(send => send.ItemCount), sends.Sum(send => (long)send.MoneyCopper), latest.SentAt, latest.LastInboxObservedAt);
+        var details = new MailCollectionDetails(sends.Sum(send => send.ItemCount), sends.Sum(send => (long)(send.MoneyCopper?.Value ?? 0)), latest.SentAt, latest.LastInboxObservedAt);
         var occurrence = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(sends.Select(send => new { send.SenderId, send.RecordId }))));
-        return new($"mail-collection:{sends.Key.Value}", ActivityKinds.MailCollection, "Agenda", $"Collect mail on {latest.RecipientName}", "MAIL_SENT_NOT_SEEN_COLLECTED",
+        return new($"mail-collection:{sends.Key.Value}", ActivityKinds.MailCollection, "Agenda", $"Collect mail on {latest.RecipientName?.Value}", "MAIL_SENT_NOT_SEEN_COLLECTED",
             FormattableString.Invariant($"Items: {details.ItemCount}; attached money: {details.MoneyCopper} copper. Sent, not yet seen collected."), occurrence, 5, AdvisorConfidence.Inferred)
         {
             CharacterId = sends.Key,
-            CharacterName = latest.RecipientName,
+            CharacterName = latest.RecipientName?.Value ?? string.Empty,
             MailCollection = details,
             ProgressPoints = 1,
             GoldUnknownReason = "Attached money is not liquid gold or new income.",

@@ -29,8 +29,9 @@ public class HtmlSnapshotController(IReadModels models, TimeProvider clock, IEnu
 {
     [HttpPost]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Export([FromBody] HtmlSnapshotRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Export([FromBody] HtmlSnapshotRequest request)
     {
+        var cancellationToken = HttpContext.RequestAborted;
         if (request.WorkspaceId == Guid.Empty || request.MarketKey is not { Length: > 0 and <= 128 } ||
             request.RepairThreshold is < 0 or > 100 || !request.HasSections)
             return BadRequest();

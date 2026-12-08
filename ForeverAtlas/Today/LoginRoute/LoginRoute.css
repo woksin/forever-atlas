@@ -1,0 +1,69 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.login-route__reason {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+    overflow-wrap: anywhere;
+}
+
+.login-route__caption {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.login-route__caption--block {
+    display: block;
+    overflow-wrap: anywhere;
+}
+
+.login-route__text,
+.login-route__note {
+    margin: 0;
+}
+
+.login-route__note {
+    color: var(--cratis-text-color-secondary);
+}
+
+.login-route__stops {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding-inline-start: 20px;
+}
+
+.login-route__stop {
+    padding-inline-start: 4px;
+}
+
+.login-route__stop-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-block-end: 4px;
+}
+
+.login-route__character {
+    font-weight: var(--cratis-font-weight-semibold);
+    overflow-wrap: anywhere;
+}
+
+.login-route__more {
+    margin-block-start: 4px;
+}
+
+.login-route__more > summary {
+    cursor: pointer;
+    inline-size: fit-content;
+}
+
+.login-route__more-list {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-inline-start: 20px;
+}

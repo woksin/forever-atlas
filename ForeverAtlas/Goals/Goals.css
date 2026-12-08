@@ -1,0 +1,390 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Shared presentation of the Goals panels: the type scale and surface that Typography and Paper gave them. */
+
+.goals-panel[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-inline-size: 0;
+    padding: 12px;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+    box-shadow: none;
+}
+
+.goals-panel--compact[data-cratis-part='root'] {
+    gap: 6px;
+}
+
+.goals-panel--tight[data-cratis-part='root'] {
+    gap: 8px;
+}
+
+@media (min-width: 600px) {
+    .goals-panel[data-cratis-part='root'] {
+        padding: 16px;
+    }
+}
+
+.goals-h2,
+.goals-h3,
+.goals-subtitle1,
+.goals-subtitle2,
+.goals-body,
+.goals-body2,
+.goals-caption,
+.goals-h1,
+.goals-h6,
+.goals-display3 {
+    margin: 0;
+    color: var(--cratis-text-color);
+}
+
+.goals-h2 {
+    font-size: 1.5em;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.goals-h3 {
+    font-size: 1.285em;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.goals-subtitle1 {
+    font-size: 1.15em;
+    font-weight: 500;
+    line-height: 1.75;
+}
+
+.goals-subtitle2 {
+    font-size: var(--cratis-font-size-md);
+    font-weight: 500;
+    line-height: 1.57;
+}
+
+.goals-body {
+    font-size: var(--cratis-font-size-md);
+    line-height: 1.5;
+}
+
+.goals-body2 {
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.goals-caption {
+    font-size: var(--cratis-font-size-xs);
+    line-height: 1.66;
+}
+
+.goals-secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.goals-block {
+    display: block;
+}
+
+.goals-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.goals-column {
+    display: flex;
+    flex-direction: column;
+}
+
+.goals-column--gap-1 {
+    gap: 8px;
+}
+
+.goals-column--gap-half {
+    gap: 4px;
+}
+
+.goals-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.goals-list--stacked {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.goals-start {
+    align-self: flex-start;
+}
+
+.goals-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+@media (max-width: 599px) {
+    .goals-form > * {
+        inline-size: 100%;
+    }
+}
+
+.goals-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.goals-progress {
+    inline-size: 100%;
+}
+
+.goals-summary {
+    cursor: pointer;
+}
+
+.goals-card {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+    padding: 12px;
+    margin: 0;
+    list-style: none;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+}
+
+.goals-column--gap-quarter {
+    gap: 2px;
+}
+
+.goals-column--gap-1-5 {
+    gap: 12px;
+}
+
+.goals-align-start {
+    align-items: flex-start;
+}
+
+.goals-error {
+    color: var(--atlas-negative);
+}
+
+.goals-block-caption {
+    display: block;
+}
+
+.goals-display3 {
+    margin: 0;
+    color: var(--cratis-text-color);
+    font-size: 1.285em;
+    font-weight: 500;
+    line-height: 1.167;
+}
+
+.goals-indented-list {
+    margin: 8px 0;
+    padding-inline-start: 24px;
+}
+
+
+.goals-form-narrow {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-inline-size: 420px;
+}
+
+
+.goals-caption--block {
+    display: block;
+}
+
+.goals-column--gap-1-narrow {
+    max-inline-size: 420px;
+}
+
+.goals-column--gap-2 {
+    gap: 16px;
+}
+
+.goals-h1 {
+    margin: 0;
+    color: var(--cratis-text-color);
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+    line-height: 1.167;
+}
+
+.goals-h6 {
+    margin: 0;
+    color: var(--cratis-text-color);
+    font-size: 1.285em;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.goals-wrap {
+    overflow-wrap: anywhere;
+}
+
+.goals-node {
+    list-style: none;
+}
+
+.goals-node-children {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 8px 0 0;
+    padding: 0 0 0 12px;
+    border-inline-start: 1px solid var(--cratis-surface-border);
+    list-style: none;
+}
+
+@media (min-width: 600px) {
+    .goals-node-children {
+        padding-inline-start: 24px;
+    }
+}
+
+.goals-steps {
+    margin: 0;
+    padding-inline-start: 20px;
+}
+
+.goals-checkbox {
+    padding: 2px;
+}
+
+.goals-field-narrow {
+    max-inline-size: 380px;
+}
+
+.goals-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 240px;
+}
+
+.goals-field--compact {
+    min-inline-size: 0;
+}
+
+.goals-field__label {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
+.goals-field__error {
+    color: var(--cratis-danger-background);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.goals-schedule-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.goals-schedule-days {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.goals-schedule-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.goals-schedule-field--day {
+    inline-size: 9rem;
+}
+
+/* Tables without sort, paging or selection: a native table in a scroll container. */
+.goals-scroll {
+    min-inline-size: 0;
+    overflow-x: auto;
+}
+
+.goals-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.goals-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: start;
+    font-weight: normal;
+}
+
+.goals-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.goals-table .goals-table__number {
+    text-align: end;
+}
+
+:root[data-density='compact'] .goals-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .goals-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .goals-table {
+        min-inline-size: 560px;
+    }
+
+    .goals-table :is(th, td):first-child {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}
+
+.goals-select--narrow {
+    max-inline-size: 260px;
+}
+
+.gold-goals__character {
+    min-inline-size: 180px;
+}
+
+.goals-table__gold {
+    font-variant-numeric: tabular-nums;
+}
+
+.goals-field--name {
+    min-inline-size: 200px;
+}
+
+.goals-multichoice {
+    --labeled-field-width: 220px;
+}

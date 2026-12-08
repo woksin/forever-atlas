@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { JourneyMomentKind } from '../Characters/Journey/JourneyMoment';
+import { JourneyMomentKind } from '../Characters/Journey/JourneyMomentKind';
 import { FarmSessionView } from '../Farming/Sessions/Journal/Journal';
 import { CharacterPlayedTimeRow } from '../Progression/Leveling/PlayedTime/PlayedTime';
 import { CharacterMoment } from './CharacterMoment';

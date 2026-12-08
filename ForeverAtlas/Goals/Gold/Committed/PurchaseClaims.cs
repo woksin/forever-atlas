@@ -71,7 +71,7 @@ internal sealed class PurchaseClaims(WorkspaceContents workspace, IItemPriceLook
         {
             if (completed.Contains(step)) continue;
             var fixtureVendor = line.Source == PriceBasis.Vendor;
-            yield return new($"craft:{plan.Id.Value}:{step}", "craft", plan.Name, producer, line.ItemId, null, SavedCost(line, fixtureVendor),
+            yield return new($"craft:{plan.Id.Value}:{step}", "craft", plan.Name?.Value ?? string.Empty, producer, line.ItemId, null, SavedCost(line, fixtureVendor),
                 [new("planSaved", plan.SnapshotAt), new(fixtureVendor ? "fixturePrice" : "savedPrice", line.ObservedAt)]);
         }
     }

@@ -1,0 +1,63 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.inflation-index-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.inflation-index-panel__selectors {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.inflation-index-panel__hint {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.inflation-index-panel__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.inflation-index-panel__text {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.inflation-index-panel__published[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.inflation-index-panel__subtitle {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 500;
+}
+
+.inflation-index-panel__market {
+    inline-size: 100%;
+}
+
+.inflation-index-panel__version {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .inflation-index-panel__market {
+        inline-size: auto;
+        min-inline-size: 240px;
+    }
+
+    .inflation-index-panel__version {
+        inline-size: auto;
+        min-inline-size: 160px;
+    }
+}

@@ -42,14 +42,15 @@ public class BacktestReactor(IEventStore eventStore, IPriceHistorySource prices,
             return new BacktestFailed(BacktestFailureReason.PeriodShorterThanHorizon);
         }
 
-        var timeline = (await ForecastMarkers.GetTimeline(requested.Market, readModels)).ToArray();
+        var market = new ForecastSeriesKey(requested.Market?.Value ?? string.Empty);
+        var timeline = (await ForecastMarkers.GetTimeline(market, readModels)).ToArray();
         var results = new List<BacktestItemResult>();
         PriceHistory? anyHistory = null;
         foreach (var item in requested.Items)
         {
             if (!await IsStillPending(context)) return null;
             // History before the period is needed so the first cutoffs have something to forecast from.
-            var history = await prices.GetHistory(new(requested.Market, item), requested.From - ForecastEngine.DataWindow, requested.To, CancellationToken.None);
+            var history = await prices.GetHistory(new(market, item), requested.From - ForecastEngine.DataWindow, requested.To, CancellationToken.None);
             if (!await IsStillPending(context)) return null;
             anyHistory ??= history;
             results.Add(history is null ? MissingItem(item) : EvaluateItem(requested, history, timeline, models));

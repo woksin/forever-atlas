@@ -1,0 +1,21 @@
+/* Copyright (c) Cratis. All rights reserved.
+ * Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.acknowledge-alert {
+    display: grid;
+    justify-items: start;
+    gap: 8px;
+}
+
+.acknowledge-alert > button {
+    font-size: 0.8125em;
+}
+
+.acknowledge-alert-announcement {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}

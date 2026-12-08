@@ -1,3 +1,4 @@
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Today.Actions.Adjusting;
 using ForeverAtlas.Today.Actions.Bookmarking;
 using ForeverAtlas.Today.Actions.Completing;
@@ -17,13 +18,13 @@ namespace ForeverAtlas.Today.Actions.Listing;
 public record ActivityState(
     ActivityStateId Id,
     WorkspaceId WorkspaceId,
-    string ActivityKey,
+    ActivityKey ActivityKey,
     bool IsBookmarked = false,
     bool IsDismissed = false,
     DateTimeOffset? SnoozedUntil = null,
-    string? CompletedOccurrence = null,
+    ActivityOccurrenceKey? CompletedOccurrence = null,
     DateTimeOffset? CompletedAt = null,
-    long? EnteredOutcomeCopper = null,
+    Copper? EnteredOutcomeCopper = null,
     int? DurationMinutes = null)
 {
     public static ActivityState? Reduce(WorkspaceItemRemoved removed, ActivityState? current) => null;

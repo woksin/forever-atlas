@@ -3,11 +3,13 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
+import { Button, Checkbox } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { AdvisorStatus, ConsentTarget } from '../../advisorApi';
 import { advisorText } from '../../advisorText';
 import { providerPolicy } from '../providerPolicy';
+import '../../advisor.css';
 
 export const ExternalConsent = ({ status, busy, onAllow, onRevoke }: {
     status: AdvisorStatus; busy: boolean; onAllow: (target: ConsentTarget) => void; onRevoke: () => void;
@@ -17,25 +19,25 @@ export const ExternalConsent = ({ status, busy, onAllow, onRevoke }: {
     const [acknowledged, setAcknowledged] = useState(false);
     const { provider, consent, configurationRevision } = status;
     if (!provider) return null;
-    if (provider.local) return <Alert severity='info'>{text.localNotice}</Alert>;
+    if (provider.local) return <div role='alert'><Message severity='info' text={text.localNotice} live={false} /></div>;
     const policy = providerPolicy(provider);
-    return <Stack spacing={1} alignItems='start'>
-        <Typography variant='h3'>{text.title}</Typography>
+    return <div className='advisor-stack advisor-stack--start'>
+        <h3 className='advisor-subheading'>{text.title}</h3>
         {consent ? <>
-            <Typography>{format.fill(text.allowedSince, { host: consent.host, date: format.instant(consent.consentedAt) })}</Typography>
-            <Typography variant='caption'>{text.revokeHint}</Typography>
-            <Button variant='outlined' disabled={busy} onClick={onRevoke}>{text.revoke}</Button>
+            <p className='advisor-text'>{format.fill(text.allowedSince, { host: consent.host, date: format.instant(consent.consentedAt) })}</p>
+            <p className='advisor-text advisor-text--caption'>{text.revokeHint}</p>
+            <Button variant='outline' disabled={busy} onClick={onRevoke}>{text.revoke}</Button>
         </> : <>
-            <Alert severity='warning'>{format.fill(text.externalWarning, { host: provider.host })}{' '}
+            <div role='alert'><Message severity='warn' live={false}>{format.fill(text.externalWarning, { host: provider.host })}{' '}
                 {text.noRetentionGuarantee}{' '}
                 {policy ? <a href={policy} target='_blank' rel='noreferrer'>{chat.privacyPolicy}</a> : chat.checkPolicy}
-            </Alert>
-            <FormControlLabel label={text.acknowledge} control={<Checkbox checked={acknowledged} disabled={busy}
-                onChange={event => setAcknowledged(event.target.checked)} />} />
-            <Button variant='outlined' disabled={busy || !acknowledged || !configurationRevision}
+            </Message></div>
+            <Checkbox label={text.acknowledge} checked={acknowledged} disabled={busy}
+                onChange={setAcknowledged} />
+            <Button variant='outline' disabled={busy || !acknowledged || !configurationRevision}
                 onClick={() => configurationRevision && onAllow({ kind: provider.kind, host: provider.host, configurationRevision })}>
                 {format.fill(text.allow, { host: provider.host })}
             </Button>
         </>}
-    </Stack>;
+    </div>;
 };

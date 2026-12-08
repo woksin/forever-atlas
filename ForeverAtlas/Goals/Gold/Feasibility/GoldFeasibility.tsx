@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Chip, Typography } from '@mui/material';
+import { Tag, type TagSeverity } from '@cratis/components/Display';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { formatRate, formatSignedCopper } from '../../../Farming/money';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -12,6 +12,7 @@ import { goalsText } from '../../goalsText';
 import { FeasibilityOfGoldGoals, GoldGoalFeasibility } from './Feasibility';
 import { GoldFeasibilityVerdict } from './GoldFeasibilityVerdict';
 import { formatRange } from '../../../Design/evidence';
+import '../../Goals.css';
 
 const verdictKeys: Record<GoldFeasibilityVerdict, 'unknown' | 'onPace' | 'borderline' | 'short'> = {
     [GoldFeasibilityVerdict.unknown]: 'unknown',
@@ -20,11 +21,11 @@ const verdictKeys: Record<GoldFeasibilityVerdict, 'unknown' | 'onPace' | 'border
     [GoldFeasibilityVerdict.short]: 'short',
 };
 
-const verdictColors: Record<GoldFeasibilityVerdict, 'default' | 'success' | 'warning'> = {
-    [GoldFeasibilityVerdict.unknown]: 'default',
+const verdictSeverities: Record<GoldFeasibilityVerdict, TagSeverity> = {
+    [GoldFeasibilityVerdict.unknown]: 'secondary',
     [GoldFeasibilityVerdict.onPace]: 'success',
-    [GoldFeasibilityVerdict.borderline]: 'warning',
-    [GoldFeasibilityVerdict.short]: 'warning',
+    [GoldFeasibilityVerdict.borderline]: 'warn',
+    [GoldFeasibilityVerdict.short]: 'warn',
 };
 
 const known = <T,>(value: T | null | undefined): value is T => value !== undefined && value !== null;
@@ -124,21 +125,21 @@ export const GoldFeasibilityNote = ({ feasibility, compact = false }: { feasibil
     const { text, verdict, ledger, farm, stock } = useFeasibilityLines();
     const windows = ledger(feasibility);
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
-                <Typography variant='subtitle2' component='span'>{text.title}</Typography>
-                <Chip size='small' variant='outlined' color={verdictColors[feasibility.verdict]} label={text[verdictKeys[feasibility.verdict]] ?? ''} />
-                {feasibility.containsDemoData && <Chip size='small' variant='outlined' label={text.demoData} />}
-            </Box>
-            <Typography variant='body2'>{verdict(feasibility)}</Typography>
+        <div className='goals-column goals-column--gap-half'>
+            <div className='goals-row'>
+                <span className='goals-subtitle2'>{text.title}</span>
+                <Tag severity={verdictSeverities[feasibility.verdict]} value={text[verdictKeys[feasibility.verdict]] ?? ''} />
+                {feasibility.containsDemoData && <Tag severity='secondary' value={text.demoData} />}
+            </div>
+            <p className='goals-body2'>{verdict(feasibility)}</p>
             {!compact && (
                 <>
-                    {windows && <Typography variant='body2' color='text.secondary'>{windows}</Typography>}
-                    <Typography variant='body2' color='text.secondary'>{farm(feasibility)}</Typography>
-                    <Typography variant='body2' color='text.secondary'>{stock(feasibility)}</Typography>
-                    <Typography variant='caption' color='text.secondary'>{text.note}</Typography>
+                    {windows && <p className='goals-body2 goals-secondary'>{windows}</p>}
+                    <p className='goals-body2 goals-secondary'>{farm(feasibility)}</p>
+                    <p className='goals-body2 goals-secondary'>{stock(feasibility)}</p>
+                    <span className='goals-caption goals-secondary'>{text.note}</span>
                 </>
             )}
-        </Box>
+        </div>
     );
 };

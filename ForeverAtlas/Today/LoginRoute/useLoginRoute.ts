@@ -37,7 +37,7 @@ export const useLoginRoute = ({ workspaceId, marketKey }: LoginRouteInputs) => {
     const [query] = LoginRouteInWorkspace.use({ workspaceId, marketKey, repairThreshold });
     const unavailable = !query.isAuthorized || (!query.isPerforming && !query.isSuccess);
     const loading = query.isAuthorized && query.isPerforming && !query.hasData;
-    const data = !unavailable && query.hasData ? query.data : undefined;
+    const data = !unavailable && query.isReady && query.hasData ? query.data : undefined;
 
     const reasonLabel = reasonLabelWith({ text, checklistText, repairTitle: items.repairTitle, eligibility, format, mailText, capText, mailboxGoldLabel });
     const stops = (data?.stops ?? []).flatMap(stop => presentStop(stop, reasonLabel,

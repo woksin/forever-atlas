@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Goals.Tree.Restoring;
 
@@ -6,6 +7,7 @@ namespace ForeverAtlas.Goals.Tree.Restoring;
 /// An archived goal and its sub-goals were put back as the player had authored them (ADR 0179). The event carries
 /// the full statements because archiving took them out of the tree; nothing here is an observation.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("account-goals-restored")]
 public record AccountGoalsRestored(AccountGoalId GoalId, RestoredGoal[] Goals, RestoredDependencies[] Dependents);
 

@@ -3,23 +3,26 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { Button, MenuItem, TextField, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import type { Guid } from '@cratis/fundamentals';
+import { Button } from '@cratis/components/Common';
+import '../Goals.css';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
-import { BulkPreviewRow, BulkSelection, applyBulkEdit } from '../../Design/BulkEdit/bulkEdit';
+import { BulkPreviewRow, BulkSelection } from '../../Design/BulkEdit/bulkEdit';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { ApplyBulkEdit } from '../../Workspaces/Changes/BulkEditing/BulkEditing';
-import { BulkEditAction } from '../../Workspaces/Changes/BulkEditing/BulkEditAction';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
+import { ApplyGoalBulkEdit } from './BulkEditing/BulkEditing';
+import { GoalBulkAction, GoalBulkEditViewModel } from './GoalBulkEditViewModel';
 import { GoalMeasure } from './GoalMeasure';
 import { GoalState } from './Overview/GoalState';
 import { flattenGoals, GoalView, subtreeIds } from './goalTreeModel';
 import { goalTreeText } from './goalTreeText';
 
-type Action = 'owners' | 'done' | 'archive';
+type Action = GoalBulkAction;
 type Scope = 'characters' | 'workspace';
 type Planned = BulkPreviewRow & { goal: GoalView };
 
@@ -37,10 +40,10 @@ interface GoalBulkEditProps {
 }
 
 /** Previews the selected rows before applying one atomic change. */
-export const GoalBulkEdit = ({ workspaceId, goals, visibleIds, selection, characters, onApplied }: GoalBulkEditProps) => {
+export const GoalBulkEdit = withViewModel<GoalBulkEditViewModel, GoalBulkEditProps>(GoalBulkEditViewModel, ({ viewModel, props: { workspaceId, goals, visibleIds, selection, characters, onApplied } }) => {
     const { bulk: text, node } = useTranslation(goalTreeText);
     const format = useMessageFormat();
-    const [bulk, setBulk] = ApplyBulkEdit.use();
+    const [bulk] = ApplyGoalBulkEdit.use();
     const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
     const [scope, setScope] = useState<Scope>('characters');
@@ -77,11 +80,9 @@ export const GoalBulkEdit = ({ workspaceId, goals, visibleIds, selection, charac
     };
     const rows = !action ? [] : selected.map(action === 'owners' ? ownerRow : action === 'done' ? doneRow : archiveRow);
 
-    const apply = () => {
-        setBulk({ workspaceId, action: action === 'owners' ? BulkEditAction.goalOwners : action === 'done' ? BulkEditAction.goalDone : BulkEditAction.goalArchive,
-            ids: rows.filter(row => !row.skip).map(row => Guid.parse(row.key)), owners: scope === 'workspace' ? [] : owners.map(id => Guid.parse(id)) });
-        return applyBulkEdit(() => bulk.execute(), node.commandFailed, undoToast.expect);
-    };
+    const apply = (chosen: Action) => viewModel.apply(bulk, {
+        workspaceId, action: chosen, goals: rows.filter(row => !row.skip).map(row => row.key), owners: scope === 'workspace' ? [] : owners,
+    }, node.commandFailed, undoToast.expect);
     const close = (applied: boolean) => {
         setAction(undefined);
         if (!applied) return;
@@ -92,24 +93,21 @@ export const GoalBulkEdit = ({ workspaceId, goals, visibleIds, selection, charac
 
     return <>
         <BulkEditBar count={selected.length} selection={selection} shown={shown.map(goal => goal.goalId.toString())}>
-            <Button size='small' variant='outlined' onClick={() => setAction('owners')}>{text.owners}</Button>
-            <Button size='small' variant='outlined' onClick={() => setAction('done')}>{text.markDone}</Button>
-            <Button size='small' variant='outlined' onClick={() => setAction('archive')}>{text.archive}</Button>
+            <Button type='button' size='small' variant='outline' onClick={() => setAction('owners')}>{text.owners}</Button>
+            <Button type='button' size='small' variant='outline' onClick={() => setAction('done')}>{text.markDone}</Button>
+            <Button type='button' size='small' variant='outline' onClick={() => setAction('archive')}>{text.archive}</Button>
         </BulkEditBar>
         {action && (
             <BulkEditDialog title={title} rows={rows} undoable ready={action !== 'owners' || scope === 'workspace' || owners.length > 0}
-                onApply={apply} onClose={close}>
+                onApply={() => apply(action)} onClose={close}>
                 {action === 'owners' && <>
-                    <Typography variant='body2' color='text.secondary'>{text.ownersHelp}</Typography>
-                    <TextField select size='small' label={text.scope} value={scope} sx={{ maxWidth: 260 }}
-                        onChange={event => setScope(event.target.value as Scope)}>
-                        <MenuItem value='characters'>{text.scopeCharacters}</MenuItem>
-                        <MenuItem value='workspace'>{text.scopeWorkspace}</MenuItem>
-                    </TextField>
+                    <p className='goals-body2 goals-secondary'>{text.ownersHelp}</p>
+                    <LabeledDropdown width='220px' label={text.scope} value={scope} onChange={next => setScope(next as Scope)} className='goals-select--narrow'
+                        options={[{ value: 'characters', label: text.scopeCharacters }, { value: 'workspace', label: text.scopeWorkspace }]} />
                     {scope === 'characters' && <BulkCharacterSelect multiple characters={characters} value={owners} onChange={setOwners} />}
                 </>}
             </BulkEditDialog>
         )}
         {undoToast.element}
     </>;
-};
+});

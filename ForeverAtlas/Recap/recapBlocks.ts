@@ -3,7 +3,8 @@
 
 import { ImportBatch } from '../Accounts/Import/History/History';
 import { dateInZone } from '../Agenda/Week/weekItems';
-import { JourneyMoment, JourneyMomentKind } from '../Characters/Journey/JourneyMoment';
+import type { JourneyMoment } from '../Characters/Journey/JourneyMoment';
+import { JourneyMomentKind } from '../Characters/Journey/JourneyMomentKind';
 import { describeMoment } from '../Characters/Journey/Timeline/JourneyPanel';
 import { CharacterCurrencyHistory } from '../Characters/Roster/Currencies/History/History';
 import { CharacterDirectoryEntry } from '../Characters/Roster/Directory/Directory';

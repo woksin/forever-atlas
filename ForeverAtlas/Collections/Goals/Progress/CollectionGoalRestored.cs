@@ -1,6 +1,9 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+
 namespace ForeverAtlas.Collections.Goals.Progress;
 
 /// <summary>Restores the exact authored state of one target, including its original timestamps.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("collection-goal-restored")]
 public record CollectionGoalRestored(CollectionKind Kind, CollectibleId CollectibleId, CollectionTarget? Goal);
 

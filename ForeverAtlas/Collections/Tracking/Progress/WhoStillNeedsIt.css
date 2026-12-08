@@ -1,0 +1,56 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.who-still-needs-it[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+    box-shadow: none;
+}
+
+@media (min-width: 600px) {
+    .who-still-needs-it[data-cratis-part='root'] {
+        padding: 16px;
+    }
+}
+
+.who-still-needs-it__title,
+.who-still-needs-it__coverage {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.who-still-needs-it__title {
+    font-size: 1.143em;
+    font-weight: 500;
+    line-height: 1.2;
+}
+
+.who-still-needs-it__coverage {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-md);
+    line-height: 1.43;
+}
+
+.who-still-needs-it__field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.who-still-needs-it__field [data-cratis-part='root'] {
+    min-width: 0;
+}
+
+.who-still-needs-it__characters {
+    margin: 0;
+    padding: 0 0 0 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: var(--cratis-font-size-md);
+}

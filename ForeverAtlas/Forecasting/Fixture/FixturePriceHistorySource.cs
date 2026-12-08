@@ -13,7 +13,7 @@ public class FixturePriceHistorySource(TimeProvider clock) : IPriceHistorySource
 {
     public const string SourceLabel = "Fixture series (synthetic, not market data)";
 
-    public static readonly MarketKey Market = "fixture:market";
+    public static readonly ForecastSeriesKey Market = "fixture:market";
 
     const string MarketName = "Fixture market";
 

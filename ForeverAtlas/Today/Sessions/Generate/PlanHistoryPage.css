@@ -1,0 +1,22 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.plan-history__text {
+    margin: 0;
+}
+
+.plan-history__steps {
+    margin-block: 8px;
+    padding-inline-start: 24px;
+}
+
+.plan-history__page {
+    display: grid;
+    gap: 16px;
+}
+
+.plan-history__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}

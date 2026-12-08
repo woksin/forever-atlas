@@ -1,0 +1,25 @@
+/* Copyright (c) Cratis. All rights reserved.
+ * Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.collection-goal-progress-heading,
+.collection-goal-progress-summary {
+    margin: 0;
+    color: var(--cratis-text-color);
+}
+
+.collection-goal-progress-heading {
+    font-size: 3.75em;
+    font-weight: 300;
+    line-height: 1.2;
+    letter-spacing: -0.00833em;
+}
+
+.collection-goal-progress-summary {
+    line-height: 1.5;
+    letter-spacing: 0.00938em;
+}
+
+.collection-goal-progress-actions {
+    display: flex;
+    flex-wrap: wrap;
+}

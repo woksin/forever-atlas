@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Goals.Tree.Archiving;
 
@@ -31,5 +32,6 @@ public class ArchiveAccountGoalValidator : CommandValidator<ArchiveAccountGoal>
 /// <summary>
 /// A goal was archived. Its sub-goals leave the tree with it, and other goals stop waiting on them.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("account-goal-archived")]
 public record AccountGoalArchived(AccountGoalId GoalId);

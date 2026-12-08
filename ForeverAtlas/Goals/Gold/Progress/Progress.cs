@@ -1,9 +1,11 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Goals.Gold.Closing;
 using ForeverAtlas.Goals.Gold.Setting;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Ledger.Entries;

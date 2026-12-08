@@ -1,0 +1,61 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.forecast-panel,
+.forecast-panel__view {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.forecast-panel__selectors {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.forecast-panel__select {
+    inline-size: 100%;
+    min-inline-size: 0;
+}
+
+.forecast-panel__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.forecast-panel__field > label {
+    font-size: var(--cratis-font-size-sm);
+    color: var(--cratis-text-color-secondary);
+}
+
+.forecast-panel__help,
+.forecast-panel__caption {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.forecast-panel__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.forecast-panel__text {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.forecast-panel__text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+@media (min-width: 600px) {
+    .forecast-panel__select {
+        inline-size: auto;
+        min-inline-size: 140px;
+    }
+}

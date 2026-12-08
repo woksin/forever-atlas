@@ -6,7 +6,6 @@ using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
 using ForeverAtlas.Diagnostics.Logging;
-using ForeverAtlas.Today.Overview;
 using ForeverAtlas.Workspaces;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
@@ -154,4 +153,4 @@ internal sealed partial class LocalMcpTools(IHttpContextAccessor accessor)
 }
 
 public sealed record CatalogResponse(string CatalogVersion, CatalogEntry[] Tools);
-public sealed record TodayObservation(string Source, AccountSummary Observation);
+public sealed record TodayObservation(string Source, AccountSummaryObservation Observation);

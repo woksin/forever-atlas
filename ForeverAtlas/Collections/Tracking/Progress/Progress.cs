@@ -18,7 +18,7 @@ namespace ForeverAtlas.Collections.Tracking.Progress;
 
 [ReadModel]
 public record CollectionProgress(
-    CharacterId? CharacterId, string? Character, string? AccountAlias, string? Ruleset, bool IsDemo,
+    CharacterId? CharacterId, CharacterName? Character, AccountAlias? AccountAlias, GameRuleset? Ruleset, bool IsDemo,
     CollectionSection[] Sections, ReputationNext[] Reputations, VendorNext[] Vendors)
 {
     public CollectibleEvidence[] CollectibleEvidence { get; init; } = [];
@@ -96,7 +96,7 @@ static class CollectionProgressRows
                 .Where(rareItems.ContainsKey).Select(id => ItemLabel(id, rareItems[id].Name))),
         };
         if (character.Toys is { } toys) sections.Insert(2, Observed("toys", Numbered(toys.Ids)));
-        return new(character.Id, character.Name.Value, character.AccountAlias?.Value, character.Ruleset.Value, demo,
+        return new(character.Id, character.Name, character.AccountAlias, character.Ruleset, demo,
             [.. sections], NearbyReputations(rep, demo), LowCostVendors(vendors))
         {
             CollectibleEvidence = [.. CollectiblesFor(character)]
@@ -106,11 +106,11 @@ static class CollectionProgressRows
     static IEnumerable<KnownCollectible> KnownCatalogEntries(ILookup<CollectionKind, CollectibleSource> sources)
     {
         foreach (var row in sources[CollectionKind.Mount].Where(row => row.Provenance.IsFixture))
-            yield return new("mounts", row.CollectibleId.Value, row.Name);
+            yield return new("mounts", row.CollectibleId.Value, row.Name?.Value ?? string.Empty);
         foreach (var row in sources[CollectionKind.Pet].Where(row => row.Provenance.IsFixture))
-            yield return new("companions", row.CollectibleId.Value, row.Name);
+            yield return new("companions", row.CollectibleId.Value, row.Name?.Value ?? string.Empty);
         foreach (var row in sources[CollectionKind.Appearance].Where(row => row.Provenance.IsFixture))
-            yield return new("appearances", row.CollectibleId.Value, row.Name);
+            yield return new("appearances", row.CollectibleId.Value, row.Name?.Value ?? string.Empty);
     }
 
     static IEnumerable<CollectibleEvidence> CollectiblesFor(CharacterDetail character)
@@ -126,8 +126,8 @@ static class CollectionProgressRows
     {
         var catalog = sources.Where(row => row.Provenance.IsFixture).DistinctBy(row => row.CollectibleId).ToArray();
         if (catalog.Length == 0) return Observed(kind, Numbered(seen));
-        var names = catalog.ToDictionary(row => row.CollectibleId.Value, row => row.Name);
-        var missing = catalog.Where(row => !seen.Contains(row.CollectibleId.Value)).Select(row => row.Name).ToArray();
+        var names = catalog.ToDictionary(row => row.CollectibleId.Value, row => row.Name?.Value);
+        var missing = catalog.Where(row => !seen.Contains(row.CollectibleId.Value)).Select(row => row.Name?.Value ?? string.Empty).ToArray();
         return new(kind, [.. seen.Distinct().Order().Select(id => ItemLabel(id, names.GetValueOrDefault(id)))],
             catalog.Length, catalog.Length - missing.Length, missing);
     }
@@ -166,7 +166,7 @@ static class CollectionProgressRows
         .OrderByDescending(row => row.At).DistinctBy(row => (row.Vendor, row.Zone, row.Item.ItemId))
         .Where(row => !row.Item.HasExtendedCost && row.Item.PriceCopper > 0 && row.Item.Stock is null or > 0)
         .OrderBy(row => row.Item.PriceCopper).ThenByDescending(row => row.At).DistinctBy(row => row.Item.ItemId).Take(3)
-        .Select(row => new VendorNext(row.Item.ItemId, row.Item.Name, row.Vendor, row.Zone, row.Item.PriceCopper, row.At))];
+        .Select(row => new VendorNext(row.Item.ItemId, row.Item.Name, row.Vendor, row.Zone?.Value ?? string.Empty, row.Item.PriceCopper, row.At))];
 
     static string ItemLabel(int id, string? name) => name is null ? $"#{id.ToString(CultureInfo.InvariantCulture)}" : $"{name} (#{id.ToString(CultureInfo.InvariantCulture)})";
 }

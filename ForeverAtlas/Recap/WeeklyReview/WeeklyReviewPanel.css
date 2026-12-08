@@ -1,0 +1,32 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.weekly-review-plan,
+.weekly-review-list {
+    margin: 0;
+    padding-left: 24px;
+    overflow-wrap: anywhere;
+}
+
+.weekly-review-plan {
+    display: grid;
+    gap: 8px;
+}
+
+.weekly-review-earners {
+    overflow-wrap: normal;
+}
+
+.weekly-review-text {
+    margin: 0;
+}
+
+.weekly-review-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.weekly-review-subheading {
+    margin: 0;
+    font-size: 1.143em;
+    font-weight: 500;
+}
