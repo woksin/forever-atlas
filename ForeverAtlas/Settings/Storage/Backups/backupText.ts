@@ -34,7 +34,7 @@ export const backupText = defineTranslations('en', {
     restoreTitle: 'Restore into a new workspace',
     preview: 'Preview restore point',
     close: 'Close',
-}).with({
+}, {
     nb: {
         title: 'Lokale sikkerhetskopier av arbeidsområder',
         intro: 'Gjenopprettingspunkter er private og blir på Atlas-verten. De kopierer ikke WTF-mappen eller hele installasjonen.',

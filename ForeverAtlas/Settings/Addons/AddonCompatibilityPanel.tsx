@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Chip, Paper, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { AddonCompatibilityForWorkspace } from './Report/Report';
 import { AdapterDriftNotice } from '../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
@@ -11,10 +11,11 @@ import { ClientChangeNotices } from '../../Accounts/Import/ClientChanges/ClientC
 import { AdapterDriftForWorkspace } from '../../Accounts/Import/AdapterDrift/Reporting/Reporting';
 import { AdapterStatus } from './AdapterStatus';
 import { InterfaceMatch } from './InterfaceMatch';
-import { scrollTableSx } from '../../Design/responsive';
+import { NativeCardTable } from '../../Design/NativeCardTable';
 import { QueryState } from '../../Design/QueryState';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { settingsText } from '../settingsText';
+import './AddonCompatibilityPanel.css';
 
 const dayMs = 24 * 60 * 60 * 1000;
 
@@ -78,62 +79,60 @@ export const AddonCompatibilityPanel = ({ workspaceId }: { workspaceId?: string 
         return format.fill(report?.truncated ? text.notSeen : text.missingRequired, { names: absent.join(', ') });
     };
     return (
-        <Stack spacing={2}>
+        <div className='addon-compatibility'>
             <ClientChangeNotices workspaceId={workspaceId} />
             {drift.isSuccess && drift.data.map(finding => <AdapterDriftNotice key={finding.adapterId} finding={finding} />)}
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={!report} emptyMessage={text.empty}>
-                {report && <Stack spacing={2}>
-                    <Typography color='text.secondary'>
+                {report && <div className='addon-compatibility'>
+                    <p className='addon-compatibility__note'>
                         {format.fill(text.scanned, { when: format.dateTime(report.scannedAt), interface: report.targetInterface })}
                         {report.truncated && text.truncated}
-                    </Typography>
-                    <Typography color='text.secondary'>
+                    </p>
+                    <p className='addon-compatibility__note'>
                         {probe?.observedAt == null ? text.clientUnknown : format.fill(text.observedClient, {
                             build: probe.build ?? text.unknown, interface: probe.interfaceVersion ?? text.unknown, when: format.dateTime(probe.observedAt),
                         })}
-                    </Typography>
-                    <Typography variant='body2' color='text.secondary'>{text.reviewLimits}</Typography>
-                    {report.recommendations.map(recommendation => <Alert key={recommendation} severity='info'>{recommendation}</Alert>)}
-                    <TableContainer component={Paper} variant='outlined'>
-                        <Table size='small' aria-label={text.tableAria} sx={scrollTableSx}>
-                            <TableHead><TableRow>{text.headings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow></TableHead>
-                            <TableBody>
+                    </p>
+                    <p className='addon-compatibility__note addon-compatibility__note--small'>{text.reviewLimits}</p>
+                    {report.recommendations.map(recommendation => <div key={recommendation} role='alert'><Message severity='info' text={recommendation} live={false} /></div>)}
+                    <NativeCardTable aria-label={text.tableAria} layout='scroll'>
+                            <thead><tr>{text.headings.map(h => <th scope='col' key={h}>{h}</th>)}</tr></thead>
+                            <tbody>
                                 {report.addons.map(addon => (
-                                    <TableRow key={addon.folder}>
-                                        <TableCell component='th' scope='row'>{addon.title ?? addon.folder}{addon.version ? ` ${addon.version}` : ''}</TableCell>
-                                        <TableCell>
-                                            {addon.interfaceMatch === InterfaceMatch.matches && <Chip size='small' color='success' label={format.fill(text.matches, { interface: report.targetInterface })} />}
-                                            {addon.interfaceMatch === InterfaceMatch.different && <Chip size='small' color='warning' label={format.fill(text.declares, { interfaces: addon.interfaces.join(', ') })} />}
-                                            {addon.interfaceMatch === InterfaceMatch.undeclared && <Chip size='small' label={text.notDeclared} />}
-                                        </TableCell>
-                                        <TableCell>
+                                    <tr key={addon.folder}>
+                                        <th scope='row'>{addon.title ?? addon.folder}{addon.version ? ` ${addon.version}` : ''}</th>
+                                        <td>
+                                            {addon.interfaceMatch === InterfaceMatch.matches && <Tag severity='success' value={format.fill(text.matches, { interface: report.targetInterface })} />}
+                                            {addon.interfaceMatch === InterfaceMatch.different && <Tag severity='warn' value={format.fill(text.declares, { interfaces: addon.interfaces.join(', ') })} />}
+                                            {addon.interfaceMatch === InterfaceMatch.undeclared && <Tag severity='secondary' value={text.notDeclared} />}
+                                        </td>
+                                        <td>
                                             {addon.interfaces.length === 0 ? text.comparisonUnknown : probe?.interfaceVersion == null ?
                                                 `${addon.interfaces.join(', ')} · ${text.comparisonUnknown}` : format.fill(addon.interfaces.includes(probe.interfaceVersion) ? text.observedMatch : text.observedMismatch, {
                                                     interfaces: addon.interfaces.join(', '), interface: probe.interfaceVersion,
                                                 })}
-                                        </TableCell>
-                                        <TableCell>
-                                            <Typography variant='body2'>{format.fill(text.required, { names: dependencies(addon.requiredDependencies) })}</Typography>
-                                            <Typography variant='body2'>{format.fill(text.optional, { names: dependencies(addon.optionalDependencies) })}</Typography>
-                                            <Typography variant='body2'>{missing(addon.requiredDependencies)}</Typography>
-                                        </TableCell>
-                                        <TableCell>{addon.newestFileAt == null ? text.unknown : format.dateTime(addon.newestFileAt)}</TableCell>
-                                        <TableCell>{addon.savedVariables.length === 0 ? text.noneDeclared : ageLabel(addon.files.map(file => file.lastWrite))}</TableCell>
-                                        <TableCell>
+                                        </td>
+                                        <td>
+                                            <p className='addon-compatibility__line'>{format.fill(text.required, { names: dependencies(addon.requiredDependencies) })}</p>
+                                            <p className='addon-compatibility__line'>{format.fill(text.optional, { names: dependencies(addon.optionalDependencies) })}</p>
+                                            <p className='addon-compatibility__line'>{missing(addon.requiredDependencies)}</p>
+                                        </td>
+                                        <td>{addon.newestFileAt == null ? text.unknown : format.dateTime(addon.newestFileAt)}</td>
+                                        <td>{addon.savedVariables.length === 0 ? text.noneDeclared : ageLabel(addon.files.map(file => file.lastWrite))}</td>
+                                        <td>
                                             {overlapLabel(addon.folder, addon.known)}
-                                            {addon.known?.savedVariablesSchema && <Typography variant='caption' display='block'>{addon.known.savedVariablesSchema}</Typography>}
-                                            {addon.known?.sourceRevision && <Typography variant='caption' display='block' sx={{ overflowWrap: 'anywhere' }}>{format.fill(text.schemaPin, { revision: addon.known.sourceRevision })}</Typography>}
-                                        </TableCell>
-                                        <TableCell>{addon.known ? adapterLabel[addon.known.adapter as AdapterStatus] : '-'}</TableCell>
-                                        <TableCell>{addon.known?.licence ?? '-'}</TableCell>
-                                    </TableRow>
+                                            {addon.known?.savedVariablesSchema && <small className='addon-compatibility__caption'>{addon.known.savedVariablesSchema}</small>}
+                                            {addon.known?.sourceRevision && <small className='addon-compatibility__caption addon-compatibility__caption--wrap'>{format.fill(text.schemaPin, { revision: addon.known.sourceRevision })}</small>}
+                                        </td>
+                                        <td>{addon.known ? adapterLabel[addon.known.adapter as AdapterStatus] : '-'}</td>
+                                        <td>{addon.known?.licence ?? '-'}</td>
+                                    </tr>
                                 ))}
-                            </TableBody>
-                        </Table>
-                    </TableContainer>
-                </Stack>}
+                            </tbody>
+                    </NativeCardTable>
+                </div>}
             </QueryState>
-        </Stack>
+        </div>
     );
 };

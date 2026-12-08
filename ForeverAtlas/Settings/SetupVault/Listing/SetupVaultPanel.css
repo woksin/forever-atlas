@@ -1,0 +1,76 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.setup-vault,
+.setup-vault__editor,
+.setup-vault__string {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.setup-vault__string {
+    gap: 8px;
+}
+
+.setup-vault__text {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.setup-vault__status {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.setup-vault__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 0;
+}
+
+.setup-vault__help {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.setup-vault__mono {
+    font-family: monospace;
+}
+
+.setup-vault__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.setup-vault__failure {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.setup-vault__failure > :first-child {
+    flex: 1 1 240px;
+}
+
+.setup-vault__summary {
+    cursor: pointer;
+    overflow-wrap: anywhere;
+}
+
+.setup-vault__details {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-block: 8px;
+    overflow-wrap: anywhere;
+}
+
+.setup-vault__notes {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    white-space: pre-wrap;
+}

@@ -1,4 +1,5 @@
 using System.Globalization;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Collections.Catalog.Coverage;
 using ForeverAtlas.Collections.Goals;
@@ -19,7 +20,7 @@ namespace ForeverAtlas.Settings.CatalogCoverage.Report;
 
 /// <summary>A local snapshot of catalog entries and distinct missing catalog keys, without workspace or character identities.</summary>
 [ReadModel]
-public record CatalogCoverageReport(string? ObservedBuild, CatalogCoverageArea[] Areas)
+public record CatalogCoverageReport(GameBuild? ObservedBuild, CatalogCoverageArea[] Areas)
 {
     public static async Task<CatalogCoverageReport?> CatalogCoverageForWorkspace(
         WorkspaceId workspaceId, IReadModels models, ICollectibleCatalogProvider collectibles, IHttpContextAccessor requests)
@@ -33,7 +34,7 @@ public record CatalogCoverageReport(string? ObservedBuild, CatalogCoverageArea[]
         var announcements = models.Current<ContentAnnouncement>();
         await Task.WhenAll(evidence, facts, announcements);
         var references = await evidence;
-        return new(references.Build,
+        return new(references.Build is { } build ? new GameBuild(build) : null,
         [
             .. Progression(references, workspace.IsDemo),
             .. Professions(references),

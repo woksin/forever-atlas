@@ -5,21 +5,22 @@ using ForeverAtlas.Today.WelcomeBack.Preferences;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Settings.Evidence.Preferences;
 
 /// <summary>Sets the display age limits in whole hours. Forecast and action eligibility rules are independent.</summary>
 [Command]
-public record SetEvidenceAgeLimits(WorkspaceId WorkspaceId, int CharacterSection, int RecordedTimer, int Mailbox,
-    int MarketFresh, int MarketStale, int UnsavedLockout)
+public record SetEvidenceAgeLimits(WorkspaceId WorkspaceId, EvidenceAgeHours CharacterSection, EvidenceAgeHours RecordedTimer, EvidenceAgeHours Mailbox,
+    EvidenceAgeHours MarketFresh, EvidenceAgeHours MarketStale, EvidenceAgeHours UnsavedLockout)
 {
     public Result<IEnumerable<EvidenceAgeLimitsSet>, ValidationResult> Handle(WorkspaceContents? workspace, EvidenceAgeLimits? current)
     {
         if (workspace is not { IsDeleted: false })
             return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
 
-        var limits = new EvidenceAgeLimitsSet(CharacterSection, RecordedTimer, Mailbox, MarketFresh, MarketStale, UnsavedLockout,
-            current?.Limits.WelcomeBackDays).Clamped();
+        var limits = new EvidenceAgeLimitsSet(CharacterSection?.Value ?? 0, RecordedTimer?.Value ?? 0, Mailbox?.Value ?? 0,
+            MarketFresh?.Value ?? 0, MarketStale?.Value ?? 0, UnsavedLockout?.Value ?? 0, current?.Limits.WelcomeBackDays).Clamped();
         return Result<IEnumerable<EvidenceAgeLimitsSet>, ValidationResult>.Success(
             limits == (current?.Limits ?? EvidenceAgeLimitsSet.Defaults) ? [] : [limits]);
     }
@@ -30,6 +31,7 @@ public class SetEvidenceAgeLimitsValidator : CommandValidator<SetEvidenceAgeLimi
     public SetEvidenceAgeLimitsValidator() => RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("evidence-age-limits-set")]
 public record EvidenceAgeLimitsSet(int CharacterSection, int RecordedTimer, int Mailbox, int MarketFresh, int MarketStale, int UnsavedLockout, int? WelcomeBackDays = null)
 {

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Today.Export.Recommendations;
 using ForeverAtlas.Workspaces;
 

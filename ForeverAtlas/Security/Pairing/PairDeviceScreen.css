@@ -1,0 +1,28 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.pair-device {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    box-sizing: border-box;
+    max-inline-size: 600px;
+    margin-inline: auto;
+    padding: 32px 16px;
+}
+
+.pair-device__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 600;
+}
+
+.pair-device__text {
+    margin: 0;
+}
+
+.pair-device__form {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}

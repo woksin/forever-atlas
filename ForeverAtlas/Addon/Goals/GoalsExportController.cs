@@ -7,6 +7,7 @@ using ForeverAtlas.Addon.Export;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Goals.Tree.Overview;
@@ -32,8 +33,9 @@ public class GoalsExportController(IReadModels models, TimeProvider clock) : Con
 
     [HttpPost]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Export([FromBody] GoalsExportRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Export([FromBody] GoalsExportRequest request)
     {
+        var cancellationToken = HttpContext.RequestAborted;
         if (request.WorkspaceId == Guid.Empty) return Refuse("Choose a workspace explicitly.");
         if (!await OnRoster(request.WorkspaceId, request.CharacterId)) return Refuse("Choose a character on a non-demo workspace roster.");
         WorkspaceId workspace = request.WorkspaceId;
@@ -71,9 +73,9 @@ public class GoalsExportController(IReadModels models, TimeProvider clock) : Con
         var preferences = await SellPreferences.Load(workspace, models);
         var plans = await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspace && !plan.IsArchived);
         var keep = preferences.KeepItemIds.Where(id => id > 0).Order().Select(id => new AddonItemNeed(id, "keep", null));
-        var reagents = plans.OrderBy(plan => plan.Name, StringComparer.Ordinal).ThenBy(plan => plan.Id.Value)
+        var reagents = plans.OrderBy(plan => plan.Name?.Value, StringComparer.Ordinal).ThenBy(plan => plan.Id.Value)
             .SelectMany(plan => PlanNeeds.ReagentsNeeded(plan).Reagents.Keys.Where(id => id > 0).Order()
-                .Select(id => new AddonItemNeed(id, "production", AddonGoalRows.Plain(plan.Name, 80))));
+                .Select(id => new AddonItemNeed(id, "production", AddonGoalRows.Plain(plan.Name?.Value, 80))));
         return [.. keep.Concat(reagents).Distinct().Take(maximumNeeds)];
     }
 

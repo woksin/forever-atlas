@@ -3,13 +3,16 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { Dialog } from '@cratis/components/Dialogs';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { SelectedWorkspace, useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { layoutText } from '../layoutText';
 import { PaletteAction } from './PaletteAction';
 import { PaletteActionForm } from './PaletteActionForm';
 import { PaletteSearch } from './PaletteSearch';
+import './Search.css';
 
 type SearchText = ReturnType<typeof layoutText.forLocale>['search'];
 type Directory = ReturnType<typeof CharactersInWorkspace.use>[0];
@@ -60,15 +63,16 @@ const ActionPane = ({ action, workspace, expectedWorkspaceId, onDone }: ActionPa
     const { selected, workspaceId, characters } = workspace;
     const unavailable = expectedWorkspaceId !== workspaceId ? search.actions.workspaceChanged : action.disabledReason;
     return (
-        <DialogContent sx={{ display: 'grid', alignContent: 'start', gap: 2 }}>
+        <div className='palette-actions'>
             {selected && !unavailable
                 ? <PaletteActionForm action={action.id} workspace={selected} directory={characters} onDone={onDone} />
-                : <Alert severity='info'>{unavailable ?? search.actions.noWorkspace}</Alert>}
-        </DialogContent>
+                : <div role='alert'><Message severity='info' text={unavailable ?? search.actions.noWorkspace} live={false} /></div>}
+        </div>
     );
 };
 
-export const PaletteContent = ({ titleId, onClose }: { titleId: string; onClose: () => void }) => {
+/** The command palette dialog: titled by the open action, or by the search; full screen below the `sm` breakpoint (Search.css). */
+export const PaletteContent = ({ onClose }: { onClose: () => void }) => {
     const { search } = useTranslation(layoutText);
     const workspace = usePaletteWorkspace(search);
     const { workspaceId, selected, characters, characterStatus, actions } = workspace;
@@ -80,14 +84,18 @@ export const PaletteContent = ({ titleId, onClose }: { titleId: string; onClose:
     };
 
     return (
-        <>
-            <DialogTitle id={titleId}>{activeAction?.label ?? search.title}</DialogTitle>
+        <Dialog
+            title={activeAction?.label ?? search.title}
+            className='palette-dialog'
+            width='600px'
+            dismissable
+            buttons={<Button variant='ghost' onClick={onClose} label={search.close} />}
+            onClose={() => { onClose(); }}>
             {activeAction ? (
                 <ActionPane action={activeAction} workspace={workspace} expectedWorkspaceId={opened?.workspaceId} onDone={onClose} />
             ) : (
                 <PaletteSearch key={workspaceId} selected={selected} characters={characters} characterStatus={characterStatus} actions={actions} onAction={openAction} onNavigate={onClose} />
             )}
-            <DialogActions><Button onClick={onClose}>{search.close}</Button></DialogActions>
-        </>
+        </Dialog>
     );
 };

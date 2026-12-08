@@ -1,0 +1,52 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.crash-reports {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.crash-reports__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.crash-reports__description,
+.crash-reports__empty {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.crash-reports__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.crash-reports__list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    max-height: 240px;
+    margin: 0;
+    padding: 0;
+    overflow: auto;
+    list-style: none;
+}
+
+.crash-reports__preview {
+    max-height: 300px;
+    margin: 0;
+    padding: 8px;
+    overflow: auto;
+    border: 1px solid var(--cratis-surface-border);
+    font-size: 0.857em;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.crash-reports__preview:focus-visible {
+    outline: var(--cratis-focus-outline);
+    outline-offset: var(--cratis-focus-outline-offset);
+}

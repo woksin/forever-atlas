@@ -1,11 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Fragment, ReactNode, RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { CSSProperties, Fragment, ReactNode, RefObject, useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, TableBody, TableCell, TableRow, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
 import { useMessageFormat } from '../Localization/useMessageFormat';
 import { designText } from './designText';
+import './Primitives.css';
 
 /** Rows a long table puts in the document at first, and adds per request (ADR 0197). */
 export const rowWindowSize = 200;
@@ -40,12 +41,12 @@ export const RowWindowFooter = <T,>({ rows }: { rows: RowWindow<T> }) => {
     const format = useMessageFormat();
     if (rows.shown.length >= rows.total) return null;
     return (
-        <Box role='status' sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 1 }}>
-            <Typography variant='body2' color='text.secondary'>
+        <div role='status' className='atlas-row-page-controls'>
+            <span className='atlas-text-body atlas-text-secondary'>
                 {format.fill(rowWindow.showing, { shown: rows.shown.length, total: rows.total })}
-            </Typography>
-            <Button size='small' onClick={rows.showMore}>{rowWindow.more}</Button>
-        </Box>
+            </span>
+            <Button size='small' variant='ghost' label={rowWindow.more} onClick={rows.showMore} />
+        </div>
     );
 };
 
@@ -53,8 +54,6 @@ const estimatedHeight = 64;
 const overscan = 240;
 const initialHeight = 512;
 const maximumMountedRows = 80;
-
-export const rowViewportSx = { maxHeight: 'min(60dvh, 32rem)', overflow: 'auto', overflowAnchor: 'none' } as const;
 
 const visibleRows = (offsets: number[], top: number, height: number, kept: number) => {
     const rowCount = offsets.length - 1;
@@ -133,9 +132,9 @@ export const useViewportRows = (viewport: RefObject<HTMLElement | null>, keys: s
 };
 
 const TableSpace = ({ height, columns }: { height: number; columns: number }) => height > 0 && (
-    <TableRow aria-hidden='true' sx={{ height, '&&': { p: 0, border: 0 } }}>
-        <TableCell colSpan={columns} sx={{ '&&': { height, p: 0, border: 0 }, display: { xs: 'block !important', sm: 'table-cell' } }} />
-    </TableRow>
+    <tr aria-hidden='true' className='atlas-row-space' style={{ '--atlas-row-space': `${height}px` } as CSSProperties}>
+        <td colSpan={columns} />
+    </tr>
 );
 
 interface VirtualTableBodyProps<T> {
@@ -165,7 +164,7 @@ export const VirtualTableBody = <T,>({ rows, scope, columns, viewport, rowKey, r
         }
     }, [focusedKey, keys, viewport]);
     return (
-        <TableBody
+        <tbody
             onFocus={event => setFocusedKey(event.target.closest<HTMLElement>('[data-window-row]')?.dataset.windowRow)}
             onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setFocusedKey(undefined); }}
         >
@@ -176,7 +175,7 @@ export const VirtualTableBody = <T,>({ rows, scope, columns, viewport, rowKey, r
                 </Fragment>
             ))}
             <TableSpace height={window.after} columns={columns} />
-        </TableBody>
+        </tbody>
     );
 };
 
@@ -205,12 +204,12 @@ export const RowPageControls = ({ offset, limit, count, total, hasNext, ready, s
     const previous = offset > 0;
     const next = ready && hasNext;
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1, mt: 1 }}>
-            <Typography role='status' variant='body2' color='text.secondary'>
+        <div className='atlas-row-page-controls'>
+            <span role='status' className='atlas-text-body atlas-text-secondary'>
                 {ready && format.fill(total === undefined ? rowWindow.range : rowWindow.rangeWithTotal, { start, end, total: total ?? 0 })}
-            </Typography>
-            <Button size='small' aria-disabled={!previous} onClick={() => { if (previous) setOffset(Math.max(0, offset - limit)); }}>{rowWindow.previousPage}</Button>
-            <Button size='small' aria-disabled={!next} onClick={() => { if (next) setOffset(offset + limit); }}>{rowWindow.nextPage}</Button>
-        </Box>
+            </span>
+            <Button size='small' variant='ghost' aria-disabled={!previous} label={rowWindow.previousPage} onClick={() => { if (previous) setOffset(Math.max(0, offset - limit)); }} />
+            <Button size='small' variant='ghost' aria-disabled={!next} label={rowWindow.nextPage} onClick={() => { if (next) setOffset(offset + limit); }} />
+        </div>
     );
 };

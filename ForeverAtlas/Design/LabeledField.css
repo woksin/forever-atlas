@@ -1,0 +1,42 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Shared by LabeledDropdown and LabeledTextInput. Text sizes come from tokens so the text scale preference applies. */
+
+.labeled-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 0;
+}
+
+.labeled-field__help {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.labeled-field__error {
+    color: var(--cratis-red-500);
+    font-size: var(--cratis-font-size-xs);
+}
+
+/* The marker is aria-hidden: native required or aria-required is what assistive technology announces. */
+.labeled-field__required {
+    color: var(--cratis-red-500);
+}
+
+/* Dropdown: the width is a minimum, so the field never shrinks below its content. */
+.labeled-field[data-kind='dropdown'] {
+    min-inline-size: var(--labeled-field-width, 0);
+}
+
+/* Text input: full width below 600px, the requested width (or auto) from 600px up. */
+.labeled-field[data-kind='text'] {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .labeled-field[data-kind='text'] {
+        inline-size: var(--labeled-field-width, auto);
+    }
+}

@@ -4,7 +4,8 @@
 import { useEffect, useId, useRef } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Button, Chip, Paper, Stack, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { Chip } from '@cratis/components/Display';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { formatRelative } from '../../Design/format';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -13,6 +14,7 @@ import { useSelectedMarket } from '../../Market/useSelectedMarket';
 import { type ItemAnswer, type ItemAnswerCharacter, WhereIsItem } from '../../Workspaces/Search/Answer/Answer';
 import { ItemCostBasisPanel } from '../../Inventory/Valuation/CostBasis/ItemCostBasisPanel';
 import { layoutText } from '../layoutText';
+import './Search.css';
 
 interface ItemAnswerCardProps {
     id: string;
@@ -42,12 +44,12 @@ const useAnswerText = () => {
 const CharacterEvidence = ({ character }: { character: ItemAnswerCharacter }) => {
     const { text, format, age, sampleData } = useAnswerText();
     return (
-        <Box>
-            <Typography variant='body2' component='h5' sx={{ fontWeight: 600 }}>
+        <div>
+            <h5 className='palette-text palette-text--strong'>
                 {address(character.name, character.realm)}{character.isSample && ` · ${sampleData}`}
-            </Typography>
+            </h5>
             {character.locations.map(row => (
-                <Typography key={row.location} variant='body2'>
+                <p key={row.location} className='palette-text'>
                     {format.fill(text.holding, {
                         location: text.location[row.location as keyof typeof text.location] ?? text.locationUnknown,
                         quantity: row.quantity,
@@ -55,40 +57,40 @@ const CharacterEvidence = ({ character }: { character: ItemAnswerCharacter }) =>
                     })}
                     {row.completeness === SectionCompleteness.partial && ` · ${text.partial}`}
                     {row.isStale && ` · ${text.stale}`}
-                </Typography>
+                </p>
             ))}
             {character.gearSets.length > 0 && (
-                <Typography variant='body2'>
+                <p className='palette-text'>
                     {format.fill(text.gearSets, { sets: character.gearSets.map(set => `${set.name} (${set.source})`).join(', ') })}
-                </Typography>
+                </p>
             )}
-        </Box>
+        </div>
     );
 };
 
 const CharacterSection = ({ characters }: { characters: ItemAnswerCharacter[] }) => {
     const { text } = useAnswerText();
     return (
-        <Stack spacing={0.5}>
-            <Typography variant='subtitle2' component='h4'>{text.characters}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.holdingsNote}</Typography>
-            {!characters.some(character => character.locations.length > 0) && <Typography variant='body2'>{text.noHoldings}</Typography>}
-            {!characters.some(character => character.gearSets.length > 0) && <Typography variant='body2'>{text.noGearSets}</Typography>}
+        <div className='palette-stack palette-stack--tight'>
+            <h4 className='palette-text palette-text--strong'>{text.characters}</h4>
+            <p className='palette-text palette-text--secondary'>{text.holdingsNote}</p>
+            {!characters.some(character => character.locations.length > 0) && <p className='palette-text'>{text.noHoldings}</p>}
+            {!characters.some(character => character.gearSets.length > 0) && <p className='palette-text'>{text.noGearSets}</p>}
             {characters.map(character => <CharacterEvidence key={character.characterId.toString()} character={character} />)}
-        </Stack>
+        </div>
     );
 };
 
 const TransitSection = ({ transit }: { transit: ItemAnswer['transit'] }) => {
     const { text, format, age, sampleData } = useAnswerText();
     return (
-        <Box>
-            <Typography variant='subtitle2' component='h4'>{text.transit}</Typography>
+        <div>
+            <h4 className='palette-text palette-text--strong'>{text.transit}</h4>
             {transit.length === 0
-                ? <Typography variant='body2'>{text.noTransit}</Typography>
-                : <Typography variant='body2' color='text.secondary'>{text.transitNote}</Typography>}
+                ? <p className='palette-text'>{text.noTransit}</p>
+                : <p className='palette-text palette-text--secondary'>{text.transitNote}</p>}
             {transit.map(row => (
-                <Typography key={`${row.senderId}:${row.recordId}`} variant='body2'>
+                <p key={`${row.senderId}:${row.recordId}`} className='palette-text'>
                     {format.fill(text.sent, {
                         sender: address(row.sender, row.senderRealm),
                         recipient: address(row.recipient, row.recipientRealm),
@@ -96,9 +98,9 @@ const TransitSection = ({ transit }: { transit: ItemAnswer['transit'] }) => {
                         age: age(row.sentAt),
                     })}
                     {row.isSample && ` · ${sampleData}`}
-                </Typography>
+                </p>
             ))}
-        </Box>
+        </div>
     );
 };
 
@@ -106,40 +108,40 @@ const MarketSection = ({ answer }: { answer: ItemAnswer }) => {
     const { text, format, age } = useAnswerText();
     const { ask, marketKey, watchedMarkets } = answer;
     return (
-        <Box>
-            <Typography variant='subtitle2' component='h4'>{text.market}</Typography>
-            <Typography variant='body2'>
+        <div>
+            <h4 className='palette-text palette-text--strong'>{text.market}</h4>
+            <p className='palette-text'>
                 {watchedMarkets.length > 0 ? format.fill(text.watched, { markets: watchedMarkets.join(', ') }) : text.notWatched}
-            </Typography>
-            <Typography variant='body2'>
+            </p>
+            <p className='palette-text'>
                 {ask ? format.fill(ask.isFixture ? text.demoAsk : text.ask, {
                     price: formatPrice(ask.unitCopper, format.locale),
                     market: marketKey,
                     source: ask.source || text.sourceUnknown,
                     age: age(ask.observedAt),
                 }) : marketKey ? format.fill(text.noAsk, { market: marketKey }) : text.noMarket}
-            </Typography>
-        </Box>
+            </p>
+        </div>
     );
 };
 
 const AnswerEvidence = ({ answer }: { answer: ItemAnswer }) => {
     const { text, format } = useAnswerText();
     return (
-        <Stack spacing={1}>
+        <div className='palette-stack'>
             <CharacterSection characters={answer.characters} />
             <TransitSection transit={answer.transit} />
-            <Box>
-                <Typography variant='subtitle2' component='h4'>{text.protection}</Typography>
-                <Typography variant='body2'>
+            <div>
+                <h4 className='palette-text palette-text--strong'>{text.protection}</h4>
+                <p className='palette-text'>
                     {answer.reserve ? format.fill(text.reserved, { quantity: answer.reserve.quantity }) : text.noReserve}
                     {answer.reserve?.earmark && ` · ${answer.reserve.earmark}`}
-                </Typography>
-                <Typography variant='body2'>{answer.hasSellKeepRule ? text.kept : text.noKeepRule}</Typography>
-            </Box>
+                </p>
+                <p className='palette-text'>{answer.hasSellKeepRule ? text.kept : text.noKeepRule}</p>
+            </div>
             <MarketSection answer={answer} />
             <ItemCostBasisPanel workspaceId={answer.workspaceId} itemId={answer.itemId} marketKey={answer.marketKey} />
-        </Stack>
+        </div>
     );
 };
 
@@ -161,7 +163,7 @@ const AnswerResult = ({ workspaceId, itemId }: Pick<ItemAnswerCardProps, 'worksp
     else if (!result.isSuccess) status = text.failed;
     else if (isMatchingAnswer(result.data, expected)) return <AnswerEvidence answer={result.data} />;
     else status = text.unavailable;
-    return <Typography variant='body2' role='status'>{status}</Typography>;
+    return <p className='palette-text' role='status'>{status}</p>;
 };
 
 export const ItemAnswerCard = ({ id, workspaceId, itemId, itemName, isSample, opensInventory, onOpen, onCollapse }: ItemAnswerCardProps) => {
@@ -171,20 +173,20 @@ export const ItemAnswerCard = ({ id, workspaceId, itemId, itemName, isSample, op
     useEffect(() => { heading.current?.focus(); }, []);
 
     return (
-        <Paper component='section' id={id} aria-labelledby={headingId} variant='outlined' sx={{ mt: 1, p: 1.5, overflowWrap: 'anywhere' }}>
-            <Stack spacing={1}>
-                <Stack direction='row' alignItems='center' flexWrap='wrap' gap={1}>
-                    <Typography variant='subtitle1' component='h3' id={headingId} ref={heading} tabIndex={-1}>
+        <Surface as='section' id={id} aria-labelledby={headingId} className='palette-answer'>
+            <div className='palette-stack'>
+                <div className='palette-row'>
+                    <h3 className='palette-answer__title' id={headingId} ref={heading} tabIndex={-1}>
                         {format.fill(text.title, { item: itemName })}
-                    </Typography>
-                    {isSample && <Chip size='small' label={sampleData} variant='outlined' />}
-                </Stack>
+                    </h3>
+                    {isSample && <span className='palette-chip'><Chip label={sampleData} /></span>}
+                </div>
                 <AnswerResult workspaceId={workspaceId} itemId={itemId} />
-                <Stack direction='row' flexWrap='wrap' gap={1}>
-                    <Button size='small' onClick={onOpen}>{opensInventory ? text.openInventory : text.openMarket}</Button>
-                    <Button size='small' onClick={onCollapse}>{text.collapse}</Button>
-                </Stack>
-            </Stack>
-        </Paper>
+                <div className='palette-row'>
+                    <Button size='small' variant='ghost' onClick={onOpen} label={opensInventory ? text.openInventory : text.openMarket} />
+                    <Button size='small' variant='ghost' onClick={onCollapse} label={text.collapse} />
+                </div>
+            </div>
+        </Surface>
     );
 };

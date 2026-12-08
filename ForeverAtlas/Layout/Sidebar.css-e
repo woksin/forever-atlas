@@ -1,0 +1,67 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    background-color: var(--atlas-navigation);
+    padding: 20px 12px 16px;
+    overflow-y: auto;
+}
+
+.sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px 20px;
+    color: var(--atlas-primary);
+}
+
+.sidebar__name {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: var(--atlas-text);
+}
+
+.sidebar__tagline {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--atlas-muted);
+}
+
+.sidebar__item-tag {
+    margin-inline-start: auto;
+    font-size: 10px;
+    color: var(--atlas-muted);
+}
+
+.sidebar__footer {
+    margin-block-start: auto;
+    padding: 14px 8px 0;
+    border-block-start: 1px solid var(--atlas-border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sidebar__status-dot {
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    background-color: var(--atlas-positive);
+    flex: none;
+}
+
+.sidebar__status-title {
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.sidebar__status-detail {
+    font-size: 12px;
+    color: var(--atlas-muted);
+}

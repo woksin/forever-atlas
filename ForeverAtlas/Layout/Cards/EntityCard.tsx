@@ -1,14 +1,17 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { MouseEvent, ReactNode, useId, useState } from 'react';
+import { MouseEvent, ReactNode, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Button, Chip, IconButton, Popover, Stack, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Dialog } from '@cratis/components/Dialogs';
+import { Tag } from '@cratis/components/Display';
 import { MdInfoOutline } from 'react-icons/md';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { AttachedPlaceNotes } from '../../Farming/Places/Listing/AttachedPlaceNotes';
 import { attachmentKinds } from '../../Farming/Places/attachmentLinks';
+import { AtlasLinkButton } from '../../Design/AtlasLink';
 import { formatCopper, formatRelative } from '../../Design/format';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { useInventoryLabels } from '../../Inventory/useInventoryLabels';
@@ -25,6 +28,7 @@ import { EntityCardOf, type EntityCard as EntityCardData } from '../../Workspace
 import { TimerStatus } from '../../Agenda/Timers/TimerStatus';
 import { entityCardText } from './entityCardText';
 import { entityDestinations, type EntityRef } from './entityDestinations';
+import './EntityCard.css';
 
 type Text = ReturnType<typeof useCardText>['text'];
 
@@ -37,23 +41,23 @@ const useCardText = () => {
 };
 
 const Answer = ({ heading, children }: { heading: string; children: ReactNode }) => (
-    <Box>
-        <Typography variant='subtitle2' component='h4'>{heading}</Typography>
+    <div>
+        <h4 className='entity-card__heading'>{heading}</h4>
         {children}
-    </Box>
+    </div>
 );
 
-const Lines = ({ lines }: { lines: string[] }) => <>{lines.map(line => <Typography key={line} variant='body2'>{line}</Typography>)}</>;
+const Lines = ({ lines }: { lines: string[] }) => <>{lines.map(line => <p key={line} className='entity-card__line'>{line}</p>)}</>;
 
 const FourAnswers = ({ where, needs, worth, due }: { where: string[]; needs: string[]; worth: string[]; due: string[] }) => {
     const { text } = useCardText();
     return (
-        <Stack spacing={1}>
+        <div className='entity-card__stack'>
             <Answer heading={text.headings.where}><Lines lines={where} /></Answer>
             <Answer heading={text.headings.neededBy}><Lines lines={needs} /></Answer>
             <Answer heading={text.headings.worth}><Lines lines={worth} /></Answer>
             <Answer heading={text.headings.due}><Lines lines={due} /></Answer>
-        </Stack>
+        </div>
     );
 };
 
@@ -94,16 +98,16 @@ const ItemBody = ({ workspaceId, itemId }: { workspaceId: Guid; itemId: number }
     const { selected: market, isLoading } = useSelectedMarket();
     const expected = { workspaceId, itemId, marketKey: market?.key ?? '' };
     const [result] = WhereIsItem.when(!isLoading).use(expected);
-    const answer = result.data;
+    const answer = result.isReady && result.hasData ? result.data : undefined;
     const matches = answer?.workspaceId?.toString() === workspaceId.toString() && answer.itemId === itemId && answer.marketKey === expected.marketKey;
-    if (isLoading || result.isPerforming) return <Typography variant='body2' role='status'>{text.loading}</Typography>;
-    if (!result.isAuthorized) return <Typography variant='body2' role='status'>{text.unauthorized}</Typography>;
-    if (!result.isSuccess) return <Typography variant='body2' role='status'>{text.failed}</Typography>;
-    if (!matches) return <Typography variant='body2' role='status'>{format.fill(text.notFound, { kind: text.kinds.item })}</Typography>;
-    return <Stack spacing={1}>
+    if (isLoading || result.isPerforming) return <p className='entity-card__line' role='status'>{text.loading}</p>;
+    if (!result.isAuthorized) return <p className='entity-card__line' role='status'>{text.unauthorized}</p>;
+    if (!result.isSuccess) return <p className='entity-card__line' role='status'>{text.failed}</p>;
+    if (!matches) return <p className='entity-card__line' role='status'>{format.fill(text.notFound, { kind: text.kinds.item })}</p>;
+    return <div className='entity-card__stack'>
         <FourAnswers {...itemLines(answer, text, format.fill, age, format.locale, locationLabel)} />
         <ItemCostBasisPanel workspaceId={workspaceId} itemId={itemId} marketKey={expected.marketKey} />
-    </Stack>;
+    </div>;
 };
 
 const dueLine = (row: EntityCardData['due'][number], t: Text, fill: ReturnType<typeof useMessageFormat>['fill'], instant: (v: Date | string) => string) => {
@@ -145,18 +149,18 @@ const cardLines = (card: EntityCardData, t: Text, format: ReturnType<typeof useM
 const EntityBody = ({ workspaceId, entity }: { workspaceId: Guid; entity: EntityRef }) => {
     const { text, format, age } = useCardText();
     const [result] = EntityCardOf.use({ workspaceId, kind: entity.kind, key: entity.id });
-    const card = result.data;
-    if (result.isPerforming) return <Typography variant='body2' role='status'>{text.loading}</Typography>;
-    if (!result.isAuthorized) return <Typography variant='body2' role='status'>{text.unauthorized}</Typography>;
-    if (!result.isSuccess) return <Typography variant='body2' role='status'>{text.failed}</Typography>;
+    const card = result.isReady && result.hasData ? result.data : undefined;
+    if (result.isPerforming) return <p className='entity-card__line' role='status'>{text.loading}</p>;
+    if (!result.isAuthorized) return <p className='entity-card__line' role='status'>{text.unauthorized}</p>;
+    if (!result.isSuccess) return <p className='entity-card__line' role='status'>{text.failed}</p>;
     if (!card || card.key !== entity.id || card.kind !== entity.kind) {
-        return <Typography variant='body2' role='status'>{format.fill(text.notFound, { kind: text.kinds[entity.kind] })}</Typography>;
+        return <p className='entity-card__line' role='status'>{format.fill(text.notFound, { kind: text.kinds[entity.kind] })}</p>;
     }
     return (
-        <Stack spacing={1}>
-            {card.isDemo && <Chip size='small' variant='outlined' label={text.sampleData} sx={{ alignSelf: 'flex-start' }} />}
+        <div className='entity-card__stack'>
+            {card.isDemo && <Tag className='entity-card__sample' severity='secondary' value={text.sampleData} />}
             <FourAnswers {...cardLines(card, text, format, age)} />
-        </Stack>
+        </div>
     );
 };
 
@@ -172,21 +176,18 @@ interface EntityCardTriggerProps {
  */
 export const EntityCardTrigger = ({ entity, name }: EntityCardTriggerProps) => {
     const { text } = useCardText();
-    const [anchor, setAnchor] = useState<HTMLElement | null>(null);
-    const id = useId();
-    const open = (event: MouseEvent<HTMLElement>) => { event.stopPropagation(); setAnchor(event.currentTarget); };
+    const [opened, setOpened] = useState(false);
+    const open = (event: MouseEvent<HTMLElement>) => { event.stopPropagation(); setOpened(true); };
     return (
         <>
-            <IconButton size='small' aria-label={text.trigger.replace('{name}', name)} aria-haspopup='dialog' aria-expanded={anchor !== null}
-                aria-controls={anchor ? id : undefined} onClick={open} sx={{ ml: 0.25, p: 0.25 }}>
-                <MdInfoOutline size={16} aria-hidden />
-            </IconButton>
-            {anchor && <EntityCardPopover id={id} anchor={anchor} entity={entity} name={name} onClose={() => setAnchor(null)} />}
+            <Button variant='ghost' size='small' className='entity-card__trigger' aria-label={text.trigger.replace('{name}', name)} aria-haspopup='dialog' aria-expanded={opened}
+                onClick={open} icon={<MdInfoOutline size={16} aria-hidden />} />
+            {opened && <EntityCardDialog entity={entity} name={name} onClose={() => setOpened(false)} />}
         </>
     );
 };
 
-const EntityCardPopover = ({ id, anchor, entity, name, onClose }: { id: string; anchor: HTMLElement; entity: EntityRef; name: string; onClose: () => void }) => {
+const EntityCardDialog = ({ entity, name, onClose }: { entity: EntityRef; name: string; onClose: () => void }) => {
     const { text, format } = useCardText();
     const location = useLocation();
     const { selected, isLoading } = useSelectedWorkspace();
@@ -195,29 +196,27 @@ const EntityCardPopover = ({ id, anchor, entity, name, onClose }: { id: string; 
     const itemId = isItem ? Number(entity.id) : 0;
     const itemKnown = isItem && itemNames.has(itemId);
     const title = isItem ? (itemKnown ? itemNames.get(itemId)!.name : format.fill(text.item.idLabel, { id: entity.id })) : name;
-    const headingId = `${id}-title`;
     return (
-        <Popover id={id} open anchorEl={anchor} onClose={onClose} transitionDuration={0} slotProps={{ paper: { 'aria-labelledby': headingId, role: 'dialog', sx: { p: 2, width: 380, maxWidth: '92vw' } } as object }}>
-            <Stack spacing={1.25}>
-                <Typography variant='subtitle1' component='h3' id={headingId} sx={{ overflowWrap: 'anywhere' }}>{title}</Typography>
-                {isItem && !itemKnown && !isLoading && <Typography variant='body2' role='note'>{format.fill(text.item.idOnly, { id: entity.id })}</Typography>}
+        <Dialog title={title} buttons={null} dismissable width='min(380px, 92vw)' onClose={onClose}>
+            <div className='entity-card__stack entity-card__stack--popover'>
+                {isItem && !itemKnown && !isLoading && <p className='entity-card__line' role='note'>{format.fill(text.item.idOnly, { id: entity.id })}</p>}
                 {!selected
-                    ? <Typography variant='body2' role='status'>{isLoading ? text.loading : text.noWorkspace}</Typography>
+                    ? <p className='entity-card__line' role='status'>{isLoading ? text.loading : text.noWorkspace}</p>
                     : isItem ? <>
                         <ItemBody workspaceId={selected.id} itemId={itemId} />
                         <ItemMerchantEvidence workspaceId={selected.id} itemId={itemId} />
-                        {Number.isSafeInteger(itemId) && itemId > 0 && <Box><ItemTimelineTrigger workspaceId={selected.id} itemId={itemId} label={title} /></Box>}
+                        {Number.isSafeInteger(itemId) && itemId > 0 && <div><ItemTimelineTrigger workspaceId={selected.id} itemId={itemId} label={title} /></div>}
                     </> : <EntityBody workspaceId={selected.id} entity={entity} />}
                 {selected && (entity.kind === 'item' || entity.kind === 'goal') && <AttachedPlaceNotes workspaceId={selected.id}
                     attachment={{ kind: attachmentKinds[entity.kind], key: entity.id }} onOpen={onClose} />}
-                <Stack direction='row' flexWrap='wrap' alignItems='center' gap={1}>
-                    <Typography variant='caption' color='text.secondary'>{text.openIn}</Typography>
+                <div className='entity-card__footer'>
+                    <span className='entity-card__open-in'>{text.openIn}</span>
                     {entityDestinations(entity, location).map(destination => (
-                        <Button key={destination.label} size='small' component={RouterLink} to={destination.to} onClick={onClose}>{text[destination.label]}</Button>
+                        <AtlasLinkButton key={destination.label} variant='ghost' size='small' to={destination.to} onClick={onClose}>{text[destination.label]}</AtlasLinkButton>
                     ))}
-                    <Button size='small' onClick={onClose} sx={{ ml: 'auto' }}>{text.close}</Button>
-                </Stack>
-            </Stack>
-        </Popover>
+                    <Button variant='ghost' size='small' className='entity-card__close' onClick={onClose} label={text.close} />
+                </div>
+            </div>
+        </Dialog>
     );
 };

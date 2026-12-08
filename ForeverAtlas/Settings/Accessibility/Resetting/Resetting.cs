@@ -3,6 +3,7 @@ using Cratis.Monads;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Settings.Accessibility.Resetting;
 
@@ -19,5 +20,6 @@ public record ResetAccessibilityPreferences(WorkspaceId WorkspaceId)
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("accessibility-preferences-reset")]
 public record AccessibilityPreferencesReset;

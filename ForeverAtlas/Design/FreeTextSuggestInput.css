@@ -1,0 +1,59 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.free-text-suggest {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 0;
+    inline-size: 100%;
+}
+
+.free-text-suggest__help {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.free-text-suggest__help[data-invalid='true'] {
+    color: var(--cratis-red-500);
+}
+
+.free-text-suggest__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.free-text-suggest__list {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-start: 100%;
+    z-index: 10;
+    max-block-size: 16rem;
+    overflow-y: auto;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+    background-color: var(--cratis-surface-card, Canvas);
+    color: var(--cratis-text-color, CanvasText);
+}
+
+.free-text-suggest__option {
+    padding: 6px 10px;
+    cursor: pointer;
+}
+
+.free-text-suggest__option[data-active='true'] {
+    background-color: var(--cratis-surface-hover, Highlight);
+    color: var(--cratis-text-color-on-hover, HighlightText);
+}
+
+.free-text-suggest__option[aria-selected='true'] {
+    font-weight: var(--cratis-type-weight-semibold, 600);
+}

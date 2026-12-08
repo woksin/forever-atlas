@@ -29,8 +29,9 @@ public class TooltipPricesExportController(IReadModels models, TimeProvider cloc
     [HttpPost]
     [RequestSizeLimit(4096)]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Export([FromBody] TooltipPricesExportRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Export([FromBody] TooltipPricesExportRequest request)
     {
+        var cancellationToken = HttpContext.RequestAborted;
         if (!LocalRequest.IsDirectLoopback(HttpContext) || !LocalRequest.IsSameOrigin(Request)) return StatusCode(StatusCodes.Status403Forbidden);
         if (!await OnRoster(request)) return UnprocessableEntity();
         WorkspaceId workspace = request.WorkspaceId;

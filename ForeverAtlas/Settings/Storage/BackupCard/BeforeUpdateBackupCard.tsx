@@ -3,13 +3,15 @@
 
 import { ExportAudience } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
-import { Box, Button, Stack, TextField, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
 import { useTranslation } from '@cratis/arc.react';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { PrintActions } from '../../../Design/PrintActions';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { lastWorkspaceExport } from '../../../Workspaces/Workspace/Exporting/exportReceipt';
 import { readBackupCard, type BackupCardSnapshot } from './backupCardSnapshot';
 import { backupCardText } from './backupCardText';
+import './BeforeUpdateBackupCard.css';
 
 const minuteMs = 60_000;
 
@@ -70,22 +72,22 @@ export const BeforeUpdateBackupCard = ({ workspaceId }: { workspaceId?: string }
     ].join('\n');
 
     return (
-        <Stack component='section' spacing={1.5}>
-            <Stack spacing={1} className='atlas-no-print'>
-                <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.title}</Typography>
-                <Typography color='text.secondary'>{workspaceId ? text.instructions : text.selectWorkspace}</Typography>
-                <Typography color='text.secondary'>{text.privacy}</Typography>
-                {workspaceId && <TextField size='small' label={text.paste} value='' onChange={() => {}} autoComplete='off' error={invalid} helperText={invalid ? text.invalid : undefined}
+        <section className='before-update-backup'>
+            <div className='before-update-backup__controls atlas-no-print'>
+                <h2 className='before-update-backup__title'>{text.title}</h2>
+                <p className='before-update-backup__note'>{workspaceId ? text.instructions : text.selectWorkspace}</p>
+                <p className='before-update-backup__note'>{text.privacy}</p>
+                {workspaceId && <LabeledTextInput label={text.paste} value='' onChange={() => undefined} autoComplete='off' error={invalid ? text.invalid : undefined}
                     onPaste={event => {
                         event.preventDefault();
                         const report = readBackupCard(event.clipboardData.getData('text/plain'), workspaceId);
                         setSnapshot(report);
                         setInvalid(!report);
                     }} />}
-                {(snapshot || invalid) && <Button size='small' sx={{ alignSelf: 'start' }} onClick={() => { setSnapshot(undefined); setInvalid(false); }}>{text.clear}</Button>}
-            </Stack>
-            <Box component='pre' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', m: 0, p: 2, border: '1px solid', borderColor: 'divider' }}>{card}</Box>
+                {(snapshot || invalid) && <Button size='small' variant='ghost' onClick={() => { setSnapshot(undefined); setInvalid(false); }} label={text.clear} />}
+            </div>
+            <pre className='before-update-backup__card'>{card}</pre>
             <PrintActions audience={ExportAudience.Private} text={card} />
-        </Stack>
+        </section>
     );
 };

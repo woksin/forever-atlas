@@ -3,13 +3,15 @@
 
 import { useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Checkbox, IconButton, List, ListItemButton, MenuItem, TextField, Typography } from '@mui/material';
+import { Button, Checkbox, IconButton } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { MdDeleteOutline, MdEdit } from 'react-icons/md';
-import { Link as RouterLink } from 'react-router-dom';
+import { AtlasLink } from '../../Design/AtlasLink';
 import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
 import { BulkSelection, useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { DeleteSavedViewDialog } from './DeleteSavedViewDialog';
 import { SavedViewLink } from './SavedViewLink';
@@ -17,8 +19,7 @@ import { SavedViewNameForm } from './SavedViewNameForm';
 import { SavedViewPath } from './SavedViewPath';
 import { savedViewsText } from './savedViewsText';
 import { useSavedViews } from './SavedViewsProvider';
-
-const nameSx = { minWidth: 0, overflowWrap: 'anywhere', fontSize: 13 } as const;
+import './SavedViews.css';
 
 const SavedViewRow = ({ view, onNavigate, selection }: { view: SavedViewLink; onNavigate?: () => void; selection: BulkSelection }) => {
     const text = useTranslation(savedViewsText);
@@ -33,31 +34,28 @@ const SavedViewRow = ({ view, onNavigate, selection }: { view: SavedViewLink; on
     };
 
     return (
-        <Box component='li' sx={{ px: 0.5, py: 0.25 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                <Checkbox size='small' sx={{ p: 0.25 }} checked={selection.has(view.id)} onChange={() => selection.toggle(view.id)}
-                    slotProps={{ input: { 'aria-label': fill(text.bulkSelect, { name: view.name }) } }} />
+        <li className='saved-views__row'>
+            <div className='saved-views__line'>
+                <Checkbox aria-label={fill(text.bulkSelect, { name: view.name })} checked={selection.has(view.id)} onChange={() => selection.toggle(view.id)} />
                 {view.params ? (
-                    <ListItemButton component={RouterLink} to={{ pathname: view.path, search: `?${new URLSearchParams(view.params)}` }}
-                        onClick={onNavigate} sx={{ borderRadius: '7px', px: 1, ...nameSx }}>
+                    <AtlasLink to={{ pathname: view.path, search: `?${new URLSearchParams(view.params)}` }}
+                        onClick={onNavigate} className='saved-views__name saved-views__link'>
                         {view.name}
-                    </ListItemButton>
+                    </AtlasLink>
                 ) : (
-                    <Box sx={{ flex: 1, minWidth: 0, px: 1 }}>
-                        <Typography sx={nameSx}>{view.name}</Typography>
-                        <Typography component='div' color='text.secondary' variant='caption'>{view.unavailable}</Typography>
-                    </Box>
+                    <div className='saved-views__unavailable'>
+                        <p className='saved-views__name'>{view.name}</p>
+                        <div className='saved-views__reason'>{view.unavailable}</div>
+                    </div>
                 )}
-                <IconButton ref={renameButton} size='small' aria-label={fill(text.rename, { name: view.name })} aria-expanded={renaming} onClick={() => setRenaming(open => !open)}>
-                    <MdEdit size={16} aria-hidden='true' />
-                </IconButton>
-                <IconButton size='small' aria-label={fill(text.delete, { name: view.name })} aria-haspopup='dialog' onClick={() => setDeleting(true)}>
-                    <MdDeleteOutline size={16} aria-hidden='true' />
-                </IconButton>
-            </Box>
+                <IconButton ref={renameButton} size='small' variant='ghost' aria-label={fill(text.rename, { name: view.name })} aria-expanded={renaming}
+                    onClick={() => setRenaming(open => !open)} icon={<MdEdit size={16} aria-hidden='true' />} />
+                <IconButton size='small' variant='ghost' aria-label={fill(text.delete, { name: view.name })} aria-haspopup='dialog'
+                    onClick={() => setDeleting(true)} icon={<MdDeleteOutline size={16} aria-hidden='true' />} />
+            </div>
             {renaming && <SavedViewNameForm initialName={view.name} onSave={name => rename(view.id, name)} onClose={closeRename} />}
             {deleting && <DeleteSavedViewDialog name={view.name} onDelete={() => remove(view.id)} onClose={() => setDeleting(false)} />}
-        </Box>
+        </li>
     );
 };
 
@@ -87,17 +85,20 @@ export const SavedViewsNavigation = ({ onNavigate }: { onNavigate?: () => void }
         return saved ? {} : { error: text.saveFailed };
     };
     return (
-        <List disablePadding aria-label={text.title}>
-            <Typography component='li' variant='overline' color='text.secondary' sx={{ px: 1, listStyleType: 'none' }}>{text.title}</Typography>
+        <ul className='saved-views__list' aria-label={text.title}>
+            <li className='saved-views__heading'>{text.title}</li>
             {links.map(view => <SavedViewRow key={`${workspaceId}:${view.id}`} view={view} onNavigate={onNavigate} selection={selection} />)}
-            <Box component='li' sx={{ px: 0.5, py: 0.5, listStyleType: 'none' }}>
-                {canUndo && <Button size='small' onClick={() => setUndoError(!undo())}>{text.undo}</Button>}
-                {undoError && <Alert severity='error' onClose={() => setUndoError(false)}>{text.undoFailed}</Alert>}
+            <li className='saved-views__footer'>
+                {canUndo && <Button size='small' variant='ghost' onClick={() => setUndoError(!undo())} label={text.undo} />}
+                {undoError && <div role='alert' className='saved-views__error'>
+                    <Message severity='error' text={text.undoFailed} live={false} />
+                    <Button size='small' variant='ghost' onClick={() => setUndoError(false)} label={text.dismiss} />
+                </div>}
                 <BulkEditBar count={selected.length} selection={selection} shown={links.map(view => view.id)}>
-                    <Button size='small' variant='outlined' aria-haspopup='dialog' onClick={() => setAction('delete')}>{text.bulkDelete}</Button>
-                    <Button size='small' variant='outlined' aria-haspopup='dialog' disabled={selected.every(view => view.path === SavedViewPath.Market)} onClick={() => setAction('scope')}>{text.scope}</Button>
+                    <Button size='small' variant='outline' aria-haspopup='dialog' onClick={() => setAction('delete')} label={text.bulkDelete} />
+                    <Button size='small' variant='outline' aria-haspopup='dialog' disabled={selected.every(view => view.path === SavedViewPath.Market)} onClick={() => setAction('scope')} label={text.scope} />
                 </BulkEditBar>
-            </Box>
+            </li>
             {action && (
                 <BulkEditDialog title={action === 'delete' ? text.bulkDeleteTitle : text.scope} undoable undoHint={text.undoHint}
                     ready={action === 'delete' || wholeWorkspace || target.length > 0} onApply={apply} rows={preview} onClose={applied => {
@@ -105,15 +106,13 @@ export const SavedViewsNavigation = ({ onNavigate }: { onNavigate?: () => void }
                         if (applied) selection.clear();
                     }}>
                     {action === 'scope' && <>
-                        <TextField select size='small' label={text.scope} value={wholeWorkspace ? 'workspace' : 'character'}
-                            onChange={event => setWholeWorkspace(event.target.value === 'workspace')}>
-                            <MenuItem value='workspace'>{text.scopeWorkspace}</MenuItem>
-                            <MenuItem value='character'>{text.scopeCharacter}</MenuItem>
-                        </TextField>
+                        <LabeledDropdown label={text.scope} value={wholeWorkspace ? 'workspace' : 'character'}
+                            onChange={next => setWholeWorkspace(next === 'workspace')}
+                            options={[{ value: 'workspace', label: text.scopeWorkspace }, { value: 'character', label: text.scopeCharacter }]} />
                         {!wholeWorkspace && <BulkCharacterSelect characters={characters} value={target} onChange={setTarget} />}
                     </>}
                 </BulkEditDialog>
             )}
-        </List>
+        </ul>
     );
 };

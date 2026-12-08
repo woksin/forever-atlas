@@ -1,0 +1,52 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.blizzard-settings {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.blizzard-settings__reading {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.blizzard-settings__heading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 600;
+}
+
+.blizzard-settings__text {
+    margin: 0;
+}
+
+.blizzard-settings__text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.blizzard-settings__alert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.blizzard-settings__list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-wrap: anywhere;
+}
+
+.blizzard-settings__detail {
+    display: block;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}

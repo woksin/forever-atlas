@@ -2,11 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Typography } from '@mui/material';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Button as ActionButton } from '@cratis/components/Common';
+import { useNavigate } from 'react-router-dom';
+import { AtlasLinkButton } from '../Design/AtlasLink';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { tourStartParameter } from './tourState';
 import { tourText } from './tourText';
+import './TourSettings.css';
 
 /** Settings content for replaying the tour and opening the glossary. */
 export const TourSettings = () => {
@@ -16,12 +18,12 @@ export const TourSettings = () => {
     const isDemo = selected?.isDemo === true;
     return (
         <>
-            <Typography color='text.secondary'>{settings.intro}</Typography>
-            {!isDemo && <Typography color='text.secondary'>{settings.needsDemo}</Typography>}
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <Button variant='outlined' disabled={!isDemo} onClick={() => navigate(`/today?${tourStartParameter}=1`)}>{settings.replay}</Button>
-                <Button variant='outlined' component={RouterLink} to='/glossary'>{settings.openGlossary}</Button>
-            </Box>
+            <p className='tour-settings__text'>{settings.intro}</p>
+            {!isDemo && <p className='tour-settings__text'>{settings.needsDemo}</p>}
+            <div className='tour-settings__actions'>
+                <ActionButton variant='outline' disabled={!isDemo} onClick={() => navigate(`/today?${tourStartParameter}=1`)} label={settings.replay} />
+                <AtlasLinkButton variant='outline' to='/glossary'>{settings.openGlossary}</AtlasLinkButton>
+            </div>
         </>
     );
 };

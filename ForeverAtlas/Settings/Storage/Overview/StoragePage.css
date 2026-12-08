@@ -1,0 +1,57 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.storage-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.storage-page__group {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.storage-page__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.storage-page__heading {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.storage-page__note,
+.storage-page__intro {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.storage-page__status {
+    margin: 0;
+}
+
+.storage-page__number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.storage-page__deletion {
+    margin: 16px 0 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+/* Section links move focus here; keep the heading clear of the sticky app bar. */
+.storage-page__anchor {
+    scroll-margin-top: 72px;
+}
+
+@media (min-width: 900px) {
+    .storage-page__anchor {
+        scroll-margin-top: 80px;
+    }
+}

@@ -12,12 +12,8 @@ internal static class BackupApi
     internal static void Map(WebApplication app)
     {
         var backups = app.MapGroup("/api/storage/workspace-backups").WithMetadata(new OwnerOnly()).AddEndpointFilter(Boundary);
-        backups.MapGet("/", async (WorkspaceBackups service, CancellationToken token) => Results.Ok(await service.Overview(token)))
-            .WithMetadata(new NotAnExportAttribute("Reads backup preferences and local restore-point metadata, not backup contents."));
         backups.MapPut("/preferences", SavePreferences)
             .WithMetadata(new NotAnExportAttribute("Changes local backup preferences."));
-        backups.MapPost("/prepare", Prepare)
-            .WithMetadata(new NotAnExportAttribute("Writes local restore points without returning any contents."));
         backups.MapGet("/{workspace:guid}/{point:guid}/download", Download)
             .WithMetadata(new ExportAudienceAttribute(ExportAudience.Private));
     }
@@ -44,13 +40,6 @@ internal static class BackupApi
         if (preferences is not { IsValid: true }) return Results.BadRequest();
         await service.SetPreferences(preferences, http.RequestAborted);
         return Results.NoContent();
-    }
-
-    static async Task<IResult> Prepare(WorkspaceBackups service, CancellationToken token)
-    {
-        using var attempt = CancellationTokenSource.CreateLinkedTokenSource(token);
-        attempt.CancelAfter(TimeSpan.FromMinutes(4));
-        return await service.Prepare(attempt.Token) ? Results.NoContent() : Results.Conflict();
     }
 
     static async Task<IResult> Download(Guid workspace, Guid point, HttpContext http, WorkspaceBackups service)

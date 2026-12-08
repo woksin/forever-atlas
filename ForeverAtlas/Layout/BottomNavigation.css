@@ -1,0 +1,64 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.bottom-navigation {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: 5;
+    border-block-start: 1px solid var(--atlas-border);
+    background-color: var(--atlas-panel);
+    color: var(--atlas-text);
+    padding-block-end: env(safe-area-inset-bottom);
+}
+
+.bottom-navigation__list {
+    display: flex;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    min-block-size: 56px;
+}
+
+.bottom-navigation__entry {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    display: flex;
+}
+
+.bottom-navigation__action {
+    flex: 1;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 8px 4px;
+    border: 0;
+    background: transparent;
+    color: var(--atlas-muted);
+    font: inherit;
+    font-size: var(--cratis-font-size-xs);
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.bottom-navigation__action svg {
+    inline-size: 24px;
+    block-size: 24px;
+}
+
+.bottom-navigation__action[data-selected] {
+    color: var(--atlas-primary);
+}
+
+.bottom-navigation__action:focus-visible {
+    outline: var(--cratis-focus-outline, 2px solid currentColor);
+    outline-offset: -2px;
+}
+
+.bottom-navigation__label {
+    overflow-wrap: anywhere;
+    text-align: center;
+}

@@ -30,7 +30,7 @@ const useGoalDeadlineChanges = (workspaceId?: Guid): SettingChangeGroup => {
             reset: () => {
                 command.workspaceId = workspaceId;
                 command.leadDays = defaultLeadDays;
-                return command.execute();
+                return command;
             },
         }] : [],
     };
@@ -59,7 +59,7 @@ export const useNotificationChanges = (workspaceId?: Guid): SettingChangeGroup[]
         reset: () => {
             command.workspaceId = workspaceId;
             Object.assign(command, defaultDeliveryPolicy);
-            return command.execute();
+            return command;
         },
     });
     return [browser, workspace, goalDeadlines];

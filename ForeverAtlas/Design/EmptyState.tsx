@@ -2,11 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Paper, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { AtlasLinkButton } from './AtlasLink';
 import { designText } from './designText';
 import { CoverageReason, DataSection, FixKind, fixFor } from './coverageReasons';
+import './Primitives.css';
 
 /** Why a screen is empty; each reason has a default explanation and one default action. */
 export type EmptyReason = 'noImport' | 'filtered' | 'needsSetting' | 'needsAddon' | 'demo' | 'stale' | 'addonMissing';
@@ -60,14 +61,14 @@ export const EmptyState = ({ reason, section, message, action, secondary }: Empt
     const fix = fixFor(coverageReasonOf[reason], section);
     const chosen = action ?? { label: section ? fixLabels[fix.kind] : labels[reason].action, to: fix.to };
     return (
-        <Paper variant='outlined' role='status' sx={{ p: { xs: 2, sm: 3 } }}>
-            <Typography color='text.secondary' sx={{ mb: 2 }}>{message ?? labels[reason].text}</Typography>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', '& > *': { flex: { xs: '1 1 100%', sm: '0 0 auto' } } }}>
+        <section role='status' className='atlas-empty-state'>
+            <p className='atlas-empty-state__message'>{message ?? labels[reason].text}</p>
+            <div className='atlas-empty-state__actions'>
                 {chosen.to
-                    ? <Button variant='contained' component={RouterLink} to={chosen.to}>{chosen.label}</Button>
-                    : <Button variant='contained' onClick={chosen.onClick}>{chosen.label}</Button>}
+                    ? <AtlasLinkButton to={chosen.to}>{chosen.label}</AtlasLinkButton>
+                    : <Button label={chosen.label} onClick={chosen.onClick} />}
                 {secondary}
-            </Box>
-        </Paper>
+            </div>
+        </section>
     );
 };

@@ -8,6 +8,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Accounts.Import.Stress;
 using ForeverAtlas.Market.Providers;
+using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Creation;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
@@ -21,7 +22,7 @@ internal sealed class BackupSource(
     IEventStore store, ForeverAtlasDbContext db, TimeProvider clock,
     IOptions<JsonOptions> json, MarketProviderRegistry providers, IInstancesOf<IWorkspaceBackupSection> sections)
 {
-    readonly WorkspaceExportReader _reader = new(db, store.ReadModels, clock, sections);
+    readonly WorkspaceExportReader _reader = new(db, store.ReadModels, clock, json.Value.JsonSerializerOptions, sections);
     readonly RetiredSources _retired = new(store);
     readonly FarmSessionBackupReader _sessions = new(store.EventLog, store.EventTypes);
 
@@ -30,7 +31,8 @@ internal sealed class BackupSource(
         var chronicle = services.GetRequiredService<IChronicleClient>();
         // Before the host starts, do not register or migrate artifacts. Read the already-provisioned installation.
         var mode = beforeStartup ? RegistrationMode.AtDeployment : chronicle.Options.RegistrationMode;
-        var store = await chronicle.GetEventStore(chronicle.Options.EventStore, EventStoreNamespaceName.Default, mode).WaitAsync(token);
+        var options = services.GetRequiredService<IOptions<ChronicleAspNetCoreOptions>>().Value;
+        var store = await chronicle.GetEventStore(options.EventStore, EventStoreNamespaceName.Default, mode).WaitAsync(token);
         return new(store, services.GetRequiredService<ForeverAtlasDbContext>(), services.GetRequiredService<TimeProvider>(),
             services.GetRequiredService<IOptions<JsonOptions>>(), services.GetRequiredService<MarketProviderRegistry>(), services.GetRequiredService<IInstancesOf<IWorkspaceBackupSection>>());
     }
@@ -60,7 +62,7 @@ internal sealed class BackupSource(
 
     internal async Task<byte[]?> Capture(Guid workspace, CancellationToken token)
     {
-        if ((await _reader.OverLimitAsync(workspace, token, _sessions)).Length != 0) return null;
+        if ((await _reader.OverLimitAsync(workspace, token, _sessions, BackupAudience.StoredBackup)).Length != 0) return null;
         var read = await _reader.ReadAsync(workspace, token, _sessions, includeAddonSetupVault: true);
         if (read.OverLimit.Length != 0 || read.Export is not { IsDemo: false } export || !WorkspaceBackupFile.HasConsistentReferences(export))
             return null;

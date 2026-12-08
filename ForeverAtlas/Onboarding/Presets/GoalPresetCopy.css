@@ -1,0 +1,46 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.goal-preset-copy {
+    font-size: var(--cratis-font-size-md);
+    font-weight: 400;
+    line-height: 1.43;
+}
+
+.goal-preset-copy > h3,
+.goal-preset-copy > p {
+    margin: 0;
+}
+
+.goal-preset-copy > h3 {
+    font-size: inherit;
+    font-weight: 500;
+    line-height: 1.57;
+}
+
+.goal-preset-copy__secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.goal-preset-changes,
+.goal-preset-copy > ol {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.goal-preset-copy > ol {
+    margin-block: 4px;
+    padding-inline-start: 24px;
+    list-style: decimal;
+}
+
+.goal-preset-copy a {
+    color: var(--cratis-primary-color);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+}
+
+.goal-preset-copy a:hover {
+    text-decoration-color: currentColor;
+}

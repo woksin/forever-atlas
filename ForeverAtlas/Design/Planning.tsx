@@ -3,10 +3,11 @@
 
 import { ReactNode } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, Paper, Typography } from '@mui/material';
+import { Chip, Message } from '@cratis/components/Display';
 import { WithGlossary } from '../Glossary/GlossaryHint';
 import { formatCopper, formatRelative } from './format';
 import { designText } from './designText';
+import './Primitives.css';
 
 /** Formats a copper amount that may be negative, such as a margin. Presentation only. */
 export const formatSignedCopper = (copper: number, locale?: string): string =>
@@ -17,27 +18,27 @@ export const Money = ({ copper, unknown }: { copper: number | undefined | null; 
     const { evidence } = useTranslation(designText);
     const locale = useLocale();
     return copper === undefined || copper === null
-        ? <Typography component='span' variant='body2' color='text.secondary'>{unknown ?? evidence.unknown}</Typography>
+        ? <span className='atlas-text-body atlas-text-secondary'>{unknown ?? evidence.unknown}</span>
         : <span>{formatSignedCopper(copper, locale?.formatLocale)}</span>;
 };
 
-const knowledgeColor = (knowledge: string | undefined) => knowledge === 'known' ? 'success' : knowledge === 'stale' ? 'warning' : 'default';
+const knowledgeTone = (knowledge: string | undefined) => knowledge === 'known' ? 'success' : knowledge === 'stale' ? 'warning' : 'outline';
 
 /** Known, stale or unknown, as the server judged the observation. */
 export const KnowledgeChip = ({ knowledge }: { knowledge: string | undefined }) => {
     const { evidence } = useTranslation(designText);
     const label = knowledge === 'known' ? evidence.known : knowledge === 'stale' ? evidence.stale : evidence.unknown;
-    return <Chip size='small' label={label} color={knowledgeColor(knowledge)} variant={knowledge === 'known' || knowledge === 'stale' ? 'filled' : 'outlined'} />;
+    return <span className='atlas-chip' data-tone={knowledgeTone(knowledge)}><Chip label={label} /></span>;
 };
 
 export const EstimateChip = ({ label }: { label?: string }) => {
     const { evidence } = useTranslation(designText);
-    return <WithGlossary term='estimate'><Chip size='small' variant='outlined' color='info' label={label ?? evidence.estimate} /></WithGlossary>;
+    return <WithGlossary term='estimate'><span className='atlas-chip' data-tone='info'><Chip label={label ?? evidence.estimate} /></span></WithGlossary>;
 };
 
 export const DemoChip = () => {
     const { evidence } = useTranslation(designText);
-    return <WithGlossary term='demo'><Chip size='small' color='warning' label={evidence.demo} /></WithGlossary>;
+    return <WithGlossary term='demo'><span className='atlas-chip' data-tone='warning'><Chip label={evidence.demo} /></span></WithGlossary>;
 };
 
 /** Evidence label for where a price comes from. */
@@ -62,9 +63,11 @@ export const percent = (chance: number, locale = 'en'): string => {
 export const FixtureNotice = ({ version, notice }: { version: string; notice?: string }) => {
     const { fixture } = useTranslation(designText);
     return (
-        <Alert severity='info' variant='outlined'>
-            {fixture.catalog} <strong>{version}</strong>. {notice ?? fixture.notice}
-        </Alert>
+        <div role='alert'>
+            <Message severity='info' live={false}>
+                {fixture.catalog} <strong>{version}</strong>. {notice ?? fixture.notice}
+            </Message>
+        </div>
     );
 };
 
@@ -72,29 +75,29 @@ export const FixtureNotice = ({ version, notice }: { version: string; notice?: s
 export const NoteList = ({ title, notes, severity }: { title: string; notes: readonly string[] | undefined; severity?: 'info' | 'warning' | 'error' }) => {
     if (!notes || notes.length === 0) return null;
     const list = (
-        <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
-            {notes.map(note => <Typography key={note} component='li' variant='body2'>{note}</Typography>)}
-        </Box>
+        <ul className='atlas-note-list__items'>
+            {notes.map(note => <li key={note}>{note}</li>)}
+        </ul>
     );
     return severity
-        ? <Alert severity={severity} variant='outlined'><Typography variant='subtitle2'>{title}</Typography>{list}</Alert>
-        : <Box><Typography variant='subtitle2' color='text.secondary' sx={{ mb: 0.5 }}>{title}</Typography>{list}</Box>;
+        ? <div role='alert'><Message severity={severity === 'warning' ? 'warn' : severity} live={false}><div><p className='atlas-note-list__title'>{title}</p>{list}</div></Message></div>
+        : <div><p className='atlas-note-list__title atlas-text-secondary'>{title}</p>{list}</div>;
 };
 
 export const Panel = ({ title, aside, children }: { title: ReactNode; aside?: ReactNode; children: ReactNode }) => (
-    <Paper variant='outlined' component='section' sx={{ p: 2, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            <Typography variant='h2' component='h2' sx={{ fontSize: 18, flexGrow: 1 }}>{title}</Typography>
+    <section className='atlas-panel'>
+        <div className='atlas-panel__header'>
+            <h2 className='atlas-panel__title'>{title}</h2>
             {aside}
-        </Box>
+        </div>
         {children}
-    </Paper>
+    </section>
 );
 
 export const Metric = ({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) => (
-    <Paper variant='outlined' sx={{ p: 1.5, flex: '1 1 180px' }}>
-        <Typography variant='overline' color='text.secondary'>{label}</Typography>
-        <Typography variant='h6' component='div'>{value}</Typography>
-        {hint && <Typography variant='caption' color='text.secondary'>{hint}</Typography>}
-    </Paper>
+    <div className='atlas-metric'>
+        <span className='atlas-metric__label atlas-text-secondary'>{label}</span>
+        <div className='atlas-metric__value'>{value}</div>
+        {hint && <span className='atlas-metric__hint atlas-text-secondary'>{hint}</span>}
+    </div>
 );

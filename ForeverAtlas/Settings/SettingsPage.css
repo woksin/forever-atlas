@@ -1,0 +1,70 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.settings-page {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.settings-page > #browser-notifications,
+.settings-section {
+    scroll-margin-top: 72px;
+}
+
+.settings-page__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+    line-height: 1.167;
+}
+
+.settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Keeps the text fields and buttons a section renders directly full width on narrow screens. */
+.settings-section > .MuiTextField-root,
+.settings-section > .MuiButton-root {
+    width: 100%;
+}
+
+.settings-section__title {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: 300;
+    letter-spacing: -0.00833em;
+    line-height: 1.2;
+}
+
+.settings-page__text {
+    margin: 0;
+    line-height: 1.5;
+}
+
+.settings-page__text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.settings-page__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (min-width: 600px) {
+    .settings-section > .MuiTextField-root,
+    .settings-section > .MuiButton-root {
+        width: auto;
+    }
+}
+
+@media (min-width: 1024px) {
+    .settings-page > #browser-notifications,
+    .settings-section {
+        scroll-margin-top: 80px;
+    }
+}

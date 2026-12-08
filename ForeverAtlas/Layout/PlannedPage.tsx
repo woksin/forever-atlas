@@ -1,10 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Box, Chip, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
 import { layoutText } from './layoutText';
 import { useNavigation } from './navigation';
+import './PlannedPage.css';
 
 export interface PlannedPageProps {
     title: string;
@@ -21,14 +23,12 @@ export const PlannedPage = ({ title, milestone, description, path }: PlannedPage
     const milestoneText = planned.milestone.replace('{milestone}', () => milestone);
 
     return (
-        <Box component='section' aria-labelledby='planned-title' sx={{ maxWidth: 640 }}>
-            <Typography variant='overline' color='text.secondary'>{milestoneText}</Typography>
-            <Typography id='planned-title' variant='h1' component='h1' sx={{ mt: 0.5, mb: 1.5 }}>{item?.label ?? title}</Typography>
-            <Typography color='text.secondary' sx={{ mb: 2 }}>{item?.description ?? description}</Typography>
-            <Chip size='small' variant='outlined' label={milestoneText} />
-            <Typography variant='body2' color='text.secondary' sx={{ mt: 2 }}>
-                {planned.notice}
-            </Typography>
-        </Box>
+        <Surface as='section' aria-labelledby='planned-title' className='planned-page'>
+            <p className='planned-page__milestone'>{milestoneText}</p>
+            <h1 id='planned-title' className='planned-page__title'>{item?.label ?? title}</h1>
+            <p className='planned-page__description'>{item?.description ?? description}</p>
+            <Tag severity='secondary' value={milestoneText} />
+            <p className='planned-page__notice'>{planned.notice}</p>
+        </Surface>
     );
 };

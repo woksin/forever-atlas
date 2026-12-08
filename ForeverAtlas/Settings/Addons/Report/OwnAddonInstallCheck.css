@@ -1,0 +1,27 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.own-addon-install-check {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.own-addon-install-check__title {
+    margin: 0;
+    font-size: 1.14em;
+    font-weight: 500;
+}
+
+.own-addon-install-check__text {
+    margin: 0;
+}
+
+.own-addon-install-check__text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.own-addon-install-check__issues {
+    margin: 0;
+    padding-inline-start: 16px;
+}

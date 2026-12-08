@@ -1,107 +1,79 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
-import { Alert, Button, List, ListItem, ListItemText, Stack, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { RunBlizzardProbe } from './Probing/Probing';
-import { BlizzardStatus, Check, ProfileReading, profileApi } from './Profile/profileApi';
+import { BlizzardSettingsViewModel } from './BlizzardSettingsViewModel';
+import { Check } from './Profile/profileApi';
 import { blizzardText } from './blizzardText';
+import './BlizzardSettings.css';
 
-export const BlizzardSettings = ({ workspace }: { workspace?: string }) => {
+export const BlizzardSettings = withViewModel<BlizzardSettingsViewModel, { workspace?: string }>(BlizzardSettingsViewModel, ({ viewModel: blizzard, props: { workspace } }) => {
     const text = useTranslation(blizzardText);
     const format = useMessageFormat();
     const [runProbe] = RunBlizzardProbe.use();
     const [confirm] = useConfirmationDialog();
-    const [status, setStatus] = useState<BlizzardStatus>();
-    const [reading, setReading] = useState<ProfileReading>();
-    const [busy, setBusy] = useState(true);
+    const { status, reading, busy, failure } = blizzard;
     const callbackFailed = new URLSearchParams(window.location.search).get('blizzard') === 'failed';
-    const [failure, setFailure] = useState(false);
-    const lifetime = useRef<AbortController | null>(null);
-    useEffect(() => {
-        const controller = new AbortController();
-        lifetime.current = controller;
-        void profileApi.status(workspace, controller.signal).then(setStatus, () => {
-            if (!controller.signal.aborted) setFailure(true);
-        }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
-        return () => controller.abort();
-    }, [workspace]);
+    useEffect(() => blizzard.watch(workspace), [blizzard, workspace]);
 
-    const run = async (action: (signal: AbortSignal) => Promise<void>) => {
-        const signal = lifetime.current?.signal;
-        if (!signal || signal.aborted || busy) return;
-        setBusy(true);
-        setFailure(false);
-        try { await action(signal); }
-        catch { if (!signal.aborted) setFailure(true); }
-        finally { if (!signal.aborted) setBusy(false); }
-    };
-
-    const reload = async (signal: AbortSignal) => setStatus(await profileApi.status(workspace, signal));
-    const start = async () => {
-        if (!workspace || await confirm(text.link, text.consent, DialogButtons.YesNo) !== DialogResult.Yes) return;
-        await run(async signal => {
-            const { authorizationUrl } = await profileApi.begin(workspace, signal);
-            window.location.assign(authorizationUrl);
-        });
-    };
+    const start = () => blizzard.start(workspace, async () => await confirm(text.link, text.consent, DialogButtons.YesNo) === DialogResult.Yes);
     const result = ({ statusClass, answered, checkedAt }: Check) => [
         answered === null ? text.notChecked : answered ? text.answered : text.noAnswer,
         checkedAt ? (statusClass ? `HTTP ${statusClass}xx` : text.noResponse) : null,
         checkedAt ? format.instant(checkedAt) : null,
     ].filter(Boolean).join(' · ');
 
-    return <Stack spacing={2} alignItems='flex-start' aria-busy={busy}>
-        {failure && <Alert severity='warning' action={<Button disabled={busy} onClick={() => void run(reload)}>{text.retry}</Button>}>
-            {text.failed}
-        </Alert>}
-        {callbackFailed && <Alert severity='info'>{text.linkFailed}</Alert>}
-        {!status && busy && <Typography role='status'>{text.loading}</Typography>}
+    const secondary = 'blizzard-settings__text blizzard-settings__text--secondary';
+    const rows = <T,>(items: T[], key: (item: T) => string, primary: (item: T) => string, detail: (item: T) => string) =>
+        <ul className='blizzard-settings__list'>
+            {items.map(item => <li key={key(item)}>
+                <span>{primary(item)}</span>
+                <span className='blizzard-settings__detail'>{detail(item)}</span>
+            </li>)}
+        </ul>;
+
+    return <div className='blizzard-settings' aria-busy={busy}>
+        {failure && <div role='alert'>
+            <Message severity='warn' live={false}>
+                <span className='blizzard-settings__alert'>
+                    {text.failed}
+                    <Button variant='ghost' disabled={busy} onClick={() => void blizzard.reload(workspace)}>{text.retry}</Button>
+                </span>
+            </Message>
+        </div>}
+        {callbackFailed && <div role='alert'><Message severity='info' text={text.linkFailed} live={false} /></div>}
+        {!status && busy && <p className='blizzard-settings__text' role='status'>{text.loading}</p>}
         {status && <>
-            <Typography component='h3' variant='subtitle1'>{text.probe}</Typography>
-            <Typography color='text.secondary'>{text.probeDetails}</Typography>
+            <h3 className='blizzard-settings__heading'>{text.probe}</h3>
+            <p className={secondary}>{text.probeDetails}</p>
             {status.probeEnabled ? <>
-                {!status.probe.length ? <Typography>{text.unverified}</Typography> : <List dense>
-                    {status.probe.map(row => <ListItem key={`${row.endpoint}:${row.namespace ?? ''}`} disableGutters>
-                        <ListItemText primary={[row.endpoint, row.namespace].filter(Boolean).join(' · ')} secondary={result(row)} />
-                    </ListItem>)}
-                </List>}
-                <Button variant='outlined' disabled={busy} onClick={() => void run(async signal => {
-                    const outcome = await runProbe.execute();
-                    if (!outcome.isSuccess || !outcome.response?.completed) throw new Error('Probe not completed');
-                    await reload(signal);
-                })}>{text.run}</Button>
-            </> : <Typography>{text.off} {text.unverified}</Typography>}
-            {!workspace && status.probeEnabled && <Typography>{text.selectWorkspace}</Typography>}
+                {!status.probe.length ? <p className='blizzard-settings__text'>{text.unverified}</p> : rows(status.probe,
+                    row => `${row.endpoint}:${row.namespace ?? ''}`, row => [row.endpoint, row.namespace].filter(Boolean).join(' · '), result)}
+                <Button variant='outline' disabled={busy} onClick={() => void blizzard.probe(workspace, runProbe)}>{text.run}</Button>
+            </> : <p className='blizzard-settings__text'>{text.off} {text.unverified}</p>}
+            {!workspace && status.probeEnabled && <p className='blizzard-settings__text'>{text.selectWorkspace}</p>}
             {workspace && (status.probeEnabled || status.hasLink) && <>
-                <Typography component='h3' variant='subtitle1'>{text.profile}</Typography>
-                <Typography>{status.canReadProfile ? text.linked : status.hasLink ? text.expired : text.unlinked}</Typography>
+                <h3 className='blizzard-settings__heading'>{text.profile}</h3>
+                <p className='blizzard-settings__text'>{status.canReadProfile ? text.linked : status.hasLink ? text.expired : text.unlinked}</p>
                 {status.profileEnabled
-                    ? <Button variant='outlined' disabled={busy} onClick={() => void start()}>{text.link}</Button>
-                    : <Typography color='text.secondary'>{text.profileUnavailable}</Typography>}
-                {status.hasLink && <Button disabled={busy} onClick={() => void run(async signal => {
-                    await profileApi.unlink(workspace, signal);
-                    setReading(undefined);
-                    await reload(signal);
-                })}>{text.unlink}</Button>}
-                {status.canReadProfile && <Button disabled={busy} onClick={() => void run(async signal => {
-                    setReading(undefined);
-                    setReading(await profileApi.suggestions(workspace, signal));
-                })}>{text.read}</Button>}
-                {!reading && <Typography color='text.secondary'>{text.scopeDetails}</Typography>}
-                {reading && <Stack spacing={1} role='status'>
-                    <Typography>{reading.namespace} · {reading.scope} · {result(reading)}</Typography>
+                    ? <Button variant='outline' disabled={busy} onClick={() => void start()}>{text.link}</Button>
+                    : <p className={secondary}>{text.profileUnavailable}</p>}
+                {status.hasLink && <Button variant='ghost' disabled={busy} onClick={() => void blizzard.unlink(workspace)}>{text.unlink}</Button>}
+                {status.canReadProfile && <Button variant='ghost' disabled={busy} onClick={() => void blizzard.readProfile(workspace)}>{text.read}</Button>}
+                {!reading && <p className={secondary}>{text.scopeDetails}</p>}
+                {reading && <div className='blizzard-settings__reading' role='status'>
+                    <p className='blizzard-settings__text'>{reading.namespace} · {reading.scope} · {result(reading)}</p>
                     {reading.answered && (reading.suggestions.length ? <>
-                        <Typography color='text.secondary'>{text.suggestionDetails}</Typography>
-                        <List dense>
-                            {reading.suggestions.map(item => <ListItem key={item.characterId} disableGutters>
-                                <ListItemText primary={item.name}
-                                    secondary={`${format.fill(text.level, { level: item.level })} · ${item.source} · ${format.instant(item.observedAt)}`} />
-                            </ListItem>)}
-                        </List>
-                    </> : <Typography>{text.noSuggestions}</Typography>)}
-                </Stack>}
+                        <p className={secondary}>{text.suggestionDetails}</p>
+                        {rows(reading.suggestions, item => item.characterId.toString(), item => item.name,
+                            item => `${format.fill(text.level, { level: item.level })} · ${item.source} · ${format.instant(item.observedAt)}`)}
+                    </> : <p className='blizzard-settings__text'>{text.noSuggestions}</p>)}
+                </div>}
             </>}
         </>}
-    </Stack>;
-};
+    </div>;
+});

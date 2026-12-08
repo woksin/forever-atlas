@@ -2,23 +2,24 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, Stack, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
-import { stackedFormSx } from '../Design/responsive';
+import { Button, Surface } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { diagnosticsText } from './diagnosticsText';
 import { useMessageFormat } from '../Localization/useMessageFormat';
 import { BundleRequestError, SupportBundle, buildBundle, readHealth, saveBundle } from './diagnosticsApi';
 import { CrashReportsPanel } from './Crashes/Reports/CrashReportsPanel';
+import './DiagnosticsPage.css';
 
 const label = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, first => first.toUpperCase());
 
 const Value = ({ value }: { value: unknown }) => {
     const text = useTranslation(diagnosticsText);
     if (value === null || value === undefined) return <>{text.none}</>;
-    if (Array.isArray(value)) return value.length === 0 ? <>{text.none}</> : <Stack gap={0.5} sx={{ pl: 2 }}>{value.map((item, index) => <Box key={index}><Value value={item} /></Box>)}</Stack>;
+    if (Array.isArray(value)) return value.length === 0 ? <>{text.none}</> : <div className='diagnostics-page__nested'>{value.map((item, index) => <div key={index}><Value value={item} /></div>)}</div>;
     if (typeof value === 'object') {
-        return <Stack gap={0.5} sx={{ pl: 2 }}>{Object.entries(value).map(([key, inner]) =>
-            <Typography key={key} component='div'>{label(key)}: <Value value={inner} /></Typography>)}</Stack>;
+        return <div className='diagnostics-page__nested'>{Object.entries(value).map(([key, inner]) =>
+            <div key={key} className='diagnostics-page__entry'>{label(key)}: <Value value={inner} /></div>)}</div>;
     }
     return <>{String(value)}</>;
 };
@@ -62,32 +63,32 @@ export const DiagnosticsPage = () => {
         .then(() => setMessage(text.saved), (error: Error) => setMessage(error.message));
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-            <Typography variant='h1' component='h1'>{text.title}</Typography>
-            {failed && <Alert severity='warning'>{text.unavailable}</Alert>}
-            {!health && !failed && <Typography role='status' color='text.secondary'>{text.running}</Typography>}
+        <div className='diagnostics-page'>
+            <h1 className='diagnostics-page__title'>{text.title}</h1>
+            {failed && <div role='alert'><Message severity='warn' text={text.unavailable} live={false} /></div>}
+            {!health && !failed && <p role='status' className='diagnostics-page__status'>{text.running}</p>}
             {health && Object.entries(health).map(([key, value]) => (
-                <Box component='section' key={key}>
-                    <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{label(key)}</Typography>
+                <section key={key}>
+                    <h2 className='diagnostics-page__heading'>{label(key)}</h2>
                     <Value value={value} />
-                </Box>
+                </section>
             ))}
             <CrashReportsPanel attachments={attachments} changeAttachments={changeAttachments} />
-            <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <Typography variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.bundle.title}</Typography>
-                <Typography color='text.secondary'>
+            <Surface as='section' className='diagnostics-page__bundle'>
+                <h2 className='diagnostics-page__heading'>{text.bundle.title}</h2>
+                <p className='diagnostics-page__note'>
                     {text.bundle.redaction}
-                </Typography>
-                <Box sx={stackedFormSx}><Button variant='outlined' onClick={preview}>{text.bundle.preview}</Button></Box>
+                </p>
+                <div className='diagnostics-page__actions'><Button variant='outline' onClick={preview}>{text.bundle.preview}</Button></div>
                 {bundle && <>
-                    <Box component='ul' aria-label={text.bundle.previewAria}>
+                    <ul aria-label={text.bundle.previewAria}>
                         {bundle.files.map(file => <li key={file}><code>{file}</code></li>)}
-                    </Box>
-                    {!bundle.recorded && <Typography variant='body2'>{text.bundle.notRecorded}</Typography>}
-                    <Box sx={stackedFormSx}><Button variant='contained' onClick={save}>{text.bundle.download}</Button></Box>
+                    </ul>
+                    {!bundle.recorded && <p className='diagnostics-page__not-recorded'>{text.bundle.notRecorded}</p>}
+                    <div className='diagnostics-page__actions'><Button onClick={save}>{text.bundle.download}</Button></div>
                 </>}
-                {message && <Alert severity='info' role='status'>{message}</Alert>}
-            </Box>
-        </Box>
+                {message && <Message severity='info' text={message} />}
+            </Surface>
+        </div>
     );
 };

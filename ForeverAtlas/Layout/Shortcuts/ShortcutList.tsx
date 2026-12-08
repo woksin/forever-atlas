@@ -2,10 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Typography } from '@mui/material';
 import { layoutText } from '../layoutText';
 import { useCharacterShortcuts } from './shortcutPreference';
 import { useShortcutRows } from './shortcutRegistry';
+import './ShortcutList.css';
 
 export const ShortcutList = () => {
     const { shortcuts } = useTranslation(layoutText);
@@ -14,19 +14,17 @@ export const ShortcutList = () => {
 
     return (
         <>
-            <Typography variant='body2' color='text.secondary'>{enabled ? shortcuts.sequence : shortcuts.disabled}</Typography>
-            <Box component='dl' sx={{ m: 0, mt: 1 }}>
+            <p className='shortcut-list__intro'>{enabled ? shortcuts.sequence : shortcuts.disabled}</p>
+            <dl className='shortcut-list__rows'>
                 {rows.map(({ label, keys }) => (
-                    <Box key={keys.join(' ')} sx={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', gap: 2, py: 0.5 }}>
-                        <Typography component='dt' variant='body2'>{label}</Typography>
-                        <Box component='dd' sx={{ m: 0, whiteSpace: 'nowrap' }}>
-                            {keys.map((key, index) => (
-                                <Box key={key} component='kbd' sx={{ ml: index ? 0.5 : 0, px: 0.5, border: '1px solid var(--atlas-border)', borderRadius: 1 }}>{key}</Box>
-                            ))}
-                        </Box>
-                    </Box>
+                    <div key={keys.join(' ')} className='shortcut-list__row'>
+                        <dt className='shortcut-list__label'>{label}</dt>
+                        <dd className='shortcut-list__keys'>
+                            {keys.map(key => <kbd key={key} className='shortcut-list__key'>{key}</kbd>)}
+                        </dd>
+                    </div>
                 ))}
-            </Box>
+            </dl>
         </>
     );
 };
@@ -34,9 +32,9 @@ export const ShortcutList = () => {
 export const ShortcutDisclosure = () => {
     const { shortcuts } = useTranslation(layoutText);
     return (
-        <Box component='details' sx={{ mt: 2 }}>
-            <Box component='summary' sx={{ cursor: 'pointer', color: 'primary.main', mb: 1 }}>{shortcuts.title}</Box>
+        <details className='shortcut-disclosure'>
+            <summary className='shortcut-disclosure__summary'>{shortcuts.title}</summary>
             <ShortcutList />
-        </Box>
+        </details>
     );
 };

@@ -9,6 +9,7 @@ using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Diagnostics.Redaction;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Sources.Health;
 using ForeverAtlas.Settings.Addons.Report;
 using ForeverAtlas.Settings.Coverage.ObserverErrors;

@@ -5,9 +5,10 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons } from '@cratis/arc.react/dialogs';
 import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
-import { Alert, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { savedViewsText } from './savedViewsText';
+import './SavedViews.css';
 
 interface DeleteSavedViewDialogProps {
     name: string;
@@ -22,6 +23,7 @@ export const DeleteSavedViewDialog = ({ name, onDelete, onClose }: DeleteSavedVi
     return (
         <Dialog title={text.deleteTitle} buttons={DialogButtons.OkCancel} okLabel={text.deleteConfirm}
             cancelLabel={text.cancel} initialFocus={DialogInitialFocus.Cancel}
+            pt={{ confirm: { className: 'saved-views__confirm-delete' } }}
             onCancel={() => { onClose(); return true; }} onConfirm={() => {
                 if (onDelete()) {
                     onClose();
@@ -30,8 +32,8 @@ export const DeleteSavedViewDialog = ({ name, onDelete, onClose }: DeleteSavedVi
                 setFailed(true);
                 return false;
             }}>
-            <Typography>{fill(text.deleteBody, { name })}</Typography>
-            {failed && <Alert severity='error'>{text.deleteFailed}</Alert>}
+            <p className='saved-views__text'>{fill(text.deleteBody, { name })}</p>
+            {failed && <Message severity='error' text={text.deleteFailed} />}
         </Dialog>
     );
 };

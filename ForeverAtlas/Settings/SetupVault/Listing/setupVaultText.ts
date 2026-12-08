@@ -33,6 +33,7 @@ export const setupVaultText = defineTranslations('en', {
     copyFailed: 'Could not copy to the clipboard.',
     save: 'Save setup',
     cancel: 'Cancel',
+}, {
     nb: {
         title: 'Notatarkiv for tilleggsoppsett',
         description: 'Lagre dine egne, utprøvde tilleggsoppsett her. Importstrenger er private og følger med i sikkerhetskopien av arbeidsområdet. Du limer dem selv inn i tillegget.',

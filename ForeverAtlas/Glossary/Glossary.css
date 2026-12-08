@@ -1,0 +1,75 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.glossary-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.glossary-page__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    line-height: 1.167;
+    letter-spacing: -0.03em;
+}
+
+.glossary-page__intro {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.glossary-page__terms {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin: 0;
+}
+
+.glossary-page__term[data-cratis-part='root'] {
+    padding: 16px;
+}
+
+.glossary-page__name {
+    font-size: 1.143em;
+    font-weight: 500;
+}
+
+.glossary-page__meaning {
+    margin: 4px 0 0;
+}
+
+.glossary-hint__trigger {
+    inline-size: 20px;
+    block-size: 20px;
+    min-inline-size: 0;
+    min-block-size: 0;
+    margin-inline-start: 2px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid currentColor;
+    font-size: var(--cratis-font-size-xs);
+    font-weight: 700;
+}
+
+.glossary-hint__panel {
+    max-inline-size: 320px;
+    padding: 16px;
+}
+
+.glossary-hint__name {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 500;
+}
+
+.glossary-hint__meaning {
+    margin: 8px 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.glossary-hint__scope {
+    display: inline-flex;
+    align-items: center;
+}

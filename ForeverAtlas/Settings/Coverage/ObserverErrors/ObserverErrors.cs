@@ -1,9 +1,11 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Settings.Coverage.ObserverErrors;
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("addon-observer-errors-observed")]
 public record AddonObserverErrorsObserved(WorkspaceId WorkspaceId, ImportBatchId BatchId, ExportedObserverErrors Snapshot);
 

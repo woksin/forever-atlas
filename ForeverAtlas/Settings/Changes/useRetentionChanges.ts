@@ -18,7 +18,7 @@ export const useRetentionChanges = (): SettingChangeGroup => {
             reset: () => {
                 command.useDefault = true;
                 command.sources = [];
-                return command.execute();
+                return command;
             },
         }] : [],
     };

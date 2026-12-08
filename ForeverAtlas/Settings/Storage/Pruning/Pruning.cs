@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
+using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Market;
@@ -8,6 +9,7 @@ using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Settings.Storage.Retention;
 using Microsoft.Data.Sqlite;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Settings.Storage.Pruning;
 
@@ -121,6 +123,7 @@ public record PruneMarketAnalytics(string Confirmation, string PreviewToken)
 {
     public const string RequiredConfirmation = "PRUNE";
 
+    [Unprotected("The delete is bound to the confirmed retention rule and rows by the preview token, rechecked inside the SQLite transaction that deletes them; a Chronicle append conflict cannot roll back that delete.")]
     public async Task<Result<EventForEventSourceId, ValidationResult>> Handle(
         MarketAnalyticsStore store, IReadModels rm, TimeProvider clock, CancellationToken cancellationToken)
     {
@@ -169,5 +172,6 @@ public record PrunedSource(ProviderId ProviderId, long RawRemoved, long HourlyCr
 /// <summary>
 /// The analytical market store was pruned. No Chronicle event and no read model was removed.
 /// </summary>
+[OwnedBy(EventOwnership.Global)]
 [EventType("market-analytics-pruned")]
 public record MarketAnalyticsPruned(DateTimeOffset PrunedAt, PrunedSource[] Sources);

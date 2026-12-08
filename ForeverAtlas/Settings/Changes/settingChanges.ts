@@ -3,11 +3,17 @@
 
 import type { Guid } from '@cratis/fundamentals';
 
+/** A command already filled in to reset one setting; the view model executes it. */
+export interface ResetCommand {
+    execute: () => Promise<{ isSuccess: boolean }>;
+}
+
 export interface SettingChange {
     id: string;
     name: string;
     path: string;
-    reset: () => void | Promise<{ isSuccess: boolean }>;
+    /** Changes a browser setting directly, or hands back the prepared command that resets a stored one. */
+    reset: () => void | Promise<void> | ResetCommand;
 }
 
 type ReadStatus = 'loading' | 'unavailable' | 'ready';

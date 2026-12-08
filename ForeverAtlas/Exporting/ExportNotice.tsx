@@ -1,6 +1,8 @@
 import { defineTranslations } from '@cratis/arc/localization';
 import { useTranslation } from '@cratis/arc.react';
-import { TextField, Typography } from '@mui/material';
+import { useId } from 'react';
+import { TextArea } from '@cratis/components/Common';
+import './ExportNotice.css';
 
 // Browser counterpart of ExportAudienceAttribute. These markers describe the intended destination, not source rights.
 export enum ExportAudience {
@@ -21,11 +23,16 @@ const exportText = defineTranslations('en', {
 export const ExportNotice = ({ audience }: { audience: ExportAudience }) => {
     const text = useTranslation(exportText);
     return audience === ExportAudience.Private
-        ? <Typography variant='caption' color='text.secondary'>{text.private}</Typography> : null;
+        ? <span className='export-notice'>{text.private}</span> : null;
 };
 
 export const ShareableTextPreview = ({ value }: { value: string }) => {
     const text = useTranslation(exportText);
-    return <TextField data-export-audience={ExportAudience.Shareable} label={text.preview} value={value} fullWidth multiline maxRows={6} size='small'
-        slotProps={{ input: { readOnly: true } }} />;
+    const id = useId();
+    return (
+        <div className='export-preview'>
+            <label htmlFor={id}>{text.preview}</label>
+            <TextArea id={id} data-export-audience={ExportAudience.Shareable} value={value} readOnly rows={Math.min(6, value.split('\n').length)} />
+        </div>
+    );
 };

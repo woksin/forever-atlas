@@ -3,10 +3,13 @@
 
 import { ReactNode, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { BulkOutcome, BulkPreviewRow, maxBulkChanges } from './bulkEdit';
 import { bulkEditText } from './bulkEditText';
+import './BulkEdit.css';
 
 interface BulkEditDialogProps {
     title: string;
@@ -47,51 +50,53 @@ export const BulkEditDialog = ({ title, rows, undoable, undoHint, maxRows = maxB
     };
     const close = () => { if (!busy) onClose(false); };
 
+    const footer = (
+        <>
+            <Button variant='ghost' label={outcome ? text.close : text.cancel} onClick={close} disabled={busy} />
+            {!outcome && (
+                <Button label={busy ? text.applying : fill(text.apply, { count: changing })}
+                    disabled={busy || !ready || changing === 0 || tooMany} onClick={() => { void apply(); }} />
+            )}
+        </>
+    );
+
     return (
-        <Dialog open onClose={close} fullWidth maxWidth='md' aria-labelledby='bulk-edit-title'>
-            <DialogTitle id='bulk-edit-title'>{title}</DialogTitle>
-            <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Dialog title={title} width='min(900px, 100%)' buttons={footer} initialFocus={DialogInitialFocus.Content} showCloseButton={false}
+            dismissable isBusy={busy} onCancel={() => { onClose(false); return true; }}>
+            <div className='bulk-edit-dialog'>
                 {!outcome && children}
-                <Alert severity={undoable ? 'info' : 'warning'} variant='outlined'>{undoable ? undoHint ?? text.undoable : text.notUndoable}</Alert>
+                <Message severity={undoable ? 'info' : 'warn'}>{undoable ? undoHint ?? text.undoable : text.notUndoable}</Message>
                 {outcome
-                    ? <Alert severity='error'>{fill(text.stopped, { error: outcome.error ?? text.failed })}</Alert>
+                    ? <Message severity='error'>{fill(text.stopped, { error: outcome.error ?? text.failed })}</Message>
                     : <>
-                        <Typography role='status'>
+                        <p role='status' className='bulk-edit-dialog__summary'>
                             {!ready ? '' : changing === 0 ? text.nothingToChange : fill(text.willChange, { count: changing, total: rows.length })}
-                        </Typography>
-                        {tooMany && <Alert severity='warning'>{fill(text.tooMany, { max: maxRows })}</Alert>}
-                        <TableContainer>
-                            <Table size='small' aria-label={text.previewLabel}>
-                                <TableHead>
-                                    <TableRow>
-                                        <TableCell>{text.row}</TableCell>
-                                        <TableCell>{text.before}</TableCell>
-                                        <TableCell>{text.after}</TableCell>
-                                    </TableRow>
-                                </TableHead>
-                                <TableBody>
+                        </p>
+                        {tooMany && <Message severity='warn'>{fill(text.tooMany, { max: maxRows })}</Message>}
+                        <div className='bulk-edit-dialog__scroll'>
+                            <table className='bulk-edit-dialog__table' aria-label={text.previewLabel}>
+                                <thead>
+                                    <tr>
+                                        <th scope='col'>{text.row}</th>
+                                        <th scope='col'>{text.before}</th>
+                                        <th scope='col'>{text.after}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
                                     {rows.map(row => (
-                                        <TableRow key={row.key}>
-                                            <TableCell component='th' scope='row' sx={{ overflowWrap: 'anywhere' }}>{row.label}</TableCell>
-                                            <TableCell sx={{ overflowWrap: 'anywhere' }}>{row.before}</TableCell>
-                                            <TableCell sx={{ overflowWrap: 'anywhere', color: row.skip ? 'text.secondary' : undefined }}>
+                                        <tr key={row.key}>
+                                            <th scope='row'>{row.label}</th>
+                                            <td>{row.before}</td>
+                                            <td className={row.skip ? 'bulk-edit-secondary' : undefined}>
                                                 {row.skip ? fill(text.notChanged, { reason: row.skip }) : row.after}
-                                            </TableCell>
-                                        </TableRow>
+                                            </td>
+                                        </tr>
                                     ))}
-                                </TableBody>
-                            </Table>
-                        </TableContainer>
+                                </tbody>
+                            </table>
+                        </div>
                     </>}
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={close} disabled={busy}>{outcome ? text.close : text.cancel}</Button>
-                {!outcome && (
-                    <Button variant='contained' disabled={busy || !ready || changing === 0 || tooMany} onClick={() => { void apply(); }}>
-                        {busy ? text.applying : fill(text.apply, { count: changing })}
-                    </Button>
-                )}
-            </DialogActions>
+            </div>
         </Dialog>
     );
 };

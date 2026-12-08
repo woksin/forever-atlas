@@ -2,7 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Fragment, KeyboardEvent, useLayoutEffect, useId, useRef, useState } from 'react';
-import { Box, Button, Chip, DialogContent, ListItemButton, ListItemText, Stack, TextField, Typography } from '@mui/material';
+import { Button, TextInput } from '@cratis/components/Common';
+import { Chip } from '@cratis/components/Display';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
@@ -24,6 +25,7 @@ import { minimumTermLength, searchInput } from './searchInput';
 import { SearchScope } from './SearchScope';
 import { searchEntity } from './searchShortcuts';
 import { useSearchShortcuts } from './useSearchShortcuts';
+import './Search.css';
 
 type SearchText = ReturnType<typeof layoutText.forLocale>['search'];
 type Category = keyof SearchText['category'];
@@ -145,6 +147,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const input = useRef<HTMLInputElement>(null);
     const listId = useId();
     const answerId = useId();
+    const inputId = useId();
 
     const workspaceId = selected?.id.toString();
     const shortcuts = useSearchShortcuts(workspaceId);
@@ -355,43 +358,43 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     };
 
     return (
-        <DialogContent>
-            <TextField
-                fullWidth
-                autoFocus
-                size='small'
-                label={search.inputLabel}
-                value={query}
-                inputRef={input}
-                helperText={search.scopes.hint}
-                onChange={event => changeQuery(event.target.value)}
-                slotProps={{ htmlInput: {
-                    role: 'combobox',
-                    autoComplete: 'off',
-                    'aria-autocomplete': 'list',
-                    'aria-expanded': results.length > 0,
-                    'aria-controls': results.length > 0 ? listId : undefined,
-                    'aria-activedescendant': activeId,
-                    onKeyDown: handleKeys,
-                } }}
-                sx={{ mt: 1 }}
-            />
+        <div className='palette-search'>
+            <div className='palette-field'>
+                <label htmlFor={inputId}>{search.inputLabel}</label>
+                <TextInput
+                    id={inputId}
+                    className='palette-input'
+                    autoFocus
+                    value={query}
+                    ref={input}
+                    onChange={changeQuery}
+                    role='combobox'
+                    autoComplete='off'
+                    aria-autocomplete='list'
+                    aria-expanded={results.length > 0}
+                    aria-controls={results.length > 0 ? listId : undefined}
+                    aria-activedescendant={activeId}
+                    aria-describedby={`${inputId}-help`}
+                    onKeyDown={handleKeys}
+                />
+                <small id={`${inputId}-help`} className='palette-field__help'>{search.scopes.hint}</small>
+            </div>
             {workspaceId && (
-                <Stack direction='row' gap={1} flexWrap='wrap' alignItems='center' sx={{ my: 1 }}>
-                    <Button size='small' aria-pressed={managingPins} onClick={togglePinMode}>{search.shortcuts.managePins}</Button>
+                <div className='palette-shortcuts'>
+                    <Button size='small' variant='ghost' aria-pressed={managingPins} onClick={togglePinMode} label={search.shortcuts.managePins} />
                     {(shortcuts.searches.length > 0 || shortcuts.opened.length > 0) && (
-                        <Button size='small' onClick={() => { shortcuts.clearHistory(); input.current?.focus(); }}>{search.shortcuts.clearHistory}</Button>
+                        <Button size='small' variant='ghost' onClick={() => { shortcuts.clearHistory(); input.current?.focus(); }} label={search.shortcuts.clearHistory} />
                     )}
-                    <Typography variant='caption' color='text.secondary'>{search.shortcuts.localOnly}</Typography>
-                </Stack>
+                    <span className='palette-text palette-text--secondary palette-text--caption'>{search.shortcuts.localOnly}</span>
+                </div>
             )}
-            <Typography role='status' variant='body2' color='text.secondary' sx={{ my: 1 }}>
+            <p role='status' className='palette-text palette-text--secondary palette-status'>
                 {[managingPins && search.shortcuts.pinMode, pinStatus, shortcuts.failed && search.shortcuts.storageFailed,
                     resultStatus, rosterStatus, workspaceStatus].filter(Boolean).join(' ')}
-            </Typography>
+            </p>
             {results.length > 0 && (
-                <Box id={listId} ref={viewport} onScroll={window.onScroll} role='listbox' aria-label={search.resultsLabel}
-                    sx={{ maxHeight: 'min(45dvh, 24rem)', overflowY: 'auto', overflowAnchor: 'none' }}>
+                <div id={listId} ref={viewport} onScroll={window.onScroll} role='listbox' aria-label={search.resultsLabel}
+                    className='palette-results'>
                     {groups.map(group => <span key={group.category} id={`${listId}-${group.category}`} hidden>{search.category[group.category]}</span>)}
                     {window.slots.map(({ index, before }) => {
                         const { result, category, first } = options[index];
@@ -400,13 +403,13 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                         const disabled = isDisabled(result);
                         return (
                             <Fragment key={result.key}>
-                                {before > 0 && <Box role='presentation' aria-hidden='true' sx={{ height: before }} />}
-                                <Box role='presentation' data-window-row={result.key}>
-                                    {first && <Typography role='presentation' variant='overline' color='text.secondary' sx={{ display: 'block', px: 2, pt: 1 }}>
+                                {before > 0 && <div role='presentation' aria-hidden='true' className='palette-spacer' style={{ height: before }} />}
+                                <div role='presentation' data-window-row={result.key}>
+                                    {first && <span role='presentation' className='palette-category'>
                                         {search.category[category]}
-                                    </Typography>}
-                                    <ListItemButton
-                                        component='div'
+                                    </span>}
+                                    <div
+                                        className='palette-option'
                                         aria-describedby={`${listId}-${category}`}
                                         role='option'
                                         aria-posinset={index + 1}
@@ -416,27 +419,28 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                                         aria-selected={isActive && !disabled}
                                         aria-disabled={disabled || undefined}
                                         aria-details={expandedResult === result ? answerId : undefined}
-                                        selected={isActive}
+                                        data-selected={isActive || undefined}
+                                        data-disabled={disabled || undefined}
                                         ref={isActive ? activeOption : undefined}
                                         onMouseDown={event => event.preventDefault()}
                                         onClick={() => chooseResult(result)}
-                                        sx={{ gap: 1, ...(disabled && { cursor: 'not-allowed', color: 'text.secondary' }) }}
                                     >
-                                        <ListItemText
-                                            primary={result.label}
-                                            secondary={join(result.detail, !managingPins && result.itemId !== undefined && search.itemAnswer.preview,
-                                                managingPins && (pinned ? search.shortcuts.unpin : search.shortcuts.pin)) || undefined}
-                                            slotProps={{ primary: { noWrap: true }, secondary: { noWrap: !disabled } }}
-                                        />
-                                        {pinned && <Chip size='small' variant='outlined' label={search.shortcuts.pinned} sx={{ flexShrink: 0 }} />}
-                                        {result.isSample && <Chip size='small' variant='outlined' label={search.sampleData} sx={{ flexShrink: 0 }} />}
-                                    </ListItemButton>
-                                </Box>
+                                        <div className='palette-option__text'>
+                                            <span className='palette-option__primary'>{result.label}</span>
+                                            <span className='palette-option__secondary' data-wrap={disabled || undefined}>
+                                                {join(result.detail, !managingPins && result.itemId !== undefined && search.itemAnswer.preview,
+                                                    managingPins && (pinned ? search.shortcuts.unpin : search.shortcuts.pin))}
+                                            </span>
+                                        </div>
+                                        {pinned && <span className='palette-chip'><Chip label={search.shortcuts.pinned} /></span>}
+                                        {result.isSample && <span className='palette-chip'><Chip label={search.sampleData} /></span>}
+                                    </div>
+                                </div>
                             </Fragment>
                         );
                     })}
-                    {window.after > 0 && <Box role='presentation' aria-hidden='true' sx={{ height: window.after }} />}
-                </Box>
+                    {window.after > 0 && <div role='presentation' aria-hidden='true' className='palette-spacer' style={{ height: window.after }} />}
+                </div>
             )}
             {isSearchable && (
                 <RowPageControls offset={offset} limit={limit} count={isCurrentAnswer ? found.data.groups.reduce((count, group) => count + group.hits.length, 0) : 0}
@@ -457,6 +461,6 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                 />
             )}
             <ShortcutDisclosure />
-        </DialogContent>
+        </div>
     );
 };

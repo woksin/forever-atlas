@@ -5,6 +5,7 @@ using Microsoft.Extensions.Options;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Settings.Addons.Report;
 
@@ -79,6 +80,7 @@ public record ReportedSavedVariablesFile(string Name, string Scope, string Accou
 /// <summary>
 /// An addon inventory was reported for a workspace, judged against the target Interface number in effect at the time.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("addon-inventory-reported")]
 public record AddonInventoryReported(int TargetInterface, AddonInventoryReport Report);
 

@@ -3,9 +3,10 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, TextField, Typography } from '@mui/material';
+import { Button, TextArea } from '@cratis/components/Common';
 import { ExportAudience, ExportNotice, ShareableTextPreview } from '../Exporting/ExportNotice';
 import { printText } from './printText';
+import './Primitives.css';
 
 /**
  * "Print" and "Copy as text" for one screen. The text is the screen's own figures with their ages and labels.
@@ -23,16 +24,16 @@ export const PrintActions = ({ audience, text, print = true }: { audience: Expor
         }
     };
     return (
-        <Box className='atlas-no-print' sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, alignItems: 'flex-start' }}>
+        <div className='atlas-no-print atlas-print-actions'>
             <ExportNotice audience={audience} />
             {audience === ExportAudience.Shareable && text && <ShareableTextPreview value={text} />}
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                {print && <Button size='small' variant='outlined' onClick={() => window.print()}>{labels.print}</Button>}
-                {text !== undefined && <Button size='small' variant='outlined' disabled={!text} onClick={copy}>{labels.copyText}</Button>}
-            </Box>
-            {print && <Typography variant='caption' color='text.secondary'>{labels.hint}</Typography>}
-            {status && <Typography variant='body2' role='status'>{status === 'copyFailed' && audience === ExportAudience.Shareable ? labels.copyPreviewFailed : labels[status]}</Typography>}
-            {status === 'copyFailed' && audience === ExportAudience.Private && text && <TextField className='atlas-copy-fallback' label={labels.textLabel} multiline maxRows={8} fullWidth size='small' value={text} slotProps={{ input: { readOnly: true } }} />}
-        </Box>
+            <div className='atlas-print-actions__buttons'>
+                {print && <Button size='small' variant='outline' label={labels.print} onClick={() => window.print()} />}
+                {text !== undefined && <Button size='small' variant='outline' disabled={!text} label={labels.copyText} onClick={copy} />}
+            </div>
+            {print && <span className='atlas-text-caption atlas-text-secondary'>{labels.hint}</span>}
+            {status && <p role='status' className='atlas-text-body'>{status === 'copyFailed' && audience === ExportAudience.Shareable ? labels.copyPreviewFailed : labels[status]}</p>}
+            {status === 'copyFailed' && audience === ExportAudience.Private && text && <TextArea className='atlas-copy-fallback atlas-print-actions__fallback' aria-label={labels.textLabel} rows={8} readOnly value={text} />}
+        </div>
     );
 };

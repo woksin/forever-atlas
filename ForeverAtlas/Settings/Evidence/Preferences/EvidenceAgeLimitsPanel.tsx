@@ -1,56 +1,44 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
-import { clampAgeHours, defaultAgeHours, evidenceSources, type EvidenceAgeHours } from '../../../Design/evidence';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { defaultAgeHours, evidenceSources } from '../../../Design/evidence';
 import { QueryState } from '../../../Design/QueryState';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workspaceSettingsText } from '../../workspaceSettingsText';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { EvidenceAgeLimitsPanelViewModel } from './EvidenceAgeLimitsPanelViewModel';
 import { EvidenceAgeLimitsInWorkspace, SetEvidenceAgeLimits } from './Preferences';
+import './EvidenceAgeLimitsPanel.css';
 
-const toDraft = (hours: EvidenceAgeHours) => Object.fromEntries(evidenceSources.map(source => [source, String(hours[source])]));
-
-export const EvidenceAgeLimitsPanel = ({ workspaceId }: { workspaceId: Guid }) => {
+export const EvidenceAgeLimitsPanel = withViewModel<EvidenceAgeLimitsPanelViewModel, { workspaceId: Guid }>(EvidenceAgeLimitsPanelViewModel, ({ viewModel: panel, props: { workspaceId } }) => {
     const { age: text } = useTranslation(workspaceSettingsText);
     const format = useMessageFormat();
     const [query] = EvidenceAgeLimitsInWorkspace.use({ workspaceId });
     const [command] = SetEvidenceAgeLimits.use();
-    const runner = useCommandRunner();
     const initial = query.data[0]?.limits ?? defaultAgeHours;
-    const [draft, setDraft] = useState(() => toDraft(initial));
-    useEffect(() => setDraft(toDraft(initial)), [initial]);
-    const valid = evidenceSources.every(source => /^-?\d+$/.test(draft[source]));
+    useEffect(() => panel.load(initial), [panel, initial]);
 
-    const save = async (hours: EvidenceAgeHours) => {
-        const done = await runner.run(() => {
-            command.workspaceId = workspaceId;
-            for (const source of evidenceSources) command[source] = hours[source];
-            return command.execute();
-        }, text.saveFailed);
-        if (done) setDraft(toDraft(hours));
-    };
-
-    return <QueryState {...query} isEmpty={false}>
-        <Stack component='form' spacing={1} sx={{ maxWidth: 520 }} onSubmit={event => {
+    return <QueryState {...query} hasData={query.hasData} isEmpty={false}>
+        <form className='evidence-age-limits' onSubmit={event => {
             event.preventDefault();
-            if (!valid || runner.busy) return;
-            const hours = Object.fromEntries(evidenceSources.map(source => [source, clampAgeHours(source, Number(draft[source]))])) as EvidenceAgeHours;
-            void save(hours);
+            void panel.submit(command, workspaceId, text.saveFailed);
         }}>
-            <Typography color='text.secondary'>{text.intro}</Typography>
-            {evidenceSources.map(source => <TextField key={source} label={text[source]} value={draft[source]}
-                onChange={event => setDraft(current => ({ ...current, [source]: event.target.value }))}
-                helperText={format.fill(text.range, { hours: defaultAgeHours[source], max: 2 * defaultAgeHours[source] })}
-                slotProps={{ htmlInput: { inputMode: 'numeric' } }} />)}
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                <Button type='submit' variant='outlined' disabled={runner.busy || !valid}>{text.save}</Button>
-                <Button disabled={runner.busy} onClick={() => void save(defaultAgeHours)}>{text.reset}</Button>
-            </Stack>
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-        </Stack>
+            <p className='evidence-age-limits__intro'>{text.intro}</p>
+            {evidenceSources.map(source => <LabeledTextInput key={source} label={text[source]} value={panel.draft[source] ?? ''}
+                onChange={value => panel.set(source, value)}
+                help={format.fill(text.range, { hours: defaultAgeHours[source], max: 2 * defaultAgeHours[source] })}
+                inputMode='numeric' />)}
+            <div className='evidence-age-limits__actions'>
+                <Button type='submit' variant='outline' disabled={panel.busy || !panel.isValid} label={text.save} />
+                <Button disabled={panel.busy} variant='ghost' onClick={() => void panel.save(defaultAgeHours, command, workspaceId, text.saveFailed)} label={text.reset} />
+            </div>
+            {panel.error && <Message severity='error' text={panel.error} />}
+        </form>
     </QueryState>;
-};
+});

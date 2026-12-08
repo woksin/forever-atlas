@@ -1,0 +1,23 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.backup-instructions__text {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.backup-instructions__step-text {
+    margin: 0;
+}
+
+.backup-instructions__steps {
+    margin: 0;
+    padding-inline-start: 24px;
+    display: grid;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+
+.backup-instructions__step {
+    margin: 0;
+}

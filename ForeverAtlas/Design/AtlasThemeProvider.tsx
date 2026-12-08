@@ -82,6 +82,7 @@ export const AtlasThemeProvider = ({ children }: { children: ReactNode }) => {
         const root = document.documentElement;
         root.dataset.motion = resolved.reduceMotion ? 'reduced' : 'full';
         root.dataset.contrast = resolved.highContrast ? 'high' : 'standard';
+        root.style.setProperty('--atlas-text-scale', String(resolved.textScale));
     }, [resolved]);
 
     useLayoutEffect(() => {

@@ -1,4 +1,6 @@
-export const blizzardText = {
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const blizzardText = defineTranslations('en', {
     title: 'Integrations · Blizzard API',
     selectWorkspace: 'Select a non-demo workspace to manage this optional integration.',
     loading: 'Loading integration settings…',
@@ -27,6 +29,7 @@ export const blizzardText = {
     suggestionDetails: 'Read-only suggestions based on a unique character name and region, not a confirmed identity. Addon observations are unchanged.',
     noSuggestions: 'No unambiguous Forever character matches returned.',
     level: 'Suggested level {level}',
+}, {
     nb: {
         title: 'Integrasjoner · Blizzard API',
         selectWorkspace: 'Velg et arbeidsområde som ikke er et demoarbeidsområde for å administrere denne valgfrie integrasjonen.',
@@ -57,4 +60,4 @@ export const blizzardText = {
         noSuggestions: 'Ingen entydige treff for Forever-figurer ble funnet.',
         level: 'Foreslått nivå {level}',
     },
-};
+});
