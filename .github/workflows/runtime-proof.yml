@@ -105,6 +105,17 @@ jobs:
           touch "$RUNNER_TEMP/runtime-proof-owned"
           docker compose -p "$COMPOSE_PROJECT_NAME" -f docker-compose.yml --env-file "$RUNNER_TEMP/runtime-proof.env" \
             up -d --no-build --wait --wait-timeout 240
+      - name: Show app container state on startup failure
+        if: ${{ failure() }}
+        timeout-minutes: 1
+        run: |
+          [[ -f "$RUNNER_TEMP/runtime-proof-owned" ]] || exit 0
+          app=$(docker ps -aq --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" --filter 'label=com.docker.compose.service=app')
+          [[ -n "$app" ]] || exit 0
+          docker inspect --format 'status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} health={{if .State.Health}}{{.State.Health.Status}}{{end}}' "$app"
+          # Generated credentials are masked by the runner; also redact key=value secrets the app might echo.
+          docker logs --tail 40 "$app" 2>&1 | cut -c1-300 \
+            | sed -E 's/((password|secret|pwd|token|key)[^=:]*[=:])[^;," ]+/\1[redacted]/Ig'
       - name: Run the runtime proof
         timeout-minutes: 5
         run: node --env-file="$RUNNER_TEMP/runtime-proof.env" scripts/runtime-proof/proof.mjs
