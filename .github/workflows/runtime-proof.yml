@@ -112,10 +112,12 @@ jobs:
           [[ -f "$RUNNER_TEMP/runtime-proof-owned" ]] || exit 0
           app=$(docker ps -aq --filter "label=com.docker.compose.project=$COMPOSE_PROJECT_NAME" --filter 'label=com.docker.compose.service=app')
           [[ -n "$app" ]] || exit 0
-          docker inspect --format 'status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} health={{if .State.Health}}{{.State.Health.Status}}{{end}}' "$app"
-          # Generated credentials are masked by the runner; also redact key=value secrets the app might echo.
-          docker logs --tail 40 "$app" 2>&1 | cut -c1-300 \
-            | sed -E 's/((password|secret|pwd|token|key)[^=:]*[=:])[^;," ]+/\1[redacted]/Ig'
+          docker compose version
+          docker inspect --format 'status={{.State.Status}} exit={{.State.ExitCode}} oom={{.State.OOMKilled}} restarts={{.RestartCount}} started={{.State.StartedAt}} health={{if .State.Health}}{{.State.Health.Status}} failing={{.State.Health.FailingStreak}}{{end}}' "$app"
+          docker inspect --format '{{if .State.Health}}{{range .State.Health.Log}}{{.Start}} exit={{.ExitCode}} {{printf "%.200s" .Output}}{{println}}{{end}}{{end}}' "$app"
+          # Generated credentials are masked by the runner; also redact connection-string secrets the app might echo.
+          docker logs --tail 80 "$app" 2>&1 | cut -c1-600 \
+            | sed -E 's/((password|secret|pwd|token)=)[^;," ]+/\1[redacted]/Ig'
       - name: Run the runtime proof
         timeout-minutes: 5
         run: node --env-file="$RUNNER_TEMP/runtime-proof.env" scripts/runtime-proof/proof.mjs
