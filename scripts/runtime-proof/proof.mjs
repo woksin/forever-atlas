@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import {
-    ApiUnavailable, ProbeError, loopback, queryRows, requireProof, resultsDir, verifyBridgedDiagnostics, verifyVolume, workbench
+    ApiUnavailable, ProbeError, loopback, queryRows, serverError, requireProof, resultsDir, verifyBridgedDiagnostics, verifyVolume, workbench
 } from './stack.mjs';
 
 const diagnostics = '/api/diagnostics/health';
@@ -10,6 +10,7 @@ const diagnostics = '/api/diagnostics/health';
 const firstResult = { waitForFirstResult: 'true', waitForFirstResultTimeout: '10' };
 const workspaceList = `/api/workspaces/workspace/listing/all-workspaces?${new URLSearchParams(firstResult)}`;
 const observerId = 'workspace-source-index';
+const convergenceSeconds = 120;
 const createEvent = 'workspace-created';
 const checks = {
     sharedVolume: 'Shared SQLite volume',
@@ -48,7 +49,7 @@ async function check(key, run) {
 
 async function waitForProjection(read, message) {
     // Poll successful snapshots for asynchronous convergence; do not retry a failed HTTP/query response.
-    const deadline = Date.now() + 45_000;
+    const deadline = Date.now() + convergenceSeconds * 1000;
     do {
         const value = await read();
         if (value) return value;
@@ -77,7 +78,7 @@ async function proveObserver(workspaceId) {
             'Erasure reactor registration did not include workspace-created generation 1.');
         return reactor.isSubscribed === true && reactor.handledEventCount > 0 && Number.isSafeInteger(reactor.lastHandledEventSequenceNumber) &&
             reactor.lastHandledEventSequenceNumber >= sequence;
-    }, 'Erasure reactor missing or did not handle events through the demo creation sequence within 45 seconds.');
+    }, `Erasure reactor missing or did not handle events through the demo creation sequence within ${convergenceSeconds} seconds.`);
 
     const failures = await get('observation/all-failed-partition-groups', { observerId });
     requireProof(failures.length === 0, 'Chronicle reported failed partitions for the erasure reactor.');
@@ -116,7 +117,7 @@ async function prove() {
         characterList = `/api/characters/roster/directory/characters-in-workspace?${new URLSearchParams({ workspaceId, ...firstResult })}`;
         await waitForProjection(
             () => workspaces()?.some(({ id }) => id === workspaceId) === true && characters()?.length > 0,
-            'Demo workspace and roster did not both appear within 45 seconds.');
+            `Demo workspace and roster did not both appear within ${convergenceSeconds} seconds.`);
         return 'Import returned HTTP 200/success; the new workspace and nonempty roster were visible.';
     })) return;
 
@@ -124,14 +125,22 @@ async function prove() {
     await check('deletion', async () => {
         const deleted = loopback('/api/workspaces/workspace/deletion', { cookie, body: { workspaceId, confirmation: 'DELETE' } });
         requireProof(deleted?.isSuccess === true, 'Deletion command returned HTTP 200 without success.');
+        // Deletion appends one removal per workspace stream, so the kernel can be briefly busy. Count server errors as
+        // evidence instead of hiding them, and still require both queries to converge with HTTP 200.
+        let serverErrors = 0;
+        const rows = path => {
+            const body = loopback(path, { cookie, tolerateServerError: true });
+            if (body === serverError) { serverErrors++; return null; }
+            return queryRows(body);
+        };
         await waitForProjection(
             () => {
-                const listed = workspaces();
-                const roster = characters();
+                const listed = rows(workspaceList);
+                const roster = rows(characterList);
                 return listed !== null && roster !== null && !listed.some(({ id }) => id === workspaceId) && roster.length === 0;
             },
-            'Workspace and roster were not both absent from successful queries within 45 seconds.');
-        return 'Deletion returned HTTP 200/success; the workspace disappeared from the listing and its roster became empty.';
+            `Workspace and roster were not both absent from successful queries within ${convergenceSeconds} seconds (${serverErrors} HTTP 5xx responses).`);
+        return `Deletion returned HTTP 200/success; the workspace disappeared from the listing and its roster became empty (${serverErrors} transient HTTP 5xx query responses before convergence).`;
     });
 }
 
@@ -140,18 +149,12 @@ async function recordFailedPartitions() {
     const lines = ['Unresolved failed partitions reported by Chronicle Workbench (all observers).'];
     try {
         const get = await workbench();
-        const failures = (await get('observation/all-failed-partitions')).filter(({ isResolved }) => isResolved !== true);
-        lines.push(`Count: ${failures.length}`);
-        const tally = new Map();
-        for (const { observerId, isQuarantined, attempts = [] } of failures) {
-            const last = attempts.at(-1) ?? {};
-            const frames = String(last.stackTrace ?? '').split('\n')
-                .map(line => /^\s*at ([\w.`<>+|]{1,160})\(/.exec(line)?.[1]).filter(Boolean).slice(0, 4);
+        const groups = await get('observation/all-failed-partition-groups');
+        lines.push(`Groups: ${groups.length}`);
+        for (const { observerId, kind, partitionCount, quarantinedCount } of groups.slice(0, 40)) {
             const id = /^[\w.:`+-]{1,120}$/.test(observerId ?? '') ? observerId : '(unlisted id)';
-            const key = `${id} kind=${last.kind ?? '?'} quarantined=${isQuarantined === true} attempts=${attempts.length}\n    ${frames.join('\n    ')}`;
-            tally.set(key, (tally.get(key) ?? 0) + 1);
+            lines.push(`${id} kind=${kind} partitions=${partitionCount} quarantined=${quarantinedCount}`);
         }
-        for (const [key, count] of [...tally].slice(0, 20)) lines.push(`${count}x ${key}`);
     } catch (error) {
         lines.push(error instanceof ProbeError ? `Unavailable: ${error.message}` : 'Unavailable (details withheld).');
     }

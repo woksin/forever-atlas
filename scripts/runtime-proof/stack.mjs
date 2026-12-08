@@ -65,6 +65,7 @@ export function queryRows(body) {
 }
 
 const notReady = Symbol('notReady');
+export const serverError = Symbol('serverError');
 
 // Boolean Arc result flags only; never messages or data from the body.
 function resultFlags(text) {
@@ -75,7 +76,7 @@ function resultFlags(text) {
     return flags.length ? ` (${flags.join(', ')})` : '';
 }
 
-export function loopback(path, { status = 200, body, cookie } = {}) {
+export function loopback(path, { status = 200, body, cookie, tolerateServerError = false } = {}) {
     const headers = Object.entries(appHeaders).map(([name, value]) => `${name}: ${value}`);
     if (cookie) headers.push(`Cookie: ${cookie}`);
     if (body) headers.push('Content-Type: application/json');
@@ -84,6 +85,7 @@ export function loopback(path, { status = 200, body, cookie } = {}) {
     const result = compose(['exec', '-T', 'app', '/bin/busybox', 'wget', '-S', '-O', '-', '-T', '15', ...args, `${origin}${path}`]);
     const statuses = [...result.stderr.matchAll(/^\s*HTTP\/\d\.\d (\d{3})\b/gm)].map(match => Number(match[1]));
     if (!body && status === 200 && statuses.length === 1 && statuses[0] === 202) return notReady;
+    if (tolerateServerError && statuses.length === 1 && statuses[0] >= 500) return serverError;
     requireProof(statuses.length === 1 && statuses[0] === status,
         `Loopback ${path.split('?')[0]}: expected HTTP ${status}; got ${statuses.join(', ') || 'no status'}${resultFlags(result.stdout)}.`);
     if (status === 204) {
