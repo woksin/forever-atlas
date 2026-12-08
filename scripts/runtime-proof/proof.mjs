@@ -6,7 +6,9 @@ import {
 } from './stack.mjs';
 
 const diagnostics = '/api/diagnostics/health';
-const workspaceList = '/api/workspaces/workspace/listing/all-workspaces';
+// Arc answers a one-shot GET on an observable query with 202 unless it is asked to wait for the first result.
+const firstResult = { waitForFirstResult: 'true', waitForFirstResultTimeout: '10' };
+const workspaceList = `/api/workspaces/workspace/listing/all-workspaces?${new URLSearchParams(firstResult)}`;
 const observerId = 'workspace-source-index';
 const createEvent = 'workspace-created';
 const checks = {
@@ -111,7 +113,7 @@ async function prove() {
             /^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(created.response),
         'Demo import command did not return success and a workspace ID.');
         workspaceId = created.response;
-        characterList = `/api/characters/roster/directory/characters-in-workspace?${new URLSearchParams({ workspaceId })}`;
+        characterList = `/api/characters/roster/directory/characters-in-workspace?${new URLSearchParams({ workspaceId, ...firstResult })}`;
         await waitForProjection(
             () => workspaces()?.some(({ id }) => id === workspaceId) === true && characters()?.length > 0,
             'Demo workspace and roster did not both appear within 45 seconds.');
