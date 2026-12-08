@@ -3,12 +3,15 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Stack, Typography } from '@mui/material';
 import { QueryState } from '../../../Design/QueryState';
 import { formatCopper } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { CostBasisForItem, type ItemCostBasis } from './CostBasis';
 import { costBasisText } from './costBasisText';
+
+const detailSize = 'text-[length:var(--cratis-font-size-sm)]';
+const detailText = `${detailSize} leading-[1.43]`;
+const secondaryText = 'text-[color:var(--cratis-text-color-secondary)]';
 
 const CostBasisValues = ({ basis }: { basis: ItemCostBasis }) => {
     const text = useTranslation(costBasisText);
@@ -30,20 +33,20 @@ const CostBasisValues = ({ basis }: { basis: ItemCostBasis }) => {
     });
 
     return <>
-        <Typography variant='body2'>{fill(text.basis, { cost: money(basis.averageUnitCopper) })}</Typography>
-        {basis.sources.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noSources}</Typography>}
-        {basis.sources.map(source => <Typography key={source.source} variant='body2' color='text.secondary'>
+        <p className={detailText}>{fill(text.basis, { cost: money(basis.averageUnitCopper) })}</p>
+        {basis.sources.length === 0 && <p className={`${detailText} ${secondaryText}`}>{text.noSources}</p>}
+        {basis.sources.map(source => <p key={source.source} className={`${detailText} ${secondaryText}`}>
             {fill(text.source, {
                 name: text.sources[source.source as keyof typeof text.sources] ?? source.source,
                 cost: money(source.averageUnitCopper), records: source.records,
             })}
             {source.unpricedRecords > 0 && ` · ${fill(text.unpriced, { records: source.unpricedRecords })}`}
-        </Typography>)}
-        <Typography variant='body2'>
+        </p>)}
+        <p className={detailText}>
             {askValue}{ask?.isFixture && ` · ${text.fixture}`}{ask && !ask.isFresh && ` · ${text.notFresh}`}
-        </Typography>
-        <Typography variant='body2'>{marginValue == null ? text.unknownMargin : fill(text.margin, { value: marginValue })}</Typography>
-        <Typography variant='caption' color='text.secondary'>{text.caveat}</Typography>
+        </p>
+        <p className={detailText}>{marginValue == null ? text.unknownMargin : fill(text.margin, { value: marginValue })}</p>
+        <small className={`${secondaryText} text-[length:var(--cratis-font-size-xs)] leading-[1.66]`}>{text.caveat}</small>
     </>;
 };
 
@@ -59,10 +62,10 @@ export const ItemCostBasisPanel = ({ workspaceId, itemId, marketKey, marketLoadi
     const [result] = CostBasisForItem.when(!marketLoading).use({ workspaceId, itemId, marketKey });
     const basis = result.data;
     const matches = basis?.workspaceId?.toString() === workspaceId.toString() && basis.itemId === itemId && basis.marketKey === marketKey;
-    return <Stack spacing={0.25}>
-        <Typography variant='subtitle2' component='h4'>{text.title}</Typography>
+    return <div className='flex flex-col gap-[2px]'>
+        <h4 className={`${detailSize} font-[number:var(--cratis-type-weight-medium)] leading-[1.57]`}>{text.title}</h4>
         <QueryState {...result} hasData={matches} isPerforming={marketLoading || result.isPerforming} isEmpty={!matches}>
             {matches && <CostBasisValues basis={basis} />}
         </QueryState>
-    </Stack>;
+    </div>;
 };

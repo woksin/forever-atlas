@@ -1,23 +1,26 @@
 import { useState, type ChangeEvent } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, Paper, Stack, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, Surface } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { useCommandRunner } from '../../useCommandRunner';
+import { farmingText } from '../../farmingText';
 import { authoredRouteText } from '../authoredRouteText';
 import { ImportFarmRouteFile } from '../ImportingFile/ImportingFile';
 import { RouteDefinitionDetails, type RouteDefinition } from '../ListingAuthored/RouteDefinitionDetails';
+import { FarmRouteFilePanelViewModel } from './FarmRouteFilePanelViewModel';
 import { PreviewFarmRouteFile } from './PreviewingFile';
+import '../routes.css';
 
-export const FarmRouteFilePanel = ({ workspaceId }: { workspaceId: Guid }) => {
+export const FarmRouteFilePanel = withViewModel<FarmRouteFilePanelViewModel, { workspaceId: Guid }>(FarmRouteFilePanelViewModel, ({ viewModel: runner, props: { workspaceId } }) => {
     const text = useTranslation(authoredRouteText);
+    const { common } = useTranslation(farmingText);
     const [preview, , clearPreview] = PreviewFarmRouteFile.use();
     const [importRoute, , clearImport] = ImportFarmRouteFile.use();
     const [review, setReview] = useState<{ content: string; definition: RouteDefinition; routeId: Guid; versionId: Guid }>();
     const [fileFailure, setFileFailure] = useState(false);
     const [imported, setImported] = useState(false);
-    const [reading, setReading] = useState(false);
-    const runner = useCommandRunner();
-    const busy = reading || runner.busy;
+    const busy = runner.busy;
 
     const readFile = async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.currentTarget.files?.[0];
@@ -25,64 +28,53 @@ export const FarmRouteFilePanel = ({ workspaceId }: { workspaceId: Guid }) => {
         if (!file || busy) return;
         setReview(undefined);
         setImported(false);
-        runner.clear();
+        runner.clearError();
         setFileFailure(false);
         if (file.size > 64 * 1024) {
             setFileFailure(true);
             return;
         }
-        setReading(true);
+        runner.startReading();
         try {
             const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-            preview.content = content;
-            await runner.run(async () => {
-                const outcome = await preview.execute();
-                if (outcome.isSuccess && outcome.response) {
-                    setReview({ content, definition: outcome.response, routeId: Guid.create(), versionId: Guid.create() });
-                } else if (outcome.isSuccess) {
-                    setFileFailure(true);
-                }
-                return outcome;
-            }, text.fileFailed);
+            const { succeeded, definition } = await runner.preview(preview, content, text.fileFailed);
+            if (definition) setReview({ content, definition, routeId: Guid.create(), versionId: Guid.create() });
+            else if (succeeded) setFileFailure(true);
         } catch {
             setFileFailure(true);
         } finally {
             clearPreview();
-            setReading(false);
+            runner.stopReading();
         }
     };
 
     const confirmImport = async () => {
         if (!review || busy) return;
         importRoute.workspaceId = workspaceId;
-        importRoute.routeId = review.routeId;
+        importRoute.routeId = review.routeId.toString();
         importRoute.versionId = review.versionId;
         importRoute.content = review.content;
-        try {
-            if (await runner.run(() => importRoute.execute())) {
-                setReview(undefined);
-                setImported(true);
-            }
-        } finally {
-            clearImport();
+        if (await runner.importFile(importRoute, clearImport, common.saveFailed)) {
+            setReview(undefined);
+            setImported(true);
         }
     };
 
-    return <Stack spacing={1} sx={{ alignItems: 'flex-start' }}>
-        <Typography component='label' variant='body2'>
+    return <div className='farm-routes__stack farm-routes__stack--tight farm-routes__stack--start'>
+        <label className='farm-routes__body'>
             {text.file}<br />
             <input type='file' accept='.json,application/json' disabled={busy} onChange={event => { void readFile(event); }} />
-        </Typography>
-        {fileFailure && <Alert severity='error'>{text.fileFailed}</Alert>}
-        {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-        {imported && <Alert severity='success'>{text.imported}</Alert>}
-        {review && <Paper variant='outlined' sx={{ p: 2, width: '100%' }}>
-            <Typography component='h3' variant='subtitle1'>{text.review}</Typography>
+        </label>
+        {fileFailure && <Message severity='error' text={text.fileFailed} />}
+        {runner.error && <Message severity='error' text={runner.error} />}
+        {imported && <div role='alert'><Message severity='success' text={text.imported} live={false} /></div>}
+        {review && <Surface className='farm-routes__card farm-routes__card--full'>
+            <h3 className='farm-routes__subtitle'>{text.review}</h3>
             <RouteDefinitionDetails definition={review.definition} />
-            <Stack direction='row' spacing={1} sx={{ mt: 2 }}>
-                <Button variant='contained' disabled={busy} onClick={() => { void confirmImport(); }}>{text.importFile}</Button>
-                <Button disabled={busy} onClick={() => { setReview(undefined); runner.clear(); }}>{text.cancel}</Button>
-            </Stack>
-        </Paper>}
-    </Stack>;
-};
+            <div className='farm-routes__row farm-routes__row--spaced'>
+                <Button disabled={busy} onClick={() => { void confirmImport(); }}>{text.importFile}</Button>
+                <Button variant='ghost' disabled={busy} onClick={() => { setReview(undefined); runner.clearError(); }}>{text.cancel}</Button>
+            </div>
+        </Surface>}
+    </div>;
+});

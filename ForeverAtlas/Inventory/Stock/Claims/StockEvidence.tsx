@@ -3,7 +3,7 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Button, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
 import { useId, useState } from 'react';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { designText } from '../../../Design/designText';
@@ -14,6 +14,7 @@ import { WithGlossary } from '../../../Glossary/GlossaryHint';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { type ItemStock, type StockObservation, type StockPosition, StockForItem } from './Claims';
 import { stockText } from './stockText';
+import '../../inventory.css';
 
 const label = (labels: Record<string, string>, key: string) => Object.prototype.hasOwnProperty.call(labels, key) ? labels[key] : key;
 
@@ -32,13 +33,13 @@ const Shortfall = ({ position }: { position: StockPosition }) => {
     const observedDeficit = position.observedDeficit ?? 0;
     const freshDeficit = position.freshDeficit ?? 0;
     return <>
-        {observedDeficit > 0 && <Typography variant='caption' color='warning.main' display='block'>
+        {observedDeficit > 0 && <span className='inventory-caption inventory-caption--block inventory-warning'>
             {format.fill(position.isEstimate ? text.observedShortfall : text.overClaimed, { quantity: observedDeficit })}
-        </Typography>}
+        </span>}
         {position.isEstimate && freshDeficit > observedDeficit &&
-            <Typography variant='caption' color='warning.main' display='block'>
+            <span className='inventory-caption inventory-caption--block inventory-warning'>
                 {format.fill(text.freshShortfall, { quantity: freshDeficit })}
-            </Typography>}
+            </span>}
     </>;
 };
 
@@ -52,26 +53,26 @@ export const StockSummary = ({ position, sellQuantity }: { position: StockPositi
     const text = useTranslation(stockText);
     const format = useMessageFormat();
     const quantity = freeLabel(position, text, format);
-    const summary = <Typography variant='body2' component='span'>{format.fill(text.free, { quantity })}</Typography>;
-    return <Box>
+    const summary = <span className='inventory-body'>{format.fill(text.free, { quantity })}</span>;
+    return <div>
         {position.isEstimate && position.freeMinimum != null ? <WithGlossary term='estimate'>{summary}</WithGlossary> : summary}
         <Shortfall position={position} />
-        {position.hasClaims && <Typography variant='caption' color='warning.main' display='block'>
+        {position.hasClaims && <span className='inventory-caption inventory-caption--block inventory-warning'>
             {saleWarning(position, sellQuantity, text)}
-        </Typography>}
-    </Box>;
+        </span>}
+    </div>;
 };
 
 export const ClaimList = ({ claims }: { claims: ItemStock['claims'] }) => {
     const text = useTranslation(stockText);
     const format = useMessageFormat();
-    if (!claims.length) return <Typography variant='body2'>{text.noClaims}</Typography>;
-    return <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
-        {claims.map((claim, index) => <Typography key={index} component='li' variant='body2'>
+    if (!claims.length) return <p className='inventory-body'>{text.noClaims}</p>;
+    return <ul className='inventory-list'>
+        {claims.map((claim, index) => <li key={index} className='inventory-body'>
             {[label(text.sources, claim.source), claim.name, claim.owners.join(', ')].filter(Boolean).join(' · ')}{' — '}
             {claim.quantity == null ? text.noQuantity : format.fill(text.quantity, { quantity: claim.quantity, counted: claim.countedQuantity })}
-        </Typography>)}
-    </Box>;
+        </li>)}
+    </ul>;
 };
 
 const observationAge = (holding: StockObservation, evidence: ReturnType<typeof designText.forLocale>['evidence'],
@@ -84,19 +85,19 @@ export const HoldingList = ({ holdings }: { holdings: ItemStock['holdings'] }) =
     const text = useTranslation(stockText);
     const { evidence } = useTranslation(designText);
     const format = useMessageFormat();
-    if (!holdings.length) return <Typography variant='body2'>{text.noHoldings}</Typography>;
-    return <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
-        {holdings.map(holding => <Box key={`${holding.characterId}:${holding.location}`} component='li' sx={{ my: 0.5 }}>
-            <Typography variant='body2' component='span'>
+    if (!holdings.length) return <p className='inventory-body'>{text.noHoldings}</p>;
+    return <ul className='inventory-list'>
+        {holdings.map(holding => <li key={`${holding.characterId}:${holding.location}`} className='inventory-list__item'>
+            <span className='inventory-body'>
                 {holding.characterName} · {label(text.locations, holding.location)} · {holding.quantity == null ? evidence.unknown : format.number(holding.quantity)}
                 {' · '}{observationAge(holding, evidence, format)}
                 {holding.knowledge === 'stale' && ` · ${evidence.stale}`}
                 {holding.knowledge === 'unknown' && holding.observedAt && ` · ${evidence.unknown}`}
                 {!holding.countsTowardsStock && ` · ${text.excluded}`}{' '}
-            </Typography>
+            </span>
             <CompletenessChip completeness={holding.completeness} />
-        </Box>)}
-    </Box>;
+        </li>)}
+    </ul>;
 };
 
 interface StockRequest { workspaceId: Guid; itemId: number }
@@ -106,19 +107,19 @@ const LoadedStock = ({ workspaceId, itemId }: StockRequest) => {
     const { evidence } = useTranslation(designText);
     const format = useMessageFormat();
     const [result] = StockForItem.use({ workspaceId, itemId });
-    const stock = result.data;
-    return <QueryState {...result}>
+    const stock = result.isReady && result.hasData ? result.data : undefined;
+    return <QueryState {...result} hasData={result.hasData}>
         {stock?.itemId === itemId && stock.workspaceId?.toString() === workspaceId.toString() ? <>
-            {stock.isDemo && <Typography variant='caption'>{evidence.demo}</Typography>}
-            <Typography variant='body2'>{format.fill(text.totals, {
+            {stock.isDemo && <span className='inventory-caption inventory-caption--plain'>{evidence.demo}</span>}
+            <p className='inventory-body'>{format.fill(text.totals, {
                 held: stock.position.observedHeld == null ? evidence.unknown : format.number(stock.position.observedHeld),
                 claimed: stock.position.countedClaims,
-            })}</Typography>
-            <Typography variant='subtitle2'>{text.claims}</Typography>
+            })}</p>
+            <h6 className='inventory-subtitle'>{text.claims}</h6>
             <ClaimList claims={stock.claims} />
-            <Typography variant='subtitle2'>{text.holdings}</Typography>
+            <h6 className='inventory-subtitle'>{text.holdings}</h6>
             <HoldingList holdings={stock.holdings} />
-        </> : <Typography variant='body2'>{text.unavailable}</Typography>}
+        </> : <p className='inventory-body'>{text.unavailable}</p>}
     </QueryState>;
 };
 
@@ -127,13 +128,12 @@ export const StockDetails = ({ workspaceId, itemId, itemName }: StockRequest & {
     const format = useMessageFormat();
     const id = useId();
     const [open, setOpen] = useState(false);
-    return <Box>
-        <Button size='small' aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
+    return <div>
+        <Button size='small' variant='ghost' aria-expanded={open} aria-controls={id} onClick={() => setOpen(!open)}>
             {format.fill(open ? text.hideDetails : text.showDetails, { item: itemName })}
         </Button>
-        <Box id={id} hidden={!open}>
+        <div id={id} hidden={!open}>
             {open && <LoadedStock key={`${workspaceId}:${itemId}`} workspaceId={workspaceId} itemId={itemId} />}
-        </Box>
-    </Box>;
+        </div>
+    </div>;
 };
-EOF

@@ -177,7 +177,7 @@ internal static class RestockShortfalls
             bags.Section.Knowledge == Knowledge.Stale || bank.Section.Knowledge == Knowledge.Stale,
             profile.SavedAt, lines,
             lines.Count(line => line.State == RestockState.Short), lines.Count(line => line.State == RestockState.Unknown),
-            nextRaid?.PlannedAt, nextRaid?.ContentName)
+            nextRaid?.PlannedAt, nextRaid?.ContentName?.Value)
         {
             NextRaidId = nextRaid?.Id.Value,
             NextRaidScheduledAt = nextRaid?.History.LastOrDefault()?.ReplacedAt ?? nextRaid?.CreatedAt

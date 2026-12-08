@@ -1,10 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Alert, Link } from '@mui/material';
 import { useLocale, useTranslation } from '@cratis/arc.react';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { Link as RouterLink } from 'react-router-dom';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { DropAttemptsInWorkspace } from './Tracking';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
@@ -19,7 +19,7 @@ export const DropAttemptsTodaySignal = ({ workspaceId }: { workspaceId: Guid }) 
     if (open.length === 0) return null;
     const longest = open.reduce((most, target) => target.attempts > most.attempts ? target : most);
     return (
-        <Alert severity='info'>
+        <Message severity='info'>
             {fillTemplate(dropSignal.hunting, {
                 count: open.length,
                 drops: open.length === 1 ? dropSignal.drop : dropSignal.drops,
@@ -28,7 +28,7 @@ export const DropAttemptsTodaySignal = ({ workspaceId }: { workspaceId: Guid }) 
                 attemptWord: longest.attempts === 1 ? dropSignal.attempt : dropSignal.attempts,
             })}
             {longest.chanceSeenByNow != null && fillTemplate(dropSignal.chance, { chance: formatChance(longest.chanceSeenByNow, locale) })}.{' '}
-            <Link component={RouterLink} to={`/farming/drop-attempts?workspace=${workspaceId}`}>{dropSignal.open}</Link>
-        </Alert>
+            <AtlasLink to={`/farming/drop-attempts?workspace=${workspaceId}`}>{dropSignal.open}</AtlasLink>
+        </Message>
     );
 };

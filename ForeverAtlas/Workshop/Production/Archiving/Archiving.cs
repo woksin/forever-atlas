@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workshop.Production.Archiving;
 
@@ -22,5 +23,6 @@ public record ArchiveProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId) : IC
     public sealed record ArchiveDecision(bool ShouldAppend);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("production-plan-archived")]
 public record PlanArchived;

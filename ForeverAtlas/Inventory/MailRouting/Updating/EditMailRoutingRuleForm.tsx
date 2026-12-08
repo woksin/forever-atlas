@@ -2,14 +2,16 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { UpdateMailRoutingRule } from './Updating';
-import { applyRuleInput, type RuleInput, useRuleFields } from '../MailRoutingRuleFields';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
+import { type RuleInput, useRuleFields } from '../MailRoutingRuleFields';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
+import { EditMailRoutingRuleFormViewModel } from './EditMailRoutingRuleFormViewModel';
 import { inventoryText } from '../../inventoryText';
-import { stackedFormSx } from '../../../Design/responsive';
+import '../../inventory.css';
 
 export interface EditMailRoutingRuleFormProps {
     workspaceId: Guid;
@@ -21,31 +23,26 @@ export interface EditMailRoutingRuleFormProps {
 }
 
 /** Changes one routing rule in place. The rule keeps its position among rules of the same priority. */
-export const EditMailRoutingRuleForm = ({ workspaceId, ruleId, rule, characters, onClose }: EditMailRoutingRuleFormProps) => {
+export const EditMailRoutingRuleForm = withViewModel<EditMailRoutingRuleFormViewModel, EditMailRoutingRuleFormProps>(EditMailRoutingRuleFormViewModel, ({ viewModel: form, props: { workspaceId, ruleId, rule, characters, onClose } }) => {
     const { form: text } = useTranslation(inventoryText).mail;
     const [update] = UpdateMailRoutingRule.use();
-    const runner = useCommandRunner();
     const { fields, input } = useRuleFields(workspaceId, characters, rule);
 
     const submit = async () => {
         if (!input) return;
-        const done = await runner.run(() => {
-            update.ruleId = ruleId as never;
-            applyRuleInput(update as never, input);
-            return update.execute();
-        }, text.editFailed);
+        const done = await form.update(update, ruleId as never, input, text.editFailed);
         if (done) onClose();
     };
 
     return (
-        <Box component='form' onSubmit={event => { event.preventDefault(); void submit(); }} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, py: 1 }}>
-            <Typography variant='subtitle2' component='h3'>{text.editTitle}</Typography>
+        <form className='inventory-stack inventory-stack--roomy inventory-stack--padded' onSubmit={event => { event.preventDefault(); void submit(); }}>
+            <h3 className='inventory-title'>{text.editTitle}</h3>
             {fields}
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
-                <Button type='submit' variant='contained' disabled={runner.busy || !input}>{text.save}</Button>
-                <Button color='inherit' disabled={runner.busy} onClick={onClose}>{text.cancel}</Button>
-            </Box>
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-        </Box>
+            <div className='inventory-form-actions'>
+                <Button type='submit' disabled={form.busy || !input}>{text.save}</Button>
+                <Button variant='ghost' disabled={form.busy} onClick={onClose}>{text.cancel}</Button>
+            </div>
+            {form.error && <Message severity='error' text={form.error} />}
+        </form>
     );
-};
+});

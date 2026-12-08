@@ -1,13 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Alert, Box, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { useTranslation } from '@cratis/arc.react';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
 import { MailCapacityStatus } from './MailCapacityStatus';
 import type { MailPlan } from './Planning';
+import '../../inventory.css';
 
 type DestinationCapacity = MailPlan['destinationCapacity'][number];
 
@@ -28,23 +29,24 @@ export const MailCapacitySummary = ({ destinations }: { destinations: Destinatio
     };
 
     return (
-        <Box component='section' sx={{ display: 'grid', gap: 1 }}>
-            <Typography variant='subtitle1' component='h3'>{text.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
+        <section className='inventory-grid'>
+            <h3 className='inventory-subtitle'>{text.title}</h3>
+            <p className='inventory-body inventory-secondary'>{text.note}</p>
             {destinations.map(destination => {
                 const status = Number(destination.status);
                 const state = text.states[status] ?? text.states[MailCapacityStatus.unknown];
                 const demand = destination.estimatedSlots != null
                     ? format.fill(text.demand, { slots: destination.estimatedSlots }) : text.demandUnknown;
                 const storage = format.fill(text.storage, { bags: spaceLabel(destination.bags), bank: spaceLabel(destination.bank) });
-                return <Alert key={destination.destinationId.toString()} variant='outlined'
-                    severity={status === MailCapacityStatus.fitsBags ? 'info' : 'warning'}>
-                    <Typography variant='body2' sx={{ fontWeight: 600 }}>
-                        {format.fill(text.recipientState, { name: destination.destinationName, state })}
-                    </Typography>
-                    <Typography variant='body2'>{demand} {storage}</Typography>
-                </Alert>;
+                return <div key={destination.destinationId.toString()} role='alert'>
+                    <Message severity={status === MailCapacityStatus.fitsBags ? 'info' : 'warn'} live={false} text={<>
+                        <p className='inventory-body inventory-strong'>
+                            {format.fill(text.recipientState, { name: destination.destinationName, state })}
+                        </p>
+                        <p className='inventory-body'>{demand} {storage}</p>
+                    </>} />
+                </div>;
             })}
-        </Box>
+        </section>
     );
 };

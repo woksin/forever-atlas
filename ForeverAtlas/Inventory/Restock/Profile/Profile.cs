@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Inventory.Restock.Profile;
 
@@ -61,5 +62,6 @@ public class SaveRestockProfileValidator : CommandValidator<SaveRestockProfile>
         (item.Note is null || (item.Note.Length <= 160 && !item.Note.Any(char.IsControl)));
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("restock-profile-saved")]
 public record RestockProfileSaved(WorkspaceId WorkspaceId, CharacterId CharacterId, RestockTarget[] Items);

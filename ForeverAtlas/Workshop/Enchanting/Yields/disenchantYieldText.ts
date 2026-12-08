@@ -1,4 +1,4 @@
-import { defineTranslations } from '@cratis/arc.react';
+import { defineTranslations } from '@cratis/arc/localization';
 
 export const disenchantYieldText = defineTranslations('en', {
     title: 'Observed disenchant yields', empty: 'No attributable disenchant receipts observed yet.',

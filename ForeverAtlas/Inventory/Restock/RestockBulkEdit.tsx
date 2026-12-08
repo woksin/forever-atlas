@@ -3,25 +3,27 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { Button, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import type { Guid } from '@cratis/fundamentals';
+import { Button } from '@cratis/components/Common';
 import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
-import { BulkPreviewRow, BulkSelection, maxBulkChanges, applyBulkEdit } from '../../Design/BulkEdit/bulkEdit';
+import { BulkPreviewRow, BulkSelection, maxBulkChanges } from '../../Design/BulkEdit/bulkEdit';
 import type { CharacterNames } from '../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { ApplyBulkEdit } from '../../Workspaces/Changes/BulkEditing/BulkEditing';
-import { BulkEditAction } from '../../Workspaces/Changes/BulkEditing/BulkEditAction';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
 import { type ItemNames, itemName } from '../ItemCatalog/Listing/ItemLabel';
 import { inventoryText } from '../inventoryText';
+import { ApplyRestockBulkEdit } from './BulkEditing/BulkEditing';
+import { type RestockBulkTarget, RestockBulkEditViewModel } from './RestockBulkEditViewModel';
 import type { RestockOverview } from './Shortfall/Shortfall';
+import '../inventory.css';
 
 type RestockCharacter = RestockOverview['characters'][number];
 type RestockLine = RestockCharacter['lines'][number];
 type Action = 'copy' | 'move' | 'remove';
-type Target = { itemId: number; itemName: string; targetQuantity: number; note?: string };
+type Target = RestockBulkTarget;
 
 // SaveRestockProfile takes at most this many targets per character.
 const maxTargets = 100;
@@ -44,10 +46,10 @@ interface RestockBulkEditProps {
 }
 
 /** Previews the selected rows before applying one atomic change. */
-export const RestockBulkEdit = ({ workspaceId, profiles, visibleProfiles, names, characters, selection }: RestockBulkEditProps) => {
+export const RestockBulkEdit = withViewModel<RestockBulkEditViewModel, RestockBulkEditProps>(RestockBulkEditViewModel, ({ viewModel, props: { workspaceId, profiles, visibleProfiles, names, characters, selection } }) => {
     const { restockBulk: text } = useTranslation(inventoryText);
     const format = useMessageFormat();
-    const [bulk, setBulk] = ApplyBulkEdit.use();
+    const [bulk] = ApplyRestockBulkEdit.use();
     const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
     const [targets, setTargets] = useState<string[]>([]);
@@ -106,9 +108,8 @@ export const RestockBulkEdit = ({ workspaceId, profiles, visibleProfiles, names,
     const { rows, next } = action ? plan() : { rows: [], next: new Map<string, Target[]>() };
 
     const apply = () => {
-        const profiles = [...next].map(([characterId, after]) => ({ characterId: Guid.parse(characterId), before: linesOf(characterId).map(targetOf), after }));
-        setBulk({ workspaceId, action: BulkEditAction.restock, profiles });
-        return applyBulkEdit(() => bulk.execute(), text.failed, undoToast.expect);
+        const changes = [...next].map(([characterId, after]) => ({ characterId, before: linesOf(characterId).map(targetOf), after }));
+        return viewModel.apply(bulk, workspaceId, changes, text.failed, undoToast.expect);
     };
     const close = (applied: boolean) => {
         setAction(undefined);
@@ -118,19 +119,19 @@ export const RestockBulkEdit = ({ workspaceId, profiles, visibleProfiles, names,
 
     return <>
         <BulkEditBar count={selected.length} selection={selection} shown={shown.map(({ profile, line }) => restockRowKey(profile.characterId, line.itemId))}>
-            <Button size='small' variant='outlined' onClick={() => { setTargets([]); setAction('copy'); }}>{text.copy}</Button>
-            <Button size='small' variant='outlined' onClick={() => { setTargets([]); setAction('move'); }}>{text.move}</Button>
-            <Button size='small' variant='outlined' onClick={() => setAction('remove')}>{text.remove}</Button>
+            <Button size='small' variant='outline' onClick={() => { setTargets([]); setAction('copy'); }}>{text.copy}</Button>
+            <Button size='small' variant='outline' onClick={() => { setTargets([]); setAction('move'); }}>{text.move}</Button>
+            <Button size='small' variant='outline' onClick={() => setAction('remove')}>{text.remove}</Button>
         </BulkEditBar>
         {action && (
             <BulkEditDialog title={title} rows={rows} undoable ready={(action === 'remove' || targets.length > 0) && next.size <= maxBulkChanges}
                 onApply={apply} onClose={close}>
                 {action !== 'remove' && <>
-                    <Typography variant='body2' color='text.secondary'>{text.replaceHelp}</Typography>
+                    <p className='inventory-body inventory-secondary'>{text.replaceHelp}</p>
                     <BulkCharacterSelect multiple={action === 'copy'} characters={characters} value={targets} onChange={setTargets} />
                 </>}
             </BulkEditDialog>
         )}
         {undoToast.element}
     </>;
-};
+});

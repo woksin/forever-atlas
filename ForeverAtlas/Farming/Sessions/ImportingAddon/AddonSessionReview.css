@@ -1,0 +1,51 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.addon-session-review__heading {
+    margin: 0;
+    font-size: 1.1em;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.addon-session-review__warnings {
+    margin: 0;
+    padding-inline-start: 16px;
+}
+
+.addon-session-review__sessions {
+    display: grid;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.addon-session-review__session {
+    display: grid;
+    gap: 4px;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--cratis-surface-border);
+}
+
+.addon-session-review__title {
+    margin: 0;
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.addon-session-review__text {
+    margin: 0;
+}
+
+.addon-session-review__text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.addon-session-review__loot {
+    margin: 0;
+    padding-inline-start: 24px;
+}
+
+.addon-session-review__import {
+    justify-self: start;
+}

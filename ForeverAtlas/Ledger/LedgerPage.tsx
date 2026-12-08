@@ -4,11 +4,14 @@
 import { ReactNode, useEffect, useRef, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { Chip, Message } from '@cratis/components/Display';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { LedgerLine, LedgerStatement, StatementForWorkspace } from './Statement/Statement';
 import { VoidLedgerEntry } from './Entries/Voiding/Voiding';
+import { VoidButtonViewModel } from './Entries/Voiding/VoidButtonViewModel';
 import { RecordEntryForm } from './Entries/Recording/RecordEntryForm';
 import { formatRaidDate, GdkpLedgerPanel } from './Gdkp/Listing/GdkpLedgerPanel';
 import { CashDirection } from './CashDirection';
@@ -31,35 +34,34 @@ import { LootVendorMinimumNote } from '../Farming/Pricing/VendorFloors/LootVendo
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { RulesetFilterSelect } from '../Characters/Filter/RulesetFilterSelect';
-import { useCommandRunner } from '../Farming/useCommandRunner';
 import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farming/money';
-import { panelPadding } from '../Design/responsive';
-import { CardTable } from '../Design/CardTable';
+import { NativeCardTable } from '../Design/NativeCardTable';
 import { LedgerDownloadHeading } from './LedgerDownloadHeading';
-import { RowPageControls, rowViewportSx, usePageOffset, VirtualTableBody } from '../Design/RowWindow';
+import { RowPageControls, usePageOffset, VirtualTableBody } from '../Design/RowWindow';
 import { TableId } from '../Layout/TablePreferences/TableId';
 import { TablePreferenceControls } from '../Layout/TablePreferences/TablePreferenceControls';
 import { useTablePreferences } from '../Layout/TablePreferences/useTablePreferences';
+import './Ledger.css';
 
 const Figure = ({ label, value, note }: { label: string; value: string; note?: ReactNode }) => (
-    <Paper variant='outlined' sx={{ p: 1.5, minWidth: 190, flexGrow: 1 }}>
-        <Typography variant='overline' color='text.secondary' component='div'>{label}</Typography>
-        <Typography variant='h6' component='div'>{value}</Typography>
-        {note && <Typography variant='caption' color='text.secondary' component='div'>{note}</Typography>}
-    </Paper>
+    <Surface className='ledger-figure'>
+        <div className='ledger-figure__label'>{label}</div>
+        <div className='ledger-figure__value'>{value}</div>
+        {note && <div className='ledger-figure__note'>{note}</div>}
+    </Surface>
 );
 
-const VoidButton = ({ line }: { line: LedgerLine }) => {
+const VoidButton = withViewModel<VoidButtonViewModel, { line: LedgerLine }>(VoidButtonViewModel, ({ viewModel: voiding, props: { line } }) => {
     const { page: text } = useTranslation(ledgerText);
     const [command] = VoidLedgerEntry.use();
-    const runner = useCommandRunner();
+    const error = voiding.feedback.errors.join(' ');
     return (
         <>
-            <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { command.entryId = line.originId as never; return command.execute(); }, text.voidFailed)}>{text.voidAction}</Button>
-            {runner.error && <Typography variant='caption' color='error' component='div'>{runner.error}</Typography>}
+            <Button size='small' variant='ghost' disabled={voiding.feedback.busy} onClick={() => voiding.voidEntry(command, line, text.voidFailed)}>{text.voidAction}</Button>
+            {error && <div className='ledger-caption ledger-caption--error'>{error}</div>}
         </>
     );
-};
+});
 
 const SampleDataChip = ({ shown, totals = false }: { shown: boolean; totals?: boolean }) => {
     const { page: text } = useTranslation(ledgerText);
@@ -68,11 +70,11 @@ const SampleDataChip = ({ shown, totals = false }: { shown: boolean; totals?: bo
     }
 
     return totals ? (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Chip size='small' variant='outlined' label={text.sampleData} />
-            <Typography variant='caption' color='text.secondary'>{text.sampleNote}</Typography>
-        </Box>
-    ) : <Chip size='small' variant='outlined' label={text.sampleData} sx={{ ml: 1 }} />;
+        <div className='ledger-sample'>
+            <Chip label={text.sampleData} />
+            <span className='ledger-caption ledger-caption--secondary'>{text.sampleNote}</span>
+        </div>
+    ) : <Chip label={text.sampleData} className='ledger-chip--inline' />;
 };
 
 const VendorFloorFigure = ({ workspaceId }: { workspaceId: string }) => {
@@ -81,14 +83,14 @@ const VendorFloorFigure = ({ workspaceId }: { workspaceId: string }) => {
     const format = useMessageFormat();
     const [floors] = FarmVendorFloorsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const minimum = floors.data?.account;
-    return <QueryState {...floors}>
+    return <QueryState {...floors} hasData={floors.hasData}>
         {minimum && <Figure label={text.vendorFloorFigure} value={formatOptionalCopper(minimum.totalCopper, evidence.unknown, format.locale)} note={<LootVendorMinimumNote minimum={minimum} />} />}
     </QueryState>;
 };
 
 const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const { evidence } = useTranslation(designText);
-    const { page: text } = useTranslation(ledgerText);
+    const { page: text, record } = useTranslation(ledgerText);
     const { categoryLabels, originLabels, statusLabels } = useLedgerLabels();
     const format = useMessageFormat();
     const signed = (copper: number, alwaysSign = false) => formatSignedCopper(copper, alwaysSign, format.locale);
@@ -122,18 +124,18 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
 
     return (
         <>
-            <Alert severity='info'>{text.intro}</Alert>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, alignItems: 'center' }}>
+            <div role='alert'><Message severity='info' text={text.intro} live={false} /></div>
+            <div className='ledger-toolbar'>
                 <RulesetFilterSelect ruleset={ruleset} set={setRuleset} />
                 <CharacterFilterSelect characters={characters} filter={filter} />
-            </Box>
-            {ruleset && <Typography variant='caption' color='text.secondary'>{text.rulesetFilterNote}</Typography>}
-            {filter.characterId && <Typography variant='caption' color='text.secondary'>{ruleset ? text.combinedFilterNote : text.filterNote}</Typography>}
-            <QueryState isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+            </div>
+            {ruleset && <span className='ledger-caption ledger-caption--secondary'>{text.rulesetFilterNote}</span>}
+            {filter.characterId && <span className='ledger-caption ledger-caption--secondary'>{ruleset ? text.combinedFilterNote : text.filterNote}</span>}
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 {ready && (
                     <>
                         <SampleDataChip shown={statement.containsSampleData} totals />
-                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5 }} role='group' aria-label={ruleset ? text.rulesetTotals : text.accountTotals}>
+                        <div className='ledger-figures' role='group' aria-label={ruleset ? text.rulesetTotals : text.accountTotals}>
                             <Figure label={text.realizedIncome} value={signed(statement.account.incomeCopper)} />
                             <Figure label={text.realizedExpenses} value={signed(statement.account.expenseCopper)} />
                             <Figure label={text.realizedNet} value={signed(statement.account.netCopper, true)} />
@@ -142,95 +144,91 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                 value={optional(statement.account.estimatedUnsoldLootCopper)}
                                 note={<>{text.unsoldNote}{statement.unpricedLootLines > 0 ? format.fill(text.unpricedLines, { count: statement.unpricedLootLines }) : ''}</>} />
                             {!ruleset && <VendorFloorFigure workspaceId={workspaceId} />}
-                        </Box>
+                        </div>
 
-                        <Paper variant='outlined' component='section' aria-labelledby='ledger-characters-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                            <Typography id='ledger-characters-title' variant='h2' component='h2'>{text.perCharacter}</Typography>
-                            {shownTotals.length === 0 ? <Typography color='text.secondary'>{text.noCashFlows}</Typography> : (
-                                <TableContainer>
-                                    <CardTable size='small' aria-label={text.totalsAria}>
-                                        <TableHead>
-                                            <TableRow>{text.totalsHeadings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
-                                        </TableHead>
-                                        <TableBody>
-                                            {shownTotals.map(totals => (
-                                                <TableRow key={totals.characterId?.toString() ?? 'account'}>
-                                                    <TableCell>{characters.nameOf(totals.characterId)}</TableCell>
-                                                    <TableCell>{signed(totals.incomeCopper)}</TableCell>
-                                                    <TableCell>{signed(totals.expenseCopper)}</TableCell>
-                                                    <TableCell>{signed(totals.netCopper, true)}</TableCell>
-                                                    <TableCell>{optional(totals.estimatedUnsoldLootCopper)}</TableCell>
-                                                </TableRow>
-                                            ))}
-                                        </TableBody>
-                                    </CardTable>
-                                </TableContainer>
+                        <Surface as='section' className='ledger-panel' aria-labelledby='ledger-characters-title'>
+                            <h2 id='ledger-characters-title' className='ledger-heading'>{text.perCharacter}</h2>
+                            {shownTotals.length === 0 ? <p className='ledger-text ledger-text--secondary'>{text.noCashFlows}</p> : (
+                                <NativeCardTable aria-label={text.totalsAria}>
+                                    <thead>
+                                        <tr>{text.totalsHeadings.map(h => <th scope='col' key={h}>{h}</th>)}</tr>
+                                    </thead>
+                                    <tbody>
+                                        {shownTotals.map(totals => (
+                                            <tr key={totals.characterId?.toString() ?? 'account'}>
+                                                <td>{characters.nameOf(totals.characterId)}</td>
+                                                <td className='ledger-table__gold'>{signed(totals.incomeCopper)}</td>
+                                                <td className='ledger-table__gold'>{signed(totals.expenseCopper)}</td>
+                                                <td className='ledger-table__gold'>{signed(totals.netCopper, true)}</td>
+                                                <td className='ledger-table__gold'>{optional(totals.estimatedUnsoldLootCopper)}</td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </NativeCardTable>
                             )}
-                        </Paper>
+                        </Surface>
 
                         {statement.byCategory.length > 0 && (
-                            <Paper variant='outlined' component='section' aria-labelledby='ledger-categories-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                                <Typography id='ledger-categories-title' variant='h2' component='h2'>{text.byCategory}</Typography>
-                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+                            <Surface as='section' className='ledger-panel' aria-labelledby='ledger-categories-title'>
+                                <h2 id='ledger-categories-title' className='ledger-heading'>{text.byCategory}</h2>
+                                <div className='ledger-chips'>
                                     {statement.byCategory.map(total => (
                                         <Chip
                                             key={`${total.category}:${total.direction}`}
-                                            variant='outlined'
-                                            color={total.direction === CashDirection.income ? 'success' : 'default'}
+                                            className={total.direction === CashDirection.income ? 'ledger-chip--income' : undefined}
                                             label={`${categoryLabels[total.category]} ${signed(total.direction === CashDirection.income ? total.copper : -total.copper, true)} (${total.entries})`} />
                                     ))}
-                                </Box>
-                            </Paper>
+                                </div>
+                            </Surface>
                         )}
 
-                        <Paper variant='outlined' component='section' aria-labelledby='ledger-lines-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                        <Surface as='section' className='ledger-panel' aria-labelledby='ledger-lines-title'>
                             <LedgerDownloadHeading workspaceId={workspaceId} characterId={filter.characterId} ruleset={ruleset} />
                             <TablePreferenceControls table={table} headings={text.flowHeadings} />
-                            {current && lines.length === 0 ? <Typography color='text.secondary'>{text.nothingRecorded}</Typography> : (
-                                <TableContainer ref={viewport} tabIndex={0} sx={rowViewportSx} aria-busy={!current}>
-                                    <CardTable observeRows size='small' aria-label={text.realizedFlows}>
-                                        <TableHead>
-                                            <TableRow>{table.definition.columnIds.map((id, index) => table.isVisible(id) && (
-                                                <TableCell key={id} sortDirection={sortBy === id ? direction : false}>{text.flowHeadings[index]}</TableCell>
-                                            ))}</TableRow>
-                                        </TableHead>
+                            {current && lines.length === 0 ? <p className='ledger-text ledger-text--secondary'>{text.nothingRecorded}</p> : (
+                                <NativeCardTable observeRows density='compact' aria-label={text.realizedFlows}
+                                    regionRef={viewport} regionClassName='ledger-flows-viewport' regionBusy={!current}>
+                                        <thead>
+                                            <tr>{table.definition.columnIds.map((id, index) => table.isVisible(id) && (
+                                                <th scope='col' key={id} aria-sort={sortBy === id ? (direction === 'desc' ? 'descending' : 'ascending') : undefined}>{text.flowHeadings[index]}</th>
+                                            ))}</tr>
+                                        </thead>
                                         <VirtualTableBody rows={lines} scope={`${scope}:${offset}`} viewport={viewport}
                                             columns={table.preferences.visibleColumns.length} rowKey={line => line.key}
                                             renderRow={(line, key) => (
-                                                <TableRow data-window-row={key}>
-                                                    <TableCell>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, format.locale) : formatInstant(line.at, evidence.unknown, format.locale)}</TableCell>
-                                                    {table.isVisible('character') && <TableCell>
+                                                <tr data-window-row={key}>
+                                                    <td>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, format.locale) : formatInstant(line.at, evidence.unknown, format.locale)}</td>
+                                                    {table.isVisible('character') && <td>
                                                         {characters.nameOf(line.characterId)}
-                                                        {line.aliasOrigin && <Typography component='div' variant='caption' color='text.secondary'>
-                                                            {format.fill(text.aliasOrigin, { name: line.aliasOrigin })}
-                                                        </Typography>}
-                                                    </TableCell>}
-                                                    {table.isVisible('category') && <TableCell>{categoryLabels[line.category]}</TableCell>}
-                                                    {table.isVisible('description') && <TableCell>{line.description ?? ''}</TableCell>}
-                                                    <TableCell>
+                                                        {line.aliasOrigin && <div className='ledger-caption ledger-caption--secondary'>
+                                                            {format.fill(record.aliasOrigin, { name: line.aliasOrigin })}
+                                                        </div>}
+                                                    </td>}
+                                                    {table.isVisible('category') && <td>{categoryLabels[line.category]}</td>}
+                                                    {table.isVisible('description') && <td>{line.description ?? ''}</td>}
+                                                    <td>
                                                         {originLabels[line.origin]}
                                                         <SampleDataChip shown={line.isSample} />
                                                         {line.status !== LedgerLineStatus.counted && (
-                                                            <Box>
-                                                                <Chip size='small' variant='outlined' label={statusLabels[line.status]} />
-                                                                {line.provenance && <Typography variant='caption' color='text.secondary' component='div'>{line.provenance}</Typography>}
-                                                            </Box>
+                                                            <div>
+                                                                <Chip label={statusLabels[line.status]} />
+                                                                {line.provenance && <div className='ledger-caption ledger-caption--secondary'>{line.provenance}</div>}
+                                                            </div>
                                                         )}
-                                                    </TableCell>
-                                                    {table.isVisible('amount') && <TableCell>{signed(line.signedCopper, true)}</TableCell>}
-                                                    <TableCell>
+                                                    </td>
+                                                    {table.isVisible('amount') && <td className='ledger-table__gold'>{signed(line.signedCopper, true)}</td>}
+                                                    <td>
                                                         {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
                                                         {![LedgerOrigin.gdkp, LedgerOrigin.ownMailTransfer].includes(line.origin) && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
-                                                    </TableCell>
-                                                </TableRow>
+                                                    </td>
+                                                </tr>
                                             )}
                                         />
-                                    </CardTable>
-                                </TableContainer>
+                                    </NativeCardTable>
                             )}
                             <RowPageControls offset={offset} limit={rowLimit} count={lines.length} total={current?.totalLines}
                                 hasNext={!!current && offset + lines.length < current.totalLines} ready={!!current} setOffset={setOffset} />
-                        </Paper>
+                        </Surface>
                     </>
                 )}
             </QueryState>
@@ -240,10 +238,10 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
             <GoldDistributionPanel workspaceId={workspaceId} />
             <GoldHistoryPanel workspaceId={workspaceId} ruleset={ruleset} />
             <ReconciliationPanel workspaceId={workspaceId} characters={characters} />
-            <Paper variant='outlined' component='section' aria-labelledby='ledger-record-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-                <Typography id='ledger-record-title' variant='h2' component='h2'>{text.recordTitle}</Typography>
+            <Surface as='section' className='ledger-panel ledger-panel--roomy' aria-labelledby='ledger-record-title'>
+                <h2 id='ledger-record-title' className='ledger-heading'>{text.recordTitle}</h2>
                 <RecordEntryForm workspaceId={workspaceId} characters={characters} />
-            </Paper>
+            </Surface>
         </>
     );
 };
@@ -252,11 +250,11 @@ export const LedgerPage = () => {
     const { page: text } = useTranslation(ledgerText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>{text.title}</Typography>
+        <section className='ledger-page'>
+            <h1 className='ledger-page__title'>{text.title}</h1>
             {selected
                 ? <Ledger key={selected.id.toString()} workspaceId={selected.id.toString()} />
-                : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' section='ledger' message={text.noWorkspace} />}
-        </Box>
+                : isLoading ? <p className='ledger-text ledger-text--secondary'>{text.loading}</p> : <EmptyState reason='noImport' section='ledger' message={text.noWorkspace} />}
+        </section>
     );
 };

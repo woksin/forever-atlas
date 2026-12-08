@@ -1,8 +1,10 @@
+using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
 using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.DropAttempts.Reopening;
 
@@ -13,6 +15,7 @@ namespace ForeverAtlas.Farming.DropAttempts.Reopening;
 [Command]
 public record ReopenDropTarget(DropTargetId TargetId)
 {
+    [Unprotected("Only the target must stay unchanged. Reopening dismisses matching window IDs from this snapshot; windows outside it remain eligible.")]
     public async Task<Result<Dismissal, ValidationResult>> Provide(DropTarget? target, IReadModels rm)
     {
         if (target is null) return ValidationResult.Error("The drop target does not exist.", [nameof(TargetId)]);
@@ -25,5 +28,6 @@ public record ReopenDropTarget(DropTargetId TargetId)
     public sealed record Dismissal(Guid[] LootWindowIds);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("drop-target-reopened")]
 public record DropTargetReopened(Guid[] DismissedLootWindowIds);

@@ -2,6 +2,7 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.DropAttempts.MarkingObtained;
 
@@ -19,5 +20,6 @@ public record MarkDropTargetObtained(DropTargetId TargetId, CharacterId? Charact
 /// <summary>
 /// The player said they have the item. Without a stated time, the event's occurred time is when.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("drop-target-marked-obtained")]
 public record DropTargetMarkedObtained(CharacterId? CharacterId, DateTimeOffset? ObtainedAt);

@@ -1,10 +1,12 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Ledger.OwnTransfers;
 
 /// <summary>Both ends of one own-character mail transfer were observed, including pickup of all its contents.</summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("own-mail-transfer-completed")]
 public record OwnMailTransferCompleted(WorkspaceId WorkspaceId, CharacterId Sender, CharacterId Recipient, OwnMailReceipt Receipt)
 {

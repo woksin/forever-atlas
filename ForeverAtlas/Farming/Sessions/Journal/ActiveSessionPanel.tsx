@@ -2,9 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
+import { Button, Surface } from '@cratis/components/Common';
+import { Chip, Message } from '@cratis/components/Display';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { FarmSessionView } from './Journal';
 import { FarmSessionState } from '../FarmSessionState';
 import { FarmCostCategory } from '../FarmCostCategory';
@@ -19,13 +20,16 @@ import { AddFarmSessionNote } from '../Noting/Noting';
 import { AllReferencePrices } from '../../Pricing/Reference/Reference';
 import { RankingForWorkspace } from '../../Routes/Ranking/Ranking';
 import { CharacterNames } from '../../useCharacterNames';
-import { useCommandRunner } from '../../useCommandRunner';
 import { formatInstant, formatSignedCopper, parseGoldToCopper } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { farmingText } from '../../farmingText';
 import { costCategoryLabels } from './labels';
-import { panelPadding, stackedFormSx } from '../../../Design/responsive';
+import { OpenSessionViewModel, type SessionTransition } from './OpenSessionViewModel';
+import { StartSessionViewModel } from './StartSessionViewModel';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import './ActiveSessionPanel.css';
 
 export interface ActiveSessionPanelProps {
     workspaceId: string;
@@ -33,40 +37,28 @@ export interface ActiveSessionPanelProps {
     characters: CharacterNames;
 }
 
-const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx } as const;
-
-const StartSession = ({ workspaceId, characters }: { workspaceId: string; characters: CharacterNames }) => {
+const StartSession = withViewModel<StartSessionViewModel, { workspaceId: string; characters: CharacterNames }>(StartSessionViewModel, ({ viewModel: runner, props: { workspaceId, characters } }) => {
     const [start] = StartFarmSession.use();
     const [routes] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
     const [characterId, setCharacterId] = useState('');
     const [routeId, setRouteId] = useState('');
-    const runner = useCommandRunner();
     const { activeSession: text } = useTranslation(farmingText);
 
-    const begin = () => runner.run(() => {
-        start.workspaceId = Guid.parse(workspaceId) as never;
-        start.characterId = (characterId ? Guid.parse(characterId) : undefined) as never;
-        start.routeId = (routeId || undefined) as never;
-        return start.execute();
-    }, text.startFailed);
+    const begin = () => runner.start(start, workspaceId, characterId, routeId, text.startFailed);
 
     return (
-        <Box sx={row}>
-            <TextField select size='small' label={text.character} value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 180 }}>
-                <MenuItem value=''>{text.notSet}</MenuItem>
-                {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
-            </TextField>
-            <TextField select size='small' label={text.route} value={routeId} onChange={e => setRouteId(e.target.value)} sx={{ minWidth: 240 }} helperText={text.routeHint}>
-                <MenuItem value=''>{text.noRoute}</MenuItem>
-                {routes.data.map(route => <MenuItem key={route.routeId.toString()} value={route.routeId.toString()}>{route.name}</MenuItem>)}
-            </TextField>
-            <Button variant='contained' onClick={begin} disabled={runner.busy}>{text.start}</Button>
-            {runner.error && <Alert severity='error' sx={{ width: '100%' }}>{runner.error}</Alert>}
-        </Box>
+        <div className='active-session-panel__row'>
+            <LabeledDropdown label={text.character} value={characterId} onChange={setCharacterId} width='180px'
+                options={[{ value: '', label: text.notSet }, ...characters.options.map(option => ({ value: option.id, label: option.name }))]} />
+            <LabeledDropdown label={text.route} value={routeId} onChange={setRouteId} width='240px' help={text.routeHint}
+                options={[{ value: '', label: text.noRoute }, ...routes.data.map(route => ({ value: route.routeId.toString(), label: route.name }))]} />
+            <Button onClick={begin} disabled={runner.busy}>{text.start}</Button>
+            {runner.error && <div className='active-session-panel__error'><Message severity='error' text={runner.error} /></div>}
+        </div>
     );
-};
+});
 
-const OpenSession = ({ session, characters }: { session: FarmSessionView; characters: CharacterNames }) => {
+const OpenSession = withViewModel<OpenSessionViewModel, { session: FarmSessionView; characters: CharacterNames }>(OpenSessionViewModel, ({ viewModel: runner, props: { session, characters } }) => {
     const [pause] = PauseFarmSession.use();
     const [resume] = ResumeFarmSession.use();
     const [end] = EndFarmSession.use();
@@ -75,7 +67,6 @@ const OpenSession = ({ session, characters }: { session: FarmSessionView; charac
     const [cost] = RecordFarmCost.use();
     const [note] = AddFarmSessionNote.use();
     const [prices] = AllReferencePrices.use();
-    const runner = useCommandRunner();
     const { common, activeSession: text, labels } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale;
     const { parts } = useMessageFormat();
@@ -96,110 +87,84 @@ const OpenSession = ({ session, characters }: { session: FarmSessionView; charac
 
     const addLoot = async () => {
         if (!item || quantityValue < 1) return;
-        const done = await runner.run(() => {
-            loot.sessionId = sessionId;
-            loot.itemId = item.itemId;
-            loot.itemName = item.itemName;
-            loot.quantity = quantityValue;
-            return loot.execute();
-        });
+        const done = await runner.recordLoot(loot, sessionId, item, quantityValue, common.saveFailed);
         if (done) setQuantity('1');
     };
 
     const addGold = async () => {
         if (!goldCopper) return;
-        const done = await runner.run(() => {
-            gold.sessionId = sessionId;
-            gold.amount = goldCopper as never;
-            return gold.execute();
-        });
+        const done = await runner.recordGold(gold, sessionId, goldCopper, common.saveFailed);
         if (done) setGoldText('');
     };
 
     const addCost = async () => {
         if (!costCopper) return;
-        const done = await runner.run(() => {
-            cost.sessionId = sessionId;
-            cost.category = costCategory;
-            cost.amount = costCopper as never;
-            cost.description = undefined as never;
-            return cost.execute();
-        });
+        const done = await runner.recordCost(cost, sessionId, costCategory, costCopper, common.saveFailed);
         if (done) setCostText('');
     };
 
     const addNote = async () => {
         if (!noteText.trim()) return;
-        const done = await runner.run(() => {
-            note.workspaceId = session.workspaceId;
-            note.sessionId = sessionId;
-            note.text = noteText.trim();
-            return note.execute();
-        });
+        const done = await runner.addNote(note, session.workspaceId, sessionId, noteText.trim(), common.saveFailed);
         if (done) setNoteText('');
     };
 
-    const transition = (command: { sessionId: unknown; execute: () => Promise<{ isSuccess: boolean }> }) => runner.run(() => {
-        command.sessionId = sessionId;
-        return command.execute();
-    });
+    const transition = (command: SessionTransition) => runner.transition(command, sessionId, common.saveFailed);
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
-            <Box sx={{ ...row, alignItems: 'center' }}>
-                <Chip size='small' color={paused ? 'warning' : 'success'} label={paused ? text.paused : text.running} />
-                <Typography>{characters.nameOf(session.characterId)} · {session.routeName ?? text.noRoute}</Typography>
-                <Typography variant='body2' color='text.secondary'>{fillTemplate(text.started, { when: formatInstant(session.startedAt, common.unknown, locale) })}</Typography>
-                <Box sx={{ flexGrow: 1 }} />
+        <div className='active-session-panel__open'>
+            <div className='active-session-panel__row active-session-panel__row--center'>
+                <Chip className={paused ? 'active-session-panel__chip--paused' : 'active-session-panel__chip--running'} label={paused ? text.paused : text.running} />
+                <p className='active-session-panel__text'>{characters.nameOf(session.characterId)} · {session.routeName ?? text.noRoute}</p>
+                <p className='active-session-panel__secondary'>{fillTemplate(text.started, { when: formatInstant(session.startedAt, common.unknown, locale) })}</p>
+                <div className='active-session-panel__spacer' />
                 {paused
-                    ? <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => transition(resume)}>{text.resume}</Button>
-                    : <Button size='small' variant='outlined' disabled={runner.busy} onClick={() => transition(pause)}>{text.pause}</Button>}
-                <Button size='small' variant='contained' disabled={runner.busy} onClick={() => transition(end)}>{text.end}</Button>
-            </Box>
+                    ? <Button size='small' variant='outline' disabled={runner.busy} onClick={() => transition(resume)}>{text.resume}</Button>
+                    : <Button size='small' variant='outline' disabled={runner.busy} onClick={() => transition(pause)}>{text.pause}</Button>}
+                <Button size='small' disabled={runner.busy} onClick={() => transition(end)}>{text.end}</Button>
+            </div>
 
-            <Typography variant='body2'>
+            <p className='active-session-panel__text'>
                 {parts(text.realized, {
                     net: <strong>{formatSignedCopper(session.realizedNetCopper, false, locale)}</strong>,
                     gold: formatSignedCopper(session.rawGoldCopper, false, locale),
                     costs: formatSignedCopper(session.costsCopper, false, locale),
                 })}
                 {text.lootValuedAtEnd}
-            </Typography>
+            </p>
             {session.loot.length > 0 && (
-                <Box sx={row}>
-                    {session.loot.map(line => <Chip key={line.itemId} size='small' variant='outlined' label={`${line.quantity} × ${line.itemName}`} />)}
-                </Box>
+                <div className='active-session-panel__row'>
+                    {session.loot.map(line => <Chip key={line.itemId} className='active-session-panel__chip' label={`${line.quantity} × ${line.itemName}`} />)}
+                </div>
             )}
 
-            <Box sx={row}>
-                <TextField select size='small' label={text.lootItem} value={itemId} onChange={e => setItemId(e.target.value)} sx={{ minWidth: 220 }} helperText={text.lootItemHint}>
-                    {prices.data.map(price => <MenuItem key={price.itemId} value={String(price.itemId)}>{price.itemName}</MenuItem>)}
-                </TextField>
-                <TextField size='small' label={text.quantity} value={quantity} onChange={e => setQuantity(e.target.value)} error={quantityValue < 1} sx={{ width: 110 }} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
-                <Button variant='outlined' disabled={runner.busy || !item || quantityValue < 1} onClick={addLoot}>{text.addLoot}</Button>
-            </Box>
-            <Box sx={row}>
-                <TextField size='small' label={text.rawGold} value={goldText} onChange={e => setGoldText(e.target.value)} error={!!goldText && !goldCopper} sx={{ width: 150 }} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
-                <Button variant='outlined' disabled={runner.busy || !goldCopper} onClick={addGold}>{text.addRawGold}</Button>
-                <TextField select size='small' label={text.cost} value={costCategory} onChange={e => setCostCategory(Number(e.target.value) as FarmCostCategory)} sx={{ minWidth: 150 }}>
-                    {Object.entries(costCategoryLabels(labels)).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
-                </TextField>
-                <TextField size='small' label={text.costGold} value={costText} onChange={e => setCostText(e.target.value)} error={!!costText && !costCopper} sx={{ width: 130 }} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
-                <Button variant='outlined' disabled={runner.busy || !costCopper} onClick={addCost}>{text.addCost}</Button>
-            </Box>
-            <Box sx={row}>
-                <TextField size='small' label={text.note} value={noteText} onChange={e => setNoteText(e.target.value)} sx={{ flexGrow: 1, minWidth: 240 }} slotProps={{ htmlInput: { maxLength: 500 } }} />
-                <Button variant='outlined' disabled={runner.busy || !noteText.trim()} onClick={addNote}>{text.addNote}</Button>
-            </Box>
+            <div className='active-session-panel__row'>
+                <LabeledDropdown label={text.lootItem} value={itemId} onChange={setItemId} width='220px' help={text.lootItemHint}
+                    options={prices.data.map(price => ({ value: String(price.itemId), label: price.itemName }))} />
+                <LabeledTextInput label={text.quantity} value={quantity} onChange={setQuantity} invalid={quantityValue < 1} width='110px' inputMode='numeric' />
+                <Button variant='outline' disabled={runner.busy || !item || quantityValue < 1} onClick={addLoot}>{text.addLoot}</Button>
+            </div>
+            <div className='active-session-panel__row'>
+                <LabeledTextInput label={text.rawGold} value={goldText} onChange={setGoldText} invalid={!!goldText && !goldCopper} width='150px' inputMode='decimal' />
+                <Button variant='outline' disabled={runner.busy || !goldCopper} onClick={addGold}>{text.addRawGold}</Button>
+                <LabeledDropdown label={text.cost} value={costCategory} onChange={setCostCategory} width='150px'
+                    options={Object.entries(costCategoryLabels(labels)).map(([value, label]) => ({ value: Number(value) as FarmCostCategory, label }))} />
+                <LabeledTextInput label={text.costGold} value={costText} onChange={setCostText} invalid={!!costText && !costCopper} width='130px' inputMode='decimal' />
+                <Button variant='outline' disabled={runner.busy || !costCopper} onClick={addCost}>{text.addCost}</Button>
+            </div>
+            <div className='active-session-panel__row'>
+                <LabeledTextInput label={text.note} value={noteText} onChange={setNoteText} width='320px' className='active-session-panel__note' maxLength={500} />
+                <Button variant='outline' disabled={runner.busy || !noteText.trim()} onClick={addNote}>{text.addNote}</Button>
+            </div>
             {session.notes.length > 0 && (
-                <Box component='ul' sx={{ m: 0, pl: 3 }}>
-                    {session.notes.map((entry, index) => <Typography key={index} component='li' variant='body2' color='text.secondary'>{entry.text}</Typography>)}
-                </Box>
+                <ul className='active-session-panel__notes'>
+                    {session.notes.map((entry, index) => <li key={index}>{entry.text}</li>)}
+                </ul>
             )}
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-        </Box>
+            {runner.error && <Message severity='error' text={runner.error} />}
+        </div>
     );
-};
+});
 
 /** Start a session, and record what happens in the sessions that are still open. */
 export const ActiveSessionPanel = ({ workspaceId, sessions, characters }: ActiveSessionPanelProps) => {
@@ -207,12 +172,12 @@ export const ActiveSessionPanel = ({ workspaceId, sessions, characters }: Active
     const { activeSession: text } = useTranslation(farmingText);
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='active-session-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Typography id='active-session-title' variant='h2' component='h2'>{text.title}</Typography>
+        <Surface as='section' aria-labelledby='active-session-title' className='active-session-panel'>
+            <h2 id='active-session-title' className='active-session-panel__title'>{text.title}</h2>
             <StartSession workspaceId={workspaceId} characters={characters} />
             {open.length === 0
-                ? <Typography color='text.secondary'>{text.none}</Typography>
+                ? <p className='active-session-panel__secondary'>{text.none}</p>
                 : open.map(session => <OpenSession key={session.id.toString()} session={session} characters={characters} />)}
-        </Paper>
+        </Surface>
     );
 };

@@ -13,7 +13,7 @@ namespace ForeverAtlas.Workshop.Production.Listing;
 public record SavedPlan(
     PlanId Id,
     WorkspaceId WorkspaceId,
-    string Name,
+    ProductionPlanName Name,
     PlanSnapshot Snapshot,
     Guid Revision,
     string Fingerprint,
@@ -35,6 +35,9 @@ public record SavedPlan(
 
     public static ISubject<IEnumerable<SavedPlan>> SavedPlanInWorkspace(WorkspaceId workspaceId, PlanId planId, IReadModels rm) =>
         rm.Observe<SavedPlan>(plan => plan.WorkspaceId == workspaceId && plan.Id == planId);
+
+    public static Task<SavedPlan?> SavedPlanByIdInWorkspace(PlanId id, WorkspaceId workspaceId, IReadModels rm) =>
+        FindInWorkspace(workspaceId, id, rm);
 
     internal static async Task<SavedPlan?> FindInWorkspace(WorkspaceId workspaceId, PlanId planId, IReadModels rm)
     {

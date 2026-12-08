@@ -108,7 +108,7 @@ sealed record JournalatorLedgerRows(IReadOnlyList<LedgerLine> Cash, IReadOnlyLis
         (row.Quantity is null || invoice.Quantity is null || row.Quantity == invoice.Quantity) &&
         (row.Kind == JournalatorRowKind.AuctionPurchase || (row.DepositCopper == invoice.DepositCopper && row.CutCopper == invoice.FeeCopper));
 
-    static bool ItemMatches(JournalatorLogRow row, AuctionMailOutcome invoice) => row.ItemId is { } id && invoice.ItemId is { } ownId
+    static bool ItemMatches(JournalatorLogRow row, AuctionMailOutcome invoice) => row.ItemId is { } id && invoice.ItemId?.Value is { } ownId
         ? id == ownId
         : row.ItemName is { } name && invoice.ItemName is { } ownName && name.Equals(ownName.Trim(), StringComparison.OrdinalIgnoreCase);
 

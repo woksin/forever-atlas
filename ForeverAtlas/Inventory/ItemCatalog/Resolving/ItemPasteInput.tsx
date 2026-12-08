@@ -4,7 +4,7 @@
 import { useEffect, useEffectEvent } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Autocomplete, TextField } from '@mui/material';
+import { FreeTextSuggestInput } from '../../../Design/FreeTextSuggestInput';
 import { useDebounced } from '../../../Design/useDebounced';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { itemPasteText } from './itemPasteText';
@@ -66,12 +66,12 @@ export const ItemPasteInput = ({ workspaceId, value, onChange, options = [], lab
         ? format.fill(text.unknownId, { kind: kindLabel(resolution.kind), id: resolution.itemId }) : text.unknownName;
 
     // The free-form input must not clear an unresolved paste on blur or turn it into a selected option.
-    return <Autocomplete freeSolo fullWidth size='small' options={options} value={value.item ?? null} inputValue={value.text}
-        disabled={disabled} forcePopupIcon={options.length > 0} clearOnBlur={false} getOptionLabel={item => typeof item === 'string' ? item : itemLabel(item)}
-        isOptionEqualToValue={(option, selected) => option.itemId === selected?.itemId}
-        onInputChange={(_, input, reason) => { if (reason === 'input' || reason === 'clear') onChange({ text: input }); }}
-        onChange={(_, item) => { if (item && typeof item !== 'string') onChange({ text: itemLabel(item), item }); }}
-        renderInput={params => <TextField {...params} label={label ?? text.label} helperText={message}
-            error={tooLong || failed || resolution?.status === 'invalid' || resolution?.status === 'unknown' || resolution?.status === 'ambiguous'}
-            slotProps={{ ...params.slotProps, formHelperText: { 'aria-live': 'polite' } }} />} />;
+    const suggestions = options.map(item => ({ key: String(item.itemId), label: itemLabel(item) }));
+    return <FreeTextSuggestInput label={label ?? text.label} help={message} options={suggestions} text={value.text} disabled={disabled}
+        invalid={tooLong || failed || resolution?.status === 'invalid' || resolution?.status === 'unknown' || resolution?.status === 'ambiguous'}
+        onTextChange={input => onChange({ text: input })}
+        onSelect={option => {
+            const item = options.find(candidate => String(candidate.itemId) === option.key);
+            if (item) onChange({ text: option.label, item });
+        }} />;
 };

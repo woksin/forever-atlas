@@ -1,19 +1,21 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { FormEvent, useState } from 'react';
+import { FormEvent, useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
-import { stackedFormSx } from '../../../Design/responsive';
-import { parseGoldToCopper, toLocalInput } from '../../../Farming/money';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { CashDirection } from '../../CashDirection';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { gdkpText } from '../gdkpText';
 import type { GdkpCashRow } from '../Listing/Listing';
 import { RecordGdkpCash } from './Recording';
+import { GdkpCashFormViewModel } from './GdkpCashFormViewModel';
 import { ReviseGdkpCash } from '../Revising/Revising';
+import '../../Ledger.css';
 
 interface GdkpCashFormProps {
     workspaceId: string;
@@ -27,70 +29,47 @@ const CharacterPicker = ({ characters, value, change }: { characters: CharacterN
     const text = useTranslation(gdkpText);
     const missing = value && !characters.options.some(option => option.id === value);
     return (
-        <TextField select size='small' label={text.character} value={value} onChange={event => change(event.target.value)} sx={{ minWidth: 170 }}>
-            <MenuItem value=''>{text.account}</MenuItem>
-            {missing && <MenuItem value={value}>{characters.nameOf(value)}</MenuItem>}
-            {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
-        </TextField>
+        <LabeledDropdown width='170px' label={text.character} value={value} onChange={change} options={[
+            { value: '', label: text.account },
+            ...(missing ? [{ value, label: characters.nameOf(value) }] : []),
+            ...characters.options.map(option => ({ value: option.id, label: option.name })),
+        ]} />
     );
 };
 
-const goldInput = (copper: number) => (copper / 10000).toFixed(4).replace(/\.?0+$/, '');
-const validCopper = (amount: number | undefined): amount is number => amount !== undefined && amount > 0 && amount <= 10_000_000_000;
-
-export const GdkpCashForm = ({ workspaceId, characters, initialCharacterId, entry, close }: GdkpCashFormProps) => {
+export const GdkpCashForm = withViewModel<GdkpCashFormViewModel, GdkpCashFormProps>(GdkpCashFormViewModel, ({ viewModel: form, props }) => {
+    const { workspaceId, characters, entry, close } = props;
     const text = useTranslation(gdkpText);
     const [record] = RecordGdkpCash.use();
     const [revise] = ReviseGdkpCash.use();
-    const runner = useCommandRunner();
-    const [raid, setRaid] = useState(entry?.raid ?? '');
-    const [raidDate, setRaidDate] = useState(() => entry?.raidDate ?? toLocalInput(new Date()).slice(0, 10));
-    const [characterId, setCharacterId] = useState(entry ? entry.characterId?.toString() ?? '' : initialCharacterId ?? '');
-    const [direction, setDirection] = useState(entry?.direction ?? CashDirection.income);
-    const [gold, setGold] = useState(entry ? goldInput(entry.copper) : '');
-    const [saved, setSaved] = useState(false);
-    const amount = parseGoldToCopper(gold);
-    const validAmount = validCopper(amount);
-    const valid = !!raid.trim() && /^\d{4}-\d{2}-\d{2}$/.test(raidDate) && validAmount;
+    const dateId = useId();
+    const error = form.feedback.errors.join(' ');
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
-        if (!valid || runner.busy) return;
-        setSaved(false);
-        const done = await runner.run(() => {
-            const command = entry ? revise : record;
-            if (entry) revise.entryId = entry.id as never;
-            command.workspaceId = Guid.parse(workspaceId) as never;
-            command.characterId = (characterId ? Guid.parse(characterId) : undefined) as never;
-            command.raid = raid.trim() as never;
-            command.raidDate = raidDate as never;
-            command.direction = direction;
-            command.amount = amount as never;
-            return command.execute();
-        }, text.saveFailed);
-        if (!done) return;
+        if (!await form.save(workspaceId, entry, record, revise, text.saveFailed)) return;
         if (close) close();
-        else {
-            setSaved(true);
-            setGold('');
-        }
+        else form.stayOpen();
     };
 
     return (
-        <Box component='form' aria-label={entry ? text.editTitle : text.add} onSubmit={submit} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx }}>
-            <TextField autoFocus={!!entry} size='small' label={text.raid} value={raid} onChange={event => setRaid(event.target.value)} required slotProps={{ htmlInput: { maxLength: 120 } }} />
-            <TextField size='small' label={text.date} type='date' value={raidDate} onChange={event => setRaidDate(event.target.value)} required slotProps={{ inputLabel: { shrink: true } }} />
-            <CharacterPicker characters={characters} value={characterId} change={setCharacterId} />
-            <TextField select size='small' label={text.direction} value={direction} onChange={event => setDirection(Number(event.target.value) as CashDirection)}>
-                <MenuItem value={CashDirection.income}>{text.received}</MenuItem>
-                <MenuItem value={CashDirection.expense}>{text.paid}</MenuItem>
-            </TextField>
-            <TextField required size='small' label={text.amount} value={gold} onChange={event => setGold(event.target.value)} error={!!gold && !validAmount}
-                helperText={text.amountHint} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
-            <Button type='submit' variant='contained' disabled={!valid || runner.busy}>{entry ? text.save : text.add}</Button>
-            {close && <Button disabled={runner.busy} onClick={close}>{text.cancel}</Button>}
-            {runner.error && <Alert severity='error' sx={{ width: '100%' }}>{runner.error}</Alert>}
-            {saved && <Typography role='status' variant='body2' sx={{ width: '100%' }}>{text.saved}</Typography>}
-        </Box>
+        <form aria-label={entry ? text.editTitle : text.add} onSubmit={submit} className='ledger-form'>
+            <LabeledTextInput autoFocus={!!entry} label={text.raid} value={form.raid} onChange={value => { form.raid = value; }} required maxLength={120} />
+            <div className='labeled-field'>
+                <label htmlFor={dateId}>{text.date}<span className='labeled-field__required' aria-hidden='true'> *</span></label>
+                <input id={dateId} className='ledger-form__native' type='date' value={form.raidDate} onChange={event => { form.raidDate = event.target.value; }} required />
+            </div>
+            <CharacterPicker characters={characters} value={form.characterId} change={value => { form.characterId = value; }} />
+            <LabeledDropdown width='170px' label={text.direction} value={String(form.direction)} onChange={next => { form.direction = Number(next) as CashDirection; }} options={[
+                { value: String(CashDirection.income), label: text.received },
+                { value: String(CashDirection.expense), label: text.paid },
+            ]} />
+            <LabeledTextInput required label={text.amount} value={form.gold} onChange={value => { form.gold = value; }} invalid={!!form.gold && !form.hasValidAmount}
+                help={text.amountHint} inputMode='decimal' />
+            <Button type='submit' variant='solid' disabled={!form.isValid || form.feedback.busy}>{entry ? text.save : text.add}</Button>
+            {close && <Button variant='ghost' disabled={form.feedback.busy} onClick={close}>{text.cancel}</Button>}
+            {error && <Message severity='error' text={error} className='ledger-form__wide' />}
+            {form.saved && <p role='status' className='ledger-body-small ledger-form__wide'>{text.saved}</p>}
+        </form>
     );
-};
+});

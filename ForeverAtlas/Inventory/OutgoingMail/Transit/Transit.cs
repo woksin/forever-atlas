@@ -48,7 +48,7 @@ public record CharacterOutgoingMail
 [ReadModel]
 public record InTransitMail
 {
-    public required string RecordId { get; init; }
+    public required OutgoingMailRecordId RecordId { get; init; }
     public required CharacterId SenderId { get; init; }
     public required string SenderName { get; init; }
     public CharacterId? RecipientId { get; init; }
@@ -76,7 +76,7 @@ static class InTransitMailRules
         var recipients = new OutgoingMailRecipients(roster.Values);
         return logs.Where(log => roster.ContainsKey(log.Id))
             .SelectMany(log => FromSender(log, roster[log.Id], recipients, now))
-            .OrderByDescending(mail => mail.SentAt).ThenBy(mail => mail.RecordId, StringComparer.Ordinal).ToArray();
+            .OrderByDescending(mail => mail.SentAt).ThenBy(mail => mail.RecordId.Value, StringComparer.Ordinal).ToArray();
     }
 
     static IEnumerable<InTransitMail> FromSender(CharacterOutgoingMail log, CharacterDetail sender,
@@ -91,7 +91,7 @@ static class InTransitMailRules
                 .Select(group => new InTransitItem(group.Key, group.Sum(item => (long)item.Quantity))).ToArray();
             yield return new()
             {
-                RecordId = record.RecordId,
+                RecordId = new(record.RecordId),
                 SenderId = sender.Id,
                 SenderName = sender.Name.Value,
                 RecipientId = recipient?.Id,

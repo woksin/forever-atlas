@@ -1,24 +1,21 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState, type FormEvent } from 'react';
-import { Alert, Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { useId, type FormEvent } from 'react';
+import { Button, TextArea } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
-import { attachmentKinds, attachmentType, type AttachmentType } from '../attachmentLinks';
+import type { Guid } from '@cratis/fundamentals';
+import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
+import { attachmentKinds, type AttachmentType } from '../attachmentLinks';
 import type { PlaceAttachment } from '../PlaceAttachment';
 import type { PlaceNoteGoal, PlaceNoteRow } from '../Listing/Listing';
 import { placeNotesText } from '../placeNotesText';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { PlaceNoteFormViewModel } from './PlaceNoteFormViewModel';
 import { SavePlaceNote } from './Saving';
-
-const parseCoordinate = (text: string) => {
-    const trimmed = text.trim();
-    if (!trimmed) return undefined;
-    if (!/^(?:\d+(?:[.,]\d+)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(trimmed)) return NaN;
-    const value = Number(trimmed.replace(',', '.'));
-    return value <= 100 ? value : NaN;
-};
+import '../placeNotes.css';
 
 interface Props {
     workspaceId: Guid;
@@ -28,80 +25,51 @@ interface Props {
     onDone: () => void;
 }
 
-export const PlaceNoteForm = ({ workspaceId, goals, row, initialAttachment, onDone }: Props) => {
+const PlaceNoteFormView = ({ viewModel, props: { workspaceId, goals, row, onDone } }: IViewContext<PlaceNoteFormViewModel, Props>) => {
     const text = useTranslation(placeNotesText);
-    const details = row?.details;
-    const attachment = details?.attachment ?? initialAttachment;
-    const [zone, setZone] = useState(details?.zone ?? '');
-    const [x, setX] = useState(details?.x?.toString() ?? '');
-    const [y, setY] = useState(details?.y?.toString() ?? '');
-    const [note, setNote] = useState(details?.note ?? '');
-    const [kind, setKind] = useState<AttachmentType | ''>(attachmentType(attachment?.kind) ?? '');
-    const [key, setKey] = useState(attachment?.key ?? '');
+    const noteId = useId();
     const [command] = SavePlaceNote.use();
-    const [id] = useState(() => row?.id ?? Guid.parse(crypto.randomUUID()));
-    const runner = useCommandRunner(text.saveFailed);
-    const xValue = parseCoordinate(x);
-    const yValue = parseCoordinate(y);
-    const attachmentKey = key.trim();
-    const knownGoal = goals.some(goal => goal.id.toString() === attachmentKey);
-    const archivedGoal = kind === 'goal' && !knownGoal && !!attachmentKey && attachmentKey === details?.attachment?.key;
-    const validItem = /^\d{1,10}$/.test(attachmentKey) && Number(attachmentKey) > 0 && Number(attachmentKey) <= 2_147_483_647;
-    const validAttachment = kind === '' || (kind === 'goal' ? knownGoal || archivedGoal : kind === 'item' ? validItem : !!attachmentKey);
-    const zoneText = zone.trim();
-    const validZone = !!zoneText && new TextEncoder().encode(zoneText).length <= 160 && !/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}|;/]/u.test(zone)
-        && !/^(#|(reset|list|arrow|local)(\s|$))/i.test(zoneText);
-    const valid = validZone && !!note.trim() && validAttachment && !Number.isNaN(xValue) && !Number.isNaN(yValue);
-    const coordinateInput = { inputMode: 'decimal', maxLength: 32 } as const;
+    const { zone, x, y, note, kind, key, busy, errors, xValue, yValue, attachmentKey, zoneText, validZone, validItem } = viewModel;
+    const archivedGoal = viewModel.archivedGoal(goals);
+    const knownGoal = viewModel.knownGoal(goals);
+    const valid = viewModel.isValid(goals);
 
     const save = async (event: FormEvent) => {
         event.preventDefault();
-        if (!valid || runner.busy) return;
-        const saved = await runner.run(() => {
-            command.workspaceId = workspaceId;
-            command.noteId = id;
-            command.isNew = !row;
-            command.details = {
-                zone: zoneText, x: xValue, y: yValue, note: note.trim(),
-                attachment: kind ? { kind: attachmentKinds[kind], key: kind === 'item' ? String(Number(attachmentKey)) : attachmentKey } : undefined,
-            };
-            return command.execute();
-        });
-        if (saved) onDone();
+        if (await viewModel.save(workspaceId, goals, command, text.saveFailed)) onDone();
     };
 
     return (
-        <Box component='form' onSubmit={event => void save(event)}>
-            <Stack spacing={1.5}>
-                <Typography variant='subtitle1' component='h3'>{row ? text.edit : text.add}</Typography>
-                <TextField size='small' required label={text.zone} value={zone} onChange={e => setZone(e.target.value)}
-                    error={!!zoneText && !validZone} helperText={text.zoneHint} slotProps={{ htmlInput: { maxLength: 80 } }} />
-                <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-                    <TextField size='small' label={text.x} value={x} onChange={e => setX(e.target.value)} slotProps={{ htmlInput: coordinateInput }}
-                        error={Number.isNaN(xValue)} helperText={Number.isNaN(xValue) ? text.coordinateError : undefined} />
-                    <TextField size='small' label={text.y} value={y} onChange={e => setY(e.target.value)} slotProps={{ htmlInput: coordinateInput }}
-                        error={Number.isNaN(yValue)} helperText={Number.isNaN(yValue) ? text.coordinateError : undefined} />
-                </Stack>
-                <TextField size='small' required multiline minRows={2} label={text.note} value={note} onChange={e => setNote(e.target.value)}
-                    slotProps={{ htmlInput: { maxLength: 400 } }} />
-                <TextField size='small' select label={text.attach} value={kind} onChange={e => { setKind(e.target.value as AttachmentType | ''); setKey(''); }}>
-                    <MenuItem value=''>{text.none}</MenuItem>
-                    {(Object.keys(attachmentKinds) as AttachmentType[]).map(name => <MenuItem key={name} value={name}>{text[name]}</MenuItem>)}
-                </TextField>
+        <form className='place-notes__form' onSubmit={event => void save(event)}>
+            <div className='place-notes__stack'>
+                <h3 className='place-notes__heading'>{row ? text.edit : text.add}</h3>
+                <LabeledTextInput required label={text.zone} value={zone} onChange={value => { viewModel.zone = value; }} maxLength={80}
+                    invalid={!!zoneText && !validZone} help={text.zoneHint} />
+                <div className='place-notes__coordinates'>
+                    <LabeledTextInput label={text.x} value={x} onChange={value => { viewModel.x = value; }} inputMode='decimal' maxLength={32}
+                        error={Number.isNaN(xValue) ? text.coordinateError : undefined} />
+                    <LabeledTextInput label={text.y} value={y} onChange={value => { viewModel.y = value; }} inputMode='decimal' maxLength={32}
+                        error={Number.isNaN(yValue) ? text.coordinateError : undefined} />
+                </div>
+                <div className='labeled-field'>
+                    <label htmlFor={noteId}>{text.note}</label>
+                    <TextArea id={noteId} required rows={2} value={note} onChange={value => { viewModel.note = value; }} maxLength={400} />
+                </div>
+                <LabeledDropdown label={text.attach} value={kind} onChange={(next: AttachmentType | '') => viewModel.chooseKind(next)}
+                    options={[{ value: '' as AttachmentType | '', label: text.none }, ...(Object.keys(attachmentKinds) as AttachmentType[]).map(name => ({ value: name as AttachmentType | '', label: text[name] }))]} />
                 {kind === 'goal' ? (
-                    <TextField size='small' select label={text.goal} value={knownGoal || archivedGoal ? key : ''} onChange={e => setKey(e.target.value)}>
-                        <MenuItem value=''>—</MenuItem>
-                        {archivedGoal && <MenuItem value={key}>{text.missingGoal}</MenuItem>}
-                        {goals.map(goal => <MenuItem key={goal.id.toString()} value={goal.id.toString()}>{goal.name}</MenuItem>)}
-                    </TextField>
-                ) : kind && <TextField size='small' required label={kind === 'item' ? text.itemId : text.label} value={key} onChange={e => setKey(e.target.value)}
-                    error={kind === 'item' && !!attachmentKey && !validItem} slotProps={{ htmlInput: { maxLength: kind === 'item' ? 10 : 100, inputMode: kind === 'item' ? 'numeric' : 'text' } }} />}
-                {runner.errors.map((error, index) => <Alert key={index} severity='error'>{error}</Alert>)}
-                <Stack direction='row' spacing={1}>
-                    <Button variant='contained' type='submit' disabled={!valid || runner.busy}>{text.save}</Button>
-                    <Button onClick={onDone} disabled={runner.busy}>{text.cancel}</Button>
-                </Stack>
-            </Stack>
-        </Box>
+                    <LabeledDropdown label={text.goal} value={knownGoal || archivedGoal ? key : ''} onChange={value => { viewModel.key = value; }}
+                        options={[{ value: '', label: '—' }, ...(archivedGoal ? [{ value: key, label: text.missingGoal }] : []), ...goals.map(goal => ({ value: goal.id.toString(), label: goal.name }))]} />
+                ) : kind && <LabeledTextInput required label={kind === 'item' ? text.itemId : text.label} value={key} onChange={value => { viewModel.key = value; }}
+                    invalid={kind === 'item' && !!attachmentKey && !validItem} maxLength={kind === 'item' ? 10 : 100} inputMode={kind === 'item' ? 'numeric' : 'text'} />}
+                {errors.map((error, index) => <Message key={index} severity='error' text={error} />)}
+                <div className='place-notes__row'>
+                    <Button type='submit' disabled={!valid || busy}>{text.save}</Button>
+                    <Button variant='ghost' onClick={onDone} disabled={busy}>{text.cancel}</Button>
+                </div>
+            </div>
+        </form>
     );
 };
+
+export const PlaceNoteForm = withViewModel(PlaceNoteFormViewModel, PlaceNoteFormView);

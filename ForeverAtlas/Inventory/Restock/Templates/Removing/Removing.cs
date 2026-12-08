@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Inventory.Restock.Templates.Removing;
 
@@ -27,9 +28,10 @@ public class RemoveRestockTemplateValidator : CommandValidator<RemoveRestockTemp
     public RemoveRestockTemplateValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.TemplateId).Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor<RestockTemplateId>(command => command.TemplateId).Must(id => id is { Value: var value } && value != Guid.Empty);
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("restock-template-removed")]
 public record RestockTemplateRemoved(RestockTemplateId TemplateId);

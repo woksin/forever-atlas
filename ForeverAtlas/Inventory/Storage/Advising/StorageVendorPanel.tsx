@@ -2,12 +2,11 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { Money, observedLabel, Panel } from '../../../Design/Planning';
-import { scrollTableSx } from '../../../Design/responsive';
 import { useInventoryLabels } from '../../useInventoryLabels';
 import type { StorageCharacter, StorageVendorItem } from './Advising';
 import { storageText } from './storageText';
+import '../../inventory.css';
 
 const CharacterVendorItems = ({ character }: { character: StorageCharacter }) => {
     const { vendor: text, item: itemLabel, unknown } = useTranslation(storageText);
@@ -17,37 +16,37 @@ const CharacterVendorItems = ({ character }: { character: StorageCharacter }) =>
             : item.quality == null ? text.qualityUnknown : text.priceUnknown;
 
     return (
-        <Box component='section' sx={{ minWidth: 0 }}>
-            <Typography variant='h6' component='h3'>{character.name}</Typography>
-            <Typography component='div' variant='body2' sx={{ mb: 1 }}>
+        <section className='inventory-section'>
+            <h3 className='inventory-heading'>{character.name}</h3>
+            <div className='inventory-body inventory-vendor-total'>
                 {format.parts(text.total, { value: <Money copper={character.vendorTotalCopper} /> })}
-            </Typography>
-            {character.vendorItems.length === 0 ? <Typography variant='body2' color='text.secondary'>{text.empty}</Typography> : (
-                <TableContainer tabIndex={0} role='region' aria-label={character.name}>
-                    <Table size='small' aria-label={character.name} sx={scrollTableSx}>
-                        <TableHead>
-                            <TableRow>
-                                {[text.item, text.quantity, text.evidence, text.price, text.value].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
+            </div>
+            {character.vendorItems.length === 0 ? <p className='inventory-body inventory-secondary'>{text.empty}</p> : (
+                <div className='inventory-scroll' tabIndex={0} role='region' aria-label={character.name}>
+                    <table className='inventory-table' aria-label={character.name}>
+                        <thead>
+                            <tr>
+                                {[text.item, text.quantity, text.evidence, text.price, text.value].map(heading => <th key={heading} scope='col'>{heading}</th>)}
+                            </tr>
+                        </thead>
+                        <tbody>
                             {character.vendorItems.map(item => (
-                                <TableRow key={item.itemId}>
-                                    <TableCell component='th' scope='row'>{item.itemName ?? format.fill(itemLabel, { id: item.itemId })}</TableCell>
-                                    <TableCell>{qty(item.quantity)}</TableCell>
-                                    <TableCell>
-                                        <Typography variant='body2'>{evidence(item)}</Typography>
-                                        {item.catalogObservedAt && <Typography variant='caption' color='text.secondary'>{observedLabel(item.catalogObservedAt, format.locale)}</Typography>}
-                                    </TableCell>
-                                    <TableCell><Money copper={item.unitCopper} /></TableCell>
-                                    <TableCell>{item.isCandidate ? <Money copper={item.valueCopper} /> : unknown}</TableCell>
-                                </TableRow>
+                                <tr key={item.itemId}>
+                                    <th scope='row'>{item.itemName ?? format.fill(itemLabel, { id: item.itemId })}</th>
+                                    <td>{qty(item.quantity)}</td>
+                                    <td>
+                                        <p className='inventory-body'>{evidence(item)}</p>
+                                        {item.catalogObservedAt && <span className='inventory-caption'>{observedLabel(item.catalogObservedAt, format.locale)}</span>}
+                                    </td>
+                                    <td><Money copper={item.unitCopper} /></td>
+                                    <td>{item.isCandidate ? <Money copper={item.valueCopper} /> : unknown}</td>
+                                </tr>
                             ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                        </tbody>
+                    </table>
+                </div>
             )}
-        </Box>
+        </section>
     );
 };
 
@@ -55,8 +54,8 @@ export const StorageVendorPanel = ({ characters }: { characters: readonly Storag
     const { vendor: text } = useTranslation(storageText);
     return (
         <Panel title={text.title}>
-            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.caveat}</Typography>
+            <p className='inventory-body inventory-secondary'>{text.note}</p>
+            <p className='inventory-body inventory-secondary'>{text.caveat}</p>
             {characters.map(character => <CharacterVendorItems key={character.characterId.toString()} character={character} />)}
         </Panel>
     );

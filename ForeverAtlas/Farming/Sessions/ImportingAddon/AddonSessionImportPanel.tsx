@@ -3,26 +3,25 @@
 
 import { useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
 import { ImportDriftNotices } from '../../../Accounts/Import/ImportDriftNotices';
-import { type ChangeEvent, useId, useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Paper, Typography } from '@mui/material';
-import { type ICommandResult } from '@cratis/arc/commands';
+import { type ChangeEvent, useId } from 'react';
+import { Surface } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
 import { useLocale, useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
 import { formatInstant } from '../../money';
 import {
     PreviewAddonFarmSessions,
-    type AddonFarmSessionPreview,
     type AddonFarmSessionPreviewRow,
 } from '../PreviewingAddon/PreviewingAddon';
+import { AddonSessionImportPanelViewModel, PendingAction, type AddonImportCollaborators } from './AddonSessionImportPanelViewModel';
 import { AddonSessionReview } from './AddonSessionReview';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { ImportAddonFarmSession } from './ImportingAddon';
-import { panelPadding } from '../../../Design/responsive';
-
-type Review = { fileName: string; content: string; preview: AddonFarmSessionPreview };
+import './AddonSessionImportPanel.css';
 
 type Props = {
     workspaceId: string;
@@ -31,129 +30,55 @@ type Props = {
     journalSessionIds: ReadonlySet<string>;
 };
 
-enum PendingAction {
-    Preview,
-    Confirm,
-    Import,
-}
-
-const commandFailure = (outcome: Pick<ICommandResult, 'isAuthorized' | 'isValid' | 'validationResults'>, fallback: string, unauthorized: string) => {
-    if (!outcome.isAuthorized) return unauthorized;
-    if (!outcome.isValid) return outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || fallback;
-    return fallback;
-};
-
-export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds, names }: Props) => {
+export const AddonSessionImportPanel = withViewModel<AddonSessionImportPanelViewModel, Props>(AddonSessionImportPanelViewModel, ({ viewModel, props: { workspaceId, isDemo, journalSessionIds, names } }) => {
     const drift = useAdapterDriftCheck();
     const [previewCommand, , clearPreviewCommand] = PreviewAddonFarmSessions.use();
     const [importCommand, , clearImportCommand] = ImportAddonFarmSession.use();
     const [showConfirmation] = useConfirmationDialog();
     const { common, addonImport: text } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale;
-    const [review, setReview] = useState<Review>();
-    const [acceptedIds, setAcceptedIds] = useState<ReadonlySet<string>>(() => new Set());
-    const [pending, setPending] = useState<PendingAction>();
-    const [error, setError] = useState<string>();
     const headingId = useId();
     const inputId = useId();
-    const mounted = useRef(false);
+    const { review, acceptedIds, pending, error, busy } = viewModel;
 
-    useLayoutEffect(() => {
-        mounted.current = true;
-        return () => { mounted.current = false; };
-    }, []);
-
-    const busy = pending !== undefined;
+    const io: AddonImportCollaborators = {
+        workspaceId,
+        refuses: (content, fileName) => drift.refuses(workspaceId, 'farm', [content], fileName),
+        previewCommand,
+        clearPreviewCommand,
+        confirm: async row => await showConfirmation(
+            text.confirmTitle,
+            fillTemplate(text.confirmBody, { character: row.report.characterName, ended: formatInstant(row.report.endedAt, common.unknown, locale) }),
+            DialogButtons.YesNo,
+        ) === DialogResult.Yes,
+        importCommand,
+        clearImportCommand,
+    };
 
     const onFile = async (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = '';
-        if (!file) return;
-        if (busy) return;
-
-        setReview(undefined);
-        setError(undefined);
+        if (!file || busy) return;
         drift.clear();
-        if (file.size > 16 * 1024 * 1024) {
-            setError(text.tooLarge);
-            return;
-        }
-
-        let failure = text.unreadable;
-        setPending(PendingAction.Preview);
-        try {
-            const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-            if (await drift.refuses(workspaceId, 'farm', [content], file.name)) return;
-            if (!mounted.current) return;
-
-            failure = text.previewFailed;
-            previewCommand.workspaceId = Guid.parse(workspaceId);
-            previewCommand.content = content;
-            const outcome = await previewCommand.execute();
-            if (!outcome.isSuccess) {
-                setError(commandFailure(outcome, failure, text.unauthorized));
-                return;
-            }
-            if (!outcome.response) {
-                setError(failure);
-                return;
-            }
-            setReview({ fileName: file.name, content, preview: outcome.response });
-        } catch {
-            setError(failure);
-        } finally {
-            clearPreviewCommand();
-            setPending(undefined);
-        }
+        await viewModel.choose(file, io, text);
     };
 
-    const confirmImport = async (row: AddonFarmSessionPreviewRow) => {
-        if (!review || busy) return;
-
-        const failure = text.importFailed;
-        setError(undefined);
-        setPending(PendingAction.Confirm);
-        try {
-            const result = await showConfirmation(
-                text.confirmTitle,
-                fillTemplate(text.confirmBody, { character: row.report.characterName, ended: formatInstant(row.report.endedAt, common.unknown, locale) }),
-                DialogButtons.YesNo,
-            );
-            // Workspace changes unmount this panel. Do not submit a confirmation for the old selection.
-            if (result !== DialogResult.Yes || !mounted.current) return;
-
-            setPending(PendingAction.Import);
-            importCommand.workspaceId = Guid.parse(workspaceId);
-            importCommand.sessionId = row.sessionId;
-            importCommand.content = review.content;
-            const outcome = await importCommand.execute();
-            if (outcome.isSuccess) {
-                setAcceptedIds(previous => new Set([...previous, row.sessionId.toString()]));
-            } else {
-                setError(commandFailure(outcome, failure, text.unauthorized));
-            }
-        } catch {
-            setError(failure);
-        } finally {
-            clearImportCommand();
-            setPending(undefined);
-        }
-    };
+    const confirmImport = (row: AddonFarmSessionPreviewRow) => viewModel.confirmImport(row, io, text);
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={headingId} sx={{ p: panelPadding, display: 'grid', gap: 1.5 }}>
+        <Surface as='section' aria-labelledby={headingId} className='addon-session-import'>
             <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
-            <Typography id={headingId} variant='h2' component='h2'>{text.title}</Typography>
-            {isDemo ? <Alert severity='info'>{text.demo}</Alert> : (
+            <h2 id={headingId} className='addon-session-import__title'>{text.title}</h2>
+            {isDemo ? <div role='alert'><Message severity='info' text={text.demo} live={false} /></div> : (
                 <>
-                    <Typography color='text.secondary'>{text.intro}</Typography>
-                    <Box sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1 }}>
-                        <Typography component='label' htmlFor={inputId}>{text.chooseFile}</Typography>
+                    <p className='addon-session-import__note'>{text.intro}</p>
+                    <div className='addon-session-import__file'>
+                        <label htmlFor={inputId}>{text.chooseFile}</label>
                         <input id={inputId} type='file' accept='.lua' onChange={onFile} disabled={busy} />
-                    </Box>
-                    {pending === PendingAction.Preview && <Typography role='status'>{text.loadingPreview}</Typography>}
-                    {pending === PendingAction.Import && <Typography role='status'>{text.importing}</Typography>}
-                    {error && <Alert severity='error'>{error}</Alert>}
+                    </div>
+                    {pending === PendingAction.Preview && <p role='status' className='addon-session-import__status'>{text.loadingPreview}</p>}
+                    {pending === PendingAction.Import && <p role='status' className='addon-session-import__status'>{text.importing}</p>}
+                    {error && <Message severity='error' text={error} />}
                     {review && (
                         <AddonSessionReview
                             workspaceId={Guid.parse(workspaceId)}
@@ -168,6 +93,6 @@ export const AddonSessionImportPanel = ({ workspaceId, isDemo, journalSessionIds
                     )}
                 </>
             )}
-        </Paper>
+        </Surface>
     );
-};
+});

@@ -28,7 +28,7 @@ internal sealed class StockClaimSources
         _restock = intent.Restock.Where(profile => _owners.ContainsKey(profile.CharacterId)).SelectMany(profile => profile.Items.Select(target =>
             (target.ItemId, Floor: new Floor("restock", target.Note, [profile.CharacterId], target.TargetQuantity))))
             .ToLookup(row => row.ItemId, row => row.Floor);
-        _crafts = intent.Plans.OrderBy(plan => plan.Name, StringComparer.Ordinal).ThenBy(plan => plan.Id.Value)
+        _crafts = intent.Plans.OrderBy(plan => plan.Name?.Value, StringComparer.Ordinal).ThenBy(plan => plan.Id.Value)
             .SelectMany(plan => CraftClaims.ForPlan(plan, _owners)).ToLookup(row => row.ItemId, row => row.Claim);
         _wanted = wanted.Where(item => _owners.ContainsKey(item.OwnerId)).ToLookup(item => item.ItemId);
         _goals = goals.Where(IsItemGoal).OrderBy(goal => goal.Id.Value).Select(GoalFloor).Where(row => row.HasValue)

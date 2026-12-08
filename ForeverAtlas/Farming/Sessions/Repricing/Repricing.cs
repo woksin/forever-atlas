@@ -1,5 +1,6 @@
 using Cratis.Monads;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Sessions.Repricing;
 
@@ -23,5 +24,6 @@ public record RepriceFarmSessionLoot(FarmSessionId SessionId)
 /// The session's loot was valued again against the then-current reference. The valuation made when the
 /// session ended is kept beside it.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-session-loot-repriced")]
 public record FarmSessionLootRepriced(LootValuation Valuation);

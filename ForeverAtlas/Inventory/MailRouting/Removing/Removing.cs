@@ -1,6 +1,7 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Inventory.MailRouting.Listing;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Inventory.MailRouting.Removing;
 
@@ -13,5 +14,6 @@ public record RemoveMailRoutingRule(MailRoutingRuleId RuleId)
             : new MailRoutingRuleRemoved();
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("mail-routing-rule-removed")]
 public record MailRoutingRuleRemoved;

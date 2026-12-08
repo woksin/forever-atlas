@@ -1,0 +1,23 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Item quality colours, contrast-adjusted for the light and dark surfaces (light, dark). */
+.item-label[data-quality='0'] { --item-quality: #535E6D; }
+.item-label[data-quality='2'] { --item-quality: #1B6B24; }
+.item-label[data-quality='3'] { --item-quality: #235AB4; }
+.item-label[data-quality='4'] { --item-quality: #7431A4; }
+.item-label[data-quality='5'] { --item-quality: #914400; }
+.item-label[data-quality='6'] { --item-quality: #735416; }
+.item-label[data-quality='7'] { --item-quality: #20666C; }
+
+:root[data-theme='dark'] .item-label[data-quality='0'] { --item-quality: #AAB5C4; }
+:root[data-theme='dark'] .item-label[data-quality='2'] { --item-quality: #5CD261; }
+:root[data-theme='dark'] .item-label[data-quality='3'] { --item-quality: #78A9FF; }
+:root[data-theme='dark'] .item-label[data-quality='4'] { --item-quality: #C597FF; }
+:root[data-theme='dark'] .item-label[data-quality='5'] { --item-quality: #FFAA59; }
+:root[data-theme='dark'] .item-label[data-quality='6'] { --item-quality: #F0CE84; }
+:root[data-theme='dark'] .item-label[data-quality='7'] { --item-quality: #8DDBE0; }
+
+.item-label {
+    color: var(--item-quality);
+}

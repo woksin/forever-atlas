@@ -1,0 +1,100 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.correction-review,
+.correction-review__card,
+.correction-review__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+.correction-review {
+    gap: 1rem;
+}
+
+.correction-review__card[data-cratis-part='root'] {
+    padding: 1rem;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    background: var(--cratis-surface-card, Canvas);
+    box-shadow: none;
+    overflow-wrap: anywhere;
+}
+
+.correction-review__summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.correction-review__title,
+.correction-review__value,
+.correction-review__audit-label,
+.correction-review__empty {
+    margin: 0;
+}
+
+.correction-review__title {
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+    line-height: 1.75;
+}
+
+.correction-review__value {
+    font-size: var(--cratis-font-size-md);
+    line-height: 1.43;
+}
+
+.correction-review__entries {
+    margin: 0;
+    padding-inline-start: 1.5rem;
+}
+
+.correction-review__link {
+    color: var(--cratis-primary-color, LinkText);
+    text-decoration: underline;
+}
+
+.correction-review__link:focus-visible {
+    outline: 2px solid var(--cratis-primary-color, Highlight);
+    outline-offset: 2px;
+}
+
+.correction-review__audit-label,
+.correction-review__empty {
+    color: var(--cratis-text-color-secondary, CanvasText);
+}
+
+.correction-review__audit-label {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.correction-review__loading[data-cratis-part='root'] {
+    width: 1.375rem;
+    height: 1.375rem;
+}
+
+.correction-review__action {
+    display: grid;
+    grid-template-columns: minmax(0, 16.25rem) auto;
+    justify-content: start;
+    align-items: end;
+    gap: 0.5rem;
+}
+
+.correction-review__button[aria-disabled='true'] {
+    cursor: not-allowed;
+    opacity: 0.65;
+}
+
+@media (width < 600px) {
+    .correction-review__card[data-cratis-part='root'] {
+        padding: 0.75rem;
+    }
+
+    .correction-review__action {
+        grid-template-columns: minmax(0, 1fr);
+        justify-content: stretch;
+    }
+}

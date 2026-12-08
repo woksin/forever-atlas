@@ -5,6 +5,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.Routes;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Sessions.Starting;
 
@@ -37,6 +38,7 @@ public class StartFarmSessionValidator : CommandValidator<StartFarmSession>
 /// <summary>
 /// A session began. When it began is the event's occurred time, which an import sets to the reported start.
 /// </summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("farm-session-started")]
 public record FarmSessionStarted(
     WorkspaceId WorkspaceId,

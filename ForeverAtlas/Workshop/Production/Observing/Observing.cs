@@ -1,4 +1,5 @@
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
 
@@ -6,7 +7,7 @@ namespace ForeverAtlas.Workshop.Production.Observing;
 
 /// <summary>A positive bags/bank observation, not an allocation, a completed step, or proof of absence.</summary>
 [ReadModel]
-public record PlanHoldingHint(int ItemId, long ObservedQuantity, long StaleQuantity)
+public record PlanHoldingHint(ItemKey ItemId, long ObservedQuantity, long StaleQuantity)
 {
     public static async Task<IEnumerable<PlanHoldingHint>> HoldingsForSavedPlan(
         WorkspaceId workspaceId, PlanId planId, Guid revision, IReadModels rm, TimeProvider clock)

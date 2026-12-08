@@ -4,7 +4,8 @@
 import { ExportAudience } from '../../../Exporting/ExportNotice';
 import { useSearchParams } from 'react-router-dom';
 import { useRevealLinkedRow } from '../../../Design/useRevealLinkedRow';
-import { Alert, Box, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { useTranslation } from '@cratis/arc.react';
 import { Fragment } from 'react';
 import { MailPlan } from './Planning';
@@ -17,8 +18,8 @@ import { PrintActions } from '../../../Design/PrintActions';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
-import { CardTable } from '../../../Design/CardTable';
-import { panelPadding } from '../../../Design/responsive';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
+import '../../inventory.css';
 
 type Source = MailPlan['sources'][number];
 type Line = Source['lines'][number];
@@ -86,7 +87,7 @@ const lineStatus = (line: Line, capacity: CapacityByDestination, text: PlanText)
 const MailLineChip = ({ line, capacity }: { line: Line; capacity: CapacityByDestination }) => {
     const { mail: { plan: text } } = useTranslation(inventoryText);
     const { label, isReady } = lineStatus(line, capacity, text);
-    return <Chip size='small' variant={isReady ? 'filled' : 'outlined'} color={isReady ? 'success' : 'warning'} label={label} />;
+    return <Tag severity={isReady ? 'success' : 'warn'} value={label} />;
 };
 
 const Lines = ({ lines, names, label, capacity, sourceId }: { lines: Line[]; names: ItemNames; label: string; capacity: CapacityByDestination; sourceId: string }) => {
@@ -94,51 +95,49 @@ const Lines = ({ lines, names, label, capacity, sourceId }: { lines: Line[]; nam
     const reveal = useRevealLinkedRow();
     const { text, format, quantity, keepLabel, where } = useMailPlanText();
     return (
-    <TableContainer>
-        <CardTable size='small' aria-label={label}>
-            <TableHead>
-                <TableRow>
-                    <TableCell>{text.headings.item}</TableCell>
-                    <TableCell align='right'>{text.headings.quantity}</TableCell>
-                    <TableCell>{text.headings.observedIn}</TableCell>
-                    <TableCell>{text.headings.destination}</TableCell>
-                    <TableCell>{text.headings.state}</TableCell>
-                </TableRow>
-            </TableHead>
-            <TableBody>
+        <NativeCardTable aria-label={label}>
+            <thead>
+                <tr>
+                    <th scope='col'>{text.headings.item}</th>
+                    <th scope='col' className='inventory-table__end'>{text.headings.quantity}</th>
+                    <th scope='col'>{text.headings.observedIn}</th>
+                    <th scope='col'>{text.headings.destination}</th>
+                    <th scope='col'>{text.headings.state}</th>
+                </tr>
+            </thead>
+            <tbody>
                 {lines.map(line => {
                     const status = Number(line.status);
                     const reserveLine = status === keptForReserve;
                     const linked = status === ready && params.get('source') === sourceId &&
                         params.get('itemId') === String(line.itemId) && params.get('rule') === String(line.ruleId) &&
                         params.get('destination') === String(line.destinationId);
-                    return <TableRow key={`${line.itemId}:${status}`} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
-                        <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} /></TableCell>
-                        <TableCell align='right'>
+                    return <tr key={`${line.itemId}:${status}`} className={linked ? 'inventory-table__row--linked' : undefined} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
+                        <th scope='row'><ItemLabel itemId={line.itemId} names={names} /></th>
+                        <td className='inventory-table__end'>
                             {quantity(line.quantity)}
-                            {!reserveLine && line.keptOnSource > 0 && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{keepLabel(line)}</Typography>}
+                            {!reserveLine && line.keptOnSource > 0 && <span className='inventory-caption inventory-caption--block'>{keepLabel(line)}</span>}
                             {line.neededByPlan != null && (
-                                <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>
+                                <span className='inventory-caption inventory-caption--block'>
                                     {format.fill(line.usesFullPlanNeed ? text.fullPlanNeed : text.neededByPlan, { plan: line.planName, quantity: quantity(line.neededByPlan) })}
-                                </Typography>
+                                </span>
                             )}
-                        </TableCell>
-                        <TableCell>{reserveLine ? <ReserveLocation line={line} /> : where(line)}</TableCell>
-                        <TableCell>
+                        </td>
+                        <td>{reserveLine ? <ReserveLocation line={line} /> : where(line)}</td>
+                        <td>
                             {line.destinationName}
-                            {line.ruleName && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{format.fill(text.rule, { name: line.ruleName })}</Typography>}
-                        </TableCell>
-                        <TableCell>
+                            {line.ruleName && <span className='inventory-caption inventory-caption--block'>{format.fill(text.rule, { name: line.ruleName })}</span>}
+                        </td>
+                        <td>
                             <MailLineChip line={line} capacity={capacity} />
-                            {reserveLine && line.keepNote && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.keepNote}</Typography>}
-                            {line.reason && status !== bindingUnknown && status !== bound && <Typography variant='caption' sx={{ display: 'block' }}>{line.reason}</Typography>}
-                            {!reserveLine && line.scopeBlockers && line.scopeBlockers !== line.reason && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{line.scopeBlockers}</Typography>}
-                        </TableCell>
-                    </TableRow>;
+                            {reserveLine && line.keepNote && <span className='inventory-caption inventory-caption--block'>{line.keepNote}</span>}
+                            {line.reason && status !== bindingUnknown && status !== bound && <span className='inventory-caption inventory-caption--block inventory-caption--plain'>{line.reason}</span>}
+                            {!reserveLine && line.scopeBlockers && line.scopeBlockers !== line.reason && <span className='inventory-caption inventory-caption--block'>{line.scopeBlockers}</span>}
+                        </td>
+                    </tr>;
                 })}
-            </TableBody>
-        </CardTable>
-    </TableContainer>
+            </tbody>
+        </NativeCardTable>
     );
 };
 
@@ -152,22 +151,23 @@ const SourceCard = ({ source, names, capacity }: { source: Source; names: ItemNa
         { title: text.notRouted, label: text.notRoutedAria, lines: source.lines.filter(line => Number(line.status) !== ready) },
     ];
     return (
-        <Paper component='article' variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography variant='subtitle1' component='h3'>{source.characterName}</Typography>
-            <Typography variant='body2' color='text.secondary'>{format.fill(text.sourceAges, { bags: ageLabel(source.bags), bank: ageLabel(source.bank) })}</Typography>
+        <Surface as='article' className='inventory-surface'>
+            <h3 className='inventory-subtitle'>{source.characterName}</h3>
+            <p className='inventory-body inventory-secondary'>{format.fill(text.sourceAges, { bags: ageLabel(source.bags), bank: ageLabel(source.bank) })}</p>
             {(!source.bags.isObserved || !source.bank.isObserved) && (
-                <Alert severity='warning' variant='outlined'>
-                    {!source.bags.isObserved && !source.bank.isObserved ? text.neverBoth : !source.bags.isObserved ? text.neverBags : text.neverBank}
-                </Alert>
+                <div role='alert'>
+                    <Message severity='warn' live={false}
+                        text={!source.bags.isObserved && !source.bank.isObserved ? text.neverBoth : !source.bags.isObserved ? text.neverBags : text.neverBank} />
+                </div>
             )}
             {tables.filter(table => table.lines.length > 0).map(table => (
                 <Fragment key={table.title}>
-                    <Typography variant='subtitle2' component='h4'>{table.title}</Typography>
+                    <h4 className='inventory-subtitle'>{table.title}</h4>
                     <Lines sourceId={source.characterId.toString()} lines={table.lines} names={names} capacity={capacity} label={format.fill(table.label, { name: source.characterName })} />
                 </Fragment>
             ))}
-            {source.lines.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noMatch}</Typography>}
-        </Paper>
+            {source.lines.length === 0 && <p className='inventory-body inventory-secondary'>{text.noMatch}</p>}
+        </Surface>
     );
 };
 
@@ -183,23 +183,23 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
         ...source.lines.map(line => `- ${itemName(line.itemId, names)} x${quantity(line.quantity)} · ${where(line)} → ${line.destinationName} · ${lineStatus(line, capacity, text).label}${line.reason && Number(line.status) !== bindingUnknown && Number(line.status) !== bound ? ` · ${line.reason}` : ''}`),
     ]).join('\n');
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <div className='inventory-stack inventory-stack--roomy'>
             <PrintActions audience={ExportAudience.Private} text={summary} />
-            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+            <div className='inventory-row'>
                 {plan.isDemo && <DemoChip />}
-                <Typography variant='body2' color='text.secondary'>
+                <p className='inventory-body inventory-secondary'>
                     {text.explanation}
-                </Typography>
-            </Box>
+                </p>
+            </div>
             {anyBindingUnknown && (
-                <Alert severity='info' variant='outlined'>
-                    {text.bindingUnknown}
-                </Alert>
+                <div role='alert'>
+                    <Message severity='info' live={false} text={text.bindingUnknown} />
+                </div>
             )}
             {destinations.length > 0 && <MailCapacitySummary destinations={destinations} />}
             {plan.sources.length === 0
-                ? <Typography color='text.secondary'>{text.noRules}</Typography>
+                ? <p className='inventory-secondary'>{text.noRules}</p>
                 : plan.sources.map(source => <SourceCard key={source.characterId.toString()} source={source} names={names} capacity={capacity} />)}
-        </Box>
+        </div>
     );
 };

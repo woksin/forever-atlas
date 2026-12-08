@@ -3,6 +3,7 @@ using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market;
 using ForeverAtlas.Professions.Matrix.Records;
 using ForeverAtlas.Professions.Recipes.Observing;

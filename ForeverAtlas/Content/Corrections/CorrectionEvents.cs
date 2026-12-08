@@ -1,4 +1,5 @@
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Content.Corrections;
 
@@ -12,6 +13,7 @@ public record CorrectionEvidence(CorrectionEvidenceKind Kind, string Value);
 /// <summary>
 /// Someone proposed a different value for a field of a catalog row. Nothing changes until a reviewer accepts it.
 /// </summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("knowledge-correction-proposed")]
 public record KnowledgeCorrectionProposed(
     WorkspaceId WorkspaceId,
@@ -21,8 +23,10 @@ public record KnowledgeCorrectionProposed(
     IEnumerable<CorrectionEvidence> Evidence,
     string Proposer);
 
+[OwnedBy(EventOwnership.ViaCorrection)]
 [EventType("knowledge-correction-accepted")]
 public record KnowledgeCorrectionAccepted(string Reviewer, CorrectionAcceptanceReason Reason);
 
+[OwnedBy(EventOwnership.ViaCorrection)]
 [EventType("knowledge-correction-rejected")]
 public record KnowledgeCorrectionRejected(string Reviewer, CorrectionRejectionReason Reason);

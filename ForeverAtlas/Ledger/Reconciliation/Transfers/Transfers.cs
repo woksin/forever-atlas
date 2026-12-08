@@ -1,7 +1,8 @@
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Ledger.Reconciliation.Transfers;
 
@@ -10,25 +11,26 @@ namespace ForeverAtlas.Ledger.Reconciliation.Transfers;
 /// so moving gold between your own characters is not counted as earning or spending it.
 /// </summary>
 [Command]
-public record MarkInternalTransfer(WorkspaceId WorkspaceId, string LineKey) : ICanProvideEventSourceId
+public record MarkInternalTransfer(WorkspaceId WorkspaceId, CashFlowKey LineKey) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is not null
         ? ReconciliationId.For(WorkspaceId)
         : EventSourceId.Unspecified;
 
-    public async Task<Result<InternalTransferMarked, ValidationResult>> Handle(LedgerReconciliation? reconciliation, IDecisionReads reads)
+    public async Task<Result<InternalTransferMarked, ValidationResult>> Handle(
+        LedgerReconciliation? reconciliation, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
-        if (!await CashFlowKeys.BelongTo(WorkspaceId, reads, LineKey))
+        if (!await CashFlowMembership.Confirm(WorkspaceId, pipeline, cancellationToken, LineKey.Value))
             return ValidationResult.Error("Cash flow not found in this workspace.");
 
-        if (reconciliation?.InternalTransfers.Contains(LineKey) == true)
+        if (reconciliation?.InternalTransfers.Contains(LineKey.Value) == true)
         {
             return ValidationResult.Error("This cash flow is already marked as an internal transfer.", [nameof(LineKey)], state: "already-transfer");
         }
 
-        return reconciliation?.IsLinked(LineKey) == true
+        return reconciliation?.IsLinked(LineKey.Value) == true
             ? ValidationResult.Error("A linked cash flow cannot be an internal transfer. Unlink it first.", [nameof(LineKey)], state: "is-linked")
-            : new InternalTransferMarked(WorkspaceId, LineKey);
+            : new InternalTransferMarked(WorkspaceId, LineKey.Value);
     }
 }
 
@@ -37,12 +39,16 @@ public class MarkInternalTransferValidator : CommandValidator<MarkInternalTransf
     public MarkInternalTransferValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.LineKey).Must(CashFlowKeys.IsValid).WithMessage("Choose a cash flow from the ledger.");
+        RuleFor(command => command.LineKey == null ? null : command.LineKey.Value)
+            .Must(CashFlowKeys.IsValid).WithMessage("Choose a cash flow from the ledger.")
+            .OverridePropertyName(nameof(MarkInternalTransfer.LineKey));
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("ledger-internal-transfer-marked")]
 public record InternalTransferMarked(WorkspaceId WorkspaceId, string LineKey);
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("ledger-internal-transfer-unmarked")]
 public record InternalTransferUnmarked(WorkspaceId WorkspaceId, string LineKey);

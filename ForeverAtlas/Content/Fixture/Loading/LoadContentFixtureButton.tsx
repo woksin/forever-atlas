@@ -1,30 +1,25 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { contentText } from '../../contentText';
 import { LoadContentFixture } from './Loading';
-import { runCommand } from '../../runCommand';
+import { LoadContentFixtureViewModel } from './LoadContentFixtureViewModel';
+import './LoadContentFixtureButton.css';
 
 /** Loads the synthetic content timeline. Safe to press again: only missing fixture rows are added. */
-export const LoadContentFixtureButton = () => {
+export const LoadContentFixtureButton = withViewModel<LoadContentFixtureViewModel>(LoadContentFixtureViewModel, ({ viewModel }) => {
     const { fixtureButton } = useTranslation(contentText);
     const [command] = LoadContentFixture.use();
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string>();
-
-    const load = async () => {
-        setBusy(true);
-        setError(await runCommand(command, fixtureButton.failed));
-        setBusy(false);
-    };
 
     return (
-        <Box>
-            <Button variant='outlined' onClick={load} disabled={busy}>{busy ? fixtureButton.loading : fixtureButton.load}</Button>
-            {error && <Alert severity='error' sx={{ mt: 1 }}>{error}</Alert>}
-        </Box>
+        <div>
+            <Button type='button' variant='outline' onClick={() => viewModel.load(command, fixtureButton.failed)} disabled={viewModel.busy}
+                label={viewModel.busy ? fixtureButton.loading : fixtureButton.load} />
+            {viewModel.error && <Message severity='error' className='load-content-fixture-error' text={viewModel.error} />}
+        </div>
     );
-};
+});

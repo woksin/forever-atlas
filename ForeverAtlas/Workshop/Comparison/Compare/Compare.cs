@@ -19,7 +19,7 @@ public record WorkshopComparison(
     bool IsDemo,
     string CatalogVersion,
     string CatalogNotice,
-    string MarketKey,
+    MarketKey MarketKey,
     bool HasMarketPrices,
     IEnumerable<RecipeComparison> Recipes,
     IEnumerable<CooldownChoice> CooldownGroups,

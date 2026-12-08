@@ -5,6 +5,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Professions.Matrix.SkillLines;
 
@@ -37,6 +38,7 @@ public record ProfessionSkillLineSection(SectionCompleteness Completeness, DateT
     internal ExportedProfessionSkillLines ToExport() => new(ExportedProfessionSkillLines.CurrentVersion, Completeness, ObservedAt, Lines);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("profession-skill-lines-observed")]
 public record ProfessionSkillLinesObserved(ImportBatchId ImportBatchId, ExportedProfessionSkillLines Evidence);
 

@@ -1,0 +1,30 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.farming-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.farming-page__title {
+    margin: 0;
+    font-size: 2.285em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.farming-page__links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.farming-page__muted {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.farming-page__caption {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}

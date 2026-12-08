@@ -1,11 +1,12 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Content.Timeline.Listing;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Content.Timeline.Rescheduling;
 
 [Command]
-public record RescheduleRelease(FactId FactId, DateTimeOffset NewEffectiveAt, string Reviewer, string Reason)
+public record RescheduleRelease(FactId FactId, DateTimeOffset NewEffectiveAt, ContentReviewer? Reviewer, ReleaseChangeReason Reason)
 {
     public Result<ContentReleaseRescheduled, ValidationResult> Handle(ContentTimelineEntry? fact)
     {
@@ -19,7 +20,7 @@ public record RescheduleRelease(FactId FactId, DateTimeOffset NewEffectiveAt, st
             return ValidationResult.Error("Choose a different effective date.", [nameof(NewEffectiveAt)]);
         }
 
-        return new ContentReleaseRescheduled(fact.EffectiveAt, NewEffectiveAt.ToUniversalTime(), fact.RegionalRule, Reviewer.Trim(), Reason.Trim());
+        return new ContentReleaseRescheduled(fact.EffectiveAt, NewEffectiveAt.ToUniversalTime(), fact.RegionalRule, Reviewer!.Value.Trim(), Reason.Value.Trim());
     }
 }
 
@@ -29,11 +30,16 @@ public class RescheduleReleaseValidator : CommandValidator<RescheduleRelease>
     {
         RuleFor(command => command.FactId).NotNull().NotEqual(FactId.NotSet);
         RuleFor(command => command.NewEffectiveAt).NotEqual(default(DateTimeOffset));
-        RuleFor(command => command.Reviewer).NotEmpty().MaximumLength(80);
-        RuleFor(command => command.Reason).NotEmpty().MaximumLength(500);
+        RuleFor(command => command.Reviewer == null ? null : command.Reviewer.Value)
+            .NotEmpty().MaximumLength(80)
+            .OverridePropertyName(nameof(RescheduleRelease.Reviewer));
+        RuleFor(command => command.Reason == null ? null : command.Reason.Value)
+            .NotEmpty().MaximumLength(500)
+            .OverridePropertyName(nameof(RescheduleRelease.Reason));
     }
 }
 
+[OwnedBy(EventOwnership.Global)]
 [EventType("content-release-rescheduled")]
 public record ContentReleaseRescheduled(
     DateTimeOffset? PreviousEffectiveAt,

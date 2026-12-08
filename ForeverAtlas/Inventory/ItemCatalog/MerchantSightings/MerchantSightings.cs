@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -13,10 +14,10 @@ public record MerchantItemOffer(
 [ReadModel]
 public record ItemMerchantSightings(WorkspaceId WorkspaceId, int ItemId, MerchantItemOffer? Latest, MerchantItemOffer? BuyFloor)
 {
-    public static ISubject<ItemMerchantSightings> MerchantSightingsForItem(WorkspaceId workspaceId, int itemId, IReadModels models)
+    public static ISubject<ItemMerchantSightings> MerchantSightingsForItem(WorkspaceId workspaceId, ItemKey itemId, IReadModels models)
     {
-        var empty = new ItemMerchantSightings(workspaceId, itemId, null, null);
-        if (workspaceId is null || workspaceId == WorkspaceId.NotSet || itemId <= 0)
+        var empty = new ItemMerchantSightings(workspaceId, itemId?.Value ?? 0, null, null);
+        if (workspaceId is null || workspaceId == WorkspaceId.NotSet || itemId is null or { Value: <= 0 })
         {
             return Observable.Return(empty).AsLiveQuery();
         }

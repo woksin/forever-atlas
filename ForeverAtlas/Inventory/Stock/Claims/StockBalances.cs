@@ -58,4 +58,3 @@ internal sealed class StockBalances(StockHoldings holdings, StockClaimSources cl
 
     static long Surplus(long available, long needed) => Math.Max(0, available - needed);
 }
-EOF

@@ -5,17 +5,18 @@ import { PriceHistoryLabel } from '../Economy/Pricing/PriceHistoryLabel';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useSearchParams } from 'react-router-dom';
 import { useRevealLinkedRow } from '../Design/useRevealLinkedRow';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
-import { Alert, Box, ButtonBase, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
+import { Surface, TextInput } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { useMessageFormat } from '../Localization/useMessageFormat';
 import { workshopText } from './workshopText';
 import { CompareWithListingValuesForWorkspace, CooldownChoice, DisposalComparison, RecipeComparison } from './Comparison/Compare/Compare';
 import { MarketSelector } from '../Market/MarketSelector';
 import { type SelectedMarket, useSelectedMarket } from '../Market/useSelectedMarket';
-import { byListingValue, ListingValueEvidence, ListingValueHeading } from '../Market/Selling/ListingValues/ListingValueEvidence';
+import { byListingValue, ListingValueEvidence, ListingValueHeadingCell } from '../Market/Selling/ListingValues/ListingValueEvidence';
 import { listingValueText } from '../Market/Selling/ListingValues/listingValueText';
 import { DisenchantYieldPanel } from './Enchanting/Yields/DisenchantYieldPanel';
 import { RecipeVendorSightingsPanel } from './Crafting/VendorSightings/RecipeVendorSightingsPanel';
@@ -34,8 +35,9 @@ import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelecte
 import { DemoChip, EstimateChip, FixtureNotice, KnowledgeChip, Money, NoteList, Panel, basisLabel, observedLabel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
-import { scrollTableSx } from '../Design/responsive';
+import { NativeCardTable } from '../Design/NativeCardTable';
 import { formatRange } from '../Design/evidence';
+import './workshop.css';
 
 const marketKey = 'default';
 const useSaleBasisLabel = () => {
@@ -47,9 +49,9 @@ const useSaleBasisLabel = () => {
 const VerdictChip = ({ verdict }: { verdict: string }) => {
     const { verdict: text } = useTranslation(workshopText);
     switch (verdict) {
-        case 'craft': return <Chip size='small' color='success' label={text.craft} />;
-        case 'buy': return <Chip size='small' color='info' label={text.buy} />;
-        default: return <Chip size='small' variant='outlined' label={text.unknown} />;
+        case 'craft': return <Tag severity='success' value={text.craft} />;
+        case 'buy': return <Tag severity='info' value={text.buy} />;
+        default: return <Tag severity='secondary' value={text.unknown} />;
     }
 };
 
@@ -61,43 +63,41 @@ const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeCompar
     const linkedRecipe = params.get('recipe');
     const reveal = useRevealLinkedRow();
     return (
-    <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.ariaLabel} sx={scrollTableSx}>
-            <TableHead>
-                <TableRow>
-                    {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
-                    <ListingValueHeading sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />
-                </TableRow>
-            </TableHead>
-            <TableBody>
-                {byListingValue(recipes, sortByValue).map(recipe => {
-                    const linked = String(recipe.recipeId) === linkedRecipe;
-                    const able = recipe.producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
-                    return (
-                        <TableRow key={recipe.recipeId} hover selected={recipe.recipeId === selectedId} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
-                            <TableCell>
-                                <ButtonBase onClick={() => onSelect(recipe.recipeId)} aria-current={recipe.recipeId === selectedId ? 'true' : undefined}
-                                    sx={{ font: 'inherit', textAlign: 'left', textDecoration: 'underline' }}>
-                                    {recipe.recipeName}{recipe.outputQuantity > 1 ? format.fill(text.makes, { quantity: recipe.outputQuantity }) : ''}
-                                </ButtonBase>
-                                {' '}<Chip size='small' variant='outlined' label={recipe.catalogSource === 'observed' ? text.observed : text.synthetic} />
-                            </TableCell>
-                            <TableCell sx={{ textTransform: 'capitalize' }}>{recipe.professionKey} {recipe.catalogSource === 'synthetic' ? recipe.requiredSkill : ''}</TableCell>
-                            <TableCell><Money copper={recipe.craftCostCopper} /></TableCell>
-                            <TableCell><Money copper={recipe.buyCopper} /></TableCell>
-                            <TableCell>{basisLabel(recipe.buyBasis, format.locale)}</TableCell>
-                            <TableCell><VerdictChip verdict={recipe.verdict} /></TableCell>
-                            <TableCell><Money copper={recipe.vendorMarginCopper} /><VendorFloorEvidence quote={recipe.vendorFloor} /></TableCell>
-                            <TableCell><Money copper={recipe.marketMarginCopper} /></TableCell>
-                            <TableCell>{recipe.maxCraftsFromOwned}</TableCell>
-                            <TableCell>{able.length > 0 ? able.map(producer => producer.characterName).join(', ') : text.noOne}</TableCell>
-                            <TableCell><ListingValueEvidence value={recipe.sellThroughValue} showPrice /></TableCell>
-                        </TableRow>
-                    );
-                })}
-            </TableBody>
-        </Table>
-    </TableContainer>
+    <NativeCardTable layout='scroll' aria-label={text.ariaLabel} className='workshop-recipes' regionClassName='workshop-table-region'>
+        <thead>
+            <tr>
+                {text.headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}
+                <ListingValueHeadingCell sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />
+            </tr>
+        </thead>
+        <tbody>
+            {byListingValue(recipes, sortByValue).map(recipe => {
+                const linked = String(recipe.recipeId) === linkedRecipe;
+                const selected = recipe.recipeId === selectedId;
+                const able = recipe.producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
+                return (
+                    <tr key={recipe.recipeId} data-selected={selected ? 'true' : undefined} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
+                        <td>
+                            <button type='button' className='workshop-recipes__select' onClick={() => onSelect(recipe.recipeId)} aria-current={selected ? 'true' : undefined}>
+                                {recipe.recipeName}{recipe.outputQuantity > 1 ? format.fill(text.makes, { quantity: recipe.outputQuantity }) : ''}
+                            </button>
+                            {' '}<Tag severity='secondary' value={recipe.catalogSource === 'observed' ? text.observed : text.synthetic} />
+                        </td>
+                        <td className='workshop-recipes__profession'>{recipe.professionKey} {recipe.catalogSource === 'synthetic' ? recipe.requiredSkill : ''}</td>
+                        <td><Money copper={recipe.craftCostCopper} /></td>
+                        <td><Money copper={recipe.buyCopper} /></td>
+                        <td>{basisLabel(recipe.buyBasis, format.locale)}</td>
+                        <td><VerdictChip verdict={recipe.verdict} /></td>
+                        <td><Money copper={recipe.vendorMarginCopper} /><VendorFloorEvidence quote={recipe.vendorFloor} /></td>
+                        <td><Money copper={recipe.marketMarginCopper} /></td>
+                        <td>{recipe.maxCraftsFromOwned}</td>
+                        <td>{able.length > 0 ? able.map(producer => producer.characterName).join(', ') : text.noOne}</td>
+                        <td><ListingValueEvidence value={recipe.sellThroughValue} showPrice /></td>
+                    </tr>
+                );
+            })}
+        </tbody>
+    </NativeCardTable>
     );
 };
 
@@ -107,10 +107,10 @@ const ObservationSummary = ({ recipe }: { recipe: RecipeComparison }) => {
     if (recipe.observations.length === 0) return null;
     const variableOutput = recipe.maxOutputQuantity && recipe.maxOutputQuantity > recipe.outputQuantity && recipe.outputQuantity > 0;
     return (
-        <Typography variant='body2' color='text.secondary'>
+        <p className='workshop-text workshop-text--secondary'>
             {format.fill(text.observedBy, { observations: recipe.observations.map(row => `${row.characterName} (${format.dateTime(row.observedAt)})`).join(', ') })}
             {variableOutput ? format.fill(text.variableOutput, { range: formatRange(String(recipe.outputQuantity), String(recipe.maxOutputQuantity ?? 0), format.locale) }) : ''}
-        </Typography>
+        </p>
     );
 };
 
@@ -132,63 +132,63 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
             : format.fill(cooldownText.usesGroup, { group: recipe.cooldownGroup });
     };
     return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Typography variant='body2'><VerdictChip verdict={recipe.verdict} /> {recipe.explanation}</Typography>
+    <div className='workshop-stack'>
+        <p className='workshop-text'><VerdictChip verdict={recipe.verdict} /> {recipe.explanation}</p>
         <ObservationSummary recipe={recipe} />
-        <Typography variant='body2' color='text.secondary'>
+        <p className='workshop-text workshop-text--secondary'>
             {format.fill(text.buyPrice, { basis: basisLabel(recipe.buyBasis, format.locale) })}
             {recipe.buyBasis === 'auction' ? format.fill(text.auctionDetail, { observed: observedLabel(recipe.buyObservedAt, format.locale).toLowerCase(), quantity: recipe.buyAvailableQuantity ?? text.unknownQuantity }) : ''}.
             {' '}{text.vendorFloorOutput} <Money copper={recipe.vendorSellCopper} />. {text.auctionReference} <Money copper={recipe.marketReferenceCopper} />.
             <VendorFloorEvidence quote={recipe.vendorFloor} />
             {cooldownNote()}
-        </Typography>
+        </p>
         <PriceHistoryLabel depth={recipe.marketHistoryDepth} />
-        <TableContainer component={Paper} variant='outlined'>
-            <Table size='small' aria-label={text.reagentsAria} sx={scrollTableSx}>
-                <TableHead>
-                    <TableRow>{text.reagentHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
-                </TableHead>
-                <TableBody>
+        <div className='workshop-table-scroll' role='region' tabIndex={0} aria-label={text.reagentsAria}>
+            <table className='workshop-table' aria-label={text.reagentsAria}>
+                <thead>
+                    <tr>{text.reagentHeadings.map(heading => <th key={heading} scope='col'>{heading}</th>)}</tr>
+                </thead>
+                <tbody>
                     {recipe.reagents.map((reagent, index) => (
-                        <TableRow key={`${reagent.itemId}:${index}`}>
-                            <TableCell>{reagentLabel(recipe, reagent)}</TableCell>
-                            <TableCell>{reagent.quantity || text.unknown}</TableCell>
-                            <TableCell><Money copper={reagent.unitCopper} /></TableCell>
-                            <TableCell>{basisLabel(reagent.basis, format.locale)}</TableCell>
-                            <TableCell>{reagent.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</TableCell>
-                        </TableRow>
+                        <tr key={`${reagent.itemId}:${index}`}>
+                            <td>{reagentLabel(recipe, reagent)}</td>
+                            <td>{reagent.quantity || text.unknown}</td>
+                            <td><Money copper={reagent.unitCopper} /></td>
+                            <td>{basisLabel(reagent.basis, format.locale)}</td>
+                            <td>{reagent.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</td>
+                        </tr>
                     ))}
-                </TableBody>
-            </Table>
-        </TableContainer>
+                </tbody>
+            </table>
+        </div>
         {recipe.producers.length === 0
-            ? <Alert severity='warning' variant='outlined'>{format.fill(text.noProducers, { profession: recipe.professionKey })}</Alert>
+            ? <div role='alert'><Message severity='warn' text={format.fill(text.noProducers, { profession: recipe.professionKey })} live={false} /></div>
             : (
-                <TableContainer component={Paper} variant='outlined'>
-                    <Table size='small' aria-label={text.producersAria} sx={scrollTableSx}>
-                        <TableHead>
-                            <TableRow>{text.producerHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
-                        </TableHead>
-                        <TableBody>
+                <div className='workshop-table-scroll' role='region' tabIndex={0} aria-label={text.producersAria}>
+                    <table className='workshop-table' aria-label={text.producersAria}>
+                        <thead>
+                            <tr>{text.producerHeadings.map(heading => <th key={heading} scope='col'>{heading}</th>)}</tr>
+                        </thead>
+                        <tbody>
                             {recipe.producers.map(producer => (
-                                <TableRow key={producer.characterId.toString()}>
-                                    <TableCell>{producer.characterName}</TableCell>
-                                    <TableCell>{producer.isSkillKnown ? producer.skill : text.unknown}</TableCell>
-                                    <TableCell><Box sx={{ display: 'flex', gap: 0.5 }}><Chip size='small' variant='outlined' label={producer.source === 'manual' ? text.manualEntry : text.imported} /><KnowledgeChip knowledge={producer.knowledge} /></Box></TableCell>
-                                    <TableCell>{producer.knowsRecipe ? text.yes : recipe.catalogSource === 'observed' ? text.notObserved : text.notKnown}</TableCell>
-                                    <TableCell>{producer.meetsSkill ? text.yes : recipe.catalogSource === 'observed' ? text.unknown : text.no}</TableCell>
-                                    <TableCell>{producer.hasAllMaterials ? text.yes : text.no}</TableCell>
-                                    <TableCell>
+                                <tr key={producer.characterId.toString()}>
+                                    <td>{producer.characterName}</td>
+                                    <td>{producer.isSkillKnown ? producer.skill : text.unknown}</td>
+                                    <td><div className='workshop-row'><Tag severity='secondary' value={producer.source === 'manual' ? text.manualEntry : text.imported} /><KnowledgeChip knowledge={producer.knowledge} /></div></td>
+                                    <td>{producer.knowsRecipe ? text.yes : recipe.catalogSource === 'observed' ? text.notObserved : text.notKnown}</td>
+                                    <td>{producer.meetsSkill ? text.yes : recipe.catalogSource === 'observed' ? text.unknown : text.no}</td>
+                                    <td>{producer.hasAllMaterials ? text.yes : text.no}</td>
+                                    <td>
                                         {producer.cooldownStatus === 'none' ? '—' : cooldownLabels[producer.cooldownStatus] ?? producer.cooldownStatus}
                                         {producer.cooldownStatus === 'waiting' && producer.cooldownReadyAt ? format.fill(cooldownText.until, { time: format.dateTime(producer.cooldownReadyAt) }) : ''}
-                                    </TableCell>
-                                </TableRow>
+                                    </td>
+                                </tr>
                             ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                        </tbody>
+                    </table>
+                </div>
             )}
-    </Box>
+    </div>
     );
 };
 
@@ -197,21 +197,21 @@ const CooldownChoices = ({ groups }: { groups: CooldownChoice[] }) => {
     const format = useMessageFormat();
     const saleBasisLabel = useSaleBasisLabel();
     return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+    <div className='workshop-stack workshop-stack--tight'>
         {groups.map(group => (
-            <Paper key={group.cooldownGroup} variant='outlined' sx={{ p: 1.5 }}>
-                <Typography variant='subtitle2' sx={{ textTransform: 'capitalize' }}>{group.cooldownGroup}{group.cooldownHours ? format.fill(cooldownText.groupHours, { hours: group.cooldownHours }) : ''}</Typography>
-                <Typography variant='body2'>{format.fill(text.sharedBy, { recipes: group.recipes.join(', ') })}</Typography>
-                <Typography variant='body2'>
+            <Surface key={group.cooldownGroup} as='div' className='workshop-surface workshop-surface--padded'>
+                <p className='workshop-subheading workshop-text--capitalize'>{group.cooldownGroup}{group.cooldownHours ? format.fill(cooldownText.groupHours, { hours: group.cooldownHours }) : ''}</p>
+                <p className='workshop-text'>{format.fill(text.sharedBy, { recipes: group.recipes.join(', ') })}</p>
+                <p className='workshop-text'>
                     {text.bestUse}{group.bestRecipeName
                         ? format.parts(text.bestUseDetail, { recipe: group.bestRecipeName, margin: <Money copper={group.bestMarginCopper} />, basis: saleBasisLabel(group.marginBasis) })
                         : detail.unknown}
                     <VendorFloorEvidence quote={group.vendorFloor} />
-                </Typography>
-                <Typography variant='caption' color='text.secondary'>{group.note}</Typography>
-            </Paper>
+                </p>
+                <span className='workshop-text workshop-text--caption workshop-text--secondary'>{group.note}</span>
+            </Surface>
         ))}
-    </Box>
+    </div>
     );
 };
 
@@ -220,32 +220,32 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
     const format = useMessageFormat();
     const saleBasisLabel = useSaleBasisLabel();
     return (
-    <TableContainer component={Paper} variant='outlined'>
-        <Table size='small' aria-label={text.ariaLabel} sx={scrollTableSx}>
-            <TableHead>
-                <TableRow>
-                    {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
-                </TableRow>
-            </TableHead>
-            <TableBody>
+    <div className='workshop-table-scroll' role='region' tabIndex={0} aria-label={text.ariaLabel}>
+        <table className='workshop-table' aria-label={text.ariaLabel}>
+            <thead>
+                <tr>
+                    {text.headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}
+                </tr>
+            </thead>
+            <tbody>
                 {disposals.map(disposal => (
-                    <TableRow key={disposal.itemId}>
-                        <TableCell>{disposal.name}</TableCell>
-                        <TableCell>{disposal.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</TableCell>
-                        <TableCell><Money copper={disposal.vendorCopper} /><VendorFloorEvidence quote={disposal.vendorFloor} /></TableCell>
-                        <TableCell><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase()}` : ''}<PriceHistoryLabel depth={disposal.marketHistoryDepth} /></TableCell>
-                        <TableCell><Money copper={disposal.disenchantExpectedCopper} /></TableCell>
-                        <TableCell>{text.status[disposal.disenchantStatus] ?? disposal.disenchantStatus}</TableCell>
-                        <TableCell>
+                    <tr key={disposal.itemId}>
+                        <td>{disposal.name}</td>
+                        <td>{disposal.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</td>
+                        <td><Money copper={disposal.vendorCopper} /><VendorFloorEvidence quote={disposal.vendorFloor} /></td>
+                        <td><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase()}` : ''}<PriceHistoryLabel depth={disposal.marketHistoryDepth} /></td>
+                        <td><Money copper={disposal.disenchantExpectedCopper} /></td>
+                        <td>{text.status[disposal.disenchantStatus] ?? disposal.disenchantStatus}</td>
+                        <td>
                             {disposal.bestKnown === 'unknown' ? detail.unknown : saleBasisLabel(disposal.bestKnown)}
-                            {disposal.bestKnown !== 'unknown' && !disposal.isRanked && <Typography variant='caption' color='text.secondary' sx={{ display: 'block' }}>{text.onlyKnown}</Typography>}
-                        </TableCell>
-                        <TableCell>{disposal.evidence.map(line => <Typography key={line} variant='caption' sx={{ display: 'block' }}>{line}</Typography>)}</TableCell>
-                    </TableRow>
+                            {disposal.bestKnown !== 'unknown' && !disposal.isRanked && <span className='workshop-text workshop-text--caption workshop-text--secondary workshop-text--block'>{text.onlyKnown}</span>}
+                        </td>
+                        <td>{disposal.evidence.map(line => <span key={line} className='workshop-text workshop-text--caption workshop-text--block'>{line}</span>)}</td>
+                    </tr>
                 ))}
-            </TableBody>
-        </Table>
-    </TableContainer>
+            </tbody>
+        </table>
+    </div>
     );
 };
 
@@ -254,7 +254,7 @@ const WorkshopListingMarket = ({ markets, selected, select, isDemo }: SelectedMa
     if (isDemo) return null;
     return <>
         {markets.length > 0 && <MarketSelector markets={markets} selected={selected} onSelect={select} />}
-        <Typography variant='caption' display='block' color='text.secondary'>{text.workshopNote}</Typography>
+        <span className='workshop-text workshop-text--caption workshop-text--secondary workshop-text--block'>{text.workshopNote}</span>
     </>;
 };
 
@@ -268,6 +268,7 @@ const useWorkshopComparison = (workspaceId: Guid) => {
 
 const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { view: text } = useTranslation(workshopText);
+    const filterId = useId();
     const format = useMessageFormat();
     const { comparison, listingMarket, refresh } = useWorkshopComparison(workspaceId);
     const [floors] = VendorFloorsInWorkspace.use({ workspaceId });
@@ -292,7 +293,7 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
     const valuationRevision = `${revision}|${vendorRevision}`;
     useRefreshOn(valuationRevision, refresh);
 
-    const data = comparison.hasData ? comparison.data : undefined;
+    const data = comparison.isReady && comparison.hasData ? comparison.data : undefined;
     const selected = data?.recipes.find(recipe => linkedRecipe ? String(recipe.recipeId) === linkedRecipe : recipe.recipeId === pickedId);
     const [recipeSearch, setRecipeSearch] = useState('');
     const craftingLabels = useTranslation(craftersText);
@@ -303,35 +304,36 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
     const initialCrafter = linkedRecipe ? params.get('crafter') ?? undefined : undefined;
 
     return (
-        <QueryState isPerforming={comparison.isPerforming} hasData={comparison.hasData} isAuthorized={comparison.isAuthorized} isSuccess={comparison.isSuccess}>
+        <QueryState isReady={comparison.isReady} isPerforming={comparison.isPerforming} hasData={comparison.hasData} isAuthorized={comparison.isAuthorized} isSuccess={comparison.isSuccess}>
             {data && hasNoCharacters && <NoHoldingsYet what='is nothing to compare against owned stock' />}
             {data && !(hasNoCharacters) && (
                 <>
-                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                    <div className='workshop-row'>
                         {data.isDemo && <DemoChip />}
                         <EstimateChip label={text.estimates} />
-                    </Box>
+                    </div>
                     <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice} />
                     {!data.hasMarketPrices && (
-                        <Alert severity='warning' variant='outlined'>
-                            {text.noMarket}
-                        </Alert>
+                        <div role='alert'><Message severity='warn' text={text.noMarket} live={false} /></div>
                     )}
                     <IdleCooldownPanel workspaceId={workspaceId} isDemo={data.isDemo} market={listingMarket.selected} revision={valuationRevision} />
-                    <Panel title={text.craftOrBuy} aside={<Chip size='small' variant='outlined' label={format.fill(text.market, { market: data.marketKey })} />}>
+                    <Panel title={text.craftOrBuy} aside={<Tag severity='secondary' value={format.fill(text.market, { market: data.marketKey })} />}>
                         <WorkshopListingMarket {...listingMarket} isDemo={data.isDemo} />
-                        <TextField size='small' label={craftingLabels.filter} value={recipeSearch} onChange={event => setRecipeSearch(event.target.value)} />
+                        <div className='workshop-field'>
+                            <label className='workshop-field__label' htmlFor={filterId}>{craftingLabels.filter}</label>
+                            <TextInput id={filterId} value={recipeSearch} onChange={setRecipeSearch} />
+                        </div>
                         <RecipesTable recipes={matching} selectedId={selected?.recipeId} onSelect={select} />
-                        {search && matching.length === 0 && <Typography variant='body2'>{craftingLabels.noMatch}</Typography>}
-                        <Typography variant='caption' color='text.secondary'>{text.selectHint}</Typography>
+                        {search && matching.length === 0 && <p className='workshop-text'>{craftingLabels.noMatch}</p>}
+                        <span className='workshop-text workshop-text--caption workshop-text--secondary'>{text.selectHint}</span>
                     </Panel>
                     {!selected && <RecipeVendorSightingsPanel workspaceId={workspaceId} search={search} />}
                     {selected && (
-                        <Panel title={selected.recipeName} aside={<Chip size='small' variant='outlined' label={format.fill(text.makes, { quantity: selected.outputQuantity, output: selected.outputName })} />}>
+                        <Panel title={selected.recipeName} aside={<Tag severity='secondary' value={format.fill(text.makes, { quantity: selected.outputQuantity, output: selected.outputName })} />}>
                             <RecipeDetail recipe={selected} />
                             <WhoCanCraftPanel key={selected.recipeId} workspaceId={workspaceId} recipeId={selected.recipeId} revision={revision} />
                             <RecipeVendorSightingsPanel workspaceId={workspaceId} search={search} recipeName={selected.recipeName} />
-                            <Typography variant='h3' component='h3' sx={{ fontSize: 16, mt: 1 }}>{text.productionPlan}</Typography>
+                            <h3 className='workshop-heading'>{text.productionPlan}</h3>
                             <ProductionPlanner key={`${selected.recipeId}:${initialCrafter ?? ''}`} initialCrafter={initialCrafter} workspaceId={workspaceId} recipeId={selected.recipeId} recipeName={selected.recipeName} marketKey={marketKey} producers={selected.producers} revision={revision} />
                         </Panel>
                     )}
@@ -343,8 +345,8 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                     <Panel title={text.disposals}>
                         {data.disposals.length > 0
                             ? <DisposalTable disposals={data.disposals} />
-                            : <Typography color='text.secondary'>{text.noDisposals}</Typography>}
-                        <Typography variant='caption' color='text.secondary'>{text.disenchantNote}</Typography>
+                            : <p className='workshop-text workshop-text--secondary'>{text.noDisposals}</p>}
+                        <span className='workshop-text workshop-text--caption workshop-text--secondary'>{text.disenchantNote}</span>
                     </Panel>
                     {!data.isDemo && <DisenchantYieldPanel workspaceId={workspaceId} />}
                     <NoteList title={text.assumptions} notes={data.assumptions} />
@@ -358,15 +360,15 @@ export const WorkshopPage = () => {
     const { selected, isLoading } = useSelectedWorkspace();
     const { page: text } = useTranslation(workshopText);
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>{text.title}</Typography>
+        <section className='workshop-stack workshop-stack--page'>
+            <h1 className='workshop-title'>{text.title}</h1>
             {selected ? (
                 <>
                     <SavedPlansPanel key={`saved:${selected.id}`} workspaceId={selected.id} />
                     <ProfessionSkillLinesPanel key={`professions:${selected.id}`} workspaceId={selected.id} includeCatalog />
                     <WorkshopView key={String(selected.id)} workspaceId={selected.id} />
                 </>
-            ) : isLoading ? <Typography color='text.secondary'>{text.loading}</Typography> : <EmptyState reason='noImport' section='workshop' message={text.noWorkspace} />}
-        </Box>
+            ) : isLoading ? <p className='workshop-text workshop-text--secondary'>{text.loading}</p> : <EmptyState reason='noImport' section='workshop' message={text.noWorkspace} />}
+        </section>
     );
 };

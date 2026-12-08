@@ -1,4 +1,5 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Content.Corrections.KnowledgeCorrections;
@@ -10,13 +11,18 @@ namespace ForeverAtlas.Content.Corrections.Accepting;
 /// Accepts a proposed correction in its workspace. The value then shows as an override beside the original.
 /// </summary>
 [Command]
-public record AcceptKnowledgeCorrection(WorkspaceId WorkspaceId, CorrectionId CorrectionId, string Reviewer, CorrectionAcceptanceReason Reason)
+public record AcceptKnowledgeCorrection(WorkspaceId WorkspaceId, CorrectionId CorrectionId, ContentReviewer? Reviewer, CorrectionAcceptanceReason Reason)
 {
-    public Task<Result<KnowledgeCorrection, ValidationResult>> Provide(IReadModels readModels) =>
-        KnowledgeCorrection.ProposedInWorkspace(CorrectionId, WorkspaceId, readModels);
+    public Result<EventForEventSourceId, ValidationResult> Handle([LookUpBy(nameof(CorrectionId))] CorrectionReview? correction)
+    {
+        if (CorrectionReview.ReviewRefusal(correction, WorkspaceId) is { } refusal)
+        {
+            return refusal;
+        }
 
-    // WorkspaceId is the first event source candidate, so the correction stream is named explicitly.
-    public EventForEventSourceId Handle(KnowledgeCorrection correction) => new(CorrectionId, new KnowledgeCorrectionAccepted(Reviewer.Trim(), Reason));
+        // WorkspaceId is the first event source candidate, so the correction stream is named explicitly.
+        return new EventForEventSourceId(CorrectionId, new KnowledgeCorrectionAccepted(Reviewer!.Value.Trim(), Reason));
+    }
 }
 
 public class AcceptKnowledgeCorrectionValidator : CommandValidator<AcceptKnowledgeCorrection>
@@ -25,7 +31,9 @@ public class AcceptKnowledgeCorrectionValidator : CommandValidator<AcceptKnowled
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CorrectionId).NotNull().NotEqual(CorrectionId.NotSet);
-        RuleFor(command => command.Reviewer).NotEmpty().MaximumLength(80);
+        RuleFor(command => command.Reviewer == null ? null : command.Reviewer.Value)
+            .NotEmpty().MaximumLength(80)
+            .OverridePropertyName(nameof(AcceptKnowledgeCorrection.Reviewer));
         RuleFor(command => command.Reason).IsInEnum();
     }
 }

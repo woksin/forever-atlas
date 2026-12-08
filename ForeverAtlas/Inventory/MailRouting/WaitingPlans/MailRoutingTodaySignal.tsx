@@ -2,10 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Link } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { Link as RouterLink } from 'react-router-dom';
 import { PlansWaitingOnAlts } from './WaitingPlans';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { formatRelative } from '../../../Design/format';
 import { inventoryText } from '../../inventoryText';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -21,7 +21,8 @@ export const MailRoutingTodaySignal = ({ workspaceId }: { workspaceId: Guid }) =
     const holders = [...new Set(first.materials.map(material => material.fromName))];
     const receivers = [...new Set(first.materials.map(material => material.toName))];
     return (
-        <Alert severity='info'>
+        <div role='alert'>
+            <Message severity='info' live={false} text={<>
             {format.fill(text.waiting, {
                 plan: first.planName,
                 materials: format.fill(first.materials.length === 1 ? text.materialsOne : text.materialsOther, { count: first.materials.length }),
@@ -30,9 +31,10 @@ export const MailRoutingTodaySignal = ({ workspaceId }: { workspaceId: Guid }) =
                 planned: formatRelative(first.snapshotAt, undefined, format.locale),
             })}
             {waiting.length > 1 && format.fill(waiting.length === 2 ? text.moreOne : text.moreOther, { count: waiting.length - 1 })}{' '}
-            <Link component={RouterLink} to={`/workshop/plans/${first.planId}?workspace=${workspaceId}`}>{text.openPlan}</Link>
+            <AtlasLink to={`/workshop/plans/${first.planId}?workspace=${workspaceId}`}>{text.openPlan}</AtlasLink>
             {' · '}
-            <Link component={RouterLink} to={`/inventory?workspace=${workspaceId}`}>{text.inventory}</Link>
-        </Alert>
+            <AtlasLink to={`/inventory?workspace=${workspaceId}`}>{text.inventory}</AtlasLink>
+            </>} />
+        </div>
     );
 };

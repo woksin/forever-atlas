@@ -49,8 +49,8 @@ static class WaitingPlanRules
         var stock = characters.ToDictionary(character => character.Id,
             character => ObservedStock.Of(character, now, outgoingById.GetValueOrDefault(character.Id)));
         return [.. plans.Where(plan => !plan.IsArchived)
-            .OrderBy(plan => plan.Name, StringComparer.Ordinal).ThenBy(plan => plan.Id.Value)
-            .Select(plan => new PlanWaitingOnAlts(plan.Id, plan.Name, plan.SnapshotAt, [.. Materials(plan, stock)]))
+            .OrderBy(plan => plan.Name?.Value, StringComparer.Ordinal).ThenBy(plan => plan.Id.Value)
+            .Select(plan => new PlanWaitingOnAlts(plan.Id, plan.Name?.Value ?? string.Empty, plan.SnapshotAt, [.. Materials(plan, stock)]))
             .Where(plan => plan.Materials.Any())];
     }
 

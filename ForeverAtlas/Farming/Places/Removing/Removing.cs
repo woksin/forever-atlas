@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Places.Removing;
 
@@ -31,5 +32,6 @@ public class RemovePlaceNoteValidator : CommandValidator<RemovePlaceNote>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("place-note-removed")]
 public record PlaceNoteRemoved(PlaceNoteId Id);

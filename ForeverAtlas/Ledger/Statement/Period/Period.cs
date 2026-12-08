@@ -14,9 +14,9 @@ public record LedgerPeriod(long? NetCopper, IEnumerable<LedgerCategoryTotal> ByC
     internal const string InvalidZone = "Enter a recognized time zone.";
 
     public static ISubject<LedgerPeriod> RealizedLedgerInPeriod(
-        WorkspaceId workspaceId, string startDate, string endDate, string timeZoneId, IReadModels rm, TimeProvider clock)
+        WorkspaceId workspaceId, LedgerCalendarDate startDate, string endDate, string timeZoneId, IReadModels rm, TimeProvider clock)
     {
-        if (!TryRange(startDate, endDate, out var start, out var end))
+        if (!TryRange(startDate?.Value ?? string.Empty, endDate, out var start, out var end))
         {
             return new BehaviorSubject<LedgerPeriod>(new(null, [], InvalidRange));
         }

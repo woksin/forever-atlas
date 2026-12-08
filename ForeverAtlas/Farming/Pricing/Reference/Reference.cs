@@ -1,3 +1,6 @@
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Progression.Catalog;
+
 namespace ForeverAtlas.Farming.Pricing.Reference;
 
 /// <summary>
@@ -5,10 +8,10 @@ namespace ForeverAtlas.Farming.Pricing.Reference;
 /// </summary>
 [ReadModel]
 public record ReferencePrice(
-    int ItemId,
+    ItemKey ItemId,
     string ItemName,
-    long? VendorUnitCopper,
-    long? ReferenceUnitCopper,
+    Copper? VendorUnitCopper,
+    Copper? ReferenceUnitCopper,
     string TableVersion,
     DateTimeOffset TableAsOf,
     bool IsSyntheticFixture)
@@ -17,8 +20,8 @@ public record ReferencePrice(
         ReferencePriceTable.Entries.Select(entry => new ReferencePrice(
             entry.ItemId,
             entry.ItemName,
-            entry.VendorUnit?.Value,
-            entry.ReferenceUnit?.Value,
+            entry.VendorUnit,
+            entry.ReferenceUnit,
             ReferencePriceTable.Version,
             ReferencePriceTable.AsOf,
             true));

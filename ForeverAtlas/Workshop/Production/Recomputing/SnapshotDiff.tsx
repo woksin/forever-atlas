@@ -1,12 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { List, ListItem, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workshopText } from '../../workshopText';
 import { basisLabel } from '../../../Design/Planning';
 import { PlanPreview } from '../Previewing/Previewing';
+import '../../workshop.css';
 
 type Snapshot = PlanPreview['snapshot'];
 
@@ -58,12 +58,12 @@ export const SnapshotDiff = ({ previous, next }: { previous: Snapshot; next: Sna
             .filter(change => change.before !== change.after);
     });
     return differences.length ? (
-        <List disablePadding aria-label={text.ariaLabel}>
-            {differences.map(({ kind, index, before, after }) => <ListItem key={`${kind}:${index}`} sx={{ display: 'block' }}>
-                <Typography variant='subtitle2'>{format.fill(text.kindLine, { change: before === undefined ? text.added : after === undefined ? text.removed : text.changed, kind })}</Typography>
-                {before !== undefined && <Typography variant='body2' color='text.secondary'>{format.fill(text.savedLine, { text: before })}</Typography>}
-                {after !== undefined && <Typography variant='body2'>{format.fill(text.previewLine, { text: after })}</Typography>}
-            </ListItem>)}
-        </List>
-    ) : <Typography variant='body2'>{text.none}</Typography>;
+        <ul className='workshop-list' aria-label={text.ariaLabel}>
+            {differences.map(({ kind, index, before, after }) => <li key={`${kind}:${index}`} className='workshop-list__item'>
+                <p className='workshop-subheading'>{format.fill(text.kindLine, { change: before === undefined ? text.added : after === undefined ? text.removed : text.changed, kind })}</p>
+                {before !== undefined && <p className='workshop-text workshop-text--secondary'>{format.fill(text.savedLine, { text: before })}</p>}
+                {after !== undefined && <p className='workshop-text'>{format.fill(text.previewLine, { text: after })}</p>}
+            </li>)}
+        </ul>
+    ) : <p className='workshop-text'>{text.none}</p>;
 };

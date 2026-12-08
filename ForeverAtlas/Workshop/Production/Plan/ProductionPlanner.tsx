@@ -1,10 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
-import { Alert, Box, Button, MenuItem, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { useId, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
+import { Button, NumberInput } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { Message } from '@cratis/components/Display';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workshopText } from '../../workshopText';
 import { ProductionPlan } from './Plan';
@@ -17,8 +19,9 @@ import { ShoppingListExport } from './ShoppingListExport';
 import { ShoppingDownload } from './ShoppingDownload';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
-import { CardTable } from '../../../Design/CardTable';
-import { stackedFormSx } from '../../../Design/responsive';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
+import '../../workshop.css';
+import './ProductionPlanner.css';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 
 export interface ProductionPlannerProps {
@@ -32,6 +35,9 @@ export interface ProductionPlannerProps {
     revision: string;
 }
 
+// Dropdown options need a non-empty key, so the automatic choice is a sentinel mapped back to the empty crafter.
+const anyCrafter = 'any';
+
 const statusSeverities: Record<string, 'success' | 'info' | 'error'> = {
     'ready': 'success',
     'needs-action': 'info',
@@ -43,91 +49,86 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
     const format = useMessageFormat();
     const statusKey = plan.status in statusSeverities ? plan.status : 'blocked';
     const status = { severity: statusSeverities[statusKey], text: text.status[statusKey] };
+    const statusText = `${status.text} ${plan.producerName ? format.fill(text.summary, { quantity: plan.quantity, recipe: plan.recipeName, crafter: plan.producerName, reason: plan.producerReason }) : ''}`;
     const count = (value: number) => value.toLocaleString(format.locale ?? 'en-US');
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Alert severity={status.severity} variant='outlined'>
-                {status.text} {plan.producerName ? format.fill(text.summary, { quantity: plan.quantity, recipe: plan.recipeName, crafter: plan.producerName, reason: plan.producerReason }) : ''}
-            </Alert>
+        <div className='workshop-stack'>
+            {status.severity === 'error'
+                ? <Message severity='error' text={statusText} />
+                : <div role='alert'><Message severity={status.severity} text={statusText} live={false} /></div>}
             <NoteList title={text.blockers} notes={plan.blockers} severity='error' />
             {plan.producerName && (
-                <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+                <div className='workshop-row'>
                     <Metric label={text.newSpend} value={<Money copper={plan.newSpendCopper} />} hint={plan.newSpendCopper === undefined || plan.newSpendCopper === null ? text.newSpendUnknown : text.newSpendEstimate} />
                     <Metric label={text.knownSpend} value={<Money copper={plan.knownSpendCopper} />} hint={text.knownSpendHint} />
                     <Metric label={text.economicCost} value={<Money copper={plan.economicCostCopper} />} hint={text.economicCostHint} />
-                </Box>
+                </div>
             )}
             {plan.craftSteps.length > 0 && (
-                <TableContainer component={Paper} variant='outlined'>
-                    <CardTable size='small' aria-label={text.stepsAria}>
-                        <TableHead>
-                            <TableRow>{text.stepHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {plan.craftSteps.map(step => (
-                                <TableRow key={step.order}>
-                                    <TableCell>{step.order}</TableCell>
-                                    <TableCell>{step.recipeName}{step.catalogSource ? ` · ${step.catalogSource}` : ''}</TableCell>
-                                    <TableCell>{count(step.crafts)}</TableCell>
-                                    <TableCell>{step.crafterName || text.unknown}{step.crafterName && step.crafterId && <EntityCardTrigger entity={{ kind: 'character', id: step.crafterId.toString() }} name={step.crafterName} />}</TableCell>
-                                    <TableCell>{step.isIntermediate ? text.intermediate : text.final}</TableCell>
-                                    <TableCell>{step.note || '—'}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </CardTable>
-                </TableContainer>
+                <NativeCardTable regionClassName='workshop-table-region' aria-label={text.stepsAria}>
+                    <thead>
+                        <tr>{text.stepHeadings.map(heading => <th scope='col' key={heading}>{heading}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                        {plan.craftSteps.map(step => (
+                            <tr key={step.order}>
+                                <td>{step.order}</td>
+                                <td>{step.recipeName}{step.catalogSource ? ` · ${step.catalogSource}` : ''}</td>
+                                <td>{count(step.crafts)}</td>
+                                <td>{step.crafterName || text.unknown}{step.crafterName && step.crafterId && <EntityCardTrigger entity={{ kind: 'character', id: step.crafterId.toString() }} name={step.crafterName} />}</td>
+                                <td>{step.isIntermediate ? text.intermediate : text.final}</td>
+                                <td>{step.note || '—'}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </NativeCardTable>
             )}
             {plan.transfers.length > 0 && (
-                <TableContainer component={Paper} variant='outlined'>
-                    <CardTable size='small' aria-label={text.transfersAria}>
-                        <TableHead>
-                            <TableRow>{text.transferHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {plan.transfers.map(transfer => (
-                                <TableRow key={`${transfer.fromCharacterId}:${transfer.itemId}`}>
-                                    <TableCell>{transfer.name}<EntityCardTrigger entity={{ kind: 'item', id: String(transfer.itemId) }} name={transfer.name} /></TableCell>
-                                    <TableCell>{count(transfer.quantity)}</TableCell>
-                                    <TableCell>{transfer.fromName}<EntityCardTrigger entity={{ kind: 'character', id: transfer.fromCharacterId.toString() }} name={transfer.fromName} /></TableCell>
-                                    <TableCell>{transfer.toName}</TableCell>
-                                    <TableCell><KnowledgeChip knowledge={transfer.knowledge} /></TableCell>
-                                    <TableCell>{transfer.isSameFaction ? text.sameFaction : text.needsChecking}</TableCell>
-                                    <TableCell>{transfer.note || '—'}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </CardTable>
-                </TableContainer>
+                <NativeCardTable regionClassName='workshop-table-region' aria-label={text.transfersAria}>
+                    <thead>
+                        <tr>{text.transferHeadings.map(heading => <th scope='col' key={heading}>{heading}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                        {plan.transfers.map(transfer => (
+                            <tr key={`${transfer.fromCharacterId}:${transfer.itemId}`}>
+                                <td>{transfer.name}<EntityCardTrigger entity={{ kind: 'item', id: String(transfer.itemId) }} name={transfer.name} /></td>
+                                <td>{count(transfer.quantity)}</td>
+                                <td>{transfer.fromName}<EntityCardTrigger entity={{ kind: 'character', id: transfer.fromCharacterId.toString() }} name={transfer.fromName} /></td>
+                                <td>{transfer.toName}</td>
+                                <td><KnowledgeChip knowledge={transfer.knowledge} /></td>
+                                <td>{transfer.isSameFaction ? text.sameFaction : text.needsChecking}</td>
+                                <td>{transfer.note || '—'}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </NativeCardTable>
             )}
             {plan.shopping.length > 0 && (
-                <TableContainer component={Paper} variant='outlined'>
-                    <CardTable size='small' aria-label={text.shoppingAria}>
-                        <TableHead>
-                            <TableRow>{text.shoppingHeadings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {plan.shopping.map(line => (
-                                <TableRow key={line.itemId}>
-                                    <TableCell>{line.name}<EntityCardTrigger entity={{ kind: 'item', id: String(line.itemId) }} name={line.name} /></TableCell>
-                                    <TableCell>{count(line.quantity)}</TableCell>
-                                    <TableCell>{basisLabel(line.source, format.locale)}</TableCell>
-                                    <TableCell><Money copper={line.unitCopper} /></TableCell>
-                                    <TableCell><Money copper={line.totalCopper} /></TableCell>
-                                    <TableCell>{line.availableQuantity ?? '—'}</TableCell>
-                                    <TableCell>{line.unknownRemainder > 0 ? count(line.unknownRemainder) : '—'}</TableCell>
-                                    <TableCell>{line.source === 'auction' ? observedLabel(line.observedAt, format.locale) : '—'}</TableCell>
-                                    <TableCell>{line.note || '—'}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </CardTable>
-                </TableContainer>
+                <NativeCardTable regionClassName='workshop-table-region' aria-label={text.shoppingAria}>
+                    <thead>
+                        <tr>{text.shoppingHeadings.map(heading => <th scope='col' key={heading}>{heading}</th>)}</tr>
+                    </thead>
+                    <tbody>
+                        {plan.shopping.map(line => (
+                            <tr key={line.itemId}>
+                                <td>{line.name}<EntityCardTrigger entity={{ kind: 'item', id: String(line.itemId) }} name={line.name} /></td>
+                                <td>{count(line.quantity)}</td>
+                                <td>{basisLabel(line.source, format.locale)}</td>
+                                <td className='workshop-table__gold'><Money copper={line.unitCopper} /></td>
+                                <td className='workshop-table__gold'><Money copper={line.totalCopper} /></td>
+                                <td>{line.availableQuantity ?? '—'}</td>
+                                <td>{line.unknownRemainder > 0 ? count(line.unknownRemainder) : '—'}</td>
+                                <td>{line.source === 'auction' ? observedLabel(line.observedAt, format.locale) : '—'}</td>
+                                <td>{line.note || '—'}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </NativeCardTable>
             )}
             {plan.shopping.length > 0 && <ShoppingListExport lines={plan.shopping} workspaceId={workspaceId} />}
-            <Typography variant='caption' color='text.secondary'>{text.byHand}</Typography>
+            <span className='workshop-text workshop-text--caption workshop-text--secondary'>{text.byHand}</span>
             <NoteList title={text.assumptions} notes={plan.assumptions} />
-        </Box>
+        </div>
     );
 };
 
@@ -138,7 +139,7 @@ const PlanQuery = ({ request, revision }: { request: PreviewProductionPlanParame
     const preview = result.data[0];
     const output = preview?.snapshot;
     return (
-        <QueryState {...result} isEmpty={result.hasData && !preview} emptyMessage={text.noPlan}>
+        <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !preview} emptyMessage={text.noPlan}>
             {preview && <>
                 <PlanResult plan={preview.snapshot.plan} workspaceId={request.workspaceId} />
                 {output?.outputItemId != null && output.outputQuantity != null && (
@@ -157,6 +158,8 @@ const PlanQuery = ({ request, revision }: { request: PreviewProductionPlanParame
 export const ProductionPlanner = ({ workspaceId, recipeId, recipeName, marketKey, producers, revision, initialCrafter }: ProductionPlannerProps) => {
     const { planner: text } = useTranslation(workshopText);
     const format = useMessageFormat();
+    const crafterFieldId = useId();
+    const quantityFieldId = useId();
     const [quantity, setQuantity] = useState('1');
     const [crafterId, setCrafterId] = useState(initialCrafter ?? '');
     const [request, setRequest] = useState<PreviewProductionPlanParameters>();
@@ -172,17 +175,24 @@ export const ProductionPlanner = ({ workspaceId, recipeId, recipeName, marketKey
     };
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx }}>
-                <TextField size='small' label={format.fill(text.howMany, { recipe: recipeName })} type='number' value={quantity} onChange={event => setQuantity(event.target.value)} error={!isValid} helperText={isValid ? text.craftsHelper : text.quantityInvalid} sx={{ width: 240 }} />
-                <TextField select size='small' label={text.crafter} value={selectedCrafter ? crafterId : ''} onChange={event => setCrafterId(event.target.value)} sx={{ minWidth: 180 }}>
-                    <MenuItem value=''>{text.chooseAuto}</MenuItem>
-                    {eligible.map(producer => <MenuItem key={String(producer.characterId)} value={String(producer.characterId)}>{producer.characterName}</MenuItem>)}
-                </TextField>
-                <Button variant='contained' onClick={plan} disabled={!isValid}>{text.plan}</Button>
+        <div className='workshop-stack'>
+            <div className='workshop-form workshop-form--start'>
+                <div className='workshop-field production-planner__quantity'>
+                    <label htmlFor={quantityFieldId} className='workshop-field__label'>{format.fill(text.howMany, { recipe: recipeName })}</label>
+                    <NumberInput id={quantityFieldId} value={quantity.trim() === '' ? null : value} invalid={!isValid} showSteppers={false} useGrouping={false} maximumFractionDigits={20}
+                        description={isValid ? text.craftsHelper : undefined} errorMessage={isValid ? undefined : text.quantityInvalid}
+                        onChange={next => setQuantity(next === null ? '' : String(next))} />
+                </div>
+                <div className='workshop-field'>
+                    <label id={`${crafterFieldId}-label`} htmlFor={crafterFieldId} className='workshop-field__label'>{text.crafter}</label>
+                    <Dropdown<string | null> id={crafterFieldId} aria-labelledby={`${crafterFieldId}-label`} className='workshop-dropdown' placeholder=''
+                        value={selectedCrafter ? crafterId : anyCrafter} onChange={next => setCrafterId(next == null || next === anyCrafter ? '' : next)}
+                        options={[{ value: anyCrafter, label: text.chooseAuto }, ...eligible.map(producer => ({ value: String(producer.characterId), label: producer.characterName }))]} />
+                </div>
+                <Button type='button' onClick={plan} disabled={!isValid}>{text.plan}</Button>
                 <EstimateChip label={text.estimate} />
-            </Box>
+            </div>
             {request && <PlanQuery key={requestVersion} request={request} revision={revision} />}
-        </Box>
+        </div>
     );
 };

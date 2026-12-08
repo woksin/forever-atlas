@@ -2,27 +2,26 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { KnowledgeChip, observedLabel, Panel } from '../../../Design/Planning';
-import { scrollTableSx } from '../../../Design/responsive';
 import { useInventoryLabels } from '../../useInventoryLabels';
 import type { StorageCharacter, StorageSpace } from './Advising';
 import { storageText } from './storageText';
+import '../../inventory.css';
 
 const ObservationCell = ({ snapshot, unknown, locale, source }: {
     snapshot: StorageSpace['age']; unknown: string; locale: string | undefined; source?: string | null;
 }) => (
-    <TableCell>
-        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+    <td>
+        <div className='inventory-row inventory-row--tight'>
             <KnowledgeChip knowledge={snapshot.knowledge} />
             {snapshot.isObserved && <CompletenessChip completeness={snapshot.completeness ?? undefined} />}
-        </Box>
-        <Typography variant='caption'>
+        </div>
+        <span className='inventory-caption inventory-caption--plain'>
             {snapshot.isObserved && snapshot.observedAt == null ? unknown : observedLabel(snapshot.observedAt ?? undefined, locale)}
-        </Typography>
-        {source && <Typography variant='caption' display='block'>{source}</Typography>}
-    </TableCell>
+        </span>
+        {source && <span className='inventory-caption inventory-caption--plain inventory-caption--block'>{source}</span>}
+    </td>
 );
 
 export const StorageSpaceTable = ({ characters }: { characters: readonly StorageCharacter[] }) => {
@@ -42,51 +41,51 @@ export const StorageSpaceTable = ({ characters }: { characters: readonly Storage
         family == null ? text.unknownFamily : families[family] ?? format.fill(text.otherFamily, { id: qty(family) });
     return (
         <Panel title={text.title}>
-            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
-            <TableContainer tabIndex={0} role='region' aria-label={text.title}>
-                <Table size='small' aria-label={text.title} sx={scrollTableSx}>
-                    <TableHead>
-                        <TableRow>
-                            <TableCell>{text.character}</TableCell>
-                            <TableCell>{text.location}</TableCell>
-                            <TableCell>{text.capacity}</TableCell>
-                            <TableCell>{text.free}</TableCell>
-                            <TableCell>{text.families}</TableCell>
-                            <TableCell>{text.capacityObserved}</TableCell>
-                            <TableCell>{text.observed}</TableCell>
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
+            <p className='inventory-body inventory-secondary'>{text.note}</p>
+            <div className='inventory-scroll' tabIndex={0} role='region' aria-label={text.title}>
+                <table className='inventory-table' aria-label={text.title}>
+                    <thead>
+                        <tr>
+                            <th scope='col'>{text.character}</th>
+                            <th scope='col'>{text.location}</th>
+                            <th scope='col'>{text.capacity}</th>
+                            <th scope='col'>{text.free}</th>
+                            <th scope='col'>{text.families}</th>
+                            <th scope='col'>{text.capacityObserved}</th>
+                            <th scope='col'>{text.observed}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
                         {characters.flatMap(character => (['bags', 'bank'] as const).map(location => {
                             const { age, capacityAge, capacity, freeSlots, families: bagFamilies, capacitySource, mainBankFreeSlots } = character[location];
                             return (
-                                <TableRow key={`${character.characterId}:${location}`}>
-                                    <TableCell scope='row' component='th'>{character.name}</TableCell>
-                                    <TableCell>{locationLabel(location)}</TableCell>
-                                    <TableCell>{count(capacity)}</TableCell>
-                                    <TableCell>
+                                <tr key={`${character.characterId}:${location}`}>
+                                    <th scope='row'>{character.name}</th>
+                                    <td>{locationLabel(location)}</td>
+                                    <td>{count(capacity)}</td>
+                                    <td>
                                         {count(freeSlots)}
-                                        {mainBankFreeSlots != null && <Typography variant='body2'>{format.fill(text.mainBankFree, { free: qty(mainBankFreeSlots) })}</Typography>}
-                                    </TableCell>
-                                    <TableCell>
+                                        {mainBankFreeSlots != null && <p className='inventory-body'>{format.fill(text.mainBankFree, { free: qty(mainBankFreeSlots) })}</p>}
+                                    </td>
+                                    <td>
                                         {!bagFamilies?.length ? unknown : bagFamilies.map(bag => (
-                                            <Typography key={bag.keyring ? 'keyring' : bag.family ?? 'unknown'} variant='body2'>
+                                            <p key={bag.keyring ? 'keyring' : bag.family ?? 'unknown'} className='inventory-body'>
                                                 {format.fill(text.specialSlots, {
                                                     type: containerType(bag.keyring, bag.family),
                                                     free: count(bag.freeSlots), total: count(bag.capacity),
                                                 })}
-                                            </Typography>
+                                            </p>
                                         ))}
-                                    </TableCell>
+                                    </td>
                                     <ObservationCell snapshot={capacityAge} unknown={unknown} locale={format.locale}
                                         source={sourceLabels.get(capacitySource ?? '') ?? capacitySource} />
                                     <ObservationCell snapshot={age} unknown={unknown} locale={format.locale} />
-                                </TableRow>
+                                </tr>
                             );
                         }))}
-                    </TableBody>
-                </Table>
-            </TableContainer>
+                    </tbody>
+                </table>
+            </div>
         </Panel>
     );
 };

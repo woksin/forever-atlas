@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box } from '@mui/material';
 import { ChartAlternative } from '../../Design/ChartAlternative';
 import { chartText } from '../../Design/chartText';
 import { completenessLabel, formatRelative } from '../../Design/format';
@@ -10,6 +9,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import type { GoldBalanceHistory, GoldHistoryPoint } from './GoldHistory';
 import { goldHistoryText } from './goldHistoryText';
+import './GoldHistoryChart.css';
 
 const width = 640;
 const height = 168;
@@ -19,7 +19,7 @@ const millis = (at: Date) => new Date(at).getTime();
 const isValued = (point: GoldHistoryPoint): point is GoldHistoryPoint & { copper: string } => point.copper != null;
 
 // Drawing scales copper to pixels; the displayed amounts and direction always use exact integers.
-const money = (copper: bigint, locale: string) => {
+const money = (copper: bigint, locale?: string) => {
     const unsigned = copper < 0n ? -copper : copper;
     const sign = copper < 0n ? '−' : '';
     return `${sign}${(unsigned / 10000n).toLocaleString(locale)}g ${unsigned % 10000n / 100n}s ${unsigned % 100n}c`;
@@ -71,9 +71,8 @@ export const GoldHistoryChart = ({ history, label }: { history: GoldBalanceHisto
         <ChartAlternative label={label} summary={summary} note={hasGaps ? alternative.gapsNote : undefined}
             columns={[text.time, text.balance, text.evidence]} rows={rows}>
             {rows.length > 0 && (
-                <Box>
-                    <Box component='svg' viewBox={`0 0 ${width} ${height}`} role='img' aria-label={label}
-                        sx={{ display: 'block', width: '100%', maxWidth: width, color: 'text.primary' }}>
+                <div>
+                    <svg className='gold-history-chart__plot' viewBox={`0 0 ${width} ${height}`} role='img' aria-label={label}>
                         {history.points.map((point, index) => {
                             const px = x(point.at);
                             const previous = history.points[index - 1];
@@ -96,9 +95,9 @@ export const GoldHistoryChart = ({ history, label }: { history: GoldBalanceHisto
                                 </g>
                             );
                         })}
-                    </Box>
-                    <Box component='p' sx={{ color: 'text.secondary', typography: 'caption', m: 0 }}>{text.legend}</Box>
-                </Box>
+                    </svg>
+                    <p className='gold-history-chart__legend'>{text.legend}</p>
+                </div>
             )}
         </ChartAlternative>
     );

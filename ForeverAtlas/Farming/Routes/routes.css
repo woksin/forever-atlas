@@ -1,0 +1,142 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.farm-routes__title {
+    margin: 0;
+    font-size: 1.715em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.farm-routes__subtitle {
+    margin: 0;
+    font-size: var(--cratis-font-size-md);
+    font-weight: var(--cratis-type-weight-medium);
+    overflow-wrap: anywhere;
+}
+
+.farm-routes__label {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.farm-routes__body {
+    margin: 0;
+}
+
+.farm-routes__body--muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.farm-routes__body--wrap {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.farm-routes__caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.farm-routes__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.farm-routes__stack--tight {
+    gap: 8px;
+}
+
+.farm-routes__stack--card {
+    gap: 12px;
+}
+
+.farm-routes__stack--start {
+    align-items: flex-start;
+}
+
+.farm-routes__start {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.farm-routes__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.farm-routes__row--wide {
+    gap: 16px;
+}
+
+.farm-routes__row--spaced {
+    margin-block-start: 16px;
+}
+
+.farm-routes__card[data-cratis-part='root'] {
+    padding: 16px;
+}
+
+.farm-routes__card--full[data-cratis-part='root'] {
+    inline-size: 100%;
+    box-sizing: border-box;
+}
+
+.farm-routes__ranking[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+}
+
+.farm-routes__fields {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.farm-routes__area {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 0;
+}
+
+.farm-routes__area textarea {
+    inline-size: 100%;
+    box-sizing: border-box;
+}
+
+.farm-routes__definition {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr);
+}
+
+.farm-routes__definition-row {
+    display: contents;
+}
+
+.farm-routes__definition-row > dd {
+    margin: 0;
+}
+
+.farm-routes__candidate {
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 600px) {
+    .farm-routes__fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .farm-routes__definition {
+        grid-template-columns: max-content minmax(0, 1fr);
+    }
+}

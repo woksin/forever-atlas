@@ -1,0 +1,209 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.professions-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.professions-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.professions-grid {
+    display: grid;
+    gap: 16px;
+}
+
+.professions-section {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.professions-list {
+    margin-block: 0;
+    padding-inline-start: 16px;
+}
+
+.professions-list--scroll {
+    margin-block: 16px;
+    max-block-size: 160px;
+    overflow: auto;
+}
+
+.professions-fieldset {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    min-inline-size: 0;
+}
+
+.professions-title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.professions-heading {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.professions-subheading {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    font-weight: 500;
+}
+
+.professions-subheading--secondary {
+    margin-block-end: 4px;
+    color: var(--cratis-text-color-secondary);
+}
+
+.professions-text {
+    margin: 0;
+}
+
+.professions-text--body {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.professions-text--caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.professions-text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.professions-text--block {
+    display: block;
+}
+
+.professions-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.professions-chips--spaced {
+    margin-block: 4px;
+}
+
+.professions-block {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.professions-metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.professions-form-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.professions-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.professions-field--wide {
+    inline-size: 280px;
+}
+
+.professions-field--medium {
+    inline-size: 200px;
+}
+
+.professions-field--target {
+    inline-size: 170px;
+}
+
+.professions-table-scroll[data-cratis-part='root'] {
+    min-inline-size: 0;
+    overflow-x: auto;
+    background-color: var(--cratis-surface-card, Canvas);
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    box-shadow: none;
+}
+
+.professions-table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.professions-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+    vertical-align: top;
+}
+
+.professions-table th[scope='col'] {
+    font-weight: 500;
+    line-height: 1.714;
+}
+
+.professions-table tbody tr:last-child :is(th, td) {
+    border-bottom: 0;
+}
+
+.professions-table-cell--selected {
+    background-color: color-mix(in srgb, currentColor 12%, transparent);
+}
+
+.professions-table-cell--capitalize {
+    text-transform: capitalize;
+}
+
+.professions-cell-button {
+    display: block;
+    inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+@media (width < 600px) {
+    .professions-table {
+        min-inline-size: 560px;
+    }
+
+    .professions-table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}
+
+.professions-swatch {
+    display: inline-block;
+    inline-size: 10px;
+    block-size: 10px;
+    margin-inline-start: 8px;
+    border-radius: 50%;
+}

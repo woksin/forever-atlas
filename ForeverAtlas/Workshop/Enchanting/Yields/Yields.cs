@@ -1,7 +1,9 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workshop.Enchanting.Yields;
 
@@ -30,19 +32,20 @@ public record ExportedDisenchantYields(int Version, DateTimeOffset ObservedAt, D
             .OrderByDescending(row => row.At).ThenBy(row => row.Id, StringComparer.Ordinal).Take(MaximumRows)]);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("disenchant-yields-observed")]
 public record DisenchantYieldsObserved(ImportBatchId ImportBatchId, ExportedDisenchantYields Evidence);
 
 [ReadModel]
-public record ObservedDisenchantYield(CharacterId CharacterId, string CharacterName, int ItemId, int Observations, DateTimeOffset LastObservedAt,
+public record ObservedDisenchantYield(CharacterId CharacterId, CharacterName CharacterName, ItemKey ItemId, int Observations, DateTimeOffset LastObservedAt,
     DisenchantMaterial[] Materials)
 {
     public static ISubject<IEnumerable<ObservedDisenchantYield>> DisenchantYieldsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null && row.DisenchantYields != null)
-            .Select(characters => characters.SelectMany(ForCharacter).OrderByDescending(row => row.LastObservedAt)).AsLiveQuery();
+            .Select(characters => characters.SelectMany(ForCharacter).OrderByDescending(row => row.LastObservedAt).AsEnumerable()).AsLiveQuery();
 
     static IEnumerable<ObservedDisenchantYield> ForCharacter(CharacterDetail character) => (character.DisenchantYields?.Rows ?? [])
-        .GroupBy(receipt => receipt.ItemId).Select(item => new ObservedDisenchantYield(character.Id, character.Name.Value,
+        .GroupBy(receipt => receipt.ItemId).Select(item => new ObservedDisenchantYield(character.Id, character.Name,
             item.Key, item.Count(), item.Max(receipt => receipt.At),
             [.. item.SelectMany(receipt => receipt.Materials).GroupBy(material => material.ItemId)
                 .OrderBy(material => material.Key).Select(material => new DisenchantMaterial(material.Key, material.Sum(row => row.Quantity)))]));

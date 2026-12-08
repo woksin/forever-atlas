@@ -58,4 +58,3 @@ export const stockText = defineTranslations('en', {
         locations: { bags: 'Sekker', bank: 'Bank', mail: 'Post', equipped: 'Utstyrt', auction: 'Lagt ut på auksjon' },
     },
 });
-EOF

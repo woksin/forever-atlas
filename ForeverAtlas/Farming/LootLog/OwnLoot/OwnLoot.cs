@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.LootLog.OwnLoot;
 
@@ -19,6 +20,7 @@ public record ExportedOwnLoot(int Version, DateTimeOffset ObservedAt, OwnLootRec
     internal static bool FromSupportedSource(SourceName source) => source.Value is "forever-atlas-addon" or AccountExport.WorkspaceSnapshotSource;
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("own-loot-observed")]
 public record OwnLootObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, ExportedOwnLoot Evidence);
 

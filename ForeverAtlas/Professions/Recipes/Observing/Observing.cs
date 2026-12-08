@@ -3,9 +3,11 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Professions.Recipes.Observing;
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("known-recipe-observed")]
 public record KnownRecipeObserved(
     WorkspaceId WorkspaceId, CharacterId CharacterId, ImportBatchId ImportBatchId, SourceName Source,

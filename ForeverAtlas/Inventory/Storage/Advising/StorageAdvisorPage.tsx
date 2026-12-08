@@ -3,7 +3,7 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { designText } from '../../../Design/designText';
 import { DemoChip } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
@@ -17,16 +17,17 @@ import { StorageConsolidationPanel } from './StorageConsolidationPanel';
 import { StorageSpaceTable } from './StorageSpaceTable';
 import { StorageVendorPanel } from './StorageVendorPanel';
 import { storageText } from './storageText';
+import '../../inventory.css';
 
 const StorageWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [result] = StorageForWorkspace.use({ workspaceId });
     const overview = result.data[0];
     const text = useTranslation(storageText);
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized}
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized}
             isSuccess={result.isSuccess} isEmpty={!overview?.characters.length} emptyMessage={text.noCharacters}>
             {overview && <>
-                {overview.isDemo && <Box><DemoChip /></Box>}
+                {overview.isDemo && <div><DemoChip /></div>}
                 <SpacePlannerPanel workspaceId={workspaceId} characters={overview.characters} />
                 <StorageSpaceTable characters={overview.characters} />
                 <StockAgePanel workspaceId={workspaceId}
@@ -44,12 +45,12 @@ export const StorageAdvisorPage = () => {
     const { page } = useTranslation(inventoryText);
     const { query } = useTranslation(designText);
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 0 }}>
-            <Typography variant='h1' component='h1'>{text.title}</Typography>
-            <Typography color='text.secondary'>{text.note}</Typography>
+        <section className='inventory-stack inventory-stack--page'>
+            <h1 className='inventory-page-title'>{text.title}</h1>
+            <p className='inventory-secondary'>{text.note}</p>
             {selected ? <StorageWorkspace key={selected.id.toString()} workspaceId={selected.id} /> : isFailed
-                ? <Alert severity='error'>{query.failure}</Alert>
-                : <Typography role='status' color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
-        </Box>
+                ? <Message severity='error' text={query.failure} />
+                : <p role='status' className='inventory-secondary'>{isLoading ? page.loading : page.noWorkspace}</p>}
+        </section>
     );
 };

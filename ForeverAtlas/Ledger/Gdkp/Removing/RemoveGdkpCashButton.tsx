@@ -1,34 +1,31 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
-import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Typography } from '@mui/material';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { gdkpText } from '../gdkpText';
 import type { GdkpCashRow } from '../Listing/Listing';
 import { RemoveGdkpCash } from './Removing';
+import { RemoveGdkpCashButtonViewModel } from './RemoveGdkpCashButtonViewModel';
+import '../../Ledger.css';
 
-export const RemoveGdkpCashButton = ({ workspaceId, entry }: { workspaceId: string; entry: GdkpCashRow }) => {
+interface Props { workspaceId: string; entry: GdkpCashRow }
+
+export const RemoveGdkpCashButton = withViewModel<RemoveGdkpCashButtonViewModel, Props>(RemoveGdkpCashButtonViewModel, ({ viewModel: removal, props: { workspaceId, entry } }) => {
     const text = useTranslation(gdkpText);
-    const [confirm, setConfirm] = useState(false);
     const [command] = RemoveGdkpCash.use();
-    const runner = useCommandRunner();
-    const remove = () => runner.run(() => {
-        command.workspaceId = Guid.parse(workspaceId) as never;
-        command.entryId = entry.id as never;
-        return command.execute();
-    }, text.removeFailed);
+    const error = removal.feedback.errors.join(' ');
 
-    if (!confirm) return <Button size='small' color='error' onClick={() => setConfirm(true)}>{text.remove}</Button>;
+    if (!removal.confirming) return <Button size='small' variant='ghost' tone='critical' onClick={() => removal.ask()}>{text.remove}</Button>;
     return (
-        <Box>
-            <Typography variant='body2'>{text.removeTitle}</Typography>
-            <Typography variant='caption' component='p'>{text.removeNote}</Typography>
-            <Button autoFocus size='small' disabled={runner.busy} onClick={() => { runner.clear(); setConfirm(false); }}>{text.cancel}</Button>
-            <Button size='small' color='error' disabled={runner.busy} onClick={remove}>{text.remove}</Button>
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-        </Box>
+        <div>
+            <p className='ledger-body-small'>{text.removeTitle}</p>
+            <p className='ledger-caption'>{text.removeNote}</p>
+            <Button autoFocus size='small' variant='ghost' disabled={removal.feedback.busy} onClick={() => removal.cancel()}>{text.cancel}</Button>
+            <Button size='small' variant='ghost' tone='critical' disabled={removal.feedback.busy} onClick={() => removal.remove(command, workspaceId, entry, text.removeFailed)}>{text.remove}</Button>
+            {error && <Message severity='error' text={error} />}
+        </div>
     );
-};
+});

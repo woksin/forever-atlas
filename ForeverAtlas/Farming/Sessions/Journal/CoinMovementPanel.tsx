@@ -2,13 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { formatSignedCopper } from '../../money';
-import { scrollTableSx } from '../../../Design/responsive';
+import { FarmingTable } from '../../FarmingTable';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { ObservedCoinMovement } from './ObservedCoinMovement';
 import { CoinWindowKind } from './CoinWindowKind';
 import { coinMovementText } from './coinMovementText';
+import './CoinMovementPanel.css';
 
 export const CoinMovementPanel = ({ movement }: { movement: ObservedCoinMovement }) => {
     const text = useTranslation(coinMovementText);
@@ -20,22 +20,22 @@ export const CoinMovementPanel = ({ movement }: { movement: ObservedCoinMovement
         [CoinWindowKind.other, text.other],
     ] as const;
     return <>
-        <Typography component='h3' variant='subtitle1'>{text.title}</Typography>
-        <Typography variant='body2' color='text.secondary'>{text.note} {movement.partial && text.partial}</Typography>
-        <TableContainer><Table size='small' aria-label={text.title} sx={scrollTableSx}>
-            <TableHead><TableRow>
-                <TableCell>{text.window}</TableCell><TableCell align='right'>{text.goldIn}</TableCell><TableCell align='right'>{text.goldOut}</TableCell>
-            </TableRow></TableHead>
-            <TableBody>{causes.map(([kind, label]) => {
+        <h3 className='coin-movement-panel__title'>{text.title}</h3>
+        <p className='coin-movement-panel__note'>{text.note} {movement.partial && text.partial}</p>
+        <FarmingTable label={text.title}>
+            <thead><tr>
+                <th scope='col'>{text.window}</th><th scope='col' className='farming-table__number'>{text.goldIn}</th><th scope='col' className='farming-table__number'>{text.goldOut}</th>
+            </tr></thead>
+            <tbody>{causes.map(([kind, label]) => {
                 const row = movement.rows.find(row => row.kind === kind);
                 const amount = (copper: number | undefined) => copper != null || !movement.partial
                     ? formatSignedCopper(copper ?? 0, false, locale) : text.unknown;
-                return <TableRow key={kind}>
-                    <TableCell component='th' scope='row'>{label}</TableCell>
-                    <TableCell align='right'>{amount(row?.inCopper)}</TableCell>
-                    <TableCell align='right'>{amount(row?.outCopper)}</TableCell>
-                </TableRow>;
-            })}</TableBody>
-        </Table></TableContainer>
+                return <tr key={kind}>
+                    <th scope='row'>{label}</th>
+                    <td className='farming-table__number'>{amount(row?.inCopper)}</td>
+                    <td className='farming-table__number'>{amount(row?.outCopper)}</td>
+                </tr>;
+            })}</tbody>
+        </FarmingTable>
     </>;
 };

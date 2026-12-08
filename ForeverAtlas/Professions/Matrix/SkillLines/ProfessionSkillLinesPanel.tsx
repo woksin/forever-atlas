@@ -1,11 +1,11 @@
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Typography } from '@mui/material';
 import { DemoChip, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { CharacterProfessionLine, ProfessionLinesInWorkspace } from './SkillLines';
 import { skillLinesText } from './skillLinesText';
+import './ProfessionSkillLinesPanel.css';
 
 interface ProfessionSkillLinesPanelProps {
     workspaceId: Guid;
@@ -30,30 +30,30 @@ export const ProfessionSkillLinesPanel = ({ workspaceId, characterId, includeCat
     const [query] = ProfessionLinesInWorkspace.use({ workspaceId, characterId, includeCatalog });
     return (
         <Panel title={text.title}>
-            <QueryState isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}
+            <QueryState isReady={query.isReady} isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}
                 isEmpty={query.data.length === 0} emptyMessage={text.empty}>
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                <div className='profession-skill-lines'>
                     {groupBy(query.data, line => line.characterId.toString()).map(([id, group]) => (
-                        <Box key={id}>
-                            {!characterId && <Typography variant='subtitle2'>{group[0].characterName} {group[0].isDemo && <DemoChip />}</Typography>}
+                        <div key={id}>
+                            {!characterId && <h3 className='profession-skill-lines__character'>{group[0].characterName} {group[0].isDemo && <DemoChip />}</h3>}
                             {groupBy(group, line => line.header ?? '').map(([header, lines]) => (
-                                <Box key={header}>
-                                    {header && <Typography variant='caption' color='text.secondary'>{header}</Typography>}
-                                    <Box component='ul' sx={{ my: 0, pl: 2.5 }}>
+                                <div key={header}>
+                                    {header && <p className='profession-skill-lines__header'>{header}</p>}
+                                    <ul className='profession-skill-lines__list'>
                                         {lines.map(line => (
-                                            <Typography component='li' variant='body2' key={line.name}>
+                                            <li className='profession-skill-lines__line' key={line.name}>
                                                 {format.fill(line.maxSkill == null ? text.rankWithoutMax : text.rank, {
                                                     name: line.name, skill: format.number(line.skill), max: line.maxSkill == null ? '' : format.number(line.maxSkill),
                                                 })}
                                                 {includeCatalog && !line.hasRecipeCatalog && <> · {text.noCatalog}</>}
-                                            </Typography>
+                                            </li>
                                         ))}
-                                    </Box>
-                                </Box>
+                                    </ul>
+                                </div>
                             ))}
-                        </Box>
+                        </div>
                     ))}
-                </Box>
+                </div>
             </QueryState>
         </Panel>
     );

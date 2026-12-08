@@ -3,12 +3,12 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Typography } from '@mui/material';
 import { DeathDescription } from '../../../Characters/Deaths/DeathDescription';
 import { DeathsForCharacter } from '../../../Characters/Deaths/Observing/Observing';
 import { deathLogText } from '../../../Characters/Deaths/deathLogText';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import './SessionDeathSummary.css';
 
 type Props = { workspaceId: string; characterId: string; startedAt: Date | string; endedAt: Date | string };
 
@@ -24,17 +24,17 @@ export const SessionDeathSummary = ({ workspaceId, characterId, startedAt, ended
     });
 
     return (
-        <Box>
-            <Typography component='h3' variant='subtitle1'>{text.sessionTitle}</Typography>
-            <Typography variant='caption' color='text.secondary'>{text.sessionNote}</Typography>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!deaths.length} emptyMessage={text.noSessionRecords}>
-                <Typography variant='body2'>{fill(text.retained, { count: deaths.length })}</Typography>
-                <Box component='ul' sx={{ my: 0, pl: 2.5 }}>
-                    {deaths.map(death => <Typography component='li' variant='body2' key={death.recordId}>
+        <div>
+            <h3 className='session-death-summary__title'>{text.sessionTitle}</h3>
+            <span className='session-death-summary__note'>{text.sessionNote}</span>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!deaths.length} emptyMessage={text.noSessionRecords}>
+                <p className='session-death-summary__count'>{fill(text.retained, { count: deaths.length })}</p>
+                <ul className='session-death-summary__list'>
+                    {deaths.map(death => <li key={death.recordId}>
                         {instant(death.at)} · <DeathDescription death={death} />
-                    </Typography>)}
-                </Box>
+                    </li>)}
+                </ul>
             </QueryState>
-        </Box>
+        </div>
     );
 };

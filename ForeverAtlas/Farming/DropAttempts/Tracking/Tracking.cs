@@ -9,9 +9,11 @@ using ForeverAtlas.Farming.DropAttempts.RecordingAttempts;
 using ForeverAtlas.Farming.DropAttempts.Removing;
 using ForeverAtlas.Farming.DropAttempts.Reopening;
 using ForeverAtlas.Farming.LootLog.Listing;
+using ForeverAtlas.Farming.Places;
 using ForeverAtlas.Farming.Routes;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -32,12 +34,12 @@ public record ManualObtainedMark(DateTimeOffset At, CharacterId? CharacterId);
 public record DropTarget(
     DropTargetId Id,
     WorkspaceId WorkspaceId,
-    int ItemId,
+    ItemKey ItemId,
     string Name,
     AttemptBasis Basis,
     string? InstanceName,
     FarmRouteId? RouteId,
-    string? Area,
+    PlaceZone? Area,
     double? EstimatedChance,
     DateTimeOffset? CountFrom,
     DateTimeOffset DefinedAt,
@@ -173,7 +175,7 @@ static class DropAttemptRules
     /// <returns>Windows on or after the counting start that were not dismissed by a reopen.</returns>
     internal static IEnumerable<LootWindow> WindowsShowing(DropTarget target, IEnumerable<LootWindow> windows)
     {
-        var filter = new LootLogFilter(target.ItemId, null, null, null);
+        var filter = new LootLogFilter(target.ItemId?.Value ?? 0, null, null, null);
         return windows.Where(window => (target.CountFrom is null || window.Observation.ObservedAt >= target.CountFrom) &&
                 !target.DismissedLootWindowIds.Contains(window.Id.Value) && filter.Matches(window.Observation))
             .OrderBy(window => window.Observation.ObservedAt).ThenBy(window => window.Id.Value);
@@ -217,8 +219,8 @@ static class DropAttemptRules
             .. attempts.Select(attempt => new DropTimelineEntry(attempt.At, attempt.Kind, attempt.CharacterId, attempt.Count, attempt.Evidence)),
             .. Obtaining(obtained)
         ];
-        return new(target.Id, target.ItemId, target.Name, target.Basis, target.InstanceName, target.RouteId,
-            FarmRouteCatalog.Find(target.RouteId)?.Name, target.Area, target.EstimatedChance, target.CountFrom, target.DefinedAt,
+        return new(target.Id, target.ItemId?.Value ?? 0, target.Name, target.Basis, target.InstanceName, target.RouteId,
+            FarmRouteCatalog.Find(target.RouteId)?.Name, target.Area?.Value, target.EstimatedChance, target.CountFrom, target.DefinedAt,
             total, observed.Length, Math.Max(0, manual.Sum(attempt => attempt.Count)),
             attempts.Where(attempt => attempt.Count > 0).Select(attempt => (DateTimeOffset?)attempt.At).Max(),
             DropChance.SeenByNow(target.EstimatedChance, total), obtained, byCharacter, byAccount,
@@ -248,7 +250,7 @@ static class DropAttemptRules
 
     static bool OnRoute(DropTarget target, FarmRouteId? routeId) => routeId is not null && (target.RouteId is not null
         ? routeId == target.RouteId
-        : string.Equals(FarmRouteCatalog.Find(routeId)?.Area, target.Area, StringComparison.OrdinalIgnoreCase));
+        : string.Equals(FarmRouteCatalog.Find(routeId)?.Area, target.Area?.Value, StringComparison.OrdinalIgnoreCase));
 
     static IEnumerable<DropTimelineEntry> Obtaining(DropObtained? obtained) => obtained is null
         ? []

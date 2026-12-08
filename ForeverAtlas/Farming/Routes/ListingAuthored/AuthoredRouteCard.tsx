@@ -1,11 +1,14 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Chip, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { Chip } from '@cratis/components/Display';
 import { Metric, Money } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { authoredRouteText } from '../authoredRouteText';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { RouteDefinitionDetails, type AuthoredRoute, type AuthoredVersion, type RouteDefinition } from './RouteDefinitionDetails';
 import type { AuthoredFarmRoutes } from './ListingAuthored';
+import '../routes.css';
 
 const downloadRoute = (definition: RouteDefinition) => {
     const url = URL.createObjectURL(new Blob([JSON.stringify({ schema: 1, route: definition }, null, 2)], { type: 'application/json' }));
@@ -26,40 +29,37 @@ export const AuthoredRouteCard = ({ route, results, onEdit }: Props) => {
     const text = useTranslation(authoredRouteText);
     const format = useMessageFormat();
     const [selected, setSelected] = useState('');
-    const defaultVersion = route.versions.find(version => version.id.toString() === route.currentVersionId?.toString()) ?? route.versions.at(-1);
+    const defaultVersion = route.versions.find(version => version.id.toString() === route.currentVersionId?.toString()) ?? route.versions[route.versions.length - 1];
     const version = route.versions.find(row => row.id.toString() === selected) ?? defaultVersion;
     if (!version || !defaultVersion) return null;
     const result = results.get(version.id.toString());
 
-    return <Paper variant='outlined' sx={{ p: 2 }}>
-        <Stack spacing={1.5}>
-            <Stack direction='row' spacing={1} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                <Typography component='h3' variant='subtitle1' sx={{ overflowWrap: 'anywhere' }}>{defaultVersion.definition.name}</Typography>
-                {version.id.toString() === route.currentVersionId?.toString() && <Chip size='small' label={text.current} />}
-                {route.currentVersionId == null && <Chip size='small' label={text.withdrawn} />}
-            </Stack>
-            <TextField select size='small' label={text.version} value={version.id.toString()} onChange={event => setSelected(event.target.value)}>
-                {route.versions.map((row, index) => <MenuItem key={row.id.toString()} value={row.id.toString()}>
-                    {format.fill(text.versionLabel, { number: index + 1, build: row.definition.gameBuild })}
-                </MenuItem>)}
-            </TextField>
+    return <Surface className='farm-routes__card'>
+        <div className='farm-routes__stack farm-routes__stack--card'>
+            <div className='farm-routes__row'>
+                <h3 className='farm-routes__subtitle'>{defaultVersion.definition.name}</h3>
+                {version.id.toString() === route.currentVersionId?.toString() && <Chip label={text.current} />}
+                {route.currentVersionId == null && <Chip label={text.withdrawn} />}
+            </div>
+            <LabeledDropdown label={text.version} value={version.id.toString()} onChange={setSelected}
+                options={route.versions.map((row, index) => ({ value: row.id.toString(), label: format.fill(text.versionLabel, { number: index + 1, build: row.definition.gameBuild }) }))} />
             <RouteDefinitionDetails definition={version.definition} />
-            <Box>
-                <Typography variant='subtitle2'>{text.measured}</Typography>
-                {result && <Typography color='text.secondary' variant='body2'>
+            <div>
+                <h6 className='farm-routes__label'>{text.measured}</h6>
+                {result && <p className='farm-routes__body farm-routes__body--muted'>
                     {format.fill(text.measuredCounts, { rated: result.ratedSessions, finished: result.finishedSessions })}
-                </Typography>}
-                <Stack direction='row' spacing={2} sx={{ flexWrap: 'wrap' }}>
+                </p>}
+                <div className='farm-routes__row farm-routes__row--wide'>
                     <Metric label={text.median} value={<Money copper={result?.medianRealizedCopperPerHour} />} />
                     <Metric label={text.best} value={<Money copper={result?.bestRealizedCopperPerHour} />} />
-                </Stack>
-                <Typography color='text.secondary' variant='caption'>{text.basis}</Typography>
-            </Box>
-            <Stack direction='row' spacing={1} sx={{ flexWrap: 'wrap' }}>
-                <Button variant='outlined' onClick={() => onEdit(version)}>{text.edit}</Button>
-                <Button onClick={() => downloadRoute(version.definition)}>{text.exportFile}</Button>
-            </Stack>
-            <Typography color='text.secondary' variant='caption'>{text.fileNotice}</Typography>
-        </Stack>
-    </Paper>;
+                </div>
+                <span className='farm-routes__caption'>{text.basis}</span>
+            </div>
+            <div className='farm-routes__row'>
+                <Button variant='outline' onClick={() => onEdit(version)}>{text.edit}</Button>
+                <Button variant='ghost' onClick={() => downloadRoute(version.definition)}>{text.exportFile}</Button>
+            </div>
+            <span className='farm-routes__caption'>{text.fileNotice}</span>
+        </div>
+    </Surface>;
 };

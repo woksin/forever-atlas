@@ -1,0 +1,15 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.gather-mate-import__intro {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    color: var(--cratis-text-color-secondary);
+}
+
+.gather-mate-import__file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}

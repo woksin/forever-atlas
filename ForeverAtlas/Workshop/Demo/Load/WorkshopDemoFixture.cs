@@ -3,6 +3,7 @@ using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.Reservations;
 using ForeverAtlas.Inventory.Reservations.Reserve;
+using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Cooldowns.Record;
 using ForeverAtlas.Professions.Matrix.ManualEntry;
 using ForeverAtlas.Workspaces;
@@ -33,7 +34,7 @@ public static class WorkshopDemoFixture
         }
 
         // What a user would have recorded by hand after the import.
-        yield return new(Character(workspaceId, Mule), new ProfessionManuallyRecorded(Enchanting, 60, 75));
+        yield return new(Character(workspaceId, Mule), new ProfessionManuallyRecorded(SyntheticCatalog.Enchanting, 60, 75));
         yield return new(Character(workspaceId, Alembic), new ProfessionCooldownRecorded(TransmuteCooldown, now.AddHours(20)));
         yield return new(
             ItemReserveId.For(workspaceId, MageweaveCloth),
@@ -71,7 +72,7 @@ public static class WorkshopDemoFixture
                     Professions: new(SectionCompleteness.Complete, weaverAt,
                     [
                         new(Tailoring, 210, 225, [BoltOfSilkRecipe, BoltOfMageweaveRecipe, CrimsonSilkVestRecipe, BlackMageweaveVestRecipe]),
-                        new(Enchanting, 150, 225, [])
+                        new(SyntheticCatalog.Enchanting, 150, 225, [])
                     ]),
                     Currency: new(SectionCompleteness.Complete, weaverAt, 850000L))),
                 new(Tanner, "Demo Tanner", "Hunter", null, 38, "Horde", tannerAt, new(

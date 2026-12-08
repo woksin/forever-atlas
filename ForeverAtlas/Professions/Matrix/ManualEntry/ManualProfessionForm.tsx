@@ -1,62 +1,46 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
-import { Alert, Autocomplete, Box, Button, MenuItem, TextField } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { professionsText } from '../../professionsText';
 import { RecordProfessionManually } from './ManualEntry';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
-import { stackedFormSx } from '../../../Design/responsive';
+import { ManualProfessionFormViewModel } from './ManualProfessionFormViewModel';
+import { FreeTextSuggestInput } from '../../../Design/FreeTextSuggestInput';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import './ManualProfessionForm.css';
 
 export interface ManualProfessionFormProps {
     characters: { characterId: Guid; characterName: string }[];
     professionKeys: string[];
 }
 
-const wholeNumber = (text: string, max: number) => {
-    const value = Number(text);
-    return text.trim() !== '' && Number.isInteger(value) && value >= 0 && value <= max ? value : undefined;
-};
-
 /** Records a profession skill by hand, for a character whose professions were not imported or are out of date. */
-export const ManualProfessionForm = ({ characters, professionKeys }: ManualProfessionFormProps) => {
+export const ManualProfessionForm = withViewModel<ManualProfessionFormViewModel, ManualProfessionFormProps>(ManualProfessionFormViewModel, ({ viewModel: form, props: { characters, professionKeys } }) => {
     const { manual: text } = useTranslation(professionsText);
     const [command] = RecordProfessionManually.use();
-    const [characterId, setCharacterId] = useState('');
-    const [professionKey, setProfessionKey] = useState('');
-    const [skill, setSkill] = useState('');
-    const [maxSkill, setMaxSkill] = useState('');
-    const { busy, succeeded, errors, run } = useCommandRunner(text.failed);
-
-    const character = characters.find(candidate => candidate.characterId.toString() === characterId);
-    const skillValue = wholeNumber(skill, 10000);
-    const maxValue = maxSkill.trim() === '' ? undefined : wholeNumber(maxSkill, 10000);
-    const maxIsValid = maxSkill.trim() === '' || (maxValue !== undefined && skillValue !== undefined && maxValue >= skillValue);
-    const isValid = !!character && professionKey.trim() !== '' && skillValue !== undefined && maxIsValid;
-
-    const save = () => run(() => {
-        command.characterId = character!.characterId;
-        command.professionKey = professionKey.trim().toLowerCase();
-        command.skill = skillValue!;
-        command.maxSkill = maxValue;
-        return command.execute();
-    });
+    const { busy, succeeded, errors } = form.feedback;
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx }}>
-                <TextField size='small' select label={text.character} value={characterId} onChange={event => setCharacterId(event.target.value)} sx={{ width: 200 }}>
-                    {characters.map(candidate => <MenuItem key={candidate.characterId.toString()} value={candidate.characterId.toString()}>{candidate.characterName}</MenuItem>)}
-                </TextField>
-                <Autocomplete freeSolo size='small' options={professionKeys} inputValue={professionKey} onInputChange={(_, value) => setProfessionKey(value)} sx={{ width: 200 }} renderInput={params => <TextField {...params} label={text.profession} />} />
-                <TextField size='small' label={text.skill} type='number' value={skill} onChange={event => setSkill(event.target.value)} error={skill !== '' && skillValue === undefined} sx={{ width: 110 }} />
-                <TextField size='small' label={text.currentMaximum} type='number' value={maxSkill} onChange={event => setMaxSkill(event.target.value)} error={!maxIsValid} helperText={maxIsValid ? text.optional : text.atLeastSkill} sx={{ width: 160 }} />
-                <Button variant='contained' onClick={save} disabled={busy || !isValid}>{busy ? text.saving : text.record}</Button>
-            </Box>
-            {succeeded && <Alert severity='success'>{text.recorded}</Alert>}
-            {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
-        </Box>
+        <div className='manual-profession-form'>
+            <div className='manual-profession-form__fields'>
+                <LabeledDropdown className='manual-profession-form__character' label={text.character} value={form.characterId} onChange={value => { form.characterId = value; }}
+                    options={characters.map(candidate => ({ value: candidate.characterId.toString(), label: candidate.characterName }))} />
+                <div className='manual-profession-form__field manual-profession-form__field--profession'>
+                    <FreeTextSuggestInput label={text.profession} options={professionKeys.map(key => ({ key, label: key }))}
+                        text={form.professionKey} onTextChange={value => { form.professionKey = value; }} onSelect={option => { form.professionKey = option.key; }} />
+                </div>
+                <LabeledTextInput label={text.skill} width='110px' inputMode='numeric' value={form.skill} onChange={value => { form.skill = value; }} invalid={!form.skillIsValid} />
+                <LabeledTextInput label={text.currentMaximum} width='160px' inputMode='numeric' value={form.maxSkill} onChange={value => { form.maxSkill = value; }}
+                    invalid={!form.maxIsValid} help={form.maxIsValid ? text.optional : undefined} error={form.maxIsValid ? undefined : text.atLeastSkill} />
+                <Button className='manual-profession-form__save' onClick={() => form.save(command, text.failed)} disabled={busy || !form.isValid}>{busy ? text.saving : text.record}</Button>
+            </div>
+            {succeeded && <div role='alert'><Message severity='success' text={text.recorded} live={false} /></div>}
+            {errors.map(error => <Message key={error} severity='error' text={error} />)}
+        </div>
     );
-};
+});

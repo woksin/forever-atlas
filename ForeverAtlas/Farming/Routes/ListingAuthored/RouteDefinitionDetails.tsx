@@ -1,8 +1,8 @@
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Typography } from '@mui/material';
 import { Money } from '../../../Design/Planning';
 import { authoredRouteText } from '../authoredRouteText';
 import type { AuthoredFarmRoutes } from './ListingAuthored';
+import '../routes.css';
 
 export type AuthoredRoute = AuthoredFarmRoutes['routes'][number];
 export type AuthoredVersion = AuthoredRoute['versions'][number];
@@ -19,18 +19,18 @@ export const RouteDefinitionDetails = ({ definition }: { definition: RouteDefini
     ] as const;
     const candidate = definition.candidate;
     return <>
-        <Box component='dl' sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: 'max-content minmax(0, 1fr)' }, gap: 1 }}>
+        <dl className='farm-routes__definition'>
             {rows.filter(([, value]) => value !== undefined && value !== null && value !== '').map(([label, value]) =>
-                <Box key={label} sx={{ display: 'contents' }}>
-                    <Typography component='dt' variant='body2' color='text.secondary'>{label}</Typography>
-                    <Typography component='dd' variant='body2' sx={{ m: 0, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{value}</Typography>
-                </Box>)}
-        </Box>
-        {candidate && <Box sx={{ overflowWrap: 'anywhere' }}>
-            <Typography variant='subtitle2'>{text.candidate}</Typography>
-            <Typography variant='body2'>{candidate.source} · {candidate.measuredOn}</Typography>
-            <Typography variant='body2'>{text.candidateRate}: <Money copper={candidate.copperPerHour} /></Typography>
-            {candidate.conditions && <Typography variant='body2' sx={{ whiteSpace: 'pre-wrap' }}>{candidate.conditions}</Typography>}
-        </Box>}
+                <div key={label} className='farm-routes__definition-row'>
+                    <dt className='farm-routes__body farm-routes__body--muted'>{label}</dt>
+                    <dd className='farm-routes__body farm-routes__body--wrap'>{value}</dd>
+                </div>)}
+        </dl>
+        {candidate && <div className='farm-routes__candidate'>
+            <h6 className='farm-routes__label'>{text.candidate}</h6>
+            <p className='farm-routes__body'>{candidate.source} · {candidate.measuredOn}</p>
+            <p className='farm-routes__body'>{text.candidateRate}: <Money copper={candidate.copperPerHour} /></p>
+            {candidate.conditions && <p className='farm-routes__body farm-routes__body--wrap'>{candidate.conditions}</p>}
+        </div>}
     </>;
 };

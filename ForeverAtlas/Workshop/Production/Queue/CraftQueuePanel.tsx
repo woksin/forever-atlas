@@ -1,36 +1,44 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Checkbox, Chip, FormControlLabel, Link, List, ListItem, MenuItem, TextField, Typography } from '@mui/material';
+import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
+import { Checkbox } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { Message, Tag } from '@cratis/components/Display';
 import { AddonExportForm } from '../../../Addon/Export/AddonExportForm';
 import { downloadAddonExport } from '../../../Addon/Export/downloadAddonExport';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { useAccountRevision } from '../../../Inventory/Holdings/useAccountRevision';
 import { ItemLabel, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { SavedPlan } from '../Listing/Listing';
 import { SetProductionPlanStep } from '../Tracking/Tracking';
+import { productionStepUpdate } from '../Tracking/productionStepUpdate';
 import { CraftQueueForSavedPlan } from './Queue';
+import { CraftQueueViewModel } from './CraftQueueViewModel';
 import { craftQueueText } from './craftQueueText';
+import '../../workshop.css';
 
-export const CraftQueuePanel = ({ saved }: { saved: SavedPlan }) => {
+// Dropdown options need a non-empty key, so "all crafters" is a sentinel mapped back to the view model's empty filter.
+const allCrafters = 'all';
+
+type CraftQueuePanelProps = { saved: SavedPlan };
+
+const CraftQueueView = ({ viewModel, props: { saved } }: IViewContext<CraftQueueViewModel, CraftQueuePanelProps>) => {
     const text = useTranslation(craftQueueText);
     const format = useMessageFormat();
+    const crafterFieldId = useId();
     const { plan, reagents } = saved.snapshot;
-    const offset = plan.shopping.length + plan.transfers.length;
-    const rows = plan.craftSteps.map((step, index) => ({ step, index: offset + index }))
-        .sort((a, b) => Number(b.step.isIntermediate) - Number(a.step.isIntermediate) || a.step.order - b.step.order);
-    const crafters = new Map<string, string>(rows.map(({ step }) => [step.crafterId?.toString() ?? 'unknown', step.crafterName || text.unknownCrafter]));
+    const { crafters, hasSteps, visibleSteps } = viewModel.queueFor(plan, saved.completedSteps);
     const characterIds = [...crafters.keys()].filter(id => id !== 'unknown');
-    const [crafter, setCrafter] = useState('');
+    const canSetCompletion = viewModel.canSetCompletion(saved.isArchived);
     const names = useItemNames(saved.workspaceId);
-    const [setStep] = SetProductionPlanStep.use();
-    const runner = useCommandRunner(text.progressFailure);
+    const [setStep, setStepValues] = SetProductionPlanStep.use();
     const request = { workspaceId: saved.workspaceId, planId: saved.id, revision: saved.revision };
     const [materials, refresh] = CraftQueueForSavedPlan.use(request);
     const { revision } = useAccountRevision(saved.workspaceId);
@@ -38,61 +46,53 @@ export const CraftQueuePanel = ({ saved }: { saved: SavedPlan }) => {
     const byStep = new Map(materials.data.map(step => [step.stepIndex, step.materials]));
     const labelById = new Map(reagents.map(item => [item.itemId, item.name]));
 
-    const tick = (stepIndex: number, isCompleted: boolean) => runner.run(() => {
-        setStep.workspaceId = request.workspaceId;
-        setStep.planId = request.planId;
-        setStep.revision = request.revision;
-        setStep.stepIndex = stepIndex;
-        setStep.isCompleted = isCompleted;
-        return setStep.execute();
-    });
+    const updateStep = productionStepUpdate(setStep, setStepValues, request);
 
     return <>
         <Panel title={text.title}>
-            {rows.length === 0 ? <Typography color='text.secondary'>{text.empty}</Typography> : <>
-                <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>
-                {plan.shopping.length > 0 && <Link href='#saved-plan-shopping'>{text.shopping}</Link>}
-                <Typography variant='body2' color='text.secondary'>{text.materialNote}</Typography>
-                {crafters.size > 1 && <TextField select size='small' label={text.filter} value={crafter}
-                    onChange={event => setCrafter(event.target.value)} sx={{ minWidth: 200 }}>
-                    <MenuItem value=''>{text.allCrafters}</MenuItem>
-                    {[...crafters].map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
-                </TextField>}
-                {runner.errors.length > 0 && <Alert severity='error'>{text.progressFailure}</Alert>}
-                <List disablePadding>
-                    {rows.map(({ step, index }, position) => {
-                        if (crafter && (step.crafterId?.toString() ?? 'unknown') !== crafter) return null;
-                        const checked = saved.completedSteps.includes(index);
+            {!hasSteps ? <p className='workshop-text workshop-text--secondary'>{text.empty}</p> : <>
+                <p className='workshop-text workshop-text--secondary'>{text.intro}</p>
+                {plan.shopping.length > 0 && <AtlasLink href='#saved-plan-shopping'>{text.shopping}</AtlasLink>}
+                <p className='workshop-text workshop-text--secondary'>{text.materialNote}</p>
+                {crafters.size > 1 && <div className='workshop-field'>
+                    <label id={`${crafterFieldId}-label`} htmlFor={crafterFieldId} className='workshop-field__label'>{text.filter}</label>
+                    <Dropdown<string | null> id={crafterFieldId} aria-labelledby={`${crafterFieldId}-label`} className='workshop-dropdown' placeholder=''
+                        value={viewModel.crafter || allCrafters} onChange={next => viewModel.chooseCrafter(next == null || next === allCrafters ? '' : next)}
+                        options={[{ value: allCrafters, label: text.allCrafters }, ...[...crafters].map(([id, name]) => ({ value: id, label: name || text.unknownCrafter }))]} />
+                </div>}
+                {viewModel.hasProgressFailure && <Message severity='error' text={text.progressFailure} />}
+                <ul className='workshop-list'>
+                    {visibleSteps.map(({ step, index, order, checked }) => {
                         const inputs = byStep.get(index);
                         const label = format.fill(text.step, {
-                            order: position + 1, kind: step.isIntermediate ? text.intermediate : text.final,
+                            order, kind: step.isIntermediate ? text.intermediate : text.final,
                             crafts: step.crafts, recipe: step.recipeName, crafter: step.crafterName || text.unknownCrafter,
                         });
-                        return <ListItem key={index} sx={{ display: 'block' }}>
-                            <FormControlLabel label={label} control={<Checkbox checked={checked} disabled={saved.isArchived || runner.busy}
-                                onChange={event => { void tick(index, event.target.checked); }} />} />
-                            {step.catalogSource !== 'observed' && <Chip label={text.fixture} size='small' />}
-                            {!checked && <QueryState {...materials} isEmpty={!inputs?.length} emptyMessage={inputs ? text.noReagents : text.materialUnknown}>
-                                <List dense disablePadding sx={{ pl: 4 }}>
-                                    {inputs?.map(input => <ListItem key={input.itemId} disableGutters sx={{ display: 'block' }}>
-                                        <Typography variant='body2'>{format.parts(text.material, {
+                        return <li key={index} className='workshop-list__item'>
+                            <Checkbox label={label} checked={checked} disabled={!canSetCompletion}
+                                onChange={isCompleted => { void viewModel.setCompletion(saved.isArchived, index, isCompleted, updateStep); }} />
+                            {step.catalogSource !== 'observed' && <Tag severity='secondary' value={text.fixture} />}
+                            {!checked && <QueryState {...materials} hasData={materials.hasData} isEmpty={!inputs?.length} emptyMessage={inputs ? text.noReagents : text.materialUnknown}>
+                                <ul className='workshop-list workshop-list--nested'>
+                                    {inputs?.map(input => <li key={input.itemId}>
+                                        <p className='workshop-text'>{format.parts(text.material, {
                                             item: <ItemLabel itemId={input.itemId} names={names} fallback={labelById.get(input.itemId)} />,
                                             inBags: format.number(input.inBags), required: format.number(input.required), gap: format.number(input.notSeenInBags),
-                                        })}</Typography>
+                                        })}</p>
                                         {input.notSeenInBags > 0 && input.elsewhere.map((holding, hint) =>
-                                            <Typography key={hint} variant='body2' color='text.secondary'>
+                                            <p key={hint} className='workshop-text workshop-text--secondary'>
                                                 {format.fill(text.elsewhere, {
                                                     quantity: holding.quantity, character: holding.characterName,
                                                     location: text.locations[holding.location as keyof typeof text.locations] ?? holding.location,
                                                     stale: holding.knowledge === 'stale' ? text.stale : '',
                                                 })}
-                                            </Typography>)}
-                                    </ListItem>)}
-                                </List>
+                                            </p>)}
+                                    </li>)}
+                                </ul>
                             </QueryState>}
-                        </ListItem>;
+                        </li>;
                     })}
-                </List>
+                </ul>
             </>}
         </Panel>
         {!saved.isArchived && characterIds.length > 0 && <AddonExportForm workspaceId={saved.workspaceId}
@@ -104,3 +104,5 @@ export const CraftQueuePanel = ({ saved }: { saved: SavedPlan }) => {
             )} />}
     </>;
 };
+
+export const CraftQueuePanel = withViewModel(CraftQueueViewModel, CraftQueueView);

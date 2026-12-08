@@ -1,9 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, MenuItem, TextField } from '@mui/material';
+import { NumberInput, TextArea, TextInput } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { Guid } from '@cratis/fundamentals';
 import { MailRoutingMatch } from './MailRoutingMatch';
 import { CharacterRole } from '../../Characters/Roster/Roles/CharacterRole';
@@ -12,9 +13,8 @@ import { SavedPlansInWorkspace } from '../../Workshop/Production/Listing/Listing
 import type { CharacterNames, CharacterOption } from '../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { inventoryText } from '../inventoryText';
-import { stackedFormSx } from '../../Design/responsive';
+import '../inventory.css';
 
-const row = { display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx } as const;
 const maxItems = 200;
 
 /** A routing rule as entered, ready to send. */
@@ -58,10 +58,8 @@ const parseItemIds = (text: string): number[] | undefined => {
     return ids.every(id => id > 0 && id <= 2147483647) ? ids : undefined;
 };
 
-const wholeNumber = (text: string, max: number): number | undefined => {
-    const value = Number(text);
-    return text.trim() !== '' && Number.isInteger(value) && value >= 0 && value <= max ? value : undefined;
-};
+const wholeNumber = (value: number | null, max: number): number | undefined =>
+    value !== null && Number.isInteger(value) && value >= 0 && value <= max ? value : undefined;
 
 const suggestDestinations = (options: readonly CharacterOption[], preferred: CharacterRole) => options
     .map(option => ({ ...option, suggested: !!option.roles?.includes(preferred) }))
@@ -75,19 +73,26 @@ export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, ini
     const { fields: text } = useTranslation(inventoryText).mail;
     const format = useMessageFormat();
     const roleText = useTranslation(characterRolesText);
+    const itemsId = useId();
+    const labelId = useId();
+    const keepId = useId();
+    const priorityId = useId();
+    const matchId = useId();
+    const planFieldId = useId();
+    const destinationFieldId = useId();
     const [plans] = SavedPlansInWorkspace.use({ workspaceId });
     const [name, setName] = useState(initial?.name ?? '');
     const [match, setMatch] = useState<MailRoutingMatch>(initial?.match ?? MailRoutingMatch.item);
     const [itemsText, setItemsText] = useState(initial?.itemIds.join(', ') ?? '');
     const [planId, setPlanId] = useState(initial?.planId ?? '');
     const [destinationId, setDestinationId] = useState(initial?.destinationId ?? '');
-    const [keepText, setKeepText] = useState(String(initial?.keepOnSource ?? 0));
-    const [priorityText, setPriorityText] = useState(String(initial?.priority ?? 0));
+    const [keepValue, setKeepValue] = useState<number | null>(initial?.keepOnSource ?? 0);
+    const [priorityValue, setPriorityValue] = useState<number | null>(initial?.priority ?? 0);
 
     const openPlans = plans.data.filter(plan => !plan.isArchived);
     const itemIds = parseItemIds(itemsText);
-    const keep = wholeNumber(keepText, 1000000);
-    const priority = wholeNumber(priorityText, 1000);
+    const keep = wholeNumber(keepValue, 1000000);
+    const priority = wholeNumber(priorityValue, 1000);
     const byPlan = match === MailRoutingMatch.savedPlanInputs;
     const preferred = byPlan ? CharacterRole.crafter : CharacterRole.banker;
     const preferredLabel = byPlan ? roleText.crafter : roleText.banker;
@@ -103,42 +108,64 @@ export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, ini
 
     const fields = (
         <>
-            <Box sx={row}>
-                <TextField select label={text.matches} size='small' value={match} sx={{ minWidth: { sm: 260 } }}
-                    onChange={event => setMatch(Number(event.target.value) as MailRoutingMatch)}>
-                    <MenuItem value={MailRoutingMatch.item}>{text.matchItem}</MenuItem>
-                    <MenuItem value={MailRoutingMatch.itemList}>{text.matchList}</MenuItem>
-                    <MenuItem value={MailRoutingMatch.savedPlanInputs}>{text.matchPlan}</MenuItem>
-                </TextField>
+            <div className='inventory-form-actions inventory-form-actions--start'>
+                <div className='inventory-field inventory-field--select'>
+                    <label className='inventory-field__label' id={`${matchId}-label`} htmlFor={matchId}>{text.matches}</label>
+                    <Dropdown<MailRoutingMatch | null> id={matchId} aria-labelledby={`${matchId}-label`} placeholder=''
+                        value={match} onChange={value => { if (value != null) setMatch(value); }}
+                        options={[
+                            { value: MailRoutingMatch.item, label: text.matchItem },
+                            { value: MailRoutingMatch.itemList, label: text.matchList },
+                            { value: MailRoutingMatch.savedPlanInputs, label: text.matchPlan },
+                        ]} />
+                </div>
                 {byPlan ? (
-                    <TextField select label={text.plan} size='small' value={planReady ? planId : ''} sx={{ minWidth: { sm: 260 } }}
-                        onChange={event => setPlanId(event.target.value)}
-                        helperText={openPlans.length === 0 ? text.noPlans : text.planHelp}>
-                        {openPlans.map(plan => <MenuItem key={plan.id.toString()} value={plan.id.toString()}>{plan.name}</MenuItem>)}
-                    </TextField>
+                    <div className='inventory-field inventory-field--select'>
+                        <label className='inventory-field__label' id={`${planFieldId}-label`} htmlFor={planFieldId}>{text.plan}</label>
+                        <Dropdown<string | null> id={planFieldId} aria-labelledby={`${planFieldId}-label`} aria-describedby={`${planFieldId}-help`} placeholder=''
+                            value={planReady ? planId : null} onChange={value => { if (value != null) setPlanId(value); }}
+                            options={openPlans.map(plan => ({ value: plan.id.toString(), label: plan.name }))} />
+                        <p id={`${planFieldId}-help`} className='inventory-field__help'>{openPlans.length === 0 ? text.noPlans : text.planHelp}</p>
+                    </div>
                 ) : (
-                    <TextField label={match === MailRoutingMatch.item ? text.itemId : text.itemIds} size='small' value={itemsText}
-                        multiline={match === MailRoutingMatch.itemList} sx={{ flex: '1 1 260px' }}
-                        onChange={event => setItemsText(event.target.value)} error={itemsText.trim() !== '' && !itemsReady}
-                        helperText={match === MailRoutingMatch.item ? text.itemIdHelp : format.fill(text.itemIdsHelp, { max: maxItems })} />
+                    <div className='inventory-field inventory-field--grow'>
+                        <label className='inventory-field__label' htmlFor={itemsId}>{match === MailRoutingMatch.item ? text.itemId : text.itemIds}</label>
+                        {match === MailRoutingMatch.itemList
+                            ? <TextArea id={itemsId} rows={3} value={itemsText} onChange={setItemsText}
+                                invalid={itemsText.trim() !== '' && !itemsReady} aria-describedby={`${itemsId}-help`} />
+                            : <TextInput id={itemsId} value={itemsText} onChange={setItemsText}
+                                invalid={itemsText.trim() !== '' && !itemsReady} aria-describedby={`${itemsId}-help`} />}
+                        <p id={`${itemsId}-help`} className='inventory-field__help'>
+                            {match === MailRoutingMatch.item ? text.itemIdHelp : format.fill(text.itemIdsHelp, { max: maxItems })}
+                        </p>
+                    </div>
                 )}
-            </Box>
-            <Box sx={row}>
-                <TextField select label={text.mailTo} size='small' value={destinationReady ? destinationId : ''} sx={{ minWidth: { sm: 220 } }}
-                    onChange={event => setDestinationId(event.target.value)}>
-                    {destinations.map(option => <MenuItem key={option.id} value={option.id}>
-                        {option.name} · {option.id.slice(0, 8)}{option.suggested ? ` · ${preferredLabel}` : ''}
-                    </MenuItem>)}
-                </TextField>
-                <TextField label={text.keep} size='small' type='number' value={keepText} error={keep === undefined} sx={{ width: { xs: '100%', sm: 190 } }}
-                    onChange={event => setKeepText(event.target.value)} helperText={text.keepHelp}
-                    slotProps={{ htmlInput: { min: 0, max: 1000000, step: 1 } }} />
-                <TextField label={text.priority} size='small' type='number' value={priorityText} error={priority === undefined} sx={{ width: { xs: '100%', sm: 190 } }}
-                    onChange={event => setPriorityText(event.target.value)} helperText={text.priorityHelp}
-                    slotProps={{ htmlInput: { min: 0, max: 1000, step: 1 } }} />
-                <TextField label={text.label} size='small' value={name} onChange={event => setName(event.target.value)}
-                    slotProps={{ htmlInput: { maxLength: 120 } }} sx={{ flex: '1 1 200px' }} />
-            </Box>
+            </div>
+            <div className='inventory-form-actions inventory-form-actions--start'>
+                <div className='inventory-field inventory-field--select'>
+                    <label className='inventory-field__label' id={`${destinationFieldId}-label`} htmlFor={destinationFieldId}>{text.mailTo}</label>
+                    <Dropdown<string | null> id={destinationFieldId} aria-labelledby={`${destinationFieldId}-label`} placeholder=''
+                        value={destinationReady ? destinationId : null} onChange={value => { if (value != null) setDestinationId(value); }}
+                        options={destinations.map(option => ({
+                            value: option.id,
+                            label: `${option.name} · ${option.id.slice(0, 8)}${option.suggested ? ` · ${preferredLabel}` : ''}`,
+                        }))} />
+                </div>
+                <div className='inventory-field inventory-field--number'>
+                    <label className='inventory-field__label' htmlFor={keepId}>{text.keep}</label>
+                    <NumberInput id={keepId} value={keepValue} onChange={setKeepValue} maximumFractionDigits={20}
+                        invalid={keep === undefined} description={text.keepHelp} />
+                </div>
+                <div className='inventory-field inventory-field--number'>
+                    <label className='inventory-field__label' htmlFor={priorityId}>{text.priority}</label>
+                    <NumberInput id={priorityId} value={priorityValue} onChange={setPriorityValue} maximumFractionDigits={20}
+                        invalid={priority === undefined} description={text.priorityHelp} />
+                </div>
+                <div className='inventory-field inventory-field--grow'>
+                    <label className='inventory-field__label' htmlFor={labelId}>{text.label}</label>
+                    <TextInput id={labelId} value={name} onChange={setName} maxLength={120} />
+                </div>
+            </div>
         </>
     );
 

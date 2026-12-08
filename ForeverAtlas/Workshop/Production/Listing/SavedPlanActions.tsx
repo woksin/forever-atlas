@@ -1,65 +1,42 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
-import { Alert, Box, Button, TextField } from '@mui/material';
+import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, TextInput } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { ArchiveProductionPlan } from '../Archiving/Archiving';
 import { RenameProductionPlan } from '../Renaming/Renaming';
 import { SavedPlan } from './Listing';
+import { SavedPlanActionsViewModel } from './SavedPlanActionsViewModel';
 import { workshopText } from '../../workshopText';
-import { stackedFormSx } from '../../../Design/responsive';
+import '../../workshop.css';
 
-export const SavedPlanActions = ({ saved }: { saved: SavedPlan }) => {
-    const { actions: text } = useTranslation(workshopText);
-    const [draft, setDraft] = useState<string>();
-    const [rename] = RenameProductionPlan.use();
-    const [archive] = ArchiveProductionPlan.use();
-    const runner = useCommandRunner(text.failure);
-    const [confirm] = useConfirmationDialog();
-    const [confirming, setConfirming] = useState(false);
-    const [confirmationFailed, setConfirmationFailed] = useState(false);
-    const busy = runner.busy || confirming;
+export const SavedPlanActions = withViewModel<SavedPlanActionsViewModel, { saved: SavedPlan }>(
+    SavedPlanActionsViewModel, ({ viewModel, props: { saved } }) => {
+        const { actions: text } = useTranslation(workshopText);
+        const nameId = useId();
+        const [rename, setRename] = RenameProductionPlan.use();
+        const [archive, setArchive] = ArchiveProductionPlan.use();
+        const [confirm] = useConfirmationDialog();
+        const plan = { workspaceId: saved.workspaceId, planId: saved.id };
 
-    const renamePlan = async () => {
-        if (busy || !draft?.trim()) return;
-        const done = await runner.run(() => {
-            rename.workspaceId = saved.workspaceId;
-            rename.planId = saved.id;
-            rename.name = draft.trim();
-            return rename.execute();
-        });
-        if (done) setDraft(undefined);
-    };
-    const archivePlan = async () => {
-        if (busy) return;
-        setConfirming(true);
-        setConfirmationFailed(false);
-        try {
-            const result = await confirm(text.archiveTitle,
-                text.archiveBody, DialogButtons.YesNo);
-            if (result !== DialogResult.Yes) return;
-            await runner.run(() => {
-                archive.workspaceId = saved.workspaceId;
-                archive.planId = saved.id;
-                return archive.execute();
-            });
-        } catch {
-            setConfirmationFailed(true);
-        } finally {
-            setConfirming(false);
-        }
-    };
-
-    return <>
-        <Box component='form' onSubmit={event => { event.preventDefault(); void renamePlan(); }} sx={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 1, ...stackedFormSx }}>
-            <TextField size='small' label={text.planName} value={draft ?? saved.name} onChange={event => setDraft(event.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
-            <Button type='submit' variant='outlined' disabled={busy || !draft?.trim() || draft.trim() === saved.name}>{text.rename}</Button>
-            <Button type='button' onClick={() => { void archivePlan(); }} disabled={busy}>{text.archive}</Button>
-        </Box>
-        {confirmationFailed && <Alert severity='error'>{text.confirmFailed}</Alert>}
-        {runner.errors.length > 0 && <Alert severity='error'>{runner.errors.join(' ')}</Alert>}
-    </>;
-};
+        return <>
+            <form className='workshop-form' onSubmit={event => { event.preventDefault(); void viewModel.rename(plan, rename, setRename, text.failure); }}>
+                <div className='workshop-field'>
+                    <label className='workshop-field__label' htmlFor={nameId}>{text.planName}</label>
+                    <TextInput id={nameId} value={viewModel.draft ?? saved.name} onChange={value => viewModel.setDraft(value)} maxLength={120} />
+                </div>
+                <Button type='submit' variant='outline' disabled={!viewModel.canRename(saved.name)}>{text.rename}</Button>
+                <Button type='button' variant='ghost' disabled={viewModel.busy}
+                    onClick={() => {
+                        void viewModel.archive(plan, archive, setArchive,
+                            async () => await confirm(text.archiveTitle, text.archiveBody, DialogButtons.YesNo) === DialogResult.Yes, text.failure);
+                    }}>{text.archive}</Button>
+            </form>
+            {viewModel.confirmationFailed && <Message severity='error' text={text.confirmFailed} />}
+            {viewModel.command.errors.length > 0 && <Message severity='error' text={viewModel.command.errors.join(' ')} />}
+        </>;
+    });

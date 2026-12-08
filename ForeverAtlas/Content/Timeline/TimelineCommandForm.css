@@ -1,0 +1,79 @@
+.timeline-command-form,
+.timeline-command-scope {
+    display: flex;
+}
+
+.timeline-command-form--row {
+    gap: 0.5rem;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.timeline-command-form--stack,
+.timeline-command-scope {
+    gap: 0.75rem;
+}
+
+.timeline-command-form--stack {
+    flex-direction: column;
+    max-width: 640px;
+}
+
+.timeline-command-intro {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-md);
+}
+
+.timeline-command-scope > .timeline-command-field {
+    flex: 1;
+}
+
+.timeline-command-field {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.timeline-command-label {
+    display: block;
+    margin-bottom: 0.5rem;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.timeline-command-field .timeline-command-date,
+.timeline-command-field .timeline-command-text-input {
+    box-sizing: border-box;
+    min-height: var(--cratis-control-height);
+    min-width: 0;
+    width: 100%;
+    padding: 0 0.75rem;
+    border: 1px solid var(--cratis-control-border);
+    border-radius: var(--cratis-border-radius);
+    background-color: var(--cratis-control-background);
+    color: var(--cratis-text-color);
+    font: inherit;
+}
+
+.timeline-command-field .timeline-command-date:focus-visible,
+.timeline-command-field .timeline-command-text-input:focus-visible {
+    outline: var(--cratis-focus-outline);
+    outline-offset: var(--cratis-focus-outline-offset);
+    box-shadow: var(--cratis-focus-ring);
+}
+
+.timeline-command-message {
+    flex-basis: 100%;
+}
+
+@media (width < 600px) {
+    .timeline-command-form--row > .timeline-command-field,
+    .timeline-command-form--row > .timeline-command-submit,
+    .timeline-command-form--row .timeline-command-button {
+        width: 100%;
+    }
+
+    .timeline-command-scope {
+        flex-direction: column;
+    }
+}

@@ -3,12 +3,13 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Link, Stack, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Message } from '@cratis/components/Display';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { DemoChip } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { storageText } from '../Advising/storageText';
 import { StorageSignalForWorkspace } from './TodaySignal';
+import '../../inventory.css';
 
 export const StorageTodaySignal = ({ workspaceId }: { workspaceId: Guid }) => {
     const { today: text } = useTranslation(storageText);
@@ -22,23 +23,25 @@ export const StorageTodaySignal = ({ workspaceId }: { workspaceId: Guid }) => {
     if (!nearFull && !hasAdvice) return null;
 
     return (
-        <Alert severity={nearFull ? 'warning' : 'info'}>
-            <Stack direction='row' spacing={1} alignItems='center'>
-                <Typography component='span' fontWeight={600}>{text.title}</Typography>
-                {data.isDemo && <DemoChip />}
-            </Stack>
-            {nearFull && <>
-                <Typography variant='body2'>{text.nearFull}</Typography>
-                <Typography component='ul' variant='body2' sx={{ my: 0.5, pl: 2.5 }}>
-                    {data.nearFullBags.map(bag => (
-                        <li key={bag.characterId.toString()}>{format.fill(text.slots, { name: bag.name, free: bag.freeSlots, total: bag.totalSlots })}</li>
-                    ))}
-                </Typography>
-            </>}
-            <Typography variant='body2'>
-                {format.fill(text.counts, { vendor: vendorCandidates, stacks: partialStackItems, surplus: surplusItems })}{' '}
-                <Link component={RouterLink} to={`/inventory/storage?workspace=${workspaceId}`}>{text.open}</Link>
-            </Typography>
-        </Alert>
+        <div role='alert'>
+            <Message severity={nearFull ? 'warn' : 'info'} live={false} text={<>
+                <div className='inventory-row'>
+                    <span className='inventory-strong'>{text.title}</span>
+                    {data.isDemo && <DemoChip />}
+                </div>
+                {nearFull && <>
+                    <p className='inventory-body'>{text.nearFull}</p>
+                    <ul className='inventory-evidence inventory-body'>
+                        {data.nearFullBags.map(bag => (
+                            <li key={bag.characterId.toString()}>{format.fill(text.slots, { name: bag.name, free: bag.freeSlots, total: bag.totalSlots })}</li>
+                        ))}
+                    </ul>
+                </>}
+                <p className='inventory-body'>
+                    {format.fill(text.counts, { vendor: vendorCandidates, stacks: partialStackItems, surplus: surplusItems })}{' '}
+                    <AtlasLink to={`/inventory/storage?workspace=${workspaceId}`}>{text.open}</AtlasLink>
+                </p>
+            </>} />
+        </div>
     );
 };

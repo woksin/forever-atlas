@@ -22,7 +22,7 @@ public record DropTargetExport(
     Guid? ManuallyObtainedBy)
 {
     internal static DropTargetExport From(DropTarget target) => new(
-        target.Id.Value, target.ItemId, target.Name, target.Basis, target.InstanceName, target.RouteId?.Value, target.Area,
+        target.Id.Value, target.ItemId?.Value ?? 0, target.Name, target.Basis, target.InstanceName, target.RouteId?.Value, target.Area?.Value,
         target.EstimatedChance, target.CountFrom, target.DefinedAt,
         [.. target.ManualAttempts.OrderBy(entry => entry.At).Select(entry => new DropTargetManualAttemptsExport(entry.CharacterId?.Value, entry.At, entry.Count))],
         target.ManuallyObtained?.At, target.ManuallyObtained?.CharacterId?.Value);

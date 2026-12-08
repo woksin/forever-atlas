@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using FluentValidation;
@@ -9,7 +10,11 @@ public record PlaceNoteId(Guid Value) : ConceptAs<Guid>(Value)
     public static readonly PlaceNoteId NotSet = new(Guid.Empty);
 }
 
-public record PlaceZone(string Value) : ConceptAs<string>(Value);
+public record PlaceZone(string Value) : ConceptAs<string>(Value)
+{
+    [return: NotNullIfNotNull(nameof(value))]
+    public static implicit operator PlaceZone?(string? value) => value is null ? null : new(value);
+}
 
 public record MapPercent(decimal Value) : ConceptAs<decimal>(Value);
 

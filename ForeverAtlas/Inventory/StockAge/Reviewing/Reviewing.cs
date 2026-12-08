@@ -7,6 +7,7 @@ using ForeverAtlas.Market;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Selling.PriceBands;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -37,7 +38,7 @@ public record StockAgeOverview(WorkspaceId WorkspaceId, bool IsDemo, int Offset,
             models.Observe<StockAgeHistory>(row => row.WorkspaceId == id),
             models.Observe<CharacterOutgoingMail>(row => row.WorkspaceId == id),
             workspace.IsDemo ? Observable.Return(Array.Empty<ItemPrice>()) : characters.Select(MarketItems)
-                .DistinctUntilChanged((previous, next) => previous.SequenceEqual(next))
+                .DistinctUntilChanged(EqualityComparer<(MarketKey Market, int ItemId)[]>.Create((previous, next) => previous.SequenceEqual(next)))
                 .Select(items => ObservePrices(items, models)).Switch(),
             Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
             (members, history, outgoing, prices, _) => Page(workspace, offset,
@@ -77,12 +78,12 @@ public record StockAgeValue(long TotalCopper, long UnitCopper, long PricedQuanti
 public record StockAgeListings(WorkspaceId WorkspaceId, CharacterId CharacterId, int ItemId, SeenListing[] Listings)
 {
     public static ISubject<IEnumerable<StockAgeListings>> StockAgeListingsForItem(
-        WorkspaceId workspaceId, CharacterId characterId, int itemId, IReadModels models, TimeProvider clock) =>
-        (workspaceId is null || workspaceId == WorkspaceId.NotSet || characterId is null || itemId <= 0
+        WorkspaceId workspaceId, CharacterId characterId, ItemKey itemId, IReadModels models, TimeProvider clock) =>
+        (workspaceId is null || workspaceId == WorkspaceId.NotSet || characterId is null || itemId is null or { Value: <= 0 }
             ? Observable.Return<IEnumerable<StockAgeListings>>([])
             : models.Observe<WorkspaceContents>(row => row.Id == workspaceId && !row.IsDeleted && !row.IsDemo)
                 .Select(workspaces => workspaces.Any()).DistinctUntilChanged()
-                .Select(active => active ? ObserveListings(workspaceId, characterId, itemId, models, clock)
+                .Select(active => active ? ObserveListings(workspaceId, characterId, itemId.Value, models, clock)
                     : Observable.Return<IEnumerable<StockAgeListings>>([])).Switch())
             .AsLiveQuery();
 
@@ -94,7 +95,7 @@ public record StockAgeListings(WorkspaceId WorkspaceId, CharacterId CharacterId,
             var rows = roster.ToArray();
             return rows.Any(row => row.Id == characterId && row.RetiredAt == null) ? LinkedObservations.Members(characterId, rows) : [];
         })
-        .DistinctUntilChanged((previous, next) => previous.SequenceEqual(next))
+        .DistinctUntilChanged(EqualityComparer<CharacterId[]>.Create((previous, next) => previous.SequenceEqual(next)))
         .Select(ids => ids.Length == 0 ? Observable.Return<IEnumerable<StockAgeListings>>([])
             : models.Observe<ObservedListingLog>(log => log.WorkspaceId == workspaceId && !log.IsSample && ids.Contains(log.Id))
                 .Select(logs => Recent(workspaceId, characterId, itemId, logs, clock.GetUtcNow()))).Switch();

@@ -4,15 +4,18 @@
 import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, TableBody, TableCell, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Dialog } from '@cratis/components/Dialogs';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
-import { CardTable } from '../../../Design/CardTable';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ItemTimelineForItem, type ItemTimelineRow, type ItemTimelineSeries } from './Reviewing';
 import { ItemTimelineEvidenceKind } from './ItemTimelineEvidenceKind';
 import { ItemTimelineLocation } from './ItemTimelineLocation';
 import { itemTimelineText } from './itemTimelineText';
+import '../../inventory.css';
 
 interface ItemTimelineTriggerProps {
     workspaceId: Guid;
@@ -25,7 +28,7 @@ export const ItemTimelineTrigger = ({ workspaceId, itemId, label }: ItemTimeline
     const [open, setOpen] = useState(false);
     return (
         <>
-            <Button size='small' aria-haspopup='dialog' onClick={() => setOpen(true)}>{text.title}</Button>
+            <Button size='small' variant='ghost' aria-haspopup='dialog' onClick={() => setOpen(true)}>{text.title}</Button>
             {open && <ItemTimelineDialog key={`${workspaceId}:${itemId}`} workspaceId={workspaceId} itemId={itemId} label={label} close={() => setOpen(false)} />}
         </>
     );
@@ -52,27 +55,26 @@ const ItemTimelineDialog = ({ workspaceId, itemId, label, close }: ItemTimelineT
         });
     };
     return (
-        <Dialog open onClose={close} aria-labelledby={titleId} fullWidth maxWidth='md'>
-            <DialogTitle id={titleId}>{format.fill(text.heading, { item: label })}</DialogTitle>
-            <DialogContent dividers>
-                {timeline?.isDemo && <Typography variant='body2' role='note' sx={{ mb: 1 }}>{text.demo}</Typography>}
-                <QueryState {...result} isEmpty={!selected} emptyMessage={text.empty}>
-                    {selected && timeline && (
-                        <Box sx={{ display: 'grid', gap: 2 }}>
-                            <Typography variant='body2' color='text.secondary'>{format.fill(text.note, { limit: timeline.sampleLimit })}</Typography>
-                            <TextField select size='small' id={`${titleId}-series`} label={text.chooseSeries} value={seriesKey(selected)}
-                                onChange={event => setSelectedKey(event.target.value)}>
-                                {series.map(entry => <MenuItem key={seriesKey(entry)} value={seriesKey(entry)}>{labelFor(entry)}</MenuItem>)}
-                            </TextField>
-                            <CardTable size='small' aria-label={labelFor(selected)}>
-                                <TableHead><TableRow>{text.columns.map(column => <TableCell scope='col' key={column}>{column}</TableCell>)}</TableRow></TableHead>
-                                <TableBody>{selected.rows.map(row => <TimelineRow key={new Date(row.at).toISOString()} row={row} />)}</TableBody>
-                            </CardTable>
-                        </Box>
-                    )}
-                </QueryState>
-            </DialogContent>
-            <DialogActions><Button autoFocus onClick={close}>{text.close}</Button></DialogActions>
+        <Dialog title={format.fill(text.heading, { item: label })} width='min(900px, 100vw)' dismissable closeAriaLabel={text.close}
+            buttons={<Button variant='ghost' onClick={close}>{text.close}</Button>} onClose={() => close()}>
+            {timeline?.isDemo && <p className='inventory-body inventory-note' role='note'>{text.demo}</p>}
+            <QueryState {...result} hasData={result.hasData} isEmpty={!selected} emptyMessage={text.empty}>
+                {selected && timeline && (
+                    <div className='inventory-grid inventory-grid--roomy'>
+                        <p className='inventory-body inventory-secondary'>{format.fill(text.note, { limit: timeline.sampleLimit })}</p>
+                        <div className='inventory-field inventory-field--select'>
+                            <label className='inventory-field__label' id={`${titleId}-series-label`} htmlFor={`${titleId}-series`}>{text.chooseSeries}</label>
+                            <Dropdown<string | null> id={`${titleId}-series`} aria-labelledby={`${titleId}-series-label`} placeholder=''
+                                value={seriesKey(selected)} onChange={value => { if (value != null) setSelectedKey(value); }}
+                                options={series.map(entry => ({ value: seriesKey(entry), label: labelFor(entry) }))} />
+                        </div>
+                        <NativeCardTable aria-label={labelFor(selected)}>
+                            <thead><tr>{text.columns.map(column => <th scope='col' key={column}>{column}</th>)}</tr></thead>
+                            <tbody>{selected.rows.map(row => <TimelineRow key={new Date(row.at).toISOString()} row={row} />)}</tbody>
+                        </NativeCardTable>
+                    </div>
+                )}
+            </QueryState>
         </Dialog>
     );
 };
@@ -89,14 +91,14 @@ const TimelineRow = ({ row }: { row: ItemTimelineRow }) => {
             delta: `${row.delta > 0 ? '+' : ''}${format.number(row.delta)}`,
         });
     return (
-        <TableRow>
-            <TableCell component='th' scope='row'>{format.instant(row.at)}</TableCell>
-            <TableCell>{count}</TableCell>
-            <TableCell>{comparison}</TableCell>
-            <TableCell>
+        <tr>
+            <th scope='row'>{format.instant(row.at)}</th>
+            <td>{count}</td>
+            <td>{comparison}</td>
+            <td>
                 {changed && <TimelineEvidence row={row} />}
-            </TableCell>
-        </TableRow>
+            </td>
+        </tr>
     );
 };
 
@@ -104,20 +106,20 @@ const TimelineEvidence = ({ row }: { row: ItemTimelineRow }) => {
     const text = useTranslation(itemTimelineText);
     const format = useMessageFormat();
     return (
-        <Box>
-            <Typography variant='body2' fontWeight={600}>{row.hasPossibleMatch ? text.possible : text.unexplained}</Typography>
-            {row.evidence.length > 0 && <Box component='ul' sx={{ m: 0, pl: 2 }}>
+        <div>
+            <p className='inventory-body inventory-strong'>{row.hasPossibleMatch ? text.possible : text.unexplained}</p>
+            {row.evidence.length > 0 && <ul className='inventory-evidence'>
                 {row.evidence.map((evidence, index) => (
-                    <Typography component='li' variant='body2' key={index} fontWeight={evidence.isPossibleMatch ? 600 : undefined}>
+                    <li className={evidence.isPossibleMatch ? 'inventory-body inventory-strong' : 'inventory-body'} key={index}>
                         {format.fill(evidence.quantity == null ? text.evidence : text.evidenceWithQuantity, {
                             kind: text.kinds[ItemTimelineEvidenceKind[evidence.kind] as keyof typeof text.kinds] ?? text.unknownEvidence,
                             at: format.instant(evidence.at),
                             quantity: evidence.quantity ?? '',
                         })}
-                    </Typography>
+                    </li>
                 ))}
-            </Box>}
-            {row.moreEvidence > 0 && <Typography variant='caption'>{format.fill(text.more, { count: row.moreEvidence })}</Typography>}
-        </Box>
+            </ul>}
+            {row.moreEvidence > 0 && <span className='inventory-caption inventory-caption--plain'>{format.fill(text.more, { count: row.moreEvidence })}</span>}
+        </div>
     );
 };

@@ -3,13 +3,15 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Panel } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ItemLabel, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { outgoingMailText } from '../outgoingMailText';
 import { type InTransitMail, MailInTransitForWorkspace } from './Transit';
-import { CardTable } from '../../../Design/CardTable';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
+import '../../inventory.css';
 
 const matchesCharacter = (mail: InTransitMail, characterId?: string) =>
     !characterId || mail.senderId.toString() === characterId || mail.recipientId?.toString() === characterId;
@@ -37,27 +39,27 @@ export const InTransitSection = ({ tab, workspaceId, names, characterId, search 
 
     return (
         <Panel title={text.title}>
-            <Alert severity='info' variant='outlined'>{text.notice}</Alert>
-            <TableContainer component={Paper} variant='outlined'>
-                <CardTable size='small' aria-label={text.title}>
-                    <TableHead>
-                        <TableRow>
-                            {[text.item, text.quantity, text.sender, text.status, text.sentAt].map(heading => <TableCell key={heading}>{heading}</TableCell>)}
-                        </TableRow>
-                    </TableHead>
-                    <TableBody>
+            <div role='alert'><Message severity='info' live={false} text={text.notice} /></div>
+            <Surface as='div' className='inventory-surface inventory-surface--flush'>
+                <NativeCardTable aria-label={text.title}>
+                    <thead>
+                        <tr>
+                            {[text.item, text.quantity, text.sender, text.status, text.sentAt].map(heading => <th scope='col' key={heading}>{heading}</th>)}
+                        </tr>
+                    </thead>
+                    <tbody>
                         {rows.map(({ itemId, quantity, recipient, mail }) => (
-                            <TableRow key={`${mail.senderId}:${mail.recordId}:${itemId}`}>
-                                <TableCell component='th' scope='row'>{names.has(itemId) ? <ItemLabel itemId={itemId} names={names} /> : format.fill(text.itemFallback, { id: itemId })}</TableCell>
-                                <TableCell>{quantity.toLocaleString(format.locale)}</TableCell>
-                                <TableCell>{mail.senderName}</TableCell>
-                                <TableCell>{format.fill(text.inMailTo, { recipient })}</TableCell>
-                                <TableCell>{format.instant(mail.sentAt)}</TableCell>
-                            </TableRow>
+                            <tr key={`${mail.senderId}:${mail.recordId}:${itemId}`}>
+                                <th scope='row'>{names.has(itemId) ? <ItemLabel itemId={itemId} names={names} /> : format.fill(text.itemFallback, { id: itemId })}</th>
+                                <td>{quantity.toLocaleString(format.locale)}</td>
+                                <td>{mail.senderName}</td>
+                                <td>{format.fill(text.inMailTo, { recipient })}</td>
+                                <td>{format.instant(mail.sentAt)}</td>
+                            </tr>
                         ))}
-                    </TableBody>
-                </CardTable>
-            </TableContainer>
+                    </tbody>
+                </NativeCardTable>
+            </Surface>
         </Panel>
     );
 };

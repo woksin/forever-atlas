@@ -2,6 +2,7 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.DropAttempts.RecordingAttempts;
 
@@ -29,5 +30,6 @@ public class RecordDropAttemptsValidator : CommandValidator<RecordDropAttempts>
             .InclusiveBetween(-DropTargetLimits.MaxAttemptsPerEntry, DropTargetLimits.MaxAttemptsPerEntry);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("drop-attempts-recorded")]
 public record DropAttemptsRecorded(CharacterId? CharacterId, int Count);

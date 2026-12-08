@@ -1,5 +1,6 @@
 using Cratis.Monads;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Sessions.Resuming;
 
@@ -12,5 +13,6 @@ public record ResumeFarmSession(FarmSessionId SessionId)
             : ValidationResult.Error("Only a paused session can be resumed.", [nameof(SessionId)]);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-session-resumed")]
 public record FarmSessionResumed;

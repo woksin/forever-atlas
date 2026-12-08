@@ -2,8 +2,10 @@ using System.Reactive.Linq;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Farming.Places;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workshop.Crafting.VendorSightings;
 
@@ -58,6 +60,7 @@ public record ExportedRecipeVendorSightings(
         rows.All(vendor => vendor is not null && vendor.IsValid(ObservedAt)) && rows.DistinctBy(vendor => vendor.Key).Count() == rows.Length;
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("recipe-vendor-sightings-observed")]
 public record RecipeVendorSightingsObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, ExportedRecipeVendorSightings Evidence);
 
@@ -90,7 +93,7 @@ public record CharacterRecipeVendorSightings(CharacterId Id, WorkspaceId Workspa
 }
 
 [ReadModel]
-public record RecipeVendorListing(CharacterId CharacterId, string CharacterName, bool IsDemo, string Vendor, string Zone, DateTimeOffset At, RecipeVendorItem Item)
+public record RecipeVendorListing(CharacterId CharacterId, CharacterName CharacterName, bool IsDemo, string Vendor, PlaceZone Zone, DateTimeOffset At, RecipeVendorItem Item)
 {
     public static ISubject<IEnumerable<RecipeVendorListing>> RecipeVendorsInWorkspace(WorkspaceId workspaceId, IReadModels models) => models
         .Observe<CharacterRecipeVendorSightings>(row => row.WorkspaceId == workspaceId)
@@ -100,6 +103,6 @@ public record RecipeVendorListing(CharacterId CharacterId, string CharacterName,
     static IEnumerable<RecipeVendorListing> Listings(IEnumerable<CharacterRecipeVendorSightings> sightings, IEnumerable<CharacterDetail> characters) =>
         sightings.Join(characters, row => row.Id, character => character.Id, (row, character) => (row.Evidence.Vendors, Character: character))
             .SelectMany(row => row.Vendors.SelectMany(vendor => vendor.Items.Select(item =>
-                new RecipeVendorListing(row.Character.Id, row.Character.Name.Value, row.Character.IsDemo, vendor.Vendor, vendor.Zone, vendor.At, item))))
+                new RecipeVendorListing(row.Character.Id, row.Character.Name, row.Character.IsDemo, vendor.Vendor, vendor.Zone, vendor.At, item))))
             .OrderByDescending(row => row.At).ThenBy(row => row.Item.Name, StringComparer.Ordinal).ThenBy(row => row.Item.ItemId);
 }

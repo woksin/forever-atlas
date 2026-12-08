@@ -2,10 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience } from '../../../Exporting/ExportNotice';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { Message } from '@cratis/components/Display';
 import { TransferChecklistForItem, TransferNeedsForRecipient, type TransferChecklist, type TransferChecklistForItemParameters } from './Checklist';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -16,6 +18,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { itemName, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { AuctionatorShoppingExport } from '../../../Workshop/Production/Plan/AuctionatorShoppingExport';
 import { checklistText } from './checklistText';
+import '../../inventory.css';
 
 const useChecklistDescription = (plan: TransferChecklist, to: string, names: ItemNames) => {
     const labels = useTranslation(checklistText);
@@ -57,17 +60,17 @@ const ChecklistResult = ({ plan, recipient, names }: { plan: TransferChecklist; 
     const copy = [heading, status, counts, ...evidence, warning,
         ...steps.map(({ lines }, index) => `${index + 1}. ${lines.join('\n   ')}`)].filter(Boolean).join('\n');
     return <>
-        <Typography variant='subtitle2'>{heading}</Typography>
-        <Typography variant='body2'>{status}</Typography>
-        {counts && <Typography variant='body2'>{counts}</Typography>}
-        {evidence.map(line => <Typography key={line} variant='body2' color='text.secondary'>{line}</Typography>)}
+        <h6 className='inventory-subtitle'>{heading}</h6>
+        <p className='inventory-body'>{status}</p>
+        {counts && <p className='inventory-body'>{counts}</p>}
+        {evidence.map(line => <p key={line} className='inventory-body inventory-secondary'>{line}</p>)}
         {steps.length > 0 && <>
-            <Alert severity='warning' variant='outlined'>{warning}</Alert>
-            <Box component='ol' sx={{ my: 0, pl: 3 }}>
-                {steps.map(({ id, lines }) => <Box component='li' key={id} sx={{ mb: 1 }}>
-                    {lines.map(line => <Typography key={line} variant='body2'>{line}</Typography>)}
-                </Box>)}
-            </Box>
+            <div role='alert'><Message severity='warn' live={false} text={warning} /></div>
+            <ol className='inventory-list inventory-list--steps'>
+                {steps.map(({ id, lines }) => <li key={id} className='inventory-list__item'>
+                    {lines.map(line => <p key={line} className='inventory-body'>{line}</p>)}
+                </li>)}
+            </ol>
             <PrintActions audience={ExportAudience.Private} text={copy} print={false} />
         </>}
         {remaining > 0 && plan.status !== 'checkMail' && <AuctionatorShoppingExport
@@ -81,8 +84,8 @@ const ItemChecklist = ({ request, recipient, names }: { request: TransferCheckli
     const [result, refresh] = TransferChecklistForItem.use(request);
     const plan = result.hasData && result.data ? result.data : undefined;
     return <>
-        <Box><Button size='small' onClick={() => { refresh(request); }} disabled={result.isPerforming}>{labels.refresh}</Button></Box>
-        <QueryState {...result} isEmpty={!plan} emptyMessage={labels.noPlan}>
+        <div><Button size='small' variant='ghost' onClick={() => { refresh(request); }} disabled={result.isPerforming}>{labels.refresh}</Button></div>
+        <QueryState {...result} hasData={result.hasData} isEmpty={!plan} emptyMessage={labels.noPlan}>
             {!result.isPerforming && plan && <ChecklistResult plan={plan} recipient={recipient} names={names} />}
         </QueryState>
     </>;
@@ -90,32 +93,35 @@ const ItemChecklist = ({ request, recipient, names }: { request: TransferCheckli
 
 const RecipientTargets = ({ workspaceId, recipientId, recipient, names }: { workspaceId: Guid; recipientId: Guid; recipient: string; names: ItemNames }) => {
     const labels = useTranslation(checklistText);
+    const selectId = useId();
     const [selectedItemId, setSelectedItemId] = useState('');
     const [result] = TransferNeedsForRecipient.use({ workspaceId, recipientId });
     const item = result.data.find(need => need.itemId.toString() === selectedItemId);
-    return <QueryState {...result} isEmpty={result.data.length === 0} emptyMessage={labels.noNeeds}>
-        <TextField select size='small' label={labels.item} value={item ? selectedItemId : ''}
-            onChange={event => setSelectedItemId(event.target.value)}>
-            {result.data.map(need => <MenuItem key={need.itemId} value={need.itemId.toString()}>
-                {itemName(need.itemId, names, need.itemName ?? undefined)}
-            </MenuItem>)}
-        </TextField>
+    return <QueryState {...result} hasData={result.hasData} isEmpty={result.data.length === 0} emptyMessage={labels.noNeeds}>
+        <div className='inventory-field inventory-field--select'>
+            <label className='inventory-field__label' id={`${selectId}-label`} htmlFor={selectId}>{labels.item}</label>
+            <Dropdown<string | null> id={selectId} aria-labelledby={`${selectId}-label`} placeholder=''
+                value={item ? selectedItemId : null} onChange={value => { if (value != null) setSelectedItemId(value); }}
+                options={result.data.map(need => ({ value: need.itemId.toString(), label: itemName(need.itemId, names, need.itemName ?? undefined) }))} />
+        </div>
         {item && <ItemChecklist key={item.itemId} request={{ workspaceId, recipientId, itemId: item.itemId }} recipient={recipient} names={names} />}
     </QueryState>;
 };
 
 export const TransferChecklistPanel = ({ workspaceId, characters, names }: { workspaceId: Guid; characters: CharacterNames; names: ItemNames }) => {
     const labels = useTranslation(checklistText);
+    const selectId = useId();
     const [recipientId, setRecipientId] = useState('');
     const recipient = characters.options.find(option => option.id === recipientId);
     return <Panel title={labels.title}>
-        <Typography variant='body2' color='text.secondary'>{labels.intro}</Typography>
-        <TextField select size='small' label={labels.character} value={recipient?.id ?? ''}
-            onChange={event => setRecipientId(event.target.value)} disabled={characters.options.length === 0}>
-            {characters.options.map(option => <MenuItem key={option.id} value={option.id}>
-                {option.name} · {option.id.slice(0, 8)}
-            </MenuItem>)}
-        </TextField>
+        <p className='inventory-body inventory-secondary'>{labels.intro}</p>
+        <div className='inventory-field inventory-field--select'>
+            <label className='inventory-field__label' id={`${selectId}-label`} htmlFor={selectId}>{labels.character}</label>
+            <Dropdown<string | null> id={selectId} aria-labelledby={`${selectId}-label`} placeholder=''
+                value={recipient?.id ?? null} onChange={value => { if (value != null) setRecipientId(value); }}
+                disabled={characters.options.length === 0}
+                options={characters.options.map(option => ({ value: option.id, label: `${option.name} · ${option.id.slice(0, 8)}` }))} />
+        </div>
         {recipient && <RecipientTargets key={recipient.id} workspaceId={workspaceId} recipientId={Guid.parse(recipient.id)} recipient={recipient.name} names={names} />}
     </Panel>;
 };

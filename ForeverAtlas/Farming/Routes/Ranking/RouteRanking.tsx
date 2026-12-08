@@ -4,7 +4,8 @@
 import { useSearchParams } from 'react-router-dom';
 import { useRevealLinkedRow } from '../../../Design/useRevealLinkedRow';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Tag, type TagSeverity } from '@cratis/components/Display';
 import { RankingForWorkspace } from './Ranking';
 import { FarmRankingConfidence } from '../FarmRankingConfidence';
 import { QueryState } from '../../../Design/QueryState';
@@ -12,13 +13,14 @@ import { formatRate } from '../../money';
 import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
-import { panelPadding, scrollTableSx } from '../../../Design/responsive';
+import { FarmingTable } from '../../FarmingTable';
 import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
 import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
+import '../routes.css';
 
-const confidence: Record<FarmRankingConfidence, { key: 'priorOnly' | 'experimental' | 'low' | 'moderate'; color: 'default' | 'warning' | 'info' | 'success' }> = {
-    [FarmRankingConfidence.priorOnly]: { key: 'priorOnly', color: 'default' },
-    [FarmRankingConfidence.experimental]: { key: 'experimental', color: 'warning' },
+const confidence: Record<FarmRankingConfidence, { key: 'priorOnly' | 'experimental' | 'low' | 'moderate'; color: TagSeverity }> = {
+    [FarmRankingConfidence.priorOnly]: { key: 'priorOnly', color: 'secondary' },
+    [FarmRankingConfidence.experimental]: { key: 'experimental', color: 'warn' },
     [FarmRankingConfidence.low]: { key: 'low', color: 'info' },
     [FarmRankingConfidence.moderate]: { key: 'moderate', color: 'success' },
 };
@@ -33,55 +35,53 @@ export const RouteRanking = ({ workspaceId, markers }: { workspaceId: string; ma
     const locale = useLocale()?.formatLocale;
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='route-ranking-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography id='route-ranking-title' variant='h2' component='h2'>{routes.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>
+        <Surface as='section' aria-labelledby='route-ranking-title' className='farm-routes__ranking'>
+            <h2 id='route-ranking-title' className='farm-routes__title'>{routes.title}</h2>
+            <p className='farm-routes__body farm-routes__body--muted'>
                 {routes.intro}
-            </Typography>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={routes.empty}>
-                <TableContainer>
-                    <Table size='small' aria-label={routes.title} sx={scrollTableSx}>
-                        <TableHead>
-                            <TableRow>
-                                {routes.columns.map(h => <TableCell key={h}>{h}</TableCell>)}
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
+            </p>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={routes.empty}>
+                <FarmingTable label={routes.title}>
+                        <thead>
+                            <tr>
+                                {routes.columns.map(h => <th key={h} scope='col'>{h}</th>)}
+                            </tr>
+                        </thead>
+                        <tbody>
                             {result.data.map(route => {
                                 const linked = route.routeId.toString() === routeId;
-                                return <TableRow key={route.routeId.toString()} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
-                                    <TableCell component='th' scope='row'>{route.rank}</TableCell>
-                                    <TableCell>
+                                return <tr key={route.routeId.toString()} className={linked ? 'farming-table__row--selected' : undefined} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
+                                    <th scope='row'>{route.rank}</th>
+                                    <td>
                                         {route.name}
-                                        <Typography variant='caption' color='text.secondary' component='div'>
+                                        <div className='farm-routes__caption'>
                                             {fillTemplate(routes.detail, { activity: route.activity, area: route.area, minutes: route.estimatedMinutes, level: route.requiredLevel ? fillTemplate(routes.level, { level: route.requiredLevel }) : '' })}
-                                        </Typography>
-                                        <Typography variant='caption' color='text.secondary' component='div'>{route.risks}</Typography>
-                                    </TableCell>
-                                    <TableCell>
+                                        </div>
+                                        <div className='farm-routes__caption'>{route.risks}</div>
+                                    </td>
+                                    <td>
                                         {formatRate(route.estimateCopperPerHour, common.unknown, locale)}
                                         {route.rateWindowStart && route.rateWindowEnd && <BuildMarkerNotes markers={markers}
                                             from={new Date(route.rateWindowStart).getTime()} through={new Date(route.rateWindowEnd).getTime()} />}
-                                    </TableCell>
-                                    <TableCell><Chip size='small' variant='outlined' color={confidence[route.confidence].color} label={routes.confidence[confidence[route.confidence].key]} /></TableCell>
-                                    <TableCell>
+                                    </td>
+                                    <td><Tag severity={confidence[route.confidence].color} value={routes.confidence[confidence[route.confidence].key]} /></td>
+                                    <td>
                                         {route.measuredSessions}
-                                        {route.sessionsWithUnpricedLoot > 0 && <Typography variant='caption' color='text.secondary' component='div'>{route.sessionsWithUnpricedLoot} with unpriced loot</Typography>}
-                                    </TableCell>
-                                    <TableCell>{route.measuredSessions > 0 ? formatRate(route.measuredMedianCopperPerHour, common.unknown, locale) : '—'}</TableCell>
-                                    <TableCell>{route.measuredSessions >= 3 ? `${formatRate(route.measuredLowCopperPerHour, common.unknown, locale)} / ${formatRate(route.measuredBestCopperPerHour, common.unknown, locale)}` : routes.needsSessions}</TableCell>
-                                    <TableCell>{route.measuredSessions > 0 ? formatRate(route.realizedMedianCopperPerHour, common.unknown, locale) : '—'}</TableCell>
-                                    <TableCell>
+                                        {route.sessionsWithUnpricedLoot > 0 && <div className='farm-routes__caption'>{route.sessionsWithUnpricedLoot} with unpriced loot</div>}
+                                    </td>
+                                    <td>{route.measuredSessions > 0 ? formatRate(route.measuredMedianCopperPerHour, common.unknown, locale) : '—'}</td>
+                                    <td>{route.measuredSessions >= 3 ? `${formatRate(route.measuredLowCopperPerHour, common.unknown, locale)} / ${formatRate(route.measuredBestCopperPerHour, common.unknown, locale)}` : routes.needsSessions}</td>
+                                    <td>{route.measuredSessions > 0 ? formatRate(route.realizedMedianCopperPerHour, common.unknown, locale) : '—'}</td>
+                                    <td>
                                         {formatRate(route.priorCopperPerHour, common.unknown, locale)}
-                                        <Typography variant='caption' color='text.secondary' component='div'>{route.priorSource}</Typography>
-                                    </TableCell>
-                                    <TableCell>{route.lastMeasuredAt ? formatRelative(route.lastMeasuredAt, undefined, locale) : common.never}</TableCell>
-                                </TableRow>;
+                                        <div className='farm-routes__caption'>{route.priorSource}</div>
+                                    </td>
+                                    <td>{route.lastMeasuredAt ? formatRelative(route.lastMeasuredAt, undefined, locale) : common.never}</td>
+                                </tr>;
                             })}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                        </tbody>
+                    </FarmingTable>
             </QueryState>
-        </Paper>
+        </Surface>
     );
 };

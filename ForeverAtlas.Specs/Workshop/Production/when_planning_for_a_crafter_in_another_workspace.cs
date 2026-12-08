@@ -23,7 +23,7 @@ public class when_planning_for_a_crafter_in_another_workspace : Specification
     public async Task should_not_allow_saving_a_plan_for_a_foreign_crafter()
     {
         var (scope, crafter, models) = Scenario();
-        var command = new SaveProductionPlan(scope.Id, "Craft", 1, 1, "test-market", crafter, new string('0', 64));
+        var command = new SaveProductionPlan(scope.Id, "Craft", 1, new(1), "test-market", crafter, new string('0', 64));
 
         var result = await command.Provide(scope, models, TimeProvider.System, []);
 

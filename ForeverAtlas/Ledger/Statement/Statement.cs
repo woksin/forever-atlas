@@ -120,7 +120,8 @@ public record LedgerStatement(
             .AsLiveQuery();
 
     internal static ISubject<LedgerLine[]> ObserveLines(WorkspaceId workspaceId, IReadModels models) =>
-        ObserveWorkspace<LedgerLine[]>(workspaceId, models, LedgerMath.Lines);
+        ObserveWorkspace<LedgerLine[]>(workspaceId, models, (entries, sessions, trades, reconciliation, auctionMail, journalator) =>
+            LedgerMath.Lines(entries, sessions, trades, reconciliation, auctionMail, journalator));
 
     internal static async Task<LedgerLine[]> ReadLines(WorkspaceId workspaceId, IReadModels models, CancellationToken cancellationToken) =>
         await ObserveLines(workspaceId, models).FirstAsync().Timeout(TimeSpan.FromSeconds(15)).ToTask(cancellationToken);
@@ -446,7 +447,7 @@ public static class LedgerMath
         outcome.IsPending ? LedgerLineStatus.Pending : LedgerLineStatus.Counted,
         Provenance: MailProvenance(outcome.IsPending, sale))
     {
-        ItemId = outcome.ItemId, ItemQuantity = outcome.Quantity, ReturnedDepositCopper = sale ? outcome.DepositCopper : 0
+        ItemId = outcome.ItemId?.Value, ItemQuantity = outcome.Quantity, ReturnedDepositCopper = sale ? outcome.DepositCopper : 0
     };
 
     static string? MailDescription(AuctionMailOutcome outcome, string verb) => outcome switch

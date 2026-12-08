@@ -7,6 +7,7 @@ using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Reputation.Progress;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Sessions.SettingReputationGoal;
 
@@ -29,7 +30,7 @@ public class SetFarmSessionReputationGoalValidator : CommandValidator<SetFarmSes
         [LookUpBy(nameof(SetFarmSessionReputationGoal.CharacterId))] CharacterDetail? character,
         [LookUpBy(nameof(SetFarmSessionReputationGoal.CharacterId))] ReputationState? reputation)
     {
-        RuleFor(command => command.WorkspaceId)
+        RuleFor<WorkspaceId>(command => command.WorkspaceId)
             .Must(id => workspace is { IsDeleted: false, IsDemo: false } && workspace.Id == id)
             .WithMessage("Choose an existing non-demo workspace.");
         RuleFor(command => command.CharacterId)
@@ -38,7 +39,7 @@ public class SetFarmSessionReputationGoalValidator : CommandValidator<SetFarmSes
         RuleFor(command => command.SessionId)
             .Must((command, _) => IsEligibleSession(command, session))
             .WithMessage("Choose a finished, non-sample farm session for this character in this workspace.");
-        RuleFor(command => command.Faction)
+        RuleFor<FactionKey?>(command => command.Faction)
             .Must(faction => faction is null || (faction.Value > 0 && reputation?.Goals.Any(goal => goal.Faction == faction) == true))
             .WithMessage("Choose an open reputation goal for this character.");
     }
@@ -51,5 +52,6 @@ public class SetFarmSessionReputationGoalValidator : CommandValidator<SetFarmSes
         session.WorkspaceId == command.WorkspaceId && FarmSessionMath.CanLinkToReputationGoal(session);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-session-reputation-goal-set")]
 public record FarmSessionReputationGoalSet(FactionKey? Faction);

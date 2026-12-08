@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
@@ -5,11 +6,14 @@ using Cratis.Monads;
 using ForeverAtlas.Farming.Routes.ListingAuthored;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Routes.SavingAuthored;
 
 [Command]
-public record SaveFarmRouteVersion(WorkspaceId WorkspaceId, Guid RouteId, Guid VersionId, Guid? ExpectedCurrentVersionId,
+public record SaveFarmRouteVersion(WorkspaceId WorkspaceId,
+    [property: JsonConverter(typeof(AuthoredFarmRouteIdJsonConverter))] FarmRouteId? RouteId,
+    FarmRouteVersionId? VersionId, Guid? ExpectedCurrentVersionId,
     [property: NotAudited] FarmRouteDefinition Definition) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
@@ -23,10 +27,12 @@ public record SaveFarmRouteVersion(WorkspaceId WorkspaceId, Guid RouteId, Guid V
     {
         if (workspace is not { IsDeleted: false, IsDemo: false } || workspace.Id != WorkspaceId)
             return ValidationResult.Error("Choose an active non-demo workspace.", [nameof(WorkspaceId)]);
-        if (RouteId == Guid.Empty || VersionId == Guid.Empty || Definition?.IsValid() != true)
+        var routeId = FarmRouteId.ToAuthoredGuid(RouteId);
+        var versionId = FarmRouteVersionId.ToGuid(VersionId);
+        if (routeId == Guid.Empty || versionId == Guid.Empty || Definition?.IsValid() != true)
             return ValidationResult.Error("Enter bounded route details, including a build, start, end and at least one zone or waypoint.", [nameof(Definition)]);
-        var route = book?.Find(RouteId);
-        if (route?.CurrentVersionId != ExpectedCurrentVersionId || book?.HasVersion(VersionId) == true)
+        var route = book?.Find(routeId);
+        if (route?.CurrentVersionId != ExpectedCurrentVersionId || book?.HasVersion(versionId) == true)
             return ValidationResult.Error("This route changed. Reopen it before saving a version.", [nameof(RouteId)]);
         if (route is null && book?.Routes.Length >= AuthoredFarmRouteBook.MaximumRoutes)
             return ValidationResult.Error("This workspace has reached its farm route limit.", [nameof(RouteId)]);
@@ -34,15 +40,18 @@ public record SaveFarmRouteVersion(WorkspaceId WorkspaceId, Guid RouteId, Guid V
             return ValidationResult.Error("This workspace has reached its farm route version limit.", [nameof(RouteId)]);
         if (route?.Versions.Length >= AuthoredFarmRoute.MaximumVersions)
             return ValidationResult.Error("This route has reached its version limit. Save a new route instead.", [nameof(RouteId)]);
-        return new FarmRouteVersionSaved(RouteId, new(VersionId, Definition.Normalized()), ExpectedCurrentVersionId);
+        return new FarmRouteVersionSaved(routeId, new(versionId, Definition.Normalized()), ExpectedCurrentVersionId);
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-route-version-saved")]
 public record FarmRouteVersionSaved(Guid RouteId, FarmRouteVersion Version, Guid? PreviousVersionId);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-route-current-version-restored")]
 public record FarmRouteCurrentVersionRestored(Guid RouteId, Guid? VersionId);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-route-history-restored")]
 public record FarmRouteHistoryRestored(AuthoredFarmRoute Route);

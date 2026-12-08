@@ -2,9 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience, ExportNotice } from '../Exporting/ExportNotice';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { EmptyState } from '../Design/EmptyState';
-import { Link } from 'react-router-dom';
+import { AtlasLinkButton } from '../Design/AtlasLink';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -31,6 +31,7 @@ import { useCharacterNames } from './useCharacterNames';
 import { farmingText } from './farmingText';
 import { useBuildMarkers } from '../Accounts/Import/BuildMarkers/useBuildMarkers';
 import { farmSessionsCsvHref } from '../Economy/Reporting/Exporting/accountingCsvDownloads';
+import './FarmingPage.css';
 
 const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
     const [sessions] = SessionsInWorkspace.use({ workspaceId: workspaceId as never });
@@ -43,14 +44,12 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
 
     return (
         <>
-            <Alert severity='info'>
-                {page.caveat}
-            </Alert>
-            <QueryState {...floors}>
-                {minimum && <Box>
+            <div role='alert'><Message severity='info' text={page.caveat} live={false} /></div>
+            <QueryState {...floors} hasData={floors.hasData}>
+                {minimum && <div>
                     <Metric label={page.vendorFloorMetric} value={<Money copper={minimum.totalCopper} />} />
-                    <Typography variant='caption' color='text.secondary'><LootVendorMinimumNote minimum={minimum} /></Typography>
-                </Box>}
+                    <span className='farming-page__caption'><LootVendorMinimumNote minimum={minimum} /></span>
+                </div>}
             </QueryState>
             <AddonSessionImportPanel
                 workspaceId={workspaceId}
@@ -58,12 +57,12 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
                 names={names}
                 journalSessionIds={new Set(sessions.data.map(session => session.id.toString()))}
             />
-            <QueryState isPerforming={sessions.isPerforming} hasData={sessions.hasData} isAuthorized={sessions.isAuthorized} isSuccess={sessions.isSuccess}>
+            <QueryState isReady={sessions.isReady} isPerforming={sessions.isPerforming} hasData={sessions.hasData} isAuthorized={sessions.isAuthorized} isSuccess={sessions.isSuccess}>
                 {sessions.data.length === 0 && <LoadSampleSessions workspaceId={workspaceId} characterId={characters.options[0]?.id} />}
                 <ActiveSessionPanel workspaceId={workspaceId} sessions={sessions.data} characters={characters} />
                 <LogSessionForm workspaceId={workspaceId} characters={characters} />
                 <ExportNotice audience={ExportAudience.Private} />
-                <Box><Button href={farmSessionsCsvHref(workspaceId)} size='small' variant='outlined'>{page.downloadSessionsCsv}</Button></Box>
+                <div><AtlasLinkButton href={farmSessionsCsvHref(workspaceId)} size='small' variant='outline'>{page.downloadSessionsCsv}</AtlasLinkButton></div>
                 <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} markers={markers} />
             </QueryState>
             {!isDemo && <AuthoredFarmRoutesPanel workspaceId={Guid.parse(workspaceId)} sessions={sessions.data} characters={characters} />}
@@ -81,16 +80,16 @@ export const FarmingPage = () => {
     const { common, page } = useTranslation(farmingText);
     const places = useTranslation(placeNotesText);
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>{page.title}</Typography>
-            {selected && <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                <Button component={Link} variant='outlined' to={placeNotesLink(selected.id.toString())}>{places.title}</Button>
-                <Button component={Link} variant='outlined' to={`/farming/loot-log?workspace=${selected.id}`}>{page.lootLog}</Button>
-                <Button component={Link} variant='outlined' to={`/farming/drop-attempts?workspace=${selected.id}`}>{page.dropAttempts}</Button>
-            </Box>}
+        <section className='farming-page'>
+            <h1 className='farming-page__title'>{page.title}</h1>
+            {selected && <div className='farming-page__links'>
+                <AtlasLinkButton variant='outline' to={placeNotesLink(selected.id.toString())}>{places.title}</AtlasLinkButton>
+                <AtlasLinkButton variant='outline' to={`/farming/loot-log?workspace=${selected.id}`}>{page.lootLog}</AtlasLinkButton>
+                <AtlasLinkButton variant='outline' to={`/farming/drop-attempts?workspace=${selected.id}`}>{page.dropAttempts}</AtlasLinkButton>
+            </div>}
             {selected
                 ? <FarmingLab key={selected.id.toString()} workspaceId={selected.id.toString()} isDemo={selected.isDemo} />
-                : isLoading ? <Typography color='text.secondary'>{common.loading}</Typography> : <EmptyState reason='noImport' section='farming' message={page.noWorkspace} />}
-        </Box>
+                : isLoading ? <p className='farming-page__muted'>{common.loading}</p> : <EmptyState reason='noImport' section='farming' message={page.noWorkspace} />}
+        </section>
     );
 };

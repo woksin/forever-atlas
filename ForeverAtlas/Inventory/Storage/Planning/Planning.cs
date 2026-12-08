@@ -48,7 +48,7 @@ public record SpacePlan(WorkspaceId WorkspaceId, CharacterId CharacterId, SpaceR
     static async Task<SpaceAction[]> ActionsFor(WorkspaceId workspaceId, InventorySection bagStock, PlanInputs plan, IReadModels models, TimeProvider clock)
     {
         var (source, snapshot, capacities) = plan;
-        var characters = snapshot.Characters;
+        var characters = snapshot.Characters.ToArray();
         var now = snapshot.Now;
         var outgoing = (await models.Current<CharacterOutgoingMail>(row => row.WorkspaceId == workspaceId)).ToDictionary(row => row.Id);
         var stacks = SpaceStacks.InBags(bagStock, outgoing.GetValueOrDefault(source.Id), now);

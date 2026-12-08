@@ -2,6 +2,7 @@ using System.Globalization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Inventory.ItemCatalog.Listing;
 
@@ -11,6 +12,7 @@ public record ItemInfoId(Guid Value) : EventSourceId<Guid>(Value)
         new(ObservationIdentifier.For("item-info", workspaceId, itemId.ToString(CultureInfo.InvariantCulture)));
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("item-info-observed")]
 public record ItemInfoObserved(WorkspaceId WorkspaceId, ItemInfoObservation Observation);
 

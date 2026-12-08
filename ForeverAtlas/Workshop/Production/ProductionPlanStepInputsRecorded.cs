@@ -1,6 +1,9 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+
 namespace ForeverAtlas.Workshop.Production;
 
 /// <summary>The recipe inputs captured when the associated plan revision was computed.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("production-plan-step-inputs-recorded")]
 public record ProductionPlanStepInputsRecorded(Guid Revision, PlanStepInput[] Inputs);
 
