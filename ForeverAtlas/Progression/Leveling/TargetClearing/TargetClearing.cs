@@ -3,40 +3,35 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
-using FluentValidation;
 using ForeverAtlas.Accounts.Import;
-using ForeverAtlas.Characters.Roster.Directory;
-using ForeverAtlas.Progression.Leveling.Targets;
 using ForeverAtlas.Workspaces;
-using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Progression.Leveling.TargetClearing;
 
 [Command]
 public record ClearLevelingTarget(WorkspaceId WorkspaceId, CharacterId CharacterId, TargetCondition? Expected = null) : ICanProvideEventSourceId
 {
-    public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
+    public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public Result<LevelingTargetCleared[], ValidationResult> Handle(
-        [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace, CharacterDirectoryEntry? character, CurrentTarget? previous)
+    public async Task<Result<LevelingTargetCleared[], ValidationResult>> Handle(
+        [LookUpBy(nameof(WorkspaceId))] LevelingWorkspaceMembership? workspace,
+        [LookUpBy(nameof(WorkspaceId))] LevelingTargetState? targets,
+        ICommandPipeline pipeline,
+        CancellationToken cancellationToken)
     {
-        if (!WorkspaceContents.OwnsCharacter(workspace, CharacterId) || character is not { RetiredAt: null } || character.WorkspaceId != WorkspaceId)
+        if (workspace is not { IsActive: true } || workspace.Id != WorkspaceId)
+            return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
+        if (CharacterId is null || CharacterId == CharacterId.NotSet ||
+            !await new CheckLevelingTargetCharacter(WorkspaceId, CharacterId).IsActive(pipeline, cancellationToken))
             return ValidationResult.Error("Choose an active character in this workspace.", [nameof(CharacterId)]);
+
+        var previous = targets?.Find(CharacterId);
         if (Expected?.Matches(previous?.Level, previous?.Date) == false)
             return ValidationResult.Error("The target has changed.", [nameof(CharacterId)]);
-        return previous is null ? Array.Empty<LevelingTargetCleared>() : new[] { new LevelingTargetCleared(WorkspaceId) };
-    }
-}
-
-public class ClearLevelingTargetValidator : CommandValidator<ClearLevelingTarget>
-{
-    public ClearLevelingTargetValidator()
-    {
-        RuleFor(c => c.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(c => c.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
+        return previous is null ? Array.Empty<LevelingTargetCleared>() : new[] { new LevelingTargetCleared(WorkspaceId, CharacterId) };
     }
 }
 
 [OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("leveling-target-cleared")]
-public record LevelingTargetCleared(WorkspaceId WorkspaceId);
+public record LevelingTargetCleared(WorkspaceId WorkspaceId, CharacterId CharacterId);

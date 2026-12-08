@@ -5,6 +5,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Gear.UpgradeScales.Assigning;
 
@@ -35,5 +36,6 @@ public record AssignUpgradeScale(WorkspaceId WorkspaceId, CharacterId CharacterI
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("upgrade-scale-assigned")]
 public record UpgradeScaleAssigned(CharacterId CharacterId, UpgradeScaleId? ScaleId);

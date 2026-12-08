@@ -1,9 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useCallback, useState } from 'react';
-import { Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { useCallback, useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { Guid } from '@cratis/fundamentals';
 import { ReputationForCharacter } from './Progress/Progress';
 import { SetReputationGoal } from './GoalSetting/GoalSetting';
@@ -15,12 +18,16 @@ import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
 import { fillTemplate } from '../../Localization/fillTemplate';
-import { CatalogNotice, DemoChip, Panel, RunError, label, useProgressionLabels, useRun } from '../progressionShared';
+import { CatalogNotice, DemoChip, Panel, RunError, label, useProgressionLabels, useRunner } from '../progressionShared';
+import { CommandRunViewModel } from '../CommandRunViewModel';
 import { progressionText } from '../progressionText';
 import { reputationText } from './reputationText';
 import { TurnInsForCharacter } from './TurnIns/Planning/Planning';
 import { TurnInCard } from './TurnIns/TurnInCard';
 import { turnInText } from './TurnIns/turnInText';
+import './Reputation.css';
+
+const goalOptions = (standings: Record<number, string>) => goalTargets.map(value => ({ value, label: standings[value] }));
 
 const goalTargets = [5, 6, 7, 8];
 const standingRank = (id?: number | null) => id != null && id >= 1 && id <= 8 ? id : 0;
@@ -38,22 +45,22 @@ const ObservedStandings = ({ rows }: { rows: ReputationProgress['standings'] }) 
 
     return (
         <Panel title={text.title}>
-            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
-            <Box component='ul' sx={{ m: 0, pl: 2.5 }}>
+            <p className='reputation-body reputation-muted'>{text.note}</p>
+            <ul className='reputation-list'>
                 {observed.map((row, index) => (
                     <li key={index}>
-                        <Typography variant='body2' component='span'>
+                        <span className='reputation-body'>
                             {fillTemplate(text.line, { name: row.name ?? (row.factionId != null ? fillTemplate(text.faction, { id: row.factionId }) : text.unnamed), standing: label(labels.standings, standingRank(row.standingId), shared.unknown) })}
-                        </Typography>
+                        </span>
                     </li>
                 ))}
-            </Box>
+            </ul>
         </Panel>
     );
 };
 
 /** Standing, goals and repeatable sources per faction for one character. */
-export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: Guid }) => {
+export const ReputationTab = withViewModel<CommandRunViewModel, { workspaceId: Guid; characterId: Guid }>(CommandRunViewModel, ({ viewModel, props: { workspaceId, characterId } }) => {
     const { tab: text } = useTranslation(reputationText);
     const turnIn = useTranslation(turnInText);
     const { common: shared } = useTranslation(progressionText);
@@ -68,9 +75,10 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
     const [setGoal] = SetReputationGoal.use();
     const [closeGoal] = CloseReputationGoal.use();
-    const { run, error, busy } = useRun(refresh);
+    const { run, error, busy } = useRunner(viewModel, refresh);
     const [targets, setTargets] = useState<Record<string, number>>({});
-    const data = result.data;
+    const data = result.isReady && result.hasData ? result.data : undefined;
+    const targetId = useId();
 
     const set = (faction: unknown, target: number) => {
         setGoal.workspaceId = workspaceId;
@@ -87,17 +95,17 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
     };
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={text.notFound}>
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={text.notFound}>
             {data && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <div className='reputation-stack'>
                     <ObservedStandings rows={data.standings} />
                     <CatalogNotice catalog={data.catalog} />
                     <Panel title={text.title} action={
-                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+                        <div className='reputation-row'>
                             <DemoChip isDemo={data.isDemo} />
-                            <Typography variant='body2' color='text.secondary'>{fillTemplate(text.observedAt, { when: data.observedAt ? formatRelative(data.observedAt) : text.never })}</Typography>
+                            <span className='reputation-body reputation-muted'>{fillTemplate(text.observedAt, { when: data.observedAt ? formatRelative(data.observedAt) : text.never })}</span>
                             <CompletenessChip completeness={data.completeness} />
-                        </Box>
+                        </div>
                     }>
                         <RunError error={error} />
                         {data.factions.map(faction => {
@@ -107,20 +115,20 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
                             const target = targets[key] ?? 6;
                             const sessionRate = sessionData?.goals.find(rate => String(rate.faction) === key);
                             return (
-                                <Paper key={key} variant='outlined' sx={{ p: 1.5, display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                        <Typography variant='subtitle1' component='h3'>{faction.name}</Typography>
-                                        <Chip size='small' variant={faction.observed ? 'filled' : 'outlined'} label={faction.observed ? label(labels.standings, faction.standing, shared.unknown) : text.notObserved} />
-                                        {faction.observed && faction.value != null && <Typography variant='body2'>{faction.value}{faction.max != null ? fillTemplate(text.of, { max: faction.max }) : ''}</Typography>}
-                                        {faction.goalTarget != null && <Chip size='small' color={faction.goalReached ? 'success' : 'info'} label={`${fillTemplate(text.goal, { standing: label(labels.standings, faction.goalTarget, shared.unknown) })}${faction.goalReached ? text.reached : ''}`} />}
-                                    </Box>
+                                <Surface key={key} as='div' className='reputation-card'>
+                                    <div className='reputation-row'>
+                                        <h3 className='reputation-heading'>{faction.name}</h3>
+                                        <Tag severity={faction.observed ? 'secondary' : 'contrast'} value={faction.observed ? label(labels.standings, faction.standing, shared.unknown) : text.notObserved} />
+                                        {faction.observed && faction.value != null && <span className='reputation-body'>{faction.value}{faction.max != null ? fillTemplate(text.of, { max: faction.max }) : ''}</span>}
+                                        {faction.goalTarget != null && <Tag severity={faction.goalReached ? 'success' : 'info'} value={`${fillTemplate(text.goal, { standing: label(labels.standings, faction.goalTarget, shared.unknown) })}${faction.goalReached ? text.reached : ''}`} />}
+                                    </div>
                                     {faction.goalTarget != null && !faction.goalReached && (
-                                        <Typography variant='body2'>
+                                        <p className='reputation-body'>
                                             {faction.remainingToGoal != null ? fillTemplate(text.remaining, { amount: faction.remainingToGoal }) : faction.remainingUnknownReason ?? text.remainingUnknown}
-                                        </Typography>
+                                        </p>
                                     )}
                                     {!data.isDemo && faction.goalTarget != null && (
-                                        <QueryState isPerforming={sessionRates.isPerforming} hasData={sessionRates.hasData}
+                                        <QueryState isReady={sessionRates.isReady} isPerforming={sessionRates.isPerforming} hasData={sessionRates.hasData}
                                             isAuthorized={sessionRates.isAuthorized} isSuccess={sessionRates.isSuccess}>
                                             {sessionRate && sessionData && (
                                                 <ReputationSessionsPanel workspaceId={workspaceId} characterId={characterId} rate={sessionRate}
@@ -129,38 +137,41 @@ export const ReputationTab = ({ workspaceId, characterId }: { workspaceId: Guid;
                                         </QueryState>
                                     )}
                                     {faction.sources.map(source => (
-                                        <Typography key={source.key} variant='body2' color='text.secondary'>
+                                        <p key={source.key} className='reputation-body reputation-muted'>
                                             {fillTemplate(text.source, { description: source.description, evidence: label(labels.evidenceLabels, source.evidence, shared.unknown), frequency: source.repeatable ? text.repeatable : text.once })}
                                             {source.reputationPerCompletion != null ? fillTemplate(text.perCompletion, { amount: source.reputationPerCompletion }) : text.amountUnknown}
                                             {source.completionsNeeded != null ? fillTemplate(text.completions, { count: source.completionsNeeded }) : ''}
                                             {source.minutesNeeded != null ? fillTemplate(text.minutes, { minutes: source.minutesNeeded }) : ''}
                                             {source.usable === false ? text.notUsable : ''}
                                             {source.note ? fillTemplate(text.note, { note: source.note }) : ''}
-                                        </Typography>
+                                        </p>
                                     ))}
-                                    {faction.sources.length === 0 && <Typography variant='body2' color='text.secondary'>{text.noSources}</Typography>}
-                                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                        <TextField select size='small' label={text.target} value={target} onChange={e => setTargets(previous => ({ ...previous, [key]: Number(e.target.value) }))} sx={{ minWidth: 130, flex: { xs: '1 1 100%', sm: '0 0 auto' } }}>
-                                            {goalTargets.map(value => <MenuItem key={value} value={value}>{labels.standings[value]}</MenuItem>)}
-                                        </TextField>
-                                        <Button size='small' sx={{ minHeight: { xs: 44, sm: 'auto' } }} disabled={busy} onClick={() => set(faction.faction, target)}>{faction.goalTarget != null ? text.changeGoal : text.setGoal}</Button>
-                                        {faction.goalTarget != null && <Button size='small' sx={{ minHeight: { xs: 44, sm: 'auto' } }} disabled={busy} onClick={() => close(faction.faction)}>{text.closeGoal}</Button>}
-                                    </Box>
+                                    {faction.sources.length === 0 && <p className='reputation-body reputation-muted'>{text.noSources}</p>}
+                                    <div className='reputation-row'>
+                                        <div className='reputation-field'>
+                                            <label id={`${targetId}-${key}-label`} htmlFor={`${targetId}-${key}`}>{text.target}</label>
+                                            <Dropdown<number> id={`${targetId}-${key}`} aria-labelledby={`${targetId}-${key}-label`} value={target}
+                                                options={goalOptions(labels.standings)} optionValue='value' optionLabel='label'
+                                                onChange={next => { if (next != null) setTargets(previous => ({ ...previous, [key]: next })); }} />
+                                        </div>
+                                        <Button size='small' disabled={busy} onClick={() => set(faction.faction, target)}>{faction.goalTarget != null ? text.changeGoal : text.setGoal}</Button>
+                                        {faction.goalTarget != null && <Button size='small' disabled={busy} onClick={() => close(faction.faction)}>{text.closeGoal}</Button>}
+                                    </div>
                                     {!data.isDemo && factionId > 0 && turnIns.isSuccess && turnInData && (
                                         <TurnInCard workspaceId={workspaceId} characterId={characterId} factionId={factionId} plan={plan} />
                                     )}
-                                </Paper>
+                                </Surface>
                             );
                         })}
                         {!data.isDemo && plans.filter(plan => !data.factions.some(faction => Number(faction.faction) === plan.recipe.factionId)).map(plan => (
-                            <Paper key={plan.recipe.factionId} variant='outlined' sx={{ p: 1.5 }}>
-                                <Typography variant='subtitle1' component='h3'>{fillTemplate(turnIn.factionNumber, { id: plan.recipe.factionId })}</Typography>
+                            <Surface key={plan.recipe.factionId} as='div' className='reputation-card'>
+                                <h3 className='reputation-heading'>{fillTemplate(turnIn.factionNumber, { id: plan.recipe.factionId })}</h3>
                                 <TurnInCard workspaceId={workspaceId} characterId={characterId} factionId={plan.recipe.factionId} plan={plan} />
-                            </Paper>
+                            </Surface>
                         ))}
                     </Panel>
-                </Box>
+                </div>
             )}
         </QueryState>
     );
-};
+});

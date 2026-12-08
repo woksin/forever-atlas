@@ -1,5 +1,6 @@
-import { Box, Chip, Paper, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../Design/QueryState';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -7,6 +8,7 @@ import { Panel } from '../progressionShared';
 import { CombatLogFile, CombatLogsInWorkspace } from './Listing/Listing';
 import { CombatLogUpload } from './CombatLogUpload';
 import { combatLogText } from './combatLogText';
+import './CombatLogs.css';
 
 type Raid = CombatLogFile['capture']['raids'][number];
 type Character = { id: Guid; name: string };
@@ -30,13 +32,13 @@ const RaidObservations = ({ raid, names }: { raid: Raid; names: ReadonlyMap<stri
         attempts.set(attempt.boss, counts);
     }
     return (
-        <Box sx={{ borderTop: 1, borderColor: 'divider', mt: 1, pt: 1 }}>
-            <Typography variant='subtitle2'>{raid.instance} · {format.instant(raid.enteredAt)}</Typography>
-            {uses.size === 0 && <Typography variant='body2'>{text.unknownUses}</Typography>}
-            {[...uses].map(([key, row]) => <Typography key={key} variant='body2'>{format.fill(text.uses, row)}</Typography>)}
-            {attempts.size === 0 && <Typography variant='body2'>{text.unknownAttempts}</Typography>}
-            {[...attempts].map(([boss, row]) => <Typography key={boss} variant='body2'>{format.fill(text.attempts, { boss, ...row })}</Typography>)}
-        </Box>
+        <div className='combat-log-panel__raid'>
+            <p className='combat-log-panel__heading'>{raid.instance} · {format.instant(raid.enteredAt)}</p>
+            {uses.size === 0 && <p className='combat-log-panel__line'>{text.unknownUses}</p>}
+            {[...uses].map(([key, row]) => <p key={key} className='combat-log-panel__line'>{format.fill(text.uses, row)}</p>)}
+            {attempts.size === 0 && <p className='combat-log-panel__line'>{text.unknownAttempts}</p>}
+            {[...attempts].map(([boss, row]) => <p key={boss} className='combat-log-panel__line'>{format.fill(text.attempts, { boss, ...row })}</p>)}
+        </div>
     );
 };
 
@@ -48,16 +50,16 @@ const CombatLogResults = ({ workspaceId, characters }: { workspaceId: Guid; char
         (a.capture.endedAt ? new Date(a.capture.endedAt).getTime() : 0));
     const names = new Map(characters.map(character => [character.id.toString(), character.name]));
     return (
-        <QueryState isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess} isEmpty={!files.length} emptyMessage={text.noLogs}>
+        <QueryState isReady={query.isReady} isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess} isEmpty={!files.length} emptyMessage={text.noLogs}>
             {files.map(({ id, capture }) => (
-                <Paper key={id.toString()} variant='outlined' sx={{ p: 1.5 }}>
-                    {capture.partial && <Chip size='small' label={text.partial} color='warning' />}
-                    <Typography variant='subtitle2'>{capture.startedAt != null && capture.endedAt != null
-                        ? format.fill(text.range, { start: format.instant(capture.startedAt), end: format.instant(capture.endedAt) }) : text.noRange}</Typography>
-                    <Typography variant='body2'>{format.fill(text.deathCount, { count: capture.deaths.length })}</Typography>
-                    {!capture.raids.length && <Typography variant='body2'>{text.noRaids}</Typography>}
+                <Surface key={id.toString()} as='section' className='combat-log-panel__file'>
+                    {capture.partial && <Tag value={text.partial} severity='warn' />}
+                    <p className='combat-log-panel__heading'>{capture.startedAt != null && capture.endedAt != null
+                        ? format.fill(text.range, { start: format.instant(capture.startedAt), end: format.instant(capture.endedAt) }) : text.noRange}</p>
+                    <p className='combat-log-panel__line'>{format.fill(text.deathCount, { count: capture.deaths.length })}</p>
+                    {!capture.raids.length && <p className='combat-log-panel__line'>{text.noRaids}</p>}
                     {capture.raids.map((raid, index) => <RaidObservations key={index} raid={raid} names={names} />)}
-                </Paper>
+                </Surface>
             ))}
         </QueryState>
     );
@@ -67,7 +69,7 @@ export const CombatLogPanel = ({ workspaceId, characters }: { workspaceId: Guid;
     const text = useTranslation(combatLogText);
     return (
         <Panel title={text.title}>
-            <Typography variant='body2' color='warning.main'>{text.unverified}</Typography>
+            <p className='combat-log-panel__unverified'>{text.unverified}</p>
             <CombatLogUpload workspaceId={workspaceId} />
             <CombatLogResults workspaceId={workspaceId} characters={characters} />
         </Panel>

@@ -3,16 +3,19 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { useEffect, useRef } from 'react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { PvpWeeklyResetWindows } from '../../../Agenda/Resets/Upcoming/Upcoming';
 import { useNow } from '../../../Agenda/useNow';
-import { CardTable } from '../../../Design/CardTable';
+import { AtlasLinkButton } from '../../../Design/AtlasLink';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { PvpProgressInWorkspace } from './Overview';
 import { PvpProgressTableRow } from './PvpProgressTableRow';
 import { pvpText } from '../pvpText';
+import './PvpProgress.css';
 
 interface PvpProgressPanelProps {
     workspaceId: Guid;
@@ -42,25 +45,23 @@ export const PvpProgressPanel = ({ workspaceId, agenda = false, characterId }: P
         if (hasFocusedRow) focusedRow.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }, [characterId, hasFocusedRow]);
 
-    return <Paper ref={panel} variant='outlined' component='section' aria-labelledby={heading} sx={{ p: 2, display: 'grid', gap: 1, minWidth: 0 }}>
-        <Typography id={heading} variant='h2' component='h2'>{agenda ? text.agendaTitle : text.title}</Typography>
-        <Alert severity='warning'>{text.caution}</Alert>
-        <Button sx={{ justifySelf: 'start' }} component={RouterLink} to={agenda ? progressionLink : `/agenda?workspace=${workspaceId}#pvp-weekly`}>
+    return <Surface ref={panel} as='section' className='pvp-progress' aria-labelledby={heading}>
+        <h2 id={heading} className='pvp-progress__heading'>{agenda ? text.agendaTitle : text.title}</h2>
+        <div role='alert'><Message severity='warn' text={text.caution} live={false} /></div>
+        <AtlasLinkButton className='pvp-progress__action' to={agenda ? progressionLink : `/agenda?workspace=${workspaceId}#pvp-weekly`}>
             {agenda ? text.openProgression : text.openAgenda}
-        </Button>
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+        </AtlasLinkButton>
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
             isEmpty={rows.length === 0} emptyMessage={text.empty}>
-            <TableContainer tabIndex={0} aria-labelledby={heading}>
-                <CardTable size='small'>
-                    <TableHead><TableRow>{columns.map(column => <TableCell key={column} scope='col'>{column}</TableCell>)}</TableRow></TableHead>
-                    <TableBody>{rows.map(row => {
-                        const id = row.id.toString();
-                        const highlighted = !agenda && id === characterId;
-                        return <PvpProgressTableRow key={id} row={row} regional={resets.data.find(reset => reset.region.toString() === row.region.toString())}
-                            now={now} rowRef={highlighted ? focusedRow : undefined} link={agenda ? `${progressionLink}&character=${id}` : undefined} />;
-                    })}</TableBody>
-                </CardTable>
-            </TableContainer>
+            <NativeCardTable aria-labelledby={heading}>
+                <thead><tr>{columns.map(column => <th key={column} scope='col'>{column}</th>)}</tr></thead>
+                <tbody>{rows.map(row => {
+                    const id = row.id.toString();
+                    const highlighted = !agenda && id === characterId;
+                    return <PvpProgressTableRow key={id} row={row} regional={resets.data.find(reset => reset.region.toString() === row.region.toString())}
+                        now={now} rowRef={highlighted ? focusedRow : undefined} link={agenda ? `${progressionLink}&character=${id}` : undefined} />;
+                })}</tbody>
+            </NativeCardTable>
         </QueryState>
-    </Paper>;
+    </Surface>;
 };

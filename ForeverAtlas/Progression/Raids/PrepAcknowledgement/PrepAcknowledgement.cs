@@ -3,6 +3,7 @@ using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Raids.Plans;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Raids.PrepAcknowledgement;
 
@@ -11,7 +12,7 @@ namespace ForeverAtlas.Progression.Raids.PrepAcknowledgement;
 /// where the app observed the state, both are shown.
 /// </summary>
 [Command]
-public record AcknowledgePrepItem(RaidPlanId RaidPlanId, CharacterId CharacterId, string ItemKey, PrepAcknowledgementState State)
+public record AcknowledgePrepItem(RaidPlanId RaidPlanId, CharacterId CharacterId, PrepChecklistItemKey ItemKey, PrepAcknowledgementState State)
 {
     public Result<PrepChecklistItemAcknowledged, ValidationResult> Handle(RaidPlan? plan)
     {
@@ -25,12 +26,13 @@ public record AcknowledgePrepItem(RaidPlanId RaidPlanId, CharacterId CharacterId
             return ValidationResult.Error("The character is not part of this raid plan.", [nameof(CharacterId)]);
         }
 
-        if (!FixtureCatalog.PrepTemplates.Any(item => item.Content == plan.Content && item.Key == ItemKey))
+        var itemKey = ItemKey?.Value;
+        if (itemKey is null || !FixtureCatalog.PrepTemplates.Any(item => item.Content == plan.Content && item.Key == itemKey))
         {
             return ValidationResult.Error("The checklist line does not belong to the content of this plan.", [nameof(ItemKey)]);
         }
 
-        return new PrepChecklistItemAcknowledged(CharacterId, ItemKey, State);
+        return new PrepChecklistItemAcknowledged(CharacterId, itemKey, State);
     }
 }
 
@@ -40,10 +42,13 @@ public class AcknowledgePrepItemValidator : CommandValidator<AcknowledgePrepItem
     {
         RuleFor(command => command.RaidPlanId).NotNull().NotEqual(RaidPlanId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.ItemKey).NotEmpty().MaximumLength(80);
+        RuleFor(command => command.ItemKey == null ? null : command.ItemKey.Value)
+            .NotEmpty().MaximumLength(80)
+            .OverridePropertyName(nameof(AcknowledgePrepItem.ItemKey));
         RuleFor(command => command.State).IsInEnum();
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("prep-checklist-item-acknowledged")]
 public record PrepChecklistItemAcknowledged(CharacterId CharacterId, string ItemKey, PrepAcknowledgementState State);

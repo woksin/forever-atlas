@@ -1,8 +1,10 @@
 using ForeverAtlas.Progression.Catalog;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Reputation.Progress;
 
 /// <summary>Restores the exact authored state of one target, including its original timestamps.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("reputation-goal-restored")]
 public record ReputationGoalRestored(FactionKey Faction, ReputationGoal? Goal);
 

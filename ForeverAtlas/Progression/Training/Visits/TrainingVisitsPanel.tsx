@@ -1,28 +1,29 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Stack, TextField, Typography } from '@mui/material';
+import { NumberInput, TextInput } from '@cratis/components/Common';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { Panel } from '../../progressionShared';
 import { TrainingVisitPlanForCharacter, type TrainingBill } from './Visits';
 import { trainerVisitText } from './trainerVisitText';
+import '../Training.css';
 
 export const TrainingBillLine = ({ bill, missing }: { bill: TrainingBill; missing?: number }) => {
     const text = useTranslation(trainerVisitText);
     const { fill, locale } = useMessageFormat();
     const price = (copper?: number | null) => copper == null ? text.unknown : formatCopper(copper, locale);
-    return <Stack spacing={0.5}>
-        <Typography variant='body2'>{fill(text.bill, { level: bill.targetLevel, low: price(bill.lowCopper), high: price(bill.highCopper) })}</Typography>
-        <Typography variant='caption' color='text.secondary'>{bill.lastVisitAt
-            ? fill(text.last, { age: formatRelative(bill.lastVisitAt, undefined, locale) }) : text.noVisit}</Typography>
-        <Typography variant='caption' color='text.secondary'>{missing == null ? text.missingUnknown : fill(text.missing, { count: missing })}</Typography>
-        <Typography variant='caption' color='text.secondary'>{text.retained}</Typography>
-    </Stack>;
+    return <div className='training-stack training-stack--tight'>
+        <p className='training-body'>{fill(text.bill, { level: bill.targetLevel, low: price(bill.lowCopper), high: price(bill.highCopper) })}</p>
+        <span className='training-caption training-muted'>{bill.lastVisitAt
+            ? fill(text.last, { age: formatRelative(bill.lastVisitAt, undefined, locale) }) : text.noVisit}</span>
+        <span className='training-caption training-muted'>{missing == null ? text.missingUnknown : fill(text.missing, { count: missing })}</span>
+        <span className='training-caption training-muted'>{text.retained}</span>
+    </div>;
 };
 
 type PlanProps = { workspaceId: Guid; characterId: Guid; targetLevel: number; expected: string };
@@ -39,9 +40,9 @@ const Plan = ({ workspaceId, characterId, targetLevel, expected }: PlanProps) =>
     const missing = [...entered].filter(name => !visited.has(name)).length;
     return <QueryState {...result} hasData={!!row} isEmpty={!row}>
         {row && <TrainingBillLine bill={row.bill} missing={entered.size > 0 ? missing : undefined} />}
-        {visits.map(visit => <Typography key={visit.trainer} variant='caption' color='text.secondary'>
+        {visits.map(visit => <span key={visit.trainer} className='training-caption training-muted'>
             {fill(text.visit, { trainer: visit.trainer, age: formatRelative(visit.at, undefined, locale), count: visit.services.length })}
-        </Typography>)}
+        </span>)}
     </QueryState>;
 };
 
@@ -49,19 +50,26 @@ type PanelProps = { workspaceId: Guid; characterId: Guid; level?: number | null;
 
 export const TrainingVisitsPanel = ({ workspaceId, characterId, level, isDemo }: PanelProps) => {
     const text = useTranslation(trainerVisitText);
-    const [target, setTarget] = useState<string>();
+    const [target, setTarget] = useState<number | null>();
     const [expected, setExpected] = useState('');
-    const targetLevel = target === undefined ? (level == null ? undefined : Math.min(255, level + 1)) : Number(target);
+    const expectedId = useId();
+    const targetId = useId();
+    const targetLevel = target === undefined ? (level == null ? undefined : Math.min(255, level + 1)) : target ?? undefined;
     const valid = targetLevel != null && Number.isInteger(targetLevel) && targetLevel >= 1 && targetLevel <= 255;
     return <Panel title={text.title}>
-        <Stack spacing={1.5}>
-            {isDemo && <Typography variant='caption'>{text.synthetic}</Typography>}
-            <TextField fullWidth label={text.target} size='small' type='number' value={target ?? targetLevel ?? ''}
-                error={target !== undefined && !valid} helperText={!valid ? text.invalidTarget : undefined}
-                onChange={event => setTarget(event.target.value)} />
-            <TextField fullWidth label={text.expected} size='small' value={expected} onChange={event => setExpected(event.target.value)} />
+        <div className='training-stack training-stack--cozy'>
+            {isDemo && <span className='training-caption'>{text.synthetic}</span>}
+            <div className='training-field'>
+                <label htmlFor={targetId}>{text.target}</label>
+                <NumberInput id={targetId} value={target === undefined ? targetLevel ?? null : target} onChange={setTarget} maximumFractionDigits={20} useGrouping={false}
+                    invalid={target !== undefined && !valid} errorMessage={text.invalidTarget} />
+            </div>
+            <div className='training-field'>
+                <label htmlFor={expectedId}>{text.expected}</label>
+                <TextInput id={expectedId} value={expected} onChange={setExpected} />
+            </div>
             {valid && <Plan workspaceId={workspaceId} characterId={characterId} targetLevel={targetLevel} expected={expected} />}
-            <Typography variant='caption' color='text.secondary'>{text.method}</Typography>
-        </Stack>
+            <span className='training-caption training-muted'>{text.method}</span>
+        </div>
     </Panel>;
 };

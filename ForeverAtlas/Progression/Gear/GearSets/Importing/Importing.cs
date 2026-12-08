@@ -8,6 +8,7 @@ using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Gear.GearSets.Importing;
 
@@ -62,5 +63,6 @@ public class ImportGearSetsValidator : CommandValidator<ImportGearSets>
 /// <param name="Source">The addon the sets came from.</param>
 /// <param name="ObservedAt">When the addon saved the sets. Null when the file does not say, which is the case for ItemRack and Outfitter.</param>
 /// <param name="Sets">Every set in the file.</param>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("character-gear-sets-observed")]
 public record GearSetsObserved(WorkspaceId WorkspaceId, GearSetAddon Source, DateTimeOffset? ObservedAt, ObservedGearSet[] Sets);

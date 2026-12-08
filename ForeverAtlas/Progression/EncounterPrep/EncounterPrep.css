@@ -1,0 +1,78 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.encounter-notes,
+.encounter-notes__form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.encounter-notes__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+@media (min-width: 600px) {
+    .encounter-notes__fields {
+        flex-direction: row;
+    }
+}
+
+.encounter-notes__field {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.encounter-notes__field textarea {
+    box-sizing: border-box;
+    inline-size: 100%;
+    resize: vertical;
+}
+
+.encounter-notes__actions {
+    display: flex;
+    gap: 8px;
+}
+
+.encounter-notes__text {
+    margin: 0;
+}
+
+.encounter-notes__guidance,
+.encounter-notes-run__muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.encounter-notes-run {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.encounter-notes-run__title {
+    margin: 0;
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.encounter-notes-run__text {
+    margin: 0;
+}
+
+.encounter-notes-run__caption {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.encounter-notes-run__heading {
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.encounter-notes-run__body {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

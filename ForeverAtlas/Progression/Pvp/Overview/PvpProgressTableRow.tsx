@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { TableCell, TableRow, Typography } from '@mui/material';
 import type { Ref } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import type { RegionalReset } from '../../../Agenda/Resets/Upcoming/Upcoming';
@@ -11,6 +10,7 @@ import { formatInstant } from '../../../Farming/money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { pvpText } from '../pvpText';
 import type { PvpProgressRow } from './Overview';
+import './PvpProgress.css';
 import { distance, timestamp, weeklyWindow } from './pvpDistances';
 
 interface RowProps {
@@ -37,27 +37,27 @@ export const PvpProgressTableRow = ({ row, regional, now, rowRef, link }: RowPro
     const weeklyCount = (amount?: number | null) => week.status === 'past' && amount != null
         ? fillTemplate(text.previousReading, { amount: count(amount) }) : count(amount);
 
-    return <TableRow ref={rowRef} selected={!!rowRef}>
-        <TableCell component='th' scope='row'>{link
-            ? <Typography component={RouterLink} to={link} variant='body2'>{String(row.name)}</Typography>
-            : String(row.name)}</TableCell>
+    return <tr ref={rowRef} className={rowRef ? 'pvp-progress__row--selected' : undefined}>
+        <th scope='row'>{link
+            ? <RouterLink className='pvp-progress__link' to={link}>{String(row.name)}</RouterLink>
+            : String(row.name)}</th>
         {!link && <>
-            <TableCell>{count(evidence?.rank)}</TableCell>
-            <TableCell>{count(evidence?.honor)}</TableCell>
-            <TableCell>{count(evidence?.rankPoints)}</TableCell>
+            <td>{count(evidence?.rank)}</td>
+            <td>{count(evidence?.honor)}</td>
+            <td>{count(evidence?.rankPoints)}</td>
         </>}
-        <TableCell>{weeklyCount(evidence?.weeklyHonor)}</TableCell>
-        <TableCell>{weeklyCount(evidence?.weeklyRankPoints)}</TableCell>
-        {!link && <TableCell>{range(distance(evidence?.rankPoints, evidence?.nextRankThresholdMin, evidence?.nextRankThresholdMax))}</TableCell>}
-        <TableCell>
+        <td>{weeklyCount(evidence?.weeklyHonor)}</td>
+        <td>{weeklyCount(evidence?.weeklyRankPoints)}</td>
+        {!link && <td>{range(distance(evidence?.rankPoints, evidence?.nextRankThresholdMin, evidence?.nextRankThresholdMax))}</td>}
+        <td>
             {week.status === 'past' ? text.priorWeek : range(weeklyDistance)}
-            {week.status === 'unknown' && weeklyDistance && <Typography display='block' variant='caption'>{text.captureOnly}</Typography>}
-        </TableCell>
-        <TableCell>{week.reset == null ? text.unknown : fillTemplate(week.client ? text.clientReset : text.agendaReset, {
+            {week.status === 'unknown' && weeklyDistance && <span className='pvp-progress__caption'>{text.captureOnly}</span>}
+        </td>
+        <td>{week.reset == null ? text.unknown : fillTemplate(week.client ? text.clientReset : text.agendaReset, {
             at: formatInstant(new Date(week.reset), text.unknown, locale),
-        })}</TableCell>
-        <TableCell>{future ? text.future : at == null ? text.noObservation : <ObservationAge at={at} now={now} />}</TableCell>
-    </TableRow>;
+        })}</td>
+        <td>{future ? text.future : at == null ? text.noObservation : <ObservationAge at={at} now={now} />}</td>
+    </tr>;
 };
 
 const ObservationAge = ({ at, now }: { at: number; now: Date }) => {
@@ -66,6 +66,6 @@ const ObservationAge = ({ at, now }: { at: number; now: Date }) => {
     const instant = new Date(at);
     return <>
         {fillTemplate(text.observed, { age: formatRelative(instant, now, locale), at: formatInstant(instant, text.unknown, locale) })}
-        {isStale(instant, now) && <Typography display='block' variant='caption' color='warning.main'>{text.stale}</Typography>}
+        {isStale(instant, now) && <span className='pvp-progress__caption pvp-progress__caption--warning'>{text.stale}</span>}
     </>;
 };

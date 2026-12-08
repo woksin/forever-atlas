@@ -6,7 +6,6 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { Button, Checkbox } from '@cratis/components/Common';
-import { Box, Stack, Typography } from '@mui/material';
 import { WeeklyLockoutsInWorkspace } from '../../../Agenda/Lockouts/Matrix/Matrix';
 import { useNow } from '../../../Agenda/useNow';
 import { QueryState } from '../../../Design/QueryState';
@@ -17,6 +16,7 @@ import { raidsText } from '../raidsText';
 import { formatRaidTime } from '../raidTime';
 import { downloadRaidCalendar } from './downloadRaidCalendar';
 import { upcomingLockoutResets } from './observedLockouts';
+import '../Raids.css';
 
 interface RaidCalendarPanelProps {
     workspaceId: Guid;
@@ -66,22 +66,22 @@ export const RaidCalendarPanel = ({ workspaceId, isDemo, plans, plansReady, busy
     };
 
     return <Panel title={text.title}>
-        <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
-        <Typography variant='subtitle2' component='h3'>{text.resetHeading}</Typography>
-        <QueryState {...lockouts} isEmpty={!resets.length} emptyMessage={text.noResets}>
-            <Stack alignItems='start'>
+        <p className='raids-body raids-muted'>{text.note}</p>
+        <h3 className='raids-subheading'>{text.resetHeading}</h3>
+        <QueryState {...lockouts} hasData={lockouts.hasData} isEmpty={!resets.length} emptyMessage={text.noResets}>
+            <div className='raids-stack raids-stack--start'>
                 {resets.map(({ at, names }) => {
                     const instant = at.getTime();
                     const label = format.fill(text.includeReset, { time: formatRaidTime(at, undefined, format.locale, true), instances: names.join(', ') });
                     return <Checkbox key={instant} label={label} aria-label={label} checked={selected.has(instant)}
                         onChange={checked => toggleReset(instant, checked)} />;
                 })}
-            </Stack>
+            </div>
         </QueryState>
-        <Box>
+        <div>
             <ExportNotice audience={ExportAudience.Private} />
             <Button variant='outline' label={text.download} disabled={busy || !hasReadySelection} onClick={download} />
-        </Box>
+        </div>
         <RunError error={failed ? text.downloadFailed : undefined} />
     </Panel>;
 };

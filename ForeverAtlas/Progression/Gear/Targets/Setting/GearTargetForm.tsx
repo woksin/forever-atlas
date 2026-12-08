@@ -1,60 +1,63 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { FormEvent, useMemo, useState } from 'react';
+import { FormEvent, useId, useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Autocomplete, Button, MenuItem, Stack, TextField, createFilterOptions } from '@mui/material';
-import { useCommandRunner } from '../../../../Design/useCommandRunner';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { Button, ComboBox } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { ItemNames } from '../../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { gearTargetText } from '../gearTargetText';
+import { GearTargetFormViewModel, type ItemOption } from './GearTargetFormViewModel';
 import { SetGearTarget } from './Setting';
+import '../../Gear.css';
 
-interface ItemOption { id: number; name: string }
+type GearTargetFormProps = { workspaceId: Guid; characterId: Guid; names: ItemNames };
 
-const filterItems = createFilterOptions<ItemOption>({ limit: 50, stringify: option => `${option.name} ${option.id}` });
-
-export const GearTargetForm = ({ workspaceId, characterId, names }: { workspaceId: Guid; characterId: Guid; names: ItemNames }) => {
+const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, names } }: IViewContext<GearTargetFormViewModel, GearTargetFormProps>) => {
     const text = useTranslation(gearTargetText);
     const { fill } = useMessageFormat();
-    const [slot, setSlot] = useState(1);
-    const [input, setInput] = useState('');
+    const slotId = useId();
+    const itemFieldId = useId();
+    // React restores controlled inputs at event exit, before Arc's deferred observation, so the typed text is mirrored here.
+    const [input, setInput] = useState(() => viewModel.input);
     const [command] = SetGearTarget.use();
-    const runner = useCommandRunner(text.saveFailed);
-    const options = useMemo(() => [...names].map(([id, item]) => ({ id, name: item.name }))
-        .sort((a, b) => a.name.localeCompare(b.name) || a.id - b.id), [names]);
+    const catalog = useMemo(() => viewModel.catalogOptions(names), [viewModel, names]);
     const optionLabel = (option: ItemOption) => fill(text.itemOption, { name: option.name, id: option.id });
-    const itemId = /^\d+$/.test(input.trim()) ? Number(input) : 0;
-    const canSave = !runner.busy && itemId > 0 && itemId <= 2_147_483_647;
+    const options = viewModel.suggestions(catalog, optionLabel).map(option => ({ key: String(option.id), label: optionLabel(option) }));
+    const { saving, itemId } = viewModel;
 
+    const type = (value: string) => {
+        setInput(value);
+        viewModel.type(value, id => optionLabel({ id, name: names.get(id)?.name ?? '' }));
+    };
     const save = async (event: FormEvent) => {
         event.preventDefault();
-        if (!canSave) return;
-        const saved = await runner.run(() => {
-            command.workspaceId = workspaceId;
-            command.characterId = characterId;
-            command.slot = slot;
-            command.itemId = itemId;
-            return command.execute();
-        });
-        if (saved) setInput('');
+        if (await viewModel.save(command, workspaceId, characterId, text.saveFailed)) setInput('');
     };
 
-    return <Stack component='form' spacing={1} onSubmit={save}>
-        {!!runner.errors.length && <Alert severity='error'>{text.saveFailed}</Alert>}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <TextField select size='small' label={text.slot} value={slot} disabled={runner.busy}
-                onChange={event => setSlot(Number(event.target.value))} sx={{ minWidth: 160 }}>
-                {Object.entries(text.slots).map(([id, label]) => <MenuItem key={id} value={Number(id)}>{label}</MenuItem>)}
-            </TextField>
-            <Autocomplete freeSolo size='small' options={options} value={null} inputValue={input} filterOptions={filterItems}
-                getOptionLabel={option => typeof option === 'string' ? option : optionLabel(option)} getOptionKey={option => typeof option === 'string' ? option : option.id}
-                onInputChange={(_, value, reason) => { if (reason === 'input' || reason === 'clear') setInput(value); }}
-                onChange={(_, value) => setInput(typeof value === 'string' ? value : value?.id.toString() ?? '')}
-                disabled={runner.busy} sx={{ flex: 1 }}
-                renderInput={params => <TextField {...params} label={text.item} helperText={names.get(itemId)?.name ?? text.idHint} />} />
-            <Button type='submit' variant='contained' disabled={!canSave} sx={{ alignSelf: { sm: 'start' } }}>{text.add}</Button>
-        </Stack>
-    </Stack>;
+    return <form className='gear-stack' onSubmit={save}>
+        {!!saving.errors.length && <Message severity='error' text={text.saveFailed} />}
+        <div className='gear-form-row'>
+            <div className='gear-field gear-field--slot'>
+                <label id={`${slotId}-label`} htmlFor={slotId}>{text.slot}</label>
+                <Dropdown<number | null> id={slotId} aria-labelledby={`${slotId}-label`} placeholder='' value={viewModel.slot} disabled={saving.busy}
+                    onChange={value => { viewModel.slot = value ?? viewModel.slot; }}
+                    options={Object.entries(text.slots).map(([id, label]) => ({ value: Number(id), label }))} />
+            </div>
+            <div className='gear-field gear-field--item'>
+                <label htmlFor={itemFieldId}>{text.item}</label>
+                <ComboBox id={itemFieldId} filter='none' options={options} disabled={saving.busy}
+                    value={viewModel.picked === undefined ? null : String(viewModel.picked)} inputValue={input}
+                    onInputChange={type} onChange={key => viewModel.pick(key)}
+                    description={names.get(itemId)?.name ?? text.idHint} />
+            </div>
+            <Button type='submit' disabled={!viewModel.canSave}>{text.add}</Button>
+        </div>
+    </form>;
 };
+
+export const GearTargetForm = withViewModel(GearTargetFormViewModel, GearTargetFormView);

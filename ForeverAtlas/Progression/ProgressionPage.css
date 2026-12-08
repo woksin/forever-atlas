@@ -1,0 +1,42 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.progression-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.progression-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.progression-page__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.progression-page__character {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+}
+
+@media (min-width: 600px) {
+    .progression-page__character {
+        width: auto;
+        min-width: 220px;
+    }
+}
+
+/* Sixteen tabs: keep them on one line and scroll, as the previous scrollable tab strip did. */
+.progression-page__tabs {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+}

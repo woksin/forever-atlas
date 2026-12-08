@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Quests.Watching;
 
@@ -43,6 +44,7 @@ public record ExportedWatchedQuests(
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("watched-quests-observed")]
 public record WatchedQuestsObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, ExportedWatchedQuests Evidence);
 

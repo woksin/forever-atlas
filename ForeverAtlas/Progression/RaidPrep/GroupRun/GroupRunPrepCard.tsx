@@ -2,14 +2,16 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience, ShareableTextPreview } from '../../../Exporting/ExportNotice';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Button, Chip, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { ObservedLockoutsInWorkspace } from '../../../Agenda/Lockouts/Observing/Observing';
 import { SoftReservesPanel } from '../../../Agenda/SoftReserves/SoftReservesPanel';
 import { TimersInWorkspace } from '../../../Agenda/Timers/Listing/Listing';
-import { EquipmentInWorkspace } from '../../../Characters/Roster/Detail/EquipmentQuery';
+import { EquipmentInWorkspace } from '../../../Characters/Roster/Detail/Detail';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
 import { useSpecSnapshot } from '../../../Characters/Talents/SpecSnapshot/useSpecSnapshot';
 import { formatCopper, formatRelative } from '../../../Design/format';
@@ -29,6 +31,7 @@ import type { RaidPrepOverview } from '../Readiness/Readiness';
 import { checklistLines, cooldownLines, evidenceLines, gearLines, instanceKey, instanceOptions, manualLockoutLines, observedLockoutLines, readIssue, restockLines, shareableChecklistLines, snapshotAge } from './groupRunEvidence';
 import type { PrepRead, Presentation } from './groupRunEvidence';
 import { groupRunPrepText } from './groupRunPrepText';
+import '../RaidPrep.css';
 
 interface WorkspaceEvidence {
     workspaceId: Guid;
@@ -48,13 +51,13 @@ interface EvidenceSection {
 }
 
 const Section = ({ title, lines, note }: EvidenceSection) => (
-    <Box>
-        <Typography component='h3' variant='subtitle2'>{title}</Typography>
-        {note && <Typography variant='caption' color='text.secondary'>{note}</Typography>}
-        <Box component='ul' sx={{ m: 0, pl: 2.5, overflowWrap: 'anywhere' }}>
-            {lines.map((line, index) => <Typography component='li' variant='body2' key={`${index}:${line}`}>{line}</Typography>)}
-        </Box>
-    </Box>
+    <div>
+        <h3 className='raid-prep-subheading'>{title}</h3>
+        {note && <span className='raid-prep-caption raid-prep-muted'>{note}</span>}
+        <ul className='raid-prep-list raid-prep-wrap'>
+            {lines.map((line, index) => <li className='raid-prep-body' key={`${index}:${line}`}>{line}</li>)}
+        </ul>
+    </div>
 );
 
 const CopySummary = ({ heading, sections }: { heading: string; sections: EvidenceSection[] }) => {
@@ -71,12 +74,12 @@ const CopySummary = ({ heading, sections }: { heading: string; sections: Evidenc
         }
     };
     return (
-        <Stack spacing={1}>
+        <div className='raid-prep-stack raid-prep-stack--small'>
             <ShareableTextPreview value={summary} />
-            <Button variant='outlined' size='small' onClick={copy} sx={{ alignSelf: 'start' }}>{text.copy}</Button>
-            <Typography variant='caption' color='text.secondary'>{text.copyHint}</Typography>
-            {status && <Typography variant='body2' role='status'>{text[status]}</Typography>}
-        </Stack>
+            <Button variant='outline' size='small' onClick={copy} className='raid-prep-self-start'>{text.copy}</Button>
+            <span className='raid-prep-caption raid-prep-muted'>{text.copyHint}</span>
+            {status && <p className='raid-prep-body' role='status'>{text[status]}</p>}
+        </div>
     );
 };
 
@@ -187,6 +190,7 @@ const CharacterPrep = ({ character, initialPlanId, ...evidence }: WorkspaceEvide
     const { raids, workspaceId, now, isDemo } = evidence;
     const ageLimits = useEvidenceAgeLimits();
     const view = { now, text, format, ageLimits };
+    const runId = useId();
     const [runKey, setRunKey] = useState(() => initialPlanId ? `plan:${initialPlanId}` : general);
     const id = character.id.toString();
     const lookup = useRunLookup(workspaceId, id, view);
@@ -210,11 +214,14 @@ const CharacterPrep = ({ character, initialPlanId, ...evidence }: WorkspaceEvide
     const runHelp = runKey !== general && !run ? text.runUnavailable : [planIssue, lookup.lockoutIssue, lookup.timerIssue].find(Boolean);
     return (
         <>
-            <TextField select size='small' label={text.run} value={run?.key ?? general} onChange={event => setRunKey(event.target.value)} helperText={runHelp}>
-                <MenuItem value={general}>{text.noRun}</MenuItem>
-                {choices.map(choice => <MenuItem key={choice.key} value={choice.key}>{choice.label}</MenuItem>)}
-            </TextField>
-            {demo && <Chip variant='outlined' size='small' label={text.demo} sx={{ alignSelf: 'start' }} />}
+            <div className='raid-prep-field'>
+                <label id={`${runId}-label`} htmlFor={runId}>{text.run}</label>
+                <Dropdown id={runId} aria-labelledby={`${runId}-label`} aria-describedby={runHelp ? `${runId}-help` : undefined} value={run?.key ?? general}
+                    onChange={next => setRunKey(next ?? general)}
+                    options={[{ value: general, label: text.noRun }, ...choices.map(choice => ({ value: choice.key, label: choice.label }))]} />
+                {runHelp && <span id={`${runId}-help`} className='raid-prep-caption raid-prep-muted'>{runHelp}</span>}
+            </div>
+            {demo && <Tag className='raid-prep-self-start' severity='secondary' value={text.demo} />}
             {sections.map(section => <Section key={section.title} {...section} />)}
             {!demo && run && evidence.encounterNotes && <EncounterNotesForRun
                 rows={evidence.encounterNotes} instance={run.name} build={run.build} />}
@@ -233,27 +240,30 @@ interface GroupRunPrepCardProps extends WorkspaceEvidence {
 
 export const GroupRunPrepCard = ({ roster, requestedCharacterId, requestedPlanId, ...evidence }: GroupRunPrepCardProps) => {
     const text = useTranslation(groupRunPrepText);
+    const characterId = useId();
     const [chosen, setChosen] = useState(requestedCharacterId);
     // The live roster excludes archived and linked-away entries. Never use another read to populate this picker.
     const characters = roster.data.filter(row => row.workspaceId.toString() === evidence.workspaceId.toString());
     const character = characters.find(row => row.id.toString() === chosen) ?? characters[0];
     return (
-        <Paper component='section' aria-labelledby='group-run-prep' variant='outlined' sx={{ p: { xs: 1.5, sm: 2 } }}>
-            <Stack spacing={1.5}>
-                <Typography id='group-run-prep' component='h2' variant='h2'>{text.title}</Typography>
-                <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>
-                <QueryState {...roster} isEmpty={!character} emptyMessage={text.noCharacters}>
+        <Surface as='section' aria-labelledby='group-run-prep' className='raid-prep-card'>
+            <div className='raid-prep-form'>
+                <h2 id='group-run-prep' className='raid-prep-heading'>{text.title}</h2>
+                <p className='raid-prep-body raid-prep-muted'>{text.intro}</p>
+                <QueryState {...roster} hasData={roster.hasData} isEmpty={!character} emptyMessage={text.noCharacters}>
                     {character && <>
-                        <TextField select size='small' label={text.character} value={character.id.toString()} onChange={event => setChosen(event.target.value)}>
-                            {characters.map(row => <MenuItem value={row.id.toString()} key={row.id.toString()}>{row.name.toString()}</MenuItem>)}
-                        </TextField>
+                        <div className='raid-prep-field'>
+                            <label id={`${characterId}-label`} htmlFor={characterId}>{text.character}</label>
+                            <Dropdown id={characterId} aria-labelledby={`${characterId}-label`} value={character.id.toString()} onChange={next => { if (next != null) setChosen(next); }}
+                                options={characters.map(row => ({ value: row.id.toString(), label: row.name.toString() }))} />
+                        </div>
                         <CharacterPrep key={character.id.toString()} character={character} {...evidence}
                             initialPlanId={character.id.toString() === requestedCharacterId ? requestedPlanId : undefined} />
                         {!evidence.isDemo && !character.isDemo && <SoftReservesPanel key={`reserve:${character.id}`} workspaceId={evidence.workspaceId}
                             ownerId={character.id} names={evidence.names} />}
                     </>}
                 </QueryState>
-            </Stack>
-        </Paper>
+            </div>
+        </Surface>
     );
 };

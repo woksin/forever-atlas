@@ -1,20 +1,25 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
+import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
 import { SectionCompleteness } from '../../../../Accounts/Import/SectionCompleteness';
 import { formatRelative } from '../../../../Design/format';
 import { QueryState } from '../../../../Design/QueryState';
-import { useCommandRunner } from '../../../../Design/useCommandRunner';
 import { AssignUpgradeScale } from '../../UpgradeScales/Assigning/Assigning';
 import { UpgradeScalesInWorkspace } from '../../UpgradeScales/UpgradeScaleBook';
 import { UpgradeScaleEditor } from '../../UpgradeScales/UpgradeScaleEditor';
+import { ScaleAssignmentViewModel } from './ScaleAssignmentViewModel';
 import { GearUpgradesForCharacter } from './Comparing';
 import { GearSetsForCharacter } from '../../GearSets/Listing/Listing';
 import { fillTemplate } from '../../../../Localization/fillTemplate';
 import { gearText, GearText } from '../../gearText';
+import '../../Gear.css';
 
 type Comparison = ReturnType<typeof GearUpgradesForCharacter.use>[0]['data'][number];
 type Slot = Comparison['slots'][number];
@@ -38,66 +43,69 @@ const inSets = (sets: SetNames, itemId: number, text: GearText['advisor']): stri
 const CandidateRow = ({ candidate, sets }: { candidate: Candidate; sets: SetNames }) => {
     const { advisor } = useTranslation(gearText);
     return (
-    <Box component='li' sx={{ mb: 0.75 }}>
-        <Typography variant='body2' component='span'>
+    <li className='gear-candidate'>
+        <span>
             {fillTemplate(advisor.candidate, { item: itemLabel(candidate.item, advisor.itemFallback), sets: inSets(sets, candidate.item.itemId, advisor), score: scoreLabel(candidate.item.score, advisor.unknown), delta: candidate.delta == null ? advisor.unknown : `+${scoreLabel(candidate.delta, advisor.unknown)}` })}
             {' · '}{fillTemplate(advisor.owner, { owner: String(candidate.owner), location: candidate.location, quantity: candidate.quantity })}
             {candidate.mayBeSoulbound && advisor.soulbound}
-        </Typography>
-        <Typography variant='caption' component='div' color='text.secondary'>
+        </span>
+        <div className='gear-muted gear-caption'>
             {evidenceLabel(candidate.holdingEvidence, advisor)} · {evidenceLabel(candidate.item.statsEvidence, advisor)}
-        </Typography>
-    </Box>
+        </div>
+    </li>
     );
 };
 
 const SlotComparison = ({ slot, sets }: { slot: Slot; sets: SetNames }) => {
     const { advisor } = useTranslation(gearText);
     return (
-    <Paper variant='outlined' sx={{ p: 1.5 }}>
-        <Typography component='h3' variant='subtitle2'>{slot.name}</Typography>
-        <Typography variant='body2'>
+    <Surface as='section' className='gear-card gear-card--compact'>
+        <h3 className='gear-heading'>{slot.name}</h3>
+        <p className='gear-text'>
             {fillTemplate(advisor.equippedLine, { item: slot.equipped ? `${itemLabel(slot.equipped, advisor.itemFallback)}${inSets(sets, slot.equipped.itemId, advisor)}` : slot.observedEmpty ? advisor.observedEmpty : advisor.equippedUnknown, score: scoreLabel(slot.equippedScore, advisor.unknown) })}
-        </Typography>
-        <Typography variant='caption' color='text.secondary'>
+        </p>
+        <span className='gear-muted gear-caption'>
             {evidenceLabel(slot.equipmentEvidence, advisor)}{slot.equipped && ` · ${evidenceLabel(slot.equipped.statsEvidence, advisor)}`}
-        </Typography>
+        </span>
         {slot.candidates.length > 0 ? (
-            <Box component='ul' sx={{ my: 0.5, pl: 2.5 }}>
+            <ul className='gear-list'>
                 {slot.candidates.map((candidate, index) => <CandidateRow key={`${candidate.ownerId}-${candidate.location}-${candidate.item.itemId}-${index}`} candidate={candidate} sets={sets} />)}
-            </Box>
-        ) : <Typography variant='body2' color='text.secondary'>{advisor.noCandidates}</Typography>}
-    </Paper>
+            </ul>
+        ) : <p className='gear-text gear-muted'>{advisor.noCandidates}</p>}
+    </Surface>
     );
 };
 
-const ScaleAssignment = ({ workspaceId, characterId, active }: { workspaceId: Guid; characterId: Guid; active?: string }) => {
+type ScaleAssignmentProps = { workspaceId: Guid; characterId: Guid; active?: string };
+
+const ScaleAssignmentView = ({ viewModel, props: { workspaceId, characterId, active } }: IViewContext<ScaleAssignmentViewModel, ScaleAssignmentProps>) => {
     const { advisor } = useTranslation(gearText);
+    const scaleId = useId();
     const [query] = UpgradeScalesInWorkspace.use({ workspaceId });
-    const [assign, setValues] = AssignUpgradeScale.use();
-    const runner = useCommandRunner(advisor.assignFailed);
+    const [assign] = AssignUpgradeScale.use();
+    const { assigning } = viewModel;
     const scales = query.data[0]?.scales ?? [];
-    const select = (id: string) => {
-        setValues({ workspaceId, characterId, scaleId: id ? Guid.parse(id) : undefined });
-        void runner.run(() => assign.execute());
-    };
+    const select = (id: string) => { void viewModel.assign(assign, workspaceId, characterId, id, advisor.assignFailed); };
     return (
-        <QueryState {...query}>
-            <TextField select label={advisor.scaleFor} size='small' value={scales.some(row => String(row.id) === active) ? active : ''}
-                disabled={runner.busy || scales.length === 0} onChange={event => select(event.target.value)} sx={{ maxWidth: 360 }}>
-                <MenuItem value=''>{advisor.noScale}</MenuItem>
-                {scales.map(row => <MenuItem key={String(row.id)} value={String(row.id)}>{row.name}</MenuItem>)}
-            </TextField>
-            {runner.errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
+        <QueryState {...query} hasData={query.hasData}>
+            <div className='gear-field gear-field--scale'>
+                <label id={`${scaleId}-label`} htmlFor={scaleId}>{advisor.scaleFor}</label>
+                <Dropdown<string | null> id={scaleId} aria-labelledby={`${scaleId}-label`} placeholder='' value={scales.some(row => String(row.id) === active) ? active : ''}
+                    disabled={assigning.busy || scales.length === 0} onChange={value => { if (value != null) select(value); }}
+                    options={[{ value: '', label: advisor.noScale }, ...scales.map(row => ({ value: String(row.id), label: row.name }))]} />
+            </div>
+            {assigning.errors.map(error => <Message key={error} severity='error' text={error} />)}
         </QueryState>
     );
 };
 
+const ScaleAssignment = withViewModel(ScaleAssignmentViewModel, ScaleAssignmentView);
+
 export const UpgradeAdvisorTab = ({ workspaceId, characterId }: { workspaceId: Guid; characterId?: Guid }) => (
-    <Box sx={{ display: 'grid', gap: 2 }}>
+    <div className='gear-stack gear-stack--loose'>
         <UpgradeScaleEditor key={String(workspaceId)} workspaceId={workspaceId} />
         {characterId && <CharacterUpgrades key={String(characterId)} workspaceId={workspaceId} characterId={characterId} />}
-    </Box>
+    </div>
 );
 
 const CharacterUpgrades = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: Guid }) => {
@@ -112,21 +120,21 @@ const CharacterUpgrades = ({ workspaceId, characterId }: { workspaceId: Guid; ch
         }
     }
     return (
-        <QueryState {...query} isEmpty={!comparison} emptyMessage={setsText.empty}>
-            {comparison && <Box component='section' sx={{ display: 'grid', gap: 1 }}>
-                <Typography component='h2' variant='h6'>{advisor.title}</Typography>
-                {comparison.isDemo && <Chip label={advisor.demo} size='small' sx={{ justifySelf: 'start' }} />}
+        <QueryState {...query} hasData={query.hasData} isEmpty={!comparison} emptyMessage={setsText.empty}>
+            {comparison && <section className='gear-stack'>
+                <h2 className='gear-heading gear-heading--section'>{advisor.title}</h2>
+                {comparison.isDemo && <div><Tag value={advisor.demo} severity='secondary' /></div>}
                 <ScaleAssignment workspaceId={workspaceId} characterId={characterId} active={comparison.scaleId == null ? undefined : String(comparison.scaleId)} />
                 {comparison.hasWeights ? <>
-                    <Typography variant='body2' color='text.secondary'>
+                    <p className='gear-text gear-muted'>
                         {advisor.baseOnly}
-                    </Typography>
-                    {comparison.unverifiedHoldings > 0 && <Typography variant='body2' color='text.secondary'>
+                    </p>
+                    {comparison.unverifiedHoldings > 0 && <p className='gear-text gear-muted'>
                         {fillTemplate(advisor.unverified, { count: comparison.unverifiedHoldings })}
-                    </Typography>}
+                    </p>}
                     {comparison.slots.map(slot => <SlotComparison key={slot.slot} slot={slot} sets={sets} />)}
-                </> : <Typography color='text.secondary'>{comparison.scaleId == null ? advisor.createScale : advisor.addWeights}</Typography>}
-            </Box>}
+                </> : <p className='gear-text gear-muted'>{comparison.scaleId == null ? advisor.createScale : advisor.addWeights}</p>}
+            </section>}
         </QueryState>
     );
 };

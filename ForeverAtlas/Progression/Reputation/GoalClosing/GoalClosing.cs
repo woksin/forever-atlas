@@ -7,6 +7,7 @@ using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Reputation.GoalClosing;
 
@@ -34,5 +35,6 @@ public class CloseReputationGoalValidator : CommandValidator<CloseReputationGoal
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("reputation-goal-closed")]
 public record ReputationGoalClosed(FactionKey Faction);

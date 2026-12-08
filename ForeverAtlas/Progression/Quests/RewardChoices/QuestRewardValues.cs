@@ -14,7 +14,7 @@ public record RewardChoiceValue(QuestRewardChoice Choice, long? VendorCopper, Re
 public record RewardOfferValue(string Id, int QuestId, string QuestTitle, DateTimeOffset At, RewardChoiceValue[] Choices);
 
 [ReadModel]
-public record QuestRewardValues(CharacterId CharacterId, string CharacterName, RewardOfferValue[] Offers)
+public record QuestRewardValues(CharacterId CharacterId, CharacterName CharacterName, RewardOfferValue[] Offers)
 {
     public static async Task<IEnumerable<QuestRewardValues>> QuestRewardValuesInWorkspace(WorkspaceId workspaceId, IReadModels models,
         TimeProvider clock, IEnumerable<IItemPriceLookup> lookups)
@@ -74,7 +74,7 @@ public record QuestRewardValues(CharacterId CharacterId, string CharacterName, R
             (choice.ItemId is { } id && choice.BindType is (0 or 2) ? new[] { id } : Array.Empty<int>())
                 .Concat(Receipt(choice)?.Materials.Select(item => item.ItemId) ?? []));
 
-        public QuestRewardValues Value(IReadOnlyDictionary<int, RewardPrice> prices) => new(Character.Id, Character.Name.Value,
+        public QuestRewardValues Value(IReadOnlyDictionary<int, RewardPrice> prices) => new(Character.Id, Character.Name,
             [.. Offers.Select(offer => new RewardOfferValue(offer.Id, offer.QuestId, offer.QuestTitle, offer.At,
                 [.. offer.Choices.OrderBy(choice => choice.Index).Select(choice => new RewardChoiceValue(choice,
                     Total(choice.VendorUnitCopper, choice.Quantity), Auction(choice, prices), Disenchant(choice, prices)))]))]);

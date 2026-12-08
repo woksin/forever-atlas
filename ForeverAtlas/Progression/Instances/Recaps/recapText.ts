@@ -1,4 +1,4 @@
-import { defineTranslations } from '@cratis/arc.react';
+import { defineTranslations } from '@cratis/arc/localization';
 
 export const recapText = defineTranslations('en', {
     empty: 'No instance runs observed yet.', unknown: 'Unknown', instance: 'Instance',

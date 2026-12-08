@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Typography } from '@mui/material';
 import { formatRange } from '../../../Design/evidence';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { XpGainCause } from '../../../Accounts/Import/XpGainCause';
@@ -28,30 +27,30 @@ export const ActivityPace = ({ eta }: { eta: LevelingEta }) => {
     };
 
     return (
-        <Box sx={{ display: 'grid', gap: 0.5 }}>
-            <Typography component='h3' variant='subtitle1'>{text.title}</Typography>
+        <div className='progression-stack progression-stack--tight'>
+            <h3 className='progression-subheading'>{text.title}</h3>
             {pace ? (
                 <>
-                    <Typography variant='caption' color='text.secondary'>{fill(text.latest, { time: instant(pace.latestGainAt) })}</Typography>
-                    <Box component='ul' sx={{ my: 0, pl: 2.5 }}>
+                    <span className='progression-caption'>{fill(text.latest, { time: instant(pace.latestGainAt) })}</span>
+                    <ul className='progression-list'>
                         {pace.activities.map(({ cause, range }) => {
                             const rate = range.minimumPerHour != null && range.maximumPerHour != null
                                 ? fill(text.rate, { range: formatRange(number.format(range.minimumPerHour), number.format(range.maximumPerHour), locale) })
                                 : text.insufficient;
-                            return <Typography key={cause} component='li' variant='body2'>
+                            return <li key={cause} className='progression-text progression-text--small'>
                                 {fill(text.activityRow, { cause: causes[cause], rate, count: range.sampleCount })}
-                            </Typography>;
+                            </li>;
                         })}
-                    </Box>
-                    <Typography variant='caption' color='text.secondary'>{text.method}</Typography>
-                    {next && <Typography variant='body2'>
+                    </ul>
+                    <span className='progression-caption'>{text.method}</span>
+                    {next && <p className='progression-text progression-text--small'>
                         {fill(text.next, {
                             time: instant(next.barObservedAt), count: next.sampleCount,
                             range: formatRange(duration(next.minimumSeconds), duration(next.maximumSeconds), locale),
                         })}
-                    </Typography>}
+                    </p>}
                 </>
-            ) : <Typography variant='body2' color='text.secondary'>{text.empty}</Typography>}
-        </Box>
+            ) : <p className='progression-text progression-text--small progression-muted'>{text.empty}</p>}
+        </div>
     );
 };

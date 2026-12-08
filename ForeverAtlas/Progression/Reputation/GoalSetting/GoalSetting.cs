@@ -7,6 +7,7 @@ using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Reputation.GoalSetting;
 
@@ -35,5 +36,6 @@ public class SetReputationGoalValidator : CommandValidator<SetReputationGoal>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("reputation-goal-set")]
 public record ReputationGoalSet(FactionKey Faction, ReputationStanding Target);

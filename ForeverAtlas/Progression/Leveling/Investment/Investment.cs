@@ -4,7 +4,6 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Goals.Gold.Feasibility;
 using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Ledger.Statement;
-using ForeverAtlas.Progression.Leveling.Eta;
 using ForeverAtlas.Progression.Training.Assistant;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Staleness;
@@ -25,7 +24,7 @@ public record LevelingInvestment(
 
     static IObservable<IEnumerable<LevelingInvestment>> ObserveFor(CharacterDetail? character, int horizonDays, IReadModels models, TimeProvider clock)
     {
-        if (character is not { Level: > 0 and < LevelingEta.ForeverLevelCap } || horizonDays is < 1 or > 30)
+        if (character is not { Level: > 0 and < TargetLevel.Cap } || horizonDays is < 1 or > 30)
             return Observable.Return<IEnumerable<LevelingInvestment>>([]);
 
         var workspaceId = character.WorkspaceId;

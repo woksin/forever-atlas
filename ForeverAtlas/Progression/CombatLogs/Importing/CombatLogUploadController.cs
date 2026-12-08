@@ -1,5 +1,6 @@
 using Cratis.Arc.Commands;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using Microsoft.AspNetCore.Http.Features;
@@ -13,8 +14,9 @@ public class CombatLogUploadController(IReadModels models, ICommandPipeline comm
 {
     [HttpPost]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Upload(Guid workspaceId, CancellationToken cancellationToken)
+    public async Task<IActionResult> Upload(Guid workspaceId)
     {
+        var cancellationToken = HttpContext.RequestAborted;
         if (!LocalRequest.IsDirectLoopback(HttpContext) || !LocalRequest.IsSameOrigin(Request) || Request.Headers["X-Combat-Log-Consent"] != "yes")
             return StatusCode(StatusCodes.Status403Forbidden);
         if (!string.Equals(Request.ContentType, "application/octet-stream", StringComparison.OrdinalIgnoreCase) || Request.Headers.ContainsKey("Content-Encoding"))
@@ -44,7 +46,7 @@ public class CombatLogUploadController(IReadModels models, ICommandPipeline comm
         if (read.Capture is not { } capture)
             return StatusCode(StatusCodes.Status413PayloadTooLarge, new { reason = read.Refusal, limit = read.Refusal == CombatLogStream.BodyLimitMessage ? "bytes" : "contents" });
         if (!capture.HasObservations) return UnprocessableEntity(new { reason = "nothingRecognised" });
-        if ((contents.CombatLogIds ?? []).Contains(CombatLogId.For(workspace, capture.Hash).Value)) return NoContent();
+        if ((contents.CombatLogIds ?? []).Contains(CombatLogId.For(workspace, capture.Hash))) return NoContent();
         if ((contents.CombatLogIds?.Length ?? 0) >= CombatLogCapture.MaximumFiles)
             return StatusCode(StatusCodes.Status507InsufficientStorage, new { reason = "This workspace cannot retain another combat log." });
 

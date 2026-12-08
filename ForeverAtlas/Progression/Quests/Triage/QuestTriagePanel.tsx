@@ -3,10 +3,10 @@
 
 import { useId, useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { NumberInput } from '@cratis/components/Common';
+import { NumberInput, Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Chip, Paper, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
-import { CardTable } from '../../../Design/CardTable';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
 import { ExportAudience } from '../../../Exporting/ExportNotice';
@@ -15,6 +15,7 @@ import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directo
 import { QuestTriageForCharacter } from './Triage';
 import type { CharacterQuestTriage } from './Triage';
 import { triageText } from './triageText';
+import '../Quests.css';
 
 const dayInMilliseconds = 86_400_000;
 type Text = ReturnType<typeof triageText.forLocale>;
@@ -49,32 +50,32 @@ const TriageZone = ({ rows, level, copyHeader, text }: {
         progressLabel: text.progress, progress: row.progress.label,
     }))].join('\n');
     return (
-        <Box component='section' aria-labelledby={heading} sx={{ display: 'grid', gap: 1, minWidth: 0 }}>
-            <Typography id={heading} variant='h3' component='h3'>{text.zoneHeading}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.turnInHint}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.readinessHelp}</Typography>
-            <CardTable size='small' aria-labelledby={heading} observeRows>
-                <TableHead>
-                    <TableRow>
-                        <TableCell scope='col'>{text.quest}</TableCell>
-                        <TableCell scope='col'>{text.level}</TableCell>
-                        <TableCell scope='col'>{text.readiness}</TableCell>
-                        <TableCell scope='col'>{text.progress}</TableCell>
-                    </TableRow>
-                </TableHead>
-                <TableBody>
+        <section aria-labelledby={heading} className='quests-grid'>
+            <h3 id={heading} className='quests-heading'>{text.zoneHeading}</h3>
+            <p className='quests-body quests-muted'>{text.turnInHint}</p>
+            <p className='quests-body quests-muted'>{text.readinessHelp}</p>
+            <NativeCardTable aria-labelledby={heading} observeRows>
+                <thead>
+                    <tr>
+                        <th scope='col'>{text.quest}</th>
+                        <th scope='col'>{text.level}</th>
+                        <th scope='col'>{text.readiness}</th>
+                        <th scope='col'>{text.progress}</th>
+                    </tr>
+                </thead>
+                <tbody>
                     {rows.map(row => (
-                        <TableRow key={row.id}>
-                            <TableCell component='th' scope='row' sx={{ overflowWrap: 'anywhere' }}>{row.title}</TableCell>
-                            <TableCell>{level}</TableCell>
-                            <TableCell>{row.isReady ? <Chip size='small' color='success' label={row.ready} /> : row.ready}</TableCell>
-                            <TableCell>{row.progress.flagged ? <Chip size='small' color='warning' label={row.progress.label} /> : row.progress.label}</TableCell>
-                        </TableRow>
+                        <tr key={row.id}>
+                            <th scope='row' className='quests-wrap'>{row.title}</th>
+                            <td>{level}</td>
+                            <td>{row.isReady ? <Tag severity='success' value={row.ready} /> : row.ready}</td>
+                            <td>{row.progress.flagged ? <Tag severity='warn' value={row.progress.label} /> : row.progress.label}</td>
+                        </tr>
                     ))}
-                </TableBody>
-            </CardTable>
+                </tbody>
+            </NativeCardTable>
             <PrintActions audience={ExportAudience.Private} print={false} text={copyText} />
-        </Box>
+        </section>
     );
 };
 
@@ -104,19 +105,19 @@ const TriageReadings = ({ view, character }: { view: CharacterQuestTriage; chara
     const copyTitle = fillTemplate(text.sectionTitle, { title: text.title, character: String(character.name), demo: character.isDemo ? ` (${text.demo})` : '' });
 
     return <>
-        <Box>
-            <Typography variant='body2'>{slots}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.slotHint}</Typography>
-            <Typography variant='body2' color='text.secondary'>{logRead}</Typography>
-            <Typography variant='body2' color='text.secondary'>{objectivesRead}</Typography>
-        </Box>
+        <div>
+            <p className='quests-body'>{slots}</p>
+            <p className='quests-body quests-muted'>{text.slotHint}</p>
+            <p className='quests-body quests-muted'>{logRead}</p>
+            <p className='quests-body quests-muted'>{objectivesRead}</p>
+        </div>
         {rows.length > 0 ? <>
-            <Box>
-                <Typography component='label' htmlFor={threshold} variant='body2'>{text.ageThreshold}</Typography>
+            <div>
+                <label htmlFor={threshold} className='quests-body'>{text.ageThreshold}</label>
                 <NumberInput id={threshold} formatLocale={locale} value={days} onChange={setDays} min={1} maximumFractionDigits={0} description={text.ageHelp} />
-            </Box>
+            </div>
             <TriageZone rows={rows} level={level} copyHeader={[copyTitle, slots, text.slotHint, logRead, objectivesRead]} text={text} />
-        </> : <Typography role='status' color='text.secondary'>{view.activeObservedAt ? text.empty : text.noEvidence}</Typography>}
+        </> : <p role='status' className='quests-text quests-muted'>{view.activeObservedAt ? text.empty : text.noEvidence}</p>}
     </>;
 };
 
@@ -127,16 +128,16 @@ const ActiveCharacterTriage = ({ workspaceId, character }: { workspaceId: Guid; 
     const view = result.data.find(row => String(row.id) === String(character.id));
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={heading} sx={{ p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1.5, minWidth: 0 }}>
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-                <Typography id={heading} variant='h2' component='h2'>{text.title}</Typography>
-                {character.isDemo && <Chip size='small' label={text.demo} />}
-            </Box>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+        <Surface as='section' className='quests-panel' aria-labelledby={heading}>
+            <div className='quests-row'>
+                <h2 id={heading} className='quests-title'>{text.title}</h2>
+                {character.isDemo && <Tag severity='secondary' value={text.demo} />}
+            </div>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={!view} emptyMessage={text.noCharacter}>
                 {view && <TriageReadings view={view} character={character} />}
             </QueryState>
-        </Paper>
+        </Surface>
     );
 };
 

@@ -1,6 +1,7 @@
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Gear.WeightSets;
 
@@ -9,10 +10,10 @@ namespace ForeverAtlas.Progression.Gear.WeightSets;
 /// allowlisted stat keys and bounded numbers, so nothing executable or unknown is ever applied.
 /// </summary>
 [Command]
-public record SaveCustomStatWeights(WorkspaceId WorkspaceId, string Name, IEnumerable<StatValue> Weights, string SourceLabel)
+public record SaveCustomStatWeights(WorkspaceId WorkspaceId, WeightSetName Name, IEnumerable<StatValue> Weights, WeightSetSourceLabel SourceLabel)
 {
     public (WeightSetId, IEnumerable<EventForEventSourceId>) Handle([GeneratedValue] WeightSetId id) =>
-        (id, [new(id, new CustomStatWeightsSaved(WorkspaceId, Name.Trim(), Weights.ToArray(), SourceLabel.Trim()))]);
+        (id, [new(id, new CustomStatWeightsSaved(WorkspaceId, Name.Value.Trim(), Weights.ToArray(), SourceLabel.Value.Trim()))]);
 }
 
 public class SaveCustomStatWeightsValidator : CommandValidator<SaveCustomStatWeights>
@@ -22,8 +23,12 @@ public class SaveCustomStatWeightsValidator : CommandValidator<SaveCustomStatWei
     public SaveCustomStatWeightsValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Name).NotEmpty().MaximumLength(80).Must(PlainText).WithMessage("The name must be plain text.");
-        RuleFor(command => command.SourceLabel).NotEmpty().MaximumLength(120).Must(PlainText).WithMessage("The source label must be plain text.");
+        RuleFor(command => command.Name == null ? null : command.Name.Value)
+            .NotEmpty().MaximumLength(80).Must(PlainText).WithMessage("The name must be plain text.")
+            .OverridePropertyName(nameof(SaveCustomStatWeights.Name));
+        RuleFor(command => command.SourceLabel == null ? null : command.SourceLabel.Value)
+            .NotEmpty().MaximumLength(120).Must(PlainText).WithMessage("The source label must be plain text.")
+            .OverridePropertyName(nameof(SaveCustomStatWeights.SourceLabel));
         RuleFor(command => command.Weights)
             .Must(weights => weights is not null && weights.Take(FixtureCatalog.Stats.Count + 1).Count() is var count && count >= 1 && count <= FixtureCatalog.Stats.Count)
             .WithMessage("A weight set needs at least one weight and no more than one per known stat.")
@@ -38,6 +43,7 @@ public class SaveCustomStatWeightsValidator : CommandValidator<SaveCustomStatWei
     static bool PlainText(string? value) => value is null || !value.Any(character => char.IsControl(character) || character is '<' or '>' or '{' or '}' or '`');
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("custom-stat-weights-saved")]
 public record CustomStatWeightsSaved(WorkspaceId WorkspaceId, string Name, IEnumerable<StatValue> Weights, string SourceLabel);
 

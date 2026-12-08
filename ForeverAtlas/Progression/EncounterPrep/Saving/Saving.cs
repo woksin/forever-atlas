@@ -6,6 +6,7 @@ using FluentValidation;
 using ForeverAtlas.Progression.EncounterPrep.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.EncounterPrep.Saving;
 
@@ -39,5 +40,6 @@ public class SaveEncounterPrepNoteValidator : CommandValidator<SaveEncounterPrep
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("encounter-prep-note-saved")]
 public record EncounterPrepNoteSaved(WorkspaceId WorkspaceId, EncounterPrepNote Note);

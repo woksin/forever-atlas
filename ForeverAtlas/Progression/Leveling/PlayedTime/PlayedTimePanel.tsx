@@ -1,8 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Box, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRange } from '../../../Design/evidence';
@@ -13,13 +13,13 @@ import { DemoChip, Panel, formatInstant } from '../../progressionShared';
 import { formatPlayed } from '../formatPlayed';
 import { LevelingText, levelingText } from '../levelingText';
 import { CharacterPlayedTimeRow, LevelTimelineEntry, PlayedTimeInWorkspace } from './PlayedTime';
-import { scrollTableSx } from '../../../Design/responsive';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 
 export { formatPlayed } from '../formatPlayed';
 
 type PlayedText = LevelingText['played'];
 
-const EstimateChip = ({ text }: { text: PlayedText }) => <Chip size='small' variant='outlined' color='warning' label={text.estimate} />;
+const EstimateChip = ({ text }: { text: PlayedText }) => <Tag severity='warn' value={text.estimate} />;
 
 const pace = (row: CharacterPlayedTimeRow, text: PlayedText, locale?: string) => {
     if (row.xpPerPlayedHour === undefined || row.xpPerPlayedHour === null) return text.unknown;
@@ -44,40 +44,38 @@ const Timeline = ({ row }: { row: CharacterPlayedTimeRow }) => {
     const { played: text } = useTranslation(levelingText);
     const { locale } = useMessageFormat();
     return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-        <Typography variant='subtitle1' component='h3'>{fillTemplate(text.timelineTitle, { name: String(row.name) })}</Typography>
+    <div className='progression-stack progression-stack--compact'>
+        <h3 className='progression-subheading'>{fillTemplate(text.timelineTitle, { name: String(row.name) })}</h3>
         {row.timeline.length === 0
-            ? <Typography color='text.secondary'>{text.noSnapshots}</Typography>
+            ? <p className='progression-text progression-muted'>{text.noSnapshots}</p>
             : (
-                <TableContainer>
-                    <Table size='small' aria-label={fillTemplate(text.timelineLabel, { name: String(row.name) })} sx={scrollTableSx}>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>{text.level}</TableCell>
-                                <TableCell>{text.reached}</TableCell>
-                                <TableCell>{text.playedOnLevel}</TableCell>
-                                <TableCell>{text.basis}</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {[...row.timeline].sort((a, b) => b.level - a.level).map(entry => (
-                                <TableRow key={entry.level}>
-                                    <TableCell component='th' scope='row'>{entry.level}{entry.isCurrent ? text.current : ''}</TableCell>
-                                    <TableCell>{entry.reachedAt ? formatInstant(entry.reachedAt, undefined, locale) : text.notObserved}</TableCell>
-                                    <TableCell>
-                                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                            {levelTime(entry, row, text, locale)}
-                                            {entry.isEstimate && entry.playedSeconds != null && <EstimateChip text={text} />}
-                                        </Box>
-                                    </TableCell>
-                                    <TableCell>{basis(entry, text)}</TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                <NativeCardTable aria-label={fillTemplate(text.timelineLabel, { name: String(row.name) })} layout='scroll'>
+                    <thead>
+                        <tr>
+                            <th scope='col'>{text.level}</th>
+                            <th scope='col'>{text.reached}</th>
+                            <th scope='col'>{text.playedOnLevel}</th>
+                            <th scope='col'>{text.basis}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {[...row.timeline].sort((a, b) => b.level - a.level).map(entry => (
+                            <tr key={entry.level}>
+                                <th scope='row'>{entry.level}{entry.isCurrent ? text.current : ''}</th>
+                                <td>{entry.reachedAt ? formatInstant(entry.reachedAt, undefined, locale) : text.notObserved}</td>
+                                <td>
+                                    <div className='progression-row'>
+                                        {levelTime(entry, row, text, locale)}
+                                        {entry.isEstimate && entry.playedSeconds != null && <EstimateChip text={text} />}
+                                    </div>
+                                </td>
+                                <td>{basis(entry, text)}</td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </NativeCardTable>
             )}
-    </Box>
+    </div>
     );
 };
 
@@ -86,81 +84,79 @@ export const PlayedTimePanel = ({ workspaceId, characterId }: { workspaceId: Gui
     const { played: text } = useTranslation(levelingText);
     const { locale } = useMessageFormat();
     const [result] = PlayedTimeInWorkspace.use({ workspaceId });
-    const data = result.data;
+    const data = result.isReady && result.hasData ? result.data : undefined;
     const rows = data?.characters ?? [];
     const accounts = data?.accounts ?? [];
     const selected = rows.find(row => row.id.toString() === characterId?.toString());
 
     return (
         <Panel title={text.title}>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={rows.length === 0} emptyMessage={text.noCharacters}>
-                <Typography variant='body2' color='text.secondary'>
+                <p className='progression-text progression-text--small progression-muted'>
                     {text.intro}
-                </Typography>
-                <Typography>
+                </p>
+                <p className='progression-text'>
                     {text.total} <strong>{formatPlayed(data?.totalPlayedSeconds, text)}</strong>
                     {data && data.observedCharacters > 0 && fillTemplate(data.observedCharacters === 1 ? text.acrossOne : text.acrossMany, { count: data.observedCharacters })}
                     {data && data.unknownCharacters > 0 && `${fillTemplate(text.unknownCharacters, { count: data.unknownCharacters })}${data.observedCharacters > 0 ? text.lowerBound : ''}`}
-                </Typography>
+                </p>
                 {accounts.length > 1 && (
-                    <Box component='ul' sx={{ m: 0, pl: 3 }} aria-label={text.perAccount}>
+                    <ul className='progression-list' aria-label={text.perAccount}>
                         {accounts.map(account => (
                             <li key={String(account.accountAlias)}>
                                 {fillTemplate(text.accountLine, { alias: String(account.accountAlias), time: formatPlayed(account.totalPlayedSeconds, text) })}
                                 {account.unknownCharacters > 0 && fillTemplate(text.accountUnknown, { count: account.unknownCharacters })}
                             </li>
                         ))}
-                    </Box>
+                    </ul>
                 )}
-                <TableContainer>
-                    <Table size='small' aria-label={text.perCharacter} sx={scrollTableSx}>
-                        <TableHead>
-                            <TableRow>
-                                <TableCell>{text.character}</TableCell>
-                                <TableCell>{text.level}</TableCell>
-                                <TableCell>{text.totalPlayed}</TableCell>
-                                <TableCell>{text.onCurrentLevel}</TableCell>
-                                <TableCell>{text.playedObserved}</TableCell>
-                                <TableCell>{text.lastLogin}</TableCell>
-                                <TableCell>{text.xpPerHour}</TableCell>
-                            </TableRow>
-                        </TableHead>
-                        <TableBody>
-                            {rows.map(row => (
-                                <TableRow key={row.id.toString()} selected={row === selected}>
-                                    <TableCell component='th' scope='row'>
-                                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                            {String(row.name)}<DemoChip isDemo={row.isDemo} />
-                                        </Box>
-                                    </TableCell>
-                                    <TableCell>{row.level ?? text.unknown}</TableCell>
-                                    <TableCell>{formatPlayed(row.totalPlayedSeconds, text)}</TableCell>
-                                    <TableCell>
-                                        {formatPlayed(row.levelPlayedSeconds, text)}
-                                        {row.levelPlayedSeconds != null && row.playedAtLevel != null && row.playedAtLevel !== row.level && fillTemplate(text.atLevel, { level: row.playedAtLevel })}
-                                    </TableCell>
-                                    <TableCell>{row.playedObservedAt ? formatRelative(row.playedObservedAt) : text.never}</TableCell>
-                                    <TableCell>{row.lastLoginAt ? formatRelative(row.lastLoginAt) : text.unknown}</TableCell>
-                                    <TableCell>
-                                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                            {pace(row, text, locale)}
-                                            {row.paceIsEstimate && row.xpPerPlayedHour != null && <EstimateChip text={text} />}
-                                        </Box>
-                                        {row.xpPerPlayedHour != null && row.paceFrom && row.paceTo && (
-                                            <Typography variant='caption' color='text.secondary' component='div'>
-                                                {formatRange(formatInstant(row.paceFrom, undefined, locale), formatInstant(row.paceTo, undefined, locale), locale)}
-                                            </Typography>
-                                        )}
-                                    </TableCell>
-                                </TableRow>
-                            ))}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
-                <Typography variant='caption' color='text.secondary'>
+                <NativeCardTable aria-label={text.perCharacter} layout='scroll'>
+                    <thead>
+                        <tr>
+                            <th scope='col'>{text.character}</th>
+                            <th scope='col'>{text.level}</th>
+                            <th scope='col'>{text.totalPlayed}</th>
+                            <th scope='col'>{text.onCurrentLevel}</th>
+                            <th scope='col'>{text.playedObserved}</th>
+                            <th scope='col'>{text.lastLogin}</th>
+                            <th scope='col'>{text.xpPerHour}</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rows.map(row => (
+                            <tr key={row.id.toString()} className={row === selected ? 'progression-table-row--selected' : undefined}>
+                                <th scope='row'>
+                                    <div className='progression-row'>
+                                        {String(row.name)}<DemoChip isDemo={row.isDemo} />
+                                    </div>
+                                </th>
+                                <td>{row.level ?? text.unknown}</td>
+                                <td>{formatPlayed(row.totalPlayedSeconds, text)}</td>
+                                <td>
+                                    {formatPlayed(row.levelPlayedSeconds, text)}
+                                    {row.levelPlayedSeconds != null && row.playedAtLevel != null && row.playedAtLevel !== row.level && fillTemplate(text.atLevel, { level: row.playedAtLevel })}
+                                </td>
+                                <td>{row.playedObservedAt ? formatRelative(row.playedObservedAt) : text.never}</td>
+                                <td>{row.lastLoginAt ? formatRelative(row.lastLoginAt) : text.unknown}</td>
+                                <td>
+                                    <div className='progression-row'>
+                                        {pace(row, text, locale)}
+                                        {row.paceIsEstimate && row.xpPerPlayedHour != null && <EstimateChip text={text} />}
+                                    </div>
+                                    {row.xpPerPlayedHour != null && row.paceFrom && row.paceTo && (
+                                        <div className='progression-caption'>
+                                            {formatRange(formatInstant(row.paceFrom, undefined, locale), formatInstant(row.paceTo, undefined, locale), locale)}
+                                        </div>
+                                    )}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </NativeCardTable>
+                <span className='progression-caption progression-caption--block'>
                     {text.footnote}
-                </Typography>
+                </span>
                 {selected && <Timeline row={selected} />}
             </QueryState>
         </Panel>

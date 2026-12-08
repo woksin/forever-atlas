@@ -4,14 +4,18 @@
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
+import { useId } from 'react';
+import { Button, TextArea } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { formatPawnScaleTag } from './pawnScaleTag';
 import { gearText } from '../gearText';
+import '../Gear.css';
 
 type CopyResult = { tag: string; copied: boolean };
 
 export const PawnScaleExport = ({ name, weights }: { name: string; weights: readonly { token: string; weight: number }[] }) => {
     const { pawn } = useTranslation(gearText);
+    const tagId = useId();
     const [result, setResult] = useState<CopyResult>();
     const tag = formatPawnScaleTag(name, weights);
     const copy = async () => {
@@ -25,18 +29,21 @@ export const PawnScaleExport = ({ name, weights }: { name: string; weights: read
     };
 
     return (
-        <Stack spacing={1} alignItems='flex-start'>
+        <div className='gear-stack gear-stack--start'>
             <ExportNotice audience={ExportAudience.Private} />
             <Button disabled={!tag} onClick={() => void copy()}>{pawn.copy}</Button>
-            <Typography variant='body2' color='text.secondary'>
+            <p className='gear-text gear-muted'>
                 {tag ? pawn.usesSaved : pawn.needsStat}
-            </Typography>
+            </p>
             {tag && result?.tag === tag && (result.copied
-                ? <Typography role='status' variant='body2'>{pawn.copied}</Typography>
+                ? <p role='status' className='gear-text'>{pawn.copied}</p>
                 : <>
-                    <Alert severity='warning'>{pawn.clipboard}</Alert>
-                    <TextField label={pawn.tagToCopy} value={tag} fullWidth multiline slotProps={{ input: { readOnly: true } }} />
+                    <div role='alert'><Message severity='warn' text={pawn.clipboard} live={false} /></div>
+                    <div className='gear-field'>
+                        <label htmlFor={tagId}>{pawn.tagToCopy}</label>
+                        <TextArea id={tagId} value={tag} rows={3} readOnly />
+                    </div>
                 </>)}
-        </Stack>
+        </div>
     );
 };

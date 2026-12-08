@@ -1,8 +1,8 @@
-import { Stack, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import type { EncounterPrepNoteRow } from './Listing/Listing';
 import { encounterPrepText } from './encounterPrepText';
+import './EncounterPrep.css';
 
 const identity = (value: string) => value.trim().toUpperCase();
 
@@ -15,13 +15,13 @@ export const EncounterNotesForRun = ({ rows, instance, build }: {
     const known = !!buildKey && buildKey !== 'UNKNOWN';
     const matches = rows.filter(({ note: { key } }) => identity(key.instance) === instanceKey &&
         (!known || identity(key.build) === buildKey));
-    return <Stack component='section' spacing={0.5}>
-        <Typography component='h4' variant='subtitle2'>{text.title}</Typography>
-        {!matches.length && <Typography variant='body2' color='text.secondary'>{text.noMatch}</Typography>}
-        {!known && !!matches.length && <Typography variant='caption' color='text.secondary'>{text.unknownBuild}</Typography>}
+    return <section className='encounter-notes-run'>
+        <h4 className='encounter-notes-run__title'>{text.title}</h4>
+        {!matches.length && <p className='encounter-notes-run__text encounter-notes-run__muted'>{text.noMatch}</p>}
+        {!known && !!matches.length && <span className='encounter-notes-run__caption'>{text.unknownBuild}</span>}
         {matches.map(({ id, note }) => <div key={id}>
-            <Typography variant='body2' fontWeight={600}>{fillTemplate(text.heading, { ...note.key })}</Typography>
-            <Typography variant='body2' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{note.text}</Typography>
+            <p className='encounter-notes-run__text encounter-notes-run__heading'>{fillTemplate(text.heading, { ...note.key })}</p>
+            <p className='encounter-notes-run__text encounter-notes-run__body'>{note.text}</p>
         </div>)}
-    </Stack>;
+    </section>;
 };

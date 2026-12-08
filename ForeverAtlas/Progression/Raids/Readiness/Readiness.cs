@@ -87,7 +87,7 @@ public static class RaidReadinessRules
         return new(
             plan.Id,
             plan.Content,
-            plan.ContentName,
+            plan.ContentName?.Value ?? string.Empty,
             FixtureCatalog.ContentFor(plan.Content.Value) is not null,
             plan.PlannedAt,
             plan.TimeZoneId,

@@ -1,15 +1,17 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode, useCallback, useMemo, useState } from 'react';
+import { ReactNode, useCallback, useMemo } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, Paper, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Message, Tag, type TagSeverity } from '@cratis/components/Display';
 import { formatRange } from '../Design/evidence';
 import { WithGlossary } from '../Glossary/GlossaryHint';
 import { formatCopper } from '../Design/format';
 import { fillTemplate } from '../Localization/fillTemplate';
+import { CommandRunViewModel } from './CommandRunViewModel';
 import { progressionText, ProgressionText } from './progressionText';
-import { panelPadding } from '../Design/responsive';
+import './progressionShared.css';
 
 /** The enum label lists for the active locale, indexed by the numeric wire value in the order the backend enums declare their members. */
 export const progressionLabels = (enums: ProgressionText['enums']) => ({
@@ -48,6 +50,10 @@ type ChipColor = 'default' | 'success' | 'warning' | 'error' | 'info';
 export const stateColor = (value: unknown, good: number, bad: number): ChipColor =>
     Number(value) === good ? 'success' : Number(value) === bad ? 'error' : 'default';
 
+/** The `Tag` severity for the same tri-state as {@link stateColor}. */
+export const stateSeverity = (value: unknown, good: number, bad: number): TagSeverity =>
+    Number(value) === good ? 'success' : Number(value) === bad ? 'danger' : 'secondary';
+
 export const copperOrUnknown = (copper: number | undefined | null, unknown = 'Unknown'): string =>
     copper === undefined || copper === null ? unknown : formatCopper(Number(copper));
 
@@ -79,65 +85,42 @@ export const CatalogNotice = ({ catalog }: { catalog?: CatalogVersionLike }) => 
     if (!catalog) return null;
     const values = { version: catalog.version, build: String(catalog.gameBuild), note: catalog.note };
     return catalog.isFixture
-        ? <Alert severity='warning' variant='outlined'>{fillTemplate(common.fixtureCatalog, values)}</Alert>
-        : <Typography variant='caption' color='text.secondary'>{fillTemplate(common.catalogVersion, values)}</Typography>;
+        ? <div role='alert'><Message severity='warn' text={fillTemplate(common.fixtureCatalog, values)} live={false} /></div>
+        : <span className='progression-caption'>{fillTemplate(common.catalogVersion, values)}</span>;
 };
 
 export const DemoChip = ({ isDemo }: { isDemo?: boolean }) => {
     const { common } = useTranslation(progressionText);
-    return isDemo ? <WithGlossary term='demo'><Chip size='small' color='warning' label={common.demoData} /></WithGlossary> : null;
+    return isDemo ? <WithGlossary term='demo'><Tag severity='warn' value={common.demoData} /></WithGlossary> : null;
 };
 
 export const Notes = ({ title, items, severity = 'info' }: { title: string; items?: string[]; severity?: 'info' | 'warning' }) => {
     if (!items || items.length === 0) return null;
     return (
-        <Alert severity={severity} variant='outlined'>
-            <Typography variant='subtitle2' component='div'>{title}</Typography>
-            <Box component='ul' sx={{ m: 0, pl: 2.5 }}>{items.map(item => <li key={item}><Typography variant='body2' component='span'>{item}</Typography></li>)}</Box>
-        </Alert>
+        <div role='alert'>
+            <Message severity={severity === 'warning' ? 'warn' : 'info'} live={false}>
+                <div className='progression-notes__title'>{title}</div>
+                <ul className='progression-notes__list'>{items.map(item => <li key={item}><span>{item}</span></li>)}</ul>
+            </Message>
+        </div>
     );
 };
 
 export const Panel = ({ title, action, children }: { title: string; action?: ReactNode; children: ReactNode }) => (
-    <Paper variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            <Typography variant='h6' component='h2'>{title}</Typography>
+    <Surface as='div' className='progression-panel'>
+        <div className='progression-panel__header'>
+            <h2 className='progression-panel__title'>{title}</h2>
             {action}
-        </Box>
+        </div>
         {children}
-    </Paper>
+    </Surface>
 );
 
-interface CommandOutcome {
-    isSuccess: boolean;
-    validationResults?: { message?: string }[];
-    exceptionMessages?: string[];
-}
-
-/** Runs a command, keeps the refusal text for display and calls `after` when it was accepted. */
-export const useRun = (after?: () => void) => {
+/** Binds a screen's command run view model to the screen's refresh and localized refusal texts. */
+export const useRunner = (runner: CommandRunViewModel, after?: () => void) => {
     const { common } = useTranslation(progressionText);
-    const [error, setError] = useState<string>();
-    const [busy, setBusy] = useState(false);
-    const run = useCallback(async (command: { execute: () => Promise<CommandOutcome> }) => {
-        setBusy(true);
-        setError(undefined);
-        try {
-            const result = await command.execute();
-            if (result.isSuccess) {
-                after?.();
-                return true;
-            }
-            const messages = [...(result.validationResults ?? []).map(v => v.message), ...(result.exceptionMessages ?? [])].filter(Boolean);
-            setError(messages.length > 0 ? messages.join(' ') : common.notAccepted);
-        } catch {
-            setError(common.sendFailed);
-        } finally {
-            setBusy(false);
-        }
-        return false;
-    }, [after, common]);
-    return { run, error, busy };
+    const run = useCallback((command: Parameters<CommandRunViewModel['run']>[0]) => runner.run(command, common, after), [runner, after, common]);
+    return { run, error: runner.error, busy: runner.busy };
 };
 
-export const RunError = ({ error }: { error?: string }) => error ? <Alert severity='error'>{error}</Alert> : null;
+export const RunError = ({ error }: { error?: string }) => error ? <Message severity='error' text={error} /> : null;

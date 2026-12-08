@@ -2,8 +2,10 @@ using System.Reactive.Linq;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Progression.Leveling;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Training.Visits;
 
@@ -40,6 +42,7 @@ public record ExportedTrainerVisits(
         Visits.Select(visit => visit.Trainer).Distinct(StringComparer.Ordinal).Count() == Visits.Length;
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("trainer-visits-observed")]
 public record TrainerVisitsObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, ExportedTrainerVisits Evidence);
 
@@ -71,9 +74,9 @@ public record CharacterTrainerVisits(CharacterId Id, WorkspaceId WorkspaceId, Ex
 [ReadModel]
 public record TrainingVisitPlan(TrainingBill Bill, TrainerVisit[] Visits)
 {
-    public static ISubject<IEnumerable<TrainingVisitPlan>> TrainingVisitPlanForCharacter(WorkspaceId workspaceId, CharacterId characterId, int targetLevel, IReadModels models) =>
+    public static ISubject<IEnumerable<TrainingVisitPlan>> TrainingVisitPlanForCharacter(WorkspaceId workspaceId, CharacterId characterId, TargetLevel targetLevel, IReadModels models) =>
         CharacterTrainerVisits.ObserveFor(workspaceId, characterId, models)
-            .Select(rows => Compose(rows.FirstOrDefault()?.Evidence, targetLevel)).AsLiveQuery();
+            .Select(rows => Compose(rows.FirstOrDefault()?.Evidence, targetLevel?.Value ?? 0)).AsLiveQuery();
 
     static IEnumerable<TrainingVisitPlan> Compose(ExportedTrainerVisits? evidence, int targetLevel) => targetLevel is > 0 and <= 255
         ? [new(TrainingBill.For(targetLevel, evidence), evidence?.Visits ?? [])] : [];

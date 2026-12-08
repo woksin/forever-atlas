@@ -7,6 +7,7 @@ using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Gear.GoalSetting;
 
@@ -14,7 +15,7 @@ namespace ForeverAtlas.Progression.Gear.GoalSetting;
 /// Sets the upgrade goal for one equipment slot. A character has at most one open goal per slot; a new one supersedes it.
 /// </summary>
 [Command]
-public record SetGearUpgradeGoal(WorkspaceId WorkspaceId, CharacterId CharacterId, int Slot, ItemKey Item, string? PathKey) : ICanProvideEventSourceId
+public record SetGearUpgradeGoal(WorkspaceId WorkspaceId, CharacterId CharacterId, GearSlot Slot, ItemKey Item, AcquisitionPathKey? PathKey) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
 
@@ -24,7 +25,7 @@ public record SetGearUpgradeGoal(WorkspaceId WorkspaceId, CharacterId CharacterI
             ? Event()
             : ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterId)]);
 
-    internal GearUpgradeGoalSet Event() => new(Slot, Item, string.IsNullOrWhiteSpace(PathKey) ? null : PathKey);
+    internal GearUpgradeGoalSet Event() => new(Slot.Value, Item, string.IsNullOrWhiteSpace(PathKey?.Value) ? null : PathKey?.Value);
 }
 
 public class SetGearUpgradeGoalValidator : CommandValidator<SetGearUpgradeGoal>
@@ -35,14 +36,15 @@ public class SetGearUpgradeGoalValidator : CommandValidator<SetGearUpgradeGoal>
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
         RuleFor(command => command.Item).NotNull();
         RuleFor(command => command)
-            .Must(command => command.Item is null || (FixtureCatalog.Item(command.Item.Value) is { } item && FixtureCatalog.SlotsFor(item.SlotType).Contains(command.Slot)))
+            .Must(command => command.Item is null || (FixtureCatalog.Item(command.Item.Value) is { } item && FixtureCatalog.SlotsFor(item.SlotType).Contains(command.Slot?.Value ?? 0)))
             .WithMessage("The item is not in the active catalog or does not fit that slot.");
         RuleFor(command => command)
-            .Must(command => command.Item is null || string.IsNullOrWhiteSpace(command.PathKey) ||
-                FixtureCatalog.SourcesFor(command.Item.Value).Any(source => source.PathKey == command.PathKey))
+            .Must(command => command.Item is null || string.IsNullOrWhiteSpace(command.PathKey?.Value) ||
+                FixtureCatalog.SourcesFor(command.Item.Value).Any(source => source.PathKey == command.PathKey?.Value))
             .WithMessage("The acquisition path does not belong to that item.");
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("gear-upgrade-goal-set")]
 public record GearUpgradeGoalSet(int Slot, ItemKey Item, string? PathKey);

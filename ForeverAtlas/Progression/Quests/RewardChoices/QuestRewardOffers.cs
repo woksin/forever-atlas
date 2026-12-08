@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Quests.RewardChoices;
 
@@ -39,5 +40,6 @@ public record ExportedQuestRewardOffers(int Version, DateTimeOffset ObservedAt, 
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("quest-reward-offers-observed")]
 public record QuestRewardOffersObserved(ImportBatchId ImportBatchId, ExportedQuestRewardOffers Evidence);

@@ -15,7 +15,7 @@ public class when_saving_a_character_specific_checklist : Specification
         var character = CharacterId.New();
         var owner = new WorkspaceContents(WorkspaceId.New(), false, [character.Value], []);
         var scope = ownsCharacter ? owner : new WorkspaceContents(WorkspaceId.New(), false, [], []);
-        var command = new SaveRaidPrepTemplate(scope.Id, new(Guid.NewGuid()), "Prep", [new(1, "Potion", 2, character, null)], []);
+        var command = new SaveRaidPrepTemplate(scope.Id, new(Guid.NewGuid()), new RaidPrepTemplateName("Prep"), [new(1, "Potion", 2, character, null)], []);
 
         command.Handle(scope).TryGetResult(out _).ShouldEqual(ownsCharacter);
     }

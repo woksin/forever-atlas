@@ -3,6 +3,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Deaths.Observing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Instances.Recaps;
 
@@ -41,11 +42,12 @@ public record InstanceRecap(string Id, string? Name, DateTimeOffset EnteredAt, D
 public record RunLootReceipt(int ItemId, int Quantity);
 public record RunEncounterObservation(int EncounterId, string Name, string Phase, DateTimeOffset At);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("instance-recaps-observed")]
 public record InstanceRecapsObserved(ImportBatchId ImportBatchId, ExportedInstanceRecaps Evidence);
 
 [ReadModel]
-public record InstanceRecapCard(CharacterId CharacterId, string CharacterName, InstanceRecap Run,
+public record InstanceRecapCard(CharacterId CharacterId, CharacterName CharacterName, InstanceRecap Run,
     int? ObservedDeaths, ExportedRepairQuote? RepairQuote)
 {
     public static ISubject<IEnumerable<InstanceRecapCard>> InstanceRecapsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
@@ -66,6 +68,6 @@ public record InstanceRecapCard(CharacterId CharacterId, string CharacterName, I
         bool During(DateTimeOffset at) => run.ExitedAt is { } exit && at > run.EnteredAt && at < exit;
         var count = deaths?.Count(death => During(death.At));
         var quote = character.RepairQuote is { } seen && During(seen.ObservedAt) ? seen : null;
-        return new(character.Id, character.Name.Value, run, count > 0 ? count : null, quote);
+        return new(character.Id, character.Name, run, count > 0 ? count : null, quote);
     }
 }

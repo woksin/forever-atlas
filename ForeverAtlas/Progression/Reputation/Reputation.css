@@ -1,0 +1,111 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.reputation-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+}
+
+.reputation-stack--tight {
+    gap: 4px;
+}
+
+.reputation-stack--small {
+    gap: 8px;
+}
+
+.reputation-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.reputation-card[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+}
+
+.reputation-text,
+.reputation-body,
+.reputation-heading,
+.reputation-caption {
+    margin: 0;
+}
+
+.reputation-heading {
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.reputation-body {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.reputation-caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.reputation-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.reputation-list {
+    margin: 0;
+    padding-inline-start: 20px;
+}
+
+.reputation-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 130px;
+    flex: 0 0 auto;
+}
+
+@media (width < 600px) {
+    .reputation-field {
+        flex: 1 1 100%;
+    }
+
+    .reputation-row > button {
+        min-block-size: 44px;
+    }
+}
+
+.reputation-help {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.reputation-help--error {
+    color: var(--cratis-danger-text);
+}
+
+.reputation-subheading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.reputation-row--start {
+    align-items: flex-start;
+}
+
+.reputation-row--column {
+    flex-direction: column;
+    align-items: flex-start;
+}
+
+.reputation-row--nowrap {
+    flex-wrap: nowrap;
+}
+
+.reputation-field--wide {
+    min-inline-size: 220px;
+}

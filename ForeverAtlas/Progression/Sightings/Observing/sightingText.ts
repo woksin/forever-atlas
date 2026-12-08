@@ -1,4 +1,4 @@
-import { defineTranslations } from '@cratis/arc.react';
+import { defineTranslations } from '@cratis/arc/localization';
 
 export const sightingText = defineTranslations('en', {
     empty: 'No rare or elite sightings observed yet.',

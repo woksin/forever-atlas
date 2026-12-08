@@ -1,0 +1,139 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.raids-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+}
+
+.raids-stack--cozy {
+    gap: 12px;
+}
+
+.raids-stack--tight {
+    gap: 4px;
+}
+
+.raids-stack--small {
+    gap: 8px;
+}
+
+.raids-stack--start {
+    align-items: flex-start;
+}
+
+.raids-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.raids-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.raids-card[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+}
+
+.raids-text,
+.raids-body,
+.raids-caption,
+.raids-heading,
+.raids-subheading {
+    margin: 0;
+}
+
+.raids-heading {
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.raids-subheading {
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.raids-body {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.raids-caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.raids-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.raids-warning {
+    color: var(--cratis-warning-text);
+}
+
+.raids-tag-gap {
+    margin-inline-start: 8px;
+}
+
+.raids-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+@media (width < 600px) {
+    .raids-form > .MuiTextField-root,
+    .raids-form > button {
+        inline-size: 100%;
+    }
+
+    .raids-actions > button {
+        min-block-size: 44px;
+    }
+}
+
+.raids-link-start {
+    align-self: flex-start;
+}
+
+.raids-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.raids-field--wide {
+    min-inline-size: 220px;
+}
+
+@media (width < 600px) {
+    .raids-field {
+        inline-size: 100%;
+    }
+}
+
+.raids-cell--category {
+    inline-size: 110px;
+}
+
+.raids-cell--state {
+    inline-size: 150px;
+}
+
+.raids-cell--actions {
+    inline-size: 230px;
+}
+
+.raids-link {
+    align-self: start;
+    font-size: 0.929em;
+}

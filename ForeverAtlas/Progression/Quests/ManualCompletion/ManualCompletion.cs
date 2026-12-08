@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Quests.ManualCompletion;
 
@@ -21,5 +22,6 @@ public class MarkQuestCompleteManuallyValidator : CommandValidator<MarkQuestComp
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("quest-marked-complete-manually")]
 public record QuestMarkedCompleteManually(QuestKey Quest, DateTimeOffset MarkedAt);

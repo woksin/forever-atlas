@@ -3,7 +3,7 @@
 
 import { defineTranslations } from '@cratis/arc/localization';
 
-export const groupRunPrepText = defineTranslations('en', {
+const english = {
     title: 'Group run prep',
     intro: 'Check the last stored observations before a raid or dungeon. This is not a live readiness check.',
     character: 'Character',
@@ -75,7 +75,9 @@ export const groupRunPrepText = defineTranslations('en', {
     copied: 'Summary copied.',
     copyFailed: 'Clipboard unavailable. Select and copy the preview.',
     summary: 'Group run prep summary',
-}).with('nb', {
+};
+
+const norwegianBokmal = {
     title: 'Gruppeforberedelser',
     intro: 'Sjekk sist lagrede observasjoner før et raid eller en instans. Dette er ikke en sanntidssjekk.',
     character: 'Figur',
@@ -147,4 +149,6 @@ export const groupRunPrepText = defineTranslations('en', {
     copied: 'Sammendraget er kopiert.',
     copyFailed: 'Utklippstavlen er utilgjengelig. Marker og kopier forhåndsvisningen.',
     summary: 'Sammendrag av gruppeforberedelser',
-});
+};
+
+export const groupRunPrepText = defineTranslations('en', english, { nb: norwegianBokmal });

@@ -1,0 +1,55 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.raid-night__card {
+    padding: 16px;
+}
+
+.raid-night__stack,
+.raid-night__list-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.raid-night__list-stack {
+    gap: 16px;
+}
+
+.raid-night__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.raid-night__summary {
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.raid-night__text {
+    margin: 0;
+}
+
+.raid-night__muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.raid-night__list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding-inline-start: 24px;
+}
+
+.raid-night__details {
+    border-block-end: 1px solid var(--cratis-surface-border);
+}
+
+.raid-night__summary-row {
+    cursor: pointer;
+    padding-block: 12px;
+}
+
+.raid-night__details-body {
+    padding-block-end: 16px;
+}

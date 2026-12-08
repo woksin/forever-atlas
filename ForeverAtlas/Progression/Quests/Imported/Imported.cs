@@ -1,10 +1,12 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Quests.Imported;
 
 /// <summary>Undated positive evidence from a source file. It does not establish the current quest or attunement state.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("quest-completions-imported")]
 public record QuestCompletionsImported(ImportBatchId ImportBatchId, string Source, string SourceRevision, int[] CompletedQuestIds);
 

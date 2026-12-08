@@ -1,0 +1,163 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.raid-prep-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-inline-size: 0;
+}
+
+.raid-prep-stack--form {
+    gap: 12px;
+}
+
+.raid-prep-stack--small {
+    gap: 8px;
+}
+
+.raid-prep-stack--tight {
+    gap: 4px;
+}
+
+.raid-prep-stack--start {
+    align-items: flex-start;
+}
+
+.raid-prep-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.raid-prep-row--center {
+    align-items: center;
+}
+
+.raid-prep-card[data-cratis-part='root'] {
+    padding: 12px;
+}
+
+@media (min-width: 600px) {
+    .raid-prep-card[data-cratis-part='root'] {
+        padding: 16px;
+    }
+}
+
+.raid-prep-text,
+.raid-prep-title,
+.raid-prep-heading,
+.raid-prep-body,
+.raid-prep-caption {
+    margin: 0;
+}
+
+.raid-prep-title {
+    font-size: 1.714em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.raid-prep-heading {
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.raid-prep-body {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.raid-prep-caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.raid-prep-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.raid-prep-tag-gap {
+    margin-inline-start: 4px;
+}
+
+.raid-prep-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+@media (width < 600px) {
+    .raid-prep-row--form > * {
+        inline-size: 100%;
+    }
+}
+
+.raid-prep-fieldset {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 8px;
+}
+
+.raid-prep-legend {
+    padding-inline: 4px;
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.raid-prep-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.raid-prep-form--small {
+    gap: 8px;
+}
+
+.raid-prep-subheading {
+    margin: 0;
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.raid-prep-strong {
+    margin: 0;
+    font-weight: 600;
+}
+
+.raid-prep-list {
+    margin: 0;
+    padding-inline-start: 20px;
+}
+
+.raid-prep-item {
+    margin-block-end: 8px;
+}
+
+.raid-prep-self-start {
+    align-self: flex-start;
+}
+
+.raid-prep-wrap {
+    overflow-wrap: anywhere;
+}
+
+.raid-prep-field--select {
+    min-inline-size: 165px;
+}
+
+.raid-prep-field--fill {
+    flex: 1;
+}
+
+.raid-prep-error {
+    color: var(--cratis-danger-text);
+}
+
+.raid-prep-field textarea {
+    box-sizing: border-box;
+    inline-size: 100%;
+    resize: vertical;
+}

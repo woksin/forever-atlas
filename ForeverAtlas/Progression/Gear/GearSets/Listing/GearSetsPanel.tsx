@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../../Design/QueryState';
 import { formatRelative } from '../../../../Design/format';
@@ -12,7 +12,7 @@ import { gearText, GearText } from '../../gearText';
 import { GearSetsForCharacter } from './Listing';
 import { GearSetsImport } from './GearSetsImport';
 import { gearSetAddons, notFoundPlace, placeLabel } from './gearSetLabels';
-import { scrollTableSx } from '../../../../Design/responsive';
+import '../../Gear.css';
 
 type Overview = ReturnType<typeof GearSetsForCharacter.use>[0]['data'][number];
 type SetView = Overview['sets'][number];
@@ -23,40 +23,40 @@ const itemText = (slot: SlotView, text: GearText['sets']): string => slot.itemId
 const GearSetCard = ({ set }: { set: SetView }) => {
     const { common, sets: text } = useTranslation(gearText);
     return (
-    <Box component='section' aria-label={fillTemplate(text.gearSet, { name: set.name })} sx={{ display: 'grid', gap: 0.5 }}>
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography component='h3' variant='subtitle1'>{set.name}</Typography>
-            <Chip size='small' variant='outlined' label={gearSetAddons[Number(set.source)] ?? text.unknownAddon} />
-            {set.notFound > 0 && <Chip size='small' color='warning' variant='outlined' label={fillTemplate(text.notFound, { count: set.notFound })} />}
-        </Box>
-        <Typography variant='caption' color='text.secondary'>
+    <section aria-label={fillTemplate(text.gearSet, { name: set.name })} className='gear-stack gear-stack--tight'>
+        <div className='gear-row'>
+            <h3 className='gear-heading'>{set.name}</h3>
+            <Tag value={gearSetAddons[Number(set.source)] ?? text.unknownAddon} severity='secondary' />
+            {set.notFound > 0 && <Tag value={fillTemplate(text.notFound, { count: set.notFound })} severity='warn' />}
+        </div>
+        <span className='gear-muted gear-caption'>
             {fillTemplate(text.saved, { when: set.observedAt ? formatRelative(set.observedAt) : text.timeUnknown, imported: formatRelative(set.importedAt) })}
-        </Typography>
-        <TableContainer>
-            <Table size='small' aria-label={fillTemplate(text.slotsOf, { name: set.name })} sx={scrollTableSx}>
-                <TableHead>
-                    <TableRow>
-                        <TableCell>{text.slot}</TableCell>
-                        <TableCell>{text.item}</TableCell>
-                        <TableCell>{text.lastObserved}</TableCell>
-                    </TableRow>
-                </TableHead>
-                <TableBody>
+        </span>
+        <div className='gear-scroll'>
+            <table className='gear-table' aria-label={fillTemplate(text.slotsOf, { name: set.name })}>
+                <thead>
+                    <tr>
+                        <th scope='col'>{text.slot}</th>
+                        <th scope='col'>{text.item}</th>
+                        <th scope='col'>{text.lastObserved}</th>
+                    </tr>
+                </thead>
+                <tbody>
                     {set.slots.map(slot => (
-                        <TableRow key={slot.slot}>
-                            <TableCell component='th' scope='row'>{slot.slotName}</TableCell>
-                            <TableCell>{itemText(slot, text)}</TableCell>
-                            <TableCell>
+                        <tr key={slot.slot}>
+                            <th scope='row'>{slot.slotName}</th>
+                            <td>{itemText(slot, text)}</td>
+                            <td>
                                 {Number(slot.place) === notFoundPlace
-                                    ? <Typography variant='body2' color='warning.main'>{placeLabel(text.places, slot.place, common.unknown)}</Typography>
+                                    ? <span className='gear-warning'>{placeLabel(text.places, slot.place, common.unknown)}</span>
                                     : placeLabel(text.places, slot.place, common.unknown)}
-                            </TableCell>
-                        </TableRow>
+                            </td>
+                        </tr>
                     ))}
-                </TableBody>
-            </Table>
-        </TableContainer>
-    </Box>
+                </tbody>
+            </table>
+        </div>
+    </section>
     );
 };
 
@@ -69,21 +69,21 @@ export const GearSetsPanel = ({ workspaceId, characterId }: { workspaceId: Guid;
         ? [!overview.equipmentObserved && text.equipment, !overview.bagsObserved && text.bags, !overview.bankObserved && text.bank].filter(Boolean)
         : [];
     return (
-        <QueryState {...query} isEmpty={!overview} emptyMessage={text.empty}>
+        <QueryState {...query} hasData={query.hasData} isEmpty={!overview} emptyMessage={text.empty}>
             {overview && (
                 <Panel title={text.title} action={<DemoChip isDemo={overview.isDemo} />}>
-                    <Box sx={{ display: 'grid', gap: 2 }}>
-                        <Typography variant='body2' color='text.secondary'>
+                    <div className='gear-stack gear-stack--loose'>
+                        <p className='gear-text gear-muted'>
                             {text.intro}
-                        </Typography>
+                        </p>
                         {overview.sets.length > 0 && unobserved.length > 0 && (
-                            <Alert severity='info'>{fillTemplate(text.unobservedNote, { list: unobserved.join(', ') })}</Alert>
+                            <div role='alert'><Message severity='info' text={fillTemplate(text.unobservedNote, { list: unobserved.join(', ') })} live={false} /></div>
                         )}
                         {overview.sets.length === 0
-                            ? <Typography color='text.secondary'>{text.none}</Typography>
+                            ? <p className='gear-text gear-muted'>{text.none}</p>
                             : overview.sets.map((set, index) => <GearSetCard key={`${set.source}-${set.name}-${index}`} set={set} />)}
                         <GearSetsImport workspaceId={workspaceId} characterId={characterId} isDemo={overview.isDemo} />
-                    </Box>
+                    </div>
                 </Panel>
             )}
         </QueryState>

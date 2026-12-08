@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Alert, Stack, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { useSearchParams } from 'react-router-dom';
@@ -24,6 +24,7 @@ import { RaidPrepChecklistView } from './Readiness/RaidPrepChecklistView';
 import { RaidPrepInWorkspace } from './Readiness/Readiness';
 import { RaidPrepTemplateForm } from './Templates/RaidPrepTemplateForm';
 import { raidPrepText } from './raidPrepText';
+import './RaidPrep.css';
 
 const planAllowsRestock = (plan: RaidPlan | undefined, characterId: string): boolean => !!plan && !plan.cancelled &&
     (plan.characters.length === 0 || plan.characters.some(character => character.toString() === characterId));
@@ -58,25 +59,25 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo, requestedCharacterId, requeste
 
     return (
         <>
-            {!isDemo && <QueryState {...notes} isEmpty={false}>
+            {!isDemo && <QueryState {...notes} hasData={notes.hasData} isEmpty={false}>
                 {encounterNotes && <EncounterNotesEditor workspaceId={workspaceId} rows={encounterNotes} requestedNote={requestedNote} />}
             </QueryState>}
             <GroupRunPrepCard workspaceId={workspaceId} roster={roster} raids={raids} prep={prep} names={names} now={now} isDemo={isDemo}
                 requestedCharacterId={requestedCharacterId} requestedPlanId={requestedPlanId} encounterNotes={encounterNotes} />
             {!isDemo && <GuildPointsSummary workspaceId={workspaceId} characters={characters} />}
-            <QueryState {...prep} isEmpty={!overview} emptyMessage={text.noData}>
+            <QueryState {...prep} hasData={prep.hasData} isEmpty={!overview} emptyMessage={text.noData}>
                 {overview && <>
-                    <QueryState {...roster}>
+                    <QueryState {...roster} hasData={roster.hasData}>
                         <RaidPrepTemplateForm workspaceId={workspaceId} templates={overview.templates} characters={characters} />
-                        <QueryState {...raids}>
+                        <QueryState {...raids} hasData={raids.hasData}>
                             <RaidPrepAssignmentForm workspaceId={workspaceId} templates={overview.templates} characters={characters} raids={plans} />
                         </QueryState>
                     </QueryState>
-                    <Typography component='h2' variant='h2'>{text.readiness}</Typography>
-                    <Typography variant='body2' color='text.secondary'>
+                    <h2 className='raid-prep-heading'>{text.readiness}</h2>
+                    <p className='raid-prep-body raid-prep-muted'>
                         {text.policy}
-                    </Typography>
-                    {overview.checklists.length === 0 && <Typography color='text.secondary'>{text.noChecklists}</Typography>}
+                    </p>
+                    {overview.checklists.length === 0 && <p className='raid-prep-text raid-prep-muted'>{text.noChecklists}</p>}
                     {overview.checklists.map(checklist => {
                         const linked = checklist.assignment.raidPlanId;
                         const plan = linked ? plansById.get(linked.toString()) : undefined;
@@ -102,12 +103,12 @@ export const RaidPrepPage = () => {
     const raidPlanId = params.get('plan') ?? undefined;
     const note = params.get('encounter') ?? undefined;
     return (
-        <Stack component='section' spacing={2.5}>
-            <Typography component='h1' variant='h1'>{text.title}</Typography>
+        <section className='raid-prep-stack'>
+            <h1 className='raid-prep-title'>{text.title}</h1>
             {selected ? <WorkspaceRaidPrep key={`${selected.id}:${characterId ?? ''}:${raidPlanId ?? ''}:${note ?? ''}`} workspaceId={selected.id} isDemo={selected.isDemo}
                 requestedCharacterId={characterId} requestedPlanId={raidPlanId} requestedNote={note} /> : isFailed
-                ? <Alert severity='error'>{text.workspacesFailed}</Alert>
-                : <Typography color='text.secondary'>{isLoading ? text.loading : text.chooseWorkspace}</Typography>}
-        </Stack>
+                ? <Message severity='error' text={text.workspacesFailed} />
+                : <p className='raid-prep-text raid-prep-muted'>{isLoading ? text.loading : text.chooseWorkspace}</p>}
+        </section>
     );
 };

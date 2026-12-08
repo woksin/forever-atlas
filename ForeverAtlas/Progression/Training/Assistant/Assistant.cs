@@ -10,7 +10,7 @@ namespace ForeverAtlas.Progression.Training.Assistant;
 [ReadModel]
 public record TrainingAssistant(
     int? Level, bool IsDemo, TrainingBudget Budget, TrainerListing[] Services, long? TrainingCostCopper,
-    bool? TrainingCovered, int? NextTrainingLevel)
+    bool? TrainingCovered, TrainingRequirementLevel? NextTrainingLevel)
 {
     public static ISubject<IEnumerable<TrainingAssistant>> TrainingAssistantForCharacter(
         WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
@@ -32,7 +32,7 @@ public record TrainingAssistant(
         var total = Subtotal(training, level);
         var nextLevel = training.Where(row => (row.State is "available" or "unavailable") && row.RequiredLevel > level)
             .Select(row => row.RequiredLevel).Min();
-        return new(level, character.IsDemo, budget, services, total, budget.Covers(total), nextLevel);
+        return new(level, character.IsDemo, budget, services, total, budget.Covers(total), nextLevel is { } required ? new(required) : null);
     }
 
     static long? Subtotal(TrainerListing[] training, int? level)

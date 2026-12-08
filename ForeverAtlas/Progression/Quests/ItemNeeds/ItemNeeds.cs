@@ -4,6 +4,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Stock.Claims;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Quests.ItemNeeds;
 
@@ -24,6 +25,7 @@ public record ExportedQuestItemNeeds(int Version, DateTimeOffset ObservedAt, Que
     internal ExportedQuestItemNeeds Merge(ExportedQuestItemNeeds? prior) => prior is null || ObservedAt > prior.ObservedAt ? this : prior;
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("quest-item-needs-observed")]
 public record QuestItemNeedsObserved(ImportBatchId ImportBatchId, ExportedQuestItemNeeds Evidence);
 
