@@ -53,7 +53,7 @@ internal static class LocalFileHandle
     static int UnixReadFlags()
     {
         // O_NONBLOCK avoids waiting on substituted FIFOs; O_CLOEXEC keeps the descriptor private.
-        if (OperatingSystem.IsMacOS()) return 0x21000104; // O_NOFOLLOW_ANY | O_CLOEXEC | O_NOFOLLOW | O_NONBLOCK
+        if (OperatingSystem.IsMacOS()) return 0x21000004; // O_NOFOLLOW_ANY includes the leaf and is mutually exclusive with O_NOFOLLOW.
         const int linuxFlags = 0x80800; // O_CLOEXEC | O_NONBLOCK
         var noFollow = RuntimeInformation.ProcessArchitecture is Architecture.Arm or Architecture.Arm64 ? 0x8000 : 0x20000;
         return linuxFlags | noFollow;

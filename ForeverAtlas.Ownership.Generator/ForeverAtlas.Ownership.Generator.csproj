@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <!-- Compile-time only: loaded by ForeverAtlas as an analyzer reference and never copied into any app output or release bundle. -->
+    <PropertyGroup>
+        <TargetFramework>netstandard2.0</TargetFramework>
+        <LangVersion>latest</LangVersion>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+        <IsRoslynComponent>true</IsRoslynComponent>
+        <EnforceExtendedAnalyzerRules>true</EnforceExtendedAnalyzerRules>
+        <RootNamespace>ForeverAtlas.Ownership.Generator</RootNamespace>
+        <NoWarn>$(NoWarn);RS1036;RS2008</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" PrivateAssets="all" />
+        <!-- netstandard2.0's implicit NETStandard.Library pulls Microsoft.NETCore.Platforms 1.1.0 (proprietary .NET Library terms);
+             lift it to the MIT-licensed metadata-only release. Build-time only. -->
+        <PackageReference Include="Microsoft.NETCore.Platforms" Version="7.0.4" PrivateAssets="all" />
+    </ItemGroup>
+</Project>

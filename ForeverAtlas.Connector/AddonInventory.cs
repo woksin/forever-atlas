@@ -140,7 +140,7 @@ internal static partial class AddonInventory
     static string[]? DistinctDependencies(IEnumerable<string> names) => names.All(name => DependencyName().IsMatch(name) && !PathLike().IsMatch(name))
         ? names.Distinct(StringComparer.OrdinalIgnoreCase).Take(MaximumNames + 1).ToArray() : null;
 
-    static IEnumerable<string> Variables(string value) => value.Split([',', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Where(VariableName().IsMatch);
+    static IEnumerable<string> Variables(string value) => value.Split([',', ' ', '\t'], StringSplitOptions.RemoveEmptyEntries).Where(name => VariableName().IsMatch(name));
 
     static string[] Names(string directory, int limit)
     {
