@@ -57,10 +57,14 @@ export function json(text) {
     }
 }
 
+// Returns null while an observable query has not produced its first value (Arc answers HTTP 202 NotReady).
 export function queryRows(body) {
+    if (body === notReady) return null;
     requireProof(body?.isSuccess === true && Array.isArray(body.data), 'Query did not return a successful collection.');
     return body.data;
 }
+
+const notReady = Symbol('notReady');
 
 export function loopback(path, { status = 200, body, cookie } = {}) {
     const headers = Object.entries(appHeaders).map(([name, value]) => `${name}: ${value}`);
@@ -70,6 +74,7 @@ export function loopback(path, { status = 200, body, cookie } = {}) {
     if (body) args.push('--post-data', JSON.stringify(body));
     const result = compose(['exec', '-T', 'app', '/bin/busybox', 'wget', '-S', '-O', '-', '-T', '15', ...args, `${origin}${path}`]);
     const statuses = [...result.stderr.matchAll(/^\s*HTTP\/\d\.\d (\d{3})\b/gm)].map(match => Number(match[1]));
+    if (!body && status === 200 && statuses.length === 1 && statuses[0] === 202) return notReady;
     requireProof(statuses.length === 1 && statuses[0] === status,
         `Loopback ${path.split('?')[0]}: expected HTTP ${status}; got ${statuses.join(', ') || 'no status'}.`);
     if (status === 204) {

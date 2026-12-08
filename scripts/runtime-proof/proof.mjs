@@ -113,7 +113,7 @@ async function prove() {
         workspaceId = created.response;
         characterList = `/api/characters/roster/directory/characters-in-workspace?${new URLSearchParams({ workspaceId })}`;
         await waitForProjection(
-            () => workspaces().some(({ id }) => id === workspaceId) && characters().length > 0,
+            () => workspaces()?.some(({ id }) => id === workspaceId) === true && characters()?.length > 0,
             'Demo workspace and roster did not both appear within 45 seconds.');
         return 'Import returned HTTP 200/success; the new workspace and nonempty roster were visible.';
     })) return;
@@ -123,7 +123,11 @@ async function prove() {
         const deleted = loopback('/api/workspaces/workspace/deletion', { cookie, body: { workspaceId, confirmation: 'DELETE' } });
         requireProof(deleted?.isSuccess === true, 'Deletion command returned HTTP 200 without success.');
         await waitForProjection(
-            () => !workspaces().some(({ id }) => id === workspaceId) && characters().length === 0,
+            () => {
+                const listed = workspaces();
+                const roster = characters();
+                return listed !== null && roster !== null && !listed.some(({ id }) => id === workspaceId) && roster.length === 0;
+            },
             'Workspace and roster were not both absent from successful queries within 45 seconds.');
         return 'Deletion returned HTTP 200/success; the workspace disappeared from the listing and its roster became empty.';
     });
