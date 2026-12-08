@@ -135,8 +135,33 @@ async function prove() {
     });
 }
 
+// Evidence only: observer ids, failure kinds, attempt counts and top code frames; never partition keys, messages or data.
+async function recordFailedPartitions() {
+    const lines = ['Unresolved failed partitions reported by Chronicle Workbench (all observers).'];
+    try {
+        const get = await workbench();
+        const failures = (await get('observation/all-failed-partitions')).filter(({ isResolved }) => isResolved !== true);
+        lines.push(`Count: ${failures.length}`);
+        const tally = new Map();
+        for (const { observerId, isQuarantined, attempts = [] } of failures) {
+            const last = attempts.at(-1) ?? {};
+            const frames = String(last.stackTrace ?? '').split('\n')
+                .map(line => /^\s*at ([\w.`<>+|]{1,160})\(/.exec(line)?.[1]).filter(Boolean).slice(0, 4);
+            const id = /^[\w.:`+-]{1,120}$/.test(observerId ?? '') ? observerId : '(unlisted id)';
+            const key = `${id} kind=${last.kind ?? '?'} quarantined=${isQuarantined === true} attempts=${attempts.length}\n    ${frames.join('\n    ')}`;
+            tally.set(key, (tally.get(key) ?? 0) + 1);
+        }
+        for (const [key, count] of [...tally].slice(0, 20)) lines.push(`${count}x ${key}`);
+    } catch (error) {
+        lines.push(error instanceof ProbeError ? `Unavailable: ${error.message}` : 'Unavailable (details withheld).');
+    }
+    mkdirSync(resultsDir, { recursive: true });
+    writeFileSync(join(resultsDir, 'failed-partitions.txt'), `${lines.join('\n')}\n`);
+}
+
 report();
 if (!process.argv.includes('--initialize')) {
     await prove();
+    await recordFailedPartitions();
     process.exitCode = Object.values(results).some(({ status }) => status !== 'PASS') ? 1 : 0;
 }
