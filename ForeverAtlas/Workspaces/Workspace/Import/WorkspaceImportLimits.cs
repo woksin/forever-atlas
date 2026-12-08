@@ -1,3 +1,4 @@
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Inventory.Restock.Substitutions;
 using ForeverAtlas.Characters.WeaponSkills.Observing;
 using ForeverAtlas.Progression.Gear.ItemSets.Observing;
@@ -348,15 +349,58 @@ public static class WorkspaceImportLimits
 
     /// <summary>The first section of the file that holds more than is imported, or null when every section is within its cap.</summary>
     /// <param name="root">The file's root object.</param>
-    public static string? Exceeded(JsonElement root)
+    public static string? Exceeded(JsonElement root) => Exceeded(root, []);
+
+    /// <summary>The first section of the file that holds more than is imported, counting the caps discovered sections declare
+    /// among the legacy ones: a rule sits before the first legacy cap whose index times ten is greater than its order.</summary>
+    /// <param name="root">The file's root object.</param>
+    /// <param name="rules">The cap rules of the discovered sections; their paths are reported like the legacy ones.</param>
+    public static string? Exceeded(JsonElement root, IEnumerable<BackupCapRule> rules)
     {
-        foreach (var (path, cap) in _caps)
+        var discovered = rules.OrderBy(rule => rule.Order).ToArray();
+        var next = 0;
+        for (var index = 0; index < _caps.Length; index++)
         {
-            if (Lengths(root, path, 0).Any(length => length > cap)) return string.Join('.', path.Where(part => part != Any));
+            for (; next < discovered.Length && discovered[next].Order < index * 10; next++)
+                if (Over(root, discovered[next].Path, discovered[next].Limit) is { } early) return early;
+            if (Over(root, _caps[index].Path, _caps[index].Cap) is { } legacy) return legacy;
         }
+
+        for (; next < discovered.Length; next++)
+            if (Over(root, discovered[next].Path, discovered[next].Limit) is { } late) return late;
 
         return Lengths(root, ["accountExports", Any, "characters"], 0).Sum(length => (long)length) > MaxCharacters ? "accountExports.characters" : null;
     }
+
+    /// <summary>The index in the cap list of the one row with the path; throws when the path is missing or appears twice.</summary>
+    /// <param name="path">Property names from the root; "*" stands for every element of an array.</param>
+    internal static int LegacyCapIndex(string[] path)
+    {
+        var found = Enumerable.Range(0, _caps.Length).Where(index => _caps[index].Path.SequenceEqual(path, StringComparer.Ordinal)).ToArray();
+        return found.Length == 1
+            ? found[0]
+            : throw new InvalidOperationException($"The legacy cap '{string.Join('.', path)}' {(found.Length == 0 ? "does not exist" : "is not unique")}.");
+    }
+
+    /// <summary>Requires a released section to repeat every legacy cap of its name exactly: the same path, the legacy limit and the legacy order.
+    /// A missing or changed replacement fails at startup rather than silently disabling a cap.</summary>
+    /// <param name="section">The section's name, the first part of the legacy cap paths.</param>
+    /// <param name="rules">The cap rules the section declares.</param>
+    internal static void RequireOwnedCaps(string section, IEnumerable<BackupCapRule> rules)
+    {
+        var declared = rules.ToArray();
+        for (var index = 0; index < _caps.Length; index++)
+        {
+            var (path, cap) = _caps[index];
+            if (!path[0].Equals(section, StringComparison.OrdinalIgnoreCase)) continue;
+            var matching = declared.Where(rule => rule.Path.SequenceEqual(path, StringComparer.Ordinal)).ToArray();
+            if (matching.Length != 1 || matching[0].Limit != cap || matching[0].Order != index * 10)
+                throw new InvalidOperationException($"The backup section '{section}' does not repeat the legacy cap '{string.Join('.', path.Where(part => part != Any))}' exactly.");
+        }
+    }
+
+    static string? Over(JsonElement root, string[] path, int cap) =>
+        Lengths(root, path, 0).Any(length => length > cap) ? string.Join('.', path.Where(part => part != Any)) : null;
 
     // Every property that the reader could bind to the name is followed, so a second spelling of a name is counted too.
     static IEnumerable<int> Lengths(JsonElement node, string[] path, int index)

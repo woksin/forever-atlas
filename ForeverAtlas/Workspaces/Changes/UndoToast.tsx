@@ -1,10 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Button, Snackbar } from '@mui/material';
+import { useUndoToast as useToastOffer } from '../../Design/useUndoToast';
 import { changesText } from './changesText';
 import { RecentChangeKind } from './RecentChangeKind';
 import { UndoAvailability } from './UndoAvailability';
@@ -42,31 +42,34 @@ export const useUndoToast = (workspaceId?: Guid) => {
     const found = expected && rows.find(row =>
         row.id > expected.after && row.undo === UndoAvailability.available && matches(row, expected.change));
 
+    const toastOffer = useToastOffer();
     const cancel = () => setExpected(undefined);
     const expect = (change: ExpectedChange) => {
         undoing.clear();
         setExpected({ change, after: newest });
     };
-    const close = () => {
-        cancel();
-        undoing.clear();
-    };
-    const message = undoing.error ?? (found?.kind === RecentChangeKind.goalArchived ? text.toast.goalArchived
+    const message = found?.kind === RecentChangeKind.goalArchived ? text.toast.goalArchived
         : found?.kind === RecentChangeKind.wantedItemRemoved ? text.toast.wantedItemRemoved
-        : text.toast.changed);
+        : text.toast.changed;
+    const foundId = found?.id;
 
-    const element = (
-        <Snackbar
-            open={!!found || !!undoing.error}
-            autoHideDuration={10000}
-            onClose={(_, reason) => { if (reason !== 'clickaway') close(); }}
-            message={message}
-            action={found && !undoing.error
-                ? <Button color='inherit' size='small' disabled={undoing.busy}
-                    onClick={() => { void undoing.undo(found.id, found.streamId).then(done => { if (done) cancel(); }); }}>{text.undo}</Button>
-                : undefined}
-        />
-    );
+    // One toast per recorded change; its Undo runs the undo command and the toast says why when it is refused.
+    useEffect(() => {
+        if (!found) return;
+        const { id, streamId } = found;
+        toastOffer.offer({
+            message,
+            actionLabel: text.undo,
+            failedMessage: text.undoFailed,
+            durationMs: 10000,
+            undo: async () => {
+                const refusal = await undoing.attempt(id, streamId);
+                if (!refusal) cancel();
+                return refusal;
+            },
+            onClosed: cancel,
+        });
+    }, [foundId]); // offered once per recorded change, not on every render
 
-    return { expect, cancel, element };
+    return { expect, cancel, element: null as ReactNode };
 };

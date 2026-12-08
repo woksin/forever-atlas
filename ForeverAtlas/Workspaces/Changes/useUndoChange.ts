@@ -36,5 +36,19 @@ export const useUndoChange = (workspaceId?: Guid) => {
         }
     };
 
-    return { busy, error, undo, clear: useCallback(() => setError(undefined), []) };
+    /** Runs the undo without touching `busy` or `error`; resolves with the refusal text, or `undefined` when it went through. */
+    const attempt = async (changeId: number, streamId?: Guid | null): Promise<string | undefined> => {
+        if (!workspaceId) return text.undoFailed;
+        try {
+            command.workspaceId = workspaceId;
+            command.changeId = changeId;
+            command.streamId = streamId ?? undefined;
+            const outcome = await command.execute();
+            return outcome.isSuccess ? undefined : undoRefusalText(outcome.validationResults, text.refusals) || text.undoFailed;
+        } catch {
+            return text.undoFailed;
+        }
+    };
+
+    return { busy, error, undo, attempt, clear: useCallback(() => setError(undefined), []) };
 };

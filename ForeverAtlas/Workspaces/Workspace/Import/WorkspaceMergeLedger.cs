@@ -1,4 +1,5 @@
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
 
@@ -8,6 +9,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import;
 /// </summary>
 /// <param name="Fingerprint">SHA-256 of the file's text.</param>
 /// <param name="Sections">The sections the merge wrote entries for, with the choice the player made for each.</param>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-export-merged")]
 public record WorkspaceExportMerged(string Fingerprint, WorkspaceMergedSection[] Sections);
 

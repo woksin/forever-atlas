@@ -57,7 +57,7 @@ public class when_importing_private_group_history : Specification
             ControllerContext = new ControllerContext { HttpContext = http }
         };
 
-        Assert.IsType<NoContentResult>(await controller.Import(id, CancellationToken.None));
+        Assert.IsType<NoContentResult>(await controller.Import(id));
         body.Position.ShouldEqual(0L);
     }
 }

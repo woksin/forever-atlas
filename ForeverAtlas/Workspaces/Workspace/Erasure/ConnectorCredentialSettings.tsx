@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { hasDirectLoopbackSession } from '../../../Security/localSession';
 import { issueConnectorCredential, revokeConnectorCredential } from './connectorCredentialApi';
 import { connectorCredentialText } from './connectorCredentialText';
+import './WorkspaceErasure.css';
 
 export const ConnectorCredentialSettings = ({ workspace }: { workspace: string }) => {
     const text = useTranslation(connectorCredentialText);
@@ -33,19 +36,19 @@ export const ConnectorCredentialSettings = ({ workspace }: { workspace: string }
         finally { setBusy(false); }
     };
 
-    return <Stack gap={1}>
-        <Typography variant='subtitle2'>{text.heading}</Typography>
-        <Typography variant='body2'>{text.help}</Typography>
-        <Stack direction='row' flexWrap='wrap' gap={1}>
-            <Button variant='outlined' onClick={() => void change(false)} disabled={busy}>{text.create}</Button>
-            <Button onClick={() => void change(true)} disabled={busy}>{text.revoke}</Button>
-        </Stack>
+    return <div className='workspace-erasure'>
+        <h4>{text.heading}</h4>
+        <p>{text.help}</p>
+        <div className='workspace-erasure__row'>
+            <Button variant='outline' onClick={() => void change(false)} disabled={busy}>{text.create}</Button>
+            <Button variant='ghost' onClick={() => void change(true)} disabled={busy}>{text.revoke}</Button>
+        </div>
         {credential && <>
-            <Typography variant='body2'>{text.keyHelp}</Typography>
-            <TextField label={text.key} value={credential} autoComplete='off' fullWidth slotProps={{ input: { readOnly: true } }} />
-            <Button onClick={() => setCredential(null)}>{text.hide}</Button>
+            <p>{text.keyHelp}</p>
+            <LabeledTextInput label={text.key} value={credential} autoComplete='off' readOnly />
+            <div><Button variant='ghost' onClick={() => setCredential(null)}>{text.hide}</Button></div>
         </>}
-        {revoked && <Alert severity='success'>{text.revoked}</Alert>}
-        {failed && <Alert severity='error'>{text.failed}</Alert>}
-    </Stack>;
+        {revoked && <div role='alert'><Message severity='success' text={text.revoked} live={false} /></div>}
+        {failed && <Message severity='error' text={text.failed} />}
+    </div>;
 };

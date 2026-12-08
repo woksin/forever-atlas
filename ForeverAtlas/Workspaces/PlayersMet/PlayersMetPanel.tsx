@@ -1,101 +1,100 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useId, useState } from 'react';
-import { Alert, Box, Button, Dialog, DialogActions, DialogTitle, Paper, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { DialogButtons } from '@cratis/arc.react/dialogs';
+import { Button, Surface } from '@cratis/components/Common';
+import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
+import { Message } from '@cratis/components/Display';
+import { Guid } from '@cratis/fundamentals';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { DisablePlayersMet } from './Disabling/Disabling';
+import { EnablePlayersMet } from './Enabling/Enabling';
+import { ForgetPlayersMet } from './Forgetting/Forgetting';
+import { PlayersMetPanelViewModel, pageSize } from './PlayersMetPanelViewModel';
+import { ForWorkspace } from './PlayersMetPage';
+import type { PlayersMetPage } from './PlayersMetPage';
 import { playersMetText } from './playersMetText';
+import './PlayersMetPanel.css';
 
-type Encounter = { name: string; realm: string; class?: string; level?: number; place?: string; joinedAt: number; leftAt?: number };
-type History = { enabled: boolean; rows: { id: number; encounter: Encounter }[] };
-type Removal = { kind: 'disable' | 'all' } | { kind: 'person'; id: number };
-const pageSize = 100;
+interface Props { workspaceId?: string }
 
-export const PlayersMetPanel = ({ workspaceId }: { workspaceId?: string }) => {
+export const PlayersMetPanel = withViewModel<PlayersMetPanelViewModel, Props>(PlayersMetPanelViewModel, ({ viewModel: panel, props: { workspaceId } }) => {
     const text = useTranslation(playersMetText);
     const format = useMessageFormat();
-    const confirmTitleId = useId();
-    const [history, setHistory] = useState<History>();
-    const [page, setPage] = useState(0);
-    const [refresh, setRefresh] = useState(0);
-    const [pending, setPending] = useState<Removal>();
-    const [busy, setBusy] = useState(false);
-    const [failed, setFailed] = useState(false);
-    const [unavailable, setUnavailable] = useState(!workspaceId);
-    const url = workspaceId ? `/api/workspaces/${encodeURIComponent(workspaceId)}/players-met` : undefined;
+    const [history, setHistory] = useState<PlayersMetPage>();
+    const [enable] = EnablePlayersMet.use();
+    const [disable] = DisablePlayersMet.use();
+    const [forget] = ForgetPlayersMet.use();
+    const { page, refresh, pending, busy, failed } = panel;
+    const unavailable = panel.unavailable || !workspaceId;
+    const change = async (action: Parameters<typeof panel.change>[0]) => {
+        await panel.change(action, workspaceId ? Guid.parse(workspaceId) : undefined, { enable, disable, forget });
+        setHistory(undefined);
+    };
     useEffect(() => {
-        if (!url) return;
-        const abort = new AbortController();
+        if (!workspaceId) return;
+        const query = new ForWorkspace();
+        let current = true;
         setHistory(undefined);
         void (async () => {
             try {
-                const result = await fetch(`${url}?page=${page}`, { signal: abort.signal, cache: 'no-store', redirect: 'error' });
-                if (result.status === 404 && !abort.signal.aborted) { setUnavailable(true); return; }
-                if (!result.ok) throw new Error();
-                const data: History = await result.json();
-                if (!abort.signal.aborted) setHistory(data);
+                const result = await query.perform({ workspaceId: Guid.parse(workspaceId), pageIndex: page });
+                if (!current) return;
+                if (!result.isAuthorized || result.errorCode === 'players-met.inactive-workspace') {
+                    panel.queryUnavailable();
+                } else if (result.isSuccess && result.hasData) {
+                    setHistory(result.data);
+                } else {
+                    panel.queryFailed();
+                }
             } catch {
-                if (!abort.signal.aborted) setFailed(true);
+                if (current) panel.queryFailed();
             }
         })();
-        return () => abort.abort();
-    }, [url, page, refresh]);
-
-    const change = async (action: 'enable' | Removal) => {
-        if (!url || busy) return;
-        setBusy(true);
-        setFailed(false);
-        const method = action === 'enable' || action.kind === 'disable' ? 'POST' : 'DELETE';
-        const suffix = action === 'enable' ? '/enable' : action.kind === 'disable' ? '/disable' : action.kind === 'person' ? `/${action.id}` : '';
-        try {
-            const result = await fetch(url + suffix, { method, cache: 'no-store', redirect: 'error' });
-            if (!result.ok) setFailed(true);
-        } catch { setFailed(true); }
-        finally {
-            setHistory(undefined);
-            setPage(0);
-            setRefresh(value => value + 1);
-            setPending(undefined);
-            setBusy(false);
-        }
-    };
+        return () => {
+            current = false;
+            query.abortController?.abort();
+        };
+    }, [workspaceId, page, refresh, panel]);
 
     const time = (seconds: number) => new Date(seconds * 1000).toLocaleString(format.locale);
     return <>
-        <Typography color='text.secondary'>{text.notice}</Typography>
-        {unavailable ? <Typography color='text.secondary'>{text.unavailable}</Typography> : <>
-            {failed && <Alert severity='error'>{text.error}</Alert>}
-            {!history && !failed && <Typography role='status'>{text.loading}</Typography>}
-            {history && !history.enabled && <Box><Button variant='outlined' disabled={busy} onClick={() => void change('enable')}>{text.enable}</Button></Box>}
+        <p className='players-met__muted'>{text.notice}</p>
+        {unavailable ? <p className='players-met__muted'>{text.unavailable}</p> : <>
+            {failed && <Message severity='error' text={text.error} />}
+            {!history && !failed && <p role='status'>{text.loading}</p>}
+            {history && !history.enabled && <div><Button variant='outline' disabled={busy} onClick={() => void change('enable')}>{text.enable}</Button></div>}
             {history?.enabled && <>
-                <Typography color='text.secondary'>{text.addon}</Typography>
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                    <Button color='error' disabled={busy} onClick={() => setPending({ kind: 'disable' })}>{text.disable}</Button>
-                    <Button disabled={busy} onClick={() => setPending({ kind: 'all' })}>{text.forgetAll}</Button>
-                </Box>
-                {history.rows.length === 0 && <Typography>{text.empty}</Typography>}
-                {history.rows.slice(0, pageSize).map(({ id, encounter: row }) => <Paper key={id} variant='outlined' sx={{ p: 1.5 }}>
-                    <Typography fontWeight='bold'>{row.name}-{row.realm}</Typography>
-                    <Typography color='text.secondary'>
+                <p className='players-met__muted'>{text.addon}</p>
+                <div className='players-met__row'>
+                    <Button variant='outline' tone='critical' disabled={busy} onClick={() => panel.ask({ kind: 'disable' })}>{text.disable}</Button>
+                    <Button variant='ghost' disabled={busy} onClick={() => panel.ask({ kind: 'all' })}>{text.forgetAll}</Button>
+                </div>
+                {history.rows.length === 0 && <p>{text.empty}</p>}
+                {history.rows.slice(0, pageSize).map(({ id, encounter: row }) => <Surface key={id} className='players-met__card'>
+                    <strong>{row.name}-{row.realm}</strong>
+                    <span className='players-met__muted'>
                         {[row.class, row.level == null ? undefined : format.fill(text.level, { level: row.level }), row.place,
                             format.fill(text.joined, { time: time(row.joinedAt) }), row.leftAt == null ? undefined : format.fill(text.left, { time: time(row.leftAt) })]
                             .filter(Boolean).join(' · ')}
-                    </Typography>
-                    <Button disabled={busy} onClick={() => setPending({ kind: 'person', id })}>{text.forgetPerson}</Button>
-                </Paper>)}
-                {(page > 0 || history.rows.length > pageSize) && <Box>
-                    <Button disabled={busy || page === 0} onClick={() => setPage(value => value - 1)}>{text.previous}</Button>
-                    <Button disabled={busy || history.rows.length <= pageSize} onClick={() => setPage(value => value + 1)}>{text.next}</Button>
-                </Box>}
+                    </span>
+                    <div><Button variant='ghost' disabled={busy} onClick={() => panel.ask({ kind: 'person', id })}>{text.forgetPerson}</Button></div>
+                </Surface>)}
+                {(page > 0 || history.rows.length > pageSize) && <div className='players-met__row'>
+                    <Button variant='ghost' disabled={busy || page === 0} onClick={() => panel.previous()}>{text.previous}</Button>
+                    <Button variant='ghost' disabled={busy || history.rows.length <= pageSize} onClick={() => panel.next()}>{text.next}</Button>
+                </div>}
             </>}
-            <Dialog open={pending !== undefined} onClose={() => !busy && setPending(undefined)} aria-labelledby={confirmTitleId}>
-                <DialogTitle id={confirmTitleId}>{pending?.kind === 'disable' ? text.confirmDisable : pending?.kind === 'person' ? text.confirmPerson : text.confirmAll}</DialogTitle>
-                <DialogActions>
-                    <Button disabled={busy} onClick={() => setPending(undefined)}>{text.cancel}</Button>
-                    <Button color='error' disabled={busy || !pending} onClick={() => pending && void change(pending)}>{text.confirm}</Button>
-                </DialogActions>
-            </Dialog>
+            <Dialog title={pending?.kind === 'disable' ? text.confirmDisable : pending?.kind === 'person' ? text.confirmPerson : text.confirmAll}
+                visible={pending !== undefined} buttons={DialogButtons.OkCancel} okLabel={text.confirm} cancelLabel={text.cancel}
+                initialFocus={DialogInitialFocus.Cancel} isBusy={busy} dismissable={!busy}
+                pt={{ confirm: { className: 'players-met__confirm' } }}
+                onClose={() => { if (!busy) panel.dismiss(); }}
+                onCancel={() => { panel.dismiss(); return !busy; }}
+                onConfirm={async () => { if (pending) await change(pending); return true; }} children={null} />
         </>}
     </>;
-};
+});

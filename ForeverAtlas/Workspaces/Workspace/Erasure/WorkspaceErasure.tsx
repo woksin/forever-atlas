@@ -1,9 +1,14 @@
-import { useEffect, useId, useState } from 'react';
-import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Stack, TextField, Typography } from '@mui/material';
+import { useEffect, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { DialogButtons } from '@cratis/arc.react/dialogs';
+import { Button } from '@cratis/components/Common';
+import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
+import { Message } from '@cratis/components/Display';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { hasDirectLoopbackSession, hasHostCodeSession } from '../../../Security/localSession';
 import { workspacesText } from '../../workspacesText';
 import { ConnectorCredentialSettings } from './ConnectorCredentialSettings';
+import './WorkspaceErasure.css';
 
 type Status = {
     erasureId?: string;
@@ -23,7 +28,6 @@ const localRead = { headers: { 'X-Forever-Atlas-Request': '1' }, referrerPolicy:
 
 export const WorkspaceErasure = ({ id }: { id?: string }) => {
     const { erasure: text } = useTranslation(workspacesText);
-    const titleId = useId();
     const direct = hasDirectLoopbackSession();
     const hostCode = hasHostCodeSession();
     const lookupOnly = id === undefined;
@@ -89,54 +93,59 @@ export const WorkspaceErasure = ({ id }: { id?: string }) => {
     const title = lookupOnly ? text.connectorVerify : text.open;
     const showConnectorStatus = direct ? lookupOnly || status !== null : status?.stage === 5;
 
+    const canErase = !lookupOnly && stopped;
+    const confirmed = confirmation === 'ERASE' && !(hostCode && !code);
+
     return <>
-        <Button color={lookupOnly ? 'primary' : 'error'} variant='outlined' onClick={start}>{title}</Button>
-        <Dialog open={open} onClose={() => setOpen(false)} fullWidth maxWidth='sm' aria-labelledby={titleId}>
-            <DialogTitle id={titleId}>{title}</DialogTitle>
-            <DialogContent>
-                <Stack spacing={2}>
-                    {lookupOnly ? <TextField label={text.connectorWorkspace} value={workspaceInput} onChange={event => {
-                        setStatus(null);
-                        setWorkspaceInput(event.target.value);
-                    }} /> : <Alert severity='warning'>{text.warning}</Alert>}
-                    {status && <Typography aria-live='polite'>{text.stages[status.stage] ?? text.failed}</Typography>}
-                    {!lookupOnly && status?.stage === 5 && <>
-                        <Typography variant='subtitle2'>{text.erased}</Typography>
-                        <Typography>{text.sources}: {status.redactedSourceCount} / {status.sourceCount}</Typography>
-                        <Typography variant='subtitle2'>{text.pending}</Typography>
+        <Button variant='outline' tone={lookupOnly ? 'accent' : 'critical'} onClick={start}>{title}</Button>
+        <Dialog title={title} visible={open} width='min(600px, 100vw)' isBusy={busy}
+            buttons={canErase ? DialogButtons.OkCancel : DialogButtons.Ok}
+            okLabel={canErase ? (terminal ? text.retry : text.open) : text.close} cancelLabel={text.close}
+            initialFocus={DialogInitialFocus.Cancel} isValid={!canErase || confirmed}
+            pt={canErase ? { confirm: { className: 'workspace-erasure__confirm' } } : undefined}
+            onCancel={() => { setOpen(false); return true; }}
+            onConfirm={() => {
+                if (!canErase) { setOpen(false); return true; }
+                void submit();
+                return false;
+            }}>
+            <div className='workspace-erasure'>
+                {lookupOnly ? <LabeledTextInput label={text.connectorWorkspace} value={workspaceInput} onChange={value => {
+                    setStatus(null);
+                    setWorkspaceInput(value);
+                }} /> : <div role='alert'><Message severity='warn' text={text.warning} live={false} /></div>}
+                {status && <p aria-live='polite'>{text.stages[status.stage] ?? text.failed}</p>}
+                {!lookupOnly && status?.stage === 5 && <>
+                    <h4>{text.erased}</h4>
+                    <p>{text.sources}: {status.redactedSourceCount} / {status.sourceCount}</p>
+                    <h4>{text.pending}</h4>
+                </>}
+                {showConnectorStatus && <>
+                    <p aria-live='polite'>{status?.connectorCleanup === 1 ? text.connectorDone : status ? text.connectorPending : text.connectorNotVerified}</p>
+                    {direct && status?.connectorCleanup === 1 && status.erasureId && <>
+                        <p>{text.connectorFinish}</p>
+                        <code>{`Connector finish-erasure-cleanup ${status.erasureId}`}</code>
                     </>}
-                    {showConnectorStatus && <>
-                        <Typography aria-live='polite'>{status?.connectorCleanup === 1 ? text.connectorDone : status ? text.connectorPending : text.connectorNotVerified}</Typography>
-                        {direct && status?.connectorCleanup === 1 && status.erasureId && <>
-                            <Typography>{text.connectorFinish}</Typography>
-                            <Typography component='code'>{`Connector finish-erasure-cleanup ${status.erasureId}`}</Typography>
-                        </>}
-                        {!!status?.connectorFilesSkipped && <Typography>{text.connectorSkipped}: {status.connectorFilesSkipped}</Typography>}
-                        {!!status?.residuals.ConnectorCredentialDigest && <Alert severity='warning'>{text.connectorDigestPending}</Alert>}
+                    {!!status?.connectorFilesSkipped && <p>{text.connectorSkipped}: {status.connectorFilesSkipped}</p>}
+                    {!!status?.residuals.ConnectorCredentialDigest && <div role='alert'><Message severity='warn' text={text.connectorDigestPending} live={false} /></div>}
+                </>}
+                {!lookupOnly && status?.stage === 5 && <>
+                    <h4>{text.retained}</h4>
+                    <ul>{Object.keys(status.residuals).filter(category => category !== 'ConnectorCredentialDigest' && (category !== 'ConnectorFiles' || status.connectorCleanup !== 1 || status.connectorFilesSkipped > 0)).map(category => <li key={category}>{text.residuals[category as keyof typeof text.residuals] ?? text.unverified}</li>)}</ul>
+                    <h4>{text.manual}</h4>
+                    <p>{text.manualSteps}</p>
+                </>}
+                {canErase && <>
+                    <LabeledTextInput label={text.confirmation} value={confirmation} onChange={setConfirmation} disabled={busy} />
+                    {hostCode && <>
+                        <p>{text.hostHelp}</p>
+                        <div><Button variant='ghost' onClick={() => void requestCode()} disabled={busy}>{text.requestCode}</Button></div>
+                        <LabeledTextInput label={text.code} type='password' autoComplete='off' value={code} onChange={setCode} disabled={busy} />
                     </>}
-                    {!lookupOnly && status?.stage === 5 && <>
-                        <Typography variant='subtitle2'>{text.retained}</Typography>
-                        <ul>{Object.keys(status.residuals).filter(category => category !== 'ConnectorCredentialDigest' && (category !== 'ConnectorFiles' || status.connectorCleanup !== 1 || status.connectorFilesSkipped > 0)).map(category => <li key={category}>{text.residuals[category as keyof typeof text.residuals] ?? text.unverified}</li>)}</ul>
-                        <Typography variant='subtitle2'>{text.manual}</Typography>
-                        <Typography>{text.manualSteps}</Typography>
-                    </>}
-                    {!lookupOnly && stopped && <>
-                        <TextField label={text.confirmation} value={confirmation} onChange={event => setConfirmation(event.target.value)} disabled={busy} />
-                        {hostCode && <>
-                            <Typography>{text.hostHelp}</Typography>
-                            <Button onClick={() => void requestCode()} disabled={busy}>{text.requestCode}</Button>
-                            <TextField label={text.code} type='password' autoComplete='off' value={code} onChange={event => setCode(event.target.value)} disabled={busy} />
-                        </>}
-                    </>}
-                    {open && id && status?.connectorCleanup !== 1 && <ConnectorCredentialSettings workspace={id} />}
-                    {failed && <Alert severity='error'>{text.failed}</Alert>}
-                </Stack>
-            </DialogContent>
-            <DialogActions>
-                <Button onClick={() => setOpen(false)}>{text.close}</Button>
-                {!lookupOnly && stopped && <Button color='error' onClick={() => void submit()}
-                    disabled={busy || confirmation !== 'ERASE' || (hostCode && !code)}>{terminal ? text.retry : text.open}</Button>}
-            </DialogActions>
+                </>}
+                {open && id && status?.connectorCleanup !== 1 && <ConnectorCredentialSettings workspace={id} />}
+                {failed && <Message severity='error' text={text.failed} />}
+            </div>
         </Dialog>
     </>;
 };

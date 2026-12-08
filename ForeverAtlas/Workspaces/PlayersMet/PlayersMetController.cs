@@ -16,50 +16,11 @@ public sealed class PlayersMetController(PlayersMetStore store, IReadModels mode
 {
     const string ImportSizeMessage = "A Players Met upload may not exceed 16 MiB.";
 
-    [HttpGet]
-    public Task<IActionResult> Read(Guid workspaceId, int page, CancellationToken token) => Manage(async () =>
-    {
-        if (page is < 0 or > int.MaxValue / PlayersMetStore.PageSize) return BadRequest();
-        var workspace = await PlayersMetWorkspaces.Active(workspaceId, models, token);
-        if (workspace is null) return NotFound();
-        if (workspace.PlayersMet is not { Enabled: true }) return Ok(new { enabled = false, rows = Array.Empty<PlayersMetRow>() });
-        var now = clock.GetUtcNow();
-        if (!await PlayersMetWorkspaces.Prune(store, log, workspaceId, now)) return StatusCode(503);
-        return Ok(new { enabled = true, rows = store.Read(workspaceId, PlayersMetStore.Cutoff(now), page) });
-    }, token, requireOrigin: false);
-
-    [HttpPost("enable")]
-    public Task<IActionResult> Enable(Guid workspaceId, CancellationToken token) => Manage(async () =>
-    {
-        var workspace = await PlayersMetWorkspaces.Active(workspaceId, models, token);
-        if (workspace is null) return NotFound();
-        if (workspace.PlayersMet is { Enabled: true }) return NoContent();
-        store.Forget(workspaceId, null);
-        return await Append(workspaceId, new PlayersMetEnabled(clock.GetUtcNow()));
-    }, token);
-
-    [HttpPost("disable")]
-    public Task<IActionResult> Disable(Guid workspaceId, CancellationToken token) => Manage(async () =>
-    {
-        var workspace = await PlayersMetWorkspaces.Active(workspaceId, models, token);
-        if (workspace is null) return NotFound();
-        var removed = store.Forget(workspaceId, null);
-        return await Append(workspaceId, new PlayersMetDisabled(clock.GetUtcNow(), removed));
-    }, token);
-
-    [HttpDelete]
-    [HttpDelete("{person:long:min(1)}")]
-    public Task<IActionResult> Forget(Guid workspaceId, long? person, CancellationToken token) => Manage(async () =>
-    {
-        if (await PlayersMetWorkspaces.Active(workspaceId, models, token) is not { PlayersMet.Enabled: true }) return NotFound();
-        var removed = store.Forget(workspaceId, person);
-        return await Append(workspaceId, new PlayersMetForgotten(clock.GetUtcNow(), removed));
-    }, token);
-
     // Called only after regular account import succeeds; never sends names back in a preview or through a command audit.
     [HttpPost("import")]
-    public async Task<IActionResult> Import(Guid workspaceId, CancellationToken token)
+    public async Task<IActionResult> Import(Guid workspaceId)
     {
+        var token = HttpContext.RequestAborted;
         if (!LocalRequest.IsDirectLoopback(HttpContext) ||
             !LocalRequest.IsSameOrigin(Request, requireOrigin: false) || Request.Headers["X-Atlas-Players-Met"] != "import")
             return StatusCode(403);

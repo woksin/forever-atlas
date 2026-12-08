@@ -92,7 +92,7 @@ public record PlanningPreferencesExport(
     double GoldWeight, double ProgressWeight, double RiskWeight, double PreferenceWeight, bool DemoteContentAffected, DateTimeOffset SetAt)
 {
     internal static PlanningPreferencesExport? From(PlanningPreferences? preferences) => preferences is not { SetAt: { } setAt } ? null : new(
-        preferences.Objective, preferences.AvailableMinutes, preferences.ReserveCopper, preferences.MaxRisk, [.. preferences.AvoidedKinds],
+        preferences.Objective, preferences.AvailableMinutes, preferences.ReserveCopper?.Value ?? 0, preferences.MaxRisk, [.. preferences.AvoidedKinds],
         [.. preferences.PreferredKinds], preferences.GoldWeight, preferences.ProgressWeight, preferences.RiskWeight, preferences.PreferenceWeight,
         preferences.DemoteContentAffected, setAt);
 }

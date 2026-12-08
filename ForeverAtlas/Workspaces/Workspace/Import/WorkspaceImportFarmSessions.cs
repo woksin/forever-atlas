@@ -6,14 +6,17 @@ using ForeverAtlas.Farming.Sessions.Ending;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Farming.Sessions.Logging;
 using ForeverAtlas.Farming.Sessions.Starting;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import;
 
 /// <summary>Portable session id and the stream it was restored to in this workspace.</summary>
 public record RestoredFarmSession(Guid SessionId, Guid StreamId);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-farm-session-indexed")]
 public record WorkspaceFarmSessionIndexed(RestoredFarmSession Entry);
 
@@ -54,52 +57,5 @@ internal sealed record FarmSessionBackupKeys(HashSet<Guid> PortableIds, HashSet<
         if (owner is not null && session.Facts.FirstOrDefault(fact => fact.Data is FarmSessionEnded or FarmSessionEndedWithoutValuation) is { } end)
             return FarmSessionId.For(workspace, FarmSessionSource.Manual, LoggedSessionTranslation.ManualKey(owner, session.StartedAt, end.At));
         return ObservationIdentifier.For("workspace-farm-session", workspace, session.Id.ToString("N"));
-    }
-}
-
-public sealed partial record WorkspaceImportPlan
-{
-    sealed partial class Builder
-    {
-        string? AddFarmSessions()
-        {
-            if (export.FarmSessions is not { Length: > 0 } sessions) return null;
-            if (sessions.Length > WorkspaceImportLimits.MaxFarmSessions) return $"The farm sessions section {Invalid}";
-
-            var held = farmSessionKeys ?? FarmSessionBackupKeys.Empty;
-            var seen = new HashSet<Guid>();
-            var seenStreams = held.StreamIds.ToHashSet();
-            var restored = 0;
-            foreach (var session in sessions)
-            {
-                if (session is null || !session.IsValid() || !seen.Add(session.Id)) return $"A farm session entry {Invalid}";
-                if (held.PortableIds.Contains(session.Id)) continue;
-                var owner = Entered(session.CharacterId);
-                if (!IsActiveOwner(owner) || IsLinkedAway(session.CharacterId))
-                {
-                    Warn(WorkspaceImportWarnings.FarmSessionCharacterUnavailable);
-                    continue;
-                }
-                var stream = FarmSessionBackupKeys.StreamFor(workspace, session, owner);
-                if (!seenStreams.Add(stream.Value)) continue;
-                if (held.OwnedCount + restored >= WorkspaceImportLimits.MaxFarmSessions) return $"The farm sessions section {Invalid}";
-                var start = new FarmSessionStarted(workspace, owner, session.RouteId is { } route ? new FarmRouteId(route) : null,
-                    session.Source, session.SourceSessionKey);
-                Events.Add(new(stream, start) { Occurred = session.StartedAt });
-                Events.AddRange(session.Facts.Select(fact => new EventForEventSourceId(stream, fact.Data) { Occurred = fact.At }));
-                if (session.AuthoredRouteVersionId is { } versionId)
-                {
-                    if (_availableRouteLinks.Contains(versionId)) Events.Add(new(stream, new FarmSessionRouteVersionLinked(versionId)));
-                    else Warn(WorkspaceImportWarnings.FarmSessionRouteUnavailable);
-                }
-                Events.Add(new(workspace, new WorkspaceFarmSessionIndexed(new(session.Id, stream.Value))));
-                if (export.JournalNotes is { Length: > 0 }) _restoredJournalSessions[session.Id] = (session.CharacterId, stream);
-                IndexRestoredFarmCash(session, stream);
-                if (TooManyEvents() is { } tooMany) return tooMany;
-                restored++;
-            }
-            Sections.Add(new(WorkspaceImportSections.FarmSessions, restored, sessions.Length - restored));
-            return null;
-        }
     }
 }

@@ -26,13 +26,8 @@ public record PreviewWorkspaceImport([property: NotAudited] string Content)
         // A session read folds the workspace's events instead of waiting for its materialized row.
         var workspace = WorkspaceImportPlan.WorkspaceFor(document.Fingerprint);
         var existing = await rm.GetInstanceById<WorkspaceContents>(workspace.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
-        FarmSessionBackupKeys? keys = null;
-        if (document.Export.FarmSessions is { Length: > 0 })
-        {
-            var index = await rm.GetInstanceById<FarmSessionBackupIndex>(workspace.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
-            keys = await FarmSessionBackupKeys.ReadAsync(workspace, rm, index, cancellationToken);
-        }
-        var destination = new WorkspaceImportDestination(WorkspaceImportReading.PreviewName, existing, FarmSessions: keys);
+        var destination = new WorkspaceImportDestination(WorkspaceImportReading.PreviewName, existing,
+            Preloads: await WorkspaceImportReading.LoadPreloadsAsync(document, workspace, cancellationToken));
         if (WorkspaceImportPlan.BuildForDestination(document, destination, out refusal, providers) is not { } plan)
             return ValidationResult.Error(refusal!, [nameof(Content)]);
 

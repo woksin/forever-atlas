@@ -1,3 +1,4 @@
+// Frozen legacy reader (D5): no new members.
 namespace ForeverAtlas.Workspaces.Changes;
 
 /// <summary>What the player changed. Only player-authored statements appear here; imported observations never do.</summary>
@@ -111,6 +112,12 @@ public enum RecentChangeKind
     /// <summary>A player cleared an alt roster plan.</summary>
     RosterPlanCleared = 95,
 
+    /// <summary>A player chose a source to follow for a character section.</summary>
+    SectionSourcePinned = 104,
+
+    /// <summary>A player returned a character section to automatic source selection.</summary>
+    SectionSourcePinCleared = 105,
+
     /// <summary>A player recorded a profession specialization note.</summary>
     ProfessionSpecializationRecorded = 108,
 
@@ -122,12 +129,6 @@ public enum RecentChangeKind
 
     /// <summary>A player linked or unlinked a farm session to a route version.</summary>
     FarmSessionRouteChanged = 111,
-
-    /// <summary>A player chose a source to follow for a character section.</summary>
-    SectionSourcePinned = 104,
-
-    /// <summary>A player returned a character section to automatic source selection.</summary>
-    SectionSourcePinCleared = 105,
 
     /// <summary>A watchlist group was created, renamed or removed.</summary>
     WatchlistGroupChanged = 120,
@@ -165,4 +166,9 @@ public enum RecentChangeKind
     /// <summary>A player removed a reputation turn-in recipe.</summary>
     ReputationTurnInRemoved = 149,
 
+    /// <summary>A player set or edited an alt's leveling target.</summary>
+    LevelingTargetSet = 168,
+
+    /// <summary>A player cleared an alt's leveling target.</summary>
+    LevelingTargetCleared = 169
 }

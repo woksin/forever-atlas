@@ -16,6 +16,9 @@ namespace ForeverAtlas.Workspaces.Workspace.Import;
 public sealed record WorkspaceImportDocument(WorkspaceExport Export, string[] UnknownSections, string Fingerprint)
 {
     internal IWorkspaceBackupSection[] Translators { get; init; } = [];
+
+    /// <summary>The options the reader bound every section with; restore and the event-budget check use the same ones.</summary>
+    internal JsonSerializerOptions Json { get; init; } = JsonSerializerOptions.Web;
 }
 
 /// <summary>
@@ -37,21 +40,7 @@ public static class WorkspaceImportFile
     public static readonly string[] HandledSections =
     [
         nameof(WorkspaceExport.SchemaVersion), nameof(WorkspaceExport.IsDemo), nameof(WorkspaceExport.AccountExports),
-        nameof(WorkspaceExport.DropTargets), nameof(WorkspaceExport.GearSets), nameof(WorkspaceExport.RestockProfiles), nameof(WorkspaceExport.RestockTemplates), nameof(WorkspaceExport.ConsumableGroups),
-        nameof(WorkspaceExport.MailRoutingRules), nameof(WorkspaceExport.DealPreferences),
-        nameof(WorkspaceExport.NotificationDelivery), nameof(WorkspaceExport.CharacterIdentities),
-        nameof(WorkspaceExport.GoldGoals), nameof(WorkspaceExport.CollectionGoals), nameof(WorkspaceExport.ReputationGoals),
-        nameof(WorkspaceExport.GearUpgradeGoals), nameof(WorkspaceExport.TalentPlans), nameof(WorkspaceExport.RosterPlans), nameof(WorkspaceExport.AccountGoals),
-        nameof(WorkspaceExport.Reminders), nameof(WorkspaceExport.SellPreferences), nameof(WorkspaceExport.Watchlist), nameof(WorkspaceExport.WatchlistGroups),
-        nameof(WorkspaceExport.PriceSourcePreferences), nameof(WorkspaceExport.PlanningPreferences),
-        nameof(WorkspaceExport.LevelingPreferences), nameof(WorkspaceExport.AccessibilityPreferences),
-        nameof(WorkspaceExport.WeeklyReflections), nameof(WorkspaceExport.GoalDeadlineLead), nameof(WorkspaceExport.WeekBlocks), nameof(WorkspaceExport.SectionSourcePreferences),
-        nameof(WorkspaceExport.CharacterIdentityDecisions), nameof(WorkspaceExport.CharacterRoles), nameof(WorkspaceExport.TrackedWeaponTypes), nameof(WorkspaceExport.ProfessionSpecializations), nameof(WorkspaceExport.WantedItems), nameof(WorkspaceExport.CharacterGoldReserves),
-        nameof(WorkspaceExport.ProductionPlans), nameof(WorkspaceExport.CurrencyHistory), nameof(WorkspaceExport.PlaceNotes), nameof(WorkspaceExport.GdkpCash), nameof(WorkspaceExport.PvpBonusWeekNote),
-        nameof(WorkspaceExport.CombatLogs), nameof(WorkspaceExport.GearTargets), nameof(WorkspaceExport.PrepWindows), nameof(WorkspaceExport.FarmSessions), nameof(WorkspaceExport.FarmRoutes), nameof(WorkspaceExport.OpportunityPlans), nameof(WorkspaceExport.SoftReserves),
-        nameof(WorkspaceExport.GuildPoints), nameof(WorkspaceExport.PlayWindows), nameof(WorkspaceExport.OwnMailTransfers), nameof(WorkspaceExport.OpportunityLedgerLinks),
-        nameof(WorkspaceExport.LootAddonHistory), nameof(WorkspaceExport.JournalNotes), nameof(WorkspaceExport.BuyRules), nameof(WorkspaceExport.EncounterPrepNotes),
-        nameof(WorkspaceExport.AddonSetupVault), nameof(WorkspaceExport.ReputationTurnIns)
+        nameof(WorkspaceExport.CharacterIdentities), nameof(WorkspaceExport.CharacterIdentityDecisions), nameof(WorkspaceExport.CurrencyHistory)
     ];
 
     /// <summary>
@@ -63,24 +52,8 @@ public static class WorkspaceImportFile
     /// <returns>The document, or null when the file was refused.</returns>
     public static WorkspaceImportDocument? Read(string? content, JsonSerializerOptions options, out string? refusal, IEnumerable<IWorkspaceBackupSection>? sections = null)
     {
-        refusal = Refuse(content, options, out var document, InDependencyOrder(sections ?? []));
+        refusal = Refuse(content, options, out var document, WorkspaceBackupSectionOrder.OrderSections(sections ?? [], HandledSections));
         return document;
-    }
-
-    static IWorkspaceBackupSection[] InDependencyOrder(IEnumerable<IWorkspaceBackupSection> sections)
-    {
-        var pending = sections.ToDictionary(section => section.Name, StringComparer.OrdinalIgnoreCase);
-        var completed = new HashSet<string>(HandledSections, StringComparer.OrdinalIgnoreCase);
-        var ordered = new List<IWorkspaceBackupSection>();
-        while (pending.Count != 0)
-        {
-            var next = pending.Values.Where(section => section.DependsOn.All(completed.Contains)).OrderBy(section => section.Name, StringComparer.Ordinal).FirstOrDefault()
-                ?? throw new InvalidOperationException("Unknown or cyclic workspace backup dependency.");
-            if (!completed.Add(next.Name)) throw new InvalidOperationException("Duplicate workspace backup section.");
-            ordered.Add(next);
-            pending.Remove(next.Name);
-        }
-        return [.. ordered];
     }
 
     /// <summary>The top-level sections of a file the importer does not handle, in name order.</summary>
@@ -119,39 +92,28 @@ public static class WorkspaceImportFile
             if (version < 1) return "The file is not a Forever Atlas workspace export.";
             if (Section(root, nameof(WorkspaceExport.IsDemo)) is not null and not { ValueKind: JsonValueKind.False })
                 return "Demo workspaces are not imported. Load the demo workspace again instead.";
-            if (WorkspaceImportLimits.Exceeded(root) is { } oversized)
+            if (WorkspaceImportLimits.Exceeded(root, sections.SelectMany(section => section.CapRules)) is { } oversized)
                 return $"The section {oversized} holds more than can be imported, so nothing was imported.";
-            if (Section(root, nameof(WorkspaceExport.ReputationTurnIns)) is { ValueKind: not JsonValueKind.Array })
-                return "The reputation turn-ins section must be an array.";
-            foreach (var translator in sections)
-                if (Section(root, translator.Name) is { } section) translator.Validate(section);
-            var export = root.Deserialize<WorkspaceExport>(new JsonSerializerOptions(options) { PropertyNameCaseInsensitive = true });
+            // Phase 1, before the file is deserialized: the raw shape checks, in position order. A discovered section sits where the legacy step it replaces ran.
+            var shapeChecks = new List<(int Position, Func<string?> Check)>();
+            shapeChecks.AddRange(sections.Where(section => section.Position.Shape >= 0 && Section(root, section.Name) is not null)
+                .Select<IWorkspaceBackupSection, (int Position, Func<string?> Check)>(section => (section.Position.Shape, () => section.Validate(Section(root, section.Name)!.Value, BackupValidationPhase.Shape))));
+            if (shapeChecks.OrderBy(check => check.Position).Select(check => check.Check()).FirstOrDefault(text => text is not null) is { } malformed) return malformed;
+            // Phase 2: deserialize.
+            var reading = new JsonSerializerOptions(options) { PropertyNameCaseInsensitive = true };
+            var export = root.Deserialize<WorkspaceExport>(reading);
             if (export is null) return "The file is not a Forever Atlas workspace export.";
-            if (export.TrackedWeaponTypes is { } weapons && !TrackedWeaponTypesExport.Valid(weapons))
-                return "The file contains invalid or duplicate tracked weapon types.";
-            if (export.ProfessionSpecializations is { } specializations && !ProfessionSpecializationsExport.Valid(specializations))
-                return "The file contains invalid or duplicate profession specialization notes.";
-            if (export.TalentPlans is { } plans && !TalentPlansExport.Valid(plans))
-                return "The file contains invalid or duplicate talent plans.";
-            if (export.ConsumableGroups is { } groups && !ConsumableGroupExport.Valid(groups))
-                return "The consumable substitution groups section contains invalid or conflicting entries.";
-            if (export.RosterPlans is { } roster && !RosterPlanExport.Valid(roster))
-                return "The file contains invalid or duplicate roster plans.";
-            if (export.AddonSetupVault is { } setups && !AddonSetupExport.Valid(setups))
-                return "The file contains invalid or duplicate addon setup entries.";
-            if (export.FarmRoutes is { } routes && !FarmRouteBackup.Valid(routes))
-                return "The file contains invalid or duplicate farm routes or versions.";
-            if (export.ReputationTurnIns is { } turnIns && !TurnInRecipeBackup.Valid(turnIns))
-                return "The file contains invalid or duplicate reputation turn-in recipes.";
-            if (export.EncounterPrepNotes is { } encounterNotes && !EncounterPrepNoteBackup.Valid(encounterNotes))
-                return "The file contains invalid or duplicate encounter prep notes.";
-            if (export.SoftReserves is { } reserves && !SoftReserveExport.Valid(reserves))
-                return "The file contains invalid or duplicate soft reserves.";
-            if (export.LootAddonHistory is { } loot && !LootAddonExport.Valid(loot))
-                return "The file contains invalid or duplicate loot addon history.";
-            if (export.GuildPoints is { } guildPoints && !GuildPointExport.Valid(guildPoints))
-                return "The file contains invalid or duplicate guild point entries.";
-            document = new(export, UnknownSectionsAmong(names.Except(sections.Select(section => section.Name), StringComparer.OrdinalIgnoreCase)), FingerprintOf(content)) { Translators = sections };
+            // An explicit null is an absent section from here on: it is not bound, checked, previewed or restored. The raw shape checks above saw it.
+            var absent = sections.Where(section => Section(root, section.Name) is not { ValueKind: not JsonValueKind.Null }).Select(section => section.Name).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var name in absent) export.FeatureSections.Remove(name);
+            foreach (var section in sections.Where(section => !absent.Contains(section.Name)))
+                section.Bind(Section(root, section.Name)!.Value, reading);
+            // Phase 3, typed validity, in position order.
+            var typedChecks = new List<(int Position, Func<string?> Check)>();
+            typedChecks.AddRange(sections.Where(section => section.Position.Typed >= 0 && !absent.Contains(section.Name) && Section(root, section.Name) is not null)
+                .Select<IWorkspaceBackupSection, (int Position, Func<string?> Check)>(section => (section.Position.Typed, () => section.Validate(Section(root, section.Name)!.Value, BackupValidationPhase.Typed))));
+            if (typedChecks.OrderBy(check => check.Position).Select(check => check.Check()).FirstOrDefault(text => text is not null) is { } invalid) return invalid;
+            document = new(export, UnknownSectionsAmong(names.Except(sections.Select(section => section.Name), StringComparer.OrdinalIgnoreCase)), FingerprintOf(content)) { Translators = sections, Json = reading };
             return null;
         }
         catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException or NotSupportedException or ArgumentException)

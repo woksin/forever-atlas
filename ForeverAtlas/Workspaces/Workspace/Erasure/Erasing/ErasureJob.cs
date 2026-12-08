@@ -173,7 +173,7 @@ internal sealed class ErasureJob(IEventStore store, ErasureJournal journal, Eras
         }
     }
 
-    async Task SealSource(Guid workspace, Guid erasure, ErasureSource source)
+    internal async Task SealSource(Guid workspace, Guid erasure, ErasureSource source)
     {
         var scope = ClosedStreamScope.ForEventSource(source.Id);
         var tail = await store.EventLog.GetTailSequenceNumber(source.Id);

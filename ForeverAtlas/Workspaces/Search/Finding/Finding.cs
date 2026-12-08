@@ -48,7 +48,7 @@ public static class SearchCategories
 /// <param name="MinimumTermLength">The shortest term that is searched.</param>
 /// <param name="Groups">The categories with at least one match, each capped.</param>
 [ReadModel]
-public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int MinimumTermLength, IEnumerable<SearchGroup> Groups)
+public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSearched, int MinimumTermLength, IEnumerable<SearchGroup> Groups)
 {
     public const int ShortestTerm = 2;
     public const int LongestTerm = 64;
@@ -68,7 +68,7 @@ public record WorkspaceSearch(string Term, bool IsDemo, bool IsSearched, int Min
             sortBy == "name", descending == true);
         var text = (term ?? string.Empty).Trim();
         if (text.Length > LongestTerm) text = text[..LongestTerm];
-        var empty = new WorkspaceSearch(text, false, false, ShortestTerm, []) { WorkspaceId = workspaceId, Scope = scope, Offset = search.Offset };
+        var empty = new WorkspaceSearch(new(text), false, false, ShortestTerm, []) { WorkspaceId = workspaceId, Scope = scope, Offset = search.Offset };
         if (text.Length < ShortestTerm || scope is not (null or SearchCategories.Item or SearchCategories.Goal or SearchCategories.Place or SearchCategories.Encounter)) return empty;
 
         var workspace = (await rm.Current<WorkspaceEntry>(candidate => candidate.Id == workspaceId)).FirstOrDefault();
