@@ -3,13 +3,14 @@
 
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Paper, Stack, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
 import { Fragment, ReactNode } from 'react';
 import { QueryState } from '../../../Design/QueryState';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { dateInZone } from '../../Week/weekItems';
 import { PlayReceiptsInWorkspace } from './Listing';
 import { playReceiptsText } from './playReceiptsText';
+import '../../agenda.css';
 
 type PlaySessionReceipt = ReturnType<typeof PlayReceiptsInWorkspace.use>[0]['data'][number]['receipt'];
 type SessionReputationChange = NonNullable<PlaySessionReceipt['reputation']>[number];
@@ -39,12 +40,12 @@ const sumFactions = (rows: SessionReputationChange[]): FactionTotal[] => {
 };
 
 const Details = ({ rows }: { rows: [string, ReactNode][] }) => (
-    <Box component='dl' sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1.5fr)', gap: 0.5, my: 1 }}>
+    <dl className='agenda-definitions'>
         {rows.map(([label, value]) => <Fragment key={label}>
-            <Typography component='dt' variant='body2' color='text.secondary'>{label}</Typography>
-            <Typography component='dd' variant='body2' sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
+            <dt className='agenda-text agenda-text--small agenda-secondary'>{label}</dt>
+            <dd className='agenda-text agenda-text--small agenda-definitions__value'>{value}</dd>
         </Fragment>)}
-    </Box>
+    </dl>
 );
 
 export const PlayReceiptsPanel = ({ workspaceId, now, timeZone }: { workspaceId: Guid; now: Date; timeZone: string }) => {
@@ -74,43 +75,43 @@ export const PlayReceiptsPanel = ({ workspaceId, now, timeZone }: { workspaceId:
     const factionDetails = (factions: FactionTotal[] | undefined): ReactNode => {
         if (!factions) return text.unobserved;
         if (!factions.length) return text.noReputationChange;
-        return <Box component='span' sx={{ display: 'block' }}>{factions.map(faction => <Box component='span' sx={{ display: 'block' }} key={faction.factionId}>
+        return <span className='agenda-block'>{factions.map(faction => <span className='agenda-block' key={faction.factionId}>
             {faction.name ?? fillTemplate(text.faction, { id: faction.factionId })}{' · '}
             {fillTemplate(text.points, { value: faction.points === undefined ? text.unobserved : signed.format(faction.points) })}{' · '}
             {fillTemplate(text.standing, { value: faction.standing === undefined ? text.unobserved : signed.format(faction.standing) })}
-        </Box>)}</Box>;
+        </span>)}</span>;
     };
 
     const totalForTonight = (receipts: PlaySessionReceipt[], demo: boolean) => {
         const coverage = (value: ReactNode, seen: number) => seen > 0 && seen !== receipts.length
-            ? <>{value} <Typography component='span' variant='caption' color='text.secondary'>
-                {fillTemplate(text.coverage, { seen, total: receipts.length })}</Typography></> : value;
+            ? <>{value} <span className='agenda-caption agenda-secondary'>
+                {fillTemplate(text.coverage, { seen, total: receipts.length })}</span></> : value;
         const totals = measurements.map(([key, read]): [string, ReactNode] => {
             const values = receipts.map(read).filter((value): value is number => value != null);
             return [text[key], coverage(measure(key, values.length ? values.reduce((sum, value) => sum + BigInt(value), 0n) : undefined), values.length)];
         });
         const comparisons = receipts.flatMap(row => row.reputation == null ? [] : [row.reputation]);
-        return <Paper key={String(demo)} variant='outlined' sx={{ p: 2 }}>
-            <Typography component='h3' variant='subtitle1'>{text.tonight}{demo ? ` · ${text.demo}` : ''}</Typography>
-            <Typography variant='body2' color='text.secondary'>{fillTemplate(text.tonightScope, { date: date.format(now), zone: timeZone })}</Typography>
-            {!receipts.length ? <Typography variant='body2'>{text.noTonight}</Typography> : <Details rows={[
+        return <Surface as='div' key={String(demo)} className='agenda-panel agenda-panel--card'>
+            <h3 className='agenda-heading agenda-heading--sub'>{text.tonight}{demo ? ` · ${text.demo}` : ''}</h3>
+            <p className='agenda-text agenda-text--small agenda-secondary'>{fillTemplate(text.tonightScope, { date: date.format(now), zone: timeZone })}</p>
+            {!receipts.length ? <p className='agenda-text agenda-text--small'>{text.noTonight}</p> : <Details rows={[
                 ...totals,
                 [text.reputation, coverage(factionDetails(comparisons.length ? sumFactions(comparisons.flat()) : undefined), comparisons.length)],
             ]} />}
-        </Paper>;
+        </Surface>;
     };
 
-    return <Stack component='section' spacing={1} aria-label={text.title}>
-        <Typography component='h2' variant='h6'>{text.title}</Typography>
-        <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>
-        <QueryState isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}
+    return <section aria-label={text.title} className='agenda-stack agenda-stack--tight'>
+        <h2 className='agenda-heading'>{text.title}</h2>
+        <p className='agenda-text agenda-text--small agenda-secondary'>{text.intro}</p>
+        <QueryState isReady={query.isReady} isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}
             isEmpty={!sessions.length} emptyMessage={text.empty}>
             {[false, true].filter(demo => sessions.some(row => row.isDemo === demo))
                 .map(demo => totalForTonight(tonight.filter(row => row.isDemo === demo).map(row => row.receipt), demo))}
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', lg: 'repeat(2, minmax(0, 1fr))' }, gap: 1 }}>
-                {sessions.map(({ characterId, name, isDemo, receipt }) => <Paper component='article' variant='outlined' sx={{ p: 2 }} key={`${characterId}:${receipt.receiptId}`}>
-                    <Typography component='h3' variant='subtitle1' sx={{ overflowWrap: 'anywhere' }}>{String(name)}{isDemo ? ` · ${text.demo}` : ''}</Typography>
-                    <Typography variant='body2' color='text.secondary'>{range(receipt.startedAt, receipt.endedAt)}</Typography>
+            <div className='agenda-cards'>
+                {sessions.map(({ characterId, name, isDemo, receipt }) => <Surface as='article' className='agenda-panel agenda-panel--card' key={`${characterId}:${receipt.receiptId}`}>
+                    <h3 className='agenda-heading agenda-heading--sub agenda-wrap'>{String(name)}{isDemo ? ` · ${text.demo}` : ''}</h3>
+                    <p className='agenda-text agenda-text--small agenda-secondary'>{range(receipt.startedAt, receipt.endedAt)}</p>
                     <Details rows={[
                         ...measurements.map(([key, read]): [string, ReactNode] => {
                             const amount = read(receipt);
@@ -120,8 +121,8 @@ export const PlayReceiptsPanel = ({ workspaceId, now, timeZone }: { workspaceId:
                         }),
                         [text.reputation, factionDetails(receipt.reputation == null ? undefined : sumFactions(receipt.reputation))],
                     ]} />
-                </Paper>)}
-            </Box>
+                </Surface>)}
+            </div>
         </QueryState>
-    </Stack>;
+    </section>;
 };

@@ -4,11 +4,13 @@
 import { useMemo, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Link as RouterLink } from 'react-router-dom';
-import { Alert, Box, Button, Chip, Link, TextField, Typography } from '@mui/material';
-import { CollectionGoalsInWorkspace } from '../../Collections/Goals/Progress/Progress';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
+import { AtlasLink } from '../../Design/AtlasLink';
+import { LabeledTextInput } from '../../Design/LabeledTextInput';
+import { CollectionGoalsInWorkspace } from '../../Collections/Goals/Progress/CollectionGoalRestored';
 import { CharacterNames } from '../../Farming/useCharacterNames';
-import { useCommandRunner } from '../../Farming/useCommandRunner';
 import type { GoldGoalProgress } from '../../Goals/Gold/Progress/Progress';
 import { GoalMeasure } from '../../Goals/Tree/GoalMeasure';
 import { GoalState } from '../../Goals/Tree/Overview/GoalState';
@@ -20,6 +22,7 @@ import { PlayWindowsInWorkspace } from '../PlayWindows/Setting/Setting';
 import { ResetCadence } from '../Resets/ResetCadence';
 import type { RegionalReset } from '../Resets/Upcoming/Upcoming';
 import type { WeekBlockDraft } from './WeekPlanner';
+import { GoalSchedulePanelViewModel } from './GoalSchedulePanelViewModel';
 import type { Candidate } from './useSavedCandidates';
 import { useAgendaCandidates } from './useAgendaCandidates';
 import type { AgendaItem } from '../agendaItems';
@@ -33,6 +36,7 @@ import { agendaText } from '../agendaText';
 import {
     quietBlocks, daysBetween, goalScheduleSource, minutesPerDay, offsetInZone, ProposedBlock, proposeSchedule, ScheduledGoal, ScheduleGoal, WeeklyWindow,
 } from './goalSchedule';
+import '../agenda.css';
 import { clockTime, minuteToInput, maximumBlockTitle, minimumBlockMinutes, overlapsQuietHours, PlannedBlock, QuietHours } from './weekPlan';
 
 type ScheduleText = ReturnType<typeof agendaText.forLocale>['week']['schedule'];
@@ -130,7 +134,7 @@ const blockTitle = (name: string, part: number, parts: number, text: ScheduleTex
  * what Atlas already holds, explains its order, and places nothing: the player adds a proposed block to the week,
  * where it is an ordinary planned block.
  */
-export const GoalSchedulePanel = ({ onEdit, saved, items, raids, workspaceId, dates, timeZone, now, blocks, blocksLoaded, quiet, characters, goals, goldGoals, timers, resets, regions }: GoalSchedulePanelProps) => {
+export const GoalSchedulePanel = withViewModel<GoalSchedulePanelViewModel, GoalSchedulePanelProps>(GoalSchedulePanelViewModel, ({ viewModel: runner, props: { onEdit, saved, items, raids, workspaceId, dates, timeZone, now, blocks, blocksLoaded, quiet, characters, goals, goldGoals, timers, resets, regions } }) => {
     const { week: { schedule: text, plan } } = useTranslation(agendaText);
     const agenda = useAgendaCandidates(workspaceId, items, raids, now, regions, resets, text.activities);
     const activities = [...saved.filter(row => !row.deadline || row.deadline > now), ...agenda.rows];
@@ -138,7 +142,6 @@ export const GoalSchedulePanel = ({ onEdit, saved, items, raids, workspaceId, da
     const [availability] = PlayWindowsInWorkspace.use({ workspaceId });
     const [collections] = CollectionGoalsInWorkspace.use({ workspaceId });
     const [place] = PlaceWeekBlock.use();
-    const runner = useCommandRunner();
     const [entered, setEntered] = useState<Record<string, string>>({});
 
     const windows = useMemo((): WeeklyWindow[] => (availability.data[0]?.windows ?? [])
@@ -255,24 +258,14 @@ export const GoalSchedulePanel = ({ onEdit, saved, items, raids, workspaceId, da
     };
     const add = (list: Proposal[]) => {
         if (list.length === 0 || !inputsLoaded) return;
-        void runner.run(async () => {
-            let outcome: Awaited<ReturnType<typeof place.execute>> | undefined;
-            for (const { block, entry, title } of list) {
-                const detail = details.get(entry.goal.id)!;
-                place.workspaceId = workspaceId as never;
-                place.characterId = (detail.characterId ? Guid.parse(detail.characterId) : undefined) as never;
-                place.kind = detail.kind;
-                place.title = title;
-                place.day = block.day;
-                place.startMinute = block.startMinute;
-                place.minutes = block.minutes;
-                place.source = detail.activity?.source ?? goalScheduleSource;
-                place.sourceId = Guid.parse(detail.activity?.sourceId ?? entry.goal.id) as never;
-                outcome = await place.execute();
-                if (!outcome.isSuccess) break;
-            }
-            return outcome!;
-        }, text.proposal.addFailed);
+        void runner.place(place, workspaceId, list.map(({ block, entry, title }) => {
+            const detail = details.get(entry.goal.id)!;
+            return {
+                characterId: detail.characterId, kind: detail.kind, title, day: block.day, startMinute: block.startMinute,
+                minutes: block.minutes, source: detail.activity?.source ?? goalScheduleSource,
+                sourceId: String(detail.activity?.sourceId ?? entry.goal.id),
+            };
+        }), text.proposal.addFailed);
     };
 
     const durationHelp = (entry: ScheduledGoal): string => {
@@ -290,84 +283,82 @@ export const GoalSchedulePanel = ({ onEdit, saved, items, raids, workspaceId, da
     });
 
     return (
-        <Box component='section' aria-labelledby='goal-schedule-title' sx={{ display: 'flex', flexDirection: 'column', gap: 1, mt: 1 }}>
-            <Typography id='goal-schedule-title' variant='h3' component='h3'>{text.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.rules}</Typography>
-            <Link component={RouterLink} to='/goals' sx={{ alignSelf: 'flex-start' }}>{text.goalsLink}</Link>
-            {!availability.isPerforming && (!availability.isAuthorized || !availability.isSuccess) && <Alert severity='error'>{text.windows.loadFailed}</Alert>}
-            {!inputsLoaded && <Alert severity="info">{text.activities.loading}</Alert>}
+        <section aria-labelledby='goal-schedule-title' className='agenda-stack agenda-stack--tight agenda-editor'>
+            <h3 id='goal-schedule-title' className='agenda-heading agenda-heading--sub'>{text.title}</h3>
+            <p className='agenda-text agenda-text--small agenda-secondary'>{text.intro}</p>
+            <p className='agenda-text agenda-text--small agenda-secondary'>{text.rules}</p>
+            <AtlasLink to='/goals' className='agenda-start'>{text.goalsLink}</AtlasLink>
+            {!availability.isPerforming && (!availability.isAuthorized || !availability.isSuccess) && <div role='alert'><Message severity='error' text={text.windows.loadFailed} live={false} /></div>}
+            {!inputsLoaded && <div role='alert'><Message severity='info' text={text.activities.loading} live={false} /></div>}
             <PlayWindowsEditor workspaceId={workspaceId} saved={windows} />
 
-            {schedule.length === 0 && <Typography variant='body2' color='text.secondary'>{text.proposal.noGoals}</Typography>}
+            {schedule.length === 0 && <p className='agenda-text agenda-text--small agenda-secondary'>{text.proposal.noGoals}</p>}
             {schedule.length > 0 && (
-                <Box component='section' aria-labelledby='goal-durations-title' sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Typography id='goal-durations-title' variant='subtitle2' component='h4'>{text.durations.title}</Typography>
-                    <Typography variant='caption' color='text.secondary'>{text.durations.note}</Typography>
+                <section aria-labelledby='goal-durations-title' className='agenda-stack agenda-stack--tight'>
+                    <h4 id='goal-durations-title' className='agenda-heading agenda-heading--minor'>{text.durations.title}</h4>
+                    <span className='agenda-caption agenda-secondary'>{text.durations.note}</span>
                     {schedule.map(entry => {
                         const id = entry.goal.id;
                         const value = entered[id] ?? '';
                         return (
-                            <Box key={id} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                                <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, overflowWrap: 'anywhere' }}>
-                                    <Typography>{nameOf(id)}</Typography>
-                                    <Typography variant='caption' color='text.secondary' component='div'>{durationHelp(entry)}</Typography>
-                                </Box>
-                                <TextField size='small' label={text.durations.minutes} value={value}
+                            <div key={id} className='agenda-inline'>
+                                <div className='agenda-row-body'>
+                                    <p className='agenda-text'>{nameOf(id)}</p>
+                                    <div className='agenda-caption agenda-secondary'>{durationHelp(entry)}</div>
+                                </div>
+                                <LabeledTextInput label={text.durations.minutes} value={value} inputMode='numeric' width='130px'
                                     placeholder={String(details.get(id)?.activity?.minutes ?? details.get(id)?.estimate?.minutes ?? '')}
-                                    onChange={event => setEntered(current => ({ ...current, [id]: event.target.value.trim() }))}
-                                    error={!!value && enteredMinutes(value) === undefined}
-                                    helperText={value && enteredMinutes(value) === undefined ? text.durations.invalid : undefined}
-                                    slotProps={{ htmlInput: { inputMode: 'numeric' }, inputLabel: { shrink: true } }} sx={{ width: 130 }} />
-                            </Box>
+                                    onChange={next => setEntered(current => ({ ...current, [id]: next.trim() }))}
+                                    error={value && enteredMinutes(value) === undefined ? text.durations.invalid : undefined} />
+                            </div>
                         );
                     })}
-                </Box>
+                </section>
             )}
 
             {schedule.length > 0 && (
-                <Box component='section' aria-labelledby='goal-proposal-title' sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                    <Typography id='goal-proposal-title' variant='subtitle2' component='h4'>{text.proposal.title}</Typography>
-                    {proposed.length === 0 && <Typography variant='body2' color='text.secondary'>{windows.length === 0 ? text.windows.empty : text.proposal.none}</Typography>}
+                <section aria-labelledby='goal-proposal-title' className='agenda-stack agenda-stack--tight'>
+                    <h4 id='goal-proposal-title' className='agenda-heading agenda-heading--minor'>{text.proposal.title}</h4>
+                    {proposed.length === 0 && <p className='agenda-text agenda-text--small agenda-secondary'>{windows.length === 0 ? text.windows.empty : text.proposal.none}</p>}
                     {dates.filter(day => proposed.some(row => row.block.day === day)).map(day => (
-                        <Box key={day} sx={{ ml: 1 }}>
-                            <Typography variant='subtitle2' component='h5' color='text.secondary'>{dayTitle(day)}</Typography>
+                        <div key={day} className='agenda-indent'>
+                            <h5 className='agenda-heading agenda-heading--minor agenda-secondary'>{dayTitle(day)}</h5>
                             {proposed.filter(row => row.block.day === day).map(row => (
-                                <Box key={`${row.entry.goal.id}:${row.block.startMinute}`} sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.5 }}>
-                                    <Chip size='small' variant='outlined' label={text.proposal.status} sx={{ minWidth: { sm: 110 } }} />
-                                    <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, overflowWrap: 'anywhere' }}>
-                                        <Typography>{row.title}</Typography>
-                                        <Typography variant='caption' color='text.secondary' component='div'>
+                                <div key={`${row.entry.goal.id}:${row.block.startMinute}`} className='agenda-inline agenda-block-row'>
+                                    <Tag severity='secondary' value={text.proposal.status} />
+                                    <div className='agenda-row-body'>
+                                        <p className='agenda-text'>{row.title}</p>
+                                        <div className='agenda-caption agenda-secondary'>
                                             {characters.nameOf(details.get(row.entry.goal.id)?.characterId)} · {plan.kinds[details.get(row.entry.goal.id)!.kind]} · {blockTime(row.block)}
-                                        </Typography>
-                                        <Typography variant='caption' color='text.secondary' component='div'>{why(row.entry)}</Typography>
-                                    </Box>
+                                        </div>
+                                        <div className='agenda-caption agenda-secondary'>{why(row.entry)}</div>
+                                    </div>
                                     {overlapsQuietHours(quiet, row.block.day, row.block.startMinute, row.block.minutes) &&
-                                        <Chip size='small' variant='outlined' color='warning' label={plan.quietOverlap} />}
-                                    {row.entry.late && <Chip size='small' variant='outlined' color='warning' label={text.proposal.late} />}
-                                    <Button size='small' disabled={runner.busy || !inputsLoaded} onClick={() => edit(row)}>{text.activities.edit}</Button>
-                                    <Button size='small' variant='outlined' disabled={runner.busy || !inputsLoaded} onClick={() => add([row])}>{text.proposal.add}</Button>
-                                </Box>
+                                        <Tag severity='warn' value={plan.quietOverlap} />}
+                                    {row.entry.late && <Tag severity='warn' value={text.proposal.late} />}
+                                    <Button size='small' variant='ghost' disabled={runner.busy || !inputsLoaded} onClick={() => edit(row)}>{text.activities.edit}</Button>
+                                    <Button size='small' variant='outline' disabled={runner.busy || !inputsLoaded} onClick={() => add([row])}>{text.proposal.add}</Button>
+                                </div>
                             ))}
-                        </Box>
+                        </div>
                     ))}
                     {proposed.length > 1 && (
-                        <Button variant='contained' size='small' disabled={runner.busy || !inputsLoaded} onClick={() => add(proposed)} sx={{ alignSelf: 'flex-start' }}>
+                        <Button size='small' className='agenda-start' disabled={runner.busy || !inputsLoaded} onClick={() => add(proposed)}>
                             {fillTemplate(text.proposal.addAll, { count: proposed.length })}
                         </Button>
                     )}
-                    {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-                </Box>
+                    {runner.error && <div role='alert'><Message severity='error' text={runner.error} live={false} /></div>}
+                </section>
             )}
 
             {unplaced.length > 0 && (
-                <Box component='section' aria-labelledby='goal-unplaced-title' sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
-                    <Typography id='goal-unplaced-title' variant='subtitle2' component='h4'>{text.unplaced.title}</Typography>
+                <section aria-labelledby='goal-unplaced-title' className='agenda-stack agenda-stack--tight'>
+                    <h4 id='goal-unplaced-title' className='agenda-heading agenda-heading--minor'>{text.unplaced.title}</h4>
                     {unplaced.map(entry => (
-                        <Typography key={entry.goal.id} variant='body2'>{nameOf(entry.goal.id)} · {unplacedReason(entry)}</Typography>
+                        <p key={entry.goal.id} className='agenda-text agenda-text--small'>{nameOf(entry.goal.id)} · {unplacedReason(entry)}</p>
                     ))}
-                </Box>
+                </section>
             )}
-        </Box>
+        </section>
     );
-};
+});

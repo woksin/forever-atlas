@@ -3,6 +3,7 @@ using ForeverAtlas.Agenda.Mailbox.Expiring;
 using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Staleness;
 using ForeverAtlas.Today.Advice.Current;

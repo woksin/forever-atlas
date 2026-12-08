@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.PlayWindows.Setting;
 
@@ -34,6 +35,7 @@ public class SetPlayWindowsValidator : CommandValidator<SetPlayWindows>
 }
 
 /// <summary>The player stated when they can usually play, replacing any earlier statement. Empty means none stated.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("play-windows-set")]
 public record PlayWindowsSet(PlayWindow[] Windows);
 

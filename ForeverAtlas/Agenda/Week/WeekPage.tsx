@@ -2,11 +2,15 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience, ExportNotice } from '../../Exporting/ExportNotice';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useId, useMemo, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
-import { Alert, Box, Button, Chip, Link, Paper, TextField, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { Message, Tag, type TagSeverity } from '@cratis/components/Display';
+import '../../Design/LabeledField.css';
+import { LabeledTextInput } from '../../Design/LabeledTextInput';
+import '../agenda.css';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { RaidPlansInWorkspace } from '../../Progression/Raids/Plans/Plans';
@@ -56,26 +60,29 @@ const itemLine = (item: WeekItem, timeZone: string, locale: string, text: Return
     [item.statusLabel, item.title, item.sourceLabel, timeIn(item.at, timeZone, locale, showDate)].join(' · ') +
     (item.unverified ? text.week.verifyPlaceholder : '') + (!item.cancelled && prep ? fillTemplate(text.week.prep, { prep }) : '');
 
+const tagSeverity: Record<WeekItem['statusTone'], TagSeverity> = { success: 'success', info: 'info', default: 'secondary', warning: 'warn', error: 'danger' };
+
 const WeekRow = ({ item, timeZone, showDate, prep }: { item: WeekItem; timeZone: string; showDate?: boolean; prep?: string }) => {
     const text = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
     return (
-    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.5 }}>
-        <Chip size='small' variant='outlined' color={item.statusTone} label={item.statusLabel} sx={{ minWidth: { sm: 110 } }} />
-        <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, overflowWrap: 'anywhere' }}>
-            <Typography sx={item.cancelled ? { textDecoration: 'line-through' } : undefined}>{item.title}</Typography>
-            <Typography variant='caption' color='text.secondary' component='div'>
+    <div className='agenda-inline agenda-block-row'>
+        <Tag severity={tagSeverity[item.statusTone]} value={item.statusLabel} />
+        <div className='agenda-row-body'>
+            <p className={item.cancelled ? 'agenda-text agenda-struck' : 'agenda-text'}>{item.title}</p>
+            <div className='agenda-caption agenda-secondary'>
                 {item.sourceLabel} · {timeIn(item.at, timeZone, locale, showDate)}
                 {item.unverified && text.week.verifyPlaceholder}
                 {!item.cancelled && prep && fillTemplate(text.week.prep, { prep })}
-            </Typography>
-        </Box>
-    </Box>
+            </div>
+        </div>
+    </div>
     );
 };
 
 const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(agendaText);
+    const startDateId = useId();
     const locale = useLocale()?.formatLocale ?? 'en';
     const args = { workspaceId };
     const now = useNow();
@@ -183,29 +190,31 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
 
     return (
         <>
-            <Alert severity='info'>
-                {text.week.note}
-            </Alert>
-            <Paper variant='outlined' component='section' aria-labelledby='week-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Typography id='week-title' variant='h2' component='h2'>{text.week.sevenDays}</Typography>
+            <div role='alert'><Message severity='info' text={text.week.note} live={false} /></div>
+            <Surface as='section' aria-labelledby='week-title' className='agenda-panel'>
+                <h2 id='week-title' className='agenda-heading'>{text.week.sevenDays}</h2>
                 <CharacterFilterSelect characters={characters} filter={filter} />
-                {(!trees.isAuthorized || !goldGoals.isAuthorized) && <Alert severity='warning'>{text.week.goalsUnauthorized}</Alert>}
+                {(!trees.isAuthorized || !goldGoals.isAuthorized) && <div role='alert'><Message severity='warn' text={text.week.goalsUnauthorized} live={false} /></div>}
                 {[trees, goldGoals].some(result => result.isAuthorized && !result.isSuccess && !result.isPerforming) &&
-                    <Alert severity='error'>{text.week.goalsFailed}</Alert>}
-                {!equipment.isAuthorized && <Alert severity='warning'>{text.page.equipmentUnauthorized}</Alert>}
-                {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>{text.page.equipmentFailed}</Alert>}
-                {filter.characterId && <Typography variant='caption' color='text.secondary'>{text.week.sharedNote}</Typography>}
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start', '& > .MuiTextField-root, & > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } } }}>
-                    <TextField label={text.week.startDate} type='date' size='small' value={startDate} onChange={event => setStartDate(event.target.value)}
-                        error={!dateOk} helperText={dateOk ? undefined : text.week.dateInvalid} slotProps={{ inputLabel: { shrink: true } }} />
-                    <TextField label={text.week.timeZone} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
-                        error={!zoneOk} helperText={zoneOk ? text.week.timeZoneHint : text.week.timeZoneInvalid} />
+                    <div role='alert'><Message severity='error' text={text.week.goalsFailed} live={false} /></div>}
+                {!equipment.isAuthorized && <div role='alert'><Message severity='warn' text={text.page.equipmentUnauthorized} live={false} /></div>}
+                {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <div role='alert'><Message severity='error' text={text.page.equipmentFailed} live={false} /></div>}
+                {filter.characterId && <span className='agenda-caption agenda-secondary'>{text.week.sharedNote}</span>}
+                <div className='agenda-fields agenda-fields--wide'>
+                    <div className='labeled-field'>
+                        <label htmlFor={startDateId}>{text.week.startDate}</label>
+                        <input id={startDateId} type='date' value={startDate} onChange={event => setStartDate(event.target.value)}
+                            aria-invalid={!dateOk || undefined} aria-describedby={dateOk ? undefined : `${startDateId}-error`} />
+                        {!dateOk && <small id={`${startDateId}-error`} className='labeled-field__error' role='alert'>{text.week.dateInvalid}</small>}
+                    </div>
+                    <LabeledTextInput label={text.week.timeZone} value={timeZone} onChange={next => setTimeZone(next.trim())}
+                        help={zoneOk ? text.week.timeZoneHint : undefined} error={zoneOk ? undefined : text.week.timeZoneInvalid} />
                     <ExportNotice audience={ExportAudience.Private} />
-                    <Button variant='outlined' disabled={!week || !ready || !blockQuery.isSuccess || blockQuery.isPerforming} onClick={exportWeek}>{text.week.download}</Button>
-                </Box>
+                    <Button variant='outline' disabled={!week || !ready || !blockQuery.isSuccess || blockQuery.isPerforming} onClick={exportWeek}>{text.week.download}</Button>
+                </div>
                 <PrintActions audience={ExportAudience.Private} text={summary} />
-                {exportFailed && <Typography color='error' role='alert'>{text.week.exportFailed}</Typography>}
-                {!blockQuery.isPerforming && (!blockQuery.isAuthorized || !blockQuery.isSuccess) && <Alert severity='error'>{text.week.plan.loadFailed}</Alert>}
+                {exportFailed && <div role='alert'><Message severity='error' text={text.week.exportFailed} live={false} /></div>}
+                {!blockQuery.isPerforming && (!blockQuery.isAuthorized || !blockQuery.isSuccess) && <div role='alert'><Message severity='error' text={text.week.plan.loadFailed} live={false} /></div>}
                 {zoneOk && dateOk && (
                     <WeekPlanner key={editing?.revision ?? partyDraftKey ?? 0} initialDraft={editing?.draft ?? partyDraft} saved={saved.candidates} sourcesFailed={saved.sourcesFailed} workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
                         blocks={allBlocks} quiet={quiet} characters={characters} />
@@ -219,6 +228,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                 <WeekLevelingTargets workspaceId={workspaceId} characterId={filter.characterId} now={now} zone={zoneOk ? timeZone : undefined} />
                 {week && (
                     <QueryState
+                        isReady={timers.isReady && reminders.isReady && raids.isReady && resets.isReady}
                         isPerforming={timers.isPerforming || reminders.isPerforming || raids.isPerforming || resets.isPerforming}
                         hasData={timers.hasData && reminders.hasData && raids.hasData && resets.hasData}
                         isAuthorized={timers.isAuthorized && reminders.isAuthorized && raids.isAuthorized && resets.isAuthorized}
@@ -226,45 +236,45 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                         isEmpty={false}
                         emptyMessage=''>
                         {resets.data.some(reset => !reset.isVerified) && (
-                            <Alert severity='warning'>{text.week.placeholderResets}</Alert>
+                            <div role='alert'><Message severity='warn' text={text.week.placeholderResets} live={false} /></div>
                         )}
                         {week.earlier.length > 0 && (
-                            <Box component='section' aria-label={text.week.before} sx={{ mt: 1 }}>
-                                <Typography variant='h3' component='h3'>{text.week.before}</Typography>
+                            <section aria-label={text.week.before} className='agenda-day'>
+                                <h3 className='agenda-heading agenda-heading--sub'>{text.week.before}</h3>
                                 {week.earlier.map(item => <WeekRow key={item.key} item={item} timeZone={timeZone} prep={item.raidPlanId ? prepByPlan.get(item.raidPlanId) : undefined} showDate />)}
-                            </Box>
+                            </section>
                         )}
                         {week.days.map(day => (
-                            <Box key={day.date} component='section' aria-label={dayTitle(day.date, locale)} sx={{ mt: 1 }}>
-                                <Typography variant='h3' component='h3'>{dayTitle(day.date, locale)}</Typography>
+                            <section key={day.date} aria-label={dayTitle(day.date, locale)} className='agenda-day'>
+                                <h3 className='agenda-heading agenda-heading--sub'>{dayTitle(day.date, locale)}</h3>
                                 {day.groups.length === 0 && !shownBlocks.some(block => block.day === day.date) &&
-                                    <Typography variant='body2' color='text.secondary'>{text.week.nothing}</Typography>}
+                                    <p className='agenda-text agenda-text--small agenda-secondary'>{text.week.nothing}</p>}
                                 {day.groups.map(group => (
-                                    <Box key={group.key} sx={{ ml: 1 }}>
-                                        <Typography variant='subtitle2' component='h4' color='text.secondary'>{group.title}</Typography>
+                                    <div key={group.key} className='agenda-indent'>
+                                        <h4 className='agenda-heading agenda-heading--minor agenda-secondary'>{group.title}</h4>
                                         {group.items.map(item => <WeekRow key={item.key} item={item} timeZone={timeZone} prep={item.raidPlanId ? prepByPlan.get(item.raidPlanId) : undefined} />)}
-                                    </Box>
+                                    </div>
                                 ))}
                                 {shownBlocks.some(block => block.day === day.date) && (
-                                    <Box sx={{ ml: 1 }}>
-                                        <Typography variant='subtitle2' component='h4' color='text.secondary'>{text.week.plan.dayHeading}</Typography>
+                                    <div className='agenda-indent'>
+                                        <h4 className='agenda-heading agenda-heading--minor agenda-secondary'>{text.week.plan.dayHeading}</h4>
                                         {shownBlocks.filter(block => block.day === day.date).map(block =>
                                             <PlannedBlockRow key={block.id} block={block} quiet={quiet} ownerTitle={characters.nameOf(block.characterId)} />)}
-                                    </Box>
+                                    </div>
                                 )}
-                            </Box>
+                            </section>
                         ))}
                         {week.unknown.length > 0 && (
-                            <Box component='section' aria-label={text.week.noKnownTime} sx={{ mt: 1 }}>
-                                <Typography variant='h3' component='h3'>{text.week.noKnownTime}</Typography>
+                            <section aria-label={text.week.noKnownTime} className='agenda-day'>
+                                <h3 className='agenda-heading agenda-heading--sub'>{text.week.noKnownTime}</h3>
                                 {week.unknown.map(item => (
-                                    <Typography key={item.key} variant='body2'>{item.ownerTitle} · {item.title} · {item.sourceLabel} · {item.statusLabel}</Typography>
+                                    <p key={item.key} className='agenda-text agenda-text--small'>{item.ownerTitle} · {item.title} · {item.sourceLabel} · {item.statusLabel}</p>
                                 ))}
-                            </Box>
+                            </section>
                         )}
                     </QueryState>
                 )}
-            </Paper>
+            </Surface>
         </>
     );
 };
@@ -273,12 +283,12 @@ export const WeekPage = () => {
     const text = useTranslation(agendaText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>{text.week.title}</Typography>
-            <Link component={RouterLink} to='/agenda' sx={{ alignSelf: 'flex-start' }}>{text.week.back}</Link>
+        <section className='agenda-stack agenda-stack--loose'>
+            <h1 className='agenda-title'>{text.week.title}</h1>
+            <RouterLink to='/agenda' className='agenda-link agenda-start'>{text.week.back}</RouterLink>
             {selected
                 ? <Week key={selected.id.toString()} workspaceId={selected.id} />
-                : <Typography color='text.secondary'>{isLoading ? text.page.loading : text.page.noWorkspace}</Typography>}
-        </Box>
+                : <p className='agenda-text agenda-secondary'>{isLoading ? text.page.loading : text.page.noWorkspace}</p>}
+        </section>
     );
 };

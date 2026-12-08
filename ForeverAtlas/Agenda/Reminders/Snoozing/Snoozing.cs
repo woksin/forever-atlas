@@ -2,6 +2,7 @@ using Cratis.Monads;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.Reminders.Snoozing;
 
@@ -30,5 +31,6 @@ public record SnoozeReminder(ReminderId ReminderId, DateTimeOffset Until, DateTi
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("reminder-snoozed")]
 public record ReminderSnoozed(DateTimeOffset Until, DateTimeOffset? OccurrenceDueAt = null);

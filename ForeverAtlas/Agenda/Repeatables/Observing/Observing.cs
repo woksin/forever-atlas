@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Resets;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.Repeatables.Observing;
 
@@ -27,5 +28,6 @@ public record ExportedRepeatableQuests(int Version, DateTimeOffset ObservedAt, R
     internal ExportedRepeatableQuests Merge(ExportedRepeatableQuests? prior) => prior is null || ObservedAt > prior.ObservedAt ? this : prior;
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("repeatable-quests-observed")]
 public record RepeatableQuestsObserved(ImportBatchId ImportBatchId, ExportedRepeatableQuests Evidence);

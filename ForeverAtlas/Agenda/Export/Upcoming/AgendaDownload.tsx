@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { MenuItem, TextField } from '@mui/material';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useEquipmentWarnings } from '../../../Settings/EquipmentWarnings/useEquipmentWarnings';
@@ -12,6 +12,7 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { agendaText } from '../../agendaText';
 import { AddonExportForm } from '../../../Addon/Export/AddonExportForm';
 import { downloadAddonExport } from '../../../Addon/Export/downloadAddonExport';
+import '../../agenda.css';
 
 export const AgendaDownload = ({ workspaceId }: { workspaceId: string }) => {
     const { download: text } = useTranslation(agendaText);
@@ -29,12 +30,10 @@ export const AgendaDownload = ({ workspaceId }: { workspaceId: string }) => {
         description={text.description}
         downloadLabel={text.downloadLabel}
         failureMessage={text.failure}
-        options={busy => rows.length > 0 && <TextField select size='small' label={notesText.exportOption}
-            value={encounterNoteId ?? ''} disabled={busy} onChange={event => setSelected(event.target.value)}
-            helperText={notesText.exportHelp} fullWidth>
-            <MenuItem value=''>{notesText.omit}</MenuItem>
-            {rows.map(({ id, note }) => <MenuItem key={id} value={id}>{fillTemplate(notesText.entry, { ...note.key })}</MenuItem>)}
-        </TextField>}
+        options={busy => rows.length > 0 && <LabeledDropdown label={notesText.exportOption}
+            value={encounterNoteId ?? ''} disabled={busy} onChange={setSelected}
+            help={notesText.exportHelp} className='agenda-full'
+            options={[{ value: '', label: notesText.omit }, ...rows.map(({ id, note }) => ({ value: id, label: fillTemplate(notesText.entry, { ...note.key }) }))]} />}
         download={(characterId, characterKey, signal) => downloadAddonExport(
             '/api/agenda/export/upcoming', 'Agenda', 'agenda',
             text.refused, { workspaceId, characterId, characterKey, repairThreshold, encounterNoteId }, signal

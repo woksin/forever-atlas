@@ -5,6 +5,7 @@ using Cratis.Monads;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.SoftReserves.Clearing;
 
@@ -24,5 +25,6 @@ public record ClearSoftReserve(WorkspaceId WorkspaceId, [property: NotAudited] S
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("soft-reserve-cleared")]
 public record SoftReserveCleared(SoftReserveKey Key);

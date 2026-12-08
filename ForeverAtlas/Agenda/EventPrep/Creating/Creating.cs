@@ -6,6 +6,7 @@ using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.EventPrep.Creating;
 
@@ -41,5 +42,6 @@ public class CreatePrepWindowValidator : CommandValidator<CreatePrepWindow>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("prep-window-created")]
 public record PrepWindowCreated(PrepWindowId WindowId, PrepWindowDetails Details);

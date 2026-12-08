@@ -28,7 +28,7 @@ public record PartyQuests(PartyQuest[] SharedOpenQuests, DateTimeOffset? Observe
 /// <summary>Evidence for two to five selected active alts. This view neither saves a party nor predicts game eligibility.</summary>
 [ReadModel]
 public record DungeonPartyCharacter(
-    CharacterId Id, WorkspaceId WorkspaceId, string Name, bool IsDemo, int? Level, DateTimeOffset? LevelObservedAt,
+    CharacterId Id, WorkspaceId WorkspaceId, CharacterName Name, bool IsDemo, int? Level, DateTimeOffset? LevelObservedAt,
     CharacterRole[] Roles, string[] InstanceNames, PartyLockouts? Lockouts, PartyTimer[] ManualLockouts,
     PartyHourlyBudget[] HourlyBudgets, PartyRepair? Repair, PartyBagSpace? Bags, PartyTimer[] Cooldowns, PartyQuests Quests)
 {
@@ -113,7 +113,7 @@ static class PartyEvidence
             var saved = Lockouts(ForMembers(group, lockoutsByCharacter), now);
             var records = timersByCharacter[character.Id].Where(timer => timer.RecordedAt <= now).ToArray();
             var names = InstanceNames(character, saved, ForMembers(group, entriesByCharacter), now);
-            return new DungeonPartyCharacter(character.Id, character.WorkspaceId, character.Name.Value, character.IsDemo,
+            return new DungeonPartyCharacter(character.Id, character.WorkspaceId, character.Name, character.IsDemo,
                 level?.Level, level?.LastObservedAt, character.Roles ?? [], names, saved,
                 Timers(records.Where(timer => timer.Kind == TimerKind.DungeonLockout && timer.Source == TimerSource.Manual && !timer.SupersededByObserved)),
                 Budgets(character.AccountAlias is { } alias ? caps[alias] : [], now), Repair(character, now), Bags(ForMembers(group, storageByCharacter), now),

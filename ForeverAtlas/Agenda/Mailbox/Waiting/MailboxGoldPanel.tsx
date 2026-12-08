@@ -2,13 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Typography } from '@mui/material';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { Panel } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { Guid } from '@cratis/fundamentals';
 import { GoldForCharacter } from './Waiting';
 import { mailboxGoldText } from './mailboxGoldText';
+import '../../agenda.css';
 
 export const useMailboxGoldLabel = () => {
     const text = useTranslation(mailboxGoldText);
@@ -28,11 +28,11 @@ export const MailboxGoldPanel = ({ workspaceId, characterId }: { workspaceId: Gu
     const gold = result.data?.[0];
     return (
         <Panel title={text.title}>
-            {gold && <Typography variant='body2'>{label(gold)}</Typography>}
-            {gold && <Typography variant='caption' color='text.secondary'>
+            {gold && <p className='agenda-text agenda-text--small'>{label(gold)}</p>}
+            {gold && <span className='agenda-caption agenda-secondary'>
                 {format.fill(text.observed, { age: formatRelative(gold.observedAt, undefined, format.locale) })}
-            </Typography>}
-            {!gold && result.isSuccess && <Typography variant='body2' color='text.secondary'>{text.unknown}</Typography>}
+            </span>}
+            {!gold && result.isSuccess && <p className='agenda-text agenda-text--small agenda-secondary'>{text.unknown}</p>}
         </Panel>
     );
 };

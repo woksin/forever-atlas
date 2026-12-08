@@ -5,7 +5,10 @@ import { useEffect, useState } from 'react';
 import { Link as RouterLink, useLocation } from 'react-router-dom';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Link, MenuItem, Paper, TextField, Tooltip, Typography } from '@mui/material';
+import { Surface, Tooltip } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { QueryState } from '../../../Design/QueryState';
 import { designText } from '../../../Design/designText';
 import { formatRelative } from '../../../Design/format';
@@ -15,6 +18,7 @@ import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useS
 import { useNow } from '../../useNow';
 import { CharacterRealmClock, RealmClocksInWorkspace } from './Reading';
 import { realmClockText } from './realmClockText';
+import '../../agenda.css';
 import { currentRealmMinute, localOffsetChanges, nextRealmTime, observedRealmOffset, offsetFromLocal, parseRealmTime } from './realmTime';
 
 const clockAnchor = 'realm-clock';
@@ -59,11 +63,10 @@ const WorkspaceRealmClockLink = ({ workspaceId }: { workspaceId: string }) => {
         : !result.isSuccess ? query.failure : summary;
 
     return (
-        <Tooltip title={detail} describeChild>
-            <Link component={RouterLink} to={`/agenda?workspace=${workspaceId}#${clockAnchor}`} variant='caption'
-                sx={{ maxWidth: { xs: '19vw', sm: 160 }, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+        <Tooltip content={detail}>
+            <RouterLink to={`/agenda?workspace=${workspaceId}#${clockAnchor}`} className='agenda-link agenda-caption agenda-clock-link'>
                 {ready ? header : detail}
-            </Link>
+            </RouterLink>
         </Tooltip>
     );
 };
@@ -88,20 +91,17 @@ const RealmTimeConverter = ({ readings, now }: { readings: CharacterRealmClock[]
     return (
         <>
             {readings.length > 1 && reading && (
-                <TextField select size='small' label={text.realm} value={realmKey(reading)} onChange={event => setSelectedRealm(event.target.value)}>
-                    {readings.map(row => <MenuItem key={realmKey(row)} value={realmKey(row)}>
-                        {fillTemplate(text.realmAndRegion, { realm: row.reading.realm, region: row.region.toString() })}
-                    </MenuItem>)}
-                </TextField>
+                <LabeledDropdown label={text.realm} value={realmKey(reading)} onChange={setSelectedRealm}
+                    options={readings.map(row => ({ value: realmKey(row), label: fillTemplate(text.realmAndRegion, { realm: row.reading.realm, region: row.region.toString() }) }))} />
             )}
-            {offset === undefined ? <Alert severity='warning'>{summary}</Alert> : <Typography>{summary}</Typography>}
-            <Typography variant='h3' component='h3'>{text.converter}</Typography>
-            <TextField size='small' label={text.input} value={input} onChange={event => setInput(event.target.value)}
-                error={invalid} helperText={invalid ? text.invalid : text.example} autoComplete='off' slotProps={{ htmlInput: { maxLength: 48 } }} />
-            {converted && <Typography role='status'>
+            {offset === undefined ? <div role='alert'><Message severity='warn' text={summary} live={false} /></div> : <p className='agenda-text'>{summary}</p>}
+            <h3 className='agenda-heading agenda-heading--sub'>{text.converter}</h3>
+            <LabeledTextInput label={text.input} value={input} onChange={setInput} autoComplete='off' maxLength={48}
+                error={invalid ? text.invalid : undefined} help={invalid ? undefined : text.example} />
+            {converted && <p role='status' className='agenda-text'>
                 {fillTemplate(text.converted, { when: formatInstant(converted, '', locale), zone: Intl.DateTimeFormat().resolvedOptions().timeZone })}
-            </Typography>}
-            {converted && localOffsetChanges(now, converted) && <Alert severity='warning'>{text.daylightSaving}</Alert>}
+            </p>}
+            {converted && localOffsetChanges(now, converted) && <div role='alert'><Message severity='warn' text={text.daylightSaving} live={false} /></div>}
         </>
     );
 };
@@ -115,12 +115,11 @@ export const RealmClockSection = ({ workspaceId, now }: { workspaceId: string; n
     }, [hash, key]);
 
     return (
-        <Paper id={clockAnchor} variant='outlined' component='section' aria-labelledby='realm-clock-title'
-            sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'flex-start', scrollMarginTop: 80, overflowWrap: 'anywhere' }}>
-            <Typography id='realm-clock-title' variant='h2' component='h2'>{text.title}</Typography>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+        <Surface as='section' id={clockAnchor} aria-labelledby='realm-clock-title' className='agenda-panel agenda-panel--anchor'>
+            <h2 id='realm-clock-title' className='agenda-heading'>{text.title}</h2>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 <RealmTimeConverter key={workspaceId} readings={readings} now={now} />
             </QueryState>
-        </Paper>
+        </Surface>
     );
 };

@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Box, Paper, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { WorldBuffsInWorkspace, WorldBuffTimersInWorkspace } from './Observing/Observing';
@@ -10,6 +10,7 @@ import { formatDuration, formatInstant } from '../../Farming/money';
 import { formatRelative } from '../../Design/format';
 import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import '../agenda.css';
 
 const buffLabels: Record<string, string> = {
     'rend': 'Warchief\'s Blessing (Rend)',
@@ -40,41 +41,41 @@ export const WorldBuffsSection = ({ workspaceId, characters, now }: { workspaceI
         .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='world-buffs-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 2, overflowWrap: 'anywhere' }}>
-            <Typography id='world-buffs-title' variant='h2' component='h2'>{text.title}</Typography>
-            <Typography color='text.secondary'>{text.note}</Typography>
+        <Surface as='section' aria-labelledby='world-buffs-title' className='agenda-panel agenda-panel--loose agenda-wrap'>
+            <h2 id='world-buffs-title' className='agenda-heading'>{text.title}</h2>
+            <p className='agenda-text agenda-secondary'>{text.note}</p>
             {observed.length === 0 && timers.length === 0 && (
-                <Typography color='text.secondary'>{text.none}</Typography>
+                <p className='agenda-text agenda-secondary'>{text.none}</p>
             )}
             {observed.map(character => (
-                <Box key={character.id.toString()}>
-                    <Typography>{characters.nameOf(character.id)} · {sourceLabel(character.source?.toString())}</Typography>
-                    <Box component='ul' aria-label={fillTemplate(text.observedOn, { name: characters.nameOf(character.id) })} sx={{ m: 0, pl: 2 }}>
+                <div key={character.id.toString()}>
+                    <p className='agenda-text'>{characters.nameOf(character.id)} · {sourceLabel(character.source?.toString())}</p>
+                    <ul aria-label={fillTemplate(text.observedOn, { name: characters.nameOf(character.id) })} className='agenda-list agenda-list--flush'>
                         {character.buffs.map(buff => (
-                            <Typography component='li' key={`${buff.spellId ?? ''}:${buff.kind}:${buff.name ?? ''}`}>
+                            <li key={`${buff.spellId ?? ''}:${buff.kind}:${buff.name ?? ''}`} className='agenda-text'>
                                 {fillTemplate(text.remaining, { name: buff.name ?? buffLabels[buff.kind] ?? buff.kind, duration: formatDuration(buff.remainingSeconds, until.unknown) })}
-                            </Typography>
+                            </li>
                         ))}
-                    </Box>
-                    <Typography color='text.secondary'>{stale(character.observedAt)}</Typography>
-                </Box>
+                    </ul>
+                    <p className='agenda-text agenda-secondary'>{stale(character.observedAt)}</p>
+                </div>
             ))}
             {timers.length > 0 && (
-                <Box>
-                    <Typography>{text.timerEvents}</Typography>
-                    <Box component='ul' aria-label={text.timerEventsLabel} sx={{ m: 0, pl: 2 }}>
+                <div>
+                    <p className='agenda-text'>{text.timerEvents}</p>
+                    <ul aria-label={text.timerEventsLabel} className='agenda-list agenda-list--flush'>
                         {timers.slice(0, shownTimers).map(timer => (
-                            <Typography component='li' key={`${timer.source ?? ''}:${timer.recordId}`}>
+                            <li key={`${timer.source ?? ''}:${timer.recordId}`} className='agenda-text'>
                                 {buffLabels[timer.buff] ?? timer.buff}{timer.spot ? ` ${timer.spot}` : ''}: {eventLabels[timer.event] ?? timer.event} {formatRelative(timer.occurredAt, now, locale)}
                                 {' · '}{[timer.realm, timer.faction, timer.layerId ? fillTemplate(text.layer, { id: timer.layerId }) : undefined].filter(Boolean).join(' · ')}
                                 {' · '}{sourceLabel(timer.source?.toString())}, {stale(timer.occurredAt)}
-                            </Typography>
+                            </li>
                         ))}
-                    </Box>
-                    {timers.length > shownTimers && <Typography color='text.secondary'>{fillTemplate(text.showing, { shown: shownTimers, total: timers.length })}</Typography>}
-                    <Typography color='text.secondary'>{text.timeNote}</Typography>
-                </Box>
+                    </ul>
+                    {timers.length > shownTimers && <p className='agenda-text agenda-secondary'>{fillTemplate(text.showing, { shown: shownTimers, total: timers.length })}</p>}
+                    <p className='agenda-text agenda-secondary'>{text.timeNote}</p>
+                </div>
             )}
-        </Paper>
+        </Surface>
     );
 };

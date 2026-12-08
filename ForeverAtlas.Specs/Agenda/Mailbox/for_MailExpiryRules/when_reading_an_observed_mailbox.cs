@@ -22,7 +22,7 @@ public class when_reading_an_observed_mailbox : Specification
             new(_observed.AddDays(1), 0, null, false, null));
         _fresh = [.. MailExpiryRules.ToAgenda([mailbox], _observed.AddHours(1))];
         _old = [.. MailExpiryRules.ToAgenda([mailbox], _observed.AddDays(4))];
-        _withoutDates = [.. MailExpiryRules.ToAgenda([Mailbox(new(null, 1, null, false, null))], _observed)];
+        _withoutDates = [.. MailExpiryRules.ToAgenda([Mailbox(new ObservedMailExpiry(null, 1, null, false, null))], _observed)];
     }
 
     [Fact] public void should_report_the_earliest_expiry_of_mail_with_attachments_or_money() => _fresh.Single().EarliestExpiresAt.ShouldEqual(_observed.AddDays(5));

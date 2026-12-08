@@ -4,7 +4,7 @@
 import { useMemo } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { GoldGoalsInWorkspace } from '../Goals/Gold/Progress/Progress';
-import { EquipmentInWorkspace } from '../Characters/Roster/Detail/EquipmentQuery';
+import { EquipmentInWorkspace } from '../Characters/Roster/Detail/Detail';
 import { useEquipmentWarnings } from '../Settings/EquipmentWarnings/useEquipmentWarnings';
 import { TimersInWorkspace } from './Timers/Listing/Listing';
 import { RemindersInWorkspace } from './Reminders/Listing/Listing';

@@ -8,7 +8,7 @@ import { GoldGoalStatus } from '../Goals/Gold/GoldGoalStatus';
 import type { GoldGoalProgress } from '../Goals/Gold/Progress/Progress';
 import { formatDurability, lowestDurability, observedDurability } from '../Characters/Equipment/Audit/equipmentAudit';
 import { defaultRepairThreshold } from '../Characters/Equipment/Audit/equipmentPreferences';
-import type { CharacterEquipment } from '../Characters/Roster/Detail/EquipmentQuery';
+import type { CharacterEquipment } from '../Characters/Roster/Detail/Detail';
 import { isStale } from '../Design/format';
 import { AgendaMailExpiry } from './Mailbox/Expiring/Expiring';
 import type { AgendaSentMail } from './Mailbox/Sent/Sent';

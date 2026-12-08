@@ -1,11 +1,12 @@
 import { useTranslation } from '@cratis/arc.react';
-import { Chip, Stack, Typography } from '@mui/material';
+import { Tag } from '@cratis/components/Display';
 import { formatRelative } from '../../Design/format';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { GuildPointKind } from './GuildPointKind';
 import { GuildPointAgeStatus } from './Listing/GuildPointAgeStatus';
-import type { GuildPointRow } from './Listing/GuildPointRow';
+import type { GuildPointRow } from './Listing/Listing';
 import { guildPointsText } from './guildPointsText';
+import '../agenda.css';
 
 export const pointKinds = [GuildPointKind.dkp, GuildPointKind.epgp, GuildPointKind.priority] as const;
 export const pointKindKey = {
@@ -29,11 +30,11 @@ export const GuildPointLine = ({ entry }: { entry: GuildPointRow }) => {
         [GuildPointAgeStatus.expired]: text.expired,
         [GuildPointAgeStatus.futureDated]: text.futureDated,
     }[status];
-    return <Stack direction='row' gap={1} alignItems='center' flexWrap='wrap'>
-        <Typography variant='body2'>{format.parts(text.balance, {
+    return <div className='agenda-inline'>
+        <p className='agenda-text agenda-text--small'>{format.parts(text.balance, {
             guild: balance.guild.toString(), kind: text.kinds[pointKindKey[balance.kind]], value,
             age: <time dateTime={new Date(typedAt).toISOString()} title={date}>{age}</time>,
-        })}</Typography>
-        {statusLabel && <Chip size='small' label={statusLabel} />}
-    </Stack>;
+        })}</p>
+        {statusLabel && <Tag severity='secondary' value={statusLabel} />}
+    </div>;
 };

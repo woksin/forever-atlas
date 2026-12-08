@@ -8,10 +8,10 @@ using ForeverAtlas.Workspaces.Workspace.Deletion;
 namespace ForeverAtlas.Agenda.PlaySessions.Listing;
 
 [ReadModel]
-public record CharacterPlaySessions(Guid Id, WorkspaceId WorkspaceId, CharacterId CharacterId, PlaySessionReceipt[] Receipts)
+public record CharacterPlaySessions(PlayObservationId Id, WorkspaceId WorkspaceId, CharacterId CharacterId, PlaySessionReceipt[] Receipts)
 {
     public static CharacterPlaySessions Reduce(PlaySessionsObserved observed, CharacterPlaySessions? current, EventContext context) =>
-        new(Guid.Parse(context.EventSourceId.Value), observed.WorkspaceId, observed.CharacterId,
+        new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.CharacterId,
             ExportedPlaySessions.Retain((current?.Receipts ?? []).Concat(observed.Receipts)));
 
     public static CharacterPlaySessions? Reduce(WorkspaceItemRemoved removed, CharacterPlaySessions? current) => null;

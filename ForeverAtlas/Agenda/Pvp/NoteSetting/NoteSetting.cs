@@ -5,11 +5,12 @@ using Cratis.Monads;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.Pvp.NoteSetting;
 
 [Command]
-public record SetPvpBonusWeekNote(WorkspaceId WorkspaceId, string? ResetDate, string? Text) : ICanProvideEventSourceId
+public record SetPvpBonusWeekNote(WorkspaceId WorkspaceId, PvpResetDate? ResetDate, PvpBonusWeekNoteText? Text) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
@@ -17,7 +18,7 @@ public record SetPvpBonusWeekNote(WorkspaceId WorkspaceId, string? ResetDate, st
         ? new ActiveWorkspace(workspace.Id)
         : ValidationResult.Error("Choose an active, non-demo workspace.", [nameof(WorkspaceId)]);
 
-    public PvpBonusWeekNoteSet Handle(ActiveWorkspace workspace) => new(ResetDate, Text?.Trim());
+    public PvpBonusWeekNoteSet Handle(ActiveWorkspace workspace) => new(ResetDate?.Value, Text?.Value.Trim());
 
     public sealed record ActiveWorkspace(WorkspaceId Id);
 }
@@ -27,13 +28,19 @@ public class SetPvpBonusWeekNoteValidator : CommandValidator<SetPvpBonusWeekNote
     public SetPvpBonusWeekNoteValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.ResetDate).Must((command, date) =>
-            command.Text is null ? date is null
-                : PvpBonusWeekNote.IsResetDate(date));
-        RuleFor(command => command.Text).NotEmpty().MaximumLength(PvpBonusWeekNote.MaximumTextLength).When(command => command.Text is not null);
+        RuleFor(command => command.ResetDate == null ? null : command.ResetDate.Value)
+            .Must((command, date) => command.Text is null
+                ? date is null
+                : PvpBonusWeekNote.IsResetDate(date))
+            .OverridePropertyName(nameof(SetPvpBonusWeekNote.ResetDate));
+        RuleFor(command => command.Text == null ? null : command.Text.Value)
+            .NotEmpty().MaximumLength(PvpBonusWeekNote.MaximumTextLength)
+            .OverridePropertyName(nameof(SetPvpBonusWeekNote.Text))
+            .When(command => command.Text is not null);
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("pvp-bonus-week-note-set")]
 public record PvpBonusWeekNoteSet(string? ResetDate, string? Text);
 

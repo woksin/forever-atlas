@@ -3,8 +3,9 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Chip, Link, Paper, Stack, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { DemoChip } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { formatCopper } from '../../../Design/format';
@@ -14,6 +15,7 @@ import { ResetCadence } from '../../Resets/ResetCadence';
 import { repeatablesText } from '../repeatablesText';
 import { RepeatableQuestState } from './RepeatableQuestState';
 import { RepeatableAlt, RepeatablesInWorkspace } from './Listing';
+import '../../agenda.css';
 
 const AltRepeatables = ({ alt }: { alt: RepeatableAlt }) => {
     const text = useTranslation(repeatablesText);
@@ -26,36 +28,36 @@ const AltRepeatables = ({ alt }: { alt: RepeatableAlt }) => {
         [RepeatableQuestState.unknown]: text.unknown,
     };
     return (
-        <Paper variant='outlined' component='section' sx={{ p: 2 }}>
-            <Stack spacing={1}>
-                <Stack direction='row' spacing={1} alignItems='center'>
-                    <Typography variant='h2'>{alt.name}</Typography>
+        <Surface as='section' className='agenda-panel agenda-panel--loose'>
+            <div className='agenda-stack agenda-stack--tight'>
+                <div className='agenda-inline'>
+                    <h2 className='agenda-heading'>{alt.name}</h2>
                     {alt.isDemo && <DemoChip />}
-                </Stack>
-                {alt.observedAt && <Typography variant='body2' color='text.secondary'>{format.fill(text.observation, { time: format.instant(alt.observedAt) })}</Typography>}
-                {alt.dailyResetAt && <Typography variant='body2' color='text.secondary'>{format.fill(text.observedReset, { time: format.instant(alt.dailyResetAt) })}</Typography>}
-                {alt.quests.length === 0 && <Typography variant='body2'>{alt.observedAt ? text.emptyCharacter : text.noObservation}</Typography>}
+                </div>
+                {alt.observedAt && <p className='agenda-text agenda-text--small agenda-secondary'>{format.fill(text.observation, { time: format.instant(alt.observedAt) })}</p>}
+                {alt.dailyResetAt && <p className='agenda-text agenda-text--small agenda-secondary'>{format.fill(text.observedReset, { time: format.instant(alt.dailyResetAt) })}</p>}
+                {alt.quests.length === 0 && <p className='agenda-text agenda-text--small'>{alt.observedAt ? text.emptyCharacter : text.noObservation}</p>}
                 {alt.quests.map(({ reading, state, resetsAt }) => {
                     const cadence = reading.cadence === ResetCadence.daily ? text.daily : text.weekly;
                     return (
-                        <Stack key={reading.questId} spacing={0.5} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
-                            <Stack direction='row' spacing={1} alignItems='center' useFlexGap sx={{ flexWrap: 'wrap' }}>
-                                <Typography component='h3' variant='subtitle1'>{reading.name && `${reading.name} · `}{format.fill(text.questId, { id: reading.questId })}</Typography>
-                                <Chip size='small' variant='outlined' label={labels[state]} />
-                            </Stack>
-                            <Typography variant='body2' color='text.secondary'>
+                        <div key={reading.questId} className='agenda-stack agenda-stack--tight agenda-divided'>
+                            <div className='agenda-inline'>
+                                <h3 className='agenda-heading agenda-heading--sub'>{reading.name && `${reading.name} · `}{format.fill(text.questId, { id: reading.questId })}</h3>
+                                <Tag severity='secondary' value={labels[state]} />
+                            </div>
+                            <p className='agenda-text agenda-text--small agenda-secondary'>
                                 {reading.cadenceAssumed ? format.fill(text.assumedCadence, { cadence }) : cadence}{' · '}
                                 {resetsAt ? format.fill(text.reset, { time: format.instant(resetsAt) }) : text.resetUnknown}
-                            </Typography>
-                            <Typography variant='body2'>
+                            </p>
+                            <p className='agenda-text agenda-text--small'>
                                 {reading.rewardCopper == null ? text.goldUnknown : format.fill(text.gold, { amount: formatCopper(reading.rewardCopper, format.locale) })}{' · '}
                                 {reading.reputation == null ? text.reputationUnknown : format.fill(text.reputation, { amount: reading.reputation })}
-                            </Typography>
-                        </Stack>
+                            </p>
+                        </div>
                     );
                 })}
-            </Stack>
-        </Paper>
+            </div>
+        </Surface>
     );
 };
 
@@ -63,7 +65,7 @@ const WorkspaceRepeatables = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(repeatablesText);
     const [result] = RepeatablesInWorkspace.use({ workspaceId });
     return (
-        <QueryState {...result} isEmpty={result.data.length === 0} emptyMessage={text.emptyRoster}>
+        <QueryState {...result} hasData={result.hasData} isEmpty={result.data.length === 0} emptyMessage={text.emptyRoster}>
             {result.data.map(alt => <AltRepeatables key={alt.characterId.toString()} alt={alt} />)}
         </QueryState>
     );
@@ -73,13 +75,13 @@ export const RepeatablesPage = () => {
     const text = useTranslation(repeatablesText);
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     return (
-        <Stack spacing={2}>
-            <Typography variant='h1'>{text.title}</Typography>
-            <Link component={RouterLink} to={selected ? `/agenda?workspace=${selected.id}` : '/agenda'} sx={{ alignSelf: 'start' }}>{text.back}</Link>
-            <Alert severity='info'>{text.schedule} {text.assumptions}</Alert>
+        <div className='agenda-stack agenda-stack--loose'>
+            <h1 className='agenda-title'>{text.title}</h1>
+            <AtlasLink to={selected ? `/agenda?workspace=${selected.id}` : '/agenda'} className='agenda-start'>{text.back}</AtlasLink>
+            <div role='alert'><Message severity='info' text={`${text.schedule} ${text.assumptions}`} live={false} /></div>
             {selected
                 ? <WorkspaceRepeatables key={selected.id.toString()} workspaceId={selected.id} />
-                : <QueryState isPerforming={isLoading} hasData={false} isAuthorized isSuccess={!isFailed} isEmpty emptyMessage={text.emptyWorkspace}>{null}</QueryState>}
-        </Stack>
+                : <QueryState isReady isPerforming={isLoading} hasData={false} isAuthorized isSuccess={!isFailed} isEmpty emptyMessage={text.emptyWorkspace}>{null}</QueryState>}
+        </div>
     );
 };

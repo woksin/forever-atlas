@@ -6,13 +6,12 @@ import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
 import { characterRolesText } from '../../../Characters/Roster/Roles/characterRolesText';
 import { roleOptions } from '../../../Characters/Roster/Roles/roleOptions';
 import { formatRelative } from '../../../Design/format';
-import { CardTable } from '../../../Design/CardTable';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
-import { panelPadding } from '../../../Design/responsive';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { InstanceCapSummary, useInstanceCapText } from '../../Instances';
 import { TimerKind } from '../../Timers/TimerKind';
@@ -20,6 +19,7 @@ import { WeeklyLockoutsInWorkspace, type WeeklyLockoutMatrix } from './Matrix';
 import { MatrixLockoutEvidence } from './MatrixLockoutEvidence';
 import { MatrixLockoutState } from './MatrixLockoutState';
 import { matrixText } from './matrixText';
+import '../../agenda.css';
 
 type MatrixLockoutCell = WeeklyLockoutMatrix['instances'][number]['cells'][number];
 
@@ -42,11 +42,11 @@ const LockoutStatus = ({ cell, now }: { cell?: MatrixLockoutCell; now: Date }) =
         [MatrixLockoutEvidence.undatedImport]: text.undated,
     };
     return <>
-        <Typography variant='body2' sx={{ fontWeight: 600 }}>{labels[cell.state]}</Typography>
-        <Typography variant='caption' component='div' color='text.secondary'>{[evidence[cell.evidence], ...evidenceAgeMarkers(assessment, format.locale)].join(' · ')}</Typography>
-        {cell.resetsAt && <Typography variant='caption' component='div' color='text.secondary'>
+        <p className='agenda-text agenda-text--small agenda-strong'>{labels[cell.state]}</p>
+        <div className='agenda-caption agenda-secondary'>{[evidence[cell.evidence], ...evidenceAgeMarkers(assessment, format.locale)].join(' · ')}</div>
+        {cell.resetsAt && <div className='agenda-caption agenda-secondary'>
             {format.fill(text.reset, { time: format.instant(cell.resetsAt) })}
-        </Typography>}
+        </div>}
     </>;
 };
 
@@ -54,15 +54,15 @@ const ObservedEntryCounts = ({ counts, now }: { counts: WeeklyLockoutMatrix['acc
     const text = useTranslation(matrixText);
     const format = useMessageFormat();
     const comparison = useInstanceCapText();
-    return <Box>
-        <Typography variant='subtitle2' component='h3'>{text.cap}</Typography>
-        <Typography variant='body2' color='text.secondary'>{text.capNote}</Typography>
+    return <div>
+        <h3 className='agenda-heading agenda-heading--sub'>{text.cap}</h3>
+        <p className='agenda-text agenda-text--small agenda-secondary'>{text.capNote}</p>
         {counts.length ? <ul>{counts.map(count => <li key={`${count.accountAlias}:${count.source}`}>
             {format.fill(text.entries, { alias: count.accountAlias.toString().slice(-8), source: comparison.source(count.source.toString()) })}
             {' · '}{count.observedAt ? format.fill(text.entryAge, { age: formatRelative(count.observedAt, now, format.locale) }) : text.unknownEntryAge}
             <InstanceCapSummary estimate={count.estimate} />
-        </li>)}</ul> : <Typography variant='body2' color='text.secondary'>{text.noEntries}</Typography>}
-    </Box>;
+        </li>)}</ul> : <p className='agenda-text agenda-text--small agenda-secondary'>{text.noEntries}</p>}
+    </div>;
 };
 
 const LockoutGrid = ({ matrix, now, heading }: { matrix: WeeklyLockoutMatrix; now: Date; heading: string }) => {
@@ -72,19 +72,18 @@ const LockoutGrid = ({ matrix, now, heading }: { matrix: WeeklyLockoutMatrix; no
     const characterName = (character: WeeklyLockoutMatrix['characters'][number]) => character.isDemo ? `${character.name} · ${text.demo}` : character.name.toString();
     const names = new Map(matrix.characters.map(character => [character.id.toString(), characterName(character)]));
     return <>
-        <Typography variant='body2' color='text.secondary'>{text.eligibility}</Typography>
-        <TableContainer role='region' aria-labelledby={heading} tabIndex={0}>
-            <CardTable size='small' aria-labelledby={heading} sx={{ '& tr > :first-child': { position: { sm: 'sticky' }, left: 0, zIndex: 1, bgcolor: 'background.paper' } }}>
-                <TableHead><TableRow>
-                    <TableCell scope='col'>{text.instance}</TableCell>
-                    {matrix.characters.map(character => <TableCell key={character.id.toString()} scope='col' sx={{ minWidth: 150 }}>
+        <p className='agenda-text agenda-text--small agenda-secondary'>{text.eligibility}</p>
+        <NativeCardTable aria-labelledby={heading} layout='scroll'>
+                <thead><tr>
+                    <th scope='col'>{text.instance}</th>
+                    {matrix.characters.map(character => <th key={character.id.toString()} scope='col'>
                         {characterName(character)}
-                        <Typography variant='caption' component='div' color='text.secondary'>
+                        <div className='agenda-caption agenda-secondary'>
                             {roleOptions.filter(({ value }) => character.roles.includes(value)).map(({ label }) => roles[label]).join(', ')}
-                        </Typography>
-                    </TableCell>)}
-                </TableRow></TableHead>
-                <TableBody>{matrix.instances.map(instance => {
+                        </div>
+                    </th>)}
+                </tr></thead>
+                <tbody>{matrix.instances.map(instance => {
                     const cells = new Map(instance.cells.map(cell => [cell.characterId.toString(), cell]));
                     const unsaved = instance.cells.filter(cell => cell.state === MatrixLockoutState.unsaved)
                         .flatMap(cell => names.get(cell.characterId.toString()) ?? []);
@@ -92,19 +91,18 @@ const LockoutGrid = ({ matrix, now, heading }: { matrix: WeeklyLockoutMatrix; no
                         : instance.kind === TimerKind.dungeonLockout ? text.dungeon : text.unknownKind;
                     const difficulty = instance.difficulty || (instance.difficultyId != null
                         ? format.fill(text.difficultyId, { id: instance.difficultyId }) : text.unknownDifficulty);
-                    return <TableRow key={JSON.stringify([instance.name, instance.kind, instance.difficultyId ?? instance.difficulty])}>
-                        <TableCell component='th' scope='row' sx={{ verticalAlign: 'top', minWidth: 165, overflowWrap: 'anywhere' }}>
+                    return <tr key={JSON.stringify([instance.name, instance.kind, instance.difficultyId ?? instance.difficulty])}>
+                        <th scope='row' className='agenda-wrap'>
                             {instance.name}
-                            <Typography variant='caption' component='div' color='text.secondary'>{kind} · {difficulty}</Typography>
-                            <Typography variant='caption' component='div'>{unsaved.length ? format.fill(text.alts, { characters: unsaved.join(', ') }) : text.noAlts}</Typography>
-                        </TableCell>
-                        {matrix.characters.map(character => <TableCell key={character.id.toString()} sx={{ verticalAlign: 'top' }}>
+                            <div className='agenda-caption agenda-secondary'>{kind} · {difficulty}</div>
+                            <div className='agenda-caption'>{unsaved.length ? format.fill(text.alts, { characters: unsaved.join(', ') }) : text.noAlts}</div>
+                        </th>
+                        {matrix.characters.map(character => <td key={character.id.toString()}>
                             <LockoutStatus cell={cells.get(character.id.toString())} now={now} />
-                        </TableCell>)}
-                    </TableRow>;
-                })}</TableBody>
-            </CardTable>
-        </TableContainer>
+                        </td>)}
+                    </tr>;
+                })}</tbody>
+        </NativeCardTable>
     </>;
 };
 
@@ -112,16 +110,16 @@ export const LockoutMatrixPanel = ({ workspaceId, now }: { workspaceId: Guid; no
     const text = useTranslation(matrixText);
     const heading = useId();
     const [query] = WeeklyLockoutsInWorkspace.use({ workspaceId });
-    const matrix = query.hasData ? query.data : undefined;
-    return <Paper component='section' variant='outlined' aria-labelledby={heading} sx={{ p: panelPadding, minWidth: 0, display: 'grid', gap: 1 }}>
-        <Typography component='h2' variant='h2' id={heading}>{text.title}</Typography>
-        <Typography color='text.secondary'>{text.note}</Typography>
-        <QueryState {...query}>
+    const matrix = query.isReady && query.hasData ? query.data : undefined;
+    return <Surface as='section' aria-labelledby={heading} className='agenda-panel'>
+        <h2 id={heading} className='agenda-heading'>{text.title}</h2>
+        <p className='agenda-text agenda-secondary'>{text.note}</p>
+        <QueryState {...query} hasData={query.hasData}>
             {matrix && <>
                 <ObservedEntryCounts counts={matrix.accountEntries} now={now} />
                 {matrix.instances.length ? <LockoutGrid matrix={matrix} now={now} heading={heading} />
-                    : <Typography role='status' color='text.secondary'>{text.empty}</Typography>}
+                    : <p role='status' className='agenda-text agenda-secondary'>{text.empty}</p>}
             </>}
         </QueryState>
-    </Paper>;
+    </Surface>;
 };

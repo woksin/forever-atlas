@@ -13,6 +13,9 @@ public record BossAttemptRecord(CharacterId Id, WorkspaceId WorkspaceId, BossAtt
         WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         models.Observe<BossAttemptRecord>(row => row.WorkspaceId == workspaceId && row.Id == characterId);
 
+    public static async Task<BossAttemptRecord?> BossAttemptsByCharacterInWorkspace(CharacterId id, WorkspaceId workspaceId, IReadModels models) =>
+        await models.GetInstanceById<BossAttemptRecord>(id.Value) is { } record && record.WorkspaceId == workspaceId ? record : null;
+
     public static BossAttemptRecord? Reduce(WorkspaceItemRemoved _, BossAttemptRecord? current) => null;
 
     public static BossAttemptRecord Reduce(BossAttemptStatsObserved observed, BossAttemptRecord? current, EventContext context)

@@ -3,23 +3,25 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { Button, MenuItem, TextField } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import type { Guid } from '@cratis/fundamentals';
+import { Button } from '@cratis/components/Common';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { BulkCharacterSelect } from '../../Design/BulkEdit/BulkCharacterSelect';
 import { BulkEditBar } from '../../Design/BulkEdit/BulkEditBar';
 import { BulkEditDialog } from '../../Design/BulkEdit/BulkEditDialog';
-import { BulkPreviewRow, BulkSelection, applyBulkEdit } from '../../Design/BulkEdit/bulkEdit';
+import { BulkPreviewRow, BulkSelection } from '../../Design/BulkEdit/bulkEdit';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { formatInstant } from '../../Farming/money';
 import { fillTemplate } from '../../Localization/fillTemplate';
-import { ApplyBulkEdit } from '../../Workspaces/Changes/BulkEditing/BulkEditing';
-import { BulkEditAction } from '../../Workspaces/Changes/BulkEditing/BulkEditAction';
 import { useGroupUndoToast } from '../../Workspaces/Changes/GroupUndoToast';
 import { reminderDueAt } from '../agendaItems';
 import { agendaText } from '../agendaText';
+import { ApplyReminderBulkEdit } from './BulkEditing/BulkEditing';
 import { Reminder } from './Listing/Listing';
+import { ReminderBulkAction, ReminderBulkEditViewModel } from './ReminderBulkEditViewModel';
 
-type Action = 'close' | 'snooze' | 'character';
+type Action = ReminderBulkAction;
 type Planned = BulkPreviewRow & { reminder: Reminder };
 
 const dayMs = 24 * 3600000;
@@ -33,10 +35,10 @@ interface ReminderBulkEditProps {
 }
 
 /** Previews the selected rows before applying one atomic change. */
-export const ReminderBulkEdit = ({ workspaceId, reminders, selection, characters }: ReminderBulkEditProps) => {
+export const ReminderBulkEdit = withViewModel<ReminderBulkEditViewModel, ReminderBulkEditProps>(ReminderBulkEditViewModel, ({ viewModel, props: { workspaceId, reminders, selection, characters } }) => {
     const { bulk: text, until } = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
-    const [bulk, setBulk] = ApplyBulkEdit.use();
+    const [bulk] = ApplyReminderBulkEdit.use();
     const undoToast = useGroupUndoToast(workspaceId);
     const [action, setAction] = useState<Action>();
     const [target, setTarget] = useState<string[]>([]);
@@ -66,14 +68,16 @@ export const ReminderBulkEdit = ({ workspaceId, reminders, selection, characters
         };
     });
 
-    const apply = () => {
-        setBulk({ workspaceId, action: action === 'close' ? BulkEditAction.reminderClose : action === 'snooze' ? BulkEditAction.reminderSnooze : BulkEditAction.reminderCharacter,
-            characterId: action === 'character' && !wholeWorkspace && target[0] ? Guid.parse(target[0]) : undefined,
-            reminders: rows.filter(row => !row.skip).map(({ reminder }) => ({ id: Guid.parse(reminder.id.toString()),
-                until: action === 'snooze' ? snoozedUntil(reminder) : undefined,
-                occurrenceDueAt: reminder.recurrence ? new Date(reminder.dueAt) : undefined })) });
-        return applyBulkEdit(() => bulk.execute(), text.failed, undoToast.expect);
-    };
+    const apply = (chosen: Action) => viewModel.apply(bulk, {
+        workspaceId,
+        action: chosen,
+        characterId: chosen === 'character' && !wholeWorkspace && target[0] ? target[0] : undefined,
+        reminders: rows.filter(row => !row.skip).map(({ reminder }) => ({
+            id: reminder.id.toString(),
+            until: chosen === 'snooze' ? snoozedUntil(reminder) : undefined,
+            occurrenceDueAt: reminder.recurrence ? new Date(reminder.dueAt) : undefined,
+        })),
+    }, text.failed, undoToast.expect);
     const open = (next: Action) => {
         setOpenedAt(Date.now());
         setAction(next);
@@ -85,23 +89,21 @@ export const ReminderBulkEdit = ({ workspaceId, reminders, selection, characters
 
     return <>
         <BulkEditBar count={selected.length} selection={selection} shown={reminders.map(reminder => reminder.id.toString())}>
-            <Button size='small' variant='outlined' onClick={() => open('close')}>{text.close}</Button>
-            <Button size='small' variant='outlined' onClick={() => open('snooze')}>{text.snooze}</Button>
-            <Button size='small' variant='outlined' onClick={() => open('character')}>{text.changeCharacter}</Button>
+            <Button size='small' variant='outline' onClick={() => open('close')}>{text.close}</Button>
+            <Button size='small' variant='outline' onClick={() => open('snooze')}>{text.snooze}</Button>
+            <Button size='small' variant='outline' onClick={() => open('character')}>{text.changeCharacter}</Button>
         </BulkEditBar>
         {action && (
             <BulkEditDialog title={action === 'close' ? text.closeTitle : action === 'snooze' ? text.snoozeTitle : text.changeCharacter} rows={rows} undoable
-                ready={action !== 'character' || wholeWorkspace || target.length > 0} onApply={apply} onClose={close}>
+                ready={action !== 'character' || wholeWorkspace || target.length > 0} onApply={() => apply(action)} onClose={close}>
                 {action === 'character' && <>
-                    <TextField select size='small' label={text.changeCharacter} value={wholeWorkspace ? 'workspace' : 'character'}
-                        onChange={event => setWholeWorkspace(event.target.value === 'workspace')}>
-                        <MenuItem value='character'>{text.oneCharacter}</MenuItem>
-                        <MenuItem value='workspace'>{text.wholeWorkspace}</MenuItem>
-                    </TextField>
+                    <LabeledDropdown label={text.changeCharacter} value={wholeWorkspace ? 'workspace' : 'character'}
+                        onChange={next => setWholeWorkspace(next === 'workspace')}
+                        options={[{ value: 'character', label: text.oneCharacter }, { value: 'workspace', label: text.wholeWorkspace }]} />
                     {!wholeWorkspace && <BulkCharacterSelect characters={characters} value={target} onChange={setTarget} />}
                 </>}
             </BulkEditDialog>
         )}
         {undoToast.element}
     </>;
-};
+});

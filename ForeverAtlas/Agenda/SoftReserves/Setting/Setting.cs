@@ -1,7 +1,6 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
@@ -9,6 +8,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.SoftReserves.Setting;
 
@@ -18,7 +18,7 @@ public record SetSoftReserve(WorkspaceId WorkspaceId, CharacterId OwnerId, [prop
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
     public async Task<Result<SoftReserveSet[], ValidationResult>> Handle(WorkspaceContents? workspace, SoftReserveBook? book,
-        [LookUpBy(nameof(OwnerId))] CharacterDetail? owner, TimeProvider clock, IDecisionReads reads)
+        [LookUpBy(nameof(OwnerId))] CharacterDetail? owner, TimeProvider clock, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         if (workspace is not { IsDeleted: false, IsDemo: false })
             return ValidationResult.Error("Choose an active, non-demo workspace.", [nameof(WorkspaceId)]);
@@ -26,7 +26,7 @@ public record SetSoftReserve(WorkspaceId WorkspaceId, CharacterId OwnerId, [prop
             return ValidationResult.Error("Choose an active character from this workspace.", [nameof(OwnerId)]);
         if (Details is null || !Details.IsValid() || Details.Key.OwnerId != OwnerId)
             return ValidationResult.Error("Enter a raid, an item and a raid date in the chosen week.", [nameof(Details)]);
-        if (Details.Key.ItemId is { } itemId && (await reads.Get<ItemInfo>(ItemInfoId.For(WorkspaceId, itemId).Value)).Instance?.WorkspaceId != WorkspaceId)
+        if (Details.Key.ItemId is { } itemId && !await CheckObservedItem.IsObserved(WorkspaceId, itemId, pipeline, cancellationToken))
             return ValidationResult.Error("Choose an item from the observed catalog or enter its name instead.", [nameof(Details)]);
 
         var details = Details.Normalized();
@@ -38,5 +38,6 @@ public record SetSoftReserve(WorkspaceId WorkspaceId, CharacterId OwnerId, [prop
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("soft-reserve-set")]
 public record SoftReserveSet(SoftReserveDetails Details, DateTimeOffset NotedAt);

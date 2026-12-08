@@ -9,7 +9,8 @@ import { ResetCadence } from '../Resets/ResetCadence';
 import { TimerSource } from '../Timers/TimerSource';
 import type { Guid } from '@cratis/fundamentals';
 import type { RaidPlan } from '../../Progression/Raids/Plans/Plans';
-import { OpportunityPlanState, PlansInWorkspace } from '../../Market/Opportunities/Plans/Plans';
+import { OpportunityPlanState } from '../../Market/Opportunities/Plans/OpportunityPlanState';
+import { PlansInWorkspace } from '../../Market/Opportunities/Plans/Plans';
 import type { AgendaItem } from '../agendaItems';
 import type { AgendaText } from '../agendaText';
 import { prepDueAt, usePrepWindows } from '../EventPrep/Listing/usePrepWindows';
@@ -50,7 +51,7 @@ export const useAgendaCandidates = (workspaceId: Guid, items: readonly AgendaIte
     for (const raid of raids.filter(row => !row.cancelled)) append('raid', String(raid.id), raid.contentName, labels.raid, 15, new Date(raid.plannedAt));
     for (const window of windows) append('prep', String(window.id), window.details.title, labels.prep, 15,
         new Date(window.details.startsAt), new Date(prepDueAt(window)));
-    for (const plan of plans.data.filter(row => row.state === OpportunityPlanState.Saved && !row.evidenceExpired)) {
+    for (const plan of plans.data.filter(row => row.state === OpportunityPlanState.saved && !row.evidenceExpired)) {
         append('opportunity', String(plan.id), label(market.strategies, plan.scenario.strategy), labels.opportunity, 15, new Date(plan.validUntil));
     }
     return { rows: rows.sort((a, b) => a.key.localeCompare(b.key)), loaded: result.isSuccess && plans.isSuccess };

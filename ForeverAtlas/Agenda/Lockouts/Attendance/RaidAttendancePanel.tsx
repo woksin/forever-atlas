@@ -4,13 +4,13 @@
 import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Button, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { CardTable } from '../../../Design/CardTable';
+import { Button, Surface } from '@cratis/components/Common';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
-import { panelPadding } from '../../../Design/responsive';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { RaidAttendanceForCharacter, type RaidAttendance } from './Attendance';
 import { attendanceText } from './attendanceText';
+import '../../agenda.css';
 
 type RaidObservation = RaidAttendance['weeks'][number]['raids'][number];
 
@@ -19,39 +19,37 @@ const Raid = ({ raid }: { raid: RaidObservation }) => {
     const format = useMessageFormat();
     const name = raid.name ?? (raid.instanceId != null ? format.fill(text.raidId, { id: raid.instanceId }) : text.unknownRaid);
     const difficulty = raid.difficulty ?? (raid.difficultyId != null ? format.fill(text.difficultyId, { id: raid.difficultyId }) : null);
-    return <Box component='li' sx={{ overflowWrap: 'anywhere' }}>
-        <Typography variant='body2'>{difficulty ? `${name} · ${difficulty}` : name}</Typography>
-        {raid.enteredAt && <Typography variant='caption' component='div'>{format.fill(text.entered, { time: format.instant(raid.enteredAt) })}</Typography>}
-        {raid.lockoutSeenAt && <Typography variant='caption' component='div'>{format.fill(text.lockout, { time: format.instant(raid.lockoutSeenAt) })}</Typography>}
-    </Box>;
+    return <li className='agenda-wrap'>
+        <p className='agenda-text agenda-text--small'>{difficulty ? `${name} · ${difficulty}` : name}</p>
+        {raid.enteredAt && <div className='agenda-caption'>{format.fill(text.entered, { time: format.instant(raid.enteredAt) })}</div>}
+        {raid.lockoutSeenAt && <div className='agenda-caption'>{format.fill(text.lockout, { time: format.instant(raid.lockoutSeenAt) })}</div>}
+    </li>;
 };
 
 const AttendanceWeeks = ({ attendance, heading }: { attendance: RaidAttendance; heading: string }) => {
     const text = useTranslation(attendanceText);
     const format = useMessageFormat();
     return <>
-        <Typography variant='body2' color='text.secondary'>{text.schedule}</Typography>
-        {attendance.notObservedWeeks != null && <Typography role='status'>
+        <p className='agenda-text agenda-text--small agenda-secondary'>{text.schedule}</p>
+        {attendance.notObservedWeeks != null && <p role='status' className='agenda-text'>
             {format.fill(text.gaps, { count: attendance.notObservedWeeks })}
-        </Typography>}
-        <TableContainer role='region' aria-labelledby={heading} tabIndex={0}>
-            <CardTable size='small' aria-labelledby={heading}>
-                <TableHead><TableRow><TableCell>{text.week}</TableCell><TableCell>{text.observations}</TableCell></TableRow></TableHead>
-                <TableBody>{attendance.weeks.map(week => <TableRow key={new Date(week.startsAt).toISOString()}>
-                    <TableCell component='th' scope='row' sx={{ verticalAlign: 'top' }}>
-                        {format.fill(text.range, { start: format.instant(week.startsAt), end: format.instant(week.endsAt) })}
-                    </TableCell>
-                    <TableCell>
-                        {week.capturedAt ? <>
-                            <Typography variant='caption' component='div' color='text.secondary'>{format.fill(text.lastCapture, { time: format.instant(week.capturedAt) })}</Typography>
-                            {week.raids.length > 0 ? <Box component='ul' sx={{ my: 0.5, pl: 2.5 }}>
-                                {week.raids.map(raid => <Raid key={JSON.stringify([raid.name, raid.instanceId, raid.difficultyId, raid.difficulty])} raid={raid} />)}
-                            </Box> : text.noRaidSeen}
-                        </> : text.notObserved}
-                    </TableCell>
-                </TableRow>)}</TableBody>
-            </CardTable>
-        </TableContainer>
+        </p>}
+        <NativeCardTable aria-labelledby={heading}>
+            <thead><tr><th scope='col'>{text.week}</th><th scope='col'>{text.observations}</th></tr></thead>
+            <tbody>{attendance.weeks.map(week => <tr key={new Date(week.startsAt).toISOString()}>
+                <th scope='row'>
+                    {format.fill(text.range, { start: format.instant(week.startsAt), end: format.instant(week.endsAt) })}
+                </th>
+                <td>
+                    {week.capturedAt ? <>
+                        <div className='agenda-caption agenda-secondary'>{format.fill(text.lastCapture, { time: format.instant(week.capturedAt) })}</div>
+                        {week.raids.length > 0 ? <ul className='agenda-list'>
+                            {week.raids.map(raid => <Raid key={JSON.stringify([raid.name, raid.instanceId, raid.difficultyId, raid.difficulty])} raid={raid} />)}
+                        </ul> : text.noRaidSeen}
+                    </> : text.notObserved}
+                </td>
+            </tr>)}</tbody>
+        </NativeCardTable>
     </>;
 };
 
@@ -61,17 +59,17 @@ export const RaidAttendancePanel = ({ workspaceId, characterId }: { workspaceId:
     const [period, setPeriod] = useState(0);
     const [query] = RaidAttendanceForCharacter.use({ workspaceId, characterId, period });
     const attendance = query.hasData && query.data.period === period ? query.data : undefined;
-    return <Paper component='section' variant='outlined' aria-labelledby={heading} sx={{ p: panelPadding, minWidth: 0, display: 'grid', gap: 1 }}>
-        <Typography component='h2' variant='h2' id={heading}>{text.title}</Typography>
-        <Typography color='text.secondary'>{text.note}</Typography>
+    return <Surface as='section' aria-labelledby={heading} className='agenda-panel'>
+        <h2 id={heading} className='agenda-heading'>{text.title}</h2>
+        <p className='agenda-text agenda-secondary'>{text.note}</p>
         <QueryState {...query} hasData={!!attendance}>
-            {attendance && (!attendance.isAvailable ? <Typography>{text.unavailable}</Typography>
-                : !attendance.scheduleVersion ? <Typography>{text.noSchedule}</Typography>
+            {attendance && (!attendance.isAvailable ? <p className='agenda-text'>{text.unavailable}</p>
+                : !attendance.scheduleVersion ? <p className='agenda-text'>{text.noSchedule}</p>
                     : <AttendanceWeeks attendance={attendance} heading={heading} />)}
         </QueryState>
-        {attendance?.scheduleVersion && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-            <Button size='small' disabled={period === 0} onClick={() => setPeriod(period - 1)}>{text.newer}</Button>
-            <Button size='small' disabled={!attendance.hasEarlier} onClick={() => setPeriod(period + 1)}>{text.older}</Button>
-        </Box>}
-    </Paper>;
+        {attendance?.scheduleVersion && <div className='agenda-inline'>
+            <Button size='small' variant='ghost' disabled={period === 0} onClick={() => setPeriod(period - 1)}>{text.newer}</Button>
+            <Button size='small' variant='ghost' disabled={!attendance.hasEarlier} onClick={() => setPeriod(period + 1)}>{text.older}</Button>
+        </div>}
+    </Surface>;
 };
