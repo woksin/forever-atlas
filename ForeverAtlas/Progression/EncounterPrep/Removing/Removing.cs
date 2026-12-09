@@ -19,7 +19,6 @@ public record RemoveEncounterPrepNote(WorkspaceId WorkspaceId, [property: NotAud
     {
         if (workspace is not { IsDeleted: false, IsDemo: false } || workspace.Id != WorkspaceId)
             return ValidationResult.Error("Choose an active, non-demo workspace.", [nameof(WorkspaceId)]);
-        if (Key is null || !Key.IsValid()) return ValidationResult.Error("Choose a saved encounter prep note.", [nameof(Key)]);
         return book?.Find(Key.Trimmed()) is { } before ? new[] { new EncounterPrepNoteRemoved(WorkspaceId, before.Key) } : Array.Empty<EncounterPrepNoteRemoved>();
     }
 }

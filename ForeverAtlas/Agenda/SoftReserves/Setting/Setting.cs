@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.SoftReserves.Listing;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -24,8 +25,6 @@ public record SetSoftReserve(WorkspaceId WorkspaceId, CharacterId OwnerId, [prop
             return ValidationResult.Error("Choose an active, non-demo workspace.", [nameof(WorkspaceId)]);
         if (owner is not { RetiredAt: null, IsDemo: false } || owner.WorkspaceId != WorkspaceId)
             return ValidationResult.Error("Choose an active character from this workspace.", [nameof(OwnerId)]);
-        if (Details is null || !Details.IsValid() || Details.Key.OwnerId != OwnerId)
-            return ValidationResult.Error("Enter a raid, an item and a raid date in the chosen week.", [nameof(Details)]);
         if (Details.Key.ItemId is { } itemId && !await CheckObservedItem.IsObserved(WorkspaceId, itemId, pipeline, cancellationToken))
             return ValidationResult.Error("Choose an item from the observed catalog or enter its name instead.", [nameof(Details)]);
 
@@ -35,6 +34,16 @@ public record SetSoftReserve(WorkspaceId WorkspaceId, CharacterId OwnerId, [prop
             return ValidationResult.Error("Clear a soft reserve before adding another.", [nameof(Details)]);
 
         return previous?.Details == details ? Array.Empty<SoftReserveSet>() : new[] { new SoftReserveSet(details, previous?.NotedAt ?? clock.GetUtcNow()) };
+    }
+}
+
+public class SetSoftReserveValidator : CommandValidator<SetSoftReserve>
+{
+    public SetSoftReserveValidator()
+    {
+        RuleFor(command => command.Details)
+            .Must((command, details) => details is not null && details.IsValid() && details.Key.OwnerId == command.OwnerId)
+            .WithMessage("Enter a raid, an item and a raid date in the chosen week.");
     }
 }
 

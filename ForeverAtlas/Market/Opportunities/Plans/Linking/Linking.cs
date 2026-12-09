@@ -7,6 +7,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.Events.Constraints;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Workspaces;
@@ -26,15 +27,22 @@ public record LinkOpportunityLedgerEntry(WorkspaceId WorkspaceId, OpportunityPla
     {
         if (!PlanTransitions.OwnsPlan(workspace, WorkspaceId, plan, PlanId))
             return ValidationResult.Error("Choose an opportunity plan in this workspace.", [nameof(PlanId)]);
-        var key = LedgerEntryId?.Value ?? string.Empty;
-        if (!OpportunityLedgerCash.IsKey(key))
-            return ValidationResult.Error("Choose an existing cash flow in this workspace.", [nameof(LedgerEntryId)]);
+        var key = LedgerEntryId.Value;
         if (plan!.LedgerEntryIds.Contains(key, StringComparer.Ordinal)) return PlanTransitions.Unchanged();
 
         var lines = await LedgerStatement.ReadLines(WorkspaceId, models, cancellationToken);
         if (!lines.Any(line => line.Key == key && OpportunityLedgerCash.CanAttribute(line)))
             return ValidationResult.Error("Choose an existing cash flow in this workspace.", [nameof(LedgerEntryId)]);
         return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([new(PlanId, new OpportunityPlanLedgerLinked(key))]);
+    }
+}
+
+public class LinkOpportunityLedgerEntryValidator : CommandValidator<LinkOpportunityLedgerEntry>
+{
+    public LinkOpportunityLedgerEntryValidator()
+    {
+        RuleFor(command => command.LedgerEntryId).Must(key => OpportunityLedgerCash.IsKey(key ?? string.Empty))
+            .WithMessage("Choose an existing cash flow in this workspace.");
     }
 }
 

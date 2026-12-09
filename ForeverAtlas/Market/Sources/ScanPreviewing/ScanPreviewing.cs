@@ -1,6 +1,8 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Market.Providers.Auctionator;
 
@@ -17,11 +19,6 @@ public record PreviewAuctionatorScan([property: NotAudited] string Content, Date
 {
     public Result<AuctionatorScanPreview, ValidationResult> Provide()
     {
-        if (FileModifiedAt <= DateTimeOffset.UnixEpoch)
-        {
-            return ValidationResult.Error("The file's modified time is missing, so its prices cannot be dated.", [nameof(FileModifiedAt)]);
-        }
-
         var read = AuctionatorPriceDatabaseReader.Read(Content);
         if (read.Database is not { } database)
         {
@@ -61,6 +58,8 @@ public class PreviewAuctionatorScanValidator : CommandValidator<PreviewAuctionat
     public PreviewAuctionatorScanValidator()
     {
         RuleFor(command => command.Content).NotEmpty().MaximumLength(LuaParseLimits.Default.MaxInputBytes);
+        RuleFor(command => command.FileModifiedAt).GreaterThan(DateTimeOffset.UnixEpoch)
+            .WithMessage("The file's modified time is missing, so its prices cannot be dated.");
     }
 }
 

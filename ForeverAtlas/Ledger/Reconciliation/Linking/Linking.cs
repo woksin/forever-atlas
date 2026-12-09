@@ -23,11 +23,6 @@ public record LinkCashFlows(WorkspaceId WorkspaceId, CashFlowKey PrimaryKey, Cas
         if (!await CashFlowMembership.Confirm(WorkspaceId, pipeline, cancellationToken, PrimaryKey.Value, SecondaryKey.Value))
             return ValidationResult.Error("Cash flow not found in this workspace.");
 
-        if (PrimaryKey == SecondaryKey)
-        {
-            return ValidationResult.Error("A cash flow cannot be linked to itself.", [nameof(SecondaryKey)], state: "same-line");
-        }
-
         if (reconciliation is not null && (reconciliation.IsLinked(PrimaryKey.Value) || reconciliation.IsLinked(SecondaryKey.Value)))
         {
             return ValidationResult.Error("One of the cash flows is already linked. Unlink it first.", [nameof(SecondaryKey)], state: "already-linked");
@@ -53,6 +48,9 @@ public class LinkCashFlowsValidator : CommandValidator<LinkCashFlows>
         RuleFor(command => command.SecondaryKey == null ? null : command.SecondaryKey.Value)
             .Must(CashFlowKeys.IsValid).WithMessage("Choose a cash flow from the ledger.")
             .OverridePropertyName(nameof(LinkCashFlows.SecondaryKey));
+        RuleFor(command => command.SecondaryKey).NotEqual(command => command.PrimaryKey)
+            .WithMessage("A cash flow cannot be linked to itself.").WithState(_ => "same-line")
+            .When(command => CashFlowKeys.IsValid(command.PrimaryKey?.Value) && CashFlowKeys.IsValid(command.SecondaryKey?.Value));
     }
 }
 

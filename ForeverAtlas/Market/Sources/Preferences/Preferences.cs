@@ -1,5 +1,6 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Workspaces;
@@ -21,7 +22,7 @@ public record SetPriceSourcePreference(WorkspaceId WorkspaceId, bool UseDefault,
 {
     public Result<PriceSourcePreferenceId, ValidationResult> Provide(WorkspaceContents? workspace, MarketProviderRegistry registry)
     {
-        if (workspace is not { IsDeleted: false } || WorkspaceId is not { } id || id.Value == Guid.Empty)
+        if (workspace is not { IsDeleted: false })
         {
             return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
         }
@@ -37,15 +38,25 @@ public record SetPriceSourcePreference(WorkspaceId WorkspaceId, bool UseDefault,
     bool HasValidOrder(MarketProviderRegistry registry)
     {
         var supported = PriceSourceOption.PriceSourceOptions(registry).Select(option => option.ProviderId).ToHashSet();
-        if (Sources is not { Length: > 0 } || Sources.Length > supported.Count)
-        {
-            return false;
-        }
-
-        return Sources.All(rule => rule is { MaxAgeHours: >= 1 and <= PriceSourcePreference.MaxAgeHours } && supported.Remove(rule.ProviderId));
+        return Sources.All(rule => supported.Contains(rule.ProviderId));
     }
 
     public EventForEventSourceId Handle(PriceSourcePreferenceId id) => new(id, new PriceSourcePreferenceChanged(UseDefault, UseDefault ? [] : Sources));
+}
+
+public class SetPriceSourcePreferenceValidator : CommandValidator<SetPriceSourcePreference>
+{
+    public SetPriceSourcePreferenceValidator()
+    {
+        ClassLevelCascadeMode = CascadeMode.Stop;
+        RuleFor<WorkspaceId>(command => command.WorkspaceId).Must(id => id is not null && id.Value != Guid.Empty)
+            .WithMessage("Choose an active workspace.");
+        RuleFor(command => command.Sources).Must(sources => sources is { Length: > 0 } &&
+            sources.All(rule => rule is { MaxAgeHours: >= 1 and <= PriceSourcePreference.MaxAgeHours }) &&
+            sources.DistinctBy(rule => rule.ProviderId).Count() == sources.Length)
+            .WithMessage("Rank distinct auction sources and give each a maximum age of 1 to 8760 hours.")
+            .When(command => !command.UseDefault);
+    }
 }
 
 [OwnedBy(EventOwnership.ViaSource)]

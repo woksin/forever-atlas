@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
+using Cratis.Monads;
 using Microsoft.Extensions.Options;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -16,16 +17,21 @@ namespace ForeverAtlas.Settings.Addons.Report;
 [Command]
 public record ReportAddonInventory(WorkspaceId WorkspaceId, AddonInventoryReport Report)
 {
-    public IEnumerable<EventForEventSourceId> Handle(IOptions<AddonOptions> options) =>
-        [new(WorkspaceId, new AddonInventoryReported(options.Value.TargetInterface, AddonReportSanitizer.Clean(Report)))];
+    public Result<EventForEventSourceId[], ValidationResult> Handle(
+        IOptions<AddonOptions> options, [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace)
+    {
+        if (workspace is not { IsDeleted: false })
+            return ValidationResult.Error("Pair the addon report with an existing workspace.", [nameof(WorkspaceId)]);
+
+        return new[] { new EventForEventSourceId(WorkspaceId, new AddonInventoryReported(options.Value.TargetInterface, AddonReportSanitizer.Clean(Report))) };
+    }
 }
 
 public class ReportAddonInventoryValidator : CommandValidator<ReportAddonInventory>
 {
-    public ReportAddonInventoryValidator([LookUpBy(nameof(ReportAddonInventory.WorkspaceId))] WorkspaceContents? workspace)
+    public ReportAddonInventoryValidator()
     {
-        RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet)
-            .Must(_ => workspace is { IsDeleted: false }).WithMessage("Pair the addon report with an existing workspace.");
+        RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.Report).NotNull().DependentRules(() =>
         {
             RuleFor(command => command.Report.Schema).InclusiveBetween(1, 2);

@@ -4,6 +4,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Commands.ModelBound;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Collections.Goals.Progress;
@@ -44,7 +45,6 @@ public record ApplyGoalBulkEdit(
         ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         if (workspace is not { IsDeleted: false }) return Missing("Workspace");
-        if (!Enum.IsDefined(Action) || !ValidIds(Goals?.Select(id => id?.Value), UndoChanges.MaximumChanges)) return InvalidSelection();
         if (tree is not { IsDeleted: false }) return Missing("Goal");
 
         var selected = Goals!.Select(id => tree.Find(id)).ToArray();
@@ -105,7 +105,6 @@ public record ApplyGoalBulkEdit(
     // An owner the workspace does not index is refused before any protected read.
     async Task<ValidationResult?> OwnersProblem(CharacterId[] owners, WorkspaceContents workspace, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
-        if (owners.Length > 0 && !ValidIds(owners.Select(id => id?.Value), GoalTree.MaximumOwners)) return InvalidSelection();
         foreach (var owner in owners)
         {
             if (!workspace.CharacterIds.Contains(owner.Value) ||
@@ -116,7 +115,7 @@ public record ApplyGoalBulkEdit(
         return null;
     }
 
-    static bool ValidIds(IEnumerable<Guid?>? ids, int maximum)
+    internal static bool ValidIds(IEnumerable<Guid?>? ids, int maximum)
     {
         if (ids is null) return false;
         Guid?[] found = [.. ids];
@@ -127,6 +126,18 @@ public record ApplyGoalBulkEdit(
     static ValidationResult InvalidSelection() => ValidationResult.Error("Choose a valid bulk edit of up to 25 changes.", [nameof(Action)]);
 
     static ValidationResult Missing(string type) => ValidationResult.Error($"{type} not found in this workspace.", [nameof(WorkspaceId)]);
+}
+
+public class ApplyGoalBulkEditValidator : CommandValidator<ApplyGoalBulkEdit>
+{
+    public ApplyGoalBulkEditValidator()
+    {
+        RuleFor(command => command.Action).Must((command, action) => Enum.IsDefined(action) &&
+            ApplyGoalBulkEdit.ValidIds(command.Goals?.Select(id => id?.Value), UndoChanges.MaximumChanges) &&
+            (action != GoalBulkEditAction.Owners || command.Owners is null || !command.Owners.Any() ||
+                ApplyGoalBulkEdit.ValidIds(command.Owners.Select(id => id?.Value), GoalTree.MaximumOwners)))
+            .WithMessage("Choose a valid bulk edit of up to 25 changes.");
+    }
 }
 
 // Protocol-only protected read of one new owner: an active character of this workspace, as the bulk edit commits.

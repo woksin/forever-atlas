@@ -14,7 +14,7 @@ public record UnmarkInternalTransfer(WorkspaceId WorkspaceId, CashFlowKey LineKe
         : EventSourceId.Unspecified;
 
     public Result<InternalTransferUnmarked, ValidationResult> Handle(LedgerReconciliation? reconciliation) =>
-        LineKey is not null && reconciliation?.InternalTransfers.Contains(LineKey.Value) == true
+        reconciliation?.InternalTransfers.Contains(LineKey.Value) == true
             ? new InternalTransferUnmarked(WorkspaceId, LineKey.Value)
             : ValidationResult.Error("This cash flow is not marked as an internal transfer.", [nameof(LineKey)], state: "not-transfer");
 }

@@ -2,10 +2,12 @@ using ForeverAtlas.Agenda.PlaySessions.Listing;
 using ForeverAtlas.Characters.Preparation;
 using System.Linq.Expressions;
 using Cratis.Arc.Chronicle.ReadModels;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using Cratis.Chronicle.Events.Constraints;
 using Cratis.Types;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.LootAddons.Reading;
 using ForeverAtlas.Advisor.Mcp.Proposals;
@@ -80,7 +82,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         WorkspaceContents? contents, WorkspaceAlertIndex? alerts, FarmSessionBackupIndex? farmSessions,
         ForeverAtlasDbContext db, IReadModels rm, IInstancesOf<IWorkspaceStreamHistory> histories, CancellationToken cancellationToken)
     {
-        if (contents is null || contents.IsDeleted || Confirmation != "DELETE")
+        if (contents is null || contents.IsDeleted)
         {
             return ValidationResult.Error("An active workspace and the exact confirmation DELETE are required.", [nameof(Confirmation)]);
         }
@@ -214,6 +216,15 @@ public sealed record RemovedStream(Guid Id, IRemovedWithWorkspace Removal);
 /// because Chronicle would then subscribe it to every implementing event.
 /// </summary>
 public interface IRemovedWithWorkspace;
+
+public class DeleteWorkspaceValidator : CommandValidator<DeleteWorkspace>
+{
+    public DeleteWorkspaceValidator()
+    {
+        RuleFor(command => command.Confirmation).Equal("DELETE")
+            .WithMessage("An active workspace and the exact confirmation DELETE are required.");
+    }
+}
 
 [OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-deleted")]

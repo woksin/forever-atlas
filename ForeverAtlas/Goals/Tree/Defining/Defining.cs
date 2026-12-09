@@ -40,11 +40,7 @@ public record DefineAccountGoal(
         if (tree is { IsDeleted: true }) return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
         if (tree?.Find(GoalId) is not null) return ValidationResult.Error("That goal already exists.", [nameof(GoalId)]);
         if ((tree?.Goals.Length ?? 0) >= GoalTree.MaximumGoals) return ValidationResult.Error("Archive a goal before adding more.", [nameof(GoalId)]);
-        if (Target.Problem() is { } targetProblem) return ValidationResult.Error(targetProblem, [nameof(Target)]);
-
         CharacterId[] owners = [.. (Owners ?? []).Where(owner => owner is not null && owner != CharacterId.NotSet).Distinct()];
-        if (owners.Length > GoalTree.MaximumOwners) return ValidationResult.Error($"A goal has at most {GoalTree.MaximumOwners} owner characters.", [nameof(Owners)]);
-        if (Target.NeedsOwner && owners.Length == 0) return ValidationResult.Error("Choose the character this goal is for.", [nameof(Owners)]);
 
         var parent = ParentId is null || ParentId == AccountGoalId.NotSet ? null : ParentId;
         AccountGoalId[] dependsOn = [.. DependsOn ?? []];
@@ -64,7 +60,18 @@ public class DefineAccountGoalValidator : CommandValidator<DefineAccountGoal>
         RuleFor(command => command.Name == null ? null : command.Name.Value)
             .NotEmpty().MaximumLength(GoalTree.MaximumNameLength)
             .OverridePropertyName(nameof(DefineAccountGoal.Name));
-        RuleFor(command => command.Target).NotNull();
+        RuleFor(command => command.Target).Cascade(CascadeMode.Stop).NotNull().Custom((target, context) =>
+        {
+            if (target.Problem() is { } problem) context.AddFailure(problem);
+        });
+        RuleFor(command => command.Owners).Custom((owners, context) =>
+        {
+            var command = context.InstanceToValidate;
+            if (command.Target is null || command.Target.Problem() is not null) return;
+            var count = (owners ?? []).Where(owner => owner is not null && owner != CharacterId.NotSet).Distinct().Count();
+            if (count > GoalTree.MaximumOwners) context.AddFailure($"A goal has at most {GoalTree.MaximumOwners} owner characters.");
+            else if (command.Target.NeedsOwner && count == 0) context.AddFailure("Choose the character this goal is for.");
+        });
     }
 }
 

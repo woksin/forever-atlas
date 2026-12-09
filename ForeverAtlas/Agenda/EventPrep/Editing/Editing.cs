@@ -21,7 +21,7 @@ public record EditPrepWindow(WorkspaceId WorkspaceId, PrepWindowId WindowId, [pr
             return ValidationResult.Error("Choose an active, non-demo workspace.", [nameof(WorkspaceId)]);
         if (book?.Find(WindowId) is not { } previous)
             return ValidationResult.Error("That prep window is no longer in this workspace.", [nameof(WindowId)]);
-        if (Details is null || !Details.IsValid() || !Details.UsesOnlyWantedItems(wanted, previous.Details))
+        if (!Details.UsesOnlyWantedItems(wanted, previous.Details))
             return ValidationResult.Error("Enter a valid prep window and select items from the wanted list.", [nameof(Details)]);
 
         var calendar = Details.MatchCalendar(workspace, previous.Details.Calendar);
@@ -37,6 +37,8 @@ public class EditPrepWindowValidator : CommandValidator<EditPrepWindow>
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.WindowId).NotNull().NotEqual(PrepWindowId.NotSet);
+        RuleFor(command => command.Details).Must(details => details is not null && details.IsValid())
+            .WithMessage("Enter a valid prep window and select items from the wanted list.");
     }
 }
 

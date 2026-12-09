@@ -22,11 +22,6 @@ public record DismissDuplicateCandidate(WorkspaceId WorkspaceId, CashFlowKey Fir
         if (!await CashFlowMembership.Confirm(WorkspaceId, pipeline, cancellationToken, FirstKey.Value, SecondKey.Value))
             return ValidationResult.Error("Cash flow not found in this workspace.");
 
-        if (FirstKey == SecondKey)
-        {
-            return ValidationResult.Error("A cash flow cannot be compared with itself.", [nameof(SecondKey)], state: "same-line");
-        }
-
         var pair = CashFlowKeys.PairKey(FirstKey.Value, SecondKey.Value);
         return reconciliation?.DismissedPairs.Contains(pair) == true
             ? ValidationResult.Error("This pair is already dismissed.", [nameof(SecondKey)], state: "already-dismissed")
@@ -45,6 +40,9 @@ public class DismissDuplicateCandidateValidator : CommandValidator<DismissDuplic
         RuleFor(command => command.SecondKey == null ? null : command.SecondKey.Value)
             .Must(CashFlowKeys.IsValid).WithMessage("Choose a cash flow from the ledger.")
             .OverridePropertyName(nameof(DismissDuplicateCandidate.SecondKey));
+        RuleFor(command => command.SecondKey).NotEqual(command => command.FirstKey)
+            .WithMessage("A cash flow cannot be compared with itself.").WithState(_ => "same-line")
+            .When(command => CashFlowKeys.IsValid(command.FirstKey?.Value) && CashFlowKeys.IsValid(command.SecondKey?.Value));
     }
 }
 
