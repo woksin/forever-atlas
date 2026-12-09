@@ -38,7 +38,7 @@ Check the exact workflow run and tag, and for the release record:
 - Compare SHA-256 for the addon, Connector and self-host packages. Inspect the addon ZIP for the single addon directory and no SavedVariables, executable, tools or private generated advice. Check the included source licenses and third-party redistribution terms.
 - On a clean machine without the .NET SDK or npm, install the bundle, check the default ports, run the demo and synthetic manual import, restart, rehearse a backup/restore and document upgrade/rollback. Verify against both databases and note the platform and versions. Review loopback and browser security limitations before public distribution.
 - Record the tested addon interface/client build, schema compatibility (app imports v1; addon optional extension fields are not consumed by the v1 importer), test report, changelog, known issues and checksums. Record no real player data. If the live client cannot be tested, leave the addon as an unverified developer artifact; do not list it as compatible.
-- Review outstanding gates: platform code signing, proxy drift (PR CI), browser and native Windows matrices, and published-site deployment are not provided by this release job. Images are in the GitHub bundle; no GHCR publication or native installer is configured.
+- Platform code signing and site deployment are not provided by this release job. PR CI checks proxy drift and runs Connector specs with the rest of the suite; there is no separate Windows or browser test job. Images are in the GitHub bundle; no GHCR publication or native installer is configured.
 
 ## Verify a downloaded addon ZIP
 

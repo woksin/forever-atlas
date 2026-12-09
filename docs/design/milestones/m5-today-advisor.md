@@ -353,4 +353,4 @@ Naming follows `<Module>/<Feature>/<Slice>`. Each slice is vertical: events, com
 11. `Advisor/Export/DeliverAddonRecommendations`: connector pull endpoint, delivered acknowledgement, `AddonExportStatus` and `/settings/addon` panel. Cross-track with the connector.
 12. `Accounts/Import/AddonAdvice`: import `lastAdvice` section, `AddonAdviceObserved`. Cross-track with the addon (A22).
 13. `Today/Overview/TodaySummary`: scalar cards, completeness indicators, no net-worth claim.
-14. Playwright and accessibility pass for `/today` at 1440, 1024 and 390 px, light and dark; A01 and A30 browser checks.
+14. Manual browser and accessibility check for `/today` at 1440, 1024 and 390 px, light and dark; A01 and A30 browser checks.

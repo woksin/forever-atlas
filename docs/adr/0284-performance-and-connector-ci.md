@@ -1,6 +1,6 @@
 # 0284 — Synthetic performance and Windows Connector CI
 
-**Status:** Accepted; workflow execution and the first performance baseline are pending. [B-390, B-404 and B-118](../product/BACKLOG.md).
+**Status:** Superseded. The dedicated performance and Windows workflows were removed. Performance measurements are manual; Connector specs run in normal CI. [B-390, B-404 and B-118](../product/BACKLOG.md).
 
 ## Context
 

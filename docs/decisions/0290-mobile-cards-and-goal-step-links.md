@@ -16,4 +16,4 @@
 
 ## Consequences
 
-A 390 px Playwright pass should check the converted tables, especially the lockout matrix header labels (character name plus roles are copied as labels) and the gear card rows. Not covered: other `scrollTableSx` tables keep horizontal scroll.
+A manual browser check at 390 px should check the converted tables, especially the lockout matrix header labels (character name plus roles are copied as labels) and the gear card rows. Not covered: other `scrollTableSx` tables keep horizontal scroll.

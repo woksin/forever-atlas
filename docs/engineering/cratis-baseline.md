@@ -36,4 +36,4 @@ unzip -l dist/ForeverAtlas-0.1.0.zip
 
 The packaging script checks all addon Lua with `luac5.1 -p` (or `luac -p`) when installed. CI installs Lua 5.1 so that check is required there. If installed, run `actionlint .github/workflows/ci.yml` locally when changing the workflow. The workflow uses official setup actions rather than a Cratis reusable release workflow: this gate builds and tests a single solution and packages an addon, without publishing.
 
-With Docker running, start the app host with `dotnet run --project ForeverAtlas.Composition`. Verify demo load, manual fixture preview and import, duplicate import as a no-op, live roster updates, and persistence after restarting. Record exit codes and manual results in [branch status](../STATUS.md).
+The automated specs test app behavior without starting Docker, a Chronicle kernel or a browser. For a manual smoke check, start the app host with `dotnet run --project ForeverAtlas.Composition` while Docker is running. Check demo load, fixture preview and import, duplicate import as a no-op, live roster updates, and persistence after restarting.

@@ -97,7 +97,7 @@ Operational job state (backup progress, release checks) stays outside the event 
 
 ## CI/CD and observability (§19)
 
-Pipeline stages for M6 (additions to what M0-M1 CI already runs): locked restore, generated-proxy drift check, server and web build, executable specs on real SQLite, lint and typecheck, Playwright on core routes at 1440/1024/390, Lua lint and addon contract tests, secret scan, license check, SBOM, artifact build with checksums, Linux and Windows connector path matrix. Untrusted PRs get no privileged workflow. Third-party actions pinned.
+Pipeline stages for M6 (additions to what M0-M1 CI already runs): locked restore, generated-proxy drift check, server and web build, executable behavior specs (including Connector), lint and typecheck, Lua syntax and addon ZIP checks, secret scan, license check, SBOM, and artifact build with checksums. Untrusted PRs get no privileged workflow. Third-party actions pinned.
 
 Observability: structured local logs with correlation ids, provider metrics (latency, failures, snapshot age), import status, observer lag, job status, market DB disk usage, addon schema state. No remote telemetry by default. Optional opt-in crash reporting with preview and redaction is a later slice.
 
@@ -142,7 +142,6 @@ Proposed additions:
 | Backup consistency with SQLite WAL | Use the SQLite online backup API or quiesce writes; verify restore in a spec. |
 | Real-client test not possible for a release | Ship developer-only artifact; do not label the addon compatible. |
 | CurseForge game version ID or approval missing | Release gate; manual instructions; no invented project ID. |
-| Windows CI deferred in M0-M1 | Add Windows matrix for connector paths in this milestone. |
 | Security review finds a blocking issue | Blocks publication, not local development (§17). |
 
 ## Ordered slice backlog
@@ -159,6 +158,6 @@ Proposed additions:
 10. `Distribution/Addon/AddonPackage`: reproducible zip, contents check, fresh install test (A25).
 11. `Distribution/Addon/CurseForgeRelease`: gated workflow, manual-instructions fallback (A26). Needs human setup.
 12. `Distribution/Site/ReleaseSite`: static site, download matrix, privacy, FAQ, known issues.
-13. `Distribution/Quality/PlaywrightCoreRoutes` and Windows CI matrix.
+13. Run behavior specs in CI; check browser and Windows compatibility manually for releases.
 14. `Distribution/Security/SecurityReview`: threat-model walkthrough against §17 list, findings recorded, blockers listed.
 15. `Settings/About/ReleaseChannel`: channel selection, version/compat display.

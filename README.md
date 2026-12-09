@@ -36,7 +36,9 @@ dotnet build ForeverAtlas.sln -c Release --no-restore
 git diff --exit-code -- 'ForeverAtlas/**/*.ts'
 dotnet ForeverAtlas.Specs/bin/Release/net11.0/ForeverAtlas.Specs.dll
 (cd ForeverAtlas && yarn install --immutable && yarn build && yarn lint)
+node --test 'ForeverAtlas/**/*.test.mjs' scripts/local-backup.test.mjs
 bash scripts/package-addon.sh
+node scripts/verify-addon.mjs dist/ForeverAtlas-[0-9]*.zip
 (cd dist && shasum -a 256 -c ForeverAtlas-*.zip.sha256)
 ```
 
