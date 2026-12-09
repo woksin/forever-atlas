@@ -70,7 +70,7 @@ public record ImportAuctionatorScan(
             return ValidationResult.Error("The Auctionator scan source is not enabled.", [nameof(Mappings)]);
         }
 
-        if (FileModifiedAt <= DateTimeOffset.UnixEpoch || FileModifiedAt > now + _clockSkew)
+        if (FileModifiedAt > now + _clockSkew)
         {
             return ValidationResult.Error("The file's modified time is missing or in the future, so its prices cannot be dated.", [nameof(FileModifiedAt)]);
         }
@@ -201,6 +201,12 @@ public class ImportAuctionatorScanValidator : CommandValidator<ImportAuctionator
     {
         RuleFor(command => command.Content).NotEmpty().MaximumLength(LuaParseLimits.Default.MaxInputBytes);
         RuleFor(command => command.Mappings).NotEmpty();
+        RuleFor<WorkspaceId?>(command => command.ConnectorWorkspaceId)
+            .Must((command, paired) => paired is null || command.WorkspaceId is null || paired == command.WorkspaceId)
+            .WithMessage("Pair the connector with an existing non-demo workspace.");
+        RuleFor(command => command.FileModifiedAt).GreaterThan(DateTimeOffset.UnixEpoch)
+            .WithMessage("The file's modified time is missing or in the future, so its prices cannot be dated.")
+            .When(command => command.ConnectorWorkspaceId is null || command.WorkspaceId is null || command.ConnectorWorkspaceId == command.WorkspaceId);
     }
 }
 

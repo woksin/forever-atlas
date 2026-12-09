@@ -30,7 +30,7 @@ public record ImportSavedPrices(
     public Result<SavedPriceImport, ValidationResult> Provide(MarketProviderRegistry registry, TimeProvider clock,
         [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace)
     {
-        if (WorkspaceId is null || WorkspaceId.Value == Guid.Empty || workspace is not { IsDeleted: false })
+        if (workspace is not { IsDeleted: false })
         {
             return ValidationResult.Error("Choose an existing workspace to import this scan.", [nameof(WorkspaceId)]);
         }
@@ -45,13 +45,8 @@ public record ImportSavedPrices(
             return ValidationResult.Error("That saved price source is not enabled.", [nameof(SourceId)]);
         }
 
-        if (!Confirmed)
-        {
-            return ValidationResult.Error("Confirm the file version and market mapping before importing.", [nameof(Confirmed)]);
-        }
-
-        var scope = new MarketScope(Region.Value.Trim(), Ruleset.Value.Trim(), House.Value.Trim());
-        if (scope.Key == FixtureMarketProvider.AllianceMarketKey || scope.Key == FixtureMarketProvider.HordeMarketKey || !source.Accepts(scope))
+        var scope = Scope();
+        if (!source.Accepts(scope))
         {
             return ValidationResult.Error("Choose a real market of the supported client, not a demo market or a different game flavour.", [nameof(Ruleset)]);
         }
@@ -71,6 +66,8 @@ public record ImportSavedPrices(
 
         return new SavedPriceImport(source.Descriptor, validated with { RejectedRows = validated.RejectedRows + board.SkippedRows });
     }
+
+    internal MarketScope Scope() => new(Region.Value.Trim(), Ruleset.Value.Trim(), House.Value.Trim());
 
     public (SavedPriceImportOutcome, IEnumerable<EventForEventSourceId>) Handle(SavedPriceImport import) => (
         new(import.Batch.Batch.Items.Count, import.Batch.RejectedRows),
@@ -95,6 +92,19 @@ public class ImportSavedPricesValidator : CommandValidator<ImportSavedPrices>
             .WithMessage(GameRuleset.ChoiceError)
             .When(command => command.SourceId?.Value == AuctionHouseDatabaseScanProvider.Id);
         RuleFor<SavedPriceHouse>(command => command.House).Must(house => IsScopePart(house?.Value));
+        RuleFor<WorkspaceId>(command => command.WorkspaceId).Must(id => id is not null && id.Value != Guid.Empty)
+            .WithMessage("Choose an existing workspace to import this scan.");
+        RuleFor(command => command.Confirmed).Equal(true)
+            .WithMessage("Confirm the file version and market mapping before importing.")
+            .When(command => command.WorkspaceId is { Value: var id } && id != Guid.Empty);
+        RuleFor(command => command.Ruleset).Must((command, _) =>
+        {
+            var key = command.Scope().Key;
+            return key != FixtureMarketProvider.AllianceMarketKey && key != FixtureMarketProvider.HordeMarketKey;
+        })
+            .WithMessage("Choose a real market of the supported client, not a demo market or a different game flavour.")
+            .When(command => command.Confirmed && IsScopePart(command.Region?.Value) &&
+                IsScopePart(command.Ruleset?.Value) && IsScopePart(command.House?.Value));
     }
 
     static bool IsScopePart(string? part) =>
