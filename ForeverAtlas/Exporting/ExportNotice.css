@@ -1,0 +1,34 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.export-notice {
+    display: block;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+    line-height: 1.66;
+}
+
+.export-preview {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    width: 100%;
+}
+
+.export-preview label {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
+.export-preview textarea {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--cratis-control-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-control-background);
+    color: var(--cratis-text-color);
+    font: inherit;
+    font-size: var(--cratis-font-size-sm);
+    resize: vertical;
+}

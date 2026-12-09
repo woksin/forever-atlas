@@ -1,30 +1,31 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useRef } from 'react';
-import { MenuItem, Select, Typography } from '@mui/material';
+import { useEffect } from 'react';
+import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { workspacesText } from '../../workspacesText';
 import { CreateWorkspace } from '../Creation/Creation';
 import { useSelectedWorkspace } from './useSelectedWorkspace';
+import { WorkspaceSelectorViewModel } from './WorkspaceSelectorViewModel';
+import './WorkspaceSelector.css';
 
 /** Workspace picker; creates "Local workspace" once when none exists. */
-export const WorkspaceSelector = () => {
+export const WorkspaceSelector = withViewModel<WorkspaceSelectorViewModel>(WorkspaceSelectorViewModel, ({ viewModel: selector }) => {
+    const { selector: text } = useTranslation(workspacesText);
     const { workspaces, selected, select, isLoading, isFailed } = useSelectedWorkspace();
     const [createWorkspace] = CreateWorkspace.use();
-    const requested = useRef(false);
 
     useEffect(() => {
-        if (isLoading || isFailed || workspaces.length > 0 || requested.current) return;
-        requested.current = true;
-        createWorkspace.name = 'Local workspace';
-        createWorkspace.execute();
-    }, [isLoading, isFailed, workspaces.length, createWorkspace]);
+        selector.createDefaultWhenEmpty(workspaces.length, isLoading, isFailed, createWorkspace);
+    }, [isLoading, isFailed, workspaces.length, createWorkspace, selector]);
 
-    if (isFailed) return <Typography component='span' sx={{ fontSize: 13 }} color='error'>Workspaces unavailable</Typography>;
-    if (!selected) return <Typography component='span' sx={{ fontSize: 13 }} color='text.secondary'>{isLoading ? 'Loading…' : 'Creating workspace…'}</Typography>;
+    if (isFailed) return <span className='workspace-selector__status workspace-selector__status--error'>{text.unavailable}</span>;
+    if (!selected) return <span className='workspace-selector__status'>{isLoading ? text.loading : text.creating}</span>;
 
     return (
-        <Select size='small' value={selected.id.toString()} onChange={event => select(event.target.value)} inputProps={{ 'aria-label': 'Workspace' }} sx={{ fontSize: 13, minWidth: 160 }}>
-            {workspaces.map(workspace => <MenuItem key={workspace.id.toString()} value={workspace.id.toString()}>{workspace.name}</MenuItem>)}
-        </Select>
+        <Dropdown<string> className='workspace-selector' value={selected.id.toString()} onChange={select} aria-label={text.ariaLabel}
+            options={workspaces.map(workspace => ({ value: workspace.id.toString(), label: workspace.name }))} optionLabel='label' optionValue='value' />
     );
-};
+});

@@ -1,0 +1,99 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.browser-notification-settings[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: 10px;
+    background: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+    box-shadow: none;
+}
+
+.browser-notification-settings--demo[data-cratis-part='root'] {
+    display: grid;
+}
+
+.browser-notification-settings__title {
+    margin: 0;
+    font-size: 3.75em;
+    font-weight: 300;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.browser-notification-settings__secondary,
+.browser-notification-settings__permission {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.browser-notification-settings__permission {
+    font-size: 0.75em;
+    line-height: 1.66;
+}
+
+.browser-notification-settings__categories {
+    display: flex;
+    flex-direction: column;
+}
+
+.browser-notification-settings__category {
+    display: flex;
+    align-items: center;
+    min-height: var(--cratis-control-height);
+    cursor: pointer;
+}
+
+/* The 4.82.0 adapter leaves the unchecked indicator empty. Give both states a visible box. */
+.browser-notification-settings__category [data-cratis-part='indicator'] {
+    display: inline-grid;
+    place-items: center;
+    width: 1.125em;
+    height: 1.125em;
+    border: 2px solid var(--cratis-control-border);
+    border-radius: 2px;
+    line-height: 1;
+}
+
+.browser-notification-settings__category [data-cratis-part='indicator'][data-selected] {
+    border-color: var(--cratis-primary-color);
+    background-color: var(--cratis-primary-color);
+    color: var(--cratis-primary-color-text);
+}
+
+.browser-notification-settings__category:has([data-cratis-part='input']:focus-visible) [data-cratis-part='indicator'] {
+    box-shadow: var(--cratis-focus-ring);
+}
+
+@media (forced-colors: active) {
+    .browser-notification-settings__category [data-cratis-part='indicator'] {
+        border-color: ButtonText;
+        color: ButtonText;
+    }
+
+    .browser-notification-settings__category:has([data-cratis-part='input']:focus-visible) [data-cratis-part='indicator'] {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+    }
+}
+
+.browser-notification-settings__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 16px;
+}
+
+@media (width < 600px) {
+    .browser-notification-settings[data-cratis-part='root'] {
+        padding: 12px;
+    }
+
+    .browser-notification-settings__action[data-cratis-part='root'] {
+        width: 100%;
+    }
+}

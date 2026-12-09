@@ -4,6 +4,26 @@ Forever Atlas is a local-first companion for World of Warcraft: Forever. The M0â
 
 The planned import is local and manual: you choose a SavedVariables file, preview it, and confirm the import into the local Chronicle/SQLite store. Treat SavedVariables as private: they contain character names and observations. The companion does not need your game credentials. See [branch status](docs/STATUS.md) for implementation and verification progress.
 
+For the developer-preview release bundle, see [alpha operations](docs/operations/README.md), [security limitations](SECURITY.md) and the [privacy notice](docs/operations/privacy.md).
+
+## Screenshots
+
+The images below show the built-in demo workspace (synthetic data, dark theme). The original design mockups are in `docs/design/screenshots/`.
+
+| | |
+| --- | --- |
+| ![Characters roster with demo characters](docs/screenshots/characters.png) | ![Market screener with fixture prices](docs/screenshots/market.png) |
+| ![Progression overview for three demo characters](docs/screenshots/progression.png) | ![Agenda with cooldowns, reminders and expiries](docs/screenshots/agenda.png) |
+| ![Workshop with saved plans and craft-or-buy table](docs/screenshots/workshop.png) | ![Professions matrix](docs/screenshots/professions.png) |
+
+Agenda on a phone-sized screen:
+
+![Agenda on a 390 px wide screen](docs/screenshots/agenda-mobile.png)
+
+## User documentation
+
+Start with the [user guide](docs/user/README.md): [getting started](docs/user/getting-started.md), [feature tour](docs/user/features.md), [addon guide](docs/user/addon.md), [privacy](docs/user/privacy.md), [known limitations](docs/user/limitations.md) and [troubleshooting](docs/user/troubleshooting.md). A static [website](website/index.html) links to the same pages.
+
 ## Run locally
 
 - Install the .NET 11 SDK and start Docker. Aspire runs the Chronicle development container and keeps SQLite data in `chronicle-data/` beside the solution. Use the development container on a trusted machine.
@@ -30,7 +50,9 @@ dotnet build ForeverAtlas.sln -c Release --no-restore
 git diff --exit-code -- 'ForeverAtlas/**/*.ts'
 dotnet ForeverAtlas.Specs/bin/Release/net11.0/ForeverAtlas.Specs.dll
 (cd ForeverAtlas && yarn install --immutable && yarn build && yarn lint)
+node --test 'ForeverAtlas/**/*.test.mjs' scripts/local-backup.test.mjs
 bash scripts/package-addon.sh
+node scripts/verify-addon.mjs dist/ForeverAtlas-[0-9]*.zip
 (cd dist && shasum -a 256 -c ForeverAtlas-*.zip.sha256)
 ```
 
@@ -39,6 +61,10 @@ The build regenerates the Arc TypeScript proxies; update the backend source rath
 ## Install the addon
 
 Extract `ForeverAtlas-<version>.zip` into the game's `Interface/AddOns` folder so `Interface/AddOns/ForeverAtlas/ForeverAtlas.toc` exists. Enable Forever Atlas in the client, log in, and use `/fatlas status`. When ready, run `/fatlas export` and log out or `/reload` so the client writes the file. See the [addon guide](addon/ForeverAtlas/README.md) and [format v1](docs/integrations/addon-savedvariables-v1.md).
+
+### Send a waypoint route to the addon
+
+In **Farming â†’ TomTom waypoint export**, generate a route from imported GatherMate2 nodes and select **Send to addon**. Write the downloaded JSON with `Connector write-route --from <relative-json>`, reload the game manually, then open **Route** in Forever Atlas. With TomTom installed and loaded, select **Add to TomTom** to create pins. See [Route cache setup and limits](docs/integrations/addon-route-v1.md). The text export still works independently.
 
 ## Known limitations
 

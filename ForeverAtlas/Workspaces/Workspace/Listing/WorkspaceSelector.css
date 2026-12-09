@@ -1,0 +1,22 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.workspace-selector__status {
+    font-size: var(--cratis-font-size-sm);
+    color: var(--cratis-text-color-secondary);
+}
+
+.workspace-selector__status--error {
+    color: var(--cratis-danger-text);
+}
+
+.workspace-selector {
+    min-inline-size: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+@media (min-width: 600px) {
+    .workspace-selector {
+        min-inline-size: 160px;
+    }
+}

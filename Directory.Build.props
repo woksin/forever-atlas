@@ -1,0 +1,7 @@
+<Project>
+    <PropertyGroup>
+        <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+        <!-- Keep portable solution restores and self-contained release restores separate. -->
+        <NuGetLockFilePath Condition="'$(AtlasReleaseRid)' != ''">$(MSBuildProjectDirectory)/packages.$(AtlasReleaseRid).lock.json</NuGetLockFilePath>
+    </PropertyGroup>
+</Project>

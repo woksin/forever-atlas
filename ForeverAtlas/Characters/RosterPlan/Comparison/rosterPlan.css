@@ -1,0 +1,89 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.roster-plan__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.roster-plan__stack--wide {
+    gap: 16px;
+}
+
+.roster-plan__heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.roster-plan__title {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.roster-plan__subtitle {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    font-weight: 500;
+    line-height: 1.57;
+}
+
+.roster-plan__text {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.roster-plan__text--secondary,
+.roster-plan__caption {
+    color: var(--cratis-text-color-secondary);
+}
+
+.roster-plan__text--strong {
+    font-weight: 600;
+}
+
+.roster-plan__caption {
+    font-size: var(--cratis-font-size-xs);
+    line-height: 1.66;
+}
+
+.roster-plan__skills {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-block-start: 8px;
+    padding-inline-start: 16px;
+}
+
+.roster-plan__other {
+    margin-block-start: 8px;
+    padding-inline-start: 16px;
+}
+
+.roster-plan__alternatives {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding-inline-start: 40px;
+}
+
+.roster-plan__select {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-self: flex-start;
+    min-inline-size: 220px;
+}
+
+.roster-plan__divider {
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    border-block-start: 1px solid var(--cratis-surface-border, CanvasText);
+}

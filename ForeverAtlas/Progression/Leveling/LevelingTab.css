@@ -1,0 +1,56 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.leveling-tab__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.leveling-tab__stack--tight {
+    gap: 8px;
+}
+
+.leveling-tab__form,
+.leveling-tab__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.leveling-tab__row--wrap {
+    gap: 4px 8px;
+}
+
+.leveling-tab__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.leveling-tab__field--style {
+    min-inline-size: 200px;
+}
+
+.leveling-tab__field--horizon {
+    inline-size: 120px;
+}
+
+.leveling-tab__step[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+}
+
+.leveling-tab__caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+/* Below 600px the form fields and buttons take the full width. */
+@media (max-width: 599.95px) {
+    .leveling-tab__form > * {
+        inline-size: 100%;
+    }
+}

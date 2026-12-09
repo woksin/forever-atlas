@@ -8,7 +8,7 @@ Arc's EF SQLite notifier only observes in-process writes. Chronicle runs in a se
 
 ## Decision
 
-Use `IReadModels.Observe<T>` over stored projections and reducers for live queries. Use Chronicle's `GetInstanceById<T>` for nested character detail to avoid depending on EF JSON casing. Keep EF's read-only context for flat snapshot queries such as the account summary and preview lookups. Rerun the summary when the workspace directory observation emits; compute totals and staleness on the server.
+Use `IReadModels.Observe<T>` over stored projections and reducers for live queries. Compute summary totals and staleness on the server whenever the workspace directory emits. Use Chronicle's `GetInstanceById<T>` for nested character detail to avoid depending on EF JSON casing. Upload preview uses an `IReadModels` session read to fold the workspace-scoped batch from events, and takes the first workspace directory observation for known characters. Preview is advisory; confirmation still uses the protected import decision in ADR 0003.
 
 ## Consequences
 

@@ -1,0 +1,114 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.hub-overview {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.hub-overview__cards {
+    display: grid;
+    gap: 16px;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+
+.hub-overview__card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+}
+
+@media (min-width: 600px) {
+    .hub-overview__card {
+        padding: 16px;
+    }
+}
+
+.hub-overview__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.hub-overview__row--tight {
+    gap: 4px;
+}
+
+.hub-overview__actions {
+    margin-block-start: auto;
+}
+
+.hub-overview__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.hub-overview__subtitle {
+    margin: 0;
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.hub-overview__text {
+    margin: 0;
+}
+
+.hub-overview__muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.hub-overview__list {
+    margin: 0;
+    padding-inline-start: 20px;
+}
+
+.hub-scroll {
+    min-width: 0;
+    overflow: auto;
+}
+
+.hub-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.hub-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+}
+
+.hub-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.hub-table .hub-table__end {
+    text-align: right;
+}
+
+:root[data-density='compact'] .hub-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .hub-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .hub-table {
+        min-width: 560px;
+    }
+
+    .hub-table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}

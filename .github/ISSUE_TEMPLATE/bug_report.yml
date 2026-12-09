@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in the Forever Atlas app or addon does not work as documented.
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste SavedVariables files, account names, realm or character names you want private, tokens, or file paths. Attach only a REDACTED support bundle.
+  - type: input
+    id: app-version
+    attributes:
+      label: App version
+      description: Found in Settings.
+    validations:
+      required: true
+  - type: input
+    id: addon-version
+    attributes:
+      label: Addon version
+      description: Found in Settings.
+    validations:
+      required: true
+  - type: input
+    id: schema-version
+    attributes:
+      label: Schema version
+      description: Found in Settings.
+    validations:
+      required: true
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: bundle
+    attributes:
+      label: Redacted support bundle
+      description: Paste or attach only the REDACTED support bundle. Review it before posting.

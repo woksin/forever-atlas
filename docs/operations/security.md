@@ -1,0 +1,5 @@
+# Alpha security limitations
+
+This bundle is for development and evaluation on a trusted computer. Do not expose it to an untrusted user or network. Its default loopback binding, Host and Origin checks, and browser session/CSRF protections are defense in depth, not isolation from users of the same machine. The [optional LAN pairing listener](self-host.md#optional-lan-device-pairing) is off by default and is for trusted devices on a private LAN only. It is single-user and does not provide tenant isolation. Workspace/device isolation and deletion/restore are not fully verified. Do not publish the preview as a supported public alpha before the security review closes relevant blockers. Use synthetic data for evaluation.
+
+Report vulnerabilities through [GitHub private vulnerability reporting](https://github.com/woksin/forever-atlas/security/advisories/new) if enabled. Otherwise ask a maintainer for a private channel without disclosing the details publicly. Never include real SavedVariables, secrets, passwords, or bug reproductions with personal data.

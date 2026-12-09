@@ -1,0 +1,52 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const levelingQueueText = defineTranslations('en', {
+    title: 'Alt leveling queue',
+    intro: 'Put the characters you want to level next in your preferred order. Estimates do not change the order.',
+    empty: 'No characters in the queue.',
+    add: 'Add a character',
+    save: 'Save queue',
+    saved: 'Queue saved.',
+    failed: 'Could not save the queue. Check that the characters are still active and try again.',
+    discard: 'Discard changes',
+    moveUp: 'Move up',
+    moveDown: 'Move down',
+    remove: 'Remove',
+    moveUpCharacter: 'Move {name} up',
+    moveDownCharacter: 'Move {name} down',
+    removeCharacter: 'Remove {name} from the queue',
+    rank: '{position}. {name}',
+    afterSaving: 'Save the queue to see this character’s leveling observations.',
+    observedLevel: 'Level {level} (observed {age})',
+    playedTotal: 'Total /played: {duration} (observed {age})',
+    playedUnknown: 'Total /played: unknown',
+    restedNote: 'See Rested XP bank for separate, observation-based advice.',
+    estimate: 'Estimated time to level {target}',
+}, {
+    nb: {
+        title: 'Nivåkø for altkarakterer',
+        intro: 'Sett figurene du vil levle videre i ønsket rekkefølge. Anslagene endrer ikke rekkefølgen.',
+        empty: 'Ingen figurer i køen.',
+        add: 'Legg til en figur',
+        save: 'Lagre kø',
+        saved: 'Køen er lagret.',
+        failed: 'Kunne ikke lagre køen. Sjekk at figurene fortsatt er aktive, og prøv igjen.',
+        discard: 'Forkast endringer',
+        moveUp: 'Flytt opp',
+        moveDown: 'Flytt ned',
+        remove: 'Fjern',
+        moveUpCharacter: 'Flytt {name} opp',
+        moveDownCharacter: 'Flytt {name} ned',
+        removeCharacter: 'Fjern {name} fra køen',
+        rank: '{position}. {name}',
+        afterSaving: 'Lagre køen for å se nivåregistreringene for denne figuren.',
+        observedLevel: 'Nivå {level} (observert {age})',
+        playedTotal: 'Total /played: {duration} (observert {age})',
+        playedUnknown: 'Total /played: ukjent',
+        restedNote: 'Se Hvile-XP-bank for egne råd basert på registreringene.',
+        estimate: 'Anslått tid til nivå {target}',
+    },
+});

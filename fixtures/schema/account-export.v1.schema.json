@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "Forever Atlas canonical account export v1",
+  "description": "Standalone account snapshot. See #/$defs/workspaceExport for the portable workspace envelope that embeds v1 snapshots.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -70,6 +71,12 @@
       },
       "minItems": 1,
       "maxItems": 200
+    },
+    "lootLog": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/lootLog" }
+      ]
     }
   },
   "required": [
@@ -83,6 +90,103 @@
     "characters"
   ],
   "$defs": {
+    "workspaceExport": {
+      "title": "Forever Atlas portable workspace export",
+      "description": "The envelope currently writes schema version 2 and embeds canonical account snapshots v1. Other workspace sections may be present.",
+      "type": "object",
+      "properties": {
+        "schemaVersion": { "enum": [1, 2] },
+        "isDemo": { "type": "boolean" },
+        "accountExports": { "type": "array", "items": { "$ref": "#" } },
+        "farmSessions": {
+          "description": "Optional own-character journal facts, not raw addon files. characterId refers to the envelope's characterIdentities. Missing, archived or linked-away characters are skipped on restore or merge. An existing session id is not updated by merge.",
+          "type": "array",
+          "maxItems": 1000,
+          "items": { "$ref": "#/$defs/farmSession" }
+        }
+      },
+      "required": ["schemaVersion", "accountExports"]
+    },
+    "farmSession": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "format": "uuid" },
+        "characterId": { "type": "string", "format": "uuid" },
+        "startedAt": { "type": "string", "format": "date-time" },
+        "source": { "enum": [0, 1, 2], "description": "Manual, addon telemetry, or LootAppraiser Reloaded, respectively." },
+        "routeId": { "type": ["string", "null"] },
+        "sourceSessionKey": { "type": ["string", "null"] },
+        "facts": {
+          "type": "array",
+          "description": "Journal facts in append order with their original occurrence times. Calculated yield is not stored.",
+          "maxItems": 2000,
+          "items": {
+            "type": "object",
+            "properties": {
+              "at": { "type": "string", "format": "date-time" },
+              "kind": { "enum": ["paused", "resumed", "inactiveTime", "ended", "endedWithoutValuation", "loot", "sale", "rawGold", "cost", "note", "repriced", "coinMovement"] },
+              "data": {
+                "type": "object",
+                "description": "The fields depend on kind. Allow additive fields, e.g. loot source kind. Coin movement carries movement.partial and up to six rows with kind, inCopper and outCopper; it is not realized cash. A valuation has at most 2000 price rows."
+              }
+            },
+            "required": ["at", "kind", "data"]
+          }
+        }
+      },
+      "required": ["id", "characterId", "startedAt", "source", "facts"]
+    },
+    "lootLog": {
+      "type": "object",
+      "description": "Forever Atlas addon observations. At most 2000 rows counting windows, sources and items, with unique window record IDs.",
+      "properties": {
+        "version": { "const": 1 },
+        "windows": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/lootWindow" },
+          "maxItems": 2000
+        }
+      },
+      "required": ["version", "windows"]
+    },
+    "lootWindow": {
+      "type": "object",
+      "description": "At most 128 rows counting the window, its sources and their items.",
+      "properties": {
+        "recordId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "\\S" },
+        "observedAt": { "type": "string", "format": "date-time" },
+        "mapId": { "type": ["integer", "null"], "minimum": 1 },
+        "isRateSample": { "type": "boolean" },
+        "sources": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/lootSource" },
+          "minItems": 1,
+          "maxItems": 127
+        }
+      },
+      "required": ["recordId", "observedAt", "isRateSample", "sources"]
+    },
+    "lootSource": {
+      "type": "object",
+      "properties": {
+        "sourceType": { "enum": ["Creature", "GameObject", "Item", null] },
+        "sourceId": { "type": ["integer", "null"], "minimum": 1 },
+        "sourceName": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+        "items": {
+          "type": "array",
+          "maxItems": 127,
+          "items": {
+            "type": "object",
+            "properties": {
+              "itemId": { "type": "integer", "minimum": 1 },
+              "quantity": { "type": "integer", "minimum": 1 }
+            },
+            "required": ["itemId", "quantity"]
+          }
+        }
+      },
+      "required": ["items"]
+    },
     "character": {
       "type": "object",
       "properties": {
@@ -143,13 +247,314 @@
         "sections"
       ]
     },
+    "pvpProgress": {
+      "type": "object",
+      "properties": {
+          "version": { "const": 1 },
+          "completeness": { "const": "partial" },
+          "observedAt": { "type": "string", "format": "date-time" },
+          "verified": { "const": false },
+          "rank": { "type": ["integer", "null"], "minimum": 0, "maximum": 14 },
+          "honor": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "rankPoints": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyHonor": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyRankPoints": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "nextRankThresholdMin": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "nextRankThresholdMax": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyCapMin": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyCapMax": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+          "weeklyResetsAt": { "type": ["string", "null"], "format": "date-time" }
+      },
+      "required": ["version", "completeness", "observedAt", "verified"],
+      "anyOf": [
+          { "required": ["honor"], "properties": { "honor": { "type": "integer" } } },
+          { "required": ["rankPoints"], "properties": { "rankPoints": { "type": "integer" } } },
+          { "required": ["rank"], "properties": { "rank": { "type": "integer" } } },
+          { "required": ["weeklyHonor"], "properties": { "weeklyHonor": { "type": "integer" } } },
+          { "required": ["weeklyRankPoints"], "properties": { "weeklyRankPoints": { "type": "integer" } } },
+          { "required": ["nextRankThresholdMin"], "properties": { "nextRankThresholdMin": { "type": "integer" } } },
+          { "required": ["weeklyCapMin"], "properties": { "weeklyCapMin": { "type": "integer" } } }
+      ],
+      "allOf": [
+          { "oneOf": [
+            { "properties": { "nextRankThresholdMin": { "type": "null" }, "nextRankThresholdMax": { "type": "null" } } },
+            { "required": ["nextRankThresholdMin", "nextRankThresholdMax"], "properties": { "nextRankThresholdMin": { "type": "integer" }, "nextRankThresholdMax": { "type": "integer" } } }
+          ] },
+          { "oneOf": [
+            { "properties": { "weeklyCapMin": { "type": "null" }, "weeklyCapMax": { "type": "null" } } },
+            { "required": ["weeklyCapMin", "weeklyCapMax"], "properties": { "weeklyCapMin": { "type": "integer" }, "weeklyCapMax": { "type": "integer" } } }
+          ] }
+      ]
+    },
     "sections": {
       "type": "object",
       "properties": {
+        "playSessions": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "enum": [1, "partial", "Partial"] },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "receipts": {
+              "type": "array", "minItems": 1, "maxItems": 20,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "receiptId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "startedAt": { "type": "string", "format": "date-time" },
+                  "endedAt": { "type": "string", "format": "date-time" },
+                  "coinCopper": { "type": ["integer", "null"], "minimum": -9007199254740991, "maximum": 9007199254740991 },
+                  "xpDelta": { "type": ["integer", "null"], "minimum": -4294967295, "maximum": 4294967295 },
+                  "levelDelta": { "type": ["integer", "null"], "minimum": -999, "maximum": 999 },
+                  "bagItemDelta": { "type": ["integer", "null"], "minimum": -2147483647, "maximum": 2147483647 },
+                  "durabilityDelta": { "type": ["integer", "null"], "minimum": -2147483647, "maximum": 2147483647 },
+                  "deaths": { "type": ["integer", "null"], "minimum": 0, "maximum": 2147483647 },
+                  "playedTime": {
+                    "type": ["object", "null"],
+                    "properties": {
+                      "from": { "type": "string", "format": "date-time" },
+                      "to": { "type": "string", "format": "date-time" },
+                      "seconds": { "type": "integer", "minimum": 0, "maximum": 4294967295 }
+                    },
+                    "required": ["from", "to", "seconds"]
+                  },
+                  "reputation": {
+                    "type": ["array", "null"], "maxItems": 20,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "factionId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                        "name": { "type": ["string", "null"], "maxLength": 128 },
+                        "points": { "type": ["integer", "null"], "minimum": -4294967295, "maximum": 4294967295 },
+                        "standing": { "type": ["integer", "null"], "minimum": -7, "maximum": 7 }
+                      },
+                      "required": ["factionId"]
+                    }
+                  }
+                },
+                "required": ["receiptId", "startedAt", "endedAt"]
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "receipts"]
+        },
+        "repeatableQuests": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "dailyResetAt": { "type": ["string", "null"], "format": "date-time" },
+            "rows": {
+              "type": "array", "maxItems": 32,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "questId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                  "name": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+                  "cadence": { "enum": [0, 1] },
+                  "cadenceAssumed": { "type": "boolean" },
+                  "assumeResetFlag": { "type": "boolean" },
+                  "seenInLog": { "type": "boolean" },
+                  "completionFlag": { "type": ["boolean", "null"] },
+                  "turnedInAt": { "type": ["string", "null"], "format": "date-time" },
+                  "rewardCopper": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000000 },
+                  "reputation": { "type": ["integer", "null"], "minimum": 0, "maximum": 100000 }
+                },
+                "required": ["questId", "cadence", "cadenceAssumed", "assumeResetFlag", "seenInLog"]
+              }
+            }
+          },
+          "required": ["version", "observedAt", "rows"]
+        },
+        "pvpProgress": {
+          "anyOf": [{ "$ref": "#/$defs/pvpProgress" }, { "type": "null" }]
+        },
+        "ownLoot": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "rows": {
+              "type": "array", "minItems": 1, "maxItems": 128, "uniqueItems": true,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "itemId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                  "at": { "type": "string", "format": "date-time" }
+                },
+                "required": ["itemId", "at"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["version", "observedAt", "rows"]
+        },
+        "guildBank": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "enum": ["partial", "Partial"] },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "guildName": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "tabs": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "tabIndex": { "type": "integer", "minimum": 1, "maximum": 8 },
+                  "name": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "observedAt": { "type": "string", "format": "date-time" },
+                  "stacks": {
+                    "type": "array", "maxItems": 98,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "slot": { "type": "integer", "minimum": 1, "maximum": 98 },
+                        "itemId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                        "quantity": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+                      },
+                      "required": ["slot", "itemId", "quantity"],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": ["tabIndex", "name", "observedAt", "stacks"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "guildName", "tabs"],
+          "additionalProperties": false
+        },
+        "deaths": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "enum": ["partial", "Partial"] },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "records": {
+              "type": "array", "minItems": 1, "maxItems": 128,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "at": { "type": "string", "format": "date-time" },
+                  "level": { "type": ["integer", "null"], "minimum": 1, "maximum": 1000 },
+                  "zone": { "type": ["string", "null"], "minLength": 1, "maxLength": 96 }
+                },
+                "required": ["recordId", "at"],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "records"]
+        },
+        "xpGains": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "enum": ["partial", "Partial"] },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "spans": {
+              "type": "array", "minItems": 1, "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "startedAt": { "type": "string", "format": "date-time" },
+                  "endedAt": { "type": ["string", "null"], "format": "date-time" },
+                  "gains": {
+                    "type": "array", "minItems": 1, "maxItems": 80,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "at": { "type": "string", "format": "date-time" },
+                        "xp": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                        "cause": { "enum": ["other", "kill", "quest", "exploration", "Other", "Kill", "Quest", "Exploration"] },
+                        "restedXp": { "type": ["integer", "null"], "minimum": 1, "maximum": 2147483647 }
+                      },
+                      "required": ["at", "xp", "cause"],
+                      "if": { "properties": { "cause": { "enum": ["kill", "Kill"] } } },
+                      "else": { "properties": { "restedXp": { "type": "null" } } }
+                    }
+                  }
+                },
+                "required": ["recordId", "startedAt", "gains"]
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "spans"]
+        },
+        "outgoingMail": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "const": "partial" },
+            "observedAt": { "type": "string", "format": "date-time" },
+            "records": {
+              "type": "array", "maxItems": 64,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "recipientName": { "type": "string", "minLength": 1, "maxLength": 64 },
+                  "recipientRealm": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+                  "sentAt": { "type": "string", "format": "date-time" },
+                  "moneyCopper": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+                  "codCopper": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+                  "items": {
+                    "type": "array", "maxItems": 12,
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "itemId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+                        "quantity": { "type": "integer", "minimum": 1, "maximum": 2147483647 }
+                      },
+                      "required": ["itemId", "quantity"]
+                    }
+                  }
+                },
+                "required": ["recordId", "recipientName", "sentAt", "moneyCopper", "codCopper", "items"]
+              }
+            }
+          },
+          "required": ["version", "completeness", "observedAt", "records"]
+        },
+        "instanceEntries": {
+          "type": ["object", "null"],
+          "properties": {
+            "version": { "const": 1 },
+            "completeness": { "const": "partial" },
+            "observedAt": { "type": ["string", "null"], "format": "date-time" },
+            "entries": {
+              "type": "array",
+              "maxItems": 200,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "recordId": { "type": "string", "minLength": 1, "maxLength": 128 },
+                  "name": { "type": ["string", "null"], "maxLength": 96 },
+                  "instanceId": { "type": ["integer", "null"], "minimum": 1 },
+                  "difficultyId": { "type": ["integer", "null"], "minimum": 1 },
+                  "difficulty": { "type": ["string", "null"], "maxLength": 64 },
+                  "raid": { "type": ["boolean", "null"] },
+                  "enteredAtServer": { "type": ["string", "null"], "format": "date-time" },
+                  "enteredAtUtc": { "type": ["string", "null"], "format": "date-time" }
+                },
+                "required": ["recordId"],
+                "anyOf": [
+                  { "required": ["enteredAtServer"], "properties": { "enteredAtServer": { "type": "string" } } },
+                  { "required": ["enteredAtUtc"], "properties": { "enteredAtUtc": { "type": "string" } } }
+                ]
+              }
+            }
+          },
+          "required": ["version", "completeness", "entries"]
+        },
         "bags": {
           "anyOf": [
             {
-              "$ref": "#/$defs/inventory"
+              "$ref": "#/$defs/bagInventory"
             },
             {
               "type": "null"
@@ -159,7 +564,7 @@
         "bank": {
           "anyOf": [
             {
-              "$ref": "#/$defs/inventory"
+              "$ref": "#/$defs/storageInventory"
             },
             {
               "type": "null"
@@ -176,6 +581,14 @@
             }
           ]
         },
+        "repairQuote": {
+          "type": ["object", "null"],
+          "properties": {
+            "observedAt": { "type": "string", "format": "date-time" },
+            "copper": { "type": "integer", "minimum": 0, "maximum": 9007199254740991 }
+          },
+          "required": ["observedAt", "copper"]
+        },
         "professions": {
           "anyOf": [
             {
@@ -185,6 +598,50 @@
               "type": "null"
             }
           ]
+        },
+        "currencyBalances": {
+          "$ref": "#/$defs/currencyBalances"
+        },
+        "realmClock": {
+          "description": "Latest realm wall-clock minute paired with a server timestamp by the Forever Atlas addon.",
+          "type": ["object", "null"],
+          "properties": {
+            "observedAt": { "type": "string", "format": "date-time" },
+            "realm": { "type": "string", "minLength": 1, "maxLength": 128 },
+            "minuteOfDay": { "type": "integer", "minimum": 0, "maximum": 1439 }
+          },
+          "required": ["observedAt", "realm", "minuteOfDay"]
+        },
+        "hearth": {
+          "description": "Latest bind and hearthstone reading from the Forever Atlas addon or a workspace snapshot.",
+          "type": ["object", "null"],
+          "properties": {
+            "observedAt": { "type": "string", "format": "date-time" },
+            "bindLocation": { "type": ["string", "null"], "minLength": 1, "maxLength": 128 },
+            "remainingSeconds": { "type": ["integer", "null"], "minimum": 0, "maximum": 86400 }
+          },
+          "required": ["observedAt"],
+          "anyOf": [
+            { "required": ["bindLocation"], "properties": { "bindLocation": { "type": "string" } } },
+            { "required": ["remainingSeconds"], "properties": { "remainingSeconds": { "type": "integer" } } }
+          ]
+        },
+        "flightMaps": {
+          "description": "Latest opened flight map per reported zone from the Forever Atlas addon or a workspace snapshot.",
+          "type": ["array", "null"],
+          "maxItems": 64,
+          "items": {
+            "type": "object",
+            "properties": {
+              "zone": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "observedAt": { "type": "string", "format": "date-time" },
+              "nodes": {
+                "type": "array", "maxItems": 128, "uniqueItems": true,
+                "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+              }
+            },
+            "required": ["zone", "observedAt", "nodes"]
+          }
         },
         "currency": {
           "anyOf": [
@@ -198,6 +655,97 @@
         }
       },
       "required": []
+    },
+    "bagInventory": {
+      "$ref": "#/$defs/storageInventory",
+      "properties": {
+        "items": {
+          "items": {
+            "properties": {
+              "binding": { "enum": ["soulbound", "bindOnEquip", "bindOnUse", "account", null] },
+              "tradeWindow": {
+                "type": ["object", "null"],
+                "properties": {
+                  "remainingSeconds": { "type": "integer", "minimum": 1, "maximum": 7200 },
+                  "readAt": { "type": "string", "format": "date-time" }
+                },
+                "required": ["remainingSeconds", "readAt"],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "if": {
+        "required": ["items"],
+        "properties": {
+          "items": { "type": "array", "contains": {
+            "anyOf": [
+              { "required": ["binding"], "properties": { "binding": { "type": "string" } } },
+              { "required": ["tradeWindow"], "properties": { "tradeWindow": { "type": "object" } } }
+            ]
+          } }
+        }
+      },
+      "then": {
+        "required": ["observedAt"],
+        "properties": {
+          "completeness": { "enum": ["partial", "complete"] },
+          "observedAt": { "type": "string", "format": "date-time" }
+        }
+      }
+    },
+    "storageInventory": {
+      "$ref": "#/$defs/inventory",
+      "properties": {
+        "capacity": {
+          "type": ["object", "null"],
+          "properties": {
+            "complete": { "type": "boolean" },
+            "containers": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 8,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "integer", "minimum": -2, "maximum": 11 },
+                  "slots": { "type": "integer", "minimum": 0, "maximum": 480 },
+                  "freeSlots": { "type": ["integer", "null"], "minimum": 0, "maximum": 480 },
+                  "bagItemId": { "type": ["integer", "null"], "minimum": 1, "maximum": 2147483647 },
+                  "bagSubclass": { "type": ["integer", "null"], "minimum": 0, "maximum": 255 }
+                },
+                "required": ["id", "slots"]
+              }
+            }
+          },
+          "required": ["complete", "containers"]
+        }
+      },
+      "if": {
+        "anyOf": [
+          {
+            "required": ["capacity"],
+            "properties": { "capacity": { "type": "object" } }
+          },
+          {
+            "required": ["items"],
+            "properties": {
+              "items": { "type": "array", "contains": {
+                "required": ["vendorSellCopper"],
+                "properties": { "vendorSellCopper": { "type": "integer" } }
+              } }
+            }
+          }
+        ]
+      },
+      "then": {
+        "required": ["observedAt"],
+        "properties": {
+          "completeness": { "enum": ["partial", "complete"] },
+          "observedAt": { "type": "string", "format": "date-time" }
+        }
+      }
     },
     "inventory": {
       "type": "object",
@@ -233,7 +781,8 @@
               "quantity": {
                 "type": "integer",
                 "minimum": 0
-              }
+              },
+              "vendorSellCopper": { "type": ["integer", "null"], "minimum": 0, "maximum": 9007199254740991 }
             },
             "required": [
               "itemId",
@@ -402,6 +951,39 @@
           "observedAt"
         ]
       }
+    },
+    "currencyBalances": {
+      "type": "object",
+      "properties": {
+        "completeness": { "enum": ["unknown", "partial", "complete"] },
+        "observedAt": { "type": ["string", "null"], "format": "date-time" },
+        "source": { "type": ["string", "null"], "minLength": 1, "maxLength": 100 },
+        "balances": {
+          "type": "array",
+          "maxItems": 500,
+          "items": {
+            "type": "object",
+            "properties": {
+              "currencyId": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+              "name": { "type": ["string", "null"], "maxLength": 200 },
+              "quantity": { "type": "integer", "minimum": 0, "maximum": 9223372036854775807 },
+              "maxQuantity": { "type": ["integer", "null"], "minimum": 0, "maximum": 9223372036854775807 }
+            },
+            "required": ["currencyId", "quantity"]
+          }
+        }
+      },
+      "required": ["completeness", "balances"],
+      "allOf": [
+        {
+          "if": { "properties": { "completeness": { "const": "complete" } } },
+          "then": { "properties": { "observedAt": { "type": "string" } }, "required": ["observedAt"] }
+        },
+        {
+          "if": { "properties": { "completeness": { "const": "unknown" } } },
+          "then": { "properties": { "balances": { "maxItems": 0 } } }
+        }
+      ]
     },
     "currency": {
       "type": "object",

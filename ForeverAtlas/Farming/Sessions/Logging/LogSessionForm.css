@@ -1,0 +1,53 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.log-session-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+}
+
+.log-session-form__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.log-session-form__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.log-session-form__row--center {
+    align-items: center;
+}
+
+.log-session-form__row > button,
+.log-session-form__row > .MuiTextField-root {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .log-session-form__row > button,
+    .log-session-form__row > .MuiTextField-root {
+        inline-size: auto;
+    }
+
+    .log-session-form__note {
+        flex-grow: 1;
+        min-inline-size: 220px;
+    }
+}
+
+.log-session-form__loot {
+    margin: 0;
+    padding-inline-start: 24px;
+}
+
+.log-session-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}

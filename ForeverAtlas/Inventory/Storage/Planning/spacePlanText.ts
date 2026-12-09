@@ -1,0 +1,80 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const spacePlanText = defineTranslations('en', {
+    title: 'Bag and bank space planner',
+    character: 'Character',
+    refresh: 'Refresh plan',
+    unavailable: 'Space plan unavailable for this character.',
+    note: 'Based on observations, not live game data. Bag family readings are unverified on Forever. Check space, item variants and binding in game. These are independent suggestions; they do not reserve slots and their totals should not be added.',
+    capacity: 'Observed slots',
+    family: 'Bag family',
+    free: 'Free',
+    total: 'Total',
+    unknown: 'Unknown',
+    partial: 'Observed subtotal',
+    itemsObserved: 'Bag contents observed: {time}',
+    actions: 'Ranked ways to free bag slots',
+    noCurrentItems: 'No recent bag contents are available. Import a recent bag observation for recommendations.',
+    noActions: 'No recommendations are supported by the observed stacks, prices and destination space.',
+    item: 'Item #{id}',
+    impact: 'Quantity: {quantity} · Estimated bag slots freed: {count}',
+    vendorValue: 'Vendor value: {value}',
+    auctionValue: 'Estimated auction proceeds: {value}',
+    priceEvidence: 'Price evidence: {source} · {time}',
+    dest: 'Destination: {name}',
+    pressure: 'Bags nearly full: {free}/{total} general slots free',
+    families: {
+        general: 'General-purpose', soul: 'Soul', herb: 'Herb', enchanting: 'Enchanting', ammo: 'Quiver / ammo',
+        other: 'Other specialty', unknown: 'Unclassified', bank: 'Bank (all families)',
+    },
+    headings: { bags: 'Bags', bank: 'Bank' },
+    kinds: {
+        consolidate: 'Consolidate partial stacks', mail: 'Mail to an alt that needs it', junk: 'Vendor junk',
+        vendor: 'Sell to a vendor', post: 'List on the auction house', bank: 'Move to own bank', bankAlt: 'Mail to a bank alt',
+    },
+    sources: {
+        'forever-atlas-addon': 'Forever Atlas addon', datastore: 'DataStore / Altoholic Forever',
+        'item-catalog': 'Observed item catalog', 'bag-stack': 'Observed bag stack',
+    },
+}, {
+    nb: {
+        title: 'Plassplanlegger for vesker og bank',
+        character: 'Karakter',
+        refresh: 'Oppdater planen',
+        unavailable: 'Ingen plassplan tilgjengelig for denne karakteren.',
+        note: 'Basert på observasjoner, ikke sanntidsdata fra spillet. Avlesning av veskefamilier er ubekreftet på Forever. Sjekk plass, gjenstandsvarianter og binding i spillet. Forslagene er uavhengige, reserverer ingen plasser og skal ikke summeres.',
+        capacity: 'Observerte plasser',
+        family: 'Veskefamilie',
+        free: 'Ledige',
+        total: 'Totalt',
+        unknown: 'Ukjent',
+        partial: 'Observert delsum',
+        itemsObserved: 'Veskeinnhold observert: {time}',
+        actions: 'Prioriterte forslag for å frigjøre veskeplasser',
+        noCurrentItems: 'Ingen nylig observasjon av veskeinnhold. Importer en ny observasjon av veskene for å få forslag.',
+        noActions: 'De observerte stablene, prisene og den ledige plassen gir ingen forslag.',
+        item: 'Gjenstand #{id}',
+        impact: 'Antall: {quantity} · Anslått antall frigjorte veskeplasser: {count}',
+        vendorValue: 'Forhandlerverdi: {value}',
+        auctionValue: 'Anslått auksjonsinntekt: {value}',
+        priceEvidence: 'Prisgrunnlag: {source} · {time}',
+        dest: 'Mottaker: {name}',
+        pressure: 'Nesten fulle vesker: {free}/{total} vanlige plasser ledige',
+        families: {
+            general: 'Vanlige vesker', soul: 'Sjelevesker', herb: 'Urtevesker', enchanting: 'Fortryllingsvesker', ammo: 'Kogger / ammunisjon',
+            other: 'Andre spesialvesker', unknown: 'Uklassifisert', bank: 'Bank (alle familier)',
+        },
+        headings: { bags: 'Vesker', bank: 'Bank' },
+        kinds: {
+            consolidate: 'Slå sammen delvise stabler', mail: 'Send til en annen karakter som trenger det', junk: 'Selg skrot til forhandler',
+            vendor: 'Selg til forhandler', post: 'Legg ut på auksjonshuset', bank: 'Flytt til egen bank', bankAlt: 'Send til en bankkarakter',
+        },
+        sources: {
+            'forever-atlas-addon': 'Forever Atlas-tillegget', datastore: 'DataStore / Altoholic Forever',
+            'item-catalog': 'Observert gjenstandskatalog', 'bag-stack': 'Observert stabel i veske',
+        },
+    },
+});

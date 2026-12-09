@@ -1,0 +1,135 @@
+{
+  "schemaVersion": 1,
+  "description": "Synthetic analytic test vectors. Money amounts are integer copper except derived per-unit ratios; the worked fees have exact integer results and do not verify game-specific rounding. No live market data.",
+  "replay": {
+    "observedAt": "2026-12-05T12:00:00Z",
+    "asOf": "2026-12-05T12:05:00Z",
+    "validUntil": "2026-12-05T14:00:00Z",
+    "horizonHours": 24,
+    "cashCapCopper": 500000,
+    "prefixTiers": 3,
+    "baseTargetUnits": 12,
+    "optimisticTargetUnits": 30,
+    "lotTargetCopper": 15,
+    "lotFallbackCopper": 8,
+    "lotBaseUnits": 4
+  },
+  "prefixBook": {
+    "market": "fixture.eu.pvp.horde",
+    "item": "fixture-potion-A",
+    "coverage": "Complete",
+    "executionMode": "DivisibleUnits",
+    "levels": [
+      {"unitCopper": 8000, "quantity": 10},
+      {"unitCopper": 8500, "quantity": 15},
+      {"unitCopper": 9000, "quantity": 15},
+      {"unitCopper": 15000, "quantity": 25},
+      {"unitCopper": 15500, "quantity": 20}
+    ],
+    "cases": [
+      {"id": "MR01", "prefixLevels": 3, "expected": {"quantity": 40, "costCopper": 342500, "nextAskCopper": 15000, "averageUnitCopper": 8562.5}},
+      {"id": "MR07", "prefixLevels": 5, "expected": {"quantity": 85, "costCopper": 1027500, "nextAskCopper": null, "rankedPurchaseAllowed": false}}
+    ]
+  },
+  "scenario": {
+    "quantity": 40,
+    "acquisitionCopper": 342500,
+    "targetCopper": 14900,
+    "fallbackGrossCopper": 8000,
+    "feeBasisPoints": 500,
+    "lostDepositCopper": 0,
+    "openDepositCopper": 0,
+    "expectedMinimumTargetUnits": 6,
+    "expectedBreakEvenTargetCopperCeilingBeforeGameRounding": 9014,
+    "cases": [
+      {"id": "MR02", "targetUnits": 40, "expected": {"saleNetCopper": 566200, "residualCopper": 0, "cashDeltaCopper": 223700, "economicGainCopper": 223700}},
+      {"id": "MR03", "targetUnits": 0, "expected": {"saleNetCopper": 0, "residualCopper": 304000, "cashDeltaCopper": -342500, "economicGainCopper": -38500}},
+      {"id": "MR04", "targetUnits": 12, "expected": {"saleNetCopper": 169860, "residualCopper": 212800, "cashDeltaCopper": -172640, "economicGainCopper": 40160}},
+      {"id": "optimistic", "targetUnits": 30, "expected": {"saleNetCopper": 424650, "residualCopper": 76000, "cashDeltaCopper": 82150, "economicGainCopper": 158150}},
+      {"id": "MR20", "targetUnits": 40, "overrideFeeBasisPoints": 1500, "expectedMinimumTargetUnits": 13, "expectedBreakEvenTargetCopper": 10074, "expected": {"saleNetCopper": 506600, "residualCopper": 0, "cashDeltaCopper": 164100, "economicGainCopper": 164100}},
+      {"id": "MR21", "targetUnits": 12, "overrideLostDepositCopper": 2000, "overrideOpenDepositCopper": 1000, "expected": {"saleNetCopper": 169860, "residualCopper": 212800, "cashDeltaCopper": -175640, "economicGainCopper": 38160}}
+    ]
+  },
+  "wholeLot": {"id": "MR06", "neededUnits": 7, "lots": [{"id": "A", "quantity": 20, "totalBuyoutCopper": 200}, {"id": "B", "quantity": 7, "totalBuyoutCopper": 77}], "expectedMinCostCover": {"lots": ["B"], "quantity": 7, "costCopper": 77}},
+  "unverifiedBooks": [
+    {"id": "MR08-top-n", "coverage": "Partial", "expectedStatus": "Unknown", "expectedReason": "DepthUnavailable"},
+    {"id": "MR08-ownership", "ownershipVerified": false, "expectedStatus": "Blocked", "expectedReason": "OwnershipUnverified"}
+  ],
+  "budget": {"id": "MR09", "liquidCopper": 1500000, "protectedCashFloorCopper": 500000, "reserveBasisPoints": 3500, "knownProgressionCostsCopper": 0, "existingReservationsCopper": 0, "positionCapBasisPointsOfAvailable": 1500, "aggregateCapBasisPointsOfAvailable": 4000, "expected": {"protectedCopper": 525000, "availableCopper": 975000, "positionCapCopper": 146250, "aggregateCapCopper": 390000, "prefixCostCopper": 342500, "prefixAllowed": false}},
+  "episode": {"id": "MR13", "referenceCopper": 10000, "previousAskCopper": 10000, "currentAskCopper": 15000, "previousCheapDepth": 40, "currentCheapDepth": 10, "completeComparableBooks": true, "intervalMinutes": 60, "expectedSignal": "PossibleResetOrSupplyShock", "expectedPriceJumpPercent": 50, "expectedCheapDepthDropPercent": 75, "confirmedSales": null, "intent": null},
+  "craftAlternative": {"id": "MR16", "ownedInputOpportunityCopper": 6500, "cashInputCopper": 500, "targetCopper": 14900, "feeBasisPoints": 500, "expected": {"cashCostCopper": 500, "economicCostCopper": 7000, "netRevenueCopper": 14155, "economicGainIfSoldCopper": 7155}},
+  "heuristicDemand": {"horizonHours": 24, "positionUnits": 40, "eligibleDemand": 200, "competitorAhead": 40, "refill": 40, "shareBasisPoints": 1000, "expectedSellableUnits": 12},
+  "calibrationReplay": {
+    "version": "fixture-calibration-v1",
+    "sample": "fixture-potion-A",
+    "start": "2026-12-01T00:00:00Z",
+    "books": [
+      {"cheapUnits": 50},
+      {"cheapUnits": 51, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 52, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 53, "priorPositionUnitsSold": 13},
+      {"cheapUnits": 76, "priorPositionUnitsSold": 2},
+      {"cheapUnits": 50, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 51, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 52, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 53, "priorPositionUnitsSold": 13},
+      {"cheapUnits": 76, "priorPositionUnitsSold": 2},
+      {"cheapUnits": 50, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 51, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 52, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 53, "priorPositionUnitsSold": 13},
+      {"cheapUnits": 76, "priorPositionUnitsSold": 2},
+      {"cheapUnits": 50, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 51, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 52, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 53, "priorPositionUnitsSold": 13},
+      {"cheapUnits": 76, "priorPositionUnitsSold": 2},
+      {"cheapUnits": 50, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 51, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 52, "priorPositionUnitsSold": 12, "retrievalDelayMinutes": 15},
+      {"cheapUnits": 53, "priorPositionUnitsSold": 13},
+      {"cheapUnits": 76},
+      {"cheapUnits": 50, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 51, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 52, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 53, "priorPositionUnitsSold": 13},
+      {"cheapUnits": 76, "priorPositionUnitsSold": 2},
+      {"cheapUnits": 50, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 51, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 52, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 53, "priorPositionUnitsSold": 13},
+      {"cheapUnits": 76, "priorPositionUnitsSold": 2},
+      {"cheapUnits": 50, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 51, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 52, "priorPositionUnitsSold": 12},
+      {"cheapUnits": 53, "priorPositionUnitsSold": 13},
+      {"cheapUnits": 76, "priorPositionUnitsSold": 2},
+      {"cheapUnits": 50, "priorPositionUnitsSold": 12}
+    ]
+  },
+  "unknownCases": [
+    {"id": "MR12", "coverage": "SummaryOnly", "expected": "DepthUnavailable"},
+    {"id": "MR14", "coverage": "Partial", "expected": "InsufficientEvidence"},
+    {"id": "MR23", "freshness": "Expired", "expected": "NeedsRefresh"},
+    {"id": "MR33", "demand": null, "expected": "ScenarioOnly"}
+  ],
+  "portfolio": {
+    "sharedGoldCopper": 700,
+    "sharedLossCapCopper": 75,
+    "freeReagentUnits": 1,
+    "reagentItem": 101,
+    "lotId": "B",
+    "cases": [
+      {"id": "MR09", "cashCopper": 500, "expected": "SharedCapital"},
+      {"id": "MR12", "cashCopper": null, "expected": "UnknownCapital"},
+      {"id": "MR17", "cashCopper": 0, "status": "Blocked", "expected": "GatesUnresolved"},
+      {"id": "MR18", "cashCopper": 10, "usesReagent": true, "expected": "SharedStock"},
+      {"id": "MR23", "cashCopper": 10, "status": "Stale", "expected": "GatesUnresolved"},
+      {"id": "MR35-depth", "cashCopper": 10, "usesLot": true, "expected": "SharedDepth"},
+      {"id": "MR35-demand", "cashCopper": 10, "sameOutput": true, "expected": "AlternativeSelected"},
+      {"id": "MR38", "cashCopper": 10, "usesReagent": true, "fullyReserved": true, "expected": "SharedStock"},
+      {"id": "correlated-loss", "cashCopper": 10, "lossCopper": 50, "expected": "SharedLoss"},
+      {"id": "cooldown", "cashCopper": 10, "usesCooldown": true, "expected": "SharedCooldown"}
+    ]
+  }
+}

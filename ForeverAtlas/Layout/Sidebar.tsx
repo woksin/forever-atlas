@@ -1,54 +1,72 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Box, List, ListItemButton, ListItemIcon, ListItemText, ListSubheader, Typography } from '@mui/material';
-import { NavLink } from 'react-router-dom';
+import { Tag } from '@cratis/components/Display';
+import { NavLink, useMatch } from 'react-router-dom';
+import { useTranslation } from '@cratis/arc.react';
+import { useMessageFormat } from '../Localization/useMessageFormat';
+import { dataQualityPath, useDataQuality } from '../Settings/DataQuality/DataQualityContext';
+import { dataQualityText } from '../Settings/DataQuality/dataQualityText';
 import { AtlasMark } from './AtlasMark';
-import { navigationGroups, navigationItems } from './navigation';
+import { navigationGroups, useNavigation } from './navigation';
+import { layoutText } from './layoutText';
+import { SavedViewsNavigation } from './SavedViews/SavedViewsNavigation';
+import './Sidebar.css';
 
 export interface SidebarProps {
     /** Called after a navigation link is activated (closes the drawer on small screens). */
     onNavigate?: () => void;
 }
 
-export const Sidebar = ({ onNavigate }: SidebarProps) => (
-    <Box component='nav' aria-label='Primary' sx={{ display: 'flex', flexDirection: 'column', height: '100%', bgcolor: 'var(--atlas-navigation)', px: 1.5, pt: 2.5, pb: 2, overflowY: 'auto' }}>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.25, px: 1, pb: 2.5, color: 'primary.main' }}>
-            <AtlasMark />
-            <Box>
-                <Typography component='div' sx={{ fontSize: 17, fontWeight: 700, letterSpacing: '-0.03em', lineHeight: 1.2, color: 'text.primary' }}>Forever Atlas</Typography>
-                <Typography component='div' sx={{ fontSize: 10, textTransform: 'uppercase', letterSpacing: '0.14em', color: 'text.disabled' }}>Player Intelligence</Typography>
-            </Box>
-        </Box>
-        {navigationGroups.map(group => (
-            <List key={group} dense disablePadding subheader={
-                <ListSubheader disableSticky sx={{ bgcolor: 'transparent', lineHeight: 1.5, px: 1.25, pt: 1.75, pb: 0.75, fontSize: 10, fontWeight: 700, letterSpacing: '0.14em', textTransform: 'uppercase', color: 'text.disabled' }}>{group}</ListSubheader>
-            }>
-                {navigationItems.filter(item => item.group === group).map(item => (
-                    <ListItemButton
-                        key={item.path}
-                        component={NavLink}
-                        to={item.path}
-                        onClick={onNavigate}
-                        sx={{
-                            gap: 1.25, borderRadius: '7px', border: '1px solid transparent', my: '1px', py: 1, color: 'text.secondary',
-                            '&:hover': { bgcolor: 'var(--atlas-elevated)', color: 'text.primary' },
-                            '&.active': { bgcolor: 'var(--atlas-soft)', color: 'primary.main', fontWeight: 700, borderColor: 'color-mix(in srgb, var(--atlas-primary) 24%, transparent)' },
-                        }}
-                    >
-                        <ListItemIcon sx={{ minWidth: 0, color: 'inherit' }}><item.icon size={18} aria-hidden='true' /></ListItemIcon>
-                        <ListItemText primary={item.label} slotProps={{ primary: { sx: { fontSize: 13, fontWeight: 'inherit' } } }} />
-                        {item.tag && <Typography component='span' sx={{ ml: 'auto', fontSize: 10, color: 'text.disabled' }}>{item.tag}</Typography>}
-                    </ListItemButton>
-                ))}
-            </List>
-        ))}
-        <Box sx={{ mt: 'auto', pt: 1.75, px: 1, borderTop: '1px solid var(--atlas-border)', display: 'flex', alignItems: 'center', gap: 1 }}>
-            <Box aria-hidden='true' sx={{ width: 7, height: 7, borderRadius: '50%', bgcolor: 'success.main', flex: 'none' }} />
-            <Box>
-                <Typography component='div' sx={{ fontSize: 12, fontWeight: 700 }}>Local workspace</Typography>
-                <Typography component='div' sx={{ fontSize: 12, color: 'text.disabled' }}>Runs offline on this machine</Typography>
-            </Box>
-        </Box>
-    </Box>
-);
+export const Sidebar = ({ onNavigate }: SidebarProps) => {
+    const { shell, navGroup } = useTranslation(layoutText);
+    const { navigationItems } = useNavigation();
+    const dataQualityActive = !!useMatch(dataQualityPath);
+    const { issues } = useDataQuality();
+    const { title, countOne, countOther } = useTranslation(dataQualityText);
+    const { fill, number } = useMessageFormat();
+    const count = issues.length;
+    const qualityLabel = count ? fill(count === 1 ? countOne : countOther, { name: title, count }) : undefined;
+
+    return (
+        <nav aria-label={shell.primaryNavigation} className='sidebar'>
+            <div className='sidebar__brand'>
+                <AtlasMark />
+                <div>
+                    <div className='sidebar__name'>{shell.brand}</div>
+                    <div className='sidebar__tagline'>{shell.tagline}</div>
+                </div>
+            </div>
+            <SavedViewsNavigation onNavigate={onNavigate} />
+            {navigationGroups.map(group => (
+                <div key={group} className='sidebar__group'>
+                    <h2 className='sidebar__group-heading'>{navGroup[group]}</h2>
+                    <ul className='sidebar__list'>
+                        {navigationItems.filter(item => item.group === group).map(item => (
+                            <li key={item.path}>
+                                <NavLink
+                                    to={item.path}
+                                    end={item.end || (dataQualityActive && item.path === '/settings')}
+                                    onClick={onNavigate}
+                                    aria-label={item.path === dataQualityPath ? qualityLabel : undefined}
+                                    className='sidebar__item'>
+                                    <item.icon size={18} aria-hidden='true' />
+                                    <span className='sidebar__item-label'>{item.label}</span>
+                                    {item.path === dataQualityPath && count > 0 && <span aria-hidden='true'><Tag severity='warn' value={number(count)} /></span>}
+                                    {item.tag && <span className='sidebar__item-tag'>{item.tag}</span>}
+                                </NavLink>
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            ))}
+            <div className='sidebar__footer'>
+                <div aria-hidden='true' className='sidebar__status-dot' />
+                <div>
+                    <div className='sidebar__status-title'>{shell.localWorkspace}</div>
+                    <div className='sidebar__status-detail'>{shell.offline}</div>
+                </div>
+            </div>
+        </nav>
+    );
+};

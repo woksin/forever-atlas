@@ -1,0 +1,209 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.content-read-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.content-read-summary {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.content-read-surface[data-cratis-part='root'] {
+    background-color: var(--cratis-surface-card, Canvas);
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    box-shadow: none;
+}
+
+.content-read-padded {
+    padding: 16px;
+}
+
+.content-read-body {
+    margin: 0;
+    font-size: 0.875em;
+    line-height: 1.43;
+}
+
+.content-read-secondary {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.content-read-overline {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+    font-size: 0.75em;
+    font-weight: normal;
+    line-height: 2.66;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.content-read-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.content-read-tag[data-cratis-part='root'] {
+    min-height: 24px;
+    padding: 0 7px;
+    border: 1px solid transparent;
+    font-size: 0.8125em;
+    font-weight: normal;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+.content-read-tag--outline[data-cratis-part='root'] {
+    color: var(--cratis-text-color, CanvasText);
+    border-color: var(--cratis-control-border, CanvasText);
+    background: transparent;
+}
+
+.content-read-tag--outline[data-cratis-part='root'][data-severity='warn'] {
+    color: var(--cratis-warning-background, CanvasText);
+    border-color: currentColor;
+}
+
+.content-read-tag--outline[data-cratis-part='root'][data-severity='danger'] {
+    color: var(--cratis-danger-background, CanvasText);
+    border-color: currentColor;
+}
+
+.content-read-tag--primary[data-cratis-part='root'] {
+    color: var(--cratis-primary-color-text, HighlightText);
+    background: var(--cratis-primary-color, Highlight);
+}
+
+.content-read-message {
+    font-size: 0.875em;
+}
+
+.content-read-message[data-cratis-part='root'][data-severity='info'] {
+    border-color: var(--cratis-info-background, CanvasText);
+}
+
+.content-fact-title {
+    flex: 1;
+    margin: 0;
+    font-size: 1.25em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.content-fact-actions,
+.content-impact-groups {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.content-fact-divider {
+    margin: 0;
+    border: 0;
+    border-top: 1px solid var(--cratis-surface-border, CanvasText);
+}
+
+.content-fact-impact-heading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: normal;
+    line-height: 1.75;
+}
+
+.content-impact-groups {
+    align-items: flex-start;
+}
+
+.content-impact-group {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+.content-impact-node {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    padding-block: 4px;
+}
+
+.content-impact-key {
+    font-size: 0.75em;
+    word-break: break-all;
+}
+
+.content-impact-loading[data-cratis-part='root'] {
+    width: 22px;
+    height: 22px;
+}
+
+.content-impact-table-scroll {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.content-impact-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 0.875em;
+    line-height: 1.43;
+}
+
+.content-impact-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+}
+
+.content-impact-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+    line-height: 1.714;
+}
+
+:root[data-density='compact'] .content-impact-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .content-impact-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .content-read-padded {
+        padding: 12px;
+    }
+
+    .content-impact-table {
+        min-width: 560px;
+    }
+
+    .content-impact-table th:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}
+
+@media print {
+    .content-read-surface[data-cratis-part='root'] {
+        border-color: currentColor;
+        break-inside: avoid-page;
+    }
+
+    :is(.content-read-tag, .content-read-message)[data-cratis-part='root'] {
+        background: var(--cratis-surface-card, Canvas) !important;
+        border-color: currentColor !important;
+    }
+}

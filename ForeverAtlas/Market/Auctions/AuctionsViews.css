@@ -1,0 +1,75 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.auctions-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.auctions-section--roomy {
+    gap: 12px;
+}
+
+.auctions-heading {
+    margin: 0;
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.auctions-text {
+    margin: 0;
+}
+
+.auctions-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.auctions-detail {
+    display: block;
+    font-size: var(--cratis-font-size-sm, 0.875em);
+    color: var(--cratis-text-color-secondary);
+}
+
+.auctions-caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.auctions-caption--muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.auctions-table-region {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 8px;
+}
+
+.auctions-number {
+    text-align: right !important;
+}
+
+.auctions-offset {
+    align-self: start;
+    inline-size: 100%;
+}
+
+.auctions-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.auctions-actions > button {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .auctions-offset {
+        inline-size: auto;
+    }
+
+    .auctions-actions > button {
+        inline-size: auto;
+    }
+}

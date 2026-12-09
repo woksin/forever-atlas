@@ -1,0 +1,89 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Text sizes are relative to the app's body size so the text scale preference applies. */
+
+.market-page,
+.market-index-page,
+.market-item-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.market-page__header,
+.market-index-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.market-page__title,
+.market-index-page__title {
+    margin: 0;
+}
+
+.market-index-page__title {
+    font-size: 1.5em;
+    font-weight: 400;
+}
+
+.market-page__spacer {
+    flex: 1;
+}
+
+.market-page__empty {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-width: 640px;
+}
+
+.market-page__note,
+.market-index-page__note,
+.market-item-page__note {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.market-page__auctions {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    min-width: 0;
+}
+
+.market-page__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.market-page__group {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.market-page__section-title,
+.market-item-page__section-title {
+    margin: 0 0 8px;
+    font-size: 1.25em;
+    font-weight: 500;
+}
+
+.market-index-page__controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.market-item-page__back {
+    align-self: flex-start;
+}
+
+.market-page__tabs {
+    overflow-x: auto;
+}

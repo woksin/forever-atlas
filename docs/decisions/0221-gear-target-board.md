@@ -1,0 +1,13 @@
+# ADR 0221: Gear targets are player intent, not gear rankings
+
+**Status:** Accepted (source only; not built or tested)
+
+B-434 adds a board in Progression → Gear for the selected active character. A player can set multiple distinct item IDs for each equipment slot, using the observed catalog or typing an ID. Names come only from the workspace's observations. The board does not validate item suitability, choose a best-in-slot item, score targets or change the existing gear compare and wanted-item lists.
+
+`GearTargetSet` and `GearTargetCleared` are workspace-stream facts for a character, slot and item ID. The list holds up to 500 targets. Setting requires an active character in that workspace and a positive item ID; clearing removes exactly one tuple. The board reads the equipped item for the selected slot and uses the same retained holdings as Inventory for equipped, bags and bank sightings across active characters. Sightings are not claims, transferable stock or proof of quality, suffix or binding. Mail and auction escrow are not board locations. A recent positive sighting counts as observed, even from a partial read. A target without a recent sighting is missing only if all relevant sections have recent, complete readings. Otherwise it is not read yet, and older sightings can still be shown with their ages.
+
+Where the character has a known market and a dated auction ask, Market supplies the minimum and reported median unit asks from one provider's latest qualifying observation. This is a minimum-to-median range, not a high quote or a realized sale. If only the minimum was supplied, show it alone. A quote is evidence that the item was listed, not that a particular owned copy can be traded. An absent quote establishes neither bind status nor market price; fixture asks stay in demo workspaces and are labelled. No external request or new price feed is needed.
+
+The optional `gearTargets` section in a workspace backup stores the active list of tuples, not clear history or derived holdings or prices. Import checks the cap and tuple shape, resolves owners after identity decisions, and warns when an owner is unavailable. An unknown item ID does not require importing a catalog. Add-only merge uses the same identities and cap and guards the append with the destination list. `WorkspaceDeleted` removes the projection on the workspace stream. There are no addon or MCP changes.
+
+**Bokmål:** Spilleren velger utstyrsmål per karakter og utstyrsplass. Oversikten skiller mellom gjenstander som mangler, og beholdning som ikke er lest. Beholdning og prisantydninger vises med alder og gir ingen rangering eller garanti om overføring. Sikkerhetskopien tar med målene, ikke avledet beholdning eller priser.

@@ -1,0 +1,90 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.saved-views__text {
+    margin: 0;
+}
+
+/* The dialog confirms a deletion, so its confirm button carries the critical tone the Button already defines. */
+.saved-views__confirm-delete {
+    --cratis-button-tone: var(--cratis-danger-foreground, var(--cratis-danger-background));
+    --cratis-button-fill: var(--cratis-danger-background);
+    --cratis-button-fill-text: var(--cratis-danger-text);
+}
+
+.saved-views__save {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 8px;
+    margin-block-end: 8px;
+}
+
+.saved-views__name-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.saved-views__name-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    inline-size: 100%;
+    max-inline-size: 320px;
+}
+
+.saved-views__failure {
+    flex-basis: 100%;
+}
+
+.saved-views__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saved-views__heading {
+    padding-inline: 8px;
+    list-style: none;
+    font-size: var(--cratis-font-size-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cratis-text-color-secondary);
+}
+
+.saved-views__row {
+    padding: 2px 4px;
+}
+
+.saved-views__line {
+    display: flex;
+    align-items: center;
+}
+
+.saved-views__name {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-size: 13px;
+}
+
+.saved-views__unavailable {
+    flex: 1;
+    min-inline-size: 0;
+    padding-inline: 8px;
+}
+
+.saved-views__unavailable > p {
+    margin: 0;
+}
+
+.saved-views__reason {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.saved-views__footer {
+    padding: 4px;
+    list-style: none;
+}

@@ -1,19 +1,119 @@
-# Unverified in a live Forever client
-# PLACEHOLDER — verify against the Forever client (/dump select(4, GetBuildInfo())); spec §13 cites 16001 from public pages, unverified
+# Candidate Interface from public references; verify in the release client before publishing.
 ## Interface: 16001
 ## Title: Forever Atlas
-## Notes: Local character observations for the Forever Atlas companion.
-## Version: 0.1.0
-## SavedVariables: ForeverAtlasDB
+## Notes: Private character snapshots (including bag families and inbox attachments), manual farm sessions and optional cached companion advice.
+## Version: 0.2.27
+## Author: Forever Atlas contributors
+## SavedVariables: ForeverAtlasDB, ForeverAtlasPlayersMet
 ## SavedVariablesPerCharacter: ForeverAtlasCharacterToken
 
 Core.lua
 Schema.lua
+Identity.lua
+Locales/enUS.lua
+Locales/nbNO.lua
+ObserverErrors.lua
+PlayReceipts.lua
 Observers/Character.lua
+Observers/Talents.lua
+Observers/ClientBuild.lua
+Observers/RealmClock.lua
+Observers/BagBinding.lua
 Observers/Bags.lua
+Observers/Items.lua
+Observers/LootLog.lua
+Observers/Disenchant.lua
+Observers/GatherSpell.lua
+Observers/GatheringNodes.lua
+Observers/OwnLoot.lua
+Observers/SessionLoot.lua
 Observers/Bank.lua
+Observers/GuildBank.lua
 Observers/Equipment.lua
-Observers/Professions.lua
+Observers/ItemSetProgress.lua
+Observers/Hearth.lua
+Observers/FlightMaps.lua
+Observers/CoinMovement.lua
+Observers/RepairQuote.lua
 Observers/Money.lua
+Observers/Mail.lua
+Observers/OwnMailRoster.lua
+Observers/OutgoingMail.lua
+Observers/OwnMailReceipt.lua
+Observers/AuctionMail.lua
+Observers/Auctions.lua
+Observers/Professions.lua
+Observers/Reputation.lua
+Observers/Lockouts.lua
+Observers/WorldBuffs.lua
+Observers/ActiveBuffs.lua
+Observers/RareSightings.lua
+Observers/HunterPets.lua
+Observers/QuestItemNeeds.lua
+Observers/QuestRewardOffers.lua
+Observers/InstanceRecaps.lua
+Observers/InstanceEntries.lua
+Observers/PlayersMet.lua
+Observers/PlayedTime.lua
+Observers/Experience.lua
+Observers/Deaths.lua
+Observers/Quests.lua
+Observers/WatchedQuests.lua
+Observers/RepeatableQuests.lua
+Observers/TrainerVisits.lua
+Observers/RecipeVendors.lua
+Observers/ProfessionSkillLines.lua
+Observers/WeaponSkillLines.lua
+Observers/ForeverProgression.lua
+Observers/PvpProgress.lua
+Observers/Mounts.lua
+Observers/Collections.lua
+Observers/ApiCapabilities.lua
+Observers/AddonCost.lua
+Observers/EventCalendar.lua
+Sessions.lua
+StorageBudget.lua
 Export.lua
 Generated/Recommendations.lua
+Generated/Agenda.lua
+Generated/Shopping.lua
+Generated/RaidPrep.lua
+Generated/Sell.lua
+Generated/SellHints.lua
+Generated/OpportunityChecklist.lua
+Generated/CraftQueue.lua
+Generated/AlsoOn.lua
+Generated/TooltipPrices.lua
+Generated/Route.lua
+Generated/Targets.lua
+Generated/Goals.lua
+Generated/Mail.lua
+CharacterDigest.lua
+Recommendations.lua
+Integrations/Coexistence.lua
+Integrations/TomTom.lua
+UI/Data.lua
+UI/Tooltips.lua
+UI/Window.lua
+UI/Panels.lua
+UI/Sell.lua
+UI/SellSlots.lua
+UI/QolControls.lua
+UI/Vendor.lua
+UI/VendorJunk.lua
+UI/VendorRepair.lua
+UI/QuestRewards.lua
+UI/Mail.lua
+UI/MailSummary.lua
+UI/AuctionPost.lua
+UI/Route.lua
+UI/Session.lua
+UI/Settings.lua
+UI/Storage.lua
+UI/HoldingsSearch.lua
+Integrations/DataBroker.lua
+UI/Launcher.lua
+UI/LoginAgenda.lua
+UI/CompactPanelData.lua
+UI/CompactPanel.lua
+UI/Entry.lua

@@ -1,0 +1,25 @@
+# ADR 0267: Inflation index and event-aware forecasts (B-112, B-206)
+
+**Status:** Accepted; runtime verification pending.
+
+## Fixed basket and simulation
+
+The built-in **Common materials** basket `5936c140-b026-4ab9-be88-18224761f267` v1 uses one each of Linen Cloth (`2589`), Copper Ore (`2770`), Light Leather (`2318`) and Peacebloom (`2447`). These are common low-level materials, not a measured turnover ranking. The base is 23–29 November 2026 UTC (inclusive); any missing basket line suppresses a daily v1 point. The standalone demo has separate explicitly synthetic prices for these IDs. Real markets without the required observations show missing coverage, not a synthetic substitute.
+
+Configure the installation default with `Forecasting:DefaultBasket:BasketId` and `Forecasting:DefaultBasket:Version` (environment keys use `__` separators). Point them at a *published* basket and version; an unknown pair falls back to the built-in v1. A formula, weight, item or base-period change must be a new version, not an edit of v1. Custom baskets publish append-only versions through the existing installation-wide event stream. A duplicate version cannot replace its first definition. The UI pins the displayed version while open; picks and simulations are ephemeral, not workspace events, so there is no new export/import/merge/deletion surface.
+
+The index is the weighted average of the ratios of daily median asks to fixed base-period median asks, scaled to 100. The series reads only the chosen market/source, covers at most 90 post-base UTC days and names each missing line; optional renormalization for custom baskets uses only observed lines with at least 50% weight coverage. A retained price correction, downsample or prune can still affect computed points; basket versioning freezes the definition, not its evidence. Neither index nor changes in asks measure money supply or prove sales.
+
+Shock the latest completed day's index up and down by the same percentage. With complete coverage and integer item quantities, the same reference day provides an entry cost for whole baskets. Compare an unchanged gold balance with buying the number of whole baskets the budget can afford while reserving deposits. Sale proceeds use the existing what-if sale-cut calculation with user-entered fees. The deposit is a total per basket per listing; failed listing deposits are lost and the deposit on the successful sale is returned. This is a hypothetical full sale at a uniform move with a fee on aggregate proceeds, no depth, separate stack rounding, order fill or sale probability. The result is a simulation, not advice or an action.
+
+## Calendar gate and analogs
+
+A non-fixture market must match a non-fixture content announcement's region and ruleset; only verified, effective facts are admitted. Facts may reach an item via the impact graph, or be market-wide releases with only content-key subjects. Use the latest verification/reschedule time as the availability cutoff for the current effective date. There is no reconstructed replay of previous schedules or cancelled facts. An upcoming event widens the forecast interval; a recent event limits the median to available post-change observations, or falls back to the last price and a wider interval.
+
+For an active content adjustment, pair `EventAwareMedian` with unadjusted `RollingMedian` through the existing walk-forward evaluator on windows with the same event kinds and timing pattern. Exclude the present events and never score into their effective period; require at least two past effective instants and 20 evaluable cutoffs. Relative error and distance from 80% interval coverage must both be no worse, and at least one must improve. Otherwise show a scenario with its scorecard, not an adjusted forecast. Agenda resets are currently explicitly unverified fixtures; holiday/world-event sightings provide reported end times without historical market scope. They can widen a **scenario** only; do not infer effects or fabricate a verified history to promote them.
+
+Cold start means absent or insufficient history, not stale data. For the active non-demo workspace, use observed item catalog class, subclass and the same ten-level item band. Read up to 12 closest matches in the same market/source and use a range spanning the 10th–90th return bands of at least three eligible peer histories. This is a low-confidence relative-change scenario only; do not fill missing item prices or give a point forecast. When metadata or peers are unavailable, explain the gap.
+
+## Data and verification
+
+`SourceRights` must authorize retained derived use before a Market series is exposed to these analytics or existing backtest results. Compute on read from the existing analytics store/history path with its permitted recent-observation fallback; do not add Chronicle events for analytical results. Existing workspace catalog and calendar observations retain their existing lifecycle. No MCP changes. Compilation, framework proxy regeneration, browser behavior and performance with large histories have not been verified.

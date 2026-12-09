@@ -1,0 +1,5 @@
+# Raids
+
+`RaidsTab` keeps the selected plan IDs and links per-character readiness to the existing Raid Prep screen. `RaidCalendarPanel` keeps the selected reset instants. Both selections start empty in each workspace. The reset calendar uses dated, still-active raid and dungeon reset observations from the live lockout matrix. It does not infer future resets or claim characters will be eligible after a reset.
+
+`ExportCalendar/downloadRaidCalendar.ts` writes a local `.ics` snapshot of the selected plans and resets. Each event has a UTC start and a stable workspace-based UID. Reschedules and cancellations advance the plan sequence; selected cancelled plans carry `STATUS:CANCELLED`. Resets have generic titles and are transparent. No character names, attendance or imported lockout labels are exported. Demo workspace exports are labeled in both the filename and event titles. The download creates no server-side export record and does not publish, subscribe, or guarantee how a calendar app handles re-imports.

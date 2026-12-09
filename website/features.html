@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Forever Atlas features grouped by area: Today, Agenda, Inventory, Market, Workshop, Farming, Progression, Collections, Advisor and Connector.">
+    <title>Features — Forever Atlas</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav aria-label="Site">
+        <a href="index.html">Home</a> · <a href="features.html">Features</a> · <a href="install.html">Install</a> · <a href="docs.html">Documentation</a> · <a href="privacy.html">Privacy</a> · <a href="limitations.html">Known limitations</a> · <a href="faq.html">FAQ</a>
+    </nav>
+    <header>
+        <p class="status">Developer preview</p>
+        <h1 class="page">Features</h1>
+    </header>
+    <main>
+            <p>Everything here exists in the source. None of it has been verified as a combined build or in a live Forever client, and the built-in game catalogs and the offline market are synthetic fixtures. See <a href="limitations.html">known limitations</a>. Each feature has a section in the <a href="https://github.com/woksin/forever-atlas/blob/main/docs/user/features.md">feature tour</a>.</p>
+        <section>
+            <h2>Today</h2>
+            <ul>
+                <li>A ranked plan of what to do with your time, from your goals, available time and cash reserve. Each pick shows its evidence; you can bookmark, dismiss, snooze or mark it done. Ranking is arithmetic, not a prediction.</li>
+                <li>Characters: a roster with completeness per section and a character hub with holdings, professions, cooldowns, lockouts, mail expiry and an equipment audit.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Agenda</h2>
+            <ul>
+                <li>Timers and reminders, a week view, multi-day scheduling and raid readiness with <code>.ics</code> calendar snapshots. Reset and lockout times are shown as observed, never guessed.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Inventory</h2>
+            <ul>
+                <li>Holdings across characters, banks and mail, storage capacity where observed, claimed versus free stock, restock profiles and mail routing rules. Unobserved data is shown as unknown, not empty.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Market and opportunities</h2>
+            <ul>
+                <li>Prices from asks you import or scan yourself, history, alerts, a deal finder and opportunity evidence from your own scans. The market is summary-level: exact purchase cost and market-wide depth are unavailable, and no verified live market source exists.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Workshop</h2>
+            <ul>
+                <li>Observed professions, recipes and cooldowns, a craft-versus-buy comparison, shopping lists, the cheapest skill-up path and saved production plans. Recipes come from observed data first. Shopping-list export as an Auctionator import string assumes a format not verified for Forever.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Farming</h2>
+            <ul>
+                <li>A manual farm session journal with realized and provisional value kept apart, route ranking with confidence, a personal loot log and drop attempt tracking.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Progression</h2>
+            <ul>
+                <li>Gear stat weights and upgrade goals, quests and attunements, reputation goals, a leveling route with a time-played pace panel, training needs and raid prep checklists. Catalog data is a synthetic fixture.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Collections</h2>
+            <ul>
+                <li>Goals for mounts, pets, appearances, achievements and exploration, manual acquisition tracking and a shared-run planner. Observed mount journal entries are shown but not mapped to goals.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Advisor and MCP</h2>
+            <ul>
+                <li>Optional and off by default. An AI advisor that sends only the categories you pick after you read an exact preview, and a read-only local MCP endpoint for a trusted client. See <a href="privacy.html">privacy</a>.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Connector</h2>
+            <ul>
+                <li>A command-line helper that syncs SavedVariables into the app from configured paths, writes cached advice back into the addon and backs up addon settings. It talks only to a loopback address and never uploads files. Write-and-reload of cached advice is unverified in game.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Also included</h2>
+            <ul>
+                <li>Content timeline with proposed, verified and rejected facts and forecasts that withhold a result when history is short.</li>
+                <li>Gold goals, ledger and a weekly recap with Markdown export.</li>
+                <li>Import preview-and-confirm for SavedVariables and several third-party addon files.</li>
+                <li>Players met, off by default (see <a href="privacy.html">privacy</a>).</li>
+                <li>Settings: demo workspace, accessibility options, diagnostics and a redacted support bundle you read before saving.</li>
+            </ul>
+        </section>
+    </main>
+    <footer>
+        <p><a href="https://github.com/woksin/forever-atlas">Source</a> · <a href="https://github.com/woksin/forever-atlas/issues">Support for non-sensitive issues</a> · <a href="https://github.com/woksin/forever-atlas/security">Report a vulnerability privately</a></p>
+        <p>Independent project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
+    </footer>
+</body>
+</html>

@@ -1,0 +1,50 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.addon-export-form {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    margin-top: 12px;
+}
+
+.addon-export-form__description {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-md);
+    line-height: 1.43;
+}
+
+.addon-export-form__field {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    width: 100%;
+}
+
+.addon-export-form__field--character {
+    max-width: 320px;
+}
+
+.addon-export-form__field [data-cratis-part='root'] {
+    min-width: 0;
+}
+
+.addon-export-form__help {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+    line-height: 1.66;
+}
+
+.addon-export-form__field input {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: var(--cratis-control-height);
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--cratis-control-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-control-background);
+    color: var(--cratis-text-color);
+    font: inherit;
+}

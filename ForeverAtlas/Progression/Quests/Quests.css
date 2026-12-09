@@ -1,0 +1,182 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.quests-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+}
+
+.quests-stack--tight {
+    gap: 4px;
+}
+
+.quests-stack--cozy {
+    gap: 8px;
+}
+
+.quests-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.quests-row--nowrap {
+    flex-wrap: nowrap;
+}
+
+.quests-card[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 12px;
+}
+
+.quests-text,
+.quests-heading,
+.quests-list {
+    margin: 0;
+}
+
+.quests-heading {
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.quests-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.quests-caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.quests-warning {
+    color: var(--cratis-warning-text);
+}
+
+.quests-tag-gap {
+    margin-inline-start: 4px;
+}
+
+.quests-plain-list {
+    margin: 8px 0;
+    padding-inline-start: 24px;
+}
+
+.quests-scroll {
+    min-inline-size: 0;
+    overflow-x: auto;
+}
+
+.quests-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.quests-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+    vertical-align: top;
+}
+
+.quests-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+:root[data-density='compact'] .quests-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .quests-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .quests-table {
+        min-inline-size: 560px;
+    }
+
+    .quests-table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}
+
+.quests-primary-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.quests-primary {
+    display: block;
+}
+
+.quests-secondary {
+    display: block;
+    color: var(--cratis-text-color-secondary);
+}
+
+.quests-list-item {
+    padding-block: 8px;
+}
+
+.quests-panel[data-cratis-part='root'] {
+    display: grid;
+    gap: 12px;
+    min-inline-size: 0;
+    padding: 12px;
+}
+
+@media (min-width: 600px) {
+    .quests-panel[data-cratis-part='root'] {
+        padding: 16px;
+    }
+}
+
+.quests-grid {
+    display: grid;
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.quests-grid--tight {
+    gap: 4px;
+}
+
+.quests-title {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.quests-body {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.quests-wrap {
+    overflow-wrap: anywhere;
+}
+
+.quests-details {
+    border-block-end: 1px solid var(--cratis-surface-border);
+}
+
+.quests-details__summary {
+    cursor: pointer;
+    padding-block: 12px;
+}
+
+.quests-details__body {
+    padding-block-end: 12px;
+}

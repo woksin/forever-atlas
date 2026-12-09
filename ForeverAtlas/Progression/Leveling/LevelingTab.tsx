@@ -1,0 +1,169 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { useCallback, useId, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, Checkbox, NumberInput, Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { Guid } from '@cratis/fundamentals';
+import { LevelingRouteForCharacter } from './Route/Route';
+import { SetLevelingPreferences } from './Preferences/Preferences';
+import { SkipLevelingStep } from './StepSkipping/StepSkipping';
+import { DeferLevelingStep } from './StepDeferral/StepDeferral';
+import { MarkQuestCompleteManually } from '../Quests/ManualCompletion/ManualCompletion';
+import { CompletenessChip } from '../../Design/CompletenessChip';
+import { QueryState } from '../../Design/QueryState';
+import { formatRelative } from '../../Design/format';
+import { fillTemplate } from '../../Localization/fillTemplate';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { CatalogNotice, DemoChip, Notes, Panel, RunError, copperOrUnknown, label, useProgressionLabels, useRunner } from '../progressionShared';
+import { CommandRunViewModel } from '../CommandRunViewModel';
+import { progressionText } from '../progressionText';
+import { levelingText } from './levelingText';
+import './LevelingTab.css';
+
+type Route = NonNullable<ReturnType<typeof LevelingRouteForCharacter.use>[0]['data']>;
+
+const PreferencesForm = withViewModel<CommandRunViewModel, { characterId: Guid; route: Route; onChanged: () => void }>(CommandRunViewModel, ({ viewModel, props: { characterId, route, onChanged } }) => {
+    const { preferences: text } = useTranslation(levelingText);
+    const labels = useProgressionLabels();
+    const [command] = SetLevelingPreferences.use();
+    const { run, error, busy } = useRunner(viewModel, onChanged);
+    const [style, setStyle] = useState(Number(route.preferences.style));
+    const [avoidPvp, setAvoidPvp] = useState(route.preferences.avoidPvp);
+    const [solo, setSolo] = useState(route.preferences.solo);
+    const [horizon, setHorizon] = useState<number | null>(route.preferences.horizon);
+    const styleId = useId();
+    const horizonId = useId();
+
+    const submit = () => {
+        command.characterId = characterId as never;
+        command.style = style as never;
+        command.avoidPvp = avoidPvp;
+        command.solo = solo;
+        command.horizon = horizon ?? route.preferences.horizon;
+        run(command);
+    };
+
+    return (
+        <div className='leveling-tab__stack leveling-tab__stack--tight'>
+            <div className='leveling-tab__form'>
+                <div className='leveling-tab__field leveling-tab__field--style'>
+                    <label id={`${styleId}-label`} htmlFor={styleId}>{text.style}</label>
+                    <Dropdown<number | null> id={styleId} aria-labelledby={`${styleId}-label`} placeholder='' value={style} onChange={value => setStyle(value ?? style)}
+                        options={labels.levelingStyles.map((name, index) => ({ value: index, label: name }))} />
+                </div>
+                <div className='leveling-tab__field leveling-tab__field--horizon'>
+                    <label htmlFor={horizonId}>{text.stepsShown}</label>
+                    <NumberInput id={horizonId} value={horizon} onChange={setHorizon} maximumFractionDigits={20} useGrouping={false} />
+                </div>
+                <Checkbox checked={avoidPvp} onChange={setAvoidPvp} label={text.avoidPvp} />
+                <Checkbox checked={solo} onChange={setSolo} label={text.solo} />
+                <Button onClick={submit} disabled={busy}>{text.save}</Button>
+            </div>
+            {route.preferencesAreDefault && <span className='progression-caption'>{text.defaults}</span>}
+            <RunError error={error} />
+        </div>
+    );
+});
+
+/** Next leveling steps of one character with the reason, prerequisites and confidence of each. */
+export const LevelingTab = withViewModel<CommandRunViewModel, { characterId: Guid }>(CommandRunViewModel, ({ viewModel, props: { characterId } }) => {
+    const { tab: text } = useTranslation(levelingText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
+    const { number } = useMessageFormat();
+    const [result, perform] = LevelingRouteForCharacter.use({ characterId });
+    const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
+    const [skip] = SkipLevelingStep.use();
+    const [defer] = DeferLevelingStep.use();
+    const [complete] = MarkQuestCompleteManually.use();
+    const { run, error, busy } = useRunner(viewModel, refresh);
+    const data = result.isReady && result.hasData ? result.data : undefined;
+
+    const markComplete = (quest: unknown) => {
+        complete.characterId = characterId as never;
+        complete.quest = quest as never;
+        run(complete);
+    };
+    const deferStep = (stepKey: string) => {
+        defer.characterId = characterId as never;
+        defer.stepKey = stepKey;
+        defer.hours = 24;
+        run(defer);
+    };
+    const skipStep = (stepKey: string) => {
+        skip.characterId = characterId as never;
+        skip.stepKey = stepKey;
+        run(skip);
+    };
+
+    return (
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={text.notFound}>
+            {data && (
+                <div className='leveling-tab__stack'>
+                    <CatalogNotice catalog={data.catalog} />
+                    <Notes title={text.blocking} items={data.blocking} severity='warning' />
+                    <Panel title={text.preferencesTitle} action={<DemoChip isDemo={data.isDemo} />}>
+                        <PreferencesForm key={`${data.preferences.style}-${data.preferences.horizon}-${data.preferences.avoidPvp}-${data.preferences.solo}`} characterId={characterId} route={data} onChanged={refresh} />
+                    </Panel>
+                    <Panel title={text.nextSteps} action={
+                        <div className='leveling-tab__row'>
+                            <span className='progression-text progression-text--small progression-muted'>
+                                {fillTemplate(text.questsObserved, { level: data.level != null ? fillTemplate(text.level, { level: data.level }) : text.levelUnknown, when: data.questsObservedAt ? formatRelative(data.questsObservedAt) : text.never })}
+                            </span>
+                            <CompletenessChip completeness={data.questCompleteness} />
+                        </div>
+                    }>
+                        <span className='progression-caption'>
+                            {fillTemplate(text.coverage, { low: data.catalogLowestLevel, high: data.catalogHighestLevel })}
+                        </span>
+                        <RunError error={error} />
+                        {data.steps.length === 0 && <p className='progression-text progression-muted'>{text.noSteps}</p>}
+                        {data.steps.map((step, index) => (
+                            <Surface key={step.key} as='article' className='leveling-tab__step'>
+                                <div className='leveling-tab__row leveling-tab__row--wrap'>
+                                    <h3 className='progression-subheading'>{index + 1}. {step.name}</h3>
+                                    <Tag severity='secondary' value={step.zone} />
+                                    <Tag severity='secondary' value={fillTemplate(text.stepLevel, { level: step.minLevel })} />
+                                    {step.inQuestLog && <Tag severity='info' value={text.inQuestLog} />}
+                                    {step.group && <Tag severity='secondary' value={text.group} />}
+                                    {step.dungeon && <Tag severity='secondary' value={text.dungeon} />}
+                                    {step.pvpRisk && <Tag severity='warn' value={text.pvpRisk} />}
+                                    <Tag severity='secondary' value={fillTemplate(text.confidence, { confidence: label(labels.confidences, step.confidence, shared.unknown).toLowerCase() })} />
+                                </div>
+                                <p className='progression-text progression-text--small'>{step.why.join(' ')}</p>
+                                <p className='progression-text progression-text--small progression-muted'>
+                                    {step.minutes != null ? fillTemplate(text.minutes, { minutes: step.minutes }) : text.durationUnknown} · {step.experience != null ? fillTemplate(text.experience, { xp: step.experience }) : text.experienceUnknown} · {fillTemplate(text.reward, { reward: copperOrUnknown(step.rewardCopper, shared.unknown) })}
+                                    {step.experiencePerMinute != null ? fillTemplate(text.pace, { xp: number(Number(step.experiencePerMinute), 0) }) : ''}
+                                </p>
+                                <span className='progression-caption'>{step.confidenceReason} {step.completionSignal}</span>
+                                {step.prerequisites.length > 0 && (
+                                    <span className='leveling-tab__caption'>{fillTemplate(text.prerequisites, { items: step.prerequisites.map(p => fillTemplate(text.prerequisite, { name: p.name, evidence: label(labels.questEvidences, p.evidence, shared.unknown).toLowerCase() })).join('; ') })}</span>
+                                )}
+                                {step.alternatives.length > 0 && (
+                                    <span className='leveling-tab__caption'>{fillTemplate(text.alternatives, { items: step.alternatives.map(a => fillTemplate(text.alternative, { name: a.name, zone: a.zone })).join('; ') })}</span>
+                                )}
+                                <div className='leveling-tab__row leveling-tab__row--wrap'>
+                                    <Button size='small' variant='ghost' disabled={busy} onClick={() => markComplete(step.quest)}>{text.markComplete}</Button>
+                                    <Button size='small' variant='ghost' disabled={busy} onClick={() => deferStep(step.key)}>{text.defer}</Button>
+                                    <Button size='small' variant='ghost' disabled={busy} onClick={() => skipStep(step.key)}>{text.skip}</Button>
+                                </div>
+                            </Surface>
+                        ))}
+                        <span className='progression-caption'>
+                            {fillTemplate(text.leftOut, {
+                                complete: data.counts.complete, aboveLevel: data.counts.aboveLevel, locked: data.counts.lockedByPrerequisites,
+                                unknown: data.counts.eligibilityUnknown, notForCharacter: data.counts.notForThisCharacter,
+                                filtered: data.counts.filteredByPreferences, skipped: data.counts.skipped, deferred: data.counts.deferred,
+                            })}
+                        </span>
+                    </Panel>
+                    <Notes title={text.notModeled} items={data.notModeled} />
+                </div>
+            )}
+        </QueryState>
+    );
+});

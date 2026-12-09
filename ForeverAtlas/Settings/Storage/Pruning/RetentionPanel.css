@@ -1,0 +1,82 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.retention-panel,
+.retention-panel__section,
+.retention-panel__body {
+    display: grid;
+    gap: 8px;
+}
+
+.retention-panel {
+    gap: 16px;
+}
+
+.retention-panel__heading {
+    margin: 0;
+    font-size: 1.143em;
+}
+
+.retention-panel__text {
+    margin: 0;
+}
+
+.retention-panel__secondary {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.retention-panel__small {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.retention-panel__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.retention-panel__item {
+    margin-block-end: 8px;
+}
+
+.retention-panel__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.retention-panel__row > :is(.retention-panel__field, button) {
+    inline-size: 100%;
+}
+
+.retention-panel__field {
+    display: grid;
+    gap: 4px;
+}
+
+.retention-panel__source {
+    margin: 0;
+}
+
+.retention-panel__number {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+.retention-panel__caption {
+    display: block;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
+@media (min-width: 600px) {
+    .retention-panel__row > :is(.retention-panel__field, button) {
+        inline-size: auto;
+    }
+
+    .retention-panel__source {
+        min-inline-size: 200px;
+    }
+}

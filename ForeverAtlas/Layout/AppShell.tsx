@@ -2,12 +2,24 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode, useState } from 'react';
-import { Box, Drawer, useMediaQuery } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { useTranslation } from '@cratis/arc.react';
+import { Dialog } from '@cratis/components/Dialogs';
 import { Outlet } from 'react-router-dom';
+import { DegradedModeBanner } from '../Market/Sources/DegradedMode/DegradedModeBanner';
 import { atlasLayout } from '../Design/tokens';
+import { useBreakpointDown } from '../Design/useMediaQuery';
+import { GuidedTour } from '../Tour/GuidedTour';
+import { BrowserNotifications } from '../Notifications/BrowserNotifications';
+import { SyncedFolderWarning } from '../Settings/Storage/SyncedFolder/SyncedFolderWarning';
+import { VisitProvider } from '../Today/SinceLastVisit/VisitProvider';
+import { BottomNavigation } from './BottomNavigation';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
+import { layoutText } from './layoutText';
+import { CardBackLink } from './Cards/CardBackLink';
+import { SaveCurrentView } from './SavedViews/SaveCurrentView';
+import { SavedViewsProvider } from './SavedViews/SavedViewsProvider';
+import './AppShell.css';
 
 export interface AppShellProps {
     workspaceSelector?: ReactNode;
@@ -16,29 +28,53 @@ export interface AppShellProps {
 }
 
 /** Layout route: sidebar (drawer below 1024px), topbar and the routed content. */
-export const AppShell = ({ workspaceSelector, workspaceContext, demoBadge }: AppShellProps) => {
-    const theme = useTheme();
-    const compact = useMediaQuery(theme.breakpoints.down('md'));
+export const AppShell = (props: AppShellProps) => (
+    <SavedViewsProvider>
+        <ShellContent {...props} />
+    </SavedViewsProvider>
+);
+
+const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShellProps) => {
+    const { shell } = useTranslation(layoutText);
+    const compact = useBreakpointDown('md');
+    const narrow = useBreakpointDown('sm');
     const [drawerOpen, setDrawerOpen] = useState(false);
 
-    return (
-        <Box sx={{ display: 'flex', minHeight: '100vh' }}>
-            <Box component='a' href='#main-content' sx={{ position: 'absolute', left: -9999, '&:focus': { left: 8, top: 8, zIndex: 10, p: 1, bgcolor: 'background.paper' } }}>Skip to content</Box>
+    const content = (
+        <div className='app-shell'>
+            <a href='#main-content' className='atlas-no-print app-shell__skip-link'>{shell.skipToContent}</a>
             {compact ? (
-                <Drawer open={drawerOpen} onClose={() => setDrawerOpen(false)} slotProps={{ paper: { sx: { width: atlasLayout.sidebar, backgroundImage: 'none' } } }}>
+                <Dialog
+                    title={shell.primaryNavigation}
+                    placement='start'
+                    visible={drawerOpen}
+                    buttons={null}
+                    dismissable
+                    width={`min(${atlasLayout.sidebar}px, 85vw)`}
+                    className='app-shell__drawer'
+                    onClose={() => { setDrawerOpen(false); }}>
                     <Sidebar onNavigate={() => setDrawerOpen(false)} />
-                </Drawer>
+                </Dialog>
             ) : (
-                <Box sx={{ width: atlasLayout.sidebar, flex: 'none', position: 'sticky', top: 0, height: '100vh', borderRight: '1px solid var(--atlas-border)' }}>
+                <div className='atlas-no-print app-shell__sidebar' style={{ inlineSize: atlasLayout.sidebar }}>
                     <Sidebar />
-                </Box>
+                </div>
             )}
-            <Box sx={{ flex: 1, minWidth: 0 }}>
-                <Topbar showMenuButton={compact} onMenuClick={() => setDrawerOpen(true)} workspaceSelector={workspaceSelector} workspaceContext={workspaceContext} demoBadge={demoBadge} />
-                <Box component='main' id='main-content' tabIndex={-1} sx={{ maxWidth: atlasLayout.maximumContentWidth, mx: 'auto', px: { xs: 2, md: 3.5 }, pt: 3.25, pb: 5, '&:focus': { outline: 'none' } }}>
-                    <Outlet />
-                </Box>
-            </Box>
-        </Box>
+            <div className='app-shell__body'>
+                <Topbar showMenuButton={compact && !narrow} onMenuClick={() => setDrawerOpen(true)} workspaceSelector={workspaceSelector} workspaceContext={workspaceContext} demoBadge={demoBadge} />
+                <main id='main-content' tabIndex={-1} className='app-shell__main' style={{ maxInlineSize: atlasLayout.maximumContentWidth }}>
+                    <BrowserNotifications>
+                        <CardBackLink />
+                        <SaveCurrentView />
+                        <SyncedFolderWarning />
+                        <DegradedModeBanner />
+                        <Outlet />
+                    </BrowserNotifications>
+                </main>
+            </div>
+            <GuidedTour />
+            {narrow && <BottomNavigation onMore={() => setDrawerOpen(true)} moreOpen={drawerOpen} />}
+        </div>
     );
+    return <VisitProvider>{content}</VisitProvider>;
 };

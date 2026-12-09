@@ -1,0 +1,70 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.character-mapping,
+.character-mapping__row,
+.character-mapping__choices {
+    display: flex;
+    gap: 12px;
+}
+
+.character-mapping,
+.character-mapping__row {
+    flex-direction: column;
+}
+
+.character-mapping {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.character-mapping__row {
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+    padding: 12px;
+}
+
+.character-mapping__choices {
+    flex-wrap: wrap;
+}
+
+.character-mapping__choice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 125px;
+}
+
+.character-mapping__choice [data-cratis-part='root'] {
+    min-width: 0;
+}
+
+.character-mapping,
+.character-mapping__summary,
+.character-mapping__secondary {
+    font-size: var(--cratis-font-size-md);
+}
+
+.character-mapping__summary,
+.character-mapping__secondary {
+    margin: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.character-mapping__secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.character-mapping__hint,
+.character-mapping__message[data-cratis-part='root'],
+.character-mapping__save[data-cratis-part='root'] {
+    font-size: var(--cratis-font-size-md);
+    line-height: 1.43;
+}
+
+.character-mapping__message[data-cratis-part='root'] {
+    overflow-wrap: anywhere;
+}

@@ -1,0 +1,272 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.workshop-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.workshop-stack--tight {
+    gap: 8px;
+}
+
+.workshop-stack--page {
+    gap: 16px;
+}
+
+.workshop-stack--loose {
+    gap: 12px;
+}
+
+.workshop-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.workshop-row--start {
+    align-items: flex-start;
+}
+
+.workshop-title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.workshop-heading {
+    margin: 8px 0 0;
+    font-size: 1.15em;
+}
+
+.workshop-subheading {
+    margin: 0;
+    font-weight: 600;
+}
+
+.workshop-text {
+    margin: 0;
+}
+
+.workshop-text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.workshop-text--caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.workshop-text--block {
+    display: block;
+}
+
+.workshop-text--capitalize {
+    text-transform: capitalize;
+}
+
+.workshop-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.workshop-list--bulleted {
+    margin-block: 4px;
+    padding-inline-start: 20px;
+    list-style: disc;
+}
+
+.workshop-list--nested {
+    padding-inline-start: 32px;
+}
+
+.workshop-list__item {
+    display: block;
+    padding: 8px 16px;
+}
+
+.workshop-list__item--inline {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.workshop-list__item--linked {
+    background-color: var(--cratis-surface-hover, transparent);
+}
+
+.workshop-list__detail {
+    padding-inline-start: 32px;
+    font-size: var(--cratis-font-size-sm);
+    color: var(--cratis-text-color-secondary);
+}
+
+.workshop-block {
+    margin-block: 8px;
+}
+
+.workshop-surface[data-cratis-part='root'] {
+    background-color: var(--cratis-surface-card, Canvas);
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    box-shadow: none;
+}
+
+.workshop-surface--padded {
+    padding: 12px;
+}
+
+.workshop-surface--roomy {
+    padding: 24px;
+}
+
+.workshop-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.workshop-form--start {
+    align-items: flex-start;
+}
+
+.workshop-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.workshop-field__label {
+    font-size: var(--cratis-font-size-sm);
+    color: var(--cratis-text-color-secondary);
+}
+
+.workshop-field__help {
+    margin: 0;
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.workshop-dropdown {
+    min-inline-size: 200px;
+}
+
+.workshop-form > .workshop-field,
+.workshop-form > button,
+.workshop-form > .MuiTextField-root,
+.workshop-form > .MuiButton-root {
+    inline-size: 100%;
+}
+
+.workshop-notice {
+    margin-block-start: 8px;
+}
+
+.workshop-table-scroll {
+    min-inline-size: 0;
+    overflow-x: auto;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+}
+
+.workshop-table {
+    inline-size: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.workshop-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+    vertical-align: top;
+}
+
+.workshop-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.workshop-table tbody tr:last-of-type :is(th, td) {
+    border-bottom: 0;
+}
+
+:root[data-density='compact'] .workshop-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .workshop-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (min-width: 600px) {
+    .workshop-form > .workshop-field,
+    .workshop-form > button,
+    .workshop-form > .MuiTextField-root,
+    .workshop-form > .MuiButton-root {
+        inline-size: auto;
+    }
+}
+
+@media (width < 600px) {
+    .workshop-table {
+        min-inline-size: 560px;
+    }
+
+    .workshop-table :is(th, td):first-child {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}
+
+@media print {
+    .workshop-surface[data-cratis-part='root'] {
+        border-color: currentColor;
+        break-inside: avoid-page;
+    }
+}
+
+.workshop-table-region {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius);
+}
+
+.workshop-table__gold {
+    font-variant-numeric: tabular-nums;
+}
+
+.workshop-recipes tbody tr:hover {
+    background: var(--cratis-surface-hover);
+}
+
+.workshop-recipes tbody tr[data-selected='true'] {
+    background: color-mix(in srgb, var(--cratis-primary-color) 12%, transparent);
+}
+
+.workshop-recipes__select {
+    appearance: none;
+    background: none;
+    border: 0;
+    padding: 0;
+    margin: 0;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.workshop-recipes__select:focus-visible {
+    outline: var(--cratis-focus-outline);
+    outline-offset: var(--cratis-focus-outline-offset);
+}
+
+.workshop-recipes__profession {
+    text-transform: capitalize;
+}

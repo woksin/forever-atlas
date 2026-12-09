@@ -1,0 +1,114 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.forever-panel {
+    padding: 12px;
+}
+
+@media (min-width: 600px) {
+    .forever-panel {
+        padding: 16px;
+    }
+}
+
+.forever-panel__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.forever-readings {
+    display: grid;
+    gap: 16px;
+    margin-block-start: 8px;
+    grid-template-columns: 1fr;
+}
+
+@media (min-width: 600px) {
+    .forever-readings:not(.forever-readings--detailed) {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.forever-reading {
+    min-inline-size: 0;
+}
+
+.forever-reading__header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.forever-reading__title {
+    margin: 0;
+    font-size: 1.1em;
+}
+
+.forever-reading__text {
+    margin: 0;
+}
+
+.forever-reading__muted,
+.forever-reading__caption {
+    color: var(--cratis-text-color-secondary);
+}
+
+.forever-reading__caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.forever-scroll {
+    min-width: 0;
+    max-height: 320px;
+    overflow: auto;
+}
+
+.forever-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.forever-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+}
+
+.forever-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.forever-table .forever-table__end {
+    text-align: right;
+}
+
+:root[data-density='compact'] .forever-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .forever-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .forever-table {
+        min-width: 560px;
+    }
+
+    .forever-table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}
+
+.forever-table thead th {
+    position: sticky;
+    top: 0;
+    background-color: var(--cratis-surface-card, Canvas);
+}

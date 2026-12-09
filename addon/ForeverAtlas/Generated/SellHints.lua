@@ -1,0 +1,1 @@
+ForeverAtlasSellHints = { schema = 1 }

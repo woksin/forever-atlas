@@ -1,0 +1,51 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.native-card-table-region.market-screener__viewport {
+    max-block-size: min(60dvh, 32rem);
+    overflow: auto;
+    overflow-anchor: none;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 8px;
+}
+
+.market-screener__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.market-screener__sort[data-active='true'] {
+    color: var(--cratis-text-color);
+    font-weight: var(--cratis-type-weight-semibold, 600);
+}
+
+.market-screener__sort-icon {
+    inline-size: 1em;
+}
+
+.market-screener__row {
+    cursor: pointer;
+}
+
+.market-screener__row:hover {
+    background-color: var(--cratis-surface-hover);
+}
+
+.market-screener__change--up {
+    color: var(--cratis-success-text);
+}
+
+.market-screener__change--down {
+    color: var(--cratis-danger-text);
+}
+
+.market-screener__change--flat {
+    color: var(--cratis-text-color-secondary);
+}

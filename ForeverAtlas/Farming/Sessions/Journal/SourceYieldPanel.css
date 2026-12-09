@@ -1,0 +1,17 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.source-yield-panel__title {
+    margin: 0;
+    font-size: 1.15em;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.source-yield-panel__note,
+.source-yield-panel__none {
+    margin: 0;
+}
+
+.source-yield-panel__note {
+    color: var(--cratis-text-color-secondary);
+}

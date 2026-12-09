@@ -1,0 +1,77 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.loot-log-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.loot-log-page__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.loot-log-page__note,
+.loot-log-page__caption {
+    color: var(--cratis-text-color-secondary);
+}
+
+.loot-log-page__note {
+    margin: 0;
+}
+
+.loot-log-page__caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.loot-log-page__summary {
+    cursor: pointer;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.loot-log-page__list {
+    margin-block: 4px;
+    padding-inline-start: 24px;
+}
+
+.loot-log-page__list--tight {
+    margin-block: 0;
+}
+
+.loot-log-page__window {
+    padding: 12px;
+}
+
+.loot-log-page__window-title {
+    margin: 0;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.loot-log-page__source {
+    margin-block-start: 4px;
+}
+
+.loot-log-page__source > p {
+    margin: 0;
+}
+
+.loot-log-page__pager,
+.loot-log-page__filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.loot-log-page__pager > p {
+    margin: 0;
+}
+
+.loot-log-page__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}

@@ -9,15 +9,17 @@ sealed partial class LuaLiteralReader(string content, LuaParseLimits limits)
     int _line = 1;
     int _column = 1;
     int _entries;
+    int _nodes;
 
     bool End => _index >= content.Length;
 
-    internal IReadOnlyDictionary<string, LuaValue> ReadAssignments()
+    internal IReadOnlyDictionary<string, LuaValue> ReadAssignments(Action<string, int, int>? track = null)
     {
         var values = new Dictionary<string, LuaValue>(StringComparer.Ordinal);
         SkipTrivia();
         while (!End)
         {
+            var start = _index;
             var name = ReadAssignmentName();
             if (values.ContainsKey(name))
             {
@@ -27,12 +29,36 @@ sealed partial class LuaLiteralReader(string content, LuaParseLimits limits)
             Expect('=', ExpectedAssignment);
             CountEntry();
             values.Add(name, ReadValue(0));
+            var end = _index;
             SkipTrivia();
-            Take(';');
+            if (Take(';')) end = _index;
+            track?.Invoke(name, start, end);
             SkipTrivia();
         }
 
         return values;
+    }
+
+    // Auctioneer stores literal tables as strings prefixed by a Lua return statement.
+    // Accept only that wrapper, not a Lua chunk, expression, or second statement.
+    internal LuaTable ReadReturnedTable()
+    {
+        SkipTrivia();
+        if (!IsNameStart(Peek()) || ReadName() != "return")
+        {
+            throw Error(ExpectedValue);
+        }
+
+        SkipTrivia();
+        if (Peek() != '{')
+        {
+            throw Error(ExpectedValue);
+        }
+
+        CountNodes(1);
+        var table = ReadTable(1);
+        SkipTrivia();
+        return End ? table : throw Error(UnsupportedSyntax(ExpectedValue));
     }
 
     LuaValue ReadValue(int depth)
@@ -298,6 +324,13 @@ sealed partial class LuaLiteralReader(string content, LuaParseLimits limits)
         {
             throw Error(TooManyEntries);
         }
+        CountNodes(2); // The entry key and value, counting a table value once before visiting its children.
+    }
+
+    void CountNodes(int count)
+    {
+        _nodes += count;
+        if (_nodes > limits.MaxNodes) throw Error(TooManyNodes);
     }
 
     void SkipTrivia()

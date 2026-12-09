@@ -1,0 +1,132 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.activity-views__caption {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.activity-views__block {
+    display: block;
+    margin: 0;
+}
+
+.activity-views__text {
+    margin: 0;
+}
+
+.activity-views__muted {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.activity-views__note-after {
+    margin-block-start: 8px;
+}
+
+.activity-views__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+.activity-views__fact {
+    min-inline-size: 140px;
+}
+
+.activity-views__fact-label {
+    font-size: var(--cratis-font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--cratis-text-color-secondary);
+}
+
+.activity-views__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin-block: 16px;
+}
+
+.activity-views__hero {
+    padding: 20px;
+    border-color: var(--cratis-primary-color);
+}
+
+.activity-views__hero-label {
+    font-size: var(--cratis-font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--cratis-primary-color);
+}
+
+.activity-views__hero-title {
+    margin: 0 0 8px;
+    font-size: 1.5em;
+    overflow-wrap: anywhere;
+}
+
+.activity-views__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block-start: 12px;
+}
+
+.activity-views__table-region {
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+}
+
+.activity-views__table-region tbody tr:hover {
+    background-color: var(--cratis-surface-hover);
+}
+
+.native-card-table .activity-views__end {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.activity-views__row-title {
+    margin: 0 0 4px;
+    overflow-wrap: anywhere;
+}
+
+.activity-views__row-note {
+    margin: 0;
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.activity-views__drawer {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    overflow-wrap: anywhere;
+}
+
+.activity-views__drawer-header {
+    display: flex;
+    justify-content: flex-end;
+}
+
+.activity-views__heading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: var(--cratis-font-weight-semibold);
+}
+
+.activity-views__rule {
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    border-block-start: 1px solid var(--cratis-surface-border);
+}
+
+.activity-views__open {
+    align-self: flex-start;
+}
+
+.activity-views__link {
+    color: var(--cratis-primary-color);
+}

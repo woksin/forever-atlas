@@ -38,6 +38,40 @@ export const atlasPalettes: Record<ThemeMode, AtlasPalette> = {
     },
 };
 
+/** High-contrast variants: near-black or near-white surfaces, full-strength text and borders. Not part of design-tokens.json. */
+export const atlasHighContrastPalettes: Record<ThemeMode, AtlasPalette> = {
+    [ThemeMode.Dark]: {
+        canvas: '#000000',
+        navigation: '#000000',
+        panel: '#000000',
+        elevated: '#0A0A0A',
+        border: '#FFFFFF',
+        text: '#FFFFFF',
+        secondary: '#F0F0F0',
+        muted: '#D8D8D8',
+        primary: '#FFD27A',
+        positive: '#7DF0D6',
+        negative: '#FFB1AA',
+        information: '#A9C6FF',
+        onPrimary: '#000000',
+    },
+    [ThemeMode.Light]: {
+        canvas: '#FFFFFF',
+        navigation: '#FFFFFF',
+        panel: '#FFFFFF',
+        elevated: '#F2F2F2',
+        border: '#000000',
+        text: '#000000',
+        secondary: '#1A1A1A',
+        muted: '#333333',
+        primary: '#5C3500',
+        positive: '#005247',
+        negative: '#8A0014',
+        information: '#00378F',
+        onPrimary: '#FFFFFF',
+    },
+};
+
 export const atlasSpacing = [4, 8, 12, 16, 20, 24, 32, 48] as const;
 export const atlasRadius = { small: 6, medium: 10, large: 14 } as const;
 export const atlasTypography = {

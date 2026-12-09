@@ -43,6 +43,62 @@
     --atlas-focus: #315ca2;
 }
 
+:root[data-theme='dark'][data-contrast='high'] {
+    --atlas-canvas: #000000;
+    --atlas-navigation: #000000;
+    --atlas-panel: #000000;
+    --atlas-elevated: #0a0a0a;
+    --atlas-border: #ffffff;
+    --atlas-text: #ffffff;
+    --atlas-secondary: #f0f0f0;
+    --atlas-muted: #d8d8d8;
+    --atlas-primary: #ffd27a;
+    --atlas-on-primary: #000000;
+    --atlas-positive: #7df0d6;
+    --atlas-negative: #ffb1aa;
+    --atlas-information: #a9c6ff;
+    --atlas-soft: rgb(255 210 122 / 16%);
+    --atlas-focus: #a9c6ff;
+}
+
+:root[data-theme='light'][data-contrast='high'] {
+    --atlas-canvas: #ffffff;
+    --atlas-navigation: #ffffff;
+    --atlas-panel: #ffffff;
+    --atlas-elevated: #f2f2f2;
+    --atlas-border: #000000;
+    --atlas-text: #000000;
+    --atlas-secondary: #1a1a1a;
+    --atlas-muted: #333333;
+    --atlas-primary: #5c3500;
+    --atlas-on-primary: #ffffff;
+    --atlas-positive: #005247;
+    --atlas-negative: #8a0014;
+    --atlas-information: #00378f;
+    --atlas-soft: #f2e6d4;
+    --atlas-focus: #00378f;
+}
+
+:root[data-contrast='high'] :focus-visible {
+    outline-width: 3px;
+}
+
+/*
+ * Text scale for Cratis Components. AtlasThemeProvider writes the user's accessibility text scale
+ * (1.0-2.0) to --atlas-text-scale; the MUI theme scales its own typography, but plain elements and
+ * Components styles read --cratis-font-size-*, which tokens.css fixes at 0.75/0.875/1rem.
+ * The base is the 14px body the app uses at scale 1 (theme.ts body, index.css), so md is 0.875rem,
+ * not the Components 1rem; xs/sm keep a one-step hierarchy below it (12px, 13px). rem keeps the
+ * browser's own font-size setting in play. Outside forced-colors on purpose: size is not colour.
+ * :root:root outranks the plain :root of tokens.css whatever the import order.
+ */
+:root:root {
+    --atlas-text-scale: 1;
+    --cratis-font-size-xs: calc(0.75rem * var(--atlas-text-scale, 1));
+    --cratis-font-size-sm: calc(0.8125rem * var(--atlas-text-scale, 1));
+    --cratis-font-size-md: calc(0.875rem * var(--atlas-text-scale, 1));
+}
+
 @media (forced-colors: none) {
     :root,
     :root[data-theme='dark'],
@@ -106,11 +162,123 @@ body {
     outline-offset: 2px;
 }
 
+/* Honour the OS preference even before the theme provider has applied data-motion. */
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
     *::after {
         animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
         transition-duration: 0.01ms !important;
     }
+}
+
+/* Set by AtlasThemeProvider from the workspace preference, or the OS preference when the choice is "system". */
+:root[data-motion='reduced'] *,
+:root[data-motion='reduced'] *::before,
+:root[data-motion='reduced'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+}
+
+/*
+ * Print view (B-375). Hides navigation and chrome, prints dark text on white and keeps every label and age.
+ * Status chips and warnings get a visible outline so meaning never rests on colour alone.
+ */
+@media print {
+    :root,
+    :root[data-theme='dark'],
+    :root[data-theme='light'] {
+        color-scheme: light;
+        --atlas-canvas: #fff;
+        --atlas-panel: #fff;
+        --atlas-elevated: #fff;
+        --atlas-text: #000;
+        --atlas-secondary: #000;
+        --atlas-muted: #000;
+        --atlas-primary: #000;
+        --atlas-positive: #000;
+        --atlas-negative: #000;
+        --atlas-information: #000;
+    }
+
+    body,
+    #root {
+        background: #fff !important;
+        color: #000 !important;
+    }
+
+    .atlas-no-print,
+    header,
+    nav,
+    button,
+    .MuiDrawer-root,
+    .MuiSnackbar-root,
+    .atlas-copy-fallback {
+        display: none !important;
+    }
+
+    main {
+        max-width: none !important;
+        padding: 0 !important;
+    }
+
+    * {
+        color: #000 !important;
+        background-image: none !important;
+        box-shadow: none !important;
+        backdrop-filter: none !important;
+        text-shadow: none !important;
+    }
+
+    .MuiPaper-root {
+        background: #fff !important;
+        border: 1px solid #000 !important;
+        break-inside: avoid-page;
+    }
+
+    .MuiChip-root,
+    .MuiAlert-root {
+        background: #fff !important;
+        border: 1px solid #000 !important;
+    }
+
+    a {
+        text-decoration: underline !important;
+    }
+
+    /* Closed details would hide the extra reasons on paper. */
+    details::details-content {
+        content-visibility: visible !important;
+        display: block !important;
+    }
+}
+
+/*
+ * Row density (B-384). Set per device on the root as data-density; "standard" adds no rule, so the default
+ * appearance is unchanged. Chip icons (data-chip-icons) are rendered by the chips themselves.
+ */
+:root[data-density='compact'] .MuiTableCell-root {
+    padding-top: 2px;
+    padding-bottom: 2px;
+}
+
+:root[data-density='compact'] .MuiListItem-root,
+:root[data-density='compact'] .MuiListItemButton-root {
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+:root[data-density='relaxed'] .MuiTableCell-root {
+    padding-top: 14px;
+    padding-bottom: 14px;
+}
+
+:root[data-density='relaxed'] .MuiListItem-root,
+:root[data-density='relaxed'] .MuiListItemButton-root {
+    padding-top: 8px;
+    padding-bottom: 8px;
 }

@@ -2,23 +2,38 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode } from 'react';
-import { Alert, CircularProgress, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
+import { Message, ProgressSpinner } from '@cratis/components/Display';
+import { designText } from './designText';
+import { DataSection } from './coverageReasons';
+import { EmptyAction, EmptyReason, EmptyState } from './EmptyState';
+import './Primitives.css';
 
 export interface QueryStateProps {
     isPerforming: boolean;
+    /** False until the first result arrives; a single-item query's default value is an empty object that `hasData` reports as data. */
+    isReady: boolean;
+    /** Bind explicitly: Arc query results expose this as a getter, which JSX spreads omit. */
     hasData: boolean;
     isAuthorized: boolean;
     isSuccess: boolean;
     emptyMessage?: ReactNode;
     isEmpty?: boolean;
+    /** When set, the empty state explains why and offers one action instead of plain text. */
+    emptyReason?: EmptyReason;
+    emptyAction?: EmptyAction;
+    /** The data section shown, for the central "fix this" action. */
+    emptySection?: DataSection;
     children: ReactNode;
 }
 
 /** Renders loading, refused, failed and empty states apart from each other; children render only with data. */
-export const QueryState = ({ isPerforming, hasData, isAuthorized, isSuccess, isEmpty, emptyMessage, children }: QueryStateProps) => {
-    if (!isAuthorized) return <Alert severity='warning'>You are not authorized to view this.</Alert>;
-    if (!isSuccess && !isPerforming) return <Alert severity='error'>This could not be loaded. Try again shortly.</Alert>;
-    if (isPerforming && !hasData) return <CircularProgress size={22} aria-label='Loading' />;
-    if (isEmpty) return <Typography color='text.secondary'>{emptyMessage ?? 'Nothing here yet.'}</Typography>;
+export const QueryState = ({ isPerforming, isReady, hasData, isAuthorized, isSuccess, isEmpty, emptyMessage, emptyReason, emptyAction, emptySection, children }: QueryStateProps) => {
+    const { query } = useTranslation(designText);
+    if (!isAuthorized) return <div role='alert'><Message severity='warn' live={false}>{query.unauthorized}</Message></div>;
+    if (!isSuccess && !isPerforming) return <Message severity='error'>{query.failure}</Message>;
+    if (!isReady || (isPerforming && !hasData)) return <span role='status' aria-live='polite'><ProgressSpinner className='atlas-query-spinner' aria-label={query.loading} /></span>;
+    if (isEmpty && emptyReason) return <EmptyState reason={emptyReason} message={emptyMessage} action={emptyAction} section={emptySection} />;
+    if (isEmpty) return <p role='status' className='atlas-text-body atlas-text-secondary'>{emptyMessage ?? query.empty}</p>;
     return <>{children}</>;
 };

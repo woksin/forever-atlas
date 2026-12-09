@@ -1,0 +1,124 @@
+.content-timeline {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.content-timeline__filters,
+.content-timeline__assertion {
+    display: flex;
+}
+
+.content-timeline__filters {
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.content-timeline__filter {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 140px;
+}
+
+.content-timeline__filter--search {
+    min-width: 220px;
+}
+
+.content-timeline__filter--status {
+    min-width: 150px;
+}
+
+.content-timeline__filter [data-cratis-part='root'] {
+    min-width: 0;
+}
+
+.content-timeline__filter .content-timeline__search {
+    width: 100%;
+    box-sizing: border-box;
+    min-height: var(--cratis-control-height);
+    padding: 0.625rem 0.75rem;
+    border: 1px solid var(--cratis-control-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-control-background);
+    color: var(--cratis-text-color);
+    font: inherit;
+}
+
+.content-timeline__no-match,
+.content-timeline__previous-date {
+    color: var(--cratis-text-color-secondary);
+}
+
+.content-timeline__no-match {
+    margin: 0;
+}
+
+.content-timeline__previous-date {
+    font-size: 0.857em;
+}
+
+.content-timeline__assertion {
+    gap: 8px;
+    align-items: center;
+}
+
+.content-timeline__assertion .content-timeline__open-fact {
+    text-align: left;
+    text-transform: none;
+}
+
+.content-timeline__date {
+    white-space: nowrap;
+}
+
+.content-timeline__source-link {
+    color: var(--cratis-primary-color);
+    text-decoration: underline;
+}
+
+.content-timeline__filter .content-timeline__search:focus-visible,
+.content-timeline__source-link:focus-visible {
+    outline: var(--cratis-focus-outline);
+    outline-offset: var(--cratis-focus-outline-offset);
+}
+
+.content-timeline__table-container {
+    box-sizing: border-box;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+}
+
+.content-timeline__table {
+    font-size: 0.875em;
+}
+
+.content-timeline__table :is([data-cratis-part='header-cell'], [data-cratis-part='cell']) {
+    padding: 6px 16px;
+    font-size: inherit;
+}
+
+.content-timeline__table [data-cratis-part='header-cell'] {
+    position: static;
+    font-weight: 500;
+}
+
+.content-timeline__table [data-cratis-part='row']:hover {
+    background: var(--cratis-surface-hover);
+}
+
+@media (width < 600px) {
+    .content-timeline__filter {
+        width: 100%;
+    }
+
+    .content-timeline__table {
+        min-width: 560px;
+    }
+
+    .content-timeline__table :is([data-cratis-part='header-cell'], [data-cratis-part='cell']):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background: var(--cratis-surface-card);
+    }
+}

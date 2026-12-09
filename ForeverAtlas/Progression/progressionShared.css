@@ -1,0 +1,108 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.progression-caption {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.progression-notes__title {
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.progression-notes__list {
+    margin: 0;
+    padding-inline-start: 20px;
+}
+
+.progression-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+}
+
+@media (min-width: 600px) {
+    .progression-panel {
+        padding: 16px;
+    }
+}
+
+.progression-panel__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.progression-panel__title {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.progression-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.progression-stack--tight {
+    gap: 4px;
+}
+
+.progression-stack--compact {
+    gap: 8px;
+}
+
+.progression-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.progression-text,
+.progression-subheading,
+.progression-list {
+    margin: 0;
+}
+
+.progression-text--small {
+    font-size: 0.929em;
+}
+
+.progression-subheading {
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.progression-list {
+    padding-inline-start: 24px;
+}
+
+.progression-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.progression-caption--block {
+    display: block;
+}
+
+.progression-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+@media (min-width: 600px) {
+    .progression-field--inline {
+        align-self: start;
+        min-width: 16rem;
+    }
+}
+
+.progression-table-row--selected > :is(th, td) {
+    background-color: var(--cratis-surface-hover);
+}

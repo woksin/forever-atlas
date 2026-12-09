@@ -1,0 +1,281 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Shared Design primitives. Text is sized from --cratis-font-size-* tokens or em, so the text scale preference applies. */
+
+.atlas-panel,
+.atlas-metric,
+.atlas-empty-state {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+    background-color: var(--cratis-surface-card, Canvas);
+    color: var(--cratis-text-color, CanvasText);
+}
+
+.atlas-empty-state {
+    padding: 16px;
+}
+
+.atlas-empty-state__message {
+    margin: 0 0 16px;
+    color: var(--cratis-text-color-secondary);
+}
+
+.atlas-empty-state__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.atlas-empty-state__actions > * {
+    flex: 1 1 100%;
+}
+
+.atlas-text-secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.atlas-text-body {
+    margin: 0;
+    font-size: var(--cratis-font-size-md);
+}
+
+.atlas-text-caption {
+    margin: 0;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.atlas-query-spinner {
+    display: inline-block;
+    width: 22px;
+    height: 22px;
+}
+
+.atlas-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+}
+
+.atlas-panel__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.atlas-panel__title {
+    flex-grow: 1;
+    margin: 0;
+    font-size: 1.286em;
+    font-weight: var(--cratis-type-weight-semibold, 600);
+}
+
+.atlas-metric {
+    flex: 1 1 180px;
+    padding: 12px;
+}
+
+.atlas-metric__label {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.atlas-metric__value {
+    font-size: 1.286em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.atlas-metric__hint {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.atlas-note-list__title {
+    margin: 0 0 4px;
+    font-size: var(--cratis-font-size-md);
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.atlas-note-list__items {
+    margin: 0;
+    padding-left: 20px;
+    font-size: var(--cratis-font-size-md);
+}
+
+.atlas-chip {
+    display: inline-flex;
+}
+
+.atlas-chip[data-tone='outline'] .cratis-chip {
+    background-color: transparent;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+}
+
+.atlas-chip[data-tone='success'] .cratis-chip {
+    background-color: var(--cratis-success-background);
+    color: var(--cratis-success-text);
+}
+
+.atlas-chip[data-tone='warning'] .cratis-chip {
+    background-color: var(--cratis-warning-background);
+    color: var(--cratis-warning-text);
+}
+
+.atlas-chip[data-tone='info'] .cratis-chip {
+    background-color: transparent;
+    border: 1px solid var(--cratis-info-background);
+}
+
+.atlas-print-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.atlas-print-actions__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.atlas-print-actions__fallback {
+    width: 100%;
+    max-height: 12em;
+    font: inherit;
+}
+
+.atlas-row-page-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.atlas-chart-alternative {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+}
+
+.atlas-chart-alternative__toggle {
+    align-self: flex-start;
+}
+
+.atlas-chart-alternative__scroll {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.atlas-chart-alternative__table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.atlas-chart-alternative__table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+}
+
+.atlas-chart-alternative__table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+:root[data-density='compact'] .atlas-chart-alternative__table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .atlas-chart-alternative__table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .atlas-empty-state {
+        padding: 16px;
+    }
+
+    .atlas-chart-alternative__table thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .atlas-chart-alternative__table,
+    .atlas-chart-alternative__table tbody,
+    .atlas-chart-alternative__table tr {
+        display: block;
+    }
+
+    .atlas-chart-alternative__table tr {
+        padding-block: 4px;
+        border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    }
+
+    .atlas-chart-alternative__table :is(td, th) {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        border: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .atlas-chart-alternative__table :is(td, th)[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 40%;
+        text-align: left;
+        color: var(--cratis-text-color-secondary);
+        font-weight: var(--cratis-type-weight-semibold, 600);
+    }
+
+    .atlas-sticky-primary-action {
+        position: sticky;
+        bottom: calc(4.5rem + env(safe-area-inset-bottom));
+        z-index: 4;
+        padding-block: 8px;
+        background-color: var(--cratis-surface-ground, Canvas);
+    }
+
+    .atlas-sticky-primary-action > * {
+        width: 100%;
+        min-height: 44px;
+    }
+}
+
+@media (width >= 600px) {
+    .atlas-empty-state {
+        padding: 24px;
+    }
+
+    .atlas-empty-state__actions > * {
+        flex: 0 0 auto;
+    }
+}
+
+@media print {
+    .atlas-panel,
+    .atlas-metric,
+    .atlas-empty-state {
+        background: #fff;
+        border: 1px solid #000;
+        break-inside: avoid-page;
+    }
+
+    .atlas-chip .cratis-chip {
+        background: #fff;
+        border: 1px solid #000;
+    }
+}

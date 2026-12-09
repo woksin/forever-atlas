@@ -1,0 +1,47 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.workspace-import,
+.workspace-import__review {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+}
+
+.workspace-import p,
+.workspace-import h3,
+.workspace-import__review h3 {
+    margin: 0;
+}
+
+.workspace-import__muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.workspace-import__choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.workspace-import__row {
+    display: flex;
+    gap: 8px;
+}
+
+.workspace-import__list {
+    margin: 0;
+    padding-inline-start: 24px;
+}
+
+.workspace-import__section {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+}
+
+.workspace-import__review p {
+    margin: 0;
+}

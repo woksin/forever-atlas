@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Known limitations of the Forever Atlas developer preview.">
+    <title>Known limitations — Forever Atlas</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <nav aria-label="Site">
+        <a href="index.html">Home</a> · <a href="features.html">Features</a> · <a href="install.html">Install</a> · <a href="docs.html">Documentation</a> · <a href="privacy.html">Privacy</a> · <a href="limitations.html">Known limitations</a> · <a href="faq.html">FAQ</a>
+    </nav>
+    <header>
+        <p class="status">Developer preview</p>
+        <h1 class="page">Known limitations</h1>
+    </header>
+    <main>
+        <section>
+            <h2>Unverified</h2>
+            <ul>
+                <li>The combined source has not been built, tested or run as a release.</li>
+                <li>The addon and its candidate TOC interface number have not been verified in a live Forever client. Cached-advice workflows and in-game helpers are untested.</li>
+                <li>The Docker bundle has not been verified on a clean machine, and no restore drill has been run.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Data</h2>
+            <ul>
+                <li>Snapshots are not live. Unobserved data is unknown, not empty.</li>
+                <li>Built-in catalogs and the offline market are synthetic fixtures. No verified live market source exists.</li>
+                <li>Market data is summary-level: exact purchase cost and market-wide depth are unavailable, and unverified providers supply no opportunity evidence.</li>
+                <li>Recent features (including players met, the support bundle and loopback hardening) are implemented but have no build, spec or runtime verification yet.</li>
+                <li>Blocked: flip candidates (no per-listing depth) and AllTheThings item-source data (redistribution rights).</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Backup and restore</h2>
+            <ul>
+                <li>The portable workspace download is a partial restore, not a full backup. Use the offline volume backup for everything.</li>
+                <li>Connector WTF backups are unencrypted and recovery from an interrupted restore is unexercised.</li>
+            </ul>
+        </section>
+        <section>
+            <h2>Platforms</h2>
+            <ul>
+                <li>Linux x64 Docker bundle only, unverified. Windows needs Docker Desktop with WSL2 (unverified). macOS and ARM are unsupported.</li>
+                <li>Loopback only by default, with no user login. Optional LAN access for a self-hosted install requires pairing each device with a one-time code from the main machine; use HTTPS on a trusted network. Revocation stops new requests but cannot undo changes a device already made.</li>
+            </ul>
+        </section>
+        <section>
+            <p><a href="https://github.com/woksin/forever-atlas/blob/main/docs/user/limitations.md">Full list</a></p>
+        </section>
+    </main>
+    <footer>
+        <p><a href="https://github.com/woksin/forever-atlas">Source</a> · <a href="https://github.com/woksin/forever-atlas/issues">Support for non-sensitive issues</a> · <a href="https://github.com/woksin/forever-atlas/security">Report a vulnerability privately</a></p>
+        <p>Independent project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
+    </footer>
+</body>
+</html>

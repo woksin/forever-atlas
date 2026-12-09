@@ -1,0 +1,134 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.advisor-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.advisor-stack--roomy {
+    gap: 16px;
+}
+
+.advisor-stack--start {
+    align-items: flex-start;
+}
+
+.advisor-card[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+}
+
+.advisor-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.advisor-start {
+    align-self: flex-start;
+}
+
+.advisor-text {
+    margin: 0;
+}
+
+.advisor-text--wrap {
+    overflow-wrap: anywhere;
+}
+
+.advisor-text--multiline {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.advisor-text--strong {
+    font-weight: 700;
+}
+
+.advisor-text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.advisor-text--small {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.advisor-text--caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.advisor-title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.advisor-heading {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: 600;
+}
+
+.advisor-subheading {
+    margin: 0;
+    font-size: 1.1em;
+    font-weight: 600;
+}
+
+.advisor-label {
+    font-weight: 600;
+}
+
+.advisor-pre {
+    margin: 0;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.advisor-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 0;
+}
+
+.advisor-alert {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.advisor-group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.advisor-details > summary {
+    cursor: pointer;
+}
+
+.advisor-details[open] > summary {
+    margin-block-end: 8px;
+}
+
+.advisor-evidence {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+}
+
+.advisor-card--compact[data-cratis-part='root'] {
+    gap: 8px;
+}

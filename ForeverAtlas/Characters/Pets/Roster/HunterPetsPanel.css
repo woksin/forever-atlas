@@ -1,0 +1,31 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.hunter-pets {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.hunter-pets__card[data-cratis-part='root'] {
+    padding: 16px;
+}
+
+.hunter-pets__name {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.hunter-pets__heading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 600;
+}
+
+.hunter-pets__line {
+    margin: 0;
+}
+
+.hunter-pets__line--secondary {
+    color: var(--cratis-text-color-secondary);
+}

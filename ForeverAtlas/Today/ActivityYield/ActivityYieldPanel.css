@@ -1,0 +1,19 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.activity-yield__note {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.activity-yield__end {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+}
+
+.activity-yield__detail {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+    font-weight: normal;
+    color: var(--cratis-text-color-secondary);
+}

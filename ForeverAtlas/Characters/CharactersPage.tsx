@@ -1,16 +1,36 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Box, Typography } from '@mui/material';
+import { useTranslation } from '@cratis/arc.react';
+import { AtlasLinkButton } from '../Design/AtlasLink';
+import { CharacterComparisonLink } from './Compare/Observing/CharacterComparisonPage';
+import { journalText } from './Journal/journalText';
+import { journalLink } from './Journal/Listing/journalView';
+import { IdentityReviewPanel } from './Identity/Review/IdentityReviewPanel';
+import { AccountCurrencyTotals } from './Roster/Currencies/AccountCurrencyTotals';
+import { FlightMapsPanel } from './Travel/FlightMaps/FlightMapsPanel';
 import { CharacterDirectory } from './Roster/Directory/CharacterDirectoryPage';
+import { RosterPlanPanel } from './RosterPlan/Comparison/RosterPlanPanel';
+import { charactersText } from './charactersText';
+import './CharactersPage.css';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
 export const CharactersPage = () => {
+    const { page } = useTranslation(charactersText);
+    const journal = useTranslation(journalText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>Characters</Typography>
-            {selected ? <CharacterDirectory workspaceId={selected.id.toString()} /> : <Typography color='text.secondary'>{isLoading ? 'Loading…' : 'No workspace yet.'}</Typography>}
-        </Box>
+        <section className='characters-page'>
+            <h1 className='characters-page__title'>{page.title}</h1>
+            {selected ? <>
+                <AtlasLinkButton to={journalLink(selected.id)} variant='ghost' style={{ alignSelf: 'flex-start' }}>{journal.title}</AtlasLinkButton>
+                <CharacterComparisonLink workspaceId={selected.id} />
+                <CharacterDirectory workspaceId={selected.id.toString()} />
+                <RosterPlanPanel key={selected.id.toString()} workspaceId={selected.id} />
+                <AccountCurrencyTotals workspaceId={selected.id} />
+                <FlightMapsPanel key={selected.id.toString()} workspaceId={selected.id} />
+                <IdentityReviewPanel workspaceId={selected.id} />
+            </> : <p className='characters-page__note'>{isLoading ? page.loading : page.noWorkspace}</p>}
+        </section>
     );
 };

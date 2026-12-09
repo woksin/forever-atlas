@@ -1,0 +1,52 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.define-drop-target {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+}
+
+.define-drop-target__title {
+    margin: 0;
+    font-size: 1.25em;
+}
+
+.define-drop-target__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.define-drop-target__row > button,
+.define-drop-target__row > .define-drop-target__field {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .define-drop-target__row > button,
+    .define-drop-target__row > .define-drop-target__field {
+        inline-size: auto;
+    }
+
+    .define-drop-target__field--wide {
+        min-inline-size: 260px;
+    }
+}
+
+.define-drop-target__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.define-drop-target__field > small {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.define-drop-target__field > .define-drop-target__invalid {
+    color: var(--cratis-red-500);
+}

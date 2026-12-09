@@ -1,0 +1,85 @@
+.client-calendar {
+    display: grid;
+    gap: 8px;
+}
+
+.client-calendar__heading {
+    margin: 0;
+    font-size: 1.25em;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.client-calendar__note {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.client-calendar__table-scroll {
+    min-width: 0;
+    overflow-x: auto;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+    background-color: var(--cratis-surface-card, Canvas);
+    color: var(--cratis-text-color, CanvasText);
+}
+
+.client-calendar__table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+    /* Relative to the app's body size so the text scale preference still applies. */
+    font-size: 0.875em;
+    line-height: 1.43;
+}
+
+.client-calendar__table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+}
+
+.client-calendar__table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+    line-height: 1.714;
+}
+
+:root[data-density='compact'] .client-calendar__table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .client-calendar__table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .client-calendar__table {
+        min-width: 560px;
+    }
+
+    .client-calendar__table th:first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}
+
+@media print {
+    .client-calendar__table-scroll {
+        border-color: currentColor;
+        break-inside: avoid-page;
+    }
+}
+
+.client-calendar .client-calendar__unverified {
+    box-sizing: border-box;
+    min-height: 24px;
+    padding: 0 7px;
+    border: 1px solid var(--cratis-control-border);
+    border-radius: 999px;
+    background: transparent;
+    font-size: 0.929em;
+    white-space: nowrap;
+}

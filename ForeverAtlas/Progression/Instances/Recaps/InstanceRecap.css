@@ -1,0 +1,25 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.instance-recap {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.instance-recap__card {
+    padding: 16px;
+}
+
+.instance-recap__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.instance-recap__text {
+    margin: 0;
+}
+
+.instance-recap__muted {
+    color: var(--cratis-text-color-secondary);
+}

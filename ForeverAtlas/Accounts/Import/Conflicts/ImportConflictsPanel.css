@@ -1,0 +1,110 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.import-conflicts__observation {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.import-conflicts__title {
+    margin: 0;
+    font-weight: 700;
+}
+
+.import-conflicts__detail {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.import-conflicts__muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.import-conflicts__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-block-start: 4px;
+}
+
+.import-conflicts__chip {
+    display: inline-flex;
+}
+
+.import-conflicts__chip[data-tone='primary'] .cratis-chip {
+    background-color: var(--cratis-primary-color);
+    color: var(--cratis-primary-color-text);
+}
+
+.import-conflicts__chip[data-tone='warning'] .cratis-chip {
+    background-color: var(--cratis-warning-background);
+    color: var(--cratis-warning-text);
+}
+
+.import-conflicts__item {
+    list-style: none;
+}
+
+.import-conflicts__conflict {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.import-conflicts__heading {
+    margin: 0;
+    font-size: var(--cratis-font-size-md);
+    font-weight: 700;
+}
+
+.import-conflicts__observations {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+@media (min-width: 900px) {
+    .import-conflicts__observations {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.import-conflicts__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.import-conflicts__picker {
+    margin-block-start: 8px;
+}
+
+.import-conflicts__batch {
+    align-self: start;
+    max-inline-size: 100%;
+}
+
+.import-conflicts__list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+}
+
+.import-conflicts__summary {
+    cursor: pointer;
+}
+
+.import-conflicts__summary--strong {
+    font-weight: 700;
+}
+
+.import-conflicts__summary--heading {
+    font-size: 1.15em;
+    font-weight: 500;
+}
+
+.import-conflicts__review {
+    align-self: start;
+}

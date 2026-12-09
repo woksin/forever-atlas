@@ -1,0 +1,61 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.scorecard-text {
+    margin: 0;
+}
+
+.scorecard-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.scorecard-heading {
+    margin: 0;
+    font-size: 1.143em;
+    font-weight: 500;
+}
+
+.scorecard-scroll {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.scorecard-table {
+    width: 100%;
+    border-collapse: collapse;
+    /* Relative to the app's body size so the text scale preference still applies. */
+    font-size: 0.929em;
+    line-height: 1.43;
+}
+
+.scorecard-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+}
+
+.scorecard-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+:root[data-density='compact'] .scorecard-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .scorecard-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .scorecard-table {
+        min-width: 560px;
+    }
+
+    .scorecard-table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}

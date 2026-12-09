@@ -1,0 +1,203 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.sources-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sources-stack--start {
+    align-items: flex-start;
+}
+
+.sources-stack--tight {
+    gap: 4px;
+}
+
+.sources-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sources-text {
+    margin: 0;
+}
+
+.sources-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.sources-muted-caption {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.sources-note {
+    margin: 0 0 8px;
+    color: var(--cratis-text-color-secondary);
+}
+
+.sources-subheading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-semibold, 600);
+}
+
+.sources-heading {
+    margin: 0;
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.sources-table-region {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 8px;
+}
+
+.sources-table-region--short {
+    max-block-size: 360px;
+    overflow-y: auto;
+}
+
+.sources-number {
+    text-align: right !important;
+}
+
+.sources-banner {
+    margin-block-end: 16px;
+}
+
+.sources-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sources-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+}
+
+.sources-card__facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.sources-fact {
+    flex: 1 1 180px;
+    min-inline-size: 180px;
+}
+
+.sources-card__capabilities {
+    margin: 0;
+    padding-inline-start: 20px;
+}
+
+.sources-card__capabilities li {
+    margin: 0;
+}
+
+.sources-import {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.sources-import__fields {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.sources-preference__item {
+    margin-block-end: 8px;
+}
+
+.sources-preference__list {
+    margin-block: 0;
+    padding-inline-start: 24px;
+}
+
+.sources-preference__row > button,
+.sources-preference__row > .sources-preference__age {
+    inline-size: 100%;
+}
+
+.sources-preference__age {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 0;
+}
+
+.sources-preference__name {
+    min-inline-size: 0;
+}
+
+@media (min-width: 600px) {
+    .sources-preference__row > button,
+    .sources-preference__row > .sources-preference__age {
+        inline-size: auto;
+    }
+
+    .sources-preference__name {
+        min-inline-size: 175px;
+    }
+}
+
+.sources-import--scan {
+    align-items: flex-start;
+    inline-size: 100%;
+}
+
+.sources-warning {
+    color: var(--cratis-warning-text);
+}
+
+.sources-actions > button {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .sources-actions > button {
+        inline-size: auto;
+    }
+}
+
+.sources-file {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    padding: 6px 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.sources-file[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.sources-file:focus-within {
+    outline: var(--cratis-focus-outline, 2px solid Highlight);
+    outline-offset: var(--cratis-focus-outline-offset, 2px);
+}
+
+/* Visually hidden but still focusable and operable by keyboard. */
+.sources-file__input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    cursor: inherit;
+}

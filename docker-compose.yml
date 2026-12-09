@@ -1,0 +1,137 @@
+# Single machine, one app, one Chronicle kernel. Do not publish Chronicle ports.
+services:
+  storage-init:
+    image: &data-tool busybox:1.37.0-uclibc@sha256:7aa3d3c53cc1ed823c6a5967ebaac87700a5b0766af45ff599dbca3506c8b072
+    platform: linux/amd64
+    network_mode: none
+    volumes:
+      - atlas-data:/data
+    command: [sh, -ec, 'mkdir -p /data/state && chown 1654:1654 /data /data/state && chmod 0700 /data /data/state']
+
+  chronicle:
+    # The bundle tag is the app version. The Dockerfile pins upstream Chronicle to
+    # 19.208.0 (the app's client version), not the Aspire development package version.
+    image: forever-atlas/chronicle:${FA_VERSION:?Set FA_VERSION to the bundle version}
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: packaging/Dockerfile
+      target: chronicle
+    platform: linux/amd64
+    user: '1654:1654'
+    restart: unless-stopped
+    stop_grace_period: 2m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: &bounded-logs
+      driver: local
+      options:
+        max-size: 10m
+        max-file: '3'
+    depends_on:
+      storage-init:
+        condition: service_completed_successfully
+    volumes:
+      - atlas-data:/data
+      - type: bind
+        source: ./certs/chronicle-tls.pfx
+        target: /certs/chronicle-tls.pfx
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ./certs/chronicle-encryption.pfx
+        target: /certs/chronicle-encryption.pfx
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      Logging__Console__FormatterName: json
+      Cratis__Chronicle__Storage__Type: Sqlite
+      Cratis__Chronicle__Storage__ConnectionDetails: Data Source=/data/state/chronicle.db
+      Cratis__Chronicle__Health__Port: '35001'
+      Cratis__Chronicle__Health__Tls: 'false'
+      Cratis__Chronicle__Health__Exclusive: 'true'
+      Cratis__Chronicle__Tls__CertificatePath: /certs/chronicle-tls.pfx
+      Cratis__Chronicle__Tls__CertificatePassword: ${FA_TLS_PASSWORD:?Set a TLS PFX password}
+      Cratis__Chronicle__EncryptionCertificate__CertificatePath: /certs/chronicle-encryption.pfx
+      Cratis__Chronicle__EncryptionCertificate__CertificatePassword: ${FA_ENCRYPTION_PASSWORD:?Set an encryption PFX password}
+      Cratis__Chronicle__Authentication__AdminUser__Password: ${FA_ADMIN_PASSWORD:?Set an initial admin password}
+      Cratis__Chronicle__Authentication__EnforceDestructiveOperations: 'true'
+      Cratis__Chronicle__Authentication__EnforceStoreEntitlements: 'true'
+      Cratis__Chronicle__Clients__0__ClientId: forever-atlas
+      Cratis__Chronicle__Clients__0__ClientSecret: ${FA_CLIENT_SECRET:?Set a Chronicle client secret}
+      Cratis__Chronicle__Clients__0__EventStores__0__EventStore: ForeverAtlas
+      Cratis__Chronicle__Clients__0__EventStores__0__Access: Read, Append, Manage
+    healthcheck:
+      test: [CMD, /bin/busybox, wget, -q, -O, /dev/null, 'http://127.0.0.1:35001/health/ready']
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 90s
+
+  app:
+    image: forever-atlas/app:${FA_VERSION:?Set FA_VERSION to the bundle version}
+    pull_policy: never
+    build:
+      context: .
+      dockerfile: packaging/Dockerfile
+      target: app
+    platform: linux/amd64
+    user: '1654:1654'
+    restart: unless-stopped
+    stop_grace_period: 2m
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    logging: *bounded-logs
+    depends_on:
+      chronicle:
+        condition: service_healthy
+    # The app listens on the private bridge; only host loopback reaches its published port.
+    ports:
+      - '127.0.0.1:${FA_PORT:-8080}:8080'
+    volumes:
+      # Share the Chronicle SQLite sink and retain one offline backup of /data/state (ADR 0090).
+      - atlas-data:/data
+      - type: bind
+        source: ./certs/ca.pem
+        target: /certs/ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      LocalWeb__PublishedPort: ${FA_PORT:-8080}
+      AllowedHosts: 'localhost;127.0.0.1;[::1]'
+      ConnectionStrings__Cratis: Data Source=/data/state/chronicle+ForeverAtlas.db
+      Storage__ChronicleDatabasePath: /data/state/chronicle.db
+      Storage__DataDirectory: /data
+      ConnectionStrings__Market: Data Source=/data/state/market.db
+      Cratis__Chronicle__ConnectionString: chronicle://forever-atlas:${FA_CLIENT_SECRET:?Set a Chronicle client secret}@chronicle:35000
+      Cratis__Chronicle__Tls__SkipCertificateValidation: 'false'
+      Cratis__Chronicle__Tls__CaCertificatePath: /certs/ca.pem
+      HealthChecks__Expose: 'true'
+      Logging__Console__FormatterName: json
+      Logging__LogLevel__Microsoft.EntityFrameworkCore: Warning
+    healthcheck:
+      test: [CMD, /bin/busybox, wget, -q, -O, /dev/null, 'http://127.0.0.1:8080/health']
+      interval: 10s
+      timeout: 6s
+      retries: 6
+      start_period: 60s
+
+  data-tool:
+    profiles: [maintenance]
+    image: *data-tool
+    platform: linux/amd64
+    user: '1654:1654'
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    volumes:
+      - atlas-data:/data
+
+volumes:
+  atlas-data:

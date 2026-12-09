@@ -1,0 +1,29 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.addon-session-import {
+    display: grid;
+    gap: 12px;
+    padding: 12px;
+}
+
+.addon-session-import__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.addon-session-import__note,
+.addon-session-import__status {
+    margin: 0;
+}
+
+.addon-session-import__note {
+    color: var(--cratis-text-color-secondary);
+}
+
+.addon-session-import__file {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}

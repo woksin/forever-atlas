@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <TargetFramework>net11.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <LangVersion>latest</LangVersion>
+    </PropertyGroup>
+    <ItemGroup>
+        <InternalsVisibleTo Include="ForeverAtlas.Specs" />
+        <Compile Include="../ForeverAtlas.Infrastructure/Http/BoundedHttpResponse.cs" Link="Http/BoundedHttpResponse.cs" />
+        <Compile Include="../ForeverAtlas/Agenda/Lockouts/BossAttempts/BossAttemptRow.cs" Link="BossAttemptRow.cs" />
+        <Compile Include="../ForeverAtlas/Characters/Performance/PerformanceRow.cs" Link="PerformanceRow.cs" />
+        <Compile Include="../ForeverAtlas/Market/Providers/Auctionator/AuctionatorShoppingLists.cs" Link="AuctionatorShoppingLists.cs" />
+        <Compile Include="../ForeverAtlas/Accounts/Import/SavedVariables/Lua*.cs" Link="SavedVariables/%(Filename)%(Extension)" />
+        <Compile Include="../ForeverAtlas/Accounts/Import/SavedVariables/AtlasPrivateSavedVariables.cs" Link="SavedVariables/AtlasPrivateSavedVariables.cs" />
+        <Compile Include="../ForeverAtlas/Diagnostics/Logging/ProcessFailure.cs" Link="Diagnostics/ProcessFailure.cs" />
+        <Compile Include="../ForeverAtlas/Diagnostics/Redaction/Redaction.cs" Link="Diagnostics/Redaction.cs" />
+        <Compile Include="../ForeverAtlas/Settings/Addons/Report/OwnInstallIssue.cs" Link="OwnInstallIssue.cs" />
+        <Compile Include="../ForeverAtlas/Settings/SetupVault/AddonSetupDetails.cs" Link="Settings/SetupVault/AddonSetupDetails.cs" />
+    </ItemGroup>
+</Project>

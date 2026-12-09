@@ -1,0 +1,87 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.login-checklist[data-cratis-part='root'] {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+}
+
+.login-checklist__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.login-checklist__accordion {
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+}
+
+.login-checklist__summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 12px 16px;
+    cursor: pointer;
+    list-style: none;
+}
+
+.login-checklist__summary::-webkit-details-marker {
+    display: none;
+}
+
+.login-checklist__summary::after {
+    content: '▾';
+}
+
+.login-checklist__accordion[open] > .login-checklist__summary::after {
+    transform: rotate(180deg);
+}
+
+.login-checklist__accordion-content {
+    padding: 0 16px 16px;
+}
+
+.login-checklist__compact-title {
+    margin: 0;
+}
+
+.login-checklist__evidence {
+    display: grid;
+    gap: 8px;
+    overflow-wrap: anywhere;
+}
+
+.login-checklist__text {
+    margin: 0;
+}
+
+.login-checklist__text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.login-checklist__caption {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.login-checklist__list {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+}
+
+.login-checklist__line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+}
+
+@media (min-width: 600px) {
+    .login-checklist[data-cratis-part='root'] {
+        padding: 16px;
+    }
+}

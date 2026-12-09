@@ -1,0 +1,52 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const updatesText = defineTranslations('en', {
+    title: 'Versions and updates',
+    app: 'Installed app',
+    addon: 'Installed Forever Atlas addon',
+    schema: 'Supported SavedVariables schema',
+    unknown: 'Unknown',
+    addonScanned: 'From the Connector scan at {time}.',
+    addonUnknown: 'Run a Connector addon inventory scan for this workspace to report the installed addon version.',
+    channel: 'Release channel',
+    channelHelp: 'Stable excludes prereleases. Beta includes stable releases and prereleases. This choice applies to this browser only.',
+    stable: 'Stable',
+    beta: 'Beta',
+    checkHelp: 'Checking reads the public Forever Atlas release feed on GitHub. Nothing is downloaded or installed.',
+    check: 'Check for a newer release',
+    checking: 'Checking for a newer release…',
+    disabled: 'Release checks are disabled on this installation.',
+    unavailable: 'Could not check for releases. This installation may be offline or the feed unavailable. Try again later.',
+    noNewer: 'No newer release was found in the feed for this channel.',
+    newer: 'Newer release: {release}',
+    published: 'Published {date}',
+    prerelease: 'Prerelease',
+    openRelease: 'View release on GitHub',
+}, {
+    nb: {
+        title: 'Versjoner og oppdateringer',
+        app: 'Installert app',
+        addon: 'Installert Forever Atlas-tillegg',
+        schema: 'Støttet SavedVariables-skjema',
+        unknown: 'Ukjent',
+        addonScanned: 'Fra Connector-skanningen {time}.',
+        addonUnknown: 'Kjør en skanning av tillegg med Connector for dette arbeidsområdet for å rapportere installert versjon.',
+        channel: 'Utgivelseskanal',
+        channelHelp: 'Stabil utelater forhåndsutgivelser. Beta inkluderer stabile utgivelser og forhåndsutgivelser. Valget gjelder bare denne nettleseren.',
+        stable: 'Stabil',
+        beta: 'Beta',
+        checkHelp: 'Sjekken leser den offentlige utgivelsesfeeden til Forever Atlas på GitHub. Ingen oppdatering blir lastet ned eller installert.',
+        check: 'Se etter en nyere utgivelse',
+        checking: 'Ser etter en nyere utgivelse …',
+        disabled: 'Søk etter nyere utgivelser er slått av på denne installasjonen.',
+        unavailable: 'Kunne ikke se etter utgivelser. Installasjonen kan være frakoblet, eller feeden er utilgjengelig. Prøv igjen senere.',
+        noNewer: 'Fant ingen nyere utgivelse i feeden for denne kanalen.',
+        newer: 'Nyere utgivelse: {release}',
+        published: 'Publisert {date}',
+        prerelease: 'Forhåndsutgivelse',
+        openRelease: 'Se utgivelsen på GitHub',
+    },
+});

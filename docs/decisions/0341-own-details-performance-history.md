@@ -1,0 +1,20 @@
+# ADR 0341: Own-character performance history from Details!
+
+**Status:** Implemented, unverified (B-535).
+
+## Decision
+
+Read one explicitly mapped `WTF/Account/<account>/<realm>/<character>/SavedVariables/Details.lua` per own character from an approved WoW root. Upstream Details!'s `Details.toc` declares `_detalhes_database` per character, and `functions/savedata.lua` assigns its segment history there. This is source-code evidence for a candidate, not a Forever compatibility claim. Do not discover or read account-wide `Details.lua`, `Details_DataStorage.lua`, backups or alternate files for this adapter. Paths are confined and links refused. No game addon changes or in-game collection.
+
+## Candidate layout, unverified until consented samples
+
+- `_detalhes_database.tabela_historico.tabelas` contains dated boss segments. Use `is_boss.id`, `is_boss.name`, `timeEnd` (Unix seconds), and the positive difference between `end_time` and `start_time`. Do not use overall totals, trash, untimed segments or attempt counts from other addons.
+- In damage and healing containers 1 and 2, accept only an unambiguous `_ActorTable` entry whose `nome` matches the selected character folder (or the character plus normalized realm from that path), with a `Player-` GUID and combat-log flags identifying the player as `MINE`. The per-character file and ownership flags are required even for an unqualified character label. If both accepted entries exist, their GUIDs must agree. Treat `total` as Details!'s own actor-attributed amount, and read `damage_taken` only on the own damage actor. Count entries marked `dead` in `last_events_tables` only against that actor's unique label in the damage container. No other actor rows, names, GUIDs, spells, target breakdowns, death recaps, source paths or raw source text leave the Connector. Only bounded encounter metadata and numeric metrics enter the command. Missing metrics are not zero; an explicitly saved empty death table can establish zero deaths.
+- Group by encounter ID and show the measurements oldest to newest, with sample size and file age for the latest contributing file. DPS/HPS use the full encounter duration, not Details!'s active time. No scores, comparisons with other players, gear advice, or inferred causes for changes.
+- Show existing equipment and talent evidence only if observed before the fight on the same local night; the item level averages only the slots with an observed level. There is no reconstruction of earlier gear or talents when the retained snapshot does not fit. Consumables come from own-character item-use evidence in a single complete imported raid-log segment covering the encounter. Use that raid's start date for same-night context across midnight; otherwise use the fight start date. Missing or ambiguous evidence is *Not observed*, not an estimate or a claim that nothing was used.
+
+## Import and storage bounds
+
+At most 16 unique mappings. Sync skips files over 8 MiB before buffering and `doctor` identifies the limit without disclosing paths. The literal Lua parser is bounded separately for this source: depth 24, 8 KiB strings, 240,000 entries, 16,384 entries per table and 480,001 nodes. No global limit changes. Cap the Arc JSON body at 128 KiB before binding, keep at most 128 rows per import and 128 recent rows per character, and validate labels (120 UTF-8 bytes), IDs, dates, durations (0.1 seconds to 4 hours), totals (zero to 10¹²) and deaths (zero to 256) server-side. Older files and unchanged rows do not add events. Accepted changes append an own-character observation to Chronicle for replay; the event and source are workspace-erasure scoped. Portable workspace export does not include these re-readable observations. No usage of the addon's `StorageBudget.lua`: no addon data is written.
+
+See [Connector setup](../integrations/connector.md#own-details-performance-history). Build, proxy generation, Connector sync, browser behavior and erasure replay have not been verified. Check the candidate layout and rights with consented samples before advertising support for a particular Details!/Forever version.

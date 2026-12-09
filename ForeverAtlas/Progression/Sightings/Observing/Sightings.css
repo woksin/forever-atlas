@@ -1,0 +1,29 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.sightings-text {
+    margin: 0;
+}
+
+.sightings-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.sightings-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sightings-item {
+    padding-block: 8px;
+}
+
+.sightings-primary {
+    display: block;
+}
+
+.sightings-secondary {
+    display: block;
+    color: var(--cratis-text-color-secondary);
+}

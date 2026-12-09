@@ -1,0 +1,314 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { useCallback, useId, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, NumberInput, TextInput } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
+import { Guid } from '@cratis/fundamentals';
+import { fillTemplate } from '../../Localization/fillTemplate';
+import { UpgradesForCharacter } from './Upgrades/Upgrades';
+import { SelectTargetBuild } from './BuildSelection/BuildSelection';
+import { SetGearUpgradeGoal } from './GoalSetting/GoalSetting';
+import { CloseGearUpgradeGoal } from './GoalClosing/GoalClosing';
+import { SaveCustomStatWeights, WeightSetsInWorkspace } from './WeightSets/WeightSets';
+import { ActiveCatalog } from '../Catalog/Versions/Versions';
+import { CompletenessChip } from '../../Design/CompletenessChip';
+import { QueryState } from '../../Design/QueryState';
+import { formatRelative } from '../../Design/format';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import {
+    CatalogNotice, DemoChip, Notes, Panel, RunError, copperOrUnknown, label, minutesRange, stateSeverity, useProgressionLabels, useRunner,
+} from '../progressionShared';
+import { CommandRunViewModel } from '../CommandRunViewModel';
+import { progressionText } from '../progressionText';
+import { gearText, GearText } from './gearText';
+import { NativeCardTable } from '../../Design/NativeCardTable';
+import './Gear.css';
+
+type Upgrades = NonNullable<ReturnType<typeof UpgradesForCharacter.use>[0]['data']>;
+type Slot = Upgrades['slots'][number];
+type Candidate = Slot['candidates'][number];
+
+type Num = (value: number, fractionDigits?: number) => string;
+
+const score = (value: number | undefined | null, num: Num): string => value == null ? '—' : num(Number(value), 1);
+const signed = (value: number | undefined | null, num: Num, unknown: string): string => value == null ? unknown : `${Number(value) > 0 ? '+' : ''}${num(Number(value), 1)}`;
+const percent = (value: number | undefined | null, num: Num, text: GearText['tab']): string => value == null ? '' : fillTemplate(text.ofSlot, { percent: num(Number(value) * 100, 1) });
+const stats = (values: { stat: unknown; value: number }[], withSign = false): string =>
+    values.length === 0 ? '—' : values.map(v => `${withSign && Number(v.value) > 0 ? '+' : ''}${v.value} ${String(v.stat)}`).join(', ');
+
+const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: () => void }) => {
+    const { paths, common } = useTranslation(gearText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
+    const { number } = useMessageFormat();
+    return (
+    <Dialog title={candidate?.name ?? ''} placement='end' width='min(460px, 100vw)' visible={!!candidate}
+        buttons={null} dismissable initialFocus={DialogInitialFocus.Content} closeAriaLabel={common.close} onClose={() => onClose()}>
+        {candidate && (
+            <div className='gear-stack gear-stack--roomy'>
+                <p className='gear-text gear-muted'>
+                    {fillTemplate(paths.provenance, { bind: label(labels.bindRules, candidate.bind, shared.unknown), source: candidate.provenance.source, build: String(candidate.provenance.gameBuild), license: candidate.provenance.licenseLabel })}
+                </p>
+                {candidate.heldByCharacter && <div><Tag severity='success' value={paths.held} /></div>}
+                {candidate.sourceUnknown && <p className='gear-text gear-muted'>{paths.sourceUnknown}</p>}
+                {candidate.paths.map(path => (
+                    <div key={path.pathKey} className='gear-stack gear-stack--tight gear-section--ruled'>
+                        <div className='gear-row'>
+                            <h3 className='gear-heading'>{label(labels.acquisitionKinds, path.kind, shared.unknown)}</h3>
+                            <Tag severity='secondary' value={label(labels.evidenceLabels, path.evidence, shared.unknown)} />
+                            {path.blocked && <Tag severity='danger' value={paths.blocked} />}
+                        </div>
+                        <p className='gear-text'>{path.description}</p>
+                        {Number(path.kind) === 0 && (
+                            <p className='gear-text'>
+                                {path.dropChance != null
+                                    ? fillTemplate(paths.chance, { percent: number(Number(path.dropChance) * 100, 1), samples: path.sampleCount ?? paths.samplesUnknown, confidence: label(labels.confidences, path.chanceConfidence, shared.unknown).toLowerCase(), attempts: path.expectedAttempts ?? '' })
+                                    : paths.chanceUnknown}
+                                {path.attemptsPerWeek != null ? fillTemplate(paths.perWeek, { count: path.attemptsPerWeek }) : ''}
+                            </p>
+                        )}
+                        <p className='gear-text'>{fillTemplate(paths.cost, { time: minutesRange(path.minutesLow, path.minutesHigh, shared), cost: copperOrUnknown(path.costCopper, shared.unknown) })}{path.affordable === false ? paths.unaffordable : ''}</p>
+                        {path.prerequisites.map(p => (
+                            <div key={p.key} className='gear-row'>
+                                <Tag severity={stateSeverity(p.state, 1, 2)} value={label(labels.prerequisiteStates, p.state, shared.unknown)} />
+                                <span>{fillTemplate(paths.prerequisite, { label: p.label, detail: p.detail })}</span>
+                            </div>
+                        ))}
+                        {path.notes.map(note => <span key={note} className='gear-muted gear-caption'>{note}</span>)}
+                        {path.missingEvidence.map(missing => <span key={missing} className='gear-warning gear-caption'>{missing}</span>)}
+                    </div>
+                ))}
+                {candidate.ownedByAlts.length > 0 && (
+                    <div className='gear-stack gear-stack--tight gear-section--ruled'>
+                        <h3 className='gear-heading'>{paths.heldByOthers}</h3>
+                        {candidate.ownedByAlts.map(owned => (
+                            <p key={`${owned.characterId}-${owned.where}`} className='gear-text'>
+                                {fillTemplate(paths.heldBy, { name: String(owned.name), where: owned.where, transfer: label(labels.transferStates, owned.transfer, shared.unknown), note: owned.note })}
+                            </p>
+                        ))}
+                    </div>
+                )}
+                <Button variant='ghost' onClick={onClose}>{common.close}</Button>
+            </div>
+        )}
+    </Dialog>
+    );
+};
+
+const BuildSelector = withViewModel<CommandRunViewModel, { characterId: Guid; workspaceId: Guid; current?: Upgrades['weights']; onChanged: () => void }>(CommandRunViewModel, ({ viewModel, props: { characterId, workspaceId, current, onChanged } }) => {
+    const [catalog] = ActiveCatalog.use();
+    const [custom] = WeightSetsInWorkspace.use({ workspaceId });
+    const [select] = SelectTargetBuild.use();
+    const { build } = useTranslation(gearText);
+    const labels = useProgressionLabels();
+    const { run, error, busy } = useRunner(viewModel, onChanged);
+    const [role, setRole] = useState<number>(current ? Number(current.role) : 2);
+    const [stage, setStage] = useState(current?.stage ?? 'Leveling');
+    const [weightSet, setWeightSet] = useState(current?.key ?? '');
+    const options = [
+        ...(catalog.data?.weightSets ?? []).map(set => ({ key: set.key, name: fillTemplate(build.fixtureSet, { name: set.name, version: set.version }), version: set.version })),
+        ...custom.data.map(set => ({ key: set.id.toString(), name: fillTemplate(build.customSet, { name: set.name, source: set.sourceLabel, version: set.version }), version: set.version })),
+    ];
+    const chosen = options.find(option => option.key === weightSet);
+    const roleOptions = labels.gearRoles.map((name, index) => ({ value: index, label: name }));
+    const roleId = useId();
+    const stageId = useId();
+    const weightSetId = useId();
+
+    const submit = () => {
+        if (!chosen) return;
+        select.characterId = characterId as never;
+        select.role = role as never;
+        select.stage = stage;
+        select.weightSetKey = chosen.key;
+        select.weightSetVersion = chosen.version;
+        run(select);
+    };
+
+    return (
+        <div className='gear-stack'>
+            <div className='gear-form-row gear-form-row--wrap'>
+                <div className='gear-field gear-field--role'>
+                    <label id={`${roleId}-label`} htmlFor={roleId}>{build.role}</label>
+                    <Dropdown id={roleId} aria-labelledby={`${roleId}-label`} options={roleOptions} optionValue='value' optionLabel='label' value={role}
+                        onChange={next => { if (next != null) setRole(Number(next)); }} />
+                </div>
+                <div className='gear-field gear-field--auto'>
+                    <label htmlFor={stageId}>{build.stage}</label>
+                    <TextInput id={stageId} value={stage} onChange={setStage} maxLength={60} />
+                </div>
+                <div className='gear-field gear-field--weights'>
+                    <label id={`${weightSetId}-label`} htmlFor={weightSetId}>{build.weightSet}</label>
+                    <Dropdown id={weightSetId} aria-labelledby={`${weightSetId}-label`} options={options} optionValue='key' optionLabel='name' value={chosen ? weightSet : undefined}
+                        onChange={next => { if (next != null) setWeightSet(String(next)); }} />
+                </div>
+                <Button onClick={submit} disabled={busy || !chosen || !stage.trim()}>{build.select}</Button>
+            </div>
+            <RunError error={error} />
+        </div>
+    );
+});
+
+const WeightEditor = withViewModel<CommandRunViewModel, { workspaceId: Guid }>(CommandRunViewModel, ({ viewModel, props: { workspaceId } }) => {
+    const [catalog] = ActiveCatalog.use();
+    const { weights: text } = useTranslation(gearText);
+    const [save] = SaveCustomStatWeights.use();
+    const nameId = useId();
+    const [name, setName] = useState('');
+    const [values, setValues] = useState<Record<string, number | null>>({});
+    const done = useCallback(() => { setName(''); setValues({}); }, []);
+    const { run, error, busy } = useRunner(viewModel, done);
+    const statKeys = (catalog.data?.stats ?? []).map(String);
+    const weights = statKeys.map(stat => ({ stat, value: values[stat] })).filter((w): w is { stat: string; value: number } => w.value != null && Number.isFinite(w.value));
+
+    const submit = () => {
+        save.workspaceId = workspaceId as never;
+        save.name = name;
+        save.weights = weights as never;
+        save.sourceLabel = 'Entered manually';
+        run(save);
+    };
+
+    return (
+        <div className='gear-stack'>
+            <p className='gear-text gear-muted'>{text.intro}</p>
+            <div className='gear-row'>
+                <div className='gear-field gear-field--auto'>
+                    <label htmlFor={nameId}>{text.name}</label>
+                    <TextInput id={nameId} value={name} onChange={setName} maxLength={80} />
+                </div>
+                {statKeys.map(stat => (
+                    <div key={stat} className='gear-field gear-field--stat'>
+                        <label htmlFor={`${nameId}-${stat}`}>{stat}</label>
+                        <NumberInput id={`${nameId}-${stat}`} value={values[stat] ?? null} onChange={next => setValues(previous => ({ ...previous, [stat]: next }))} maximumFractionDigits={20} />
+                    </div>
+                ))}
+                <Button variant='ghost' onClick={submit} disabled={busy || !name.trim() || weights.length === 0}>{text.save}</Button>
+            </div>
+            <RunError error={error} />
+        </div>
+    );
+});
+
+/** Slots, build selector, weights and the upgrade table of one character. */
+export const GearTab = withViewModel<CommandRunViewModel, { characterId: Guid; workspaceId: Guid }>(CommandRunViewModel, ({ viewModel, props: { characterId, workspaceId } }) => {
+    const { common, tab } = useTranslation(gearText);
+    const { common: shared } = useTranslation(progressionText);
+    const labels = useProgressionLabels();
+    const { number } = useMessageFormat();
+    const [result, perform] = UpgradesForCharacter.use({ characterId });
+    const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
+    const [setGoal] = SetGearUpgradeGoal.use();
+    const [closeGoal] = CloseGearUpgradeGoal.use();
+    const { run, error, busy } = useRunner(viewModel, refresh);
+    const [open, setOpen] = useState<Candidate>();
+    const data = result.isReady && result.hasData ? result.data : undefined;
+
+    const goalFor = (slot: Slot, candidate: Candidate) => {
+        setGoal.workspaceId = workspaceId;
+        setGoal.characterId = characterId as never;
+        setGoal.slot = slot.slot;
+        setGoal.item = candidate.item as never;
+        setGoal.pathKey = candidate.paths.find(path => !path.blocked)?.pathKey ?? candidate.paths[0]?.pathKey as never;
+        run(setGoal);
+    };
+    const close = (slot: Slot, reason: number) => {
+        closeGoal.workspaceId = workspaceId;
+        closeGoal.characterId = characterId as never;
+        closeGoal.slot = slot.slot;
+        closeGoal.reason = reason as never;
+        run(closeGoal);
+    };
+
+    return (
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={tab.notFound}>
+            {data && (
+                <div className='gear-stack gear-stack--roomy'>
+                    <CatalogNotice catalog={data.catalog} />
+                    <Notes title={tab.blocking} items={data.blocking} severity='warning' />
+                    <Panel title={tab.targetBuild} action={<DemoChip isDemo={data.isDemo} />}>
+                        {data.weights ? (
+                            <p className='gear-text'>
+                                {fillTemplate(tab.buildLine, { role: label(labels.gearRoles, data.weights.role, shared.unknown), stage: data.weights.stage, name: data.weights.name, version: data.weights.version, source: data.weights.sourceLabel, build: String(data.weights.gameBuild) })}
+                                {' '}{fillTemplate(tab.weightsLine, { weights: stats(data.weights.weights) })}
+                            </p>
+                        ) : <p className='gear-text gear-muted'>{tab.noBuild}</p>}
+                        <BuildSelector key={data.weights?.key ?? 'none'} characterId={characterId} workspaceId={workspaceId} current={data.weights} onChanged={refresh} />
+                        <WeightEditor workspaceId={workspaceId} />
+                    </Panel>
+                    <Panel title={tab.slotsTitle} action={
+                        <div className='gear-row'>
+                            <span className='gear-muted'>{fillTemplate(tab.observed, { when: data.equipmentObservedAt ? formatRelative(data.equipmentObservedAt) : tab.never })}</span>
+                            <CompletenessChip completeness={data.equipmentCompleteness} />
+                        </div>
+                    }>
+                        <RunError error={error} />
+                        <NativeCardTable aria-label={tab.tableLabel}>
+                            <thead>
+                                <tr>{[tab.columns.slot, tab.columns.item, tab.columns.stats, tab.columns.score, tab.columns.change, tab.columns.assessment, tab.columns.sources, ''].map((h, i) => <th key={i} scope='col'>{h}</th>)}</tr>
+                            </thead>
+                            <tbody>
+                                {data.slots.flatMap(slot => [
+                                    <tr key={`slot-${slot.slot}`} className='gear-slot-row'>
+                                        <th scope='row'><strong>{slot.slotName}</strong></th>
+                                        <td>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved}</td>
+                                        <td>{slot.equipped ? stats(slot.equipped.stats) : '—'}</td>
+                                        <td>{score(slot.currentScore, number)}</td>
+                                        <td>{tab.worn}</td>
+                                        <td />
+                                        <td />
+                                        <td>
+                                            {slot.goalItem != null && (
+                                                <div className='gear-row'>
+                                                    <Button variant='ghost' size='small' disabled={busy} onClick={() => close(slot, 0)}>{tab.goalAcquired}</Button>
+                                                    <Button variant='ghost' size='small' disabled={busy} onClick={() => close(slot, 1)}>{tab.abandonGoal}</Button>
+                                                </div>
+                                            )}
+                                        </td>
+                                    </tr>,
+                                    ...slot.candidates.map(candidate => (
+                                        <tr key={`slot-${slot.slot}-${candidate.item}`}>
+                                            <td />
+                                            <td>
+                                                {candidate.name}
+                                                {candidate.isGoal && <span className='gear-tag'><Tag severity='info' value={tab.goal} /></span>}
+                                                {candidate.heldByCharacter && <span className='gear-tag'><Tag severity='success' value={tab.heldChip} /></span>}
+                                            </td>
+                                            <td>
+                                                {stats(candidate.stats)}
+                                                {candidate.statDeltas.length > 0 && <div className='gear-muted gear-caption'>{stats(candidate.statDeltas, true)}</div>}
+                                            </td>
+                                            <td>{score(candidate.score, number)}</td>
+                                            <td>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</td>
+                                            <td>
+                                                <Tag severity={candidate.recommended ? 'success' : 'secondary'} value={label(labels.upgradeBuckets, candidate.bucket, shared.unknown)} />
+                                                {candidate.notRecommendedReasons.map(reason => <div key={reason} className='gear-muted gear-caption'>{reason}</div>)}
+                                            </td>
+                                            <td>
+                                                {candidate.sourceUnknown ? tab.sourceUnknown : candidate.paths.map(path => label(labels.acquisitionKinds, path.kind, shared.unknown)).join(', ')}
+                                                {candidate.ownedByAlts.length > 0 && <div className='gear-muted gear-caption'>{fillTemplate(tab.heldBy, { names: candidate.ownedByAlts.map(o => String(o.name)).join(', ') })}</div>}
+                                            </td>
+                                            <td>
+                                                <div className='gear-row'>
+                                                    <Button variant='ghost' size='small' onClick={() => setOpen(candidate)}>{tab.acquisition}</Button>
+                                                    {!candidate.isGoal && <Button variant='ghost' size='small' disabled={busy} onClick={() => goalFor(slot, candidate)}>{tab.setGoal}</Button>}
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    )),
+                                ])}
+                            </tbody>
+                        </NativeCardTable>
+                    </Panel>
+                    <Notes title={tab.notModeled} items={data.notModeled} />
+                    <PathsDrawer candidate={open} onClose={() => setOpen(undefined)} />
+                </div>
+            )}
+        </QueryState>
+    );
+});

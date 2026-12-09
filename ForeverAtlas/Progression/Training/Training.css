@@ -1,0 +1,119 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.training-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.training-stack--cozy {
+    gap: 12px;
+}
+
+.training-stack--tight {
+    gap: 4px;
+}
+
+.training-stack--start > :first-child {
+    align-self: flex-start;
+}
+
+.training-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+}
+
+.training-text,
+.training-heading,
+.training-body,
+.training-caption {
+    margin: 0;
+}
+
+.training-heading {
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.training-body {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.training-caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.training-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.training-error {
+    color: var(--cratis-danger-text);
+}
+
+.training-tag-gap {
+    margin-inline-start: 8px;
+}
+
+.training-field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.training-help {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.training-help--error {
+    color: var(--cratis-danger-text);
+}
+
+.training-scroll {
+    min-inline-size: 0;
+    overflow-x: auto;
+}
+
+.training-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.training-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+    vertical-align: top;
+}
+
+.training-table thead th {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+:root[data-density='compact'] .training-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .training-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .training-table {
+        min-inline-size: 560px;
+    }
+
+    .training-table :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}

@@ -1,0 +1,7 @@
+**
+!packaging/
+!packaging/Dockerfile
+!artifacts/
+!artifacts/publish/
+!artifacts/publish/linux-x64/
+!artifacts/publish/linux-x64/**

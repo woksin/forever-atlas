@@ -1,0 +1,93 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.drop-target-card {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+}
+
+.drop-target-card__title {
+    margin: 0;
+    font-size: 1.2em;
+}
+
+.drop-target-card__secondary,
+.drop-target-card__caption {
+    color: var(--cratis-text-color-secondary);
+}
+
+.drop-target-card__secondary {
+    margin: 0;
+}
+
+.drop-target-card__caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.drop-target-card__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+}
+
+.drop-target-card__row--form > button,
+.drop-target-card__row--form > .drop-target-card__field,
+.drop-target-card__row--form > .MuiTextField-root {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .drop-target-card__row--form > button,
+    .drop-target-card__row--form > .drop-target-card__field,
+    .drop-target-card__row--form > .MuiTextField-root {
+        inline-size: auto;
+    }
+}
+
+.drop-target-card__metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+}
+
+.drop-target-card__chip--obtained {
+    color: var(--cratis-success-text);
+}
+
+.drop-target-card__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.drop-target-card__field > small {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.drop-target-card__field > .drop-target-card__invalid {
+    color: var(--cratis-red-500);
+}
+
+@media (min-width: 600px) {
+    .drop-target-card__field--count {
+        inline-size: 110px;
+    }
+
+    .drop-target-card__field--estimate {
+        min-inline-size: 220px;
+    }
+}
+
+.drop-target-card__summary {
+    cursor: pointer;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.drop-target-card__list {
+    margin-block: 4px;
+    padding-inline-start: 24px;
+}

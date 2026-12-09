@@ -1,0 +1,26 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.workspace-erasure {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.workspace-erasure h4,
+.workspace-erasure p {
+    margin: 0;
+}
+
+/* The dialog confirms an irreversible erasure, so its confirm button carries the critical tone the Button already defines. */
+.workspace-erasure__confirm {
+    --cratis-button-tone: var(--cratis-danger-foreground, var(--cratis-danger-background));
+    --cratis-button-fill: var(--cratis-danger-background);
+    --cratis-button-fill-text: var(--cratis-danger-text);
+}
+
+.workspace-erasure__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}

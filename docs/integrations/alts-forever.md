@@ -1,0 +1,26 @@
+# Alts Forever
+
+**Source shape verified; live Forever client not verified.** This is a read-only data integration with KadmaiDev’s [Alts Forever](https://www.curseforge.com/wow/addons/alts-forever), not an addon dependency. Format pinned to [v1.16.0, commit `21735c9fa6f7463d38864c19f980a8fa17f1706e`](https://github.com/KadmaiDev/AltsForever/tree/21735c9fa6f7463d38864c19f980a8fa17f1706e). The public repository confirms the format in [`AltsForever.toc`](https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/AltsForever.toc), [`Core.lua`](https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/Core.lua), [`Scanner.lua`](https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/Scanner.lua), [`Gear.lua`](https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/Gear.lua), [`Professions.lua`](https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/Professions.lua) and [`Sync.lua`](https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/Sync.lua). None of the upstream executable Lua is used or distributed.
+
+After logging out or reloading WoW manually, use **Welcome → Alts Forever** or the SavedVariables upload in Settings. Pick `<client>/WTF/Account/<account>/SavedVariables/AltsForever.lua`; do not send the account folder itself. Generate a random account token once; reuse it for this account and pass it as `accountToken` in the [connector configuration](connector.md). Use a different token for each original game account. Changing it creates a separate identity; the app does not link characters by name. Review the detected format, duplicate and conflict warnings before confirming. `fixtures/savedvariables/AltsForever.v2.lua` is synthetic.
+
+| Upstream | Canonical v1 |
+| --- | --- |
+| `AltsForeverDB.v`, `chars` | v2 name keys; legacy v1 name/realm keys supported using `Core.lua`’s migration shape. One newest timestamped entry per name; no automatic matching across accounts or addons. |
+| `seen`, `updated`, `bankAt` | Upstream Unix seconds; newest defensible character observation and section-specific timestamps where available. Untimestamped characters are skipped. |
+| `realm` and root `rulesets` | Known ruleset codes only. Region and client build stay unknown; missing identity context can be filled in the app. |
+| `bags`, `bank` | Item IDs and totals at synthetic aggregate locations; partial, not empty when absent. No implied item variants. |
+| `gear`, `profs`, `profMax`, `money` | Item IDs parsed from equipped links; partial profession skill/max only; observed nonnegative copper including zero. No guessed recipe IDs. |
+| `syncWith`, guild/mail and unrelated tables | Skip characters marked as externally synced; other synced copies can still exist. Prefer the original account. No mail, chat, account labels, credentials or unrelated data are normalized. The local preview receives the selected file to parse it; raw file content is not intended for event or audit storage. |
+
+**Storage capacity: not available.** The verified `bags` and `bank` maps contain aggregate item quantities, not container sizes or free slots. `bankAt` dates the item observation, not capacity.
+
+The opaque canonical character key is derived from the upstream name within the account token, so a rename without an upstream stable identifier needs manual reconciliation (not automatic in M1). A content hash identifies a batch for this account. Exact same-named characters recovered from v1 in multiple rulesets can be ambiguous: the newest is used with a warning, not summed. Unsupported layout versions fail preview instead of guessing.
+
+## Instance entries and lockouts
+
+The same v1.16.0 pin's [`Lockouts.lua`](https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/Lockouts.lua) verifies `chars[key].saves` as `{ [instance name] = reset epoch seconds }` (saved or extended), and `chars[key].runs` as an array whose `at` (entry epoch seconds from `time()`), `map` (instance ID) and `name` (optional) are imported. Import these sections only when `chars[key].account` matches `AltsForeverDB.account` and the existing sync filter admits the character. Do not copy either account field. A missing observation stays unknown; the lockout capture time and extension flag are not recorded separately. `zone`, `left`, `last`, and boss progress are not imported. The rolling estimate uses entry time, not Alts Forever's exit-time and instance-copy heuristics. See [ADR 0103](../decisions/0103-instance-entry-import-and-estimates.md).
+
+## Forever progression
+
+The pinned [`Talents.lua`](https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/Talents.lua) stores `AltsForeverDB.legacyPool` (spendable account pool), and `chars[key].legacySpent` and `chars[key].wellRested` (character readings). The adapter maps those valid fields to partial Forever progression only when the instance-entry account-match and sync filters above admit the character. Capture times are unknown; `seen` and `updated` do not date these fields. Absent values stay unknown. No challenges or library books are imported from this source. See [ADR 0109](../decisions/0109-forever-progression-observers.md).

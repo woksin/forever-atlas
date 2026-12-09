@@ -1,0 +1,102 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { ReactNode, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { BulkOutcome, BulkPreviewRow, maxBulkChanges } from './bulkEdit';
+import { bulkEditText } from './bulkEditText';
+import './BulkEdit.css';
+
+interface BulkEditDialogProps {
+    title: string;
+    rows: readonly BulkPreviewRow[];
+    /** Whether one Undo will reverse the whole step. When false the dialog says so before anything is saved. */
+    undoable: boolean;
+    undoHint?: string;
+    /** Most rows this action changes in one step; fewer when a row takes more than one save. */
+    maxRows?: number;
+    /** False while the action still needs a choice, such as the character to move to. */
+    ready?: boolean;
+    /** Applies the whole preview as one change. */
+    onApply: () => Promise<BulkOutcome>;
+    /** `applied` tells whether anything was saved, so the screen can drop its selection. */
+    onClose: (applied: boolean) => void;
+    /** The choices of the action, above the preview. */
+    children?: ReactNode;
+}
+
+/** The before/after preview of a bulk change. Nothing is saved until the player applies it. */
+export const BulkEditDialog = ({ title, rows, undoable, undoHint, maxRows = maxBulkChanges, ready = true, onApply, onClose, children }: BulkEditDialogProps) => {
+    const text = useTranslation(bulkEditText);
+    const { fill } = useMessageFormat();
+    const [busy, setBusy] = useState(false);
+    const [outcome, setOutcome] = useState<BulkOutcome>();
+    const changing = rows.filter(row => !row.skip).length;
+    const tooMany = changing > maxRows;
+
+    const apply = async () => {
+        setBusy(true);
+        try {
+            const result = await onApply();
+            if (result.error) setOutcome(result);
+            else onClose(true);
+        } finally {
+            setBusy(false);
+        }
+    };
+    const close = () => { if (!busy) onClose(false); };
+
+    const footer = (
+        <>
+            <Button variant='ghost' label={outcome ? text.close : text.cancel} onClick={close} disabled={busy} />
+            {!outcome && (
+                <Button label={busy ? text.applying : fill(text.apply, { count: changing })}
+                    disabled={busy || !ready || changing === 0 || tooMany} onClick={() => { void apply(); }} />
+            )}
+        </>
+    );
+
+    return (
+        <Dialog title={title} width='min(900px, 100%)' buttons={footer} initialFocus={DialogInitialFocus.Content} showCloseButton={false}
+            dismissable isBusy={busy} onCancel={() => { onClose(false); return true; }}>
+            <div className='bulk-edit-dialog'>
+                {!outcome && children}
+                <Message severity={undoable ? 'info' : 'warn'}>{undoable ? undoHint ?? text.undoable : text.notUndoable}</Message>
+                {outcome
+                    ? <Message severity='error'>{fill(text.stopped, { error: outcome.error ?? text.failed })}</Message>
+                    : <>
+                        <p role='status' className='bulk-edit-dialog__summary'>
+                            {!ready ? '' : changing === 0 ? text.nothingToChange : fill(text.willChange, { count: changing, total: rows.length })}
+                        </p>
+                        {tooMany && <Message severity='warn'>{fill(text.tooMany, { max: maxRows })}</Message>}
+                        <div className='bulk-edit-dialog__scroll'>
+                            <table className='bulk-edit-dialog__table' aria-label={text.previewLabel}>
+                                <thead>
+                                    <tr>
+                                        <th scope='col'>{text.row}</th>
+                                        <th scope='col'>{text.before}</th>
+                                        <th scope='col'>{text.after}</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {rows.map(row => (
+                                        <tr key={row.key}>
+                                            <th scope='row'>{row.label}</th>
+                                            <td>{row.before}</td>
+                                            <td className={row.skip ? 'bulk-edit-secondary' : undefined}>
+                                                {row.skip ? fill(text.notChanged, { reason: row.skip }) : row.after}
+                                            </td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </>}
+            </div>
+        </Dialog>
+    );
+};

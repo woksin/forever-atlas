@@ -1,0 +1,22 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.preparation-card__group {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.preparation-card__heading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 600;
+}
+
+.preparation-card__line {
+    margin: 0;
+}
+
+.preparation-card__line--secondary {
+    color: var(--cratis-text-color-secondary);
+}
