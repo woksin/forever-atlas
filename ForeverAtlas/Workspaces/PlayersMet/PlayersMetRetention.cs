@@ -18,14 +18,10 @@ internal static class PlayersMetWorkspaces
     // Fold committed events even if the normal projection has not caught up with consent or deletion.
     internal static async Task<T?> Committed<T>(Guid id, IReadModels models, CancellationToken token) where T : class
     {
-        var session = ReadModelSessionId.New();
-        try
-        {
-            var model = await models.GetInstanceById<T>(id, session);
-            token.ThrowIfCancellationRequested();
-            return model;
-        }
-        finally { await models.DehydrateSession(session, typeof(T), id); }
+        // No session: the 19.208 kernel refuses to dehydrate reducer sessions.
+        var model = await models.GetInstanceById<T>(id);
+        token.ThrowIfCancellationRequested();
+        return model;
     }
 
     internal static async Task<bool> Record(IEventLog log, Guid workspace, object fact) =>

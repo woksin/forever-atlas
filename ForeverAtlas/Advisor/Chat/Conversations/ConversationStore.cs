@@ -102,14 +102,10 @@ internal sealed class ConversationStore(IDataProtectionProvider protection, Time
     static async Task<bool> WorkspaceIsActive(WorkspaceId workspace, IReadModels models, CancellationToken token)
     {
         // Fold committed events rather than relying on a projection that can lag the deletion reactor.
-        var session = ReadModelSessionId.New();
-        try
-        {
-            var contents = await models.GetInstanceById<WorkspaceContents>(workspace.Value, session);
-            token.ThrowIfCancellationRequested();
-            return contents is { IsDeleted: false } && contents.Id == workspace;
-        }
-        finally { await models.DehydrateSession(session, typeof(WorkspaceContents), workspace.Value); }
+        // No session: the 19.208 kernel refuses to dehydrate reducer sessions.
+        var contents = await models.GetInstanceById<WorkspaceContents>(workspace.Value);
+        token.ThrowIfCancellationRequested();
+        return contents is { IsDeleted: false } && contents.Id == workspace;
     }
 
     async Task<SavedConversation?> Read(WorkspaceId workspace, string directory, Guid id, CancellationToken token)

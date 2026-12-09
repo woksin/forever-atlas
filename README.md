@@ -6,6 +6,20 @@ The planned import is local and manual: you choose a SavedVariables file, previe
 
 For the developer-preview release bundle, see [alpha operations](docs/operations/README.md), [security limitations](SECURITY.md) and the [privacy notice](docs/operations/privacy.md).
 
+## Screenshots
+
+The images below show the built-in demo workspace (synthetic data, dark theme). The original design mockups are in `docs/design/screenshots/`.
+
+| | |
+| --- | --- |
+| ![Characters roster with demo characters](docs/screenshots/characters.png) | ![Market screener with fixture prices](docs/screenshots/market.png) |
+| ![Progression overview for three demo characters](docs/screenshots/progression.png) | ![Agenda with cooldowns, reminders and expiries](docs/screenshots/agenda.png) |
+| ![Workshop with saved plans and craft-or-buy table](docs/screenshots/workshop.png) | ![Professions matrix](docs/screenshots/professions.png) |
+
+Agenda on a phone-sized screen:
+
+![Agenda on a 390 px wide screen](docs/screenshots/agenda-mobile.png)
+
 ## User documentation
 
 Start with the [user guide](docs/user/README.md): [getting started](docs/user/getting-started.md), [feature tour](docs/user/features.md), [addon guide](docs/user/addon.md), [privacy](docs/user/privacy.md), [known limitations](docs/user/limitations.md) and [troubleshooting](docs/user/troubleshooting.md). A static [website](website/index.html) links to the same pages.
