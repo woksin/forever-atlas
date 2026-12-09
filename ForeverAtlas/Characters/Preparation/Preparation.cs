@@ -48,4 +48,5 @@ public record CharacterPreparation(CharacterId Id, WorkspaceId WorkspaceId, Expo
     }
 
     public static CharacterPreparation? Reduce(WorkspaceItemRemoved removed, CharacterPreparation? current) => null;
+    public static CharacterPreparation? Reduce(CharacterRemovedWithWorkspace removed, CharacterPreparation? current) => null;
 }

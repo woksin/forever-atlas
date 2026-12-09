@@ -30,6 +30,7 @@ public record CharacterTimer(
     bool IsRemoved = false)
 {
     public static CharacterTimer? Reduce(WorkspaceItemRemoved removed, CharacterTimer? current) => null;
+    public static CharacterTimer? Reduce(TimerRemovedWithWorkspace removed, CharacterTimer? current) => null;
 
     public static CharacterTimer Reduce(CharacterTimerSet set, CharacterTimer? current, EventContext context) => new(
         current?.Id ?? new TimerId(Guid.Parse(context.EventSourceId.Value)),

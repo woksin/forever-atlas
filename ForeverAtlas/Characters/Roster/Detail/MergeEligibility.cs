@@ -77,7 +77,8 @@ public class CharacterDetailMergeEligibilityProjection : IProjectionFor<Characte
         .From<ClientBuildObserved>()
         .From<CurrencyObserved>()
         .From<CurrencyBalancesObserved>()
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<CharacterRemovedWithWorkspace>();
 }
 
 internal enum CharacterDetailMergeStatus

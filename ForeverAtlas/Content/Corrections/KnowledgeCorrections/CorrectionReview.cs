@@ -54,5 +54,6 @@ public class CorrectionReviewProjection : IProjectionFor<CorrectionReview>
             .Set<string>(review => review.OutcomesBySequence, context => context.SequenceNumber.Value).ToValue(nameof(CorrectionStatus.Accepted)))
         .From<KnowledgeCorrectionRejected>(from => from
             .Set<string>(review => review.OutcomesBySequence, context => context.SequenceNumber.Value).ToValue(nameof(CorrectionStatus.Rejected)))
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<CorrectionRemovedWithWorkspace>();
 }

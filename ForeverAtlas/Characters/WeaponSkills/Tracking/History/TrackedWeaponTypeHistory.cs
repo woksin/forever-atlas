@@ -59,6 +59,7 @@ public record TrackedWeaponTypeHistory(CharacterId Id, string? WeaponType, Track
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static TrackedWeaponTypeHistory? Reduce(WorkspaceItemRemoved removed, TrackedWeaponTypeHistory? current) => null;
+    public static TrackedWeaponTypeHistory? Reduce(CharacterRemovedWithWorkspace removed, TrackedWeaponTypeHistory? current) => null;
 
     /// <inheritdoc/>
     IEnumerable<ContributedChange> ICharacterChangeHistory<TrackedWeaponTypeHistory>.ToChanges() => ToChanges();

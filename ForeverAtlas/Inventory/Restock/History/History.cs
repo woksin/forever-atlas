@@ -22,6 +22,7 @@ public record RestockHistory
             : current with { PendingBags = null };
 
     public static RestockHistory? Reduce(WorkspaceItemRemoved removed, RestockHistory? current) => null;
+    public static RestockHistory? Reduce(CharacterRemovedWithWorkspace removed, RestockHistory? current) => null;
 
     public static RestockHistory? Reduce(InventorySectionObserved observed, RestockHistory? current) => current?.Include(observed);
 

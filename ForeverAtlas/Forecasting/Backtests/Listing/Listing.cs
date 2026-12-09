@@ -34,6 +34,7 @@ public record BacktestRun(
     string? SourceLabel)
 {
     public static BacktestRun? Reduce(WorkspaceItemRemoved removed, BacktestRun? current) => null;
+    public static BacktestRun? Reduce(BacktestRemovedWithWorkspace removed, BacktestRun? current) => null;
 
     public static ISubject<IEnumerable<BacktestRun>> BacktestsInWorkspace(WorkspaceId workspaceId, IReadModels readModels) =>
         readModels.Observe<BacktestRun>(run => run.WorkspaceId == workspaceId);

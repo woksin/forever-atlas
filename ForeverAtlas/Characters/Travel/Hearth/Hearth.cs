@@ -17,6 +17,7 @@ public record CharacterHearth(CharacterId Id, WorkspaceId WorkspaceId, ExportedH
         models.Observe<CharacterHearth>(entry => entry.WorkspaceId == workspaceId);
 
     public static CharacterHearth? Reduce(WorkspaceItemRemoved removed, CharacterHearth? current) => null;
+    public static CharacterHearth? Reduce(CharacterRemovedWithWorkspace removed, CharacterHearth? current) => null;
 
     public static CharacterHearth Reduce(CharacterHearthObserved observed, CharacterHearth? current, EventContext context) =>
         current is not null && current.Reading.ObservedAt >= observed.Reading.ObservedAt ? current :

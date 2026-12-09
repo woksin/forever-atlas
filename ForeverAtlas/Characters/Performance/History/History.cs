@@ -17,6 +17,7 @@ public record PerformanceHistory(CharacterId Id, WorkspaceId WorkspaceId, string
     }
 
     public static PerformanceHistory? Reduce(WorkspaceItemRemoved removed, PerformanceHistory? current) => null;
+    public static PerformanceHistory? Reduce(CharacterRemovedWithWorkspace removed, PerformanceHistory? current) => null;
 
     internal static PerformanceRow[] Merge(PerformanceRow[] rows, PerformanceHistory? current) =>
         [.. rows.Concat(current?.Rows ?? []).DistinctBy(row => (row.EncounterId, row.EndedAt))

@@ -89,7 +89,8 @@ public class LevelingCharacterEligibilityProjection : IProjectionFor<LevelingCha
         .From<CharacterContextSet>()
         .From<InventorySectionObserved>()
         .From<CurrencyObserved>()
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<CharacterRemovedWithWorkspace>();
 }
 
 /// <summary>The last explicit queue order on the workspace, used only for target decisions.</summary>

@@ -12,6 +12,7 @@ namespace ForeverAtlas.Progression.Gear.GearSets;
 public record CharacterGearSets(CharacterId Id, WorkspaceId WorkspaceId, IEnumerable<GearSet> Sets)
 {
     public static CharacterGearSets? Reduce(WorkspaceItemRemoved removed, CharacterGearSets? current) => null;
+    public static CharacterGearSets? Reduce(CharacterRemovedWithWorkspace removed, CharacterGearSets? current) => null;
 
     public static CharacterGearSets Reduce(GearSetsObserved observed, CharacterGearSets? current, EventContext context)
     {

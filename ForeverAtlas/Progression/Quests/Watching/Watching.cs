@@ -70,4 +70,5 @@ public record CharacterWatchedQuests(CharacterId Id, WorkspaceId WorkspaceId, Ex
     }
 
     public static CharacterWatchedQuests? Reduce(WorkspaceItemRemoved removed, CharacterWatchedQuests? current) => null;
+    public static CharacterWatchedQuests? Reduce(CharacterRemovedWithWorkspace removed, CharacterWatchedQuests? current) => null;
 }

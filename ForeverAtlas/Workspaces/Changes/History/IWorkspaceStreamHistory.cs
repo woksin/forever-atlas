@@ -1,4 +1,5 @@
 using Cratis.Chronicle.ReadModels;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Workspaces.Changes.History;
 
@@ -7,9 +8,9 @@ namespace ForeverAtlas.Workspaces.Changes.History;
 /// </summary>
 public interface IWorkspaceStreamHistory
 {
-    /// <summary>Gets stream ids from the workspace's retained history, independently of the Recent changes window.</summary>
+    /// <summary>Gets the streams in the workspace's retained history, each with the removal fact of its stream family, independently of the Recent changes window.</summary>
     /// <param name="workspace">The workspace being deleted.</param>
     /// <param name="models">The read models to read.</param>
     /// <returns>The workspace's streams retained by this history.</returns>
-    Task<IEnumerable<Guid>> GetStreamIds(WorkspaceId workspace, IReadModels models);
+    Task<IEnumerable<RemovedStream>> GetStreams(WorkspaceId workspace, IReadModels models);
 }

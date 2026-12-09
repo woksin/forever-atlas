@@ -11,6 +11,7 @@ public record ReputationObservationHistory(CharacterId Id, ReputationSnapshot[] 
     const int MaximumFactionRows = 200;
 
     public static ReputationObservationHistory? Reduce(WorkspaceItemRemoved removed, ReputationObservationHistory? current) => null;
+    public static ReputationObservationHistory? Reduce(CharacterRemovedWithWorkspace removed, ReputationObservationHistory? current) => null;
 
     public static ReputationObservationHistory? Reduce(ReputationObserved observed, ReputationObservationHistory? current, EventContext context)
     {

@@ -20,6 +20,7 @@ public record InventoryCountHistory(CharacterId Id, WorkspaceId WorkspaceId, boo
     }
 
     public static InventoryCountHistory? Reduce(WorkspaceItemRemoved removed, InventoryCountHistory? current) => null;
+    public static InventoryCountHistory? Reduce(CharacterRemovedWithWorkspace removed, InventoryCountHistory? current) => null;
 
     public static InventoryCountHistory? Reduce(InventorySectionObserved observed, InventoryCountHistory? current) =>
         current?.Observe(observed.ImportBatchId, observed.Container switch

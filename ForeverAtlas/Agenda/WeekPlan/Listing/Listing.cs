@@ -67,4 +67,5 @@ public record WeekBlock(
             restored.PlacedAt);
 
     public static WeekBlock? Reduce(WorkspaceItemRemoved removed, WeekBlock? current) => null;
+    public static WeekBlock? Reduce(WeekBlockRemovedWithWorkspace removed, WeekBlock? current) => null;
 }

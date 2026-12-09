@@ -14,4 +14,5 @@ public record CombatLogFile(CombatLogId Id, WorkspaceId WorkspaceId, CombatLogCa
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), imported.WorkspaceId, imported.Capture);
 
     public static CombatLogFile? Reduce(WorkspaceItemRemoved removed, CombatLogFile? current) => null;
+    public static CombatLogFile? Reduce(CombatLogRemovedWithWorkspace removed, CombatLogFile? current) => null;
 }

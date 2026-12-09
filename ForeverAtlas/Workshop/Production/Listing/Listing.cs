@@ -87,4 +87,5 @@ public record SavedPlan(
     public static SavedPlan? Reduce(PlanArchived archived, SavedPlan? current) => current is null ? null : current with { IsArchived = true };
 
     public static SavedPlan? Reduce(WorkspaceItemRemoved removed, SavedPlan? current) => null;
+    public static SavedPlan? Reduce(PlanRemovedWithWorkspace removed, SavedPlan? current) => null;
 }

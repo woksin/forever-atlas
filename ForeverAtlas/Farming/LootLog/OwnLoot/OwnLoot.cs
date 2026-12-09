@@ -37,4 +37,5 @@ public record CharacterOwnLoot(CharacterId Id, WorkspaceId WorkspaceId, Exported
     }
 
     public static CharacterOwnLoot? Reduce(WorkspaceItemRemoved removed, CharacterOwnLoot? current) => null;
+    public static CharacterOwnLoot? Reduce(CharacterRemovedWithWorkspace removed, CharacterOwnLoot? current) => null;
 }

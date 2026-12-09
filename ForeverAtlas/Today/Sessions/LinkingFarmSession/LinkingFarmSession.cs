@@ -60,6 +60,7 @@ public record RecommendationFarmSessionLinked(
 [ReadModel]
 [FromEvent<RecommendationFarmSessionLinked>]
 [RemovedWith<WorkspaceItemRemoved>]
+[RemovedWith<RecommendationRemovedWithWorkspace>]
 public record SavedFarmSessionLink(RecommendationId Id, WorkspaceId WorkspaceId, FarmSessionId FarmSessionId);
 
 public record FarmSessionEvidenceOption(FarmSessionId Id, CharacterId? CharacterId, string? Route, FarmSessionSource Source,

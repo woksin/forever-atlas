@@ -23,4 +23,5 @@ public record CharacterRealmClock(CharacterId Id, WorkspaceId WorkspaceId, GameR
             new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.Region, observed.Reading);
 
     public static CharacterRealmClock? Reduce(WorkspaceItemRemoved removed, CharacterRealmClock? current) => null;
+    public static CharacterRealmClock? Reduce(CharacterRemovedWithWorkspace removed, CharacterRealmClock? current) => null;
 }

@@ -59,6 +59,7 @@ public record CharacterRolesHistory(CharacterId Id, CharacterRole[] Roles, Chara
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static CharacterRolesHistory? Reduce(WorkspaceItemRemoved removed, CharacterRolesHistory? current) => null;
+    public static CharacterRolesHistory? Reduce(CharacterRemovedWithWorkspace removed, CharacterRolesHistory? current) => null;
 
     /// <inheritdoc/>
     IEnumerable<ContributedChange> ICharacterChangeHistory<CharacterRolesHistory>.ToChanges() => ToChanges();

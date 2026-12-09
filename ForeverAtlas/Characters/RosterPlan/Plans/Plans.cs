@@ -16,6 +16,7 @@ public record CharacterRosterPlan(CharacterId Id, WorkspaceId WorkspaceId, Roste
         new(new(Guid.Parse(context.EventSourceId.Value)), restored.WorkspaceId, restored.Plan);
 
     public static CharacterRosterPlan? Reduce(WorkspaceItemRemoved removed, CharacterRosterPlan? current) => null;
+    public static CharacterRosterPlan? Reduce(CharacterRemovedWithWorkspace removed, CharacterRosterPlan? current) => null;
 }
 
 [OwnedBy(EventOwnership.CarriesWorkspace)]

@@ -38,6 +38,7 @@ public record CharacterCoinLog(CharacterId Id, WorkspaceId WorkspaceId, DatedCoi
     }
 
     public static CharacterCoinLog? Reduce(WorkspaceItemRemoved removed, CharacterCoinLog? current) => null;
+    public static CharacterCoinLog? Reduce(CharacterRemovedWithWorkspace removed, CharacterCoinLog? current) => null;
 }
 
 /// <summary>Exact decimal digits of integer copper on the wire, including beyond JavaScript's safe integer range.</summary>

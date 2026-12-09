@@ -26,6 +26,7 @@ public record CharacterAddonCost(CharacterId Id, WorkspaceId WorkspaceId, Export
         models.Observe<CharacterAddonCost>(row => row.WorkspaceId == workspaceId);
 
     public static CharacterAddonCost? Reduce(WorkspaceItemRemoved removed, CharacterAddonCost? current) => null;
+    public static CharacterAddonCost? Reduce(CharacterRemovedWithWorkspace removed, CharacterAddonCost? current) => null;
 
     public static CharacterAddonCost Reduce(CharacterAddonCostObserved observed, CharacterAddonCost? current, EventContext context) =>
         current is not null && current.Reading.ObservedAt >= observed.Reading.ObservedAt ? current :

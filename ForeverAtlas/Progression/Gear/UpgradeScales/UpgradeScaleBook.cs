@@ -44,4 +44,5 @@ public record UpgradeScaleBook(UpgradeScaleBookId Id, WorkspaceId WorkspaceId, U
     }
 
     public static UpgradeScaleBook? Reduce(WorkspaceItemRemoved removed, UpgradeScaleBook? current) => null;
+    public static UpgradeScaleBook? Reduce(UpgradeScaleBookRemovedWithWorkspace removed, UpgradeScaleBook? current) => null;
 }

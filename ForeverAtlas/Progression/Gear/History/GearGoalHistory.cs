@@ -70,6 +70,7 @@ public record GearGoalHistory(CharacterId Id, CharacterGearPlan? Goals, GearGoal
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static GearGoalHistory? Reduce(WorkspaceItemRemoved removed, GearGoalHistory? current) => null;
+    public static GearGoalHistory? Reduce(CharacterRemovedWithWorkspace removed, GearGoalHistory? current) => null;
 
     internal static IEnumerable<GearGoal> GoalsFor(CharacterGearPlan? plan, int slot) =>
         plan?.Goals.Where(goal => goal.Slot == slot) ?? [];

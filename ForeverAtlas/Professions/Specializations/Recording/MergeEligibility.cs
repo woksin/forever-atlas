@@ -39,7 +39,8 @@ public class ProfessionSpecializationMergeEligibilityProjection : IProjectionFor
             .Set(model => model.RecordedKeys, (EventContext context) => context.SequenceNumber.Value).To(recorded => recorded.Entry.ProfessionKey))
         .From<ProfessionSpecializationCleared>(from => from
             .Set(model => model.ClearedKeys, (EventContext context) => context.SequenceNumber.Value).To(cleared => cleared.ProfessionKey))
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<CharacterRemovedWithWorkspace>();
 }
 
 [Command, ProtocolOnly]

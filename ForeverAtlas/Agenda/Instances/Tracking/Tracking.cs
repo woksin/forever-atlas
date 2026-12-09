@@ -25,6 +25,7 @@ public record InstanceEntryLog(
     public int? CapPerDay { get; init; }
 
     public static InstanceEntryLog? Reduce(WorkspaceItemRemoved removed, InstanceEntryLog? current) => null;
+    public static InstanceEntryLog? Reduce(InstanceTrackerRemovedWithWorkspace removed, InstanceEntryLog? current) => null;
 
     public static InstanceEntryLog Reduce(InstanceEntryLogged logged, InstanceEntryLog? current, EventContext context)
     {

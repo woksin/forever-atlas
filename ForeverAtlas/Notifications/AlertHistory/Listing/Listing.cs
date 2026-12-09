@@ -10,6 +10,7 @@ namespace ForeverAtlas.Notifications.AlertHistory.Listing;
 [ReadModel]
 [FromEvent<AlertFired>]
 [RemovedWith<WorkspaceItemRemoved>]
+[RemovedWith<AlertRemovedWithWorkspace>]
 public record FiredAlert(
     AlertId Id,
     WorkspaceId WorkspaceId,

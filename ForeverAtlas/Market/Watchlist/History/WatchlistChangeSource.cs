@@ -4,6 +4,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Changes;
 using ForeverAtlas.Workspaces.Changes.History;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Market.Watchlist.History;
 
@@ -32,11 +33,12 @@ public sealed class WatchlistChangeSource : IRecentChangeSource, IWorkspaceStrea
                     .Concat(items.SelectMany(history => history.ToChanges())));
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<Guid>> GetStreamIds(WorkspaceId workspace, IReadModels models)
+    public async Task<IEnumerable<RemovedStream>> GetStreams(WorkspaceId workspace, IReadModels models)
     {
         var groups = await models.Current<WatchlistGroupHistory>(history => history.WorkspaceId == workspace);
         var items = await models.Current<WatchlistItemHistory>(history => history.WorkspaceId == workspace);
-        return groups.Select(history => history.Id.Value).Concat(items.Select(history => history.Id.Value));
+        return groups.Select(history => new RemovedStream(history.Id.Value, new WatchlistGroupsRemovedWithWorkspace()))
+            .Concat(items.Select(history => new RemovedStream(history.Id.Value, new WatchlistEntryRemovedWithWorkspace())));
     }
 
     /// <inheritdoc/>

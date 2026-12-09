@@ -20,6 +20,7 @@ public record CharacterObservedMail(
     IEnumerable<ObservedMailExpiry> Mails)
 {
     public static CharacterObservedMail? Reduce(WorkspaceItemRemoved removed, CharacterObservedMail? current) => null;
+    public static CharacterObservedMail? Reduce(CharacterRemovedWithWorkspace removed, CharacterObservedMail? current) => null;
 
     public string? Source { get; init; }
     public bool? AttachedMoneyComplete { get; init; }

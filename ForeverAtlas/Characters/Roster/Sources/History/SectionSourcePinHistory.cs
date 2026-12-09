@@ -66,6 +66,7 @@ public record SectionSourcePinHistory(CharacterId Id, SectionSourcePin[] Pins, S
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static SectionSourcePinHistory? Reduce(WorkspaceItemRemoved removed, SectionSourcePinHistory? current) => null;
+    public static SectionSourcePinHistory? Reduce(CharacterRemovedWithWorkspace removed, SectionSourcePinHistory? current) => null;
 
     /// <inheritdoc/>
     IEnumerable<ContributedChange> ICharacterChangeHistory<SectionSourcePinHistory>.ToChanges() => ToChanges();

@@ -28,6 +28,7 @@ public record CharacterInstanceEntries(
     }
 
     public static CharacterInstanceEntries? Reduce(WorkspaceItemRemoved removed, CharacterInstanceEntries? current) => null;
+    public static CharacterInstanceEntries? Reduce(CharacterRemovedWithWorkspace removed, CharacterInstanceEntries? current) => null;
 }
 
 public record InstanceEntryHistory(SourceName Source, DateTimeOffset? ObservedAt, IEnumerable<ObservedInstanceEntry> Entries);

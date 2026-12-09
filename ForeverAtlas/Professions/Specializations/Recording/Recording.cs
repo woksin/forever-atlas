@@ -120,6 +120,7 @@ public record CharacterSpecializations(CharacterId Id, WorkspaceId WorkspaceId, 
         current is null ? null : current with { Entries = [.. current.Entries.Where(entry => entry.ProfessionKey != cleared.ProfessionKey)] };
 
     public static CharacterSpecializations? Reduce(WorkspaceItemRemoved removed, CharacterSpecializations? current) => null;
+    public static CharacterSpecializations? Reduce(CharacterRemovedWithWorkspace removed, CharacterSpecializations? current) => null;
 }
 
 [ReadModel]

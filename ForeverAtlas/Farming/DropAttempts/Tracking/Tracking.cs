@@ -79,6 +79,7 @@ public record DropTarget(
     public static DropTarget? Reduce(DropTargetRemoved removed, DropTarget? current) => null;
 
     public static DropTarget? Reduce(WorkspaceItemRemoved removed, DropTarget? current) => null;
+    public static DropTarget? Reduce(DropTargetRemovedWithWorkspace removed, DropTarget? current) => null;
 }
 
 /// <summary>

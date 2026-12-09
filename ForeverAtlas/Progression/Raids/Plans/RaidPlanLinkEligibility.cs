@@ -35,5 +35,6 @@ public class RaidPlanLinkEligibilityProjection : IProjectionFor<RaidPlanLinkElig
         // These facts don't change eligibility, but retain the raid plan decision's existing conflict boundary.
         .From<RaidPlanRescheduled>()
         .From<PrepChecklistItemAcknowledged>()
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<RaidPlanRemovedWithWorkspace>();
 }

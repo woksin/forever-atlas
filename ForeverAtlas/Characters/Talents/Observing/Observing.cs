@@ -16,6 +16,7 @@ public record CharacterTalents(
     int? UnspentPoints)
 {
     public static CharacterTalents? Reduce(WorkspaceItemRemoved removed, CharacterTalents? current) => null;
+    public static CharacterTalents? Reduce(CharacterRemovedWithWorkspace removed, CharacterTalents? current) => null;
 
     public static ISubject<IEnumerable<CharacterTalents>> TalentsForCharacter(CharacterId characterId, IReadModels rm) =>
         LinkedObservations.ObserveFor(characterId, rm,

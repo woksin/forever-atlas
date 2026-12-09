@@ -29,6 +29,7 @@ public record ObservedListingLog(CharacterId Id, WorkspaceId WorkspaceId, bool I
     static readonly TimeSpan _retention = TimeSpan.FromDays(40);
 
     public static ObservedListingLog? Reduce(WorkspaceItemRemoved removed, ObservedListingLog? current) => null;
+    public static ObservedListingLog? Reduce(CharacterRemovedWithWorkspace removed, ObservedListingLog? current) => null;
 
     public static ObservedListingLog Reduce(CharacterObserved observed, ObservedListingLog? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.IsDemo, []);

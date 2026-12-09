@@ -58,6 +58,7 @@ public record StatWeightSet(
     DateTimeOffset SavedAt)
 {
     public static StatWeightSet? Reduce(WorkspaceItemRemoved removed, StatWeightSet? current) => null;
+    public static StatWeightSet? Reduce(WeightSetRemovedWithWorkspace removed, StatWeightSet? current) => null;
 
     public static ISubject<IEnumerable<StatWeightSet>> WeightSetsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<StatWeightSet>(set => set.WorkspaceId == workspaceId);

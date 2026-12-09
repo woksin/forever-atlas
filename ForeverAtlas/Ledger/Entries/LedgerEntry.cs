@@ -22,6 +22,7 @@ public record LedgerEntry(
     bool IsVoided = false)
 {
     public static LedgerEntry? Reduce(WorkspaceItemRemoved removed, LedgerEntry? current) => null;
+    public static LedgerEntry? Reduce(LedgerEntryRemovedWithWorkspace removed, LedgerEntry? current) => null;
 
     public static LedgerEntry Reduce(LedgerEntryRecorded recorded, LedgerEntry? current, EventContext context) =>
         current ?? new(

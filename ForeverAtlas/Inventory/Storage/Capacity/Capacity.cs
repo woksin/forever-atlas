@@ -28,6 +28,7 @@ public record CharacterStorageCapacity(CharacterId Id, WorkspaceId WorkspaceId, 
     }
 
     public static CharacterStorageCapacity? Reduce(WorkspaceItemRemoved removed, CharacterStorageCapacity? current) => null;
+    public static CharacterStorageCapacity? Reduce(CharacterRemovedWithWorkspace removed, CharacterStorageCapacity? current) => null;
 
     static bool IsNewer(DatedStorageCapacity candidate, DatedStorageCapacity? current)
     {

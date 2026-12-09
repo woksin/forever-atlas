@@ -126,6 +126,7 @@ public record FarmSessionHistory(
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static FarmSessionHistory? Reduce(WorkspaceItemRemoved removed, FarmSessionHistory? current) => null;
+    public static FarmSessionHistory? Reduce(FarmSessionRemovedWithWorkspace removed, FarmSessionHistory? current) => null;
 
     internal FarmSessionEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

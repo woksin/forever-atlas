@@ -15,6 +15,7 @@ public record CharacterPlaySessions(PlayObservationId Id, WorkspaceId WorkspaceI
             ExportedPlaySessions.Retain((current?.Receipts ?? []).Concat(observed.Receipts)));
 
     public static CharacterPlaySessions? Reduce(WorkspaceItemRemoved removed, CharacterPlaySessions? current) => null;
+    public static CharacterPlaySessions? Reduce(PlayObservationRemovedWithWorkspace removed, CharacterPlaySessions? current) => null;
 
     internal ExportedPlaySessions ToExport() =>
         new(ExportedPlaySessions.CurrentVersion, SectionCompleteness.Partial, Receipts.Max(row => row.EndedAt), Receipts);

@@ -73,6 +73,7 @@ public record WatchlistItemHistory(
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static WatchlistItemHistory? Reduce(WorkspaceItemRemoved removed, WatchlistItemHistory? current) => null;
+    public static WatchlistItemHistory? Reduce(WatchlistEntryRemovedWithWorkspace removed, WatchlistItemHistory? current) => null;
 
     internal static bool Same(WatchlistEntry? before, WatchlistEntry? after) => before is null || after is null
         ? before is null && after is null

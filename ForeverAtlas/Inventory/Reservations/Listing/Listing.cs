@@ -7,6 +7,7 @@ namespace ForeverAtlas.Inventory.Reservations.Listing;
 [ReadModel]
 [FromEvent<ItemReserveSet>]
 [RemovedWith<WorkspaceItemRemoved>]
+[RemovedWith<ItemReserveRemovedWithWorkspace>]
 public record ItemReserve(
     ItemReserveId Id,
     WorkspaceId WorkspaceId,

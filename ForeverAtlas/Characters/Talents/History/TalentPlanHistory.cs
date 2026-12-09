@@ -81,6 +81,7 @@ public record TalentPlanHistory(CharacterId Id, WorkspaceId WorkspaceId, Charact
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static TalentPlanHistory? Reduce(WorkspaceItemRemoved removed, TalentPlanHistory? current) => null;
+    public static TalentPlanHistory? Reduce(CharacterRemovedWithWorkspace removed, TalentPlanHistory? current) => null;
 
     internal TalentPlanEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

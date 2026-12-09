@@ -26,6 +26,7 @@ public record CharacterAddonIdentity(
     bool IsDemo)
 {
     public static CharacterAddonIdentity? Reduce(WorkspaceItemRemoved removed, CharacterAddonIdentity? current) => null;
+    public static CharacterAddonIdentity? Reduce(CharacterRemovedWithWorkspace removed, CharacterAddonIdentity? current) => null;
 
     public static CharacterAddonIdentity Reduce(CharacterObserved observed, CharacterAddonIdentity? current, EventContext context) => new(
         current?.Id ?? new CharacterId(Guid.Parse(context.EventSourceId.Value)),
@@ -43,6 +44,7 @@ public record CharacterAddonIdentity(
 public record ImportedGameBuild(ImportBatchId Id, WorkspaceId WorkspaceId, GameBuild GameBuild, SourceName Source)
 {
     public static ImportedGameBuild? Reduce(WorkspaceItemRemoved removed, ImportedGameBuild? current) => null;
+    public static ImportedGameBuild? Reduce(ImportBatchRemovedWithWorkspace removed, ImportedGameBuild? current) => null;
 
     public static ImportedGameBuild Reduce(AccountExportImported imported, ImportedGameBuild? current, EventContext context) => new(
         current?.Id ?? new ImportBatchId(Guid.Parse(context.EventSourceId.Value)),

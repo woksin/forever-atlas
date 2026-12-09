@@ -23,6 +23,7 @@ public record CharacterSpecSnapshot(CharacterId Id, WorkspaceId WorkspaceId, Exp
             { PreviousBuildAt = current?.Snapshot.ObservedAt };
 
     public static CharacterSpecSnapshot? Reduce(WorkspaceItemRemoved removed, CharacterSpecSnapshot? current) => null;
+    public static CharacterSpecSnapshot? Reduce(CharacterRemovedWithWorkspace removed, CharacterSpecSnapshot? current) => null;
 
     [NotAnExport("Reads a character's imported talent snapshot for the roster view.")]
     public static ISubject<IEnumerable<CharacterSpecSnapshot>> SpecSnapshotForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels rm) =>

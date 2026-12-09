@@ -64,6 +64,7 @@ public record MailRoutingRuleHistory(MailRoutingRuleId Id, WorkspaceId Workspace
 
     // Deleting the workspace removes the recent changes on its streams as well.
     public static MailRoutingRuleHistory? Reduce(WorkspaceItemRemoved removed, MailRoutingRuleHistory? current) => null;
+    public static MailRoutingRuleHistory? Reduce(MailRoutingRuleRemovedWithWorkspace removed, MailRoutingRuleHistory? current) => null;
 
     internal MailRoutingRuleEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

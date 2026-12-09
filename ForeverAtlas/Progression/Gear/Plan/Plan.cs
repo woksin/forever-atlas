@@ -15,6 +15,7 @@ namespace ForeverAtlas.Progression.Gear.Plan;
 public partial record CharacterGearPlan(CharacterId Id, IEnumerable<TargetBuild> Builds, IEnumerable<GearGoal> Goals)
 {
     public static CharacterGearPlan? Reduce(WorkspaceItemRemoved removed, CharacterGearPlan? current) => null;
+    public static CharacterGearPlan? Reduce(CharacterRemovedWithWorkspace removed, CharacterGearPlan? current) => null;
 
     public static ISubject<IEnumerable<CharacterGearPlan>> GearPlanForCharacter(CharacterId characterId, IReadModels rm) =>
         rm.Observe<CharacterGearPlan>(plan => plan.Id == characterId);

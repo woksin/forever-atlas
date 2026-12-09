@@ -31,6 +31,7 @@ public record CharacterWorldBuffs(
                 observed.Completeness, observed.ObservedAt, [.. observed.Buffs]);
 
     public static CharacterWorldBuffs? Reduce(WorkspaceItemRemoved removed, CharacterWorldBuffs? current) => null;
+    public static CharacterWorldBuffs? Reduce(CharacterRemovedWithWorkspace removed, CharacterWorldBuffs? current) => null;
 }
 
 /// <summary>
@@ -56,4 +57,5 @@ public record WorldBuffTimerLog(
         ]);
 
     public static WorldBuffTimerLog? Reduce(WorkspaceItemRemoved removed, WorldBuffTimerLog? current) => null;
+    public static WorldBuffTimerLog? Reduce(WorldBuffTimerLogRemovedWithWorkspace removed, WorldBuffTimerLog? current) => null;
 }

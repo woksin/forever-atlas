@@ -29,4 +29,5 @@ public record CharacterGuildBank(CharacterId Id, WorkspaceId WorkspaceId, Export
     }
 
     public static CharacterGuildBank? Reduce(WorkspaceItemRemoved removed, CharacterGuildBank? current) => null;
+    public static CharacterGuildBank? Reduce(CharacterRemovedWithWorkspace removed, CharacterGuildBank? current) => null;
 }

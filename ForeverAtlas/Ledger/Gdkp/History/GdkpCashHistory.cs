@@ -78,6 +78,7 @@ public record GdkpCashHistory(LedgerEntryId Id, WorkspaceId WorkspaceId, LedgerE
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static GdkpCashHistory? Reduce(WorkspaceItemRemoved removed, GdkpCashHistory? current) => null;
+    public static GdkpCashHistory? Reduce(LedgerEntryRemovedWithWorkspace removed, GdkpCashHistory? current) => null;
 
     internal GdkpCashEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

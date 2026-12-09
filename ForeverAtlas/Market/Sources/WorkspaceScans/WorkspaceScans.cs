@@ -32,4 +32,5 @@ public record WorkspaceItemScan(WorkspaceScanItemId Id, WorkspaceId WorkspaceId,
     }
 
     public static WorkspaceItemScan? Reduce(WorkspaceItemRemoved removed, WorkspaceItemScan? current) => null;
+    public static WorkspaceItemScan? Reduce(WorkspaceScanItemRemovedWithWorkspace removed, WorkspaceItemScan? current) => null;
 }

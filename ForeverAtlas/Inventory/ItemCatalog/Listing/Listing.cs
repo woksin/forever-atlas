@@ -28,4 +28,5 @@ public record ItemInfo(ItemInfoId Id, WorkspaceId WorkspaceId, ItemInfoObservati
             : new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.Observation);
 
     public static ItemInfo? Reduce(WorkspaceItemRemoved removed, ItemInfo? current) => null;
+    public static ItemInfo? Reduce(ItemInfoRemovedWithWorkspace removed, ItemInfo? current) => null;
 }

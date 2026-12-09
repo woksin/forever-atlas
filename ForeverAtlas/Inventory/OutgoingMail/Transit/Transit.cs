@@ -33,6 +33,7 @@ public record CharacterOutgoingMail
     }
 
     public static CharacterOutgoingMail? Reduce(WorkspaceItemRemoved removed, CharacterOutgoingMail? current) => null;
+    public static CharacterOutgoingMail? Reduce(CharacterRemovedWithWorkspace removed, CharacterOutgoingMail? current) => null;
 
     internal IEnumerable<ObservedOutgoingMail> RetainedAt(DateTimeOffset now) =>
         Records.Where(record => record.SentAt >= now - ExportedOutgoingMail.Retention && record.SentAt <= now);

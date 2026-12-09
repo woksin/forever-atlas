@@ -26,6 +26,7 @@ public record AuctionMailOutcome(
     bool IsSample = false)
 {
     public static AuctionMailOutcome? Reduce(WorkspaceItemRemoved removed, AuctionMailOutcome? current) => null;
+    public static AuctionMailOutcome? Reduce(AuctionMailRecordRemovedWithWorkspace removed, AuctionMailOutcome? current) => null;
 
     public ItemKey? ItemId { get; init; }
 

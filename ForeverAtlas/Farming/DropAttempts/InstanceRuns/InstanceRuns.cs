@@ -36,6 +36,7 @@ public record ObservedInstanceRuns(CharacterId Id, WorkspaceId WorkspaceId, IEnu
     }
 
     public static ObservedInstanceRuns? Reduce(WorkspaceItemRemoved removed, ObservedInstanceRuns? current) => null;
+    public static ObservedInstanceRuns? Reduce(CharacterRemovedWithWorkspace removed, ObservedInstanceRuns? current) => null;
 }
 
 public record InstanceRunSource(SourceName Source, IEnumerable<InstanceRun> Runs);
@@ -54,4 +55,5 @@ public record LoggedInstanceRuns(InstanceTrackerId Id, WorkspaceId WorkspaceId, 
                 .OrderByDescending(entry => entry.EnteredAt).Take(InstanceRunLimits.MaximumRuns)]);
 
     public static LoggedInstanceRuns? Reduce(WorkspaceItemRemoved removed, LoggedInstanceRuns? current) => null;
+    public static LoggedInstanceRuns? Reduce(InstanceTrackerRemovedWithWorkspace removed, LoggedInstanceRuns? current) => null;
 }

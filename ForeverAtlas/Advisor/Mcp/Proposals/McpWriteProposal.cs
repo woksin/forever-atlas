@@ -12,6 +12,7 @@ public record McpWriteProposal(ProposalId Id, WorkspaceId WorkspaceId, string To
     long ProposedAt, long ExpiresAt, long? DecidedAt = null, bool? Approved = null)
 {
     public static McpWriteProposal? Reduce(WorkspaceItemRemoved removed, McpWriteProposal? current) => null;
+    public static McpWriteProposal? Reduce(ProposalRemovedWithWorkspace removed, McpWriteProposal? current) => null;
 
     internal bool IsPendingIn(WorkspaceId workspace, long now) => WorkspaceId == workspace && DecidedAt is null && ExpiresAt > now;
 

@@ -28,6 +28,7 @@ public record CharacterExperience(CharacterId Id, WorkspaceId WorkspaceId, DateT
         } : null;
 
     public static CharacterExperience? Reduce(WorkspaceItemRemoved removed, CharacterExperience? current) => null;
+    public static CharacterExperience? Reduce(CharacterRemovedWithWorkspace removed, CharacterExperience? current) => null;
 }
 
 public record XpHourlyRange(int SampleCount, double? MinimumPerHour, double? MaximumPerHour);

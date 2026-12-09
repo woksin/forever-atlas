@@ -27,6 +27,7 @@ public record CharacterJourney(CharacterId Id, string? SourceId, IEnumerable<Jou
         } : null;
 
     public static CharacterJourney? Reduce(WorkspaceItemRemoved removed, CharacterJourney? current) => null;
+    public static CharacterJourney? Reduce(CharacterRemovedWithWorkspace removed, CharacterJourney? current) => null;
 
     public static CharacterJourney Reduce(JourneyMomentsRecorded recorded, CharacterJourney? current, EventContext context)
     {

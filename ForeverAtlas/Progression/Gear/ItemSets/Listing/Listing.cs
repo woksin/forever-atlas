@@ -14,6 +14,7 @@ namespace ForeverAtlas.Progression.Gear.ItemSets.Listing;
 public record CharacterItemSets(Guid Id, WorkspaceId WorkspaceId, CharacterId CharacterId, ObservedItemSet[] Readings)
 {
     public static CharacterItemSets? Reduce(WorkspaceItemRemoved removed, CharacterItemSets? current) => null;
+    public static CharacterItemSets? Reduce(ItemSetsRemovedWithWorkspace removed, CharacterItemSets? current) => null;
 
     public static CharacterItemSets Reduce(ItemSetProgressObserved observed, CharacterItemSets? current, EventContext context)
     {

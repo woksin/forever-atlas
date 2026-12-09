@@ -4,6 +4,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Changes;
 using ForeverAtlas.Workspaces.Changes.History;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Agenda.WeekPlan.History;
 
@@ -36,8 +37,9 @@ public sealed class WeekBlockChangeSource : IRecentChangeSource, IWorkspaceStrea
             .Select(histories => histories.SelectMany(history => history.ToChanges()));
 
     /// <inheritdoc/>
-    public async Task<IEnumerable<Guid>> GetStreamIds(WorkspaceId workspace, IReadModels models) =>
-        (await models.Current<WeekBlockHistory>(history => history.WorkspaceId == workspace)).Select(history => history.Id.Value);
+    public async Task<IEnumerable<RemovedStream>> GetStreams(WorkspaceId workspace, IReadModels models) =>
+        (await models.Current<WeekBlockHistory>(history => history.WorkspaceId == workspace))
+            .Select(history => new RemovedStream(history.Id.Value, new WeekBlockRemovedWithWorkspace()));
 
     /// <inheritdoc/>
     public Task<IRecentChangeUndo?> PlanUndo(RecentChangeUndoContext context) =>

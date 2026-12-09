@@ -63,6 +63,7 @@ public record SpecializationHistory(CharacterId Id, WorkspaceId WorkspaceId, Cha
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static SpecializationHistory? Reduce(WorkspaceItemRemoved removed, SpecializationHistory? current) => null;
+    public static SpecializationHistory? Reduce(CharacterRemovedWithWorkspace removed, SpecializationHistory? current) => null;
 
     internal SpecializationEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

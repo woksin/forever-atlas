@@ -42,4 +42,5 @@ public record OwnMailTransfer(OwnMailTransferId Id, WorkspaceId WorkspaceId, Cha
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), completed.WorkspaceId, completed.Sender, completed.Recipient, completed.Receipt);
 
     public static OwnMailTransfer? Reduce(WorkspaceItemRemoved removed, OwnMailTransfer? current) => null;
+    public static OwnMailTransfer? Reduce(OwnMailTransferRemovedWithWorkspace removed, OwnMailTransfer? current) => null;
 }

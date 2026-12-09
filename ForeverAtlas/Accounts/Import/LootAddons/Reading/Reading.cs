@@ -22,6 +22,7 @@ public sealed record CharacterLootAddonHistory(CharacterId Id, WorkspaceId Works
         models.Observe<CharacterLootAddonHistory>(row => row.WorkspaceId == workspaceId && row.Id == characterId);
 
     public static CharacterLootAddonHistory? Reduce(WorkspaceItemRemoved removed, CharacterLootAddonHistory? current) => null;
+    public static CharacterLootAddonHistory? Reduce(CharacterRemovedWithWorkspace removed, CharacterLootAddonHistory? current) => null;
 
     public static CharacterLootAddonHistory Reduce(CharacterLootAddonEvidenceRecorded recorded, CharacterLootAddonHistory? current, EventContext context) =>
         new(new(Guid.Parse(context.EventSourceId.Value)), recorded.WorkspaceId, Keep((current?.Entries ?? []).Concat(recorded.Entries)));

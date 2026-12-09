@@ -90,6 +90,7 @@ public record CharacterDetail(
         CharacterById(workspaceId, id, rm);
 
     public static CharacterDetail? Reduce(WorkspaceItemRemoved removed, CharacterDetail? current) => null;
+    public static CharacterDetail? Reduce(CharacterRemovedWithWorkspace removed, CharacterDetail? current) => null;
 
     public static CharacterDetail? Reduce(TrackedWeaponTypeSet set, CharacterDetail? current) =>
         current is null ? null : current with { TrackedWeaponType = set.WeaponType };

@@ -49,7 +49,7 @@ public class when_only_history_identifies_removed_items : Specification
     readonly CharacterId _unindexed = CharacterId.New();
     readonly CharacterId _otherUnindexed = CharacterId.New();
     EmptyDirectory _directory = null!;
-    EventSourceId[] _ownedStreams = [];
+    (EventSourceId Stream, Func<CommandScenario<DeleteWorkspace>, Task> ShouldHaveFamilyRemoval)[] _ownedStreams = [];
     EventSourceId[] _otherStreams = [];
     CommandResult _result = null!;
 
@@ -67,7 +67,7 @@ public class when_only_history_identifies_removed_items : Specification
         ]));
         var otherWorkspace = WorkspaceId.New();
         _ownedStreams = GivenRemovedItems(_scenario, _workspace);
-        _otherStreams = GivenRemovedItems(_scenario, otherWorkspace);
+        _otherStreams = GivenRemovedItems(_scenario, otherWorkspace).Select(owned => owned.Stream).ToArray();
         _scenario.Given.ForEventSource(_unindexed).Events(new RosterPlanSet(_workspace, new(["Alchemy"], [], [])));
         _scenario.Given.ForEventSource(_otherUnindexed).Events(new RosterPlanSet(otherWorkspace, new(["Alchemy"], [], [])));
     }
@@ -83,9 +83,19 @@ public class when_only_history_identifies_removed_items : Specification
     [Fact]
     public async Task should_remove_each_owned_stream()
     {
-        foreach (var stream in _ownedStreams)
+        foreach (var (_, shouldHaveFamilyRemoval) in _ownedStreams)
         {
-            await _scenario.ShouldHaveAppendedEvent<DeleteWorkspace, WorkspaceItemRemoved>(stream);
+            await shouldHaveFamilyRemoval(_scenario);
+        }
+    }
+
+    [Fact]
+    public async Task should_not_append_the_generic_removal()
+    {
+        foreach (var (stream, _) in _ownedStreams)
+        {
+            var missing = await Catch.Exception(() => _scenario.ShouldHaveAppendedEvent<DeleteWorkspace, WorkspaceItemRemoved>(stream));
+            missing.ShouldNotBeNull();
         }
     }
 
@@ -101,7 +111,7 @@ public class when_only_history_identifies_removed_items : Specification
     [Fact]
     public async Task should_remove_an_unindexed_character_only_from_the_named_workspace()
     {
-        await _scenario.ShouldHaveAppendedEvent<DeleteWorkspace, WorkspaceItemRemoved>(_unindexed);
+        await _scenario.ShouldHaveAppendedEvent<DeleteWorkspace, CharacterRemovedWithWorkspace>(_unindexed);
         await _scenario.ShouldNotHaveAppendedEvents(_otherUnindexed);
     }
 
@@ -115,7 +125,7 @@ public class when_only_history_identifies_removed_items : Specification
         await _connection.DisposeAsync();
     }
 
-    static EventSourceId[] GivenRemovedItems(CommandScenario<DeleteWorkspace> scenario, WorkspaceId workspace)
+    static (EventSourceId Stream, Func<CommandScenario<DeleteWorkspace>, Task> ShouldHaveFamilyRemoval)[] GivenRemovedItems(CommandScenario<DeleteWorkspace> scenario, WorkspaceId workspace)
     {
         var character = CharacterId.New();
         var rule = MailRoutingRuleId.New();
@@ -152,7 +162,16 @@ public class when_only_history_identifies_removed_items : Specification
         scenario.Given.ForEventSource(groups).Events(
             new WatchlistGroupChanged(workspace, group, "Materials"), new WatchlistGroupChanged(workspace, group, null));
 
-        return [rule, block, reminder, recurring, profile, watch, groups];
+        return
+        [
+            (rule, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, MailRoutingRuleRemovedWithWorkspace>(rule)),
+            (block, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, WeekBlockRemovedWithWorkspace>(block)),
+            (reminder, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, ReminderRemovedWithWorkspace>(reminder)),
+            (recurring, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, ReminderRemovedWithWorkspace>(recurring)),
+            (profile, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, RestockProfileRemovedWithWorkspace>(profile)),
+            (watch, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, WatchlistEntryRemovedWithWorkspace>(watch)),
+            (groups, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, WatchlistGroupsRemovedWithWorkspace>(groups))
+        ];
     }
 
     sealed class EmptyDirectory(SqliteConnection connection)

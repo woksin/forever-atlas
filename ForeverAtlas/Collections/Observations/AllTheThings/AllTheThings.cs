@@ -19,4 +19,5 @@ public record AttCollectionObservation(AttAccountId Id, WorkspaceId WorkspaceId,
             observed.SourceRevision, observed.AccountCategories, observed.Characters, context.Occurred);
 
     public static AttCollectionObservation? Reduce(WorkspaceItemRemoved removed, AttCollectionObservation? current) => null;
+    public static AttCollectionObservation? Reduce(ImportBatchRemovedWithWorkspace removed, AttCollectionObservation? current) => null;
 }

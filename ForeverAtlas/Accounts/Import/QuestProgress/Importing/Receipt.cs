@@ -15,4 +15,5 @@ public record QuestProgressImportReceipt(ImportBatchId Id)
         new(new ImportBatchId(Guid.Parse(context.EventSourceId.Value)));
 
     public static QuestProgressImportReceipt? Reduce(WorkspaceItemRemoved removed, QuestProgressImportReceipt? current) => null;
+    public static QuestProgressImportReceipt? Reduce(ImportBatchRemovedWithWorkspace removed, QuestProgressImportReceipt? current) => null;
 }

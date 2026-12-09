@@ -53,4 +53,5 @@ public record CharacterGoldHistory(CharacterId Id, WorkspaceId WorkspaceId, bool
     }
 
     public static CharacterGoldHistory? Reduce(WorkspaceItemRemoved removed, CharacterGoldHistory? current) => null;
+    public static CharacterGoldHistory? Reduce(CharacterRemovedWithWorkspace removed, CharacterGoldHistory? current) => null;
 }

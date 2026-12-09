@@ -76,4 +76,5 @@ public record AttCollectionObserved(WorkspaceId WorkspaceId, AccountAlias Accoun
 [ReadModel]
 [FromEvent<AttFileAccepted>]
 [RemovedWith<WorkspaceItemRemoved>]
+[RemovedWith<ImportBatchRemovedWithWorkspace>]
 public record AttFileReceipt(ImportBatchId Id, WorkspaceId WorkspaceId);

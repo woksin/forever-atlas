@@ -23,7 +23,8 @@ public class WatchlistGroupsMergeEligibilityProjection : IProjectionFor<Watchlis
         .NoAutoMap()
         .From<WatchlistGroupChanged>(from => from
             .Set(model => model.Names, changed => changed.GroupId).To(changed => changed.Name))
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<WatchlistGroupsRemovedWithWorkspace>();
 }
 
 internal sealed record WatchlistGroupsMergeSnapshot(bool HasInstance, WatchlistGroup[] Groups);

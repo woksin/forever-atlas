@@ -36,6 +36,7 @@ public record RecommendationGenerated(Guid PlanId, WorkspaceId WorkspaceId, Char
 [ReadModel]
 [FromEvent<RecommendationGenerated>]
 [RemovedWith<WorkspaceItemRemoved>]
+[RemovedWith<RecommendationRemovedWithWorkspace>]
 public record SavedRecommendation(RecommendationId Id, SessionPlanId PlanId, WorkspaceId WorkspaceId, CharacterId? CharacterId,
     ActivityKey ActivityKey, string Occurrence, string Kind, string ReasonCode, long? ExpectedCopper, int Minutes,
     string Confidence, string ModelVersion, DateTimeOffset EvaluatedAt, DateTimeOffset ValidUntil)
@@ -51,6 +52,7 @@ public record SavedRecommendation(RecommendationId Id, SessionPlanId PlanId, Wor
 [ReadModel]
 [FromEvent<SessionPlanGenerated>]
 [RemovedWith<WorkspaceItemRemoved>]
+[RemovedWith<SessionPlanRemovedWithWorkspace>]
 public record SavedSessionPlan(SessionPlanId Id, WorkspaceId WorkspaceId, MarketKey MarketKey, string Objective, int AvailableMinutes,
     long ReserveCopper, string ModelVersion, DateTimeOffset EvaluatedAt, DateTimeOffset ValidUntil, SessionPlanId? SupersedesPlanId,
     string InputStamp, IEnumerable<SavedStep> Steps, Copper? LowCopper, Copper? MidCopper, Copper? HighCopper)
