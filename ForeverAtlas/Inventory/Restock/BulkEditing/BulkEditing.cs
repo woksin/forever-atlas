@@ -5,6 +5,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Commands.ModelBound;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Restock.Profile;
@@ -30,7 +31,7 @@ public record RestockBulkProfile(CharacterId CharacterId, RestockTargetInput[] B
 public record ApplyRestockBulkEdit(WorkspaceId WorkspaceId, IEnumerable<RestockBulkProfile>? Profiles) : ICanProvideEventSourceId
 {
     // The member every bulk edit names for a selection it refuses; kept so the refusal reads as it always has.
-    const string SelectionMember = "Action";
+    internal const string SelectionMember = "Action";
 
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
@@ -40,8 +41,6 @@ public record ApplyRestockBulkEdit(WorkspaceId WorkspaceId, IEnumerable<RestockB
         if (workspace is not { IsDeleted: false }) return Missing("Workspace");
 
         RestockBulkProfile[] rows = [.. Profiles ?? []];
-        if (!ValidRows(rows)) return InvalidSelection();
-
         var reads = new RestockBulkEditDependencies(pipeline, cancellationToken);
         List<EventForEventSourceId> events = [];
         foreach (var row in rows)
@@ -54,16 +53,12 @@ public record ApplyRestockBulkEdit(WorkspaceId WorkspaceId, IEnumerable<RestockB
         return Record(events);
     }
 
-    static bool ValidRows(RestockBulkProfile[] rows) =>
-        rows.Length > 0 && rows.All(row => row?.CharacterId is not null) && ValidIds([.. rows.Select(row => row.CharacterId.Value)]);
-
-    // The character is checked first, then the shape of the row, then the profile the preview was made from.
+    // Check the character and then the profile the preview was made from.
     async Task<(ValidationResult? Problem, EventForEventSourceId? Saved)> DecideRow(
         RestockBulkProfile row, WorkspaceContents workspace, RestockBulkEditDependencies reads)
     {
         var owner = row.CharacterId;
         if (!await IsMember(owner, workspace, reads)) return (Missing("Character"), null);
-        if (!ValidTargets(row, owner)) return (InvalidSelection(), null);
 
         var id = RestockProfileId.For(WorkspaceId, owner);
         var current = await reads.ProfileAt(id);
@@ -71,10 +66,6 @@ public record ApplyRestockBulkEdit(WorkspaceId WorkspaceId, IEnumerable<RestockB
         if (Decide(row, current?.Items ?? [], out var after) is { } problem) return (problem, null);
         return (null, after is null ? null : new EventForEventSourceId(id, new RestockProfileSaved(WorkspaceId, owner, after)));
     }
-
-    bool ValidTargets(RestockBulkProfile row, CharacterId owner) =>
-        row.Before is not null && row.Before.All(item => item is not null) &&
-        new SaveRestockProfileValidator().Validate(new SaveRestockProfile(WorkspaceId, [owner], row.After)).IsValid;
 
     bool IsProfileOf(RestockProfile profile, CharacterId owner) => profile.WorkspaceId == WorkspaceId && profile.CharacterId == owner;
 
@@ -110,12 +101,29 @@ public record ApplyRestockBulkEdit(WorkspaceId WorkspaceId, IEnumerable<RestockB
         workspace.CharacterIds.Contains(id.Value) && await reads.CharacterAt(id) is { RetiredAt: null } character &&
         character.WorkspaceId == WorkspaceId;
 
-    static bool ValidIds(Guid[] ids) =>
-        ids.Length <= UndoChanges.MaximumChanges && !ids.Contains(Guid.Empty) && ids.Distinct().Count() == ids.Length;
-
     static ValidationResult InvalidSelection() => ValidationResult.Error("Choose a valid bulk edit of up to 25 changes.", [SelectionMember]);
 
     static ValidationResult Missing(string type) => ValidationResult.Error($"{type} not found in this workspace.", [nameof(WorkspaceId)]);
+}
+
+public class ApplyRestockBulkEditValidator : CommandValidator<ApplyRestockBulkEdit>
+{
+    public ApplyRestockBulkEditValidator()
+    {
+        RuleFor(command => command.Profiles).Must((command, profiles) => IsValid(command.WorkspaceId, profiles))
+            .WithMessage("Choose a valid bulk edit of up to 25 changes.")
+            .OverridePropertyName(ApplyRestockBulkEdit.SelectionMember);
+    }
+
+    static bool IsValid(WorkspaceId workspace, IEnumerable<RestockBulkProfile>? profiles)
+    {
+        RestockBulkProfile[] rows = [.. profiles ?? []];
+        return rows.Length is > 0 and <= UndoChanges.MaximumChanges &&
+            rows.All(row => row?.CharacterId is not null && row.CharacterId.Value != Guid.Empty &&
+                row.Before is not null && row.Before.All(item => item is not null) &&
+                new SaveRestockProfileValidator().Validate(new SaveRestockProfile(workspace, [row.CharacterId], row.After)).IsValid) &&
+            rows.DistinctBy(row => row.CharacterId.Value).Count() == rows.Length;
+    }
 }
 
 /// <summary>Reads each selected dependency when needed in the bulk edit's protected command unit.</summary>
