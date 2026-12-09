@@ -26,13 +26,8 @@ public record ImportCharacterPerformance(WorkspaceId WorkspaceId, CharacterId Ch
             character is not { IsDemo: false, RetiredAt: null } || character.WorkspaceId != WorkspaceId)
             return ValidationResult.Error("Choose an active character in an existing non-demo workspace.", [nameof(CharacterId)]);
 
-        if (FileModifiedAt <= DateTimeOffset.UnixEpoch || FileModifiedAt > clock.GetUtcNow())
+        if (FileModifiedAt > clock.GetUtcNow())
             return ValidationResult.Error("Use a valid, non-future SavedVariables file time.", [nameof(FileModifiedAt)]);
-
-        if (Rows is not { Length: > 0 and <= PerformanceLimits.MaxRows } ||
-            !Rows.All(row => PerformanceLimits.ValidRow(row, FileModifiedAt)) ||
-            Rows.DistinctBy(row => (row.EncounterId, row.EndedAt)).Count() != Rows.Length)
-            return ValidationResult.Error("Performance observations exceed the supported limits or contain invalid entries.", [nameof(Rows)]);
 
         return Rows;
     }
@@ -54,6 +49,12 @@ public class ImportCharacterPerformanceValidator : CommandValidator<ImportCharac
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
+        RuleFor(command => command.FileModifiedAt).GreaterThan(DateTimeOffset.UnixEpoch)
+            .WithMessage("Use a valid, non-future SavedVariables file time.");
+        RuleFor(command => command.Rows).Must((command, rows) => rows is { Length: > 0 and <= PerformanceLimits.MaxRows } &&
+            rows.All(row => PerformanceLimits.ValidRow(row, command.FileModifiedAt)) &&
+            rows.DistinctBy(row => (row.EncounterId, row.EndedAt)).Count() == rows.Length)
+            .WithMessage("Performance observations exceed the supported limits or contain invalid entries.");
     }
 }
 
