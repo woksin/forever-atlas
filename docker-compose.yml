@@ -9,8 +9,8 @@ services:
     command: [sh, -ec, 'mkdir -p /data/state && chown 1654:1654 /data /data/state && chmod 0700 /data /data/state']
 
   chronicle:
-    # The bundle tag is the app version. The Dockerfile pins upstream Chronicle to
-    # 19.208.0 (the app's client version), not the Aspire development package version.
+    # The bundle tag is the app version. The Dockerfile pins the production base to
+    # the Chronicle kernel version used for local development.
     image: forever-atlas/chronicle:${FA_VERSION:?Set FA_VERSION to the bundle version}
     pull_policy: never
     build:
