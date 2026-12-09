@@ -39,14 +39,15 @@ export const CharacterRolesEditor = ({ roster }: { roster: readonly CharacterDir
     const text = useTranslation(characterRolesText);
     const pickerId = useId();
     const [selectedId, setSelectedId] = useState('');
-    const selected = roster.find(character => character.id.toString() === selectedId);
+    const selected = roster.find(character => character.id.toString() === selectedId) ?? roster[0];
+    const selectedKey = selected?.id.toString() ?? '';
     return <Panel title={text.title}>
         <div className='role-picker'>
             <label id={`${pickerId}-label`} htmlFor={pickerId}>{text.character}</label>
-            <Dropdown<string | null> id={pickerId} aria-labelledby={`${pickerId}-label`} placeholder='' value={selected ? selectedId : ''}
+            <Dropdown<string | null> id={pickerId} aria-labelledby={`${pickerId}-label`} placeholder='' value={selectedKey}
                 onChange={value => { if (value != null) setSelectedId(value); }}
                 options={roster.map(character => ({ value: character.id.toString(), label: `${character.name.toString()} · ${character.id.toString().slice(0, 8)}` }))} />
         </div>
-        {selected && <RoleForm key={selectedId} character={selected} />}
+        {selected && <RoleForm key={selectedKey} character={selected} />}
     </Panel>;
 };
