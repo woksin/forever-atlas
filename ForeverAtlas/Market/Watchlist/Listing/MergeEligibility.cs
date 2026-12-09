@@ -32,7 +32,8 @@ public class WatchlistEntryMergeEligibilityProjection : IProjectionFor<Watchlist
         // The alert band does not affect existence, but changes to it must still conflict with a merge.
         .From<WatchlistAlertThresholdSet>()
         .RemovedWith<ItemRemovedFromWatchlist>()
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<WatchlistEntryRemovedWithWorkspace>();
 }
 
 internal sealed record WatchlistEntryMergeStatus(bool Exists, WatchlistOrganization? Organization);

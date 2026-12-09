@@ -32,7 +32,8 @@ public class WorkshopPlanLinkEligibilityProjection : IProjectionFor<WorkshopPlan
         .From<PlanStepCompleted>()
         .From<PlanStepUncompleted>()
         .From<PlanArchived>()
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<PlanRemovedWithWorkspace>();
 }
 
 [Command, ProtocolOnly]

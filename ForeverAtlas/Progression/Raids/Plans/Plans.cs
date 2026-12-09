@@ -31,6 +31,7 @@ public record RaidPlan(
     string CatalogVersion)
 {
     public static RaidPlan? Reduce(WorkspaceItemRemoved removed, RaidPlan? current) => null;
+    public static RaidPlan? Reduce(RaidPlanRemovedWithWorkspace removed, RaidPlan? current) => null;
 
     public static ISubject<IEnumerable<RaidPlan>> RaidPlansInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<RaidPlan>(plan => plan.WorkspaceId == workspaceId);

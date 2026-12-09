@@ -72,6 +72,7 @@ public record RestockProfileHistory(RestockProfileId Id, WorkspaceId? WorkspaceI
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static RestockProfileHistory? Reduce(WorkspaceItemRemoved removed, RestockProfileHistory? current) => null;
+    public static RestockProfileHistory? Reduce(RestockProfileRemovedWithWorkspace removed, RestockProfileHistory? current) => null;
 
     internal RestockProfileEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

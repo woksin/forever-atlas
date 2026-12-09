@@ -96,6 +96,7 @@ public record SellPreferences(SellPreferencesId Id, SellThreshold Threshold, int
         [.. (rules ?? []).Where(rule => rule.Scope != scope), .. after is null ? [] : new[] { after }];
 
     public static SellPreferences? Reduce(WorkspaceItemRemoved removed, SellPreferences? current) => null;
+    public static SellPreferences? Reduce(SellPreferencesRemovedWithWorkspace removed, SellPreferences? current) => null;
 
     internal static SellPreferences Empty(SellPreferencesId id) => new(id, new(4, ConfidenceClasses.Medium, false), [], [], []);
 

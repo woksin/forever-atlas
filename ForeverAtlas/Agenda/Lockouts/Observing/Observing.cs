@@ -19,6 +19,7 @@ public record CharacterObservedLockouts(
     IEnumerable<ObservedLockout> Instances)
 {
     public static CharacterObservedLockouts? Reduce(WorkspaceItemRemoved removed, CharacterObservedLockouts? current) => null;
+    public static CharacterObservedLockouts? Reduce(CharacterRemovedWithWorkspace removed, CharacterObservedLockouts? current) => null;
 
     public static ISubject<IEnumerable<CharacterObservedLockouts>> ObservedLockoutsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         LinkedObservations.ObserveInWorkspace(workspaceId, rm,

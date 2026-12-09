@@ -17,6 +17,7 @@ public record ReturnedAuctionMail(
     string? ItemName, int? ItemId, DateTimeOffset ObservedAt, bool IsSample)
 {
     public static ReturnedAuctionMail? Reduce(WorkspaceItemRemoved removed, ReturnedAuctionMail? current) => null;
+    public static ReturnedAuctionMail? Reduce(AuctionMailRecordRemovedWithWorkspace removed, ReturnedAuctionMail? current) => null;
 
     public static ReturnedAuctionMail Reduce(PersonalAuctionExpiryObserved observed, ReturnedAuctionMail? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.CharacterId,

@@ -28,6 +28,7 @@ public record RestockProfile(RestockProfileId Id, WorkspaceId WorkspaceId, Chara
             : null;
 
     public static RestockProfile? Reduce(WorkspaceItemRemoved removed, RestockProfile? current) => null;
+    public static RestockProfile? Reduce(RestockProfileRemovedWithWorkspace removed, RestockProfile? current) => null;
 }
 
 internal sealed record RestockTargetEvidence(Guid Id, DateTimeOffset SavedAt, bool IsTemplate);

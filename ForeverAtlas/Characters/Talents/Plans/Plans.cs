@@ -44,6 +44,7 @@ public record CharacterTalentPlans(CharacterId Id, WorkspaceId WorkspaceId, Tale
     }
 
     public static CharacterTalentPlans? Reduce(WorkspaceItemRemoved removed, CharacterTalentPlans? current) => null;
+    public static CharacterTalentPlans? Reduce(CharacterRemovedWithWorkspace removed, CharacterTalentPlans? current) => null;
 
     internal TalentBuild? Find(TalentBuildId? id) => Builds.FirstOrDefault(build => build.Id == id);
 

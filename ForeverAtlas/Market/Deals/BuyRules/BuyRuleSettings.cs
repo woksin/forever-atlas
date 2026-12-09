@@ -23,4 +23,5 @@ public record BuyRuleSettings(DealPreferencesId Id, BuyRule[] Rules)
         current is null ? null : current with { Rules = BuyRule.WithRule(current.Rules, removed.Scope, null) };
 
     public static BuyRuleSettings? Reduce(WorkspaceItemRemoved removed, BuyRuleSettings? current) => null;
+    public static BuyRuleSettings? Reduce(DealPreferencesRemovedWithWorkspace removed, BuyRuleSettings? current) => null;
 }

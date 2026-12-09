@@ -25,6 +25,7 @@ public record KnownRecipeObservation(
         rm.Observe<KnownRecipeObservation>(recipe => recipe.WorkspaceId == workspaceId);
 
     public static KnownRecipeObservation? Reduce(WorkspaceItemRemoved removed, KnownRecipeObservation? current) => null;
+    public static KnownRecipeObservation? Reduce(KnownRecipeRemovedWithWorkspace removed, KnownRecipeObservation? current) => null;
 
     public static KnownRecipeObservation Reduce(KnownRecipeObserved observed, KnownRecipeObservation? current, EventContext context) =>
         current is not null && current.ObservedAt >= observed.ObservedAt ? current : new(

@@ -30,6 +30,7 @@ public record WatchlistGroups(WatchlistGroupsId Id, WorkspaceId WorkspaceId, Wat
         new(WatchlistGroupsId.For(changed.WorkspaceId), changed.WorkspaceId, WithGroup(current?.Groups ?? [], changed.GroupId, changed.Name));
 
     public static WatchlistGroups? Reduce(WorkspaceItemRemoved removed, WatchlistGroups? current) => null;
+    public static WatchlistGroups? Reduce(WatchlistGroupsRemovedWithWorkspace removed, WatchlistGroups? current) => null;
 
     internal static WatchlistGroup[] WithGroup(WatchlistGroup[] groups, Guid id, string? name)
     {

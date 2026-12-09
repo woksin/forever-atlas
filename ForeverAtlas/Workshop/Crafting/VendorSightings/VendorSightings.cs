@@ -90,6 +90,7 @@ public record CharacterRecipeVendorSightings(CharacterId Id, WorkspaceId Workspa
             .DistinctBy(vendor => vendor.Key).Take(ExportedRecipeVendorSightings.MaximumVendors)];
 
     public static CharacterRecipeVendorSightings? Reduce(WorkspaceItemRemoved removed, CharacterRecipeVendorSightings? current) => null;
+    public static CharacterRecipeVendorSightings? Reduce(CharacterRemovedWithWorkspace removed, CharacterRecipeVendorSightings? current) => null;
 }
 
 [ReadModel]

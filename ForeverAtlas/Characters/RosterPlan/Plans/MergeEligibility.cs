@@ -20,7 +20,8 @@ public class RosterPlanMergeEligibilityProjection : IProjectionFor<RosterPlanMer
         .NoAutoMap()
         .From<RosterPlanSet>(from => from.Set(model => model.Plan).To(set => set.Plan))
         .From<RosterPlanRestored>(from => from.Set(model => model.Plan).To(restored => restored.Plan))
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<CharacterRemovedWithWorkspace>();
 }
 
 [Command, ProtocolOnly]

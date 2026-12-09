@@ -19,6 +19,7 @@ public record ImportedQuestProgress(CharacterId Id, ImportedQuestSource[] Source
                 .OrderByDescending(source => source.ImportedAt).DistinctBy(source => source.Source)])).AsLiveQuery();
 
     public static ImportedQuestProgress? Reduce(WorkspaceItemRemoved removed, ImportedQuestProgress? current) => null;
+    public static ImportedQuestProgress? Reduce(CharacterRemovedWithWorkspace removed, ImportedQuestProgress? current) => null;
 
     public static ImportedQuestProgress Reduce(QuestCompletionsImported imported, ImportedQuestProgress? current, EventContext context)
     {

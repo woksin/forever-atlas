@@ -44,6 +44,7 @@ public record CharacterPlayedTime(
     }
 
     public static CharacterPlayedTime? Reduce(WorkspaceItemRemoved removed, CharacterPlayedTime? current) => null;
+    public static CharacterPlayedTime? Reduce(CharacterRemovedWithWorkspace removed, CharacterPlayedTime? current) => null;
 }
 
 /// <summary>

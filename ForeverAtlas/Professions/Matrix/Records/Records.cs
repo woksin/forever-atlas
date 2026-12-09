@@ -25,6 +25,7 @@ public record CharacterProfessionRecords(
         await rm.GetInstanceById<CharacterProfessionRecords>(id.Value);
 
     public static CharacterProfessionRecords? Reduce(WorkspaceItemRemoved removed, CharacterProfessionRecords? current) => null;
+    public static CharacterProfessionRecords? Reduce(CharacterRemovedWithWorkspace removed, CharacterProfessionRecords? current) => null;
 
     public static CharacterProfessionRecords Reduce(CharacterObserved observed, CharacterProfessionRecords? current, EventContext context) =>
         current ?? new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, [], [], []);

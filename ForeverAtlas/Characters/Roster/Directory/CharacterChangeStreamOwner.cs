@@ -96,13 +96,15 @@ public class CharacterChangeStreamOwnerProjection : IProjectionFor<CharacterChan
         .From<TalentPlanChangeRestored>(from => from.SetOnce(owner => owner.WorkspaceId).To(restored => restored.WorkspaceId))
         .From<ProfessionSpecializationRecorded>(from => from.SetOnce(owner => owner.WorkspaceId).To(recorded => recorded.WorkspaceId))
         .From<ProfessionSpecializationCleared>(from => from.SetOnce(owner => owner.WorkspaceId).To(cleared => cleared.WorkspaceId))
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<CharacterRemovedWithWorkspace>();
 }
 
 /// <summary>Includes character streams with workspace-named history in deletion, independently of the directory or index.</summary>
 public sealed class CharacterChangeStreamHistory : IWorkspaceStreamHistory
 {
     /// <inheritdoc/>
-    public async Task<IEnumerable<Guid>> GetStreamIds(WorkspaceId workspace, IReadModels models) =>
-        (await models.Current<CharacterChangeStreamOwner>(owner => owner.WorkspaceId == workspace)).Select(owner => owner.Id.Value);
+    public async Task<IEnumerable<RemovedStream>> GetStreams(WorkspaceId workspace, IReadModels models) =>
+        (await models.Current<CharacterChangeStreamOwner>(owner => owner.WorkspaceId == workspace))
+            .Select(owner => new RemovedStream(owner.Id.Value, new CharacterRemovedWithWorkspace()));
 }

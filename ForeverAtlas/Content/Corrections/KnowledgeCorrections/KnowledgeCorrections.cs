@@ -39,6 +39,7 @@ public record KnowledgeCorrection(
     IEnumerable<CorrectionAuditEntry> Audit)
 {
     public static KnowledgeCorrection? Reduce(WorkspaceItemRemoved removed, KnowledgeCorrection? current) => null;
+    public static KnowledgeCorrection? Reduce(CorrectionRemovedWithWorkspace removed, KnowledgeCorrection? current) => null;
 
     /// <summary>Every correction of the workspace, for the review queue and audit.</summary>
     public static ISubject<IEnumerable<KnowledgeCorrection>> CorrectionsInWorkspace(WorkspaceId workspaceId, IReadModels readModels) =>

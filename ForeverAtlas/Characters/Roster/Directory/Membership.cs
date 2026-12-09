@@ -30,5 +30,6 @@ public class CharacterDirectoryMembershipProjection : IProjectionFor<CharacterDi
         .From<CharacterContextSet>()
         .From<InventorySectionObserved>()
         .From<CurrencyObserved>()
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<CharacterRemovedWithWorkspace>();
 }

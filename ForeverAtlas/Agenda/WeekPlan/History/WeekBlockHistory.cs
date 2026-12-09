@@ -74,6 +74,7 @@ public record WeekBlockHistory(WeekBlockId Id, WorkspaceId? WorkspaceId, WeekBlo
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static WeekBlockHistory? Reduce(WorkspaceItemRemoved removed, WeekBlockHistory? current) => null;
+    public static WeekBlockHistory? Reduce(WeekBlockRemovedWithWorkspace removed, WeekBlockHistory? current) => null;
 
     internal WeekBlockEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

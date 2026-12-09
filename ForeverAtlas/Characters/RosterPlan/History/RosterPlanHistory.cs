@@ -61,6 +61,7 @@ public record RosterPlanHistory(CharacterId Id, WorkspaceId WorkspaceId, RosterP
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static RosterPlanHistory? Reduce(WorkspaceItemRemoved removed, RosterPlanHistory? current) => null;
+    public static RosterPlanHistory? Reduce(CharacterRemovedWithWorkspace removed, RosterPlanHistory? current) => null;
 
     internal RosterPlanEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

@@ -18,6 +18,7 @@ public record TradeCashLine(TradeSide Side, int ItemId, string ItemName, long Qu
 public record PositionCashFlows(PositionId Id, WorkspaceId WorkspaceId, IEnumerable<TradeCashLine> Lines)
 {
     public static PositionCashFlows? Reduce(WorkspaceItemRemoved removed, PositionCashFlows? current) => null;
+    public static PositionCashFlows? Reduce(PositionRemovedWithWorkspace removed, PositionCashFlows? current) => null;
 
     public static PositionCashFlows Reduce(ManualTradeRecorded trade, PositionCashFlows? current, EventContext context)
     {

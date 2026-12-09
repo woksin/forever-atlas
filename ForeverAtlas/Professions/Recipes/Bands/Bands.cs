@@ -21,6 +21,7 @@ public record RecipeDifficultyBands(Guid Id, WorkspaceId WorkspaceId, CharacterI
         readModels.Observe<RecipeDifficultyBands>(row => row.WorkspaceId == workspaceId && row.CharacterId == characterId);
 
     public static RecipeDifficultyBands? Reduce(WorkspaceItemRemoved removed, RecipeDifficultyBands? current) => null;
+    public static RecipeDifficultyBands? Reduce(RecipeBandsRemovedWithWorkspace removed, RecipeDifficultyBands? current) => null;
 
     public static RecipeDifficultyBands Reduce(RecipeDifficultyBandsObserved observed, RecipeDifficultyBands? current, EventContext context)
     {

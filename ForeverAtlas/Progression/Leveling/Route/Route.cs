@@ -19,6 +19,7 @@ public record LevelingState(
     IEnumerable<DeferredStep> Deferred)
 {
     public static LevelingState? Reduce(WorkspaceItemRemoved removed, LevelingState? current) => null;
+    public static LevelingState? Reduce(CharacterRemovedWithWorkspace removed, LevelingState? current) => null;
 
     public static ISubject<IEnumerable<LevelingState>> LevelingStateForCharacter(CharacterId characterId, IReadModels rm) =>
         rm.Observe<LevelingState>(state => state.Id == characterId);

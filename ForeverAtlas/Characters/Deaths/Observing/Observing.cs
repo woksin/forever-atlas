@@ -29,4 +29,5 @@ public record CharacterDeaths(CharacterId Id, WorkspaceId WorkspaceId, DateTimeO
     }
 
     public static CharacterDeaths? Reduce(WorkspaceItemRemoved removed, CharacterDeaths? current) => null;
+    public static CharacterDeaths? Reduce(CharacterRemovedWithWorkspace removed, CharacterDeaths? current) => null;
 }

@@ -89,6 +89,7 @@ public record ReminderHistory(ReminderId Id, WorkspaceId? WorkspaceId, Reminder?
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static ReminderHistory? Reduce(WorkspaceItemRemoved removed, ReminderHistory? current) => null;
+    public static ReminderHistory? Reduce(ReminderRemovedWithWorkspace removed, ReminderHistory? current) => null;
 
     internal ReminderEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

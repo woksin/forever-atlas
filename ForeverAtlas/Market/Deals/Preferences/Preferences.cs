@@ -59,6 +59,7 @@ public record DealPreferences(DealPreferencesId Id, DealThresholds Thresholds, i
     }
 
     public static DealPreferences? Reduce(WorkspaceItemRemoved removed, DealPreferences? current) => null;
+    public static DealPreferences? Reduce(DealPreferencesRemovedWithWorkspace removed, DealPreferences? current) => null;
 
     internal static DealPreferences Empty(DealPreferencesId id) => new(id, DealThresholds.Default, []);
 

@@ -73,7 +73,8 @@ public class TalentPlanMergeEligibilityProjection : IProjectionFor<TalentPlanMer
         // Names and targets do not affect occupancy, but changes to them must still conflict with a merge.
         .From<TalentBuildRenamed>()
         .From<TalentBuildTargetSet>()
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<CharacterRemovedWithWorkspace>();
 }
 
 [Command, ProtocolOnly]

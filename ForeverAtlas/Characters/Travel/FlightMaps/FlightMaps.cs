@@ -12,6 +12,7 @@ namespace ForeverAtlas.Characters.Travel.FlightMaps;
 public record CharacterFlightMaps(CharacterId Id, WorkspaceId WorkspaceId, ExportedFlightMap[] Maps)
 {
     public static CharacterFlightMaps? Reduce(WorkspaceItemRemoved removed, CharacterFlightMaps? current) => null;
+    public static CharacterFlightMaps? Reduce(CharacterRemovedWithWorkspace removed, CharacterFlightMaps? current) => null;
 
     public static CharacterFlightMaps Reduce(CharacterFlightMapObserved observed, CharacterFlightMaps? current, EventContext context)
     {

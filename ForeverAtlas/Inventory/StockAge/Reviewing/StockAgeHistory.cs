@@ -14,6 +14,7 @@ public record StockAgeHistory(CharacterId Id, WorkspaceId WorkspaceId, StockAgeS
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, []);
 
     public static StockAgeHistory? Reduce(WorkspaceItemRemoved removed, StockAgeHistory? current) => null;
+    public static StockAgeHistory? Reduce(CharacterRemovedWithWorkspace removed, StockAgeHistory? current) => null;
 
     public static StockAgeHistory? Reduce(InventorySectionObserved observed, StockAgeHistory? current)
     {

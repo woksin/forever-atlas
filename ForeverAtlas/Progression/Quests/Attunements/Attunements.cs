@@ -16,6 +16,7 @@ public record AttunementProgress(
     IEnumerable<ObservedAttunement> Attunements)
 {
     public static AttunementProgress? Reduce(WorkspaceItemRemoved removed, AttunementProgress? current) => null;
+    public static AttunementProgress? Reduce(CharacterRemovedWithWorkspace removed, AttunementProgress? current) => null;
 
     public static AttunementProgress Reduce(AttunementStateObserved observed, AttunementProgress? current, EventContext context)
     {

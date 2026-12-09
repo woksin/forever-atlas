@@ -18,6 +18,7 @@ public record CharacterObserverErrors(CharacterId Id, WorkspaceId WorkspaceId, E
             : new(new CharacterId(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.Snapshot);
 
     public static CharacterObserverErrors? Reduce(WorkspaceItemRemoved removed, CharacterObserverErrors? current) => null;
+    public static CharacterObserverErrors? Reduce(CharacterRemovedWithWorkspace removed, CharacterObserverErrors? current) => null;
 
     public static ISubject<IEnumerable<CharacterObserverErrors>> ObserverErrorsForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<CharacterObserverErrors>(row => row.WorkspaceId == workspaceId);

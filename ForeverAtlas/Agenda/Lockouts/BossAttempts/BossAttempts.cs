@@ -17,6 +17,7 @@ public record BossAttemptRecord(CharacterId Id, WorkspaceId WorkspaceId, BossAtt
         await models.GetInstanceById<BossAttemptRecord>(id.Value) is { } record && record.WorkspaceId == workspaceId ? record : null;
 
     public static BossAttemptRecord? Reduce(WorkspaceItemRemoved _, BossAttemptRecord? current) => null;
+    public static BossAttemptRecord? Reduce(CharacterRemovedWithWorkspace _, BossAttemptRecord? current) => null;
 
     public static BossAttemptRecord Reduce(BossAttemptStatsObserved observed, BossAttemptRecord? current, EventContext context)
     {

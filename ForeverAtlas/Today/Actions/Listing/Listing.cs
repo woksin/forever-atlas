@@ -28,6 +28,7 @@ public record ActivityState(
     int? DurationMinutes = null)
 {
     public static ActivityState? Reduce(WorkspaceItemRemoved removed, ActivityState? current) => null;
+    public static ActivityState? Reduce(ActivityStateRemovedWithWorkspace removed, ActivityState? current) => null;
 
     public static ISubject<IEnumerable<ActivityState>> ActivityStatesInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<ActivityState>(state => state.WorkspaceId == workspaceId);

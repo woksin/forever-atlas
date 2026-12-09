@@ -26,6 +26,7 @@ public record CharacterCurrencyHistory(CharacterId Id, IEnumerable<CurrencyHisto
                 observed.Currencies.Select(row => new CurrencyHistoryRow(row.CurrencyId, row.Name, row.Quantity)));
 
     public static CharacterCurrencyHistory? Reduce(WorkspaceItemRemoved removed, CharacterCurrencyHistory? current) => null;
+    public static CharacterCurrencyHistory? Reduce(CharacterRemovedWithWorkspace removed, CharacterCurrencyHistory? current) => null;
 
     public static ISubject<IEnumerable<CharacterCurrencyHistory>> CurrencyHistoryInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(

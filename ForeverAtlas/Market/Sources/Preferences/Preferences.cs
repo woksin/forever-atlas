@@ -67,6 +67,7 @@ public record PriceSourcePreference(PriceSourcePreferenceId Id, PriceSourceRule[
         changed.UseDefault ? null : new(new(Guid.Parse(context.EventSourceId.Value)), changed.Sources);
 
     public static PriceSourcePreference? Reduce(WorkspaceItemRemoved removed, PriceSourcePreference? current) => null;
+    public static PriceSourcePreference? Reduce(PriceSourcePreferenceRemovedWithWorkspace removed, PriceSourcePreference? current) => null;
 }
 
 [ReadModel]

@@ -34,6 +34,7 @@ public record Reminder(
     internal bool MatchesOccurrence(DateTimeOffset? occurrence) => occurrence?.ToUnixTimeMilliseconds() == DueAt.ToUnixTimeMilliseconds();
 
     public static Reminder? Reduce(WorkspaceItemRemoved removed, Reminder? current) => null;
+    public static Reminder? Reduce(ReminderRemovedWithWorkspace removed, Reminder? current) => null;
 
     public static ISubject<IEnumerable<Reminder>> RemindersInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(

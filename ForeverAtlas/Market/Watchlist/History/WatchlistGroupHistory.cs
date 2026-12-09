@@ -60,6 +60,7 @@ public record WatchlistGroupHistory(WatchlistGroupsId Id, WorkspaceId WorkspaceI
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static WatchlistGroupHistory? Reduce(WorkspaceItemRemoved removed, WatchlistGroupHistory? current) => null;
+    public static WatchlistGroupHistory? Reduce(WatchlistGroupsRemovedWithWorkspace removed, WatchlistGroupHistory? current) => null;
 
     internal WatchlistGroupEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

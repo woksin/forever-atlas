@@ -25,6 +25,7 @@ public record LootWindow(LootWindowId Id, WorkspaceId WorkspaceId, LootWindowObs
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.Observation, observed.Provenance);
 
     public static LootWindow? Reduce(WorkspaceItemRemoved removed, LootWindow? current) => null;
+    public static LootWindow? Reduce(LootWindowRemovedWithWorkspace removed, LootWindow? current) => null;
 }
 
 [ReadModel]

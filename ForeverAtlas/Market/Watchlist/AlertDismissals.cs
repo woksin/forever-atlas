@@ -15,6 +15,7 @@ public record AlertDismissals(
     AlertDismissal? Fixture)
 {
     public static AlertDismissals? Reduce(WorkspaceItemRemoved removed, AlertDismissals? current) => null;
+    public static AlertDismissals? Reduce(WatchlistEntryRemovedWithWorkspace removed, AlertDismissals? current) => null;
 
     internal AlertDismissal? For(bool isFixture) => isFixture ? Fixture : Real;
 

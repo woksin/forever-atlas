@@ -69,6 +69,7 @@ public record CharacterTrainerVisits(CharacterId Id, WorkspaceId WorkspaceId, Ex
             rows => LinkedObservations.Latest(rows, row => row.Evidence.ObservedAt) is { } latest ? latest with { Id = id } : null);
 
     public static CharacterTrainerVisits? Reduce(WorkspaceItemRemoved removed, CharacterTrainerVisits? current) => null;
+    public static CharacterTrainerVisits? Reduce(CharacterRemovedWithWorkspace removed, CharacterTrainerVisits? current) => null;
 }
 
 [ReadModel]

@@ -16,6 +16,7 @@ public record CharacterForeverProgression(
         rm.Observe<CharacterForeverProgression>(progression => progression.Id == characterId);
 
     public static CharacterForeverProgression? Reduce(WorkspaceItemRemoved removed, CharacterForeverProgression? current) => null;
+    public static CharacterForeverProgression? Reduce(CharacterRemovedWithWorkspace removed, CharacterForeverProgression? current) => null;
 
     public static CharacterForeverProgression Reduce(ForeverProgressionObserved observed, CharacterForeverProgression? current, EventContext context)
     {

@@ -29,6 +29,7 @@ public record QuestObjectiveHistory(CharacterId Id, DateTimeOffset ObservedAt, Q
     }
 
     public static QuestObjectiveHistory? Reduce(WorkspaceItemRemoved removed, QuestObjectiveHistory? current) => null;
+    public static QuestObjectiveHistory? Reduce(CharacterRemovedWithWorkspace removed, QuestObjectiveHistory? current) => null;
 
     static IEnumerable<QuestObjectiveWindow> NewWindows(DateTimeOffset at, Dictionary<int, QuestItemObjective[]> samples, QuestObjectiveWindow[] windows)
     {

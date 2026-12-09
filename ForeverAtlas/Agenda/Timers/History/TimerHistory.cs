@@ -65,6 +65,7 @@ public record TimerHistory(TimerId Id, WorkspaceId? WorkspaceId, CharacterTimer?
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static TimerHistory? Reduce(WorkspaceItemRemoved removed, TimerHistory? current) => null;
+    public static TimerHistory? Reduce(TimerRemovedWithWorkspace removed, TimerHistory? current) => null;
 
     internal TimerEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

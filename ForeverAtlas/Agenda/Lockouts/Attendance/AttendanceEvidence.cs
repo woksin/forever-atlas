@@ -12,6 +12,7 @@ public record RaidAttendanceEvidence(
     internal const string AddonSource = "forever-atlas-addon";
 
     public static RaidAttendanceEvidence? Reduce(WorkspaceItemRemoved _, RaidAttendanceEvidence? current) => null;
+    public static RaidAttendanceEvidence? Reduce(CharacterRemovedWithWorkspace _, RaidAttendanceEvidence? current) => null;
 
     public static RaidAttendanceEvidence? Reduce(CharacterObserved observed, RaidAttendanceEvidence? current, EventContext context)
     {

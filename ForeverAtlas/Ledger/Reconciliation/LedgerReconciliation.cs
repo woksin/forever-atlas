@@ -25,6 +25,7 @@ public record LedgerReconciliation(
     IEnumerable<string> InternalTransfers)
 {
     public static LedgerReconciliation? Reduce(WorkspaceItemRemoved removed, LedgerReconciliation? current) => null;
+    public static LedgerReconciliation? Reduce(ReconciliationRemovedWithWorkspace removed, LedgerReconciliation? current) => null;
 
     static LedgerReconciliation Start(WorkspaceId workspaceId, EventContext context) =>
         new(new ReconciliationId(Guid.Parse(context.EventSourceId.Value)), workspaceId, [], [], []);

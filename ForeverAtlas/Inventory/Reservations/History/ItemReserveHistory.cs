@@ -64,6 +64,7 @@ public record ItemReserveHistory(ItemReserveId Id, WorkspaceId? WorkspaceId, Res
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static ItemReserveHistory? Reduce(WorkspaceItemRemoved removed, ItemReserveHistory? current) => null;
+    public static ItemReserveHistory? Reduce(ItemReserveRemovedWithWorkspace removed, ItemReserveHistory? current) => null;
 
     internal ItemReserveEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

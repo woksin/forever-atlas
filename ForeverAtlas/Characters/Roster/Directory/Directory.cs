@@ -44,6 +44,7 @@ public record CharacterDirectoryEntry(
         PinnedSections.Observe(workspaceId, rm).AsLiveQuery();
 
     public static CharacterDirectoryEntry? Reduce(WorkspaceItemRemoved removed, CharacterDirectoryEntry? current) => null;
+    public static CharacterDirectoryEntry? Reduce(CharacterRemovedWithWorkspace removed, CharacterDirectoryEntry? current) => null;
 
     // Archived, or linked into another entry (ADR 0160). RetiredAt is set while either holds: the entry is off the
     // roster, Today and totals, and nothing observed for it is dropped.

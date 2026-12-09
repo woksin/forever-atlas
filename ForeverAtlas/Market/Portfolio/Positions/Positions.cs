@@ -28,6 +28,7 @@ public record Position(
     DateTimeOffset LastTradeAt)
 {
     public static Position? Reduce(WorkspaceItemRemoved removed, Position? current) => null;
+    public static Position? Reduce(PositionRemovedWithWorkspace removed, Position? current) => null;
 
     public const string CostBasisMethod = "weighted-average";
 

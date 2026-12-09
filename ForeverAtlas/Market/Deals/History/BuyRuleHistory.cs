@@ -63,6 +63,7 @@ public record BuyRuleHistory(DealPreferencesId Id, BuyRule[] Rules, BuyRuleEntry
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static BuyRuleHistory? Reduce(WorkspaceItemRemoved removed, BuyRuleHistory? current) => null;
+    public static BuyRuleHistory? Reduce(DealPreferencesRemovedWithWorkspace removed, BuyRuleHistory? current) => null;
 
     internal BuyRuleEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

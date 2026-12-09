@@ -71,5 +71,6 @@ public class FarmSessionJournalLinkEligibilityProjection : IProjectionFor<FarmSe
         .From<FarmSessionNoteAdded>()
         .From<FarmSessionNoteRemoved>()
         .From<FarmSessionReputationGoalSet>()
-        .RemovedWith<WorkspaceItemRemoved>();
+        .RemovedWith<WorkspaceItemRemoved>()
+        .RemovedWith<FarmSessionRemovedWithWorkspace>();
 }

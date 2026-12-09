@@ -11,6 +11,7 @@ namespace ForeverAtlas.Inventory.Availability.Listing;
 [ReadModel]
 [FromEvent<AvailabilityPolicySet>]
 [RemovedWith<WorkspaceItemRemoved>]
+[RemovedWith<AvailabilityPolicyRemovedWithWorkspace>]
 public record WorkspaceAvailabilityPolicy(
     AvailabilityPolicyId Id,
     WorkspaceId WorkspaceId,

@@ -55,4 +55,5 @@ public record MailRoutingRule(
             restored.ItemIds, restored.PlanId, restored.DestinationId, restored.KeepOnSource, restored.Priority, restored.DefinedAt);
 
     public static MailRoutingRule? Reduce(WorkspaceItemRemoved removed, MailRoutingRule? current) => null;
+    public static MailRoutingRule? Reduce(MailRoutingRuleRemovedWithWorkspace removed, MailRoutingRule? current) => null;
 }

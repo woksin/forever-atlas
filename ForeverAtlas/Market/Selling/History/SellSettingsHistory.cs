@@ -85,6 +85,7 @@ public record SellSettingsHistory(
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static SellSettingsHistory? Reduce(WorkspaceItemRemoved removed, SellSettingsHistory? current) => null;
+    public static SellSettingsHistory? Reduce(SellPreferencesRemovedWithWorkspace removed, SellSettingsHistory? current) => null;
 
     internal SellSettingsEntry? Find(long id) => Entries.FirstOrDefault(entry => entry.Id == id);
 

@@ -66,6 +66,7 @@ public record ReputationGoalHistory(CharacterId Id, ReputationState? Goals, Repu
 
     // Deleting the workspace removes its streams; the changes recorded on them go with them.
     public static ReputationGoalHistory? Reduce(WorkspaceItemRemoved removed, ReputationGoalHistory? current) => null;
+    public static ReputationGoalHistory? Reduce(CharacterRemovedWithWorkspace removed, ReputationGoalHistory? current) => null;
 
     internal static ReputationGoal? GoalFor(ReputationState? state, FactionKey faction) =>
         state?.Goals.FirstOrDefault(goal => goal.Faction == faction);

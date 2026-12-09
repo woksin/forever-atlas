@@ -20,6 +20,7 @@ public partial record ReputationState(
     IEnumerable<ObservedFactionStanding>? Standings = null)
 {
     public static ReputationState? Reduce(WorkspaceItemRemoved removed, ReputationState? current) => null;
+    public static ReputationState? Reduce(CharacterRemovedWithWorkspace removed, ReputationState? current) => null;
 
     public static ISubject<IEnumerable<ReputationState>> ReputationStateForCharacter(CharacterId characterId, IReadModels rm) =>
         LinkedObservations.ObserveFor(characterId, rm, ids => rm.Observe<ReputationState>(state => ids.Contains(state.Id)),

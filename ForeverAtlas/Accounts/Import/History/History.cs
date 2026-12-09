@@ -7,6 +7,7 @@ namespace ForeverAtlas.Accounts.Import.History;
 [ReadModel]
 [FromEvent<AccountExportImported>]
 [RemovedWith<WorkspaceItemRemoved>]
+[RemovedWith<ImportBatchRemovedWithWorkspace>]
 public record ImportBatch(
     ImportBatchId Id,
     WorkspaceId WorkspaceId,

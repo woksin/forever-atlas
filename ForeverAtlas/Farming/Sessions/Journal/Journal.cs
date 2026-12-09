@@ -96,6 +96,7 @@ public record FarmSession(
         current is null ? null : current with { AuthoredRouteVersionId = linked.RouteVersionId };
 
     public static FarmSession? Reduce(WorkspaceItemRemoved removed, FarmSession? current) => null;
+    public static FarmSession? Reduce(FarmSessionRemovedWithWorkspace removed, FarmSession? current) => null;
 
     public static FarmSession Reduce(FarmSessionStarted started, FarmSession? current, EventContext context) =>
         current ?? new(

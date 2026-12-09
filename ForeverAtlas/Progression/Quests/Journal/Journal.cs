@@ -48,6 +48,7 @@ public record QuestJournal(
     }
 
     public static QuestJournal? Reduce(WorkspaceItemRemoved removed, QuestJournal? current) => null;
+    public static QuestJournal? Reduce(CharacterRemovedWithWorkspace removed, QuestJournal? current) => null;
 
     public static QuestJournal Reduce(QuestStateObserved observed, QuestJournal? current, EventContext context)
     {
