@@ -12,7 +12,9 @@ Directory.CreateDirectory(dataFolder);
 const string chronicleDatabaseName = "chronicle.db";
 var chronicle = builder
     .AddCratisChronicle(configure: chronicleBuilder => chronicleBuilder.WithSqlite($"Data Source=/data/{chronicleDatabaseName}"))
-    .WithImageTag(ChronicleContainerImageTags.DevelopmentTag)
+    // Match the app's Chronicle client (19.208.0); the package's floating development tag pulls
+    // newer servers that reject this client's calls.
+    .WithImageTag("19.208.0-development")
     .WithBindMount(dataFolder, "/data");
 
 // The Chronicle client reads Cratis:Chronicle:ConnectionString rather than Aspire's ConnectionStrings,
