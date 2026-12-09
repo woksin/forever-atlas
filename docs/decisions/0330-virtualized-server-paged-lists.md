@@ -4,7 +4,7 @@ Status: Accepted; implemented, unverified (B-517)
 
 ## Context
 
-[B-390](0197-large-workspace-performance-budget.md) sets a 200-row DOM budget and response-time and size targets on the full synthetic stress workspace. [B-404](../adr/0284-performance-and-connector-ci.md) provides API measurement automation; browser measurements are still manual. [B-515](0322-table-preferences.md) provides workspace-local column, sort and row-limit preferences, including saved-view snapshots. Inventory already paged on the server; Ledger could only sort the latest 500 returned lines, and the Market screener filtered and sorted the whole collection in the browser.
+[B-390](0197-large-workspace-performance-budget.md) sets a 200-row DOM budget and response-time and size targets on the full synthetic stress workspace. API and browser measurements are manual. [B-515](0322-table-preferences.md) provides workspace-local column, sort and row-limit preferences, including saved-view snapshots. Inventory already paged on the server; Ledger could only sort the latest 500 returned lines, and the Market screener filtered and sorted the whole collection in the browser.
 
 ## Decision
 

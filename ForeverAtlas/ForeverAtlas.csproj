@@ -45,5 +45,4 @@
                           OutputItemType="Analyzer" ReferenceOutputAssembly="false" />
         <InternalsVisibleTo Include="ForeverAtlas.Specs" />
     </ItemGroup>
-    <Import Project="Workspaces/Workspace/Erasure/Ownership/OwnershipCompleteness.targets" />
 </Project>

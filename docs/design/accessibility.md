@@ -1,6 +1,6 @@
 # Accessibility audit (B-214, MASTER_SPEC §15.5)
 
-The audit was static. [B-027's Playwright suite](../../e2e/README.md) adds keyboard and axe checks for the core routes in both themes and at three widths; it has not been run. Manual screen-reader, reduced-motion and zoom checks remain before release.
+The audit was static. Manual screen-reader, reduced-motion and zoom checks remain before release.
 
 ## Checklist
 

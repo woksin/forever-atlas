@@ -21,7 +21,7 @@ Shared helpers in `Design/responsive.ts`: `panelPadding` (1.5 below `sm`), `scro
 - Tabs on Progression already scroll. The archive confirmation dialog comes from `@cratis/arc.react` and was not changed.
 
 ## Remaining (not yet adapted)
-Tables were not converted to stacked cards (horizontal scroll used); Progression raid-prep, gear and reputation tabs and the Goals opportunity planner were only given padding/form fixes. Layout was not verified in a browser. [B-027's Playwright suite](../../e2e/README.md) adds page-overflow and primary-action keyboard checks on the core routes at 390 px; it has not been run and does not cover every tab or dialog.
+Tables were not converted to stacked cards (horizontal scroll used); Progression raid-prep, gear and reputation tabs and the Goals opportunity planner were only given padding/form fixes. Layout was not verified in a browser.
 
 ## Round 3 (structural, unverified in a browser)
 Same helpers (`panelPadding`, `scrollTableSx`, `stackedFormSx`):

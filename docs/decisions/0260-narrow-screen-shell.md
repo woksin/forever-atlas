@@ -16,4 +16,4 @@ B-346 asks for a phone-friendly shell so timers and the shopping list can be che
 
 ## Consequences
 
-No events, commands or data change. The layout is not verified in a browser; a 390 px Playwright pass should check the converted tables and the sticky action against the tab bar.
+No events, commands or data change. The layout is not verified in a browser; a manual browser check at 390 px should check the converted tables and the sticky action against the tab bar.

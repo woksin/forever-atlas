@@ -1,6 +1,6 @@
 # Large workspace performance budget (B-390)
 
-Status: targets set, **nothing measured**. The first CI baseline and the reference-machine measurements are pending. See [ADR 0197](../decisions/0197-large-workspace-performance-budget.md) for the targets and [ADR 0284](../adr/0284-performance-and-connector-ci.md) for CI coverage.
+Status: targets set, **nothing measured**. There is no automated performance check. See [ADR 0197](../decisions/0197-large-workspace-performance-budget.md) for the targets.
 
 ## The stress workspace
 
@@ -74,27 +74,8 @@ Run this at the integration build, on the reference machine, and write the resul
 4. **Screen times.** In a Chromium browser with the performance panel recording and no CPU throttling, select the stress workspace, then for Today, Inventory and Market: navigate from another screen and read the time from navigation start to the element named in the budget table. Do this 20 times per screen. Then repeat 5 times with 4x CPU throttling and record those separately as "throttled".
 5. **Interaction times.** On Inventory, type `stress item 00042` into the search field one character at a time and record the longest interaction in the performance panel. On Market, click a column heading to sort and toggle each filter once; record the longest.
 6. **Row count.** On Inventory (Bags tab and Totals tab) and the Market screener, count rendered body rows with `document.querySelectorAll('tbody tr').length` before and after one "Show more rows".
-7. **Import.** Importing into the stress workspace itself is refused by design. In the same disposable store, with the stress workspace already present, time one ordinary SavedVariables upload into a second, empty workspace. Use only synthetic data. The current 60-character import fixture has 120,000 stacks; record it separately from the full 300,000-stack targets as described below.
+7. **Import.** Importing into the stress workspace itself is refused by design. In the same disposable store, with the stress workspace already present, time one ordinary SavedVariables upload into a second, empty workspace. Use only synthetic data and record the number of stacks. Do not report a smaller import against the 300,000-stack target.
 8. **Record.** Fill in the "Measured" column only for a like-for-like reference measurement, mark each row met or missed, and list the three slowest steps of any missed row.
-
-## CI measurements (B-404)
-
-The [performance workflow](../../.github/workflows/perf.yml) runs on pushes to `main` and on manual dispatch, using the existing Aspire development host and a fresh GitHub-hosted Ubuntu x64 runner. The full stress endpoint seeds the screen-query workload. It does not time seeding against a projection-rebuild target.
-
-`node scripts/generate-perf-fixture.mjs <output-directory> 390404` writes synthetic SavedVariables, a matching workspace export and a manifest. The generated files have a fixed observation time and 60 characters with 1,000 stacks each in bags and bank (120,000 stacks in all). Each Lua stack uses at least four parser entries; 300,000 stacks would exceed the 500,000-entry cap. CI uses the real preview and confirmation commands in separate synthetic destinations, never the reserved stress workspace or an existing user store. Only `measurements.json` is retained as an artifact, not source files, logs, or store contents.
-
-- The Today summary and advisor, Inventory, Market and all four global search terms are timed from request start to the last decoded response byte. Each exact query shape gets one warm-up and 20 sequential samples; use nearest-rank p95. Inventory response bytes are measured with identity encoding; 5 MB means 5,000,000 bytes.
-- Today and Market API timings are compared with the respective navigation targets as API-only proxies, not browser timings. Inventory and search API timings include HTTP and response transfer, not just server work. Browser navigation, interaction, DOM row counts and projection rebuild remain manual.
-- Imports have one sample each. SavedVariables confirmation and first matching Inventory observation are compared with the 10 s and 60 s targets using the **reduced fixture**, not as evidence that a 300,000-stack import meets them. Both previews and the workspace export confirmation and visibility timings are report-only. The visibility interval includes polling and the Inventory response.
-- Record every target crossing; annotate a warning above 120% of target and fail above 200%. Missing or incomplete results fail independently of the thresholds. Inventory response size is expected to miss until server-side paging lands; the job does not exempt it.
-
-### Recorded CI baselines
-
-Record the first complete run here with its UTC date, commit, runner image and hardware, and a link to its job summary or `large-workspace-measurements` artifact. Include p95s, response bytes and single import samples, including misses. Compare like fixture sizes and machine classes only; do not copy API proxy values into the browser or full-size import rows above.
-
-| UTC date | Commit | Machine class / image / hardware | Measurements and run |
-| --- | --- | --- | --- |
-| Pending first complete run | — | GitHub-hosted Ubuntu x64 / TBD / TBD | TBD |
 
 ## Hot paths reviewed
 
@@ -127,6 +108,6 @@ Left as they are, with the reason:
 1. Server-side paging and filtering for Inventory holdings (new query contract, regenerated proxy).
 2. One account snapshot per request scope or a short-lived cache, shared by Today's signals and global search.
 3. A slim screener read model without the price window.
-4. Record the first complete CI run and the reference-machine measurements. The CI job and synthetic import file are described above.
-5. Verify reference-size import and projection rebuild separately; the reduced import fixture does not establish the full import budget.
+4. Record reference-machine measurements from a manual run.
+5. Measure reference-size import and projection rebuild separately.
 6. Specs for the stress generator (profile counts, determinism, every event marked demo or fixture) and for the import and export refusals.

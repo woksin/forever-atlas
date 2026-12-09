@@ -648,7 +648,7 @@ The last `/welcome` step asks what the player wants to do first: level an alt, e
 
 ## Accessibility audit (B-214)
 
-Static audit of shell, design components and Today/Characters/Agenda/Economy/Settings; the shell was already largely compliant. Added live-region roles in `QueryState`, an OS reduced-motion CSS fallback, and a few missing names. Token contrast passes AA, so no values changed. [B-027](adr/0285-core-browser-smoke.md) adds core-route keyboard and axe checks, including Progression, Market and Workshop; not run. Manual screen-reader checks and a Farming audit remain. See `docs/design/accessibility.md`.
+Static audit of shell, design components and Today/Characters/Agenda/Economy/Settings; the shell was already largely compliant. Added live-region roles in `QueryState`, an OS reduced-motion CSS fallback, and a few missing names. Token contrast passes AA, so no values changed. Manual screen-reader checks and a Farming audit remain. See `docs/design/accessibility.md`.
 
 ## Group run prep card (B-378)
 
@@ -753,11 +753,6 @@ Portable workspace JSON includes active-roster farm sessions (manual and addon-i
 ## Mobile views (B-217, partial)
 Round 4 (ADR 0290, not verified in a browser): data tables collapse to labelled cards below `sm` on Today, Agenda (lockout matrix, attendance, resets), Inventory, Market screener, Workshop shopping list, and Progression raid prep, journal and gear; reputation controls fill the width. Shared `CardTable` and `stackedRowsSx`; desktop layout unchanged.
 Shell (drawer, compact topbar, full-screen palette), Today, Agenda list and Characters directory have reduced small-screen layouts; approach and remaining modules in `docs/design/mobile.md`. Not verified in a browser.
-Shell (drawer, compact topbar, full-screen palette), Today, Agenda list and Characters directory have reduced small-screen layouts; approach and remaining modules in `docs/design/mobile.md`. [B-027](adr/0285-core-browser-smoke.md) adds core-route overflow and keyboard checks at 390 px; not run.
-
-## Core browser smoke tests (B-027)
-
-Added a Playwright and axe matrix for nine routes, both themes, three widths and separate real/demo workspaces. It has not been run. [ADR 0285](adr/0285-core-browser-smoke.md) records the known Market fixture isolation risk and the deferred lockfile.
 
 ## Auction scan workspace ownership (ADR 0141)
 
@@ -1021,7 +1016,7 @@ Saved-view Undo is local to the browser; inherited restock targets and observed 
 
 ## Large workspace performance budget (B-390, ADR 0197)
 
-Targets for opening Today, Inventory, Market and global search, for import and for projection rebuild are recorded in `docs/architecture/performance-budget.md` with the procedure to measure them. **No value is measured yet**: every measured cell is TBD until the integration build. A development-only endpoint (`POST /api/dev/stress-workspace`, off unless the environment is Development and `ForeverAtlas:StressFixture:Enabled` is true) generates a labelled synthetic stress workspace of 60 characters, 300,000 stacks and two years of imports, prices and ledger entries from existing events. It refuses a store that holds a real workspace; the stress workspace refuses SavedVariables imports and cannot be exported. Static review fixed four reads that were quadratic in holdings (Inventory totals, sources and rows; search hits) and limited the Inventory holdings, Inventory totals and Market screener tables to 200 rendered rows with a stated count and "Show more rows".
+Targets for opening Today, Inventory, Market and global search, for import and for projection rebuild are recorded in `docs/architecture/performance-budget.md` with the procedure to measure them. **No results have been recorded.** Measurements are manual. A development-only endpoint (`POST /api/dev/stress-workspace`, off unless the environment is Development and `ForeverAtlas:StressFixture:Enabled` is true) generates a labelled synthetic stress workspace of 60 characters, 300,000 stacks and two years of imports, prices and ledger entries from existing events. It refuses a store that holds a real workspace; the stress workspace refuses SavedVariables imports and cannot be exported. Static review fixed four reads that were quadratic in holdings (Inventory totals, sources and rows; search hits) and limited the Inventory holdings, Inventory totals and Market screener tables to 200 rendered rows with a stated count and "Show more rows".
 
 Gaps at B-390: no CI regression job or measurements; no specs for the generator or its refusals; the import measurement needs a synthetic 60-character SavedVariables file. The unbounded Inventory, account snapshot and screener paths are now addressed by B-405 below.
 
@@ -1029,8 +1024,6 @@ Gaps at B-390: no CI regression job or measurements; no specs for the generator 
 
 Inventory now returns filtered pages with exact matching row counts and server-computed account totals. Item details page their holdings separately, and the MCP inventory observations page reports its total character count without disclosing holdings. Screen reads share a bounded account snapshot cache invalidated by observation, reserve, policy, mail and workspace changes; Today also reuses it in nested calculations. Inventory search and Today refresh signals are debounced. The live screener read model retains scalar prices and evidence summaries, not price windows; the cold seed still reads existing price state. There are no new events. The product owner approved this scope by inspection while B-404 measurements are unavailable. Not built, tested, run or measured. See [ADR 0292](decisions/0292-large-workspace-read-paths.md).
 Gaps: Inventory still returns every holding in one response (server-side paging needs a query contract change); the account snapshot is loaded again by each Today signal and each search; the screener still receives each item's price window; no specs for the stress generator or the refusals. Not built, linted, tested, run or measured.
-
-The follow-up [ADR 0284](adr/0284-performance-and-connector-ci.md) adds a seeded 60-character SavedVariables and workspace export generator for a smaller, parser-bounded synthetic import, an API performance job with a results artifact and summary, and a separate Windows Connector specs job. Both jobs are unrun; the first baseline, browser measurements and full-size import measurements remain pending.
 
 ## Build change markers (B-396, ADR 0198)
 
