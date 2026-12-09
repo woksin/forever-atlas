@@ -1,8 +1,10 @@
 using System.Text.Json.Serialization;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Chronicle.ReadModels;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market;
@@ -26,12 +28,6 @@ public record SaveProductionPlan(
         if (workspace is not { IsDeleted: false })
         {
             return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
-        }
-
-        var name = Name?.Value;
-        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 120)
-        {
-            return ValidationResult.Error("Give the plan a name of 1 to 120 characters.", [nameof(Name)]);
         }
 
         if (CrafterId is not null && !WorkspaceContents.OwnsCharacter(workspace, CrafterId))
@@ -63,6 +59,15 @@ public record SaveProductionPlan(
                 new(id, new ProductionPlanStepInputsRecorded(revision, preview.StepInputs)),
                 new(WorkspaceId, new WorkspaceProductionPlanIndexed(id.Value))
             ]);
+    }
+}
+
+public class SaveProductionPlanValidator : CommandValidator<SaveProductionPlan>
+{
+    public SaveProductionPlanValidator()
+    {
+        RuleFor(command => command.Name).Must(name => !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= 120)
+            .WithMessage("Give the plan a name of 1 to 120 characters.");
     }
 }
 
