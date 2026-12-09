@@ -26,11 +26,8 @@ public record ImportBossAttemptStats(WorkspaceId WorkspaceId, CharacterId Charac
             character is not { IsDemo: false, RetiredAt: null } || character.WorkspaceId != WorkspaceId)
             return ValidationResult.Error("Choose an active character in an existing non-demo workspace.", [nameof(CharacterId)]);
 
-        if (FileModifiedAt <= DateTimeOffset.UnixEpoch || FileModifiedAt > clock.GetUtcNow())
+        if (FileModifiedAt > clock.GetUtcNow())
             return ValidationResult.Error("Use a valid, non-future SavedVariables file time.", [nameof(FileModifiedAt)]);
-
-        if (Addon is not { Value: var addon } || !BossAttemptLimits.IsBounded(addon, Rows))
-            return ValidationResult.Error("Boss attempt statistics exceed the supported limits or contain invalid entries.", [nameof(Rows)]);
 
         return new BossAttemptSnapshot(BossAttemptLimits.Layout, FileModifiedAt, [.. Rows
             .OrderBy(row => row.Instance, StringComparer.Ordinal)
@@ -55,6 +52,11 @@ public class ImportBossAttemptStatsValidator : CommandValidator<ImportBossAttemp
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
+        RuleFor(command => command.FileModifiedAt).GreaterThan(DateTimeOffset.UnixEpoch)
+            .WithMessage("Use a valid, non-future SavedVariables file time.");
+        RuleFor(command => command.Rows)
+            .Must((command, rows) => command.Addon is { Value: var addon } && BossAttemptLimits.IsBounded(addon, rows))
+            .WithMessage("Boss attempt statistics exceed the supported limits or contain invalid entries.");
     }
 }
 
