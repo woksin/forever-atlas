@@ -5,6 +5,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Commands.ModelBound;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
@@ -33,15 +34,8 @@ public record ApplyCharacterRolesBulkEdit(WorkspaceId WorkspaceId, IEnumerable<C
         if (workspace is not { IsDeleted: false }) return Missing("Workspace");
 
         CharacterId[] ids = [.. CharacterIds ?? []];
-        CharacterRole[]? chosen = AssignedRoles?.ToArray();
-        if (ids.Length == 0 || ids.Any(id => id is null) || !ValidIds([.. ids.Select(id => id.Value)]) ||
-            chosen is null || !CharacterRolesSet.IsValid(chosen))
-        {
-            return InvalidSelection();
-        }
-
         var reads = new CharacterRolesBulkEditDependencies(pipeline, cancellationToken);
-        var roles = chosen.Order().ToArray();
+        var roles = AssignedRoles!.Order().ToArray();
         List<EventForEventSourceId> events = [];
         foreach (var id in ids)
         {
@@ -72,12 +66,26 @@ public record ApplyCharacterRolesBulkEdit(WorkspaceId WorkspaceId, IEnumerable<C
         ]);
     }
 
-    static bool ValidIds(Guid[] ids) =>
-        ids.Length <= UndoChanges.MaximumChanges && !ids.Contains(Guid.Empty) && ids.Distinct().Count() == ids.Length;
-
     static ValidationResult InvalidSelection() => ValidationResult.Error("Choose a valid bulk edit of up to 25 changes.", [nameof(CharacterIds)]);
 
     static ValidationResult Missing(string type) => ValidationResult.Error($"{type} not found in this workspace.", [nameof(WorkspaceId)]);
+}
+
+public class ApplyCharacterRolesBulkEditValidator : CommandValidator<ApplyCharacterRolesBulkEdit>
+{
+    public ApplyCharacterRolesBulkEditValidator()
+    {
+        RuleFor(command => command.CharacterIds)
+            .Must((command, ids) => ValidIds(ids) && command.AssignedRoles is not null && CharacterRolesSet.IsValid(command.AssignedRoles.ToArray()))
+            .WithMessage("Choose a valid bulk edit of up to 25 changes.");
+    }
+
+    static bool ValidIds(IEnumerable<CharacterId>? characterIds)
+    {
+        CharacterId[] ids = [.. characterIds ?? []];
+        return ids.Length is > 0 and <= UndoChanges.MaximumChanges && ids.All(id => id is not null && id.Value != Guid.Empty) &&
+            ids.DistinctBy(id => id.Value).Count() == ids.Length;
+    }
 }
 
 /// <summary>The protected reads of the bulk edit: each selected character joins the command's append conditions.</summary>

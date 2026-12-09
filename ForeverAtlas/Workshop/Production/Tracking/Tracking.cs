@@ -1,6 +1,8 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -20,7 +22,7 @@ public record SetProductionPlanStep(PlanId PlanId, WorkspaceId WorkspaceId, Guid
             return ValidationResult.Error("No active plan with this ID in the workspace.", [nameof(PlanId)]);
         }
 
-        if (current.Revision != Revision || StepIndex < 0 || StepIndex >= current.Snapshot.StepCount)
+        if (current.Revision != Revision || StepIndex >= current.Snapshot.StepCount)
         {
             return ValidationResult.Error("That step is not in the current saved revision.", [nameof(StepIndex)]);
         }
@@ -33,6 +35,15 @@ public record SetProductionPlanStep(PlanId PlanId, WorkspaceId WorkspaceId, Guid
         : [];
 
     public sealed record StepChange(bool ShouldAppend);
+}
+
+public class SetProductionPlanStepValidator : CommandValidator<SetProductionPlanStep>
+{
+    public SetProductionPlanStepValidator()
+    {
+        RuleFor(command => command.StepIndex).GreaterThanOrEqualTo(0)
+            .WithMessage("That step is not in the current saved revision.");
+    }
 }
 
 [OwnedBy(EventOwnership.ViaSource)]

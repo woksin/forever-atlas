@@ -1,6 +1,8 @@
 using System.Reactive.Linq;
 using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
 using Cratis.Chronicle.Events.Constraints;
+using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming;
 using ForeverAtlas.Farming.Routes;
@@ -18,35 +20,35 @@ namespace ForeverAtlas.Today.Sessions.LinkingFarmSession;
 [Command]
 public record LinkRecommendationFarmSession(WorkspaceId WorkspaceId, RecommendationId RecommendationId, FarmSessionId FarmSessionId, bool Confirmed)
 {
-    public IEnumerable<EventForEventSourceId> Handle([LookUpBy(nameof(RecommendationId))] SavedFarmSessionLink? existing) =>
-        existing is null ? [new(RecommendationId, new RecommendationFarmSessionLinked(WorkspaceId, FarmSessionId))] : [];
+    public Result<EventForEventSourceId[], (ValidationResult?, ValidationResult?, ValidationResult?, ValidationResult?)> Handle(
+        [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace,
+        [LookUpBy(nameof(RecommendationId))] SavedRecommendation? recommendation,
+        [LookUpBy(nameof(RecommendationId))] SavedFarmSessionLink? existing,
+        [LookUpBy(nameof(FarmSessionId))] FarmSession? session)
+    {
+        var workspaceError = FarmSessionEvidenceRules.IsRealWorkspace(workspace, WorkspaceId)
+            ? null : ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
+        var recommendationError = FarmSessionEvidenceRules.IsSavedFarmRecommendation(recommendation, WorkspaceId, RecommendationId)
+            ? null : ValidationResult.Error("Choose a saved farming recommendation in this workspace.", [nameof(RecommendationId)]);
+        var sessionError = session?.Id == FarmSessionId && FarmSessionEvidenceRules.IsCompatible(recommendation, session)
+            ? null : ValidationResult.Error("Choose a finished, non-sample farm session in this workspace with a compatible character and route.", [nameof(FarmSessionId)]);
+        var linkError = existing is null || (existing.WorkspaceId == WorkspaceId && existing.FarmSessionId == FarmSessionId)
+            ? null : ValidationResult.Error("This recommendation already has a linked farm session.", [nameof(RecommendationId)]);
+        if (workspaceError is not null || recommendationError is not null || sessionError is not null || linkError is not null)
+            return (workspaceError, recommendationError, sessionError, linkError);
+
+        return existing is null
+            ? new EventForEventSourceId[] { new(RecommendationId, new RecommendationFarmSessionLinked(WorkspaceId, FarmSessionId)) }
+            : Array.Empty<EventForEventSourceId>();
+    }
 }
 
 public class LinkRecommendationFarmSessionValidator : CommandValidator<LinkRecommendationFarmSession>
 {
-    public LinkRecommendationFarmSessionValidator(
-        [LookUpBy(nameof(LinkRecommendationFarmSession.WorkspaceId))] WorkspaceContents? workspace,
-        [LookUpBy(nameof(LinkRecommendationFarmSession.RecommendationId))] SavedRecommendation? recommendation,
-        [LookUpBy(nameof(LinkRecommendationFarmSession.RecommendationId))] SavedFarmSessionLink? existing,
-        [LookUpBy(nameof(LinkRecommendationFarmSession.FarmSessionId))] FarmSession? session)
+    public LinkRecommendationFarmSessionValidator()
     {
         RuleFor(command => command.Confirmed).Equal(true).WithMessage("Confirm the farm session before linking it.");
-        RuleFor(command => command.WorkspaceId)
-            .Must(id => FarmSessionEvidenceRules.IsRealWorkspace(workspace, id))
-            .WithMessage("Choose an existing non-demo workspace.");
-        RuleFor<RecommendationId>(command => command.RecommendationId)
-            .Must((command, id) => FarmSessionEvidenceRules.IsSavedFarmRecommendation(recommendation, command.WorkspaceId, id))
-            .WithMessage("Choose a saved farming recommendation in this workspace.");
-        RuleFor<FarmSessionId>(command => command.FarmSessionId)
-            .Must(id => session?.Id == id && FarmSessionEvidenceRules.IsCompatible(recommendation, session))
-            .WithMessage("Choose a finished, non-sample farm session in this workspace with a compatible character and route.");
-        RuleFor(command => command.RecommendationId)
-            .Must((command, _) => CanSave(command, existing))
-            .WithMessage("This recommendation already has a linked farm session.");
     }
-
-    static bool CanSave(LinkRecommendationFarmSession command, SavedFarmSessionLink? existing) =>
-        existing is null || (existing.WorkspaceId == command.WorkspaceId && existing.FarmSessionId == command.FarmSessionId);
 }
 
 // Keep only the evidence reference. The append constraints arbitrate both identities even when selections race.

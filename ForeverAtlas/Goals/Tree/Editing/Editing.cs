@@ -35,8 +35,6 @@ public record EditAccountGoal(
     {
         if (tree is not { IsDeleted: false } || tree.Find(GoalId) is not { } goal)
             return ValidationResult.Error("Choose a goal in this workspace.", [nameof(GoalId)]);
-        if (Target.Problem() is { } problem) return ValidationResult.Error(problem, [nameof(Target)]);
-
         var target = Target.Normalized();
         if (target != goal.Target && !HasLinkedTarget(target, goldGoals, collections))
             return ValidationResult.Error("Choose a target in this workspace.", [nameof(Target)]);
@@ -82,7 +80,18 @@ public class EditAccountGoalValidator : CommandValidator<EditAccountGoal>
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.GoalId).NotNull().NotEqual(AccountGoalId.NotSet);
-        RuleFor(command => command.Target).NotNull();
+        RuleFor(command => command.Target).Cascade(CascadeMode.Stop).NotNull().Custom((target, context) =>
+        {
+            if (target.Problem() is { } problem) context.AddFailure(problem);
+        });
+        RuleFor(command => command.Owners).Custom((owners, context) =>
+        {
+            var command = context.InstanceToValidate;
+            if (command.Target is null || command.Target.Problem() is not null) return;
+            var count = (owners ?? []).Where(owner => owner is not null && owner != CharacterId.NotSet).Distinct().Count();
+            if (count > GoalTree.MaximumOwners) context.AddFailure($"A goal has at most {GoalTree.MaximumOwners} owner characters.");
+            else if (command.Target.NeedsOwner && count == 0) context.AddFailure("Choose the character this goal is for.");
+        });
     }
 }
 

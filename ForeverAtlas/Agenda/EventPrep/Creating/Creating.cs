@@ -23,7 +23,7 @@ public record CreatePrepWindow(WorkspaceId WorkspaceId, PrepWindowId WindowId, [
             return ValidationResult.Error("This prep window already exists.", [nameof(WindowId)]);
         if (book?.Windows.Length >= PrepWindowBook.MaximumWindows)
             return ValidationResult.Error("Remove a saved prep window before adding another.", [nameof(WindowId)]);
-        if (Details is null || !Details.IsValid() || !Details.UsesOnlyWantedItems(wanted))
+        if (!Details.UsesOnlyWantedItems(wanted))
             return ValidationResult.Error("Enter a valid prep window and select items from the wanted list.", [nameof(Details)]);
 
         var calendar = Details.MatchCalendar(workspace);
@@ -39,6 +39,8 @@ public class CreatePrepWindowValidator : CommandValidator<CreatePrepWindow>
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.WindowId).NotNull().NotEqual(PrepWindowId.NotSet);
+        RuleFor(command => command.Details).Must(details => details is not null && details.IsValid())
+            .WithMessage("Enter a valid prep window and select items from the wanted list.");
     }
 }
 

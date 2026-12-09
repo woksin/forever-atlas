@@ -26,8 +26,8 @@ public record AcknowledgePrepItem(RaidPlanId RaidPlanId, CharacterId CharacterId
             return ValidationResult.Error("The character is not part of this raid plan.", [nameof(CharacterId)]);
         }
 
-        var itemKey = ItemKey?.Value;
-        if (itemKey is null || !FixtureCatalog.PrepTemplates.Any(item => item.Content == plan.Content && item.Key == itemKey))
+        var itemKey = ItemKey.Value;
+        if (!FixtureCatalog.PrepTemplates.Any(item => item.Content == plan.Content && item.Key == itemKey))
         {
             return ValidationResult.Error("The checklist line does not belong to the content of this plan.", [nameof(ItemKey)]);
         }

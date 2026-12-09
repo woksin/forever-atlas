@@ -19,8 +19,6 @@ public record SaveEncounterPrepNote(WorkspaceId WorkspaceId, [property: NotAudit
     {
         if (workspace is not { IsDeleted: false, IsDemo: false } || workspace.Id != WorkspaceId)
             return ValidationResult.Error("Choose an active, non-demo workspace.", [nameof(WorkspaceId)]);
-        if (Note is null || !Note.IsValid())
-            return ValidationResult.Error("Enter an instance, boss, game build and plain-text note within the field limits.", [nameof(Note)]);
 
         var note = Note.Trimmed();
         var before = book?.Find(note.Key);

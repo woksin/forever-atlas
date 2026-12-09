@@ -5,6 +5,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Commands.ModelBound;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Reminders.Completing;
 using ForeverAtlas.Agenda.Reminders.Listing;
@@ -51,9 +52,6 @@ public record ApplyReminderBulkEdit(
         if (workspace is not { IsDeleted: false }) return Missing("Workspace");
 
         ReminderBulkRow[] rows = [.. Reminders ?? []];
-        if (!Enum.IsDefined(Action) || rows.Length == 0 || rows.Any(row => row?.Id is null) || !ValidIds([.. rows.Select(row => row.Id.Value)]))
-            return InvalidSelection();
-
         var reads = new ReminderBulkEditDependencies(pipeline, cancellationToken);
         var assign = Action == ReminderBulkEditAction.Character;
         if (assign && CharacterId is not null && await Member(CharacterId, workspace, reads) is null) return Missing("Character");
@@ -88,8 +86,7 @@ public record ApplyReminderBulkEdit(
             return null;
         }
 
-        if (row.Until is not { } until) return InvalidSelection();
-        var decision = new SnoozeReminder(reminder.Id, until, row.OccurrenceDueAt).Decide(reminder, now);
+        var decision = new SnoozeReminder(reminder.Id, row.Until!.Value, row.OccurrenceDueAt).Decide(reminder, now);
         if (decision.TryGetError(out var problem)) return problem;
         if (decision.TryGetResult(out var snoozed) && reminder.SnoozedUntil != snoozed.Until) change = snoozed;
         return null;
@@ -114,12 +111,27 @@ public record ApplyReminderBulkEdit(
         workspace.CharacterIds.Contains(id.Value) && await reads.CharacterAt(id) is { RetiredAt: null } character &&
         character.WorkspaceId == WorkspaceId ? character : null;
 
-    static bool ValidIds(Guid[] ids) =>
-        ids.Length <= UndoChanges.MaximumChanges && !ids.Contains(Guid.Empty) && ids.Distinct().Count() == ids.Length;
-
     static ValidationResult InvalidSelection() => ValidationResult.Error("Choose a valid bulk edit of up to 25 changes.", [nameof(Action)]);
 
     static ValidationResult Missing(string type) => ValidationResult.Error($"{type} not found in this workspace.", [nameof(WorkspaceId)]);
+}
+
+public class ApplyReminderBulkEditValidator : CommandValidator<ApplyReminderBulkEdit>
+{
+    public ApplyReminderBulkEditValidator()
+    {
+        RuleFor(command => command.Action).Must((command, action) => IsValidSelection(action, command.Reminders))
+            .WithMessage("Choose a valid bulk edit of up to 25 changes.");
+    }
+
+    static bool IsValidSelection(ReminderBulkEditAction action, IEnumerable<ReminderBulkRow>? reminders)
+    {
+        ReminderBulkRow[] rows = [.. reminders ?? []];
+        return Enum.IsDefined(action) && rows.Length is > 0 and <= UndoChanges.MaximumChanges &&
+            rows.All(row => row?.Id is not null && row.Id.Value != Guid.Empty &&
+                (action != ReminderBulkEditAction.Snooze || row.Until is not null)) &&
+            rows.DistinctBy(row => row.Id.Value).Count() == rows.Length;
+    }
 }
 
 /// <summary>Reads each selected dependency when needed in the bulk edit's protected command unit.</summary>

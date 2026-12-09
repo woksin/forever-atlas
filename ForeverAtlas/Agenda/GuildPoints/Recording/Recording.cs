@@ -9,6 +9,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+using FluentValidation;
 
 namespace ForeverAtlas.Agenda.GuildPoints.Recording;
 
@@ -24,12 +25,20 @@ public record RecordGuildPoints(WorkspaceId WorkspaceId, CharacterId OwnerId, [p
             return ValidationResult.Error("Choose an active, non-demo workspace.", [nameof(WorkspaceId)]);
         if (owner is not { RetiredAt: null, IsDemo: false } || owner.WorkspaceId != WorkspaceId)
             return ValidationResult.Error("Choose an active character from this workspace.", [nameof(OwnerId)]);
-        if (Balance is null || !Balance.IsValid() || Balance.OwnerId != OwnerId)
-            return ValidationResult.Error("Enter a guild, point type and valid balance for this character.", [nameof(Balance)]);
         if (book?.Entries.Length >= GuildPointsBook.MaximumEntries)
             return ValidationResult.Error("This workspace has reached its guild points history limit.", [nameof(Balance)]);
 
         return new GuildPointsRecorded(Balance.Normalized(), clock.GetUtcNow());
+    }
+}
+
+public class RecordGuildPointsValidator : CommandValidator<RecordGuildPoints>
+{
+    public RecordGuildPointsValidator()
+    {
+        RuleFor(command => command.Balance)
+            .Must((command, balance) => balance is not null && balance.IsValid() && balance.OwnerId == command.OwnerId)
+            .WithMessage("Enter a guild, point type and valid balance for this character.");
     }
 }
 

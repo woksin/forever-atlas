@@ -27,11 +27,6 @@ public record SaveRaidPrepTemplate(WorkspaceId WorkspaceId, RaidPrepTemplateId T
         {
             return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
         }
-        if (Items.Length + ManualItems.Length == 0)
-        {
-            return ValidationResult.Error("Add at least one item or manual check.", [nameof(Items)]);
-        }
-
         if (Items.Any(item => item.CharacterId is { } character && !WorkspaceContents.OwnsCharacter(workspace, character)))
             return ValidationResult.Error("Character not found in this workspace.", [nameof(Items)]);
 
@@ -54,6 +49,8 @@ public class SaveRaidPrepTemplateValidator : CommandValidator<SaveRaidPrepTempla
         RuleFor(command => command.ManualItems)
             .Must(items => items is { Length: <= 50 } && items.All(item => item is { Value.Length: <= 160 } && !string.IsNullOrWhiteSpace(item.Value)))
             .WithMessage("Use up to 50 manual checks of 1 to 160 characters each.");
+        RuleFor(command => command.Items).Must((command, items) => items is not { Length: 0 } || command.ManualItems is not { Length: 0 })
+            .WithMessage("Add at least one item or manual check.");
     }
 
     static bool IsValidItem(RaidPrepItemInput? item) =>

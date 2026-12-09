@@ -1,7 +1,9 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Chronicle.ReadModels;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workshop.Production.Previewing;
@@ -26,7 +28,7 @@ public record RecomputeProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId, Gu
             return ValidationResult.Error("No active plan with this ID in the workspace.", [nameof(PlanId)]);
         }
 
-        if (current.Revision != Revision || Fingerprint is not { Length: 64 })
+        if (current.Revision != Revision)
         {
             return ValidationResult.Error("Preview the latest saved revision before replacing it.", [nameof(Revision)]);
         }
@@ -48,6 +50,15 @@ public record RecomputeProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId, Gu
 
         var revision = Guid.NewGuid();
         return [new PlanRecomputed(preview.Snapshot, revision, preview.Fingerprint), new ProductionPlanStepInputsRecorded(revision, preview.StepInputs)];
+    }
+}
+
+public class RecomputeProductionPlanValidator : CommandValidator<RecomputeProductionPlan>
+{
+    public RecomputeProductionPlanValidator()
+    {
+        RuleFor(command => command.Revision).Must((command, _) => command.Fingerprint is { Length: 64 })
+            .WithMessage("Preview the latest saved revision before replacing it.");
     }
 }
 

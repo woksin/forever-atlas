@@ -5,6 +5,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Commands.ModelBound;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
@@ -51,11 +52,9 @@ public record ApplyWantedBulkEdit(
         WorkspaceContents? workspace, WantedList? list, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         if (workspace is not { IsDeleted: false }) return Missing("Workspace");
-        if (Action is not (WantedBulkAction.Move or WantedBulkAction.Remove)) return InvalidSelection();
 
         var move = Action == WantedBulkAction.Move;
         WantedBulkRow[] rows = [.. Wanted ?? []];
-        if (!ValidSelection(rows, move)) return InvalidSelection();
         if (list is null || list.Id != WorkspaceId) return Missing("Wanted item");
 
         var reads = new WantedBulkEditDependencies(pipeline, cancellationToken);
@@ -108,7 +107,7 @@ public record ApplyWantedBulkEdit(
         character.WorkspaceId == WorkspaceId;
 
     // A move writes two facts per item, so it takes half as many rows.
-    static bool ValidSelection(WantedBulkRow[] rows, bool move) =>
+    internal static bool ValidSelection(WantedBulkRow[] rows, bool move) =>
         rows.Length > 0 && rows.Length <= UndoChanges.MaximumChanges / (move ? 2 : 1) &&
         rows.All(row => row?.OwnerId is not null && row.OwnerId.Value != Guid.Empty && row.ItemId > 0) &&
         rows.Distinct().Count() == rows.Length;
@@ -116,6 +115,16 @@ public record ApplyWantedBulkEdit(
     static ValidationResult InvalidSelection() => ValidationResult.Error("Choose a valid bulk edit of up to 25 changes.", [nameof(Action)]);
 
     static ValidationResult Missing(string type) => ValidationResult.Error($"{type} not found in this workspace.", [nameof(WorkspaceId)]);
+}
+
+public class ApplyWantedBulkEditValidator : CommandValidator<ApplyWantedBulkEdit>
+{
+    public ApplyWantedBulkEditValidator()
+    {
+        RuleFor(command => command.Action).Must((command, action) => action is (WantedBulkAction.Move or WantedBulkAction.Remove) &&
+            ApplyWantedBulkEdit.ValidSelection([.. command.Wanted ?? []], action == WantedBulkAction.Move))
+            .WithMessage("Choose a valid bulk edit of up to 25 changes.");
+    }
 }
 
 /// <summary>Reads each selected dependency when needed in the bulk edit's protected command unit.</summary>

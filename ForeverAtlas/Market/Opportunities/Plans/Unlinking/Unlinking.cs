@@ -7,6 +7,7 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.Events.Constraints;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Market.Opportunities.Plans.Linking;
 using ForeverAtlas.Workspaces;
@@ -25,12 +26,19 @@ public record UnlinkOpportunityLedgerEntry(WorkspaceId WorkspaceId, OpportunityP
     {
         if (!PlanTransitions.OwnsPlan(workspace, WorkspaceId, plan, PlanId))
             return ValidationResult.Error("Choose an opportunity plan in this workspace.", [nameof(PlanId)]);
-        var key = LedgerEntryId?.Value ?? string.Empty;
-        if (!OpportunityLedgerCash.IsKey(key))
-            return ValidationResult.Error("Choose a linked cash flow.", [nameof(LedgerEntryId)]);
+        var key = LedgerEntryId.Value;
         return plan!.LedgerEntryIds.Contains(key, StringComparer.Ordinal)
             ? Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([new(PlanId, new OpportunityPlanLedgerUnlinked(key))])
             : PlanTransitions.Unchanged();
+    }
+}
+
+public class UnlinkOpportunityLedgerEntryValidator : CommandValidator<UnlinkOpportunityLedgerEntry>
+{
+    public UnlinkOpportunityLedgerEntryValidator()
+    {
+        RuleFor(command => command.LedgerEntryId).Must(key => OpportunityLedgerCash.IsKey(key ?? string.Empty))
+            .WithMessage("Choose a linked cash flow.");
     }
 }
 
