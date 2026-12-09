@@ -14,7 +14,7 @@ public record SetRaidPrepManualItem(WorkspaceId WorkspaceId, RaidPrepAssignmentI
     public Result<RaidPrepManualItemChanged, ValidationResult> Handle(RaidPrepBook? book)
     {
         var assignment = book?.Assignments.FirstOrDefault(candidate => candidate.Id == AssignmentId);
-        if (book is not { IsDeleted: false } || assignment is null || ItemIndex < 0 || ItemIndex >= assignment.ManualItems.Length)
+        if (book is not { IsDeleted: false } || assignment is null || ItemIndex >= assignment.ManualItems.Length)
         {
             return ValidationResult.Error("Choose a manual check in this workspace's assignment.", [nameof(ItemIndex)]);
         }
@@ -28,7 +28,8 @@ public class SetRaidPrepManualItemValidator : CommandValidator<SetRaidPrepManual
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor<RaidPrepAssignmentId>(command => command.AssignmentId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
-        RuleFor(command => command.ItemIndex).GreaterThanOrEqualTo(0);
+        RuleFor(command => command.ItemIndex).GreaterThanOrEqualTo(0)
+            .WithMessage("Choose a manual check in this workspace's assignment.");
     }
 }
 

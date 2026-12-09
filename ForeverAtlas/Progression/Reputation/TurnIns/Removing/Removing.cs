@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Reputation.TurnIns.Planning;
 using ForeverAtlas.Workspaces;
@@ -19,8 +20,15 @@ public record RemoveReputationTurnIn(WorkspaceId WorkspaceId, FactionKey Faction
     {
         if (workspace is not { IsDeleted: false, IsDemo: false } || workspace.Id != WorkspaceId)
             return ValidationResult.Error("Choose an active, non-demo workspace.", [nameof(WorkspaceId)]);
-        if (FactionId is not { Value: > 0 }) return ValidationResult.Error("Choose a faction.", [nameof(FactionId)]);
         return book?.Find(FactionId.Value) is null ? Array.Empty<ReputationTurnInRemoved>() : new[] { new ReputationTurnInRemoved(WorkspaceId, FactionId.Value) };
+    }
+}
+
+public class RemoveReputationTurnInValidator : CommandValidator<RemoveReputationTurnIn>
+{
+    public RemoveReputationTurnInValidator()
+    {
+        RuleFor(command => command.FactionId).GreaterThan(0).WithMessage("Choose a faction.");
     }
 }
 
