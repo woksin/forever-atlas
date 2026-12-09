@@ -56,7 +56,7 @@ public abstract class two_workspaces : Specification
     protected readonly CharacterId _foreignCharacter = CharacterId.New();
     protected readonly Guid _ownRule = Guid.NewGuid();
     protected readonly Guid _ownGoal = Guid.NewGuid();
-    const string Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+    static readonly string Token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32));
     readonly FakeTimeProvider _clock = new(_observedAt.AddHours(3));
     readonly InMemoryReadModels _models = new();
 
