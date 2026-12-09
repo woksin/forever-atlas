@@ -1,5 +1,10 @@
+using System.Diagnostics.CodeAnalysis;
+using Cratis.Arc.Commands;
+using Cratis.Types;
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
@@ -12,10 +17,6 @@ using ForeverAtlas.Progression.Reputation.TurnIns.Planning;
 using ForeverAtlas.Agenda.PlayWindows.Setting;
 using ForeverAtlas.Agenda.Pvp.NoteSetting;
 using ForeverAtlas.Characters.Identity;
-using ForeverAtlas.Characters.RosterPlan.Plans;
-using ForeverAtlas.Characters.RosterPlan.Setting;
-using ForeverAtlas.Characters.Talents.Plans;
-using ForeverAtlas.Characters.Talents.SavingBuild;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Farming.Routes.ListingAuthored;
 using ForeverAtlas.Settings.SetupVault.Listing;
@@ -30,8 +31,6 @@ using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Market.Watchlist.OrganizingItem;
 using ForeverAtlas.Market.Watchlist.SettingGroup;
 using ForeverAtlas.Progression.Gear.Targets.Listing;
-using ForeverAtlas.Professions.Specializations.Recording;
-using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Settings.Accessibility.Preferences;
@@ -40,9 +39,6 @@ using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
-using ForeverAtlas.Progression.Leveling;
-using ForeverAtlas.Progression.Leveling.TargetSetting;
-using ForeverAtlas.Progression.Leveling.Targets;
 
 namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 
@@ -54,8 +50,8 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 /// the wanted list, the identity ledger, the restock template book (ADR 0191), the place note book (ADR 0209), the
 /// PvP bonus week note (ADR 0214), the gear target list (ADR 0221), the event prep window book (ADR 0222), the farm
 /// session backup index (ADR 0226), the guild points book (ADR 0254), and the weekly reflection book (ADR 0301)
-/// are injected, so Chronicle guards the append against a change to any of them. Decision reads do the same for
-/// characters receiving talent or roster plans (ADRs 0304 and 0318) or profession specialization notes (ADR 0326).
+/// are injected, so Chronicle guards the append against a change to any of them. Nested commands inject the projections
+/// that guard talent and roster plans, profession specialization notes, watchlist entries and discovered backup sections.
 /// Everything else the comparison reads is an advisory snapshot, and a merge only ever adds to it.
 /// </summary>
 /// <param name="WorkspaceId">The workspace the file is merged into.</param>
@@ -64,14 +60,14 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 [Command]
 public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice> Choices)
 {
-    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, consumable group book, place note book, gear target list, PvP bonus week note, event prep window, farm session backup index, player farm route book, guild points book, weekly reflection book, encounter prep note book and reputation turn-in book reads, plus decision reads of destination talent and roster plans and specialization notes, guard the append.")]
-    public async Task<Result<WorkspaceMergePlan, ValidationResult>> Provide(
+    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, consumable group book, place note book, gear target list, PvP bonus week note, event prep window, farm session backup index, player farm route book, guild points book, weekly reflection book, encounter prep note book and reputation turn-in book reads, plus projections injected by the nested merge checks, guard the append.")]
+    public async Task<Result<MergePreparation, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
         NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
         WantedList? wanted, CharacterIdentityLedger? identities, RestockTemplateBook? restockTemplates, PlaceNoteBook? places,
         PvpBonusWeekNote? bonusWeekNote, GearTargetList? gearTargets, PrepWindowBook? prepWindows, FarmSessionBackupIndex? farmSessions, SoftReserveBook? softReserves,
         ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
-        IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken, IDecisionReads reads,
+        IOptions<JsonOptions> json, MarketProviderRegistry providers, IInstancesOf<IWorkspaceBackupSection> sections, CancellationToken cancellationToken,
         GuildPointsBook? guildPoints = null, PlayWindowAvailability? playWindows = null, WeeklyReflectionBook? reflections = null, AuthoredFarmRouteBook? farmRoutes = null,
         ConsumableGroupBook? consumableGroups = null,
         EncounterPrepBook? encounterNotes = null,
@@ -84,7 +80,7 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
                 GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes, SetupVault: setupVault, TurnIns: turnIns),
-            new WorkspaceExportReader(db, rm, clock), rm,
+            new WorkspaceExportReader(db, rm, clock, json.Value.JsonSerializerOptions, sections), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 
@@ -97,64 +93,71 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
 
         if (merge.Plan(choices, providers, out refusal) is not { } plan)
             return ValidationResult.Error(refusal!, [nameof(Choices)]);
+        return new MergePreparation(plan, merge, contents);
+    }
 
-        // A character's plan set merges as a unit, only into an empty destination. Guard that decision against
-        // concurrent edits, including a target being set after the preview/export read.
-        foreach (var source in plan.Events.Where(entry => entry.Event is TalentBuildSaved).Select(entry => entry.EventSourceId.Value).Distinct())
+    public async Task<Result<(WorkspaceMergeResult, IEnumerable<EventForEventSourceId>), ValidationResult>> Handle(
+        MergePreparation preparation, ICommandPipeline pipeline, CancellationToken cancellationToken)
+    {
+        var plan = preparation.Plan;
+        var contents = preparation.Contents;
+        Task<TDecision> Check<TDecision>(object command) => WorkspaceMergeChecks.Execute<TDecision>(pipeline, command, cancellationToken);
+        // Admission follows the order of WorkspaceBackupLegacy, not the compare order. A section runs before the central watchlist check
+        // when its Admission position is at or before 50, and the rest run last. The sections see the live value the preview read.
+        var admissions = new Queue<IWorkspaceBackupSection>(preparation.Merge.Sections.Where(section => section.Position.Admission >= 0).OrderBy(section => section.Position.Admission));
+        async Task<ValidationResult?> Admit(int through)
         {
-            if ((await reads.Get<CharacterTalentPlans>(Guid.Parse(source))).Instance is { Builds.Length: > 0 })
-                return ValidationResult.Error("Talent plans changed in the destination. Preview the merge again.", [nameof(Choices)]);
+            while (admissions.Count > 0 && admissions.Peek().Position.Admission <= through)
+            {
+                var section = admissions.Dequeue();
+                if (await section.CheckMergeAdmission(WorkspaceId, plan.Events, contents, preparation.Merge.PreviewedLive(section.Name), pipeline, cancellationToken) is { } refusal)
+                    return refusal with { Members = [nameof(Choices)] };
+            }
+
+            return null;
         }
-        if (await CheckLevelingTargets(plan, contents, reads) is { } targetRefusal)
-            return ValidationResult.Error(targetRefusal, [nameof(Choices)]);
-        foreach (var entry in plan.Events.Where(entry => entry.Event is RosterPlanSet))
-        {
-            if ((await reads.Get<CharacterRosterPlan>(Guid.Parse(entry.EventSourceId.Value))).Instance is { } existing && !existing.Plan.IsEmpty)
-                return ValidationResult.Error("Roster plans changed in the destination. Preview the merge again.", [nameof(Choices)]);
-        }
-        foreach (var source in plan.Events.Where(entry => entry.Event is ProfessionSpecializationRecorded).Select(entry => entry.EventSourceId.Value).Distinct())
-        {
-            var id = Guid.Parse(source);
-            var characterId = new CharacterId(id);
-            var character = (await reads.Get<CharacterDetail>(id)).Instance;
-            var alreadyIndexed = WorkspaceContents.OwnsCharacter(contents, characterId);
-            if (((alreadyIndexed || character is not null) && !CharacterSpecializations.IsActive(WorkspaceId, characterId, character, contents)) ||
-                (await reads.Get<CharacterSpecializations>(id)).Instance is { Entries.Length: > 0 })
-                return ValidationResult.Error("The destination for profession specialization notes changed. Preview the merge again.", [nameof(Choices)]);
-        }
+
+        // The talent, roster and profession admissions belong to their sections and run at their own positions before the watchlist check.
+        if (await Admit(40) is { } beforeWatchlist0) return beforeWatchlist0;
+        if (await Admit(50) is { } beforeWatchlist) return beforeWatchlist;
         if (plan.Events.Any(entry => entry.Event is WatchlistGroupChanged or WatchlistItemOrganized))
         {
-            var groups = (await reads.Get<WatchlistGroups>(WatchlistGroupsId.For(WorkspaceId).Value)).Instance;
-            if (!merge.WatchGroupsMatch(groups))
+            var groupsId = WatchlistGroupsId.For(WorkspaceId);
+            var groups = await Check<WatchlistGroupsMergeSnapshot>(new CaptureWatchlistGroupsMergeSnapshot(groupsId));
+            if (!preparation.Merge.WatchGroupsMatch(groups.HasInstance ? new(groupsId, WorkspaceId, groups.Groups) : null))
                 return ValidationResult.Error("Watchlist groups changed in the destination. Preview the merge again.", [nameof(Choices)]);
             foreach (var entry in plan.Events.Where(entry => entry.Event is WatchlistItemOrganized))
             {
-                if ((await reads.Get<WatchlistEntry>(Guid.Parse(entry.EventSourceId.Value))).Instance is not null)
+                var check = await Check<WatchlistEntryMergeStatus>(new CheckWatchlistEntryMergeEligibility(new(Guid.Parse(entry.EventSourceId.Value))));
+                if (check.Exists)
                     return ValidationResult.Error("The watchlist changed in the destination. Preview the merge again.", [nameof(Choices)]);
             }
         }
-        return plan;
+        if (await Admit(int.MaxValue) is { } last) return last;
+        return (new WorkspaceMergeResult(plan.Sections, plan.Warnings, plan.NotMergedSections), plan.Events);
     }
 
-    async Task<string?> CheckLevelingTargets(WorkspaceMergePlan plan, WorkspaceContents contents, IDecisionReads reads)
+    public sealed class MergePreparation
     {
-        var owners = plan.Events.Select(entry => entry.Event).OfType<LevelingTargetSet>().Select(entry => entry.Target.CharacterId).ToArray();
-        if (owners.Length == 0) return null;
-        var current = (await reads.Get<LevelingTargetBook>(WorkspaceId.Value)).Instance;
-        if ((current?.Entries.Length ?? 0) + owners.Length > LevelingTarget.MaximumTargets ||
-            owners.Any(owner => current?.Find(owner) is not null))
-            return "Leveling targets changed in the destination. Preview the merge again.";
-        foreach (var owner in owners.Where(owner => WorkspaceContents.OwnsCharacter(contents, owner)))
-        {
-            var character = (await reads.Get<CharacterDetail>(owner.Value)).Instance;
-            if (character is not { RetiredAt: null } || character.WorkspaceId != WorkspaceId)
-                return "A leveling target character changed in the destination. Preview the merge again.";
-        }
-        return null;
-    }
+        internal MergePreparation(WorkspaceMergePlan plan, WorkspaceMerge merge, WorkspaceContents contents) =>
+            (Plan, Merge, Contents) = (plan, merge, contents);
 
-    public (WorkspaceMergeResult, IEnumerable<EventForEventSourceId>) Handle(WorkspaceMergePlan plan) =>
-        (new(plan.Sections, plan.Warnings, plan.NotMergedSections), plan.Events);
+        internal WorkspaceMergePlan Plan { get; }
+        internal WorkspaceMerge Merge { get; }
+        internal WorkspaceContents Contents { get; }
+    }
+}
+
+// A pipeline refusal (including a protected read failure) is not a changed destination decision.
+internal sealed class WorkspaceMergeCheckFailureMapper : ICommandExceptionMapper
+{
+    public bool TryMap(CommandContext context, Exception exception, [NotNullWhen(true)] out CommandResult? result)
+    {
+        result = context.Type == typeof(MergeWorkspaceExport) && exception is WorkspaceMergeCheckFailed failure
+            ? failure.Result
+            : null;
+        return result is not null;
+    }
 }
 
 public class MergeWorkspaceExportValidator : CommandValidator<MergeWorkspaceExport>

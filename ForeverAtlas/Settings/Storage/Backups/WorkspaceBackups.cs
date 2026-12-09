@@ -5,7 +5,7 @@ using ForeverAtlas.Workspaces.Workspace.Import;
 
 namespace ForeverAtlas.Settings.Storage.Backups;
 
-internal sealed class WorkspaceBackups(IConfiguration configuration, IServiceScopeFactory scopes, TimeProvider clock)
+public sealed class WorkspaceBackups(IConfiguration configuration, IServiceScopeFactory scopes, TimeProvider clock)
 {
     enum Trigger { Startup, Prepare, Scheduled }
 

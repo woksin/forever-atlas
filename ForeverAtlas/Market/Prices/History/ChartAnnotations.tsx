@@ -5,7 +5,6 @@ import { useId } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Link, Typography, useTheme } from '@mui/material';
 import { contentText } from '../../../Content/contentText';
 import { factStatusLabels } from '../../../Content/labels';
 import { LedgerCategory } from '../../../Ledger/LedgerCategory';
@@ -14,6 +13,7 @@ import { useLedgerLabels } from '../../../Ledger/useLedgerLabels';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ChartMarkersForItem } from './ChartMarkers';
 import { chartAnnotationsText } from './chartAnnotationsText';
+import '../PricesViews.css';
 
 export interface ChartAnnotationScope {
     workspaceId: Guid;
@@ -43,7 +43,7 @@ export const useChartAnnotations = (scope?: ChartAnnotationScope, bounds?: { sta
     const format = useMessageFormat();
     const args = scope && bounds ? { ...scope, from: bounds.start, through: bounds.end } : undefined;
     const [result] = ChartMarkersForItem.when(!!args).use(args);
-    const data = result.hasData ? result.data : undefined;
+    const data = result.isReady && result.hasData ? result.data : undefined;
     // An observable query can retain its last result while switching workspace, item, market or window.
     const scoped = args && data && data.workspaceId?.toString() === args.workspaceId.toString() &&
         data.marketKey === args.marketKey && data.itemId === args.itemId && data.from === args.from && data.through === args.through;
@@ -91,18 +91,17 @@ interface AnnotationMarksProps {
 }
 
 export const ChartAnnotationMarks = ({ rows, x, top, bottom, priceScale }: AnnotationMarksProps) => {
-    const theme = useTheme();
     const format = useMessageFormat();
     return <g aria-hidden='true'>
         {rows.map(row => {
             const px = x(row.date.getTime());
             const title = `${row.label} · ${format.instant(row.date)} · ${row.details}`;
             if (!row.sale) return <line key={row.key} x1={px} x2={px} y1={top} y2={bottom}
-                stroke={theme.palette.warning.main} strokeWidth={1.5} strokeDasharray='6 4'><title>{title}</title></line>;
+                stroke={'var(--cratis-warning-text)'} strokeWidth={1.5} strokeDasharray='6 4'><title>{title}</title></line>;
             const unit = row.sale.unitCopper;
             const py = priceScale && unit >= priceScale.min && unit <= priceScale.max ? priceScale.y(unit) : bottom + 7;
             return <path key={row.key} d={`M ${px} ${py - 5} l 5 5 -5 5 -5 -5 Z`}
-                fill={theme.palette.success.main} stroke={theme.palette.background.paper}><title>{title}</title></path>;
+                fill={'var(--cratis-success-text)'} stroke={'var(--cratis-surface-card)'}><title>{title}</title></path>;
         })}
     </g>;
 };
@@ -112,22 +111,22 @@ export const ChartAnnotationNotes = ({ rows, unavailable, loaded }: ReturnType<t
     const text = useTranslation(chartAnnotationsText);
     const format = useMessageFormat();
     if (!loaded && !unavailable) return null;
-    return <Box component='section' aria-labelledby={id} sx={{ mt: 1 }}>
-        <Typography component='h3' variant='subtitle2' id={id}>{text.heading}</Typography>
-        {unavailable && <Typography role='status' variant='body2'>{text.unavailable}</Typography>}
-        {loaded && !unavailable && <Typography variant='body2' color='text.secondary'>
-            {text.contentNote}{' '}<Link component={RouterLink} to='/content'>{text.timeline}</Link>
-        </Typography>}
-        {rows.length === 0 && loaded && !unavailable && <Typography variant='body2'>{text.empty}</Typography>}
+    return <section className='prices-annotations' aria-labelledby={id}>
+        <h3 className='prices-subheading prices-subheading--small' id={id}>{text.heading}</h3>
+        {unavailable && <p className='prices-text' role='status'>{text.unavailable}</p>}
+        {loaded && !unavailable && <p className='prices-text prices-muted'>
+            {text.contentNote}{' '}<RouterLink to='/content'>{text.timeline}</RouterLink>
+        </p>}
+        {rows.length === 0 && loaded && !unavailable && <p className='prices-text'>{text.empty}</p>}
         {rows.length > 0 && <>
-            {rows.some(row => row.sale) && <Typography variant='body2' color='text.secondary'>{text.saleNote}</Typography>}
-            {rows.some(row => row.sale?.fromAuctionMail) && <Typography variant='body2' color='text.secondary'>{text.mailNote}</Typography>}
-            <Box component='ul' sx={{ my: 0.5, pl: 3, overflowWrap: 'anywhere' }}>
-                {rows.map(row => <Typography component='li' key={row.key} variant='body2' sx={{ mb: 0.5 }}>
+            {rows.some(row => row.sale) && <p className='prices-text prices-muted'>{text.saleNote}</p>}
+            {rows.some(row => row.sale?.fromAuctionMail) && <p className='prices-text prices-muted'>{text.mailNote}</p>}
+            <ul className='prices-annotations__list'>
+                {rows.map(row => <li className='prices-annotations__item' key={row.key}>
                     <strong>{row.label}</strong>{' · '}<time dateTime={row.date.toISOString()}>{format.instant(row.date)}</time>{' · '}{row.details}
-                    {row.source && <> · <Link href={row.source.url} target='_blank' rel='noopener noreferrer'>{row.source.headline}</Link></>}
-                </Typography>)}
-            </Box>
+                    {row.source && <> · <a href={row.source.url} target='_blank' rel='noopener noreferrer'>{row.source.headline}</a></>}
+                </li>)}
+            </ul>
         </>}
-    </Box>;
+    </section>;
 };

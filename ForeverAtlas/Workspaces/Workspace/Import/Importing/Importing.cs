@@ -1,3 +1,5 @@
+using Cratis.Types;
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
@@ -23,7 +25,7 @@ public record ImportWorkspace([property: NotAudited] string Content, WorkspaceNa
         : WorkspaceImportPlan.WorkspaceFor(WorkspaceImportFile.FingerprintOf(Content));
 
     public async Task<Result<WorkspaceImportPlan, ValidationResult>> Provide(WorkspaceContents? existing, FarmSessionBackupIndex? farmSessions,
-        IReadModels rm, IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
+        IOptions<JsonOptions> json, MarketProviderRegistry providers, IInstancesOf<IWorkspaceBackupSection> sections, CancellationToken cancellationToken)
     {
         // A deleted workspace is not brought back: its id stays retired, as deletion promises.
         if (WorkspaceImportReading.StateOf(existing) == WorkspaceImportState.ImportedThenDeleted)
@@ -33,13 +35,12 @@ public record ImportWorkspace([property: NotAudited] string Content, WorkspaceNa
                 [nameof(Content)]);
         }
 
-        if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal) is not { } document)
+        if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal, sections) is not { } document)
             return ValidationResult.Error(refusal!, [nameof(Content)]);
 
-        var keys = document.Export.FarmSessions is { Length: > 0 }
-            ? await FarmSessionBackupKeys.ReadAsync(WorkspaceImportPlan.WorkspaceFor(document.Fingerprint), rm, farmSessions, cancellationToken)
-            : null;
-        var destination = new WorkspaceImportDestination(new(Name?.Value?.Trim() ?? string.Empty), existing, FarmSessions: keys);
+        // farmSessions stays an injected parameter so the command's append is still protected by it; the farm sessions section reads its own keys.
+        var destination = new WorkspaceImportDestination(new(Name?.Value?.Trim() ?? string.Empty), existing,
+            Preloads: await WorkspaceImportReading.LoadPreloadsAsync(document, WorkspaceImportPlan.WorkspaceFor(document.Fingerprint), cancellationToken));
         return WorkspaceImportPlan.BuildForDestination(document, destination, out refusal, providers) is { } plan
             ? plan
             : ValidationResult.Error(refusal!, [nameof(Content)]);
@@ -60,7 +61,7 @@ public class ImportWorkspaceValidator : CommandValidator<ImportWorkspace>
     public ImportWorkspaceValidator()
     {
         RuleFor(command => command.Content).NotEmpty().MaximumLength(WorkspaceImportFile.MaxBytes);
-        RuleFor(command => command.Name).NotNull()
+        RuleFor<WorkspaceName>(command => command.Name).NotNull()
             .Must(name => name?.Value is { } value && value.Trim().Length is > 0 and <= MaxNameLength && !value.Any(char.IsControl))
             .WithMessage($"Name the new workspace, in at most {MaxNameLength} characters on one line.");
     }

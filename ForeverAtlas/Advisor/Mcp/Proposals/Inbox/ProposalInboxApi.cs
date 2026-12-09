@@ -47,7 +47,7 @@ internal sealed class ProposalInboxApi(IReadModels models, ForeverAtlasDbContext
             id = proposal.Id.Value,
             proposal.Tool,
             proposal.Arguments,
-            proposal.ClientGrantId,
+            ClientGrantId = proposal.ClientGrantId?.Value ?? Guid.Empty,
             proposal.ProposedAt,
             proposal.ExpiresAt,
             proposal.DecidedAt,

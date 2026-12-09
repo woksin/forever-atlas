@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.RaidPrep.Checking;
 
@@ -26,10 +27,11 @@ public class SetRaidPrepManualItemValidator : CommandValidator<SetRaidPrepManual
     public SetRaidPrepManualItemValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.AssignmentId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor<RaidPrepAssignmentId>(command => command.AssignmentId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
         RuleFor(command => command.ItemIndex).GreaterThanOrEqualTo(0);
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("raid-prep-manual-item-changed")]
 public record RaidPrepManualItemChanged(RaidPrepAssignmentId AssignmentId, int ItemIndex, bool IsChecked);

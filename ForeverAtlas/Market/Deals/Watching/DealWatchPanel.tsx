@@ -3,7 +3,8 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Checkbox, Chip, FormControlLabel, Link as MuiLink, Paper, Stack, Typography } from '@mui/material';
+import { Checkbox, Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatCopper } from '../../../Design/format';
@@ -14,6 +15,7 @@ import { BuyRulesForWorkspace } from '../BuyRules/BuyRuleSettings';
 import { dealLabel } from '../dealText';
 import { DealWatchInMarket, type DealWatchSignal } from './Watching';
 import { dealWatchText } from './dealWatchText';
+import '../deals.css';
 
 const purposeLinks: Record<string, string> = { goal: '/goals', restock: '/inventory?tab=restock', craft: '/workshop' };
 
@@ -28,35 +30,34 @@ const Signal = ({ signal, checked, onCheck }: { signal: DealWatchSignal; checked
     const purpose = signal.rule.purpose;
     const link = purpose == null ? undefined : purposeLinks[purpose];
 
-    return <Paper component='li' variant='outlined' sx={{ px: 2, py: 1, listStyle: 'none' }}>
-        <Stack spacing={0.5}>
-            <Stack direction='row' spacing={1} useFlexGap flexWrap='wrap' alignItems='center'>
-                <FormControlLabel control={<Checkbox checked={checked} size='small' onChange={(_, value) => onCheck(value)}
-                    slotProps={{ input: { 'aria-label': format.fill(text.checked, { item }) } }} />} label={item} />
-                {signal.isStale && <Chip size='small' color='warning' label={text.stale} />}
-                {signal.isFixture && <Chip size='small' variant='outlined' label={text.fixture} />}
-            </Stack>
-            <Typography variant='body2'>{format.fill(text.prices, {
+    return <li><Surface className='deals-card'>
+        <div className='deals-section deals-section--tight'>
+            <div className='deals-row'>
+                <Checkbox label={item} checked={checked} aria-label={format.fill(text.checked, { item })} onChange={onCheck} />
+                {signal.isStale && <Tag severity='warn' value={text.stale} />}
+                {signal.isFixture && <Tag severity='secondary' value={text.fixture} />}
+            </div>
+            <p className='deals-text'>{format.fill(text.prices, {
                 ask: money(signal.askCopper), ceiling: money(signal.ceilingCopper), gap: money(signal.ceilingCopper - signal.askCopper),
-            })}</Typography>
-            {signal.referenceCopper != null && <Typography variant='body2'>{format.fill(text.reference, {
+            })}</p>
+            {signal.referenceCopper != null && <p className='deals-text'>{format.fill(text.reference, {
                 basis: dealLabel(text.bases, signal.rule.priceBasis), price: money(signal.referenceCopper),
-            })}</Typography>}
-            <Typography variant='body2'>{format.fill(signal.stackQuantity == null ? text.unknownQuantity : text.quantity, {
+            })}</p>}
+            <p className='deals-text'>{format.fill(signal.stackQuantity == null ? text.unknownQuantity : text.quantity, {
                 quantity: format.number(signal.stackQuantity ?? 0), minimum: format.number(signal.rule.minimumQuantity),
-            })} · {text.unknownAge}</Typography>
-            <Typography variant='body2' color='text.secondary'>{format.fill(scanLabel, {
+            })} · {text.unknownAge}</p>
+            <p className='deals-text deals-muted'>{format.fill(scanLabel, {
                 source: dealLabel(text.sources, signal.source), time: format.instant(signal.scanTime),
                 day: new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(signal.scanTime)),
-            })}</Typography>
-            {resale && <Typography variant='body2' color='text.secondary'>{format.fill(
+            })}</p>
+            {resale && <p className='deals-text deals-muted'>{format.fill(
                 resale.depositCopper == null ? text.resaleWithoutDeposit : text.resale,
                 { margin: money(resale.marginCopper), cut: format.number(resale.cutBasisPoints / 100, 2), deposit: money(resale.depositCopper ?? 0),
                     price: money(resale.referenceCopper), basis: dealLabel(text.bases, resale.referenceBasis) },
-            )}</Typography>}
-            {purpose && link && <MuiLink component={Link} to={link} variant='body2'>{dealLabel(text.purposes, purpose)}</MuiLink>}
-        </Stack>
-    </Paper>;
+            )}</p>}
+            {purpose && link && <Link to={link}>{dealLabel(text.purposes, purpose)}</Link>}
+        </div>
+    </Surface></li>;
 };
 
 export const DealWatchPanel = ({ workspaceId, marketKey }: { workspaceId: Guid; marketKey: string }) => {
@@ -66,25 +67,25 @@ export const DealWatchPanel = ({ workspaceId, marketKey }: { workspaceId: Guid; 
     const [result] = DealWatchInMarket.use({ workspaceId, marketKey });
     const [checked, setChecked] = useState<string[]>([]);
     const rules = settings.data?.[0]?.rules ?? [];
-    const view = result.data;
+    const view = result.isReady && result.hasData ? result.data : undefined;
     const mark = (key: string, value: boolean) => setChecked(previous => value ? [...previous, key].slice(-100) : previous.filter(id => id !== key));
 
-    return <Stack spacing={1.5}>
-        <Typography variant='h2'>{text.title}</Typography>
-        <Alert severity='info'>{text.help}</Alert>
-        <QueryState {...result} isEmpty={result.hasData && !view?.signals.length}
+    return <div className='deals-section'>
+        <h2 className='deals-heading deals-heading--2'>{text.title}</h2>
+        <div role='alert'><Message severity='info' text={text.help} live={false} /></div>
+        <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !view?.signals.length}
             emptyMessage={rules.length === 0 ? text.noRules : text.noSignals}>
             {!!view?.signals.length && <>
-                <Typography variant='body2' color='text.secondary'>{format.fill(text.expiry, { hours: view.maxScanAgeHours })}</Typography>
-                <Stack component='ul' spacing={1} sx={{ p: 0, my: 0 }}>
+                <p className='deals-text deals-muted'>{format.fill(text.expiry, { hours: view.maxScanAgeHours })}</p>
+                <ul className='deals-list'>
                     {view.signals.map(signal => <Signal key={signal.key} signal={signal} checked={checked.includes(signal.key)}
                         onCheck={value => mark(signal.key, value)} />)}
-                </Stack>
-                {view.hiddenSignals > 0 && <Typography variant='body2'>{format.fill(text.more, { count: view.hiddenSignals })}</Typography>}
+                </ul>
+                {view.hiddenSignals > 0 && <p className='deals-text'>{format.fill(text.more, { count: view.hiddenSignals })}</p>}
             </>}
         </QueryState>
-        <QueryState {...settings}>
+        <QueryState {...settings} hasData={settings.hasData}>
             {settings.isSuccess && <BuyRulesEditor workspaceId={workspaceId} rules={rules} />}
         </QueryState>
-    </Stack>;
+    </div>;
 };

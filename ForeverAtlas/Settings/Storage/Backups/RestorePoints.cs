@@ -12,8 +12,7 @@ public sealed record BackupPreferences(bool Enabled, int IntervalDays, int KeepL
     internal bool IsValid => IntervalDays is >= 1 and <= 365 && KeepLast is >= 1 and <= 30;
 }
 
-internal sealed record RestorePoint(Guid Workspace, Guid Id, DateTimeOffset Time, string Status, long? Bytes);
-internal sealed record BackupOverview(BackupPreferences Preferences, RestorePoint[] Points, string? Failure);
+public sealed record RestorePoint(Guid Workspace, Guid Id, DateTimeOffset Time, string Status, long? Bytes);
 
 internal sealed class RestorePoints(BackupDirectory directory)
 {

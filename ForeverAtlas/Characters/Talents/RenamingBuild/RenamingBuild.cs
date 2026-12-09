@@ -7,6 +7,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Talents.RenamingBuild;
 
@@ -34,10 +35,11 @@ public class RenameTalentBuildValidator : CommandValidator<RenameTalentBuild>
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.BuildId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
-        RuleFor(command => command.Name).Must(TalentBuildName.IsValid);
+        RuleFor<TalentBuildId>(command => command.BuildId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor<TalentBuildName>(command => command.Name).Must(TalentBuildName.IsValid);
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("talent-build-renamed")]
 public record TalentBuildRenamed(WorkspaceId WorkspaceId, TalentBuildId BuildId, TalentBuildName Name);

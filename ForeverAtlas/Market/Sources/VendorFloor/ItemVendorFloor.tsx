@@ -12,7 +12,7 @@ export const ItemVendorFloor = ({ workspaceId, itemId }: { workspaceId: Guid; it
     const { text } = useSourcesLabels();
     const [result] = VendorFloorForItem.use({ workspaceId, itemId });
     const quote = result.data[0]?.quote;
-    return <QueryState {...result}>
+    return <QueryState {...result} hasData={result.hasData}>
         {result.hasData && <>
             <Metric label={text.vendor.perUnit} value={<Money copper={quote?.unitCopper} />} hint={text.vendor.hint} />
             <VendorFloorEvidence quote={quote} />

@@ -1,10 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useId } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, MenuItem, Tab, Tabs, TextField, Typography } from '@mui/material';
+import { Tabs } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { SightingsPanel } from './Sightings/Observing/SightingsPanel';
@@ -26,6 +28,7 @@ import { LevelingTab } from './Leveling/LevelingTab';
 import { PlayedTimePanel } from './Leveling/PlayedTime/PlayedTimePanel';
 import { LevelingQueuePanel } from './Leveling/Queue/LevelingQueuePanel';
 import { RestedXpPanel } from './Leveling/RestedXp/RestedXpPanel';
+import { LevelingTargetEditor } from './Leveling/Targets';
 import { QuestsTab } from './Quests/QuestsTab';
 import { QuestRewardPanel } from './Quests/RewardChoices/QuestRewardPanel';
 import { QuestItemNeedPanel } from './Quests/ItemNeeds/QuestItemNeedPanel';
@@ -39,6 +42,7 @@ import { TrainingTab } from './Training/Needs/TrainingTab';
 import { TrainingVisitsPanel } from './Training/Visits/TrainingVisitsPanel';
 import { PvpProgressPanel } from './Pvp/Overview/PvpProgressPanel';
 import { progressionText } from './progressionText';
+import './ProgressionPage.css';
 
 const tabs = [
     { key: 'hub', perCharacter: false },
@@ -62,6 +66,7 @@ const tabs = [
 /** Progression: hub overview plus per-character gear, leveling, quests, reputation training and Forever observations, and workspace raid plans. */
 export const ProgressionPage = () => {
     const { page } = useTranslation(progressionText);
+    const characterId = useId();
     const { selected } = useSelectedWorkspace();
     const [params, setParams] = useSearchParams();
     const [directory] = CharactersInWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
@@ -76,19 +81,7 @@ export const ProgressionPage = () => {
         return next;
     });
 
-    return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 2, flexWrap: 'wrap' }}>
-                <Typography variant='h1' component='h1'>{page.title}</Typography>
-                {tab.perCharacter && characters.length > 0 && character && (
-                    <TextField select size='small' label={page.character} value={character.id.toString()} onChange={e => open(tab.key, e.target.value)} sx={{ minWidth: { sm: 220 }, width: { xs: '100%', sm: 'auto' } }}>
-                        {characters.map(c => <MenuItem key={c.id.toString()} value={c.id.toString()}>{String(c.name)}{c.level != null ? ` (${c.level})` : ''}{c.isDemo ? page.demoSuffix : ''}</MenuItem>)}
-                    </TextField>
-                )}
-            </Box>
-            <Tabs value={tab.key} onChange={(_, value) => open(value)} variant='scrollable' aria-label={page.sections}>
-                {tabs.map(candidate => <Tab key={candidate.key} value={candidate.key} label={page.tabs[candidate.key]} />)}
-            </Tabs>
+    const content = <>
             {!selected && <EmptyState reason='noImport' section='progression' message={page.selectWorkspace} />}
             {selected && tab.key === 'hub' && <HubOverview workspaceId={selected.id} onOpen={open} />}
             {selected && tab.key === 'itemSets' && <ItemSetProgressPanel key={selected.id.toString()} workspaceId={selected.id} />}
@@ -114,7 +107,8 @@ export const ProgressionPage = () => {
             {selected && tab.key === 'leveling' && (
                 <>
                     <RestedXpPanel key={`rested-xp-${selected.id}`} workspaceId={selected.id} />
-                    <LevelingQueuePanel key={selected.id.toString()} workspaceId={selected.id} roster={characters} />
+                    <LevelingQueuePanel key={selected.id.toString()} workspaceId={selected.id} roster={characters}
+                        renderTargetEditor={props => <LevelingTargetEditor workspaceId={selected.id} {...props} />} />
                     {!selected.isDemo && <QuestRewardPanel key={`rewards-${selected.id}`} workspaceId={selected.id} />}
                     {character && (
                         <>
@@ -140,6 +134,23 @@ export const ProgressionPage = () => {
                 {character.isDemo && <TrainingTab key={`catalog-${character.id.toString()}`} characterId={character.id} />}
             </>}
             {selected && character && tab.key === 'forever' && <ForeverProgressionPanel key={character.id.toString()} characterId={character.id} detailed />}
-        </Box>
+    </>;
+
+    return (
+        <section className='progression-page'>
+            <div className='progression-page__header'>
+                <h1 className='progression-page__title'>{page.title}</h1>
+                {tab.perCharacter && characters.length > 0 && character && (
+                    <div className='progression-page__character'>
+                        <label id={`${characterId}-label`} htmlFor={characterId}>{page.character}</label>
+                        <Dropdown<string | null> id={characterId} aria-labelledby={`${characterId}-label`} placeholder='' value={character.id.toString()}
+                            onChange={value => open(tab.key, value ?? character.id.toString())}
+                            options={characters.map(c => ({ value: c.id.toString(), label: `${String(c.name)}${c.level != null ? ` (${c.level})` : ''}${c.isDemo ? page.demoSuffix : ''}` }))} />
+                    </div>
+                )}
+            </div>
+            <Tabs value={tab.key} onChange={value => open(value)} aria-label={page.sections} pt={{ list: { className: 'progression-page__tabs' } }}
+                tabs={tabs.map(candidate => ({ id: candidate.key, label: page.tabs[candidate.key], content: candidate.key === tab.key ? content : null }))} />
+        </section>
     );
 };

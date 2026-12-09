@@ -1,0 +1,63 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.app-shell {
+    display: flex;
+    min-block-size: 100vh;
+}
+
+.app-shell__skip-link {
+    position: absolute;
+    inset-inline-start: -9999px;
+}
+
+.app-shell__skip-link:focus {
+    inset-inline-start: 8px;
+    inset-block-start: 8px;
+    z-index: 10;
+    padding: 8px;
+    background-color: var(--atlas-panel);
+}
+
+.app-shell__sidebar {
+    flex: none;
+    position: sticky;
+    inset-block-start: 0;
+    block-size: 100vh;
+    border-inline-end: 1px solid var(--atlas-border);
+}
+
+.app-shell__body {
+    flex: 1;
+    min-inline-size: 0;
+}
+
+.app-shell__main {
+    margin-inline: auto;
+    padding: 16px 16px 24px;
+}
+
+.app-shell__main:focus {
+    outline: none;
+}
+
+@media (min-width: 1024px) {
+    .app-shell__main {
+        padding: 26px 28px 40px;
+    }
+}
+
+@media (max-width: 599.95px) {
+    .app-shell__main {
+        padding-block-end: calc(6rem + env(safe-area-inset-bottom));
+    }
+}
+
+/* The navigation drawer is a Components side-sheet dialog; the sidebar inside it supplies its own padding and background. */
+.app-shell__drawer {
+    background-image: none;
+}
+
+.app-shell__drawer .sidebar {
+    min-block-size: 100%;
+}

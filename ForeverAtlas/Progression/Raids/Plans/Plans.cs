@@ -17,7 +17,7 @@ public record RaidPlan(
     RaidPlanId Id,
     WorkspaceId WorkspaceId,
     ContentKey Content,
-    string ContentName,
+    RaidContentName ContentName,
     DateTimeOffset PlannedAt,
     string? TimeZoneId,
     IEnumerable<CharacterId> Characters,
@@ -43,6 +43,9 @@ public record RaidPlan(
 
     public static async Task<RaidPlan?> RaidPlanById(WorkspaceId workspaceId, RaidPlanId id, IReadModels rm) =>
         await rm.GetInstanceById<RaidPlan>(id.Value) is { } plan && plan.WorkspaceId == workspaceId ? plan : null;
+
+    public static Task<RaidPlan?> RaidPlanByIdInWorkspace(RaidPlanId id, WorkspaceId workspaceId, IReadModels rm) =>
+        RaidPlanById(workspaceId, id, rm);
 
     public static RaidPlan Reduce(RaidPlanCreated created, RaidPlan? current, EventContext context) =>
         current ?? new(

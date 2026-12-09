@@ -1,5 +1,6 @@
 using System.Reflection;
 using Cratis.Arc.Commands;
+using Cratis.Arc.Commands.ModelBound;
 using Cratis.Arc.Queries;
 using Cratis.Arc.Queries.ModelBound;
 using Cratis.Chronicle.ReadModels;
@@ -8,9 +9,11 @@ using ForeverAtlas.Advisor.Chat.Conversations;
 using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
 using ForeverAtlas.Exporting;
+using ForeverAtlas.Security;
 using ForeverAtlas.Security.Pairing;
 using ForeverAtlas.Settings.Storage.Backups;
 using ForeverAtlas.Workspaces.Workspace.Erasure;
+using ForeverAtlas.Workspaces.Workspace.Exporting.Limits;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Controllers;
@@ -38,7 +41,7 @@ public class when_discovering_export_endpoints : Specification
             EnvironmentName = Environments.Production
         });
         builder.Configuration["Advisor:Mcp:WorkspaceId"] = mcpEnabled ? Guid.NewGuid().ToString() : "";
-        builder.Configuration["Advisor:Mcp:Token"] = Convert.ToHexString(Enumerable.Range(0, 32).Select(value => (byte)value).ToArray());
+        builder.Configuration["Advisor:Mcp:Token"] = Convert.ToHexString(Enumerable.Range(0, 32).Select(value => (byte)(value * 17 % 256)).ToArray());
         builder.Configuration["Advisor:Mcp:ExpiresAt"] = "2026-01-02T00:00:00Z";
         builder.Configuration["HealthChecks:Expose"] = "true";
         builder.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero)));
@@ -65,9 +68,9 @@ public class when_discovering_export_endpoints : Specification
         unclassifiedRoutes.ShouldEqual(ReviewedNonExportRoutes(mcpEnabled).Order(StringComparer.Ordinal).ToArray());
         Assert.Contains(routes, endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>() is not null &&
             IsPrivate(endpoint.Metadata));
-        Assert.Contains(routes, endpoint => endpoint.RoutePattern.RawText?.TrimStart('/') == "mcp" &&
-            IsPrivate(endpoint.Metadata) == mcpEnabled &&
-            (endpoint.Metadata.GetMetadata<LocalBoundary>() is { Mcp: true }) == mcpEnabled);
+        var mcp = Assert.Single(routes, endpoint => endpoint.RoutePattern.RawText?.Trim('/') == "mcp");
+        Assert.Equal(mcpEnabled, IsPrivate(mcp.Metadata));
+        Assert.Equal(mcpEnabled, mcp.Metadata.GetMetadata<LocalBoundary>() is { Mcp: true });
 
         // A private MVC action must not also be reachable through Arc's command/query dispatch.
         var arcAliases = routes.Where(endpoint => IsPrivate(endpoint.Metadata))
@@ -88,6 +91,35 @@ public class when_discovering_export_endpoints : Specification
                 string.IsNullOrWhiteSpace(method.GetCustomAttribute<NotAnExportAttribute>()?.Reason))
             .Select(method => $"{method.DeclaringType?.FullName}.{method.Name}");
         Assert.Empty(unclassifiedQueries);
+    }
+
+    [Theory]
+    [InlineData("ForeverAtlas.Diagnostics.Crashes.Reports")]
+    [InlineData("ForeverAtlas.Settings.Storage.Backups")]
+    [InlineData("ForeverAtlas.Settings.Storage.Backups.Preparing")]
+    [InlineData("ForeverAtlas.Workspaces.PlayersMet")]
+    [InlineData("ForeverAtlas.Workspaces.PlayersMet.Disabling")]
+    [InlineData("ForeverAtlas.Workspaces.PlayersMet.Enabling")]
+    [InlineData("ForeverAtlas.Workspaces.PlayersMet.Forgetting")]
+    [InlineData("ForeverAtlas.Workspaces.Workspace.Exporting.Limits")]
+    public void should_require_local_access_for_arc_operations_in_converted_namespaces(string operationNamespace)
+    {
+        var operations = typeof(AtlasEndpoints).Assembly.GetTypes()
+            .Where(type => type.Namespace == operationNamespace && (type.IsCommand() || type.IsReadModel()))
+            .ToArray();
+
+        // A stale namespace must fail rather than silently dropping coverage.
+        operations.ShouldNotBeEmpty();
+        operations.Where(type => !type.IsDefined(typeof(LocalOperationAttribute), inherit: false))
+            .Select(type => type.FullName).ShouldBeEmpty();
+    }
+
+    [Fact]
+    public void should_classify_the_export_limits_query_as_not_an_export()
+    {
+        var method = typeof(ExportLimits).GetMethod(nameof(ExportLimits.ForWorkspace));
+
+        string.IsNullOrWhiteSpace(method?.GetCustomAttribute<NotAnExportAttribute>()?.Reason).ShouldBeFalse();
     }
 
     static IReadOnlyList<string> ReviewedNonExportRoutes(bool mcpEnabled)
@@ -118,28 +150,17 @@ public class when_discovering_export_endpoints : Specification
             // Callback returns a clean local redirect, no workspace content; it validates single-use state and a browser nonce.
             "GET /api/settings/blizzard/callback",
 
-            // In-app health, crash capture, deletion and preferences; preview and bundle are separate exports.
+            // In-app health (redacted, loopback only, no-store); crash capture writes locally; the bundle download has a Shareable audience.
             "GET /api/diagnostics/health",
             "POST /api/diagnostics/crashes",
-            "DELETE /api/diagnostics/crashes",
-            "DELETE /api/diagnostics/crashes/{id:guid}",
-            "GET /api/diagnostics/crashes/preference",
-            "PUT /api/diagnostics/crashes/preference",
 
-            // Demo seeding, combat-log upload and in-app group history/controls.
+            // Demo seeding, combat-log upload and group history import.
             "POST /api/dev/stress-workspace",
             "POST /api/progression/combat-logs/{workspaceId:guid}/upload",
-            "GET /api/workspaces/{workspaceId:guid}/players-met",
-            "POST /api/workspaces/{workspaceId:guid}/players-met/enable",
-            "POST /api/workspaces/{workspaceId:guid}/players-met/disable",
             "POST /api/workspaces/{workspaceId:guid}/players-met/import",
-            "DELETE /api/workspaces/{workspaceId:guid}/players-met",
-            "DELETE /api/workspaces/{workspaceId:guid}/players-met/{person:long:min(1)}",
 
-            // Owner-only settings and point metadata; the file route has a Private audience.
-            "GET /api/storage/workspace-backups",
+            // Owner-only preferences; the file route has a Private audience.
             "PUT /api/storage/workspace-backups/preferences",
-            "POST /api/storage/workspace-backups/prepare",
 
             // Owner erasure controls and status. Connector placeholders only return 403.
             "GET /api/workspaces/{workspace:guid}/erasure",

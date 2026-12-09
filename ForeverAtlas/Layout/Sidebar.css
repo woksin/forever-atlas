@@ -1,0 +1,122 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.sidebar {
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    background-color: var(--atlas-navigation);
+    padding: 20px 12px 16px;
+    overflow-y: auto;
+}
+
+.sidebar__brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 0 8px 20px;
+    color: var(--atlas-primary);
+}
+
+.sidebar__name {
+    font-size: 1.214em;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    line-height: 1.2;
+    color: var(--atlas-text);
+}
+
+.sidebar__tagline {
+    font-size: 0.714em;
+    text-transform: uppercase;
+    letter-spacing: 0.14em;
+    color: var(--atlas-muted);
+}
+
+.sidebar__item-tag {
+    margin-inline-start: auto;
+    font-size: 0.714em;
+    color: var(--atlas-muted);
+}
+
+.sidebar__footer {
+    margin-block-start: auto;
+    padding: 14px 8px 0;
+    border-block-start: 1px solid var(--atlas-border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.sidebar__status-dot {
+    inline-size: 7px;
+    block-size: 7px;
+    border-radius: 50%;
+    background-color: var(--atlas-positive);
+    flex: none;
+}
+
+.sidebar__status-title {
+    font-size: var(--cratis-font-size-xs);
+    font-weight: 700;
+}
+
+.sidebar__status-detail {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--atlas-muted);
+}
+
+.sidebar__group {
+    display: block;
+}
+
+.sidebar__group-heading {
+    margin: 0;
+    padding: 14px 10px 6px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    line-height: 1.5;
+    text-transform: uppercase;
+    color: var(--atlas-muted);
+}
+
+.sidebar__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.sidebar__item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-block: 1px;
+    padding: 8px 10px;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    color: var(--atlas-muted);
+    font-size: 13px;
+    text-decoration: none;
+}
+
+.sidebar__item:hover {
+    background-color: var(--atlas-elevated);
+    color: var(--atlas-text);
+}
+
+.sidebar__item:focus-visible {
+    outline: var(--cratis-focus-outline, 2px solid currentColor);
+    outline-offset: var(--cratis-focus-outline-offset, 2px);
+}
+
+.sidebar__item.active {
+    background-color: var(--atlas-soft);
+    border-color: color-mix(in srgb, var(--atlas-primary) 24%, transparent);
+    color: var(--atlas-primary);
+    font-weight: 700;
+}
+
+.sidebar__item-label {
+    min-inline-size: 0;
+}

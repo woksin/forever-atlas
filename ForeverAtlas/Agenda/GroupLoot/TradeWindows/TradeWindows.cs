@@ -2,13 +2,14 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Agenda.GroupLoot.TradeWindows;
 
 /// <summary>An estimated deadline on the currently selected bag snapshot; it does not grant trade eligibility.</summary>
 [ReadModel]
-public record AgendaTradeWindow(CharacterId CharacterId, string Location, int ItemId, string? ItemName, int Quantity,
+public record AgendaTradeWindow(CharacterId CharacterId, string Location, ItemKey ItemId, string? ItemName, int Quantity,
     DateTimeOffset ReadAt, DateTimeOffset EstimatedEndsAt)
 {
     public static ISubject<IEnumerable<AgendaTradeWindow>> TradeWindowsInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>

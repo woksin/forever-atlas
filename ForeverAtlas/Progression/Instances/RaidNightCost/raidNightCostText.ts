@@ -1,4 +1,4 @@
-import { defineTranslations } from '@cratis/arc.react';
+import { defineTranslations } from '@cratis/arc/localization';
 
 export const raidNightCostText = defineTranslations('en', {
     title: 'Raid night cost',

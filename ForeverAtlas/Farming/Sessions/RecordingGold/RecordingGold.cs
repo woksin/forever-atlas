@@ -1,6 +1,7 @@
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Sessions.RecordingGold;
 
@@ -26,5 +27,6 @@ public class RecordFarmRawGoldValidator : CommandValidator<RecordFarmRawGold>
 /// <summary>
 /// Coin picked up during a session: realized cash.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-raw-gold-recorded")]
 public record FarmRawGoldRecorded(Copper Amount);

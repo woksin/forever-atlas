@@ -1,0 +1,45 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.quest-reward__title {
+    margin: 0;
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.quest-reward__text,
+.quest-reward__offer-title,
+.quest-reward__choices {
+    margin: 0;
+}
+
+.quest-reward__alt {
+    border-bottom: 1px solid var(--cratis-surface-border);
+}
+
+.quest-reward__alt > summary {
+    cursor: pointer;
+    padding: 12px 16px;
+}
+
+.quest-reward__alt-body {
+    padding: 0 16px 16px;
+}
+
+.quest-reward__offer-title {
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.quest-reward__choices {
+    padding: 0;
+    list-style: none;
+}
+
+.quest-reward__choice {
+    padding-block: 4px;
+}
+
+.quest-reward__choice-detail {
+    color: var(--cratis-text-color-secondary);
+    font-size: 0.929em;
+}

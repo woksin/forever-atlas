@@ -4,10 +4,9 @@
 import { useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Button, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { CardTable } from '../../../Design/CardTable';
+import { Button, Surface } from '@cratis/components/Common';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
-import { panelPadding } from '../../../Design/responsive';
 import { formatSignedCopper } from '../../../Farming/money';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -17,6 +16,7 @@ import { GdkpCashForm } from '../Recording/GdkpCashForm';
 import { RemoveGdkpCashButton } from '../Removing/RemoveGdkpCashButton';
 import { GdkpInWorkspace } from './Listing';
 import type { GdkpCashRow, GdkpRaidWeek } from './Listing';
+import '../../Ledger.css';
 
 export const formatRaidDate = (date: string | Date, locale?: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(date));
@@ -27,21 +27,19 @@ const GdkpWeeks = ({ weeks }: { weeks: GdkpRaidWeek[] }) => {
     const gold = (amount: number) => formatSignedCopper(amount, true, locale);
     return (
         <>
-            <Typography component='h3' variant='h3'>{text.weekly}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.weekNote}</Typography>
-            <TableContainer>
-                <CardTable size='small' aria-label={text.weekly}>
-                    <TableHead><TableRow>{[text.week, text.received, text.paid, text.net].map(label => <TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead>
-                    <TableBody>
-                        {weeks.map(week => <TableRow key={week.weekStart ? `${week.region}:${week.weekStart}` : 'unplaced'}>
-                            <TableCell>{week.weekStart ? `${formatRaidDate(week.weekStart, locale)} · ${week.region}` : text.weekNotPlaced}</TableCell>
-                            <TableCell>{gold(week.receivedCopper)}</TableCell>
-                            <TableCell>{gold(-week.paidCopper)}</TableCell>
-                            <TableCell>{gold(week.netCopper)}</TableCell>
-                        </TableRow>)}
-                    </TableBody>
-                </CardTable>
-            </TableContainer>
+            <h3 className='ledger-subheading'>{text.weekly}</h3>
+            <p className='ledger-body-small ledger-text--secondary'>{text.weekNote}</p>
+            <NativeCardTable aria-label={text.weekly}>
+                <thead><tr>{[text.week, text.received, text.paid, text.net].map(label => <th scope='col' key={label}>{label}</th>)}</tr></thead>
+                <tbody>
+                    {weeks.map(week => <tr key={week.weekStart ? `${week.region}:${week.weekStart}` : 'unplaced'}>
+                        <td>{week.weekStart ? `${formatRaidDate(week.weekStart, locale)} · ${week.region}` : text.weekNotPlaced}</td>
+                        <td className='ledger-table__gold'>{gold(week.receivedCopper)}</td>
+                        <td className='ledger-table__gold'>{gold(-week.paidCopper)}</td>
+                        <td className='ledger-table__gold'>{gold(week.netCopper)}</td>
+                    </tr>)}
+                </tbody>
+            </NativeCardTable>
         </>
     );
 };
@@ -53,20 +51,20 @@ const GdkpEntry = ({ workspaceId, characters, entry }: { workspaceId: string; ch
     const received = entry.direction === CashDirection.income;
     return (
         <>
-            <TableRow>
-                <TableCell>{formatRaidDate(entry.raidDate, locale)}</TableCell>
-                <TableCell>{entry.raid}</TableCell>
-                <TableCell>{characters.nameOf(entry.characterId)}</TableCell>
-                <TableCell>{received ? text.received : text.paid}</TableCell>
-                <TableCell>{formatSignedCopper(received ? entry.copper : -entry.copper, true, locale)}</TableCell>
-                <TableCell>
-                    <Button size='small' disabled={editing} onClick={() => setEditing(true)}>{text.edit}</Button>
+            <tr>
+                <td>{formatRaidDate(entry.raidDate, locale)}</td>
+                <td>{entry.raid}</td>
+                <td>{characters.nameOf(entry.characterId)}</td>
+                <td>{received ? text.received : text.paid}</td>
+                <td className='ledger-table__gold'>{formatSignedCopper(received ? entry.copper : -entry.copper, true, locale)}</td>
+                <td>
+                    <Button size='small' variant='ghost' disabled={editing} onClick={() => setEditing(true)}>{text.edit}</Button>
                     {!editing && <RemoveGdkpCashButton workspaceId={workspaceId} entry={entry} />}
-                </TableCell>
-            </TableRow>
-            {editing && <TableRow><TableCell colSpan={6}>
+                </td>
+            </tr>
+            {editing && <tr><td colSpan={6}>
                 <GdkpCashForm workspaceId={workspaceId} characters={characters} entry={entry} close={() => setEditing(false)} />
-            </TableCell></TableRow>}
+            </td></tr>}
         </>
     );
 };
@@ -75,23 +73,21 @@ export const GdkpLedgerPanel = ({ workspaceId, characters, characterId }: { work
     const text = useTranslation(gdkpText);
     const [result] = GdkpInWorkspace.use({ workspaceId: Guid.parse(workspaceId), characterId: characterId ? Guid.parse(characterId) : undefined });
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='ledger-gdkp-title' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Typography id='ledger-gdkp-title' variant='h2' component='h2'>{text.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.intro}</Typography>
+        <Surface as='section' className='ledger-panel ledger-panel--roomy' aria-labelledby='ledger-gdkp-title'>
+            <h2 id='ledger-gdkp-title' className='ledger-heading'>{text.title}</h2>
+            <p className='ledger-body-small ledger-text--secondary'>{text.intro}</p>
             <GdkpCashForm key={characterId ?? 'account'} workspaceId={workspaceId} characters={characters} initialCharacterId={characterId} />
-            <QueryState {...result} isEmpty={result.hasData && !result.data?.rows?.length} emptyMessage={text.empty}>
+            <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !result.data?.rows?.length} emptyMessage={text.empty}>
                 {!!result.data?.rows?.length && <>
                     <GdkpWeeks weeks={result.data.weeks} />
-                    <TableContainer>
-                        <CardTable size='small' aria-label={text.entries}>
-                            <TableHead><TableRow>{[text.date, text.raid, text.character, text.direction, text.amount, text.actions].map(label => <TableCell key={label}>{label}</TableCell>)}</TableRow></TableHead>
-                            <TableBody>
-                                {result.data.rows.map(entry => <GdkpEntry key={entry.id.toString()} workspaceId={workspaceId} characters={characters} entry={entry} />)}
-                            </TableBody>
-                        </CardTable>
-                    </TableContainer>
+                    <NativeCardTable aria-label={text.entries}>
+                        <thead><tr>{[text.date, text.raid, text.character, text.direction, text.amount, text.actions].map(label => <th scope='col' key={label}>{label}</th>)}</tr></thead>
+                        <tbody>
+                            {result.data.rows.map(entry => <GdkpEntry key={entry.id.toString()} workspaceId={workspaceId} characters={characters} entry={entry} />)}
+                        </tbody>
+                    </NativeCardTable>
                 </>}
             </QueryState>
-        </Paper>
+        </Surface>
     );
 };

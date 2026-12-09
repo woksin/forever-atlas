@@ -3,12 +3,14 @@
 
 import { useEffect, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Fade, Link, Paper, Typography } from '@mui/material';
-import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
+import { Button, Surface } from '@cratis/components/Common';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { AtlasLink } from '../Design/AtlasLink';
 import { useAccessibility } from '../Design/AccessibilityContext';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { readTourPreferences, tourStartParameter, tourSteps, writeTourPreferences } from './tourState';
 import { tourText } from './tourText';
+import './GuidedTour.css';
 
 type Phase = { kind: 'idle' } | { kind: 'offer' } | { kind: 'step'; index: number };
 
@@ -64,44 +66,43 @@ export const GuidedTour = () => {
     const step = phase.kind === 'step' ? tourSteps[phase.index] : undefined;
     const last = phase.kind === 'step' && phase.index === tourSteps.length - 1;
 
+    const index = (phase as { index: number }).index;
+
     return (
-        <Fade in appear={!resolved.reduceMotion} timeout={resolved.reduceMotion ? 0 : 200}>
-            <Paper
-                role='dialog'
-                aria-label={text.dialogLabel}
-                elevation={8}
-                className='atlas-no-print'
-                sx={{ position: 'fixed', right: { xs: 8, sm: 24 }, bottom: { xs: 88, sm: 24 }, left: { xs: 8, sm: 'auto' }, width: { sm: 380 }, p: 2, zIndex: 1300 }}
-            >
-                {step ? (
-                    <>
-                        <Typography variant='caption' color='text.secondary'>
-                            {text.stepOf.replace('{current}', String((phase as { index: number }).index + 1)).replace('{total}', String(tourSteps.length))}
-                        </Typography>
-                        <Typography variant='h2' component='h2' sx={{ fontSize: 16, mb: 0.5 }}>{text.steps[step.key].title}</Typography>
-                        <Typography variant='body2' aria-live='polite'>{text.steps[step.key].body}</Typography>
-                        <Link component={RouterLink} to='/glossary' variant='body2' sx={{ display: 'inline-block', mt: 1 }}>{text.glossaryLink}</Link>
-                        <Box sx={{ display: 'flex', gap: 1, mt: 2, flexWrap: 'wrap' }}>
-                            <Button size='small' disabled={(phase as { index: number }).index === 0} onClick={() => goTo((phase as { index: number }).index - 1)}>{text.back}</Button>
-                            {last
-                                ? <Button size='small' variant='contained' onClick={() => setPhase({ kind: 'idle' })}>{text.finish}</Button>
-                                : <Button size='small' variant='contained' onClick={() => goTo((phase as { index: number }).index + 1)}>{text.next}</Button>}
-                            <Button size='small' onClick={() => setPhase({ kind: 'idle' })}>{text.stop}</Button>
-                            <Button size='small' onClick={dismissForever}>{text.dontShowAgain}</Button>
-                        </Box>
-                    </>
-                ) : (
-                    <>
-                        <Typography variant='h2' component='h2' sx={{ fontSize: 16, mb: 0.5 }}>{text.offerTitle}</Typography>
-                        <Typography variant='body2'>{text.offerBody}</Typography>
-                        <Box sx={{ display: 'flex', gap: 1, mt: 2, flexWrap: 'wrap' }}>
-                            <Button size='small' variant='contained' onClick={() => goTo(0)}>{text.start}</Button>
-                            <Button size='small' onClick={() => setPhase({ kind: 'idle' })}>{text.notNow}</Button>
-                            <Button size='small' onClick={dismissForever}>{text.dontShowAgain}</Button>
-                        </Box>
-                    </>
-                )}
-            </Paper>
-        </Fade>
+        <Surface
+            role='dialog'
+            aria-label={text.dialogLabel}
+            className='guided-tour atlas-no-print'
+            data-reduce-motion={resolved.reduceMotion}
+        >
+            {step ? (
+                <>
+                    <span className='guided-tour__caption'>
+                        {text.stepOf.replace('{current}', String(index + 1)).replace('{total}', String(tourSteps.length))}
+                    </span>
+                    <h2 className='guided-tour__title'>{text.steps[step.key].title}</h2>
+                    <p className='guided-tour__body' aria-live='polite'>{text.steps[step.key].body}</p>
+                    <AtlasLink to='/glossary' className='guided-tour__link'>{text.glossaryLink}</AtlasLink>
+                    <div className='guided-tour__actions'>
+                        <Button size='small' variant='ghost' disabled={index === 0} onClick={() => goTo(index - 1)} label={text.back} />
+                        {last
+                            ? <Button size='small' onClick={() => setPhase({ kind: 'idle' })} label={text.finish} />
+                            : <Button size='small' onClick={() => goTo(index + 1)} label={text.next} />}
+                        <Button size='small' variant='ghost' onClick={() => setPhase({ kind: 'idle' })} label={text.stop} />
+                        <Button size='small' variant='ghost' onClick={dismissForever} label={text.dontShowAgain} />
+                    </div>
+                </>
+            ) : (
+                <>
+                    <h2 className='guided-tour__title'>{text.offerTitle}</h2>
+                    <p className='guided-tour__body'>{text.offerBody}</p>
+                    <div className='guided-tour__actions'>
+                        <Button size='small' onClick={() => goTo(0)} label={text.start} />
+                        <Button size='small' variant='ghost' onClick={() => setPhase({ kind: 'idle' })} label={text.notNow} />
+                        <Button size='small' variant='ghost' onClick={dismissForever} label={text.dontShowAgain} />
+                    </div>
+                </>
+            )}
+        </Surface>
     );
 };

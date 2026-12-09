@@ -3,11 +3,12 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Button, Paper, Stack, Typography } from '@mui/material';
-import { Link } from 'react-router-dom';
+import { Surface } from '@cratis/components/Common';
+import { AtlasLinkButton } from '../../../Design/AtlasLink';
 import { journalText } from '../journalText';
 import { journalLink, latestPinned, useJournalNotes } from './journalView';
 import type { JournalNote } from './Listing';
+import '../journal.css';
 
 interface Props {
     workspaceId: Guid;
@@ -28,14 +29,14 @@ export const PinnedJournalNotePreview = ({ workspaceId, characterId, characterNa
     const owner = note?.characterId.toString();
     const name = owner && characterName?.(owner);
     return (
-        <Stack component={Paper} variant='outlined' spacing={1} sx={{ p: 2 }}>
-            <Typography variant='h6' component='h2'>{note ? text.privatePinned : text.title}</Typography>
-            {name && <Typography color='text.secondary'>{name}</Typography>}
-            {note && <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: 4, overflow: 'hidden' }}>
+        <Surface className='journal-note'>
+            <h2 className='journal-note__heading'>{note ? text.privatePinned : text.title}</h2>
+            {name && <p className='journal-page__text journal-page__text--secondary'>{name}</p>}
+            {note && <p className='journal-note__body journal-note__clamp'>
                 {note.details.text}
-            </Typography>}
-            {recap && <Typography variant='body2' color='text.secondary'>{text.privateOnly}</Typography>}
-            <Button size='small' component={Link} to={journalLink(workspaceId, owner ?? characterId)} sx={{ alignSelf: 'flex-start' }}>{text.open}</Button>
-        </Stack>
+            </p>}
+            {recap && <p className='journal-page__text journal-page__text--secondary'>{text.privateOnly}</p>}
+            <AtlasLinkButton size='small' to={journalLink(workspaceId, owner ?? characterId)} variant='ghost' style={{ alignSelf: 'flex-start' }}>{text.open}</AtlasLinkButton>
+        </Surface>
     );
 };

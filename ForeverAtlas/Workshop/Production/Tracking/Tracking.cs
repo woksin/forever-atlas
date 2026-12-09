@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workshop.Production.Tracking;
 
@@ -34,8 +35,10 @@ public record SetProductionPlanStep(PlanId PlanId, WorkspaceId WorkspaceId, Guid
     public sealed record StepChange(bool ShouldAppend);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("production-plan-step-completed")]
 public record PlanStepCompleted(Guid Revision, int StepIndex);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("production-plan-step-uncompleted")]
 public record PlanStepUncompleted(Guid Revision, int StepIndex);

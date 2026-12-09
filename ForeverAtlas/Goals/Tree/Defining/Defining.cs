@@ -1,9 +1,10 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Goals.Tree.Defining;
 
@@ -15,7 +16,7 @@ namespace ForeverAtlas.Goals.Tree.Defining;
 public record DefineAccountGoal(
     WorkspaceId WorkspaceId,
     AccountGoalId GoalId,
-    string Name,
+    AccountGoalName Name,
     GoalTarget Target,
     IEnumerable<CharacterId>? Owners,
     DateTimeOffset? Deadline,
@@ -25,11 +26,11 @@ public record DefineAccountGoal(
     // Goals are facts of the workspace; the goal tree reducer keys on the workspace's event source.
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public async Task<Result<AccountGoalDefined, ValidationResult>> Handle(GoalTree? tree, IDecisionReads reads)
+    public async Task<Result<AccountGoalDefined, ValidationResult>> Handle(GoalTree? tree, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         var decision = DecideDefinition(tree);
         if (!decision.TryGetResult(out var defined)) return decision;
-        if (await GoalOwnerRoster.Validate(WorkspaceId, defined.Owners, reads) is { } rosterProblem) return rosterProblem;
+        if (await GoalOwnerRoster.Validate(WorkspaceId, defined.Owners, pipeline, cancellationToken) is { } rosterProblem) return rosterProblem;
         return decision;
     }
 
@@ -50,7 +51,7 @@ public record DefineAccountGoal(
         var links = tree ?? new GoalTree(WorkspaceId, [], false);
         if (links.LinkProblem(GoalId, parent, dependsOn) is { } linkProblem) return ValidationResult.Error(linkProblem, [nameof(ParentId)]);
 
-        return new AccountGoalDefined(GoalId, Name.Trim(), Target.Normalized(), owners, Deadline, parent, dependsOn);
+        return new AccountGoalDefined(GoalId, Name.Value.Trim(), Target.Normalized(), owners, Deadline, parent, dependsOn);
     }
 }
 
@@ -60,7 +61,9 @@ public class DefineAccountGoalValidator : CommandValidator<DefineAccountGoal>
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.GoalId).NotNull().NotEqual(AccountGoalId.NotSet);
-        RuleFor(command => command.Name).NotEmpty().MaximumLength(GoalTree.MaximumNameLength);
+        RuleFor(command => command.Name == null ? null : command.Name.Value)
+            .NotEmpty().MaximumLength(GoalTree.MaximumNameLength)
+            .OverridePropertyName(nameof(DefineAccountGoal.Name));
         RuleFor(command => command.Target).NotNull();
     }
 }
@@ -69,6 +72,7 @@ public class DefineAccountGoalValidator : CommandValidator<DefineAccountGoal>
 /// A goal was defined in the workspace's goal tree. The target, owners, deadline and links are the player's
 /// statements; an empty owner list means the goal is for the whole workspace. Nothing here is an observation.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("account-goal-defined")]
 public record AccountGoalDefined(
     AccountGoalId GoalId,

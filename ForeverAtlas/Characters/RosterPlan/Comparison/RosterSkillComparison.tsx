@@ -3,12 +3,13 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Link, Stack, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { rosterPlanText } from '../rosterPlanText';
-import { RosterCoverageStatus, type AltRosterCoverage } from './Comparison';
+import type { AltRosterCoverage } from './Comparison';
+import { RosterCoverageStatus } from './RosterCoverageStatus';
+import './rosterPlan.css';
 
 type SkillEvidence = AltRosterCoverage['currentSkills'][number];
 type SkillCoverage = AltRosterCoverage['skills'][number];
@@ -22,13 +23,13 @@ export const SkillReading = ({ evidence, now, workspaceId }: { evidence: SkillEv
         ? cap == null ? text.unknown : format.fill(text.capOnly, { cap })
         : cap == null ? format.fill(text.rankWithoutCap, { rank: skill }) : format.fill(text.rankWithCap, { rank: skill, cap });
     return <>
-        <Typography variant='body2'>{rank} · {format.fill(source === 'manual' ? text.entered : text.observed, { age: age(observedAt) })}</Typography>
-        {recipe && <Typography variant='body2' color='text.secondary'>
+        <p className='roster-plan__text'>{rank} · {format.fill(source === 'manual' ? text.entered : text.observed, { age: age(observedAt) })}</p>
+        {recipe && <p className='roster-plan__text roster-plan__text--secondary'>
             {format.fill(text.recipe, { recipe, age: age(recipeObservedAt) })}
-            {recipeId != null && <> · <Link component={RouterLink} to={`/workshop?${new URLSearchParams({ workspace: String(workspaceId), recipe: String(recipeId) })}`}>
+            {recipeId != null && <> · <AtlasLink to={`/workshop?${new URLSearchParams({ workspace: String(workspaceId), recipe: String(recipeId) })}`}>
                 {format.fill(text.craft, { recipe })}
-            </Link></>}
-        </Typography>}
+            </AtlasLink></>}
+        </p>}
     </>;
 };
 
@@ -36,22 +37,22 @@ export const PlannedSkill = ({ coverage, now, workspaceId }: { coverage: SkillCo
     const text = useTranslation(rosterPlanText);
     const format = useMessageFormat();
     const { key, evidence, status, completeListAt, alternatives } = coverage;
-    return <Box>
-        <Typography component='h5' variant='subtitle2'>{key}</Typography>
-        {status === RosterCoverageStatus.missing && <Typography variant='body2' color='text.secondary'>
+    return <div>
+        <h5 className='roster-plan__subtitle'>{key}</h5>
+        {status === RosterCoverageStatus.missing && <p className='roster-plan__text roster-plan__text--secondary'>
             {format.fill(text.missing, { age: completeListAt ? formatRelative(completeListAt, now, format.locale) : text.never })}
-        </Typography>}
-        {status === RosterCoverageStatus.untrained && <Typography variant='body2' color='text.secondary'>{text.untrained}</Typography>}
-        {status === RosterCoverageStatus.unknown && !evidence && <Typography variant='body2' color='text.secondary'>{text.unknown}</Typography>}
+        </p>}
+        {status === RosterCoverageStatus.untrained && <p className='roster-plan__text roster-plan__text--secondary'>{text.untrained}</p>}
+        {status === RosterCoverageStatus.unknown && !evidence && <p className='roster-plan__text roster-plan__text--secondary'>{text.unknown}</p>}
         {evidence && <SkillReading evidence={evidence} now={now} workspaceId={workspaceId} />}
         {status !== RosterCoverageStatus.known && <>
-            <Typography variant='caption' color='text.secondary'>{alternatives.length > 0 ? text.otherAlts : text.noAlternatives}</Typography>
-            {alternatives.length > 0 && <Stack component='ul' spacing={1} sx={{ my: 0 }}>
-                {alternatives.map(alt => <Box key={String(alt.id)} component='li'>
-                    <Typography variant='body2' sx={{ fontWeight: 600 }}>{alt.characterName}</Typography>
+            <span className='roster-plan__caption'>{alternatives.length > 0 ? text.otherAlts : text.noAlternatives}</span>
+            {alternatives.length > 0 && <ul className='roster-plan__alternatives'>
+                {alternatives.map(alt => <li key={String(alt.id)}>
+                    <p className='roster-plan__text roster-plan__text--strong'>{alt.characterName}</p>
                     <SkillReading evidence={alt} now={now} workspaceId={workspaceId} />
-                </Box>)}
-            </Stack>}
+                </li>)}
+            </ul>}
         </>}
-    </Box>;
+    </div>;
 };

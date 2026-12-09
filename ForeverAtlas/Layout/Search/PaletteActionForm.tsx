@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
 import { useLocation, useMatch, useNavigate, useSearchParams } from 'react-router-dom';
 import { CreateReminderForm } from '../../Agenda/Reminders/Creating/CreateReminderForm';
 import { CharacterFilterSelect } from '../../Characters/Filter/CharacterFilterSelect';
@@ -18,6 +18,7 @@ import { RecapFilters } from '../../Recap/RecapPage';
 import { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
 import { layoutText } from '../layoutText';
 import { PaletteAction } from './PaletteAction';
+import './Search.css';
 
 // Only these screens currently consume the ?character= filter.
 const filterPaths = new Set(['/agenda', '/agenda/week', '/inventory', '/ledger', '/professions']);
@@ -42,11 +43,11 @@ const SwitchCharacterFilter = ({ workspaceId, characters, onDone }: { workspaceI
     };
 
     return (
-        <Box sx={{ display: 'grid', gap: 1.5, justifyItems: 'start' }}>
-            {!staysOnPage && <Typography>{actions.filterInventory}</Typography>}
+        <div className='palette-action-fields'>
+            {!staysOnPage && <p className='palette-body'>{actions.filterInventory}</p>}
             <CharacterFilterSelect characters={characters} filter={{ characterId, set: setDraft }} autoFocus />
-            <Button variant='contained' onClick={apply}>{actions.applyCharacter}</Button>
-        </Box>
+            <Button onClick={apply} label={actions.applyCharacter} />
+        </div>
     );
 };
 
@@ -95,9 +96,9 @@ export const PaletteActionForm = ({ action, workspace, directory, onDone }: Pale
 
     return (
         <>
-            <Typography variant='body2' color='text.secondary'>
+            <p className='palette-text palette-text--secondary'>
                 {shell.workspace}: {workspace.name}{workspace.isDemo && ` · ${search.sampleData}`}
-            </Typography>
+            </p>
             <ActionFields action={action} workspace={workspace} characters={characters} initialCharacterId={initialCharacterId} onDone={onDone} />
         </>
     );

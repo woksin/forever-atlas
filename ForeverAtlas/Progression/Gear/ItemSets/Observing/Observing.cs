@@ -2,6 +2,7 @@ using System.Text;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Gear.ItemSets.Observing;
 
@@ -41,6 +42,7 @@ public record ExportedItemSetProgress(
         Sets.All(set => set is not null && set.IsValid(ObservedAt)) && Sets.DistinctBy(set => (set.Name, set.Total)).Count() == Sets.Length;
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("item-set-progress-observed")]
 public record ItemSetProgressObserved(WorkspaceId WorkspaceId, CharacterId CharacterId, ImportBatchId ImportBatchId, ExportedItemSetProgress Section)
 {

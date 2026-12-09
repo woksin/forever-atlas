@@ -1,6 +1,7 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Farming.DropAttempts.Tracking;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.DropAttempts.Removing;
 
@@ -13,5 +14,6 @@ public record RemoveDropTarget(DropTargetId TargetId)
             : new DropTargetRemoved();
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("drop-target-removed")]
 public record DropTargetRemoved;

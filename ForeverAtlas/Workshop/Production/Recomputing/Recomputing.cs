@@ -7,6 +7,7 @@ using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workshop.Production.Previewing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workshop.Production.Recomputing;
 
@@ -15,7 +16,7 @@ public record RecomputeProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId, Gu
 {
     public EventSourceId GetEventSourceId() => PlanId is null ? EventSourceId.Unspecified : PlanId;
 
-    [Unprotected("Holdings, professions and prices are advisory snapshot inputs checked against the preview; injected plan and workspace reads guard the append.")]
+    [Unprotected("The multi-key evidence and prices are inputs to a point-in-time preview; the injected plan and workspace guard the saved revision and active status.")]
     public async Task<Result<PlanPreview, ValidationResult>> Provide(
         [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace, SavedPlan? current,
         IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> prices)
@@ -50,5 +51,6 @@ public record RecomputeProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId, Gu
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("production-plan-recomputed")]
 public record PlanRecomputed(PlanSnapshot Snapshot, Guid Revision, string Fingerprint);

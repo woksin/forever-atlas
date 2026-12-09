@@ -68,7 +68,7 @@ public sealed class BlizzardClient(BlizzardConfiguration configuration, TimeProv
             if (response.Content.Headers.ContentLength > limit) return new(status);
             await using var body = await response.Content.ReadAsStreamAsync(budget.Token);
             var bytes = new byte[limit + 1];
-            var length = await body.ReadAtLeastAsync(bytes, bytes.Length, throwIfEndOfStream: false, budget.Token);
+            var length = await body.ReadAtLeastAsync(bytes, bytes.Length, false, budget.Token);
             if (length > limit) return new(status);
             using var json = JsonDocument.Parse(bytes.AsMemory(0, length), new JsonDocumentOptions { MaxDepth = 24 });
             return new(status, parse(json.RootElement));

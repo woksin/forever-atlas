@@ -1,9 +1,11 @@
 using ForeverAtlas.Agenda.PlaySessions.Listing;
 using ForeverAtlas.Characters.Preparation;
 using System.Linq.Expressions;
+using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using Cratis.Chronicle.Events.Constraints;
+using Cratis.Types;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.LootAddons.Reading;
 using ForeverAtlas.Advisor.Mcp.Proposals;
@@ -62,17 +64,21 @@ using ForeverAtlas.Today.Actions.Listing;
 using ForeverAtlas.Today.Sessions.Generate;
 using ForeverAtlas.Today.Sessions.LinkingFarmSession;
 using ForeverAtlas.Settings.Coverage.ObserverErrors;
-using ForeverAtlas.Workspaces.Changes.Journal;
+using ForeverAtlas.Workspaces.Changes.History;
 using ForeverAtlas.Workspaces.Workspace.Import;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workspaces.Workspace.Deletion;
 
 [Command]
 public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
 {
+    // The workspace, alert and farm session indexes are injected and guard the deletion. The collections queried by
+    // workspace cannot be guarded: their streams are only known from stored rows.
+    [Unprotected("Workspace-wide stream enumeration is a snapshot: removing a stream twice is harmless, and an item stored between this read and the commit keeps its stream. The injected workspace index still guards the deletion.")]
     public async Task<Result<WorkspaceRemoval, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceAlertIndex? alerts, FarmSessionBackupIndex? farmSessions,
-        ForeverAtlasDbContext db, IReadModels rm, CancellationToken cancellationToken)
+        ForeverAtlasDbContext db, IReadModels rm, IInstancesOf<IWorkspaceStreamHistory> histories, CancellationToken cancellationToken)
     {
         if (contents is null || contents.IsDeleted || Confirmation != "DELETE")
         {
@@ -91,26 +97,26 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             // A raid prep copy may have appended a restock profile that has not projected yet.
             .. characterIds.Select(id => RestockProfileId.For(WorkspaceId, new(id)).Value),
             .. contents.BatchIds, .. batches.Select(id => id.Value),
-            .. contents.ProductionPlanIds ?? [],
-            .. contents.LootWindowIds ?? [],
-            .. contents.WeekBlockIds ?? [],
-            .. contents.RecurringReminderIds ?? [],
-            .. contents.GdkpCashIds ?? [],
-            .. contents.CombatLogIds ?? [],
+            .. (contents.ProductionPlanIds ?? []).Select(id => id.Value),
+            .. (contents.LootWindowIds ?? []).Select(id => id.Value),
+            .. (contents.WeekBlockIds ?? []).Select(id => id.Value),
+            .. (contents.RecurringReminderIds ?? []).Select(id => id.Value),
+            .. (contents.GdkpCashIds ?? []).Select(id => id.Value),
+            .. (contents.CombatLogIds ?? []).Select(id => id.Value),
             .. (farmSessions?.Entries ?? []).Select(entry => entry.StreamId),
             .. (contents.ItemInfo ?? []).Select(item => item.Id),
             .. alerts?.AlertIds ?? []
         ];
-        var projected = await ProjectedIds(rm);
+        var projected = await ProjectedIds(rm, histories);
         return new WorkspaceRemoval(indexed.Concat(projected).Distinct().ToArray());
     }
 
     // A stream shared by several models (e.g. position and trade cash flows) only needs one removal.
-    async Task<IEnumerable<Guid>> ProjectedIds(IReadModels rm) =>
+    async Task<IEnumerable<Guid>> ProjectedIds(IReadModels rm, IInstancesOf<IWorkspaceStreamHistory> histories) =>
     [
         .. await Ids<KnownRecipeObservation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
         .. await Ids<CharacterItemSets>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
-        .. await Ids<CharacterPlaySessions>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
+        .. await Ids<CharacterPlaySessions>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<RecipeDifficultyBands>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id),
         SellPreferencesId.For(WorkspaceId).Value,
         PriceSourcePreferenceId.For(WorkspaceId).Value,
@@ -153,8 +159,8 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<ItemReserve>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<RestockProfile>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<MailRoutingRule>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
-        // A removed rule or block and an undone reminder have no row left; the changes recorded on their streams go too (ADR 0202).
-        .. await Ids<StreamChanges>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
+        // Removed items and unindexed characters can be known only by their history; their streams go too (ADR 0202).
+        .. await HistoryIds(rm, histories),
         .. await Ids<AuctionMailOutcome>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<ReturnedAuctionMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
         .. await Ids<OwnMailTransfer>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value),
@@ -174,6 +180,16 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterRealmClock>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value)
     ];
 
+    async Task<IEnumerable<Guid>> HistoryIds(IReadModels rm, IInstancesOf<IWorkspaceStreamHistory> histories)
+    {
+        var ids = new List<Guid>();
+        foreach (var history in histories)
+        {
+            ids.AddRange(await history.GetStreamIds(WorkspaceId, rm));
+        }
+        return ids;
+    }
+
     static async Task<IEnumerable<Guid>> Ids<T>(IReadModels rm, Expression<Func<T, bool>> scope, Func<T, Guid> id) =>
         (await rm.Current(scope)).Select(id);
 
@@ -187,9 +203,11 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
     public sealed record WorkspaceRemoval(Guid[] ItemIds);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-deleted")]
 public record WorkspaceDeleted;
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-item-removed")]
 [RemoveConstraint(OpportunityPlanLedgerLinked.ConstraintName)]
 public record WorkspaceItemRemoved;

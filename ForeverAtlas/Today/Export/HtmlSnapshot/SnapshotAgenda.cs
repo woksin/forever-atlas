@@ -37,8 +37,8 @@ internal sealed partial class SnapshotProjection
     {
         var at = SnapshotEvidence.At(mail.SentAt);
         yield return new("sentMail", at, CharacterLabel(mail.SenderId), mail.ItemCount, When: mail.SentAt, Status: "verify-first");
-        if (_includeGoldAndLedger && mail.MoneyCopper > 0)
-            yield return new("sentMoney", at, Value: mail.MoneyCopper, Unit: "copper");
+        if (_includeGoldAndLedger && mail.MoneyCopper?.Value > 0)
+            yield return new("sentMoney", at, Value: mail.MoneyCopper?.Value ?? 0, Unit: "copper");
     }
 
     internal SnapshotSection LoginRoute(LoginRoutePlan route) => new("loginRoute",
@@ -65,7 +65,7 @@ internal sealed partial class SnapshotProjection
         return row.Kind switch
         {
             LoginReasonKind.MailGold when _includeGoldAndLedger && row.MailGold is { } gold =>
-                new("MailGold", at, Value: gold.Copper, Unit: "copper", When: row.At, Status: gold.Partial ? "Partial" : status),
+                new("MailGold", at, Value: gold.Copper?.Value ?? 0, Unit: "copper", When: row.At, Status: gold.Partial ? "Partial" : status),
             LoginReasonKind.Bags or LoginReasonKind.CheckBags =>
                 new(row.Kind.ToString(), at, Value: row.FreeSlots, Upper: row.TotalSlots, Unit: "skill", Status: status),
             LoginReasonKind.TodayPick when row.IsMailCollection => new("mail-collection", at, Status: status),

@@ -39,7 +39,7 @@ internal static class ProgressionProtection
         return total <= long.MaxValue ? (long)total : null;
     }
 
-    static decimal? TrainerCost(CharacterDetail character, ExportedTrainerVisits evidence, int level, DateTimeOffset asOf)
+    static decimal? TrainerCost(CharacterDetail character, ExportedTrainerVisits evidence, long level, DateTimeOffset asOf)
     {
         // Keep unresolved requirements in the set: they could apply and cannot establish a known cost.
         var services = TrainingAssistant.From(character, evidence).Services

@@ -2,36 +2,39 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Stack } from '@mui/material';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { opportunitiesText } from '../opportunitiesText';
 import { AbandonOpportunityPlan } from './Abandoning/Abandoning';
 import { CompleteOpportunityPlan } from './Completing/Completing';
 import { MarkOpportunityPlanStale } from './Expiring/Expiring';
-import { OpportunityPlanState, type OpportunityPlans } from './Plans';
+import { OpportunityPlanState } from './OpportunityPlanState';
+import type { OpportunityPlans } from './Plans';
+import { PlanActionsViewModel } from './PlanActionsViewModel';
+import '../opportunities.css';
 
-export const PlanActions = ({ workspaceId, plan, stale }: { workspaceId: Guid; plan: OpportunityPlans; stale: boolean }) => {
-    const { plans } = useTranslation(opportunitiesText);
-    const [abandon] = AbandonOpportunityPlan.use();
-    const [complete] = CompleteOpportunityPlan.use();
-    const [expire] = MarkOpportunityPlanStale.use();
-    const { busy, error, run } = useCommandRunner();
+export const PlanActions = withViewModel<PlanActionsViewModel, { workspaceId: Guid; plan: OpportunityPlans; stale: boolean }>(
+    PlanActionsViewModel, ({ viewModel, props: { workspaceId, plan, stale } }) => {
+        const { plans } = useTranslation(opportunitiesText);
+        const [abandon] = AbandonOpportunityPlan.use();
+        const [complete] = CompleteOpportunityPlan.use();
+        const [expire] = MarkOpportunityPlanStale.use();
+        const busy = viewModel.busy;
+        const error = viewModel.error;
 
-    if (plan.state !== OpportunityPlanState.Saved) return null;
-    const execute = (command: AbandonOpportunityPlan | CompleteOpportunityPlan | MarkOpportunityPlanStale) => {
-        command.workspaceId = workspaceId;
-        command.planId = plan.id;
-        return command.execute();
-    };
-    return <Stack gap={1}>
-        <Stack direction='row' gap={1} flexWrap='wrap'>
-            <Button disabled={busy} onClick={() => void run(() => execute(abandon), plans.failed)}>{plans.abandon}</Button>
-            <Button disabled={busy} onClick={() => void run(() => execute(complete), plans.failed)}>{plans.complete}</Button>
-            {stale && !plan.evidenceExpired && <Button disabled={busy} onClick={() => void run(() => execute(expire), plans.failed)}>
-                {plans.expire}
-            </Button>}
-        </Stack>
-        {error && <Alert severity='warning'>{error}</Alert>}
-    </Stack>;
-};
+        if (plan.state !== OpportunityPlanState.saved) return null;
+        const transition = (command: AbandonOpportunityPlan | CompleteOpportunityPlan | MarkOpportunityPlanStale) =>
+            void viewModel.transition(command, workspaceId, plan.id, plans.failed);
+        return <div className='opportunities-stack'>
+            <div className='opportunities-row'>
+                <Button disabled={busy} onClick={() => transition(abandon)}>{plans.abandon}</Button>
+                <Button disabled={busy} onClick={() => transition(complete)}>{plans.complete}</Button>
+                {stale && !plan.evidenceExpired && <Button disabled={busy} onClick={() => transition(expire)}>
+                    {plans.expire}
+                </Button>}
+            </div>
+            {error && <div role='alert'><Message severity='warn' text={error} live={false} /></div>}
+        </div>;
+    });

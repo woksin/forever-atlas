@@ -1,0 +1,25 @@
+.guide-page,
+.guide-page__panels {
+    display: flex;
+    flex-direction: column;
+}
+
+/* Keep the panel stack's direct-child margin reset and spacing. */
+.guide-page > :not(style),
+.guide-page__panels > :not(style) {
+    margin: 0;
+}
+
+.guide-page > :not(style) ~ :not(style) {
+    margin-top: 16px;
+}
+
+.guide-page__panels > :not(style) ~ :not(style) {
+    margin-top: 24px;
+}
+
+.guide-page__heading {
+    font-weight: 730;
+    line-height: 1.167;
+    letter-spacing: -0.03em;
+}

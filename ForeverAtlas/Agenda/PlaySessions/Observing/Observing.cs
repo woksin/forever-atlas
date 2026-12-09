@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.PlaySessions.Observing;
 
@@ -33,6 +34,7 @@ public record ExportedPlaySessions(int Version,
     ];
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("play-sessions-observed")]
 public record PlaySessionsObserved(WorkspaceId WorkspaceId, CharacterId CharacterId, ImportBatchId ImportBatchId, PlaySessionReceipt[] Receipts)
 {

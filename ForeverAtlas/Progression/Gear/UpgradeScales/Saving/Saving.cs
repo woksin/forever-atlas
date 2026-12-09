@@ -4,11 +4,12 @@ using Cratis.Monads;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Gear.UpgradeScales.Saving;
 
 [Command]
-public record SaveUpgradeScale(WorkspaceId WorkspaceId, UpgradeScaleId ScaleId, string Name, UpgradeStatWeight[] Weights) : ICanProvideEventSourceId
+public record SaveUpgradeScale(WorkspaceId WorkspaceId, UpgradeScaleId ScaleId, UpgradeScaleName Name, UpgradeStatWeight[] Weights) : ICanProvideEventSourceId
 {
     const decimal MaximumWeight = 1000m;
 
@@ -24,7 +25,8 @@ public record SaveUpgradeScale(WorkspaceId WorkspaceId, UpgradeScaleId ScaleId, 
         {
             return ValidationResult.Error("An upgrade scale ID is required.", [nameof(ScaleId)]);
         }
-        if (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > 80 || Name.Any(char.IsControl))
+        var name = Name?.Value;
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 80 || name.Any(char.IsControl))
         {
             return ValidationResult.Error("Give the scale a plain-text name of 1 to 80 characters.", [nameof(Name)]);
         }
@@ -37,7 +39,7 @@ public record SaveUpgradeScale(WorkspaceId WorkspaceId, UpgradeScaleId ScaleId, 
             return ValidationResult.Error("This workspace already has 32 upgrade scales.", [nameof(ScaleId)]);
         }
 
-        return new UpgradeScaleSaved(WorkspaceId, new(ScaleId, Name.Trim(), Weights));
+        return new UpgradeScaleSaved(WorkspaceId, new(ScaleId, name.Trim(), Weights));
     }
 
     static bool ValidWeights(UpgradeStatWeight[]? weights) => weights is { Length: <= ObservedItemStat.MaximumCount } &&
@@ -45,5 +47,6 @@ public record SaveUpgradeScale(WorkspaceId WorkspaceId, UpgradeScaleId ScaleId, 
         weights.Select(weight => weight.Token).Distinct(StringComparer.Ordinal).Count() == weights.Length;
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("upgrade-scale-saved")]
 public record UpgradeScaleSaved(WorkspaceId WorkspaceId, UpgradeScale Scale);

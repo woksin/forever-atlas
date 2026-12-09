@@ -1,7 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
-using Cratis.Arc.Validation;
-using Cratis.Monads;
+using Cratis.Arc.Commands;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Content.Timeline.Listing;
 using ForeverAtlas.Content.Timeline.Rescheduling;
@@ -22,17 +21,16 @@ public record LoadContentFixture
 {
     const string Reviewer = "Fixture reviewer";
 
-    public async Task<Result<ContentFixturePlan, ValidationResult>> Provide(IReadModels readModels, TimeProvider clock) =>
-        await MissingSeeds(readModels, clock.GetUtcNow());
+    public async Task<IEnumerable<EventForEventSourceId>> Handle(ICommandPipeline pipeline, TimeProvider clock, CancellationToken cancellationToken) =>
+        (await MissingSeeds(clock.GetUtcNow(), pipeline, cancellationToken)).Events;
 
-    public IEnumerable<EventForEventSourceId> Handle(ContentFixturePlan plan) => plan.Events;
-
-    internal static async Task<ContentFixturePlan> MissingSeeds(IReadModels readModels, DateTimeOffset now)
+    // Each presence check is a protected read of that fact's own source, so a concurrent load cannot add it twice.
+    internal static async Task<ContentFixturePlan> MissingSeeds(DateTimeOffset now, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         var events = new List<EventForEventSourceId>();
         foreach (var seed in Seeds(now))
         {
-            if (await readModels.GetInstanceById<ContentTimelineEntry>(seed.FactId.Value) is null)
+            if (!await new CheckContentFixtureFact(seed.FactId).IsLoaded(pipeline, cancellationToken))
             {
                 events.AddRange(seed.Events);
             }

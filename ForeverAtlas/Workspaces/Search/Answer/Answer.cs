@@ -2,8 +2,10 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
+using ForeverAtlas.Market;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -14,8 +16,8 @@ namespace ForeverAtlas.Workspaces.Search.Answer;
 public record ItemAnswer
 {
     public required WorkspaceId WorkspaceId { get; init; }
-    public required int ItemId { get; init; }
-    public required string MarketKey { get; init; }
+    public required ItemKey ItemId { get; init; }
+    public required MarketKey MarketKey { get; init; }
     public required ItemAnswerCharacter[] Characters { get; init; }
     public required ItemAnswerTransit[] Transit { get; init; }
     public ItemAnswerReserve? Reserve { get; init; }
@@ -24,18 +26,18 @@ public record ItemAnswer
     public ItemAnswerAsk? Ask { get; init; }
 
     public static async Task<ItemAnswer?> WhereIsItem(
-        WorkspaceId workspaceId, int itemId, string? marketKey, IReadModels models, AccountSnapshots snapshots,
+        WorkspaceId workspaceId, ItemKey itemId, MarketKey? marketKey, IReadModels models, AccountSnapshots snapshots,
         IEnumerable<IItemPriceLookup> priceLookups)
     {
-        if (itemId <= 0 || workspaceId is null || workspaceId.Value == Guid.Empty) return null;
+        if (itemId is not { Value: > 0 } || workspaceId is null || workspaceId.Value == Guid.Empty) return null;
         if (await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace) return null;
 
         var snapshot = await snapshots.Read(workspaceId, models);
         var sets = await models.Current<CharacterGearSets>(row => row.WorkspaceId == workspaceId);
         var sent = await models.Current<CharacterOutgoingMail>(row => row.WorkspaceId == workspaceId);
-        var watched = await models.Current<WatchlistEntry>(row => row.WorkspaceId == workspaceId && row.ItemId == itemId);
+        var watched = await models.Current<WatchlistEntry>(row => row.WorkspaceId == workspaceId && row.ItemId == itemId.Value);
         var sell = await SellPreferences.Load(workspaceId, models);
-        var key = marketKey?.Trim() ?? string.Empty;
+        var key = new MarketKey(marketKey?.Value.Trim() ?? string.Empty);
         return new()
         {
             WorkspaceId = workspaceId,
@@ -44,17 +46,17 @@ public record ItemAnswer
             Characters = CharactersForItem(itemId, snapshot, sets),
             Transit = TransitForItem(itemId, snapshot, sent),
             Reserve = ReserveForItem(itemId, snapshot),
-            HasSellKeepRule = sell.KeepItemIds.Contains(itemId),
+            HasSellKeepRule = sell.KeepItemIds.Contains(itemId.Value),
             WatchedMarkets = [.. watched.Select(row => row.MarketKey.Value).Distinct().Order(StringComparer.Ordinal)],
             Ask = await LatestAsk(itemId, key, workspace, priceLookups)
         };
     }
 
-    static ItemAnswerCharacter[] CharactersForItem(int itemId, AccountSnapshot snapshot, IEnumerable<CharacterGearSets> sets)
+    static ItemAnswerCharacter[] CharactersForItem(ItemKey itemId, AccountSnapshot snapshot, IEnumerable<CharacterGearSets> sets)
     {
-        var holdings = snapshot.Holdings.Where(holding => holding.ItemId == itemId).ToLookup(holding => holding.CharacterId);
+        var holdings = snapshot.Holdings.Where(holding => holding.ItemId == itemId.Value).ToLookup(holding => holding.CharacterId);
         var memberships = sets.SelectMany(row => row.Sets
-                .Where(set => set.Slots.Any(slot => slot.ItemId == itemId))
+                .Where(set => set.Slots.Any(slot => slot.ItemId == itemId.Value))
                 .Select(set => (row.Id, Set: new ItemAnswerGearSet(set.Name, set.Source.ToString()))))
             .ToLookup(row => row.Id, row => row.Set);
         return [.. snapshot.Characters
@@ -73,26 +75,26 @@ public record ItemAnswer
                 evidence.ObservedAt, evidence.Knowledge == Knowledge.Stale, evidence.Completeness);
         })];
 
-    static ItemAnswerTransit[] TransitForItem(int itemId, AccountSnapshot snapshot, IEnumerable<CharacterOutgoingMail> logs)
+    static ItemAnswerTransit[] TransitForItem(ItemKey itemId, AccountSnapshot snapshot, IEnumerable<CharacterOutgoingMail> logs)
     {
         var senders = snapshot.Characters.ToDictionary(character => character.Id);
         return [.. InTransitMailRules.Compose(logs, snapshot.Characters, snapshot.Now)
-            .SelectMany(mail => mail.Items.Where(item => item.ItemId == itemId).Select(item =>
+            .SelectMany(mail => mail.Items.Where(item => item.ItemId == itemId.Value).Select(item =>
                 new ItemAnswerTransit(mail.RecordId, mail.SenderId, mail.SenderName, senders[mail.SenderId].ClientBuild?.Realm,
                     mail.RecipientName, mail.RecipientRealm, item.Quantity, mail.SentAt, senders[mail.SenderId].IsDemo)))];
     }
 
-    static ItemAnswerReserve? ReserveForItem(int itemId, AccountSnapshot snapshot) =>
-        snapshot.Reserves.FirstOrDefault(row => row.ItemId == itemId && (row.Quantity > 0 || !string.IsNullOrWhiteSpace(row.Earmark))) is { } reserve
+    static ItemAnswerReserve? ReserveForItem(ItemKey itemId, AccountSnapshot snapshot) =>
+        snapshot.Reserves.FirstOrDefault(row => row.ItemId == itemId.Value && (row.Quantity > 0 || !string.IsNullOrWhiteSpace(row.Earmark))) is { } reserve
             ? new(reserve.Quantity, reserve.Earmark) : null;
 
     static async Task<ItemAnswerAsk?> LatestAsk(
-        int itemId, string key, WorkspaceContents workspace, IEnumerable<IItemPriceLookup> priceLookups)
+        ItemKey itemId, MarketKey key, WorkspaceContents workspace, IEnumerable<IItemPriceLookup> priceLookups)
     {
-        if (key.Length == 0) return null;
+        if (key.Value.Length == 0) return null;
 
-        var quotes = await Task.WhenAll(priceLookups.Select(lookup => lookup.GetQuotes(key, [itemId], workspace.Id)));
-        var latest = quotes.Select(result => result.GetValueOrDefault(itemId))
+        var quotes = await Task.WhenAll(priceLookups.Select(lookup => lookup.GetQuotes(key.Value, [itemId.Value], workspace.Id)));
+        var latest = quotes.Select(result => result.GetValueOrDefault(itemId.Value))
             .Where(quote => quote is { AskCopper: not null } && (!quote.IsFixture || workspace.IsDemo))
             .MaxBy(quote => quote!.ObservedAt);
         return latest?.AskCopper is { } ask ? new(ask, latest.ObservedAt, latest.Source, latest.IsFixture) : null;

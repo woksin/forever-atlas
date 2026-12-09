@@ -1,0 +1,47 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Tables without sort, paging or selection: a native table in a scroll container. */
+.forecast-scroll {
+    min-inline-size: 0;
+    overflow-x: auto;
+}
+
+.forecast-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.forecast-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: start;
+    font-weight: normal;
+}
+
+.forecast-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+:root[data-density='compact'] .forecast-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .forecast-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .forecast-table {
+        min-inline-size: 560px;
+    }
+
+    .forecast-table :is(th, td):first-child {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}

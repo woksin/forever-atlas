@@ -13,11 +13,11 @@ public record AgendaSentMail
     public required string RecordId { get; init; }
     public required CharacterId SenderId { get; init; }
     public required CharacterId RecipientId { get; init; }
-    public required string RecipientName { get; init; }
+    public required CharacterName RecipientName { get; init; }
     public required DateTimeOffset SentAt { get; init; }
     public DateTimeOffset? LastInboxObservedAt { get; init; }
     public required long ItemCount { get; init; }
-    public required int MoneyCopper { get; init; }
+    public required SentMoneyCopper MoneyCopper { get; init; }
 
     static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(1);
 
@@ -58,11 +58,11 @@ internal static class SentMailRules
                 RecordId = record.RecordId,
                 SenderId = sender.Id,
                 RecipientId = recipient.Id,
-                RecipientName = recipient.Name.Value,
+                RecipientName = recipient.Name,
                 SentAt = record.SentAt,
                 LastInboxObservedAt = inbox,
                 ItemCount = record.Items.Sum(item => (long)item.Quantity),
-                MoneyCopper = record.MoneyCopper
+                MoneyCopper = new(record.MoneyCopper)
             };
         }
     }

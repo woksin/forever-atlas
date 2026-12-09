@@ -1,5 +1,6 @@
 using Cratis.Monads;
 using ForeverAtlas.Agenda.Timers.Listing;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.Timers.Removing;
 
@@ -12,5 +13,6 @@ public record RemoveCharacterTimer(TimerId TimerId)
             : new CharacterTimerRemoved();
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("character-timer-removed")]
 public record CharacterTimerRemoved;

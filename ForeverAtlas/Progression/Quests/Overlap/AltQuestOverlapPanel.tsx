@@ -3,13 +3,15 @@
 
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Chip, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { CardTable } from '../../../Design/CardTable';
+import { Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { AltQuestOverlapInWorkspace } from './Overlap';
 import { overlapText } from './overlapText';
+import '../Quests.css';
 
 const stateKeys = ['inProgress', 'completedInLog', 'notInLog', 'notObserved'] as const;
 
@@ -27,58 +29,55 @@ export const AltQuestOverlapPanel = ({ workspaceId }: { workspaceId: Guid }) => 
     const now = new Date();
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby='alt-quest-overlap' sx={{ p: { xs: 1.5, sm: 2 }, display: 'grid', gap: 1.5, minWidth: 0 }}>
-            <Typography id='alt-quest-overlap' variant='h2' component='h2'>{text.title}</Typography>
-            <Alert severity='info'>{text.caution}</Alert>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+        <Surface as='section' className='quests-panel' aria-labelledby='alt-quest-overlap'>
+            <h2 id='alt-quest-overlap' className='quests-title'>{text.title}</h2>
+            <div role='alert'><Message severity='info' text={text.caution} live={false} /></div>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={rows.length === 0} emptyMessage={text.empty}>
                 {[...zones.entries()].map(([zone, quests]) => {
                     const heading = `alt-quest-zone-${zone || 'unknown'}`;
                     return (
-                        <Box key={zone} component='section' aria-labelledby={heading} sx={{ display: 'grid', gap: 1, minWidth: 0 }}>
-                            <Typography id={heading} variant='h3' component='h3'>
+                        <section key={zone} aria-labelledby={heading} className='quests-grid'>
+                            <h3 id={heading} className='quests-heading'>
                                 {fillTemplate(text.zoneCount, { zone: zone || text.unknownZone, count: quests.length })}
-                            </Typography>
+                            </h3>
                             {quests.map(quest => {
                                 const name = quest.name ?? fillTemplate(text.unknownName, { id: quest.questId });
                                 return (
-                                    <Box key={quest.id} sx={{ display: 'grid', gap: 0.5, minWidth: 0 }}>
-                                        <Typography variant='subtitle1' component='h4'>{name}</Typography>
-                                        <TableContainer tabIndex={0} aria-label={fillTemplate(text.characters, { name })}>
-                                            <CardTable size='small'>
-                                                <TableHead>
-                                                    <TableRow>
-                                                        <TableCell scope='col'>{text.character}</TableCell>
-                                                        <TableCell scope='col'>{text.level}</TableCell>
-                                                        <TableCell scope='col'>{text.state}</TableCell>
-                                                        <TableCell scope='col'>{text.read}</TableCell>
-                                                    </TableRow>
-                                                </TableHead>
-                                                <TableBody>
-                                                    {[...quest.characters].map(character => {
-                                                        const state = stateKeys[Number(character.state)];
-                                                        return (
-                                                            <TableRow key={character.character.toString()}>
-                                                                <TableCell component='th' scope='row'>{String(character.name)}</TableCell>
-                                                                <TableCell>{character.level ?? text.unknown}</TableCell>
-                                                                <TableCell>
-                                                                    <Chip size='small' variant={state === 'notObserved' ? 'outlined' : 'filled'} color={state === 'inProgress' ? 'primary' : 'default'}
-                                                                        label={text.states[state] ?? text.unknown} />
-                                                                </TableCell>
-                                                                <TableCell>{character.readAt ? formatRelative(character.readAt, now, locale) : text.unknown}</TableCell>
-                                                            </TableRow>
-                                                        );
-                                                    })}
-                                                </TableBody>
-                                            </CardTable>
-                                        </TableContainer>
-                                    </Box>
+                                    <div key={quest.id} className='quests-grid quests-grid--tight'>
+                                        <h4 className='quests-heading'>{name}</h4>
+                                        <NativeCardTable aria-label={fillTemplate(text.characters, { name })}>
+                                            <thead>
+                                                <tr>
+                                                    <th scope='col'>{text.character}</th>
+                                                    <th scope='col'>{text.level}</th>
+                                                    <th scope='col'>{text.state}</th>
+                                                    <th scope='col'>{text.read}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                {[...quest.characters].map(character => {
+                                                    const state = stateKeys[Number(character.state)];
+                                                    return (
+                                                        <tr key={character.character.toString()}>
+                                                            <th scope='row'>{String(character.name)}</th>
+                                                            <td>{character.level ?? text.unknown}</td>
+                                                            <td>
+                                                                <Tag severity={state === 'inProgress' ? 'info' : 'secondary'} value={text.states[state] ?? text.unknown} />
+                                                            </td>
+                                                            <td>{character.readAt ? formatRelative(character.readAt, now, locale) : text.unknown}</td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </NativeCardTable>
+                                    </div>
                                 );
                             })}
-                        </Box>
+                        </section>
                     );
                 })}
             </QueryState>
-        </Paper>
+        </Surface>
     );
 };

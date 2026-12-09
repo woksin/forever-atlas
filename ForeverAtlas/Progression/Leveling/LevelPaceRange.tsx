@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Typography } from '@mui/material';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import type { LevelPace } from './Eta/Eta';
 import { levelingEtaText } from './Eta/levelingEtaText';
@@ -21,10 +20,10 @@ export const LevelPaceRange = ({ label, sample, pace, levels = 1 }: { label: str
         : text.insufficient;
 
     return (
-        <Box>
-            <Typography component='h3' variant='subtitle1'>{label}</Typography>
-            <Typography variant='body2'>{range}</Typography>
-            <Typography variant='caption' color='text.secondary'>{fill(sample, { count: sampleCount })}</Typography>
-        </Box>
+        <div>
+            <h3 className='progression-subheading'>{label}</h3>
+            <p className='progression-text progression-text--small'>{range}</p>
+            <span className='progression-caption'>{fill(sample, { count: sampleCount })}</span>
+        </div>
     );
 };

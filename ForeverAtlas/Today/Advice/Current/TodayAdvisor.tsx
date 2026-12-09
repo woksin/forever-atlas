@@ -11,12 +11,15 @@ import { ActivityYieldPanel } from '../../ActivityYield/ActivityYieldPanel';
 import { LoginRoute } from '../../LoginRoute/LoginRoute';
 import { useSearchParams } from 'react-router-dom';
 import { GenerateSessionPlan, PlansInMarket } from '../../Sessions/Generate/Generate';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
-import { Link as RouterLink } from 'react-router-dom';
-import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { AtlasLink, AtlasLinkButton } from '../../../Design/AtlasLink';
+import { Button, Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { Guid } from '@cratis/fundamentals';
 import { AdviceForWorkspace } from './Current';
 import { Activity, Advice, Hidden } from './adviceTypes';
+import { TodayAdvisorViewModel } from './TodayAdvisorViewModel';
 import { ActivityTable, EvidenceDrawer, HeroAction, RowEntityCards, SessionPlanPanel } from './ActivityViews';
 import { useMailCollectionText } from './useMailCollectionText';
 import { RestoreButton } from '../../Actions/ActivityActions';
@@ -37,6 +40,7 @@ import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
+import './TodayAdvisor.css';
 
 const time = (value: Date | string | undefined) => value ? new Date(value).getTime() : 0;
 
@@ -46,25 +50,24 @@ const TopStrip = ({ advice, onRegenerate, busy }: { advice: Advice; onRegenerate
     const strip = advice.strip;
     const relative = (value: Date | string | undefined) => formatRelative(value, undefined, format.locale);
     return (
-        <Paper variant='outlined' sx={{ p: 1.5, display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }} component='section' aria-label={text.ariaLabel}>
+        <Surface as='section' className='today-advisor__strip' aria-label={text.ariaLabel}>
             {advice.isDemo && <DemoChip />}
-            <Chip size='small' variant='outlined' label={format.fill(text.market, { market: strip.marketKey })} />
+            <Tag severity='secondary' value={format.fill(text.market, { market: strip.marketKey })} />
             {strip.hasMarketData
-                ? <Chip size='small' variant='outlined' color={strip.marketIsStale ? 'warning' : 'default'} label={format.fill(strip.marketIsStale ? text.marketDataStale : text.marketData, { time: relative(strip.marketDataAt) })} />
-                : <Chip size='small' variant='outlined' color='warning' label={text.noMarketData} />}
-            {strip.hasMarketData && strip.marketIsFixture && <Chip size='small' variant='outlined' color='warning' label={text.fixtureMarket} />}
-            <Chip size='small' variant='outlined' label={strip.latestCharacterObservationAt ? format.fill(text.charactersObserved, { time: relative(strip.latestCharacterObservationAt) }) : text.noCharacters} />
+                ? <Tag severity={strip.marketIsStale ? 'warn' : 'secondary'} value={format.fill(strip.marketIsStale ? text.marketDataStale : text.marketData, { time: relative(strip.marketDataAt) })} />
+                : <Tag severity='warn' value={text.noMarketData} />}
+            {strip.hasMarketData && strip.marketIsFixture && <Tag severity='warn' value={text.fixtureMarket} />}
+            <Tag severity='secondary' value={strip.latestCharacterObservationAt ? format.fill(text.charactersObserved, { time: relative(strip.latestCharacterObservationAt) }) : text.noCharacters} />
             {strip.nextResetAt && (
-                <Chip
-                    size='small' variant='outlined'
-                    label={format.fill(strip.nextResetIsVerified ? text.reset : text.resetUnverified, { label: strip.nextResetLabel, time: format.dateTime(strip.nextResetAt) })}
+                <Tag severity='secondary'
+                    value={format.fill(strip.nextResetIsVerified ? text.reset : text.resetUnverified, { label: strip.nextResetLabel ?? '', time: format.dateTime(strip.nextResetAt) })}
                 />
             )}
-            <Chip size='small' variant='outlined' label={format.fill(text.catalog, { version: strip.catalogVersion })} />
-            <Box sx={{ flexGrow: 1 }} />
-            <Typography variant='caption' color='text.secondary'>{format.fill(text.computed, { time: relative(advice.evaluatedAt), model: advice.modelVersion })}</Typography>
-            <Button size='small' variant='outlined' disabled={busy} onClick={onRegenerate}>{text.regenerate}</Button>
-        </Paper>
+            <Tag severity='secondary' value={format.fill(text.catalog, { version: strip.catalogVersion })} />
+            <div className='today-advisor__spacer' />
+            <span className='today-advisor__caption'>{format.fill(text.computed, { time: relative(advice.evaluatedAt), model: advice.modelVersion })}</span>
+            <Button size='small' variant='outline' disabled={busy} label={text.regenerate} onClick={onRegenerate} />
+        </Surface>
     );
 };
 
@@ -73,13 +76,13 @@ const AdviceMetrics = ({ advice }: { advice: Advice }) => {
     const format = useMessageFormat();
     const metrics = advice.metrics;
     return (
-        <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
+        <div className='today-advisor__metrics'>
             <Metric label={text.canDo} value={format.number(metrics.eligibleActions)} hint={format.fill(text.canDoHint, { verify: metrics.verifyFirstActions, blocked: metrics.blockedActions })} />
             <Metric label={text.readyTimers} value={format.number(metrics.readyTimers)} hint={format.fill(text.readyTimersHint, { count: metrics.unknownTimers })} />
             <Metric label={text.sessionPlan} value={format.fill(text.sessionPlanValue, { planned: advice.plan.plannedMinutes, available: advice.plan.availableMinutes })} hint={format.fill(text.sessionPlanHint, { count: advice.plan.steps.length })} />
             <Metric label={text.realizedNet} value={<Money copper={metrics.realizedNetCopper} />} hint={text.realizedNetHint} />
             <Metric label={text.unsoldLoot} value={<Money copper={metrics.estimatedUnsoldLootCopper} />} hint={text.unsoldLootHint} />
-        </Box>
+        </div>
     );
 };
 
@@ -88,18 +91,18 @@ export const CollectionSteps = ({ steps }: { steps: Advice['collectionSteps'] })
     const { collect } = useTranslation(todayText);
     return (
         <Panel title={collect.title}>
-            <Box component='ol' sx={{ m: 0, pl: 2.5, display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <ol className='today-advisor__steps'>
                 {steps.map(step => (
-                    <Box component='li' key={step.title}>
-                        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                            <Typography variant='body2' sx={{ fontWeight: 600 }}>{step.title}</Typography>
-                            <Chip size='small' variant='outlined' color={step.isDone ? 'success' : 'default'} label={step.isDone ? collect.done : collect.notYet} />
-                            {!step.isDone && <Button size='small' component={RouterLink} to={step.link}>{collect.go}</Button>}
-                        </Box>
-                        <Typography variant='body2' color='text.secondary'>{step.detail}</Typography>
-                    </Box>
+                    <li key={step.title}>
+                        <div className='today-advisor__step-header'>
+                            <span className='today-advisor__step-title'>{step.title}</span>
+                            <Tag severity={step.isDone ? 'success' : 'secondary'} value={step.isDone ? collect.done : collect.notYet} />
+                            {!step.isDone && <AtlasLinkButton size='small' variant='ghost' to={step.link}>{collect.go}</AtlasLinkButton>}
+                        </div>
+                        <p className='today-advisor__muted'>{step.detail}</p>
+                    </li>
                 ))}
-            </Box>
+            </ol>
         </Panel>
     );
 };
@@ -114,11 +117,11 @@ const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hid
             {hidden.map(entry => {
                 const canRestore = entry.reason === 'dismissed' || entry.reason === 'snoozed' || entry.reason === 'completed';
                 return (
-                    <Box key={entry.key} sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', py: 0.25 }}>
-                        <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>{entry.key.startsWith('agenda:instance-cap:') ? cap.title() : entry.mailRecipientName ? mail.title(entry.mailRecipientName) : entry.title}<RowEntityCards itemId={entry.itemId} characterId={entry.characterId} characterName={entry.mailRecipientName} title={entry.title} /></Typography>
-                        <Chip size='small' variant='outlined' label={entry.until ? format.fill(text.until, { reason: labelOf(hiddenReason, entry.reason), time: format.dateTime(entry.until) }) : labelOf(hiddenReason, entry.reason)} />
+                    <div key={entry.key} className='today-advisor__hidden-row'>
+                        <span>{entry.key.startsWith('agenda:instance-cap:') ? cap.title() : entry.mailRecipientName ? mail.title(entry.mailRecipientName) : entry.title}<RowEntityCards itemId={entry.itemId} characterId={entry.characterId} characterName={entry.mailRecipientName} title={entry.title} /></span>
+                        <Tag severity='secondary' value={entry.until ? format.fill(text.until, { reason: labelOf(hiddenReason, entry.reason), time: format.dateTime(entry.until) }) : labelOf(hiddenReason, entry.reason)} />
                         {canRestore && <RestoreButton workspaceId={workspaceId} activityKey={entry.key} onChanged={onChanged} />}
-                    </Box>
+                    </div>
                 );
             })}
         </Panel>
@@ -144,7 +147,7 @@ const todayCharacter = (roster: readonly CharacterDirectoryEntry[], requested: s
 };
 
 /** The advisor of the Today page: context strip, metrics, next action, session plan, ranked list and goals. */
-export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
+export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: Guid }>(TodayAdvisorViewModel, ({ viewModel: advisor, props: { workspaceId } }) => {
     const { advisor: text, kind: kindLabels, objective: objectiveLabels, eligibility: eligibilityText } = useTranslation(todayText);
     const format = useMessageFormat();
     const { markets, selected: market, select } = useSelectedMarket();
@@ -167,7 +170,6 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const setSelectedKey = (key?: string) => setParam('evidence', key);
     const [generate] = GenerateSessionPlan.use();
     const [saved] = PlansInMarket.use({ workspaceId, marketKey });
-    const runner = useCommandRunner(text.recordFailure);
     const latest = [...saved.data].sort((a,b) => time(b.evaluatedAt) - time(a.evaluatedAt))[0];
     const frontier = params.get('frontier') === '1';
     const kind = params.get('kind') ?? 'all';
@@ -186,7 +188,7 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
     const regenerate = () => { refresh(args); };
     useRefreshOn(useDebounced(signature, 100), regenerate);
 
-    const data = advice.hasData ? advice.data : undefined;
+    const data = advice.isReady && advice.hasData ? advice.data : undefined;
     const activities = data?.activities ?? [];
     const { character, options: characters, value: characterFilter, matches: matchesCharacter } = todayCharacter(roster.data, params.get('character'), activities, format.locale);
     const hero = activities.find(activity => activity.key === data?.heroKey);
@@ -198,29 +200,23 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
 
     return <>
         <LoginRoute key={workspaceId.toString()} workspaceId={workspaceId} marketKey={marketKey} />
-        <QueryState isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess}>
+        <QueryState isReady={advice.isReady} isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess}>
             {data && (
                 <>
-                    <TopStrip advice={data} onRegenerate={() => runner.run(() => {
-                        generate.workspaceId = workspaceId; generate.marketKey = marketKey; return generate.execute();
-                    }).then(ok => { if (ok) regenerate(); })} busy={advice.isPerforming || runner.busy} />
-                    {runner.errors.map(error => <Alert severity='error' key={error}>{error}</Alert>)}
-                    {latest && <Typography variant='body2'><RouterLink to={`/today/plan/${latest.id}`}>{text.lastPlan}</RouterLink>{format.fill(text.planStatus, {
+                    <TopStrip advice={data} onRegenerate={() => advisor.generate(generate, workspaceId, marketKey, text.recordFailure, regenerate)} busy={advice.isPerforming || advisor.busy} />
+                    {advisor.generating.errors.map(error => <div role='alert' key={error}><Message severity='error' text={error} live={false} /></div>)}
+                    {latest && <p className='today-advisor__text'><AtlasLink to={`/today/plan/${latest.id}`}>{text.lastPlan}</AtlasLink>{format.fill(text.planStatus, {
                         status: time(latest.validUntil) <= Date.now() ? text.planExpired : latest.inputStamp !== data.inputStamp ? text.planInputsChanged : text.planFresh,
                         time: formatRelative(latest.evaluatedAt, undefined, format.locale),
-                    })}</Typography>}
+                    })}</p>}
                     {markets.length > 1 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
                     {!data.hasCharacters && (
-                        <Alert severity='info' variant='outlined'>
-                            {text.noCharacters}
-                        </Alert>
+                        <div role='status'><Message severity='info' text={text.noCharacters} live={false} /></div>
                     )}
                     {data.hasCharacters && <AdviceMetrics advice={data} />}
                     {hero && <HeroAction activity={hero} comparison={data.heroComparison} onEvidence={() => setSelectedKey(hero.key)} />}
                     {data.hasCharacters && !hero && (
-                        <Alert severity='info' variant='outlined'>
-                            {text.noHero}
-                        </Alert>
+                        <div role='status'><Message severity='info' text={text.noHero} live={false} /></div>
                     )}
                     {(!data.hasCharacters || !hero || data.collectionSteps.some(step => !step.isDone)) && <CollectionSteps steps={data.collectionSteps} />}
                     {data.hasCharacters && <SessionPlanPanel plan={data.plan} activities={activities} />}
@@ -228,24 +224,19 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
                     {data.hasCharacters && <RecommendationDownload key={`${workspaceId}:${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} />}
                     {(activities.length > 0 || characters.length > 0) && (
                         <Panel title={format.fill(text.ranked, { shown: filtered.length, total: activities.length })}>
-                            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mb: 1.5 }}>
-                                <Button size='small' aria-pressed={frontier} onClick={() => setParam('frontier', frontier ? undefined : '1')}>{frontier ? text.showAllTradeOffs : text.bestTradeOffsOnly}</Button>
-                                <TextField select size='small' label={text.kind} value={kind} onChange={event => setParam('kind', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 200 }}>
-                                    <MenuItem value='all'>{text.allKinds}</MenuItem>
-                                    {kinds.map(entry => <MenuItem key={entry} value={entry}>{labelOf(kindLabels, entry)}</MenuItem>)}
-                                </TextField>
-                                <TextField select size='small' label={text.state} value={eligibility} onChange={event => setParam('eligibility', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 160 }}>
-                                    {eligibilityFilters.map(entry => <MenuItem key={entry} value={entry}>{entry === 'all' ? text.allStates : labelOf(eligibilityText, entry)}</MenuItem>)}
-                                </TextField>
-                                <TextField select size='small' label={text.character} value={characterFilter} onChange={event => setParam('character', event.target.value === 'all' ? undefined : event.target.value)} sx={{ minWidth: 180 }}>
-                                    <MenuItem value='all'>{text.allCharacters}</MenuItem>
-                                    {characters.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
-                                </TextField>
-                            </Box>
+                            <div className='today-advisor__filters'>
+                                <Button size='small' variant='outline' aria-pressed={frontier} label={frontier ? text.showAllTradeOffs : text.bestTradeOffsOnly} onClick={() => setParam('frontier', frontier ? undefined : '1')} />
+                                <LabeledDropdown label={text.kind} value={kind} width='200px' onChange={value => setParam('kind', value === 'all' ? undefined : value)}
+                                    options={[{ value: 'all', label: text.allKinds }, ...kinds.map(entry => ({ value: entry, label: labelOf(kindLabels, entry) }))]} />
+                                <LabeledDropdown label={text.state} value={eligibility} width='160px' onChange={value => setParam('eligibility', value === 'all' ? undefined : value)}
+                                    options={eligibilityFilters.map(entry => ({ value: entry, label: entry === 'all' ? text.allStates : labelOf(eligibilityText, entry) }))} />
+                                <LabeledDropdown label={text.character} value={characterFilter} width='180px' onChange={value => setParam('character', value === 'all' ? undefined : value)}
+                                    options={[{ value: 'all', label: text.allCharacters }, ...characters.map(option => ({ value: option.id, label: option.name }))]} />
+                            </div>
                             {character && <EntityCardTrigger entity={{ kind: 'character', id: character.id }} name={character.name} />}
                             {character && <LoginChecklist compact key={`${workspaceId}:${character.id}`} characterId={character.id} characterName={character.name} workspaceId={workspaceId} advice={data} />}
                             {filtered.length === 0
-                                ? <Typography variant='body2' color='text.secondary'>{text.noMatch}</Typography>
+                                ? <p className='today-advisor__muted'>{text.noMatch}</p>
                                 : <ActivityTable activities={filtered} onSelect={setSelectedKey} />}
                         </Panel>
                     )}
@@ -263,4 +254,4 @@ export const TodayAdvisor = ({ workspaceId }: { workspaceId: Guid }) => {
             )}
         </QueryState>
     </>;
-};
+});

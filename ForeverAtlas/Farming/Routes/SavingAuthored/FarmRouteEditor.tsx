@@ -1,11 +1,16 @@
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, Stack, TextField, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, Checkbox, TextArea } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { useCommandRunner } from '../../useCommandRunner';
+import { farmingText } from '../../farmingText';
 import { authoredRouteText } from '../authoredRouteText';
 import type { RouteDefinition } from '../ListingAuthored/RouteDefinitionDetails';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { FarmRouteEditorViewModel } from './FarmRouteEditorViewModel';
 import { SaveFarmRouteVersion } from './SavingAuthored';
+import '../routes.css';
 
 const requiredFields = ['name', 'gameBuild', 'start', 'end'] as const;
 const optionalFields = ['gear', 'spec', 'professions', 'prerequisites', 'riskNotes'] as const;
@@ -20,16 +25,35 @@ const lines = (value: string) => value.split('\n').map(line => line.trim()).filt
 const optional = (value: string) => value.trim() || undefined;
 const whole = (value: string) => value ? /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : NaN : undefined;
 
+/** A visible label tied to a Components text area, with the required marker hidden from assistive technology. */
+const LabeledTextArea = ({ label, required, ...area }: { label: string; required?: boolean; value: string; disabled?: boolean; maxLength?: number;
+    onChange: (value: string) => void }) => {
+    const id = useId();
+    return <div className='farm-routes__area'>
+        <label htmlFor={id}>{label}{required && <span aria-hidden='true'> *</span>}</label>
+        <TextArea {...area} id={id} required={required} rows={3} />
+    </div>;
+};
+
+/** A visible label tied to a native date input; the value is ISO calendar date text. */
+const LabeledDateInput = ({ label, value, disabled, onChange }: { label: string; value: string; disabled?: boolean; onChange: (value: string) => void }) => {
+    const id = useId();
+    return <div className='farm-routes__area'>
+        <label htmlFor={id}>{label}<span aria-hidden='true'> *</span></label>
+        <input id={id} type='date' required disabled={disabled} value={value} onChange={event => onChange(event.target.value)} />
+    </div>;
+};
+
 interface Props {
     workspaceId: Guid;
     draft?: { routeId: Guid; currentVersionId?: Guid; definition: RouteDefinition };
     onClose: () => void;
 }
 
-export const FarmRouteEditor = ({ workspaceId, draft, onClose }: Props) => {
+export const FarmRouteEditor = withViewModel<FarmRouteEditorViewModel, Props>(FarmRouteEditorViewModel, ({ viewModel: runner, props: { workspaceId, draft, onClose } }) => {
     const text = useTranslation(authoredRouteText);
+    const { common } = useTranslation(farmingText);
     const [command, , clear] = SaveFarmRouteVersion.use();
-    const runner = useCommandRunner();
     const [routeId] = useState(() => draft?.routeId ?? Guid.create());
     const [values, setValues] = useState(() => Object.fromEntries(allFields.map(key => {
         const value = draft?.definition[key];
@@ -51,7 +75,7 @@ export const FarmRouteEditor = ({ workspaceId, draft, onClose }: Props) => {
         }
         setInvalid(false);
         command.workspaceId = workspaceId;
-        command.routeId = routeId;
+        command.routeId = routeId.toString();
         command.versionId = Guid.create();
         command.expectedCurrentVersionId = draft?.currentVersionId;
         command.definition = {
@@ -61,37 +85,35 @@ export const FarmRouteEditor = ({ workspaceId, draft, onClose }: Props) => {
             riskNotes: optional(values.riskNotes), candidate: candidate ? { source: candidateValues.source.trim(), measuredOn: candidateValues.measuredOn,
                 copperPerHour: whole(candidateValues.copperPerHour), conditions: optional(candidateValues.conditions) } : undefined,
         };
-        try {
-            if (await runner.run(() => command.execute())) onClose();
-        } finally {
-            clear();
-        }
+        if (await runner.save(command, clear, common.saveFailed)) onClose();
     };
 
-    return <Box component='form' onSubmit={event => { void submit(event); }}>
-        <Stack spacing={2}>
-            <Typography variant='subtitle1'>{draft ? text.edit : text.create}</Typography>
-            <Box sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' } }}>
-                {allFields.map(key => <TextField key={key} label={text[key]} autoFocus={key === 'name'} size='small' value={values[key]} disabled={runner.busy}
-                    required={requiredFields.some(field => field === key)} multiline={key === 'zones' || key === 'waypoints' || key === 'riskNotes' || key === 'prerequisites'}
-                    slotProps={{ htmlInput: { maxLength: maximum[key], inputMode: integerFields.some(field => field === key) ? 'numeric' : 'text' } }}
-                    onChange={event => setValues(previous => ({ ...previous, [key]: event.target.value }))} />)}
-            </Box>
-            <FormControlLabel label={text.candidate} control={<Checkbox checked={candidate} disabled={runner.busy}
-                onChange={event => setCandidate(event.target.checked)} />} />
-            {candidate && candidateFields.map(key => <TextField key={key} label={key === 'source' ? text.candidateSource : key === 'measuredOn'
-                ? text.candidateDate : key === 'copperPerHour' ? text.candidateCopper : text.candidateConditions}
-                size='small' value={candidateValues[key]} required={key === 'source' || key === 'measuredOn'}
-                type={key === 'measuredOn' ? 'date' : 'text'} disabled={runner.busy}
-                slotProps={{ inputLabel: key === 'measuredOn' ? { shrink: true } : undefined,
-                    htmlInput: { maxLength: maximum[key], inputMode: key === 'copperPerHour' ? 'numeric' : undefined } }}
-                onChange={event => setCandidateValues(previous => ({ ...previous, [key]: event.target.value }))} />)}
-            {invalid && <Alert severity='error'>{text.invalid}</Alert>}
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-            <Stack direction='row' spacing={1}>
-                <Button type='submit' variant='contained' disabled={runner.busy}>{text.save}</Button>
-                <Button type='button' disabled={runner.busy} onClick={onClose}>{text.cancel}</Button>
-            </Stack>
-        </Stack>
-    </Box>;
-};
+    return <form onSubmit={event => { void submit(event); }}>
+        <div className='farm-routes__stack'>
+            <h6 className='farm-routes__subtitle'>{draft ? text.edit : text.create}</h6>
+            <div className='farm-routes__fields'>
+                {allFields.map(key => key === 'zones' || key === 'waypoints' || key === 'riskNotes' || key === 'prerequisites'
+                    ? <LabeledTextArea key={key} label={text[key]} value={values[key]} disabled={runner.busy} maxLength={maximum[key]}
+                        onChange={next => setValues(previous => ({ ...previous, [key]: next }))} />
+                    : <LabeledTextInput key={key} label={text[key]} autoFocus={key === 'name'} value={values[key]} disabled={runner.busy}
+                        required={requiredFields.some(field => field === key)} maxLength={maximum[key]}
+                        inputMode={integerFields.some(field => field === key) ? 'numeric' : 'text'}
+                        onChange={next => setValues(previous => ({ ...previous, [key]: next }))} />)}
+            </div>
+            <Checkbox label={text.candidate} checked={candidate} disabled={runner.busy} onChange={setCandidate} />
+            {candidate && candidateFields.map(key => key === 'measuredOn'
+                ? <LabeledDateInput key={key} label={text.candidateDate} value={candidateValues[key]} disabled={runner.busy}
+                    onChange={next => setCandidateValues(previous => ({ ...previous, [key]: next }))} />
+                : <LabeledTextInput key={key} label={key === 'source' ? text.candidateSource : key === 'copperPerHour' ? text.candidateCopper : text.candidateConditions}
+                    value={candidateValues[key]} required={key === 'source'} disabled={runner.busy} maxLength={maximum[key]}
+                    inputMode={key === 'copperPerHour' ? 'numeric' : undefined}
+                    onChange={next => setCandidateValues(previous => ({ ...previous, [key]: next }))} />)}
+            {invalid && <Message severity='error' text={text.invalid} />}
+            {runner.error && <Message severity='error' text={runner.error} />}
+            <div className='farm-routes__row'>
+                <Button type='submit' disabled={runner.busy}>{text.save}</Button>
+                <Button type='button' variant='ghost' disabled={runner.busy} onClick={onClose}>{text.cancel}</Button>
+            </div>
+        </div>
+    </form>;
+});

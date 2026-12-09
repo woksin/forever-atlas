@@ -5,18 +5,18 @@ import { useEffect, useRef } from 'react';
 import { useLocation } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Button, Paper, Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { CardTable } from '../../../Design/CardTable';
+import { Button, Surface } from '@cratis/components/Common';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { designText } from '../../../Design/designText';
 import { type EvidenceSource, formatRange, isOlderThanLimit } from '../../../Design/evidence';
 import { completenessLabel, formatCopper, formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
-import { panelPadding } from '../../../Design/responsive';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 import type { EntityRef } from '../../../Layout/Cards/entityDestinations';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { CommittedGoldInWorkspace, type GoldClaim, type GoldCommitment, type GoldCommitmentPosition, type GoldCopperRange } from './Committed';
 import { committedGoldAnchor, committedGoldText } from './committedGoldText';
+import '../../Goals.css';
 
 type GoldGoalCards = ReadonlyMap<string, string>;
 
@@ -36,50 +36,50 @@ const useGoldLabels = () => {
 const PositionCells = ({ position }: { position: GoldCommitmentPosition }) => {
     const { text, evidence, fill, copper, range, age } = useGoldLabels();
     return <>
-        <TableCell>
+        <td className='goals-table__gold'>
             {position.observedCopper == null ? evidence.unknown : copper(position.observedCopper)}
-            {position.oldestGoldAt && <Typography variant='body2' color='text.secondary'>
+            {position.oldestGoldAt && <p className='goals-body2 goals-secondary'>
                 {fill(text.oldest, { age: age(position.oldestGoldAt, 'characterSection') })}
-            </Typography>}
-            <Typography variant='body2' color='text.secondary'>{fill(text.excluded, { count: position.unknownBalances })}</Typography>
-        </TableCell>
-        <TableCell>
+            </p>}
+            <p className='goals-body2 goals-secondary'>{fill(text.excluded, { count: position.unknownBalances })}</p>
+        </td>
+        <td className='goals-table__gold'>
             {range(position.counted)}
-            {position.unpricedClaims > 0 && <Typography variant='body2' color='text.secondary'>
+            {position.unpricedClaims > 0 && <p className='goals-body2 goals-secondary'>
                 {fill(text.priceGaps, { count: position.unpricedClaims })}
-            </Typography>}
-        </TableCell>
-        <TableCell>{range(position.overlap)}</TableCell>
-        <TableCell>{range(position.free)}</TableCell>
-        <TableCell><Typography variant='body2' color={(position.overCommitted?.low ?? 0) > 0 ? 'error.main' : 'text.primary'}>
+            </p>}
+        </td>
+        <td className='goals-table__gold'>{range(position.overlap)}</td>
+        <td className='goals-table__gold'>{range(position.free)}</td>
+        <td className='goals-table__gold'><p className={(position.overCommitted?.low ?? 0) > 0 ? 'goals-body2 goals-error' : 'goals-body2'}>
             {range(position.overCommitted)}
-        </Typography></TableCell>
+        </p></td>
     </>;
 };
 
-const EntityLabel = ({ name, entity }: { name: string; entity?: EntityRef }) => <Typography component='span' variant='body2'>
+const EntityLabel = ({ name, entity }: { name: string; entity?: EntityRef }) => <span className='goals-body2'>
     {name}{entity && <EntityCardTrigger entity={entity} name={name} />}
-</Typography>;
+</span>;
 
 const Positions = ({ data }: { data: GoldCommitment }) => {
     const { text, age, locale } = useGoldLabels();
-    return <TableContainer><CardTable size='small' aria-label={text.title}>
-        <TableHead><TableRow>
-            {[text.scope, text.observed, text.counted, text.overlap, text.free, text.over].map(heading => <TableCell key={heading} scope='col'>{heading}</TableCell>)}
-        </TableRow></TableHead>
-        <TableBody>
-            <TableRow><TableCell component='th' scope='row'>{text.account}</TableCell><PositionCells position={data.account} /></TableRow>
-            {data.characters.map(character => <TableRow key={character.id.toString()}>
-                <TableCell component='th' scope='row'>
+    return <NativeCardTable aria-label={text.title}>
+        <thead><tr>
+            {[text.scope, text.observed, text.counted, text.overlap, text.free, text.over].map(heading => <th key={heading} scope='col'>{heading}</th>)}
+        </tr></thead>
+        <tbody>
+            <tr><th scope='row'>{text.account}</th><PositionCells position={data.account} /></tr>
+            {data.characters.map(character => <tr key={character.id.toString()}>
+                <th scope='row'>
                     <EntityLabel entity={{ kind: 'character', id: character.id.toString() }} name={character.name} />
-                    {character.position.observedCopper == null && <Typography variant='body2' color='text.secondary'>
+                    {character.position.observedCopper == null && <p className='goals-body2 goals-secondary'>
                         {completenessLabel(character.completeness, locale)} · {age(character.goldAt, 'characterSection')}
-                    </Typography>}
-                </TableCell>
+                    </p>}
+                </th>
                 <PositionCells position={character.position} />
-            </TableRow>)}
-        </TableBody>
-    </CardTable></TableContainer>;
+            </tr>)}
+        </tbody>
+    </NativeCardTable>;
 };
 
 const ClaimName = ({ claim, goalCards }: { claim: GoldClaim; goalCards: GoldGoalCards }) => {
@@ -87,39 +87,39 @@ const ClaimName = ({ claim, goalCards }: { claim: GoldClaim; goalCards: GoldGoal
     const goalCard = claim.goalId == null ? undefined : goalCards.get(claim.goalId.toString());
     const source = text.sources[claim.source as keyof typeof text.sources];
     const nameDescribesItem = claim.source === 'restock' || claim.source === 'relist';
-    return <Stack spacing={0.25} alignItems='flex-start'>
-        <Typography variant='body2'>{source}</Typography>
+    return <div className='goals-column goals-column--gap-quarter goals-align-start'>
+        <p className='goals-body2'>{source}</p>
         {!nameDescribesItem && claim.name && <EntityLabel name={claim.name} entity={goalCard ? { kind: 'goal', id: goalCard } : undefined} />}
         {claim.itemId != null && <EntityLabel entity={{ kind: 'item', id: claim.itemId.toString() }}
             name={(nameDescribesItem ? claim.name : undefined) || fill(text.item, { id: claim.itemId })} />}
-    </Stack>;
+    </div>;
 };
 
 const Claims = ({ data, goalCards }: { data: GoldCommitment; goalCards: GoldGoalCards }) => {
     const { text, age, range } = useGoldLabels();
     const names = new Map(data.characters.map(character => [character.id.toString(), character.name]));
     return <>
-        <Typography variant='h3' component='h3'>{text.claims}</Typography>
-        {data.claims.length === 0 ? <Typography color='text.secondary'>{text.noClaims}</Typography>
-            : <TableContainer><CardTable size='small' aria-label={text.claims}>
-                <TableHead><TableRow>
-                    {[text.scope, text.claim, text.requested, text.counted, text.evidence].map(heading => <TableCell key={heading} scope='col'>{heading}</TableCell>)}
-                </TableRow></TableHead>
-                <TableBody>{data.claims.map(claim => {
+        <h3 className='goals-display3'>{text.claims}</h3>
+        {data.claims.length === 0 ? <p className='goals-body goals-secondary'>{text.noClaims}</p>
+            : <NativeCardTable aria-label={text.claims}>
+                <thead><tr>
+                    {[text.scope, text.claim, text.requested, text.counted, text.evidence].map(heading => <th key={heading} scope='col'>{heading}</th>)}
+                </tr></thead>
+                <tbody>{data.claims.map(claim => {
                     const owner = claim.characterId?.toString();
-                    return <TableRow key={claim.id}>
-                        <TableCell>{owner ? names.get(owner) : claim.goalId ? text.account : text.unassigned}</TableCell>
-                        <TableCell component='th' scope='row'><ClaimName claim={claim} goalCards={goalCards} /></TableCell>
-                        <TableCell>{range(claim.amount)}</TableCell>
-                        <TableCell>{range(claim.counted)}</TableCell>
-                        <TableCell>{claim.evidence.map(input => <Typography key={input.source} variant='body2' color='text.secondary'>
+                    return <tr key={claim.id}>
+                        <td>{owner ? names.get(owner) : claim.goalId ? text.account : text.unassigned}</td>
+                        <th scope='row'><ClaimName claim={claim} goalCards={goalCards} /></th>
+                        <td className='goals-table__gold'>{range(claim.amount)}</td>
+                        <td className='goals-table__gold'>{range(claim.counted)}</td>
+                        <td>{claim.evidence.map(input => <p key={input.source} className='goals-body2 goals-secondary'>
                             {text.inputs[input.source as keyof typeof text.inputs]}: {age(input.at,
                                 input.source === 'price' || input.source === 'savedPrice' ? 'marketStale' : input.source === 'listing' ? 'marketFresh'
                                     : ['bags', 'bank', 'recipientBags', 'recipientBank'].includes(input.source) ? 'characterSection' : undefined)}
-                        </Typography>)}</TableCell>
-                    </TableRow>;
-                })}</TableBody>
-            </CardTable></TableContainer>}
+                        </p>)}</td>
+                    </tr>;
+                })}</tbody>
+            </NativeCardTable>}
     </>;
 };
 
@@ -133,20 +133,20 @@ export const CommittedGoldPanel = ({ workspaceId, goalCards }: { workspaceId: st
     useEffect(() => {
         if (location.hash === `#${committedGoldAnchor}`) heading.current?.focus();
     }, [location.hash, workspaceId]);
-    return <Paper component='section' variant='outlined' aria-labelledby={committedGoldAnchor} sx={{ p: panelPadding }}>
-        <Stack spacing={1.5}>
-            <Typography id={committedGoldAnchor} ref={heading} tabIndex={-1} variant='h2' component='h2'>{text.title}</Typography>
-            <Typography color='text.secondary'>{text.intro}</Typography>
-            <Typography color='text.secondary'>{text.rules}</Typography>
-            <Button size='small' sx={{ alignSelf: 'flex-start' }} disabled={result.isPerforming} onClick={() => refresh(request)}>{text.refresh}</Button>
-            <QueryState {...result} isEmpty={!data || (data.characters.length === 0 && data.claims.length === 0)} emptyMessage={text.empty}>
+    return <Surface as='section' aria-labelledby={committedGoldAnchor} className='goals-panel'>
+        <div className='goals-column goals-column--gap-1-5'>
+            <h2 id={committedGoldAnchor} ref={heading} tabIndex={-1} className='goals-h2'>{text.title}</h2>
+            <p className='goals-body goals-secondary'>{text.intro}</p>
+            <p className='goals-body goals-secondary'>{text.rules}</p>
+            <Button type='button' variant='ghost' size='small' className='goals-start' disabled={result.isPerforming} onClick={() => refresh(request)}>{text.refresh}</Button>
+            <QueryState {...result} hasData={result.hasData} isEmpty={!data || (data.characters.length === 0 && data.claims.length === 0)} emptyMessage={text.empty}>
                 {data && <>
-                    {data.isDemo && <Typography variant='body2'>{evidence.demo}</Typography>}
+                    {data.isDemo && <p className='goals-body2'>{evidence.demo}</p>}
                     <Positions data={data} />
                     <Claims data={data} goalCards={goalCards} />
-                    <Typography variant='body2' color='text.secondary'>{text.limitations}</Typography>
+                    <p className='goals-body2 goals-secondary'>{text.limitations}</p>
                 </>}
             </QueryState>
-        </Stack>
-    </Paper>;
+        </div>
+    </Surface>;
 };

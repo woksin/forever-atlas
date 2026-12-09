@@ -34,23 +34,9 @@ static class GuildPointAge
     }
 }
 
-public record GuildPointRow(GuildPointBalance Balance, DateTimeOffset TypedAt, DateTimeOffset EvaluatedAt, GuildPointAgeStatus Status);
-
-/// <summary>Player-entered history on the workspace stream; not observed or combined with any currency.</summary>
 [ReadModel]
-public record GuildPointsBook(WorkspaceId Id, GuildPointEntry[] Entries)
+public record GuildPointRow(GuildPointBalance Balance, DateTimeOffset TypedAt, DateTimeOffset EvaluatedAt, GuildPointAgeStatus Status)
 {
-    internal const int MaximumEntries = 5_000;
-
-    public static GuildPointsBook Reduce(GuildPointsRecorded recorded, GuildPointsBook? current, EventContext context)
-    {
-        var book = current ?? new GuildPointsBook(new(Guid.Parse(context.EventSourceId.Value)), []);
-        var entry = new GuildPointEntry(recorded.Balance, recorded.TypedAt);
-        return book.Entries.Any(row => row.Identity() == entry.Identity()) ? book : book with { Entries = [.. book.Entries, entry] };
-    }
-
-    public static GuildPointsBook? Reduce(WorkspaceDeleted deleted, GuildPointsBook? current) => null;
-
     public static ISubject<IEnumerable<GuildPointRow>> GuildPointsHistory(
         WorkspaceId workspaceId, CharacterId characterId, IReadModels models, TimeProvider clock) =>
         Observable.CombineLatest(
@@ -80,4 +66,20 @@ public record GuildPointsBook(WorkspaceId Id, GuildPointEntry[] Entries)
             .Where(row => row.Status == GuildPointAgeStatus.Current)
             .GroupBy(row => row.Balance.AccountKey()).Select(rows => rows.MaxBy(row => row.TypedAt)!)
             .OrderByDescending(row => row.TypedAt);
+}
+
+/// <summary>Player-entered history on the workspace stream; not observed or combined with any currency.</summary>
+[ReadModel]
+public record GuildPointsBook(WorkspaceId Id, GuildPointEntry[] Entries)
+{
+    internal const int MaximumEntries = 5_000;
+
+    public static GuildPointsBook Reduce(GuildPointsRecorded recorded, GuildPointsBook? current, EventContext context)
+    {
+        var book = current ?? new GuildPointsBook(new(Guid.Parse(context.EventSourceId.Value)), []);
+        var entry = new GuildPointEntry(recorded.Balance, recorded.TypedAt);
+        return book.Entries.Any(row => row.Identity() == entry.Identity()) ? book : book with { Entries = [.. book.Entries, entry] };
+    }
+
+    public static GuildPointsBook? Reduce(WorkspaceDeleted deleted, GuildPointsBook? current) => null;
 }

@@ -3,6 +3,7 @@ using Cratis.Monads;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market.Selling.PostingRules.Removing;
 
@@ -23,5 +24,6 @@ public class RemovePostingRuleValidator : CommandValidator<RemovePostingRule>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("auction-posting-rule-removed")]
 public record AuctionPostingRuleRemoved(PostingRuleScope Scope);

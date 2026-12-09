@@ -5,6 +5,7 @@ using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Entries.Voiding;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Ledger.Gdkp.Removing;
 
@@ -23,11 +24,12 @@ public class RemoveGdkpCashValidator : CommandValidator<RemoveGdkpCash>
 {
     public RemoveGdkpCashValidator()
     {
-        RuleFor(command => command.EntryId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor<LedgerEntryId>(command => command.EntryId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
     }
 }
 
 /// <summary>Returns a voided GDKP entry to the ledger without changing its authored fields.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("gdkp-cash-unvoided")]
 public record GdkpCashUnvoided;

@@ -1,0 +1,95 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Layout for the Agenda slices. Text is sized from tokens so the text scale preference applies. */
+
+.agenda-stack { display: grid; gap: 12px; min-width: 0; }
+.agenda-stack--tight { gap: 6px; }
+.agenda-inline { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.agenda-fields { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; }
+.agenda-fields > * { width: 100%; }
+.agenda-fields > .agenda-grow { flex: 1 1 240px; }
+.agenda-heading { margin: 0; font-size: 1.285em; font-weight: var(--cratis-type-weight-medium, 500); }
+.agenda-heading--sub { font-size: 1.1em; }
+.agenda-text { margin: 0; font-size: var(--cratis-font-size-md); }
+.agenda-text--small { font-size: var(--cratis-font-size-sm); }
+.agenda-caption { font-size: var(--cratis-font-size-xs); }
+.agenda-secondary { color: var(--cratis-text-color-secondary); }
+.agenda-strong { font-weight: var(--cratis-type-weight-medium, 600); }
+.agenda-start { justify-self: start; align-self: flex-start; }
+.agenda-list { margin: 4px 0; padding-inline-start: 20px; }
+.agenda-prewrap { white-space: pre-wrap; overflow-wrap: anywhere; }
+.agenda-inline--tight { gap: 4px; }
+.agenda-weekday { min-width: 110px; font-size: var(--cratis-font-size-md); }
+.agenda-list--flush { margin: 0; padding-inline-start: 16px; }
+.agenda-panel--anchor { justify-items: start; scroll-margin-top: 80px; overflow-wrap: anywhere; }
+.agenda-stack--loose { gap: 16px; }
+.agenda-title { margin: 0; font-size: 2em; font-weight: var(--cratis-type-weight-medium, 500); }
+.agenda-divided { padding-top: 8px; border-top: 1px solid var(--cratis-surface-border, CanvasText); }
+.agenda-wrap { overflow-wrap: anywhere; }
+.agenda-panel { display: grid; gap: 8px; min-width: 0; padding: 12px; }
+.agenda-panel--loose { gap: 16px; }
+
+@media (min-width: 600px) {
+    .agenda-fields > * { width: auto; }
+    .agenda-panel { padding: 16px; }
+}
+
+.agenda-rule { width: 100%; margin: 0; border: 0; border-top: 1px solid var(--cratis-surface-border, CanvasText); }
+
+/* Event prep, play sessions, week planner, dungeon party and the agenda list. */
+.agenda-grow { flex: 1 1 240px; }
+.agenda-full { width: 100%; }
+.agenda-block { display: block; }
+.agenda-heading--minor { font-size: var(--cratis-font-size-md); font-weight: var(--cratis-type-weight-medium, 500); }
+.agenda-panel--card { align-content: start; }
+.agenda-row-body { flex: 1 1 220px; min-width: 0; overflow-wrap: anywhere; }
+.agenda-block-row { padding-block: 4px; }
+.agenda-item-row { padding-block: 6px; border-top: 1px solid var(--cratis-surface-border, CanvasText); }
+.agenda-inline--wide { gap: 16px; }
+.agenda-fields--wide { gap: 16px; }
+.agenda-fields--full { width: 100%; }
+.agenda-fields--stack { flex-direction: column; }
+.agenda-editor { margin-block-start: 8px; }
+.agenda-day { margin-block-start: 8px; }
+.agenda-indent { margin-inline-start: 8px; }
+.agenda-struck { text-decoration: line-through; }
+.agenda-definitions { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 4px; margin: 8px 0; }
+.agenda-definitions > dd, .agenda-definitions__value { margin: 0; overflow-wrap: anywhere; }
+.agenda-definitions--stacked { display: grid; grid-template-columns: 1fr; gap: 8px; margin: 0; }
+.agenda-definitions--stacked dd { margin: 0; }
+.agenda-cards { display: grid; grid-template-columns: 1fr; gap: 8px; }
+.agenda-cards--roomy { gap: 12px; }
+.agenda-fieldset { display: grid; gap: 4px; margin: 0; min-width: 0; padding: 0; border: 0; }
+.agenda-details > summary { cursor: pointer; padding-block: 4px; }
+
+@media (min-width: 900px) {
+    .agenda-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Navigation links keep the look of the MUI Link they replace: primary colour, underline (40% tint, solid on hover), visible keyboard focus. */
+.agenda-link { color: var(--cratis-primary-color); text-decoration: underline; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); }
+.agenda-link:hover { text-decoration-color: currentColor; }
+.agenda-link:focus-visible { outline: var(--cratis-focus-outline, 2px solid Highlight); outline-offset: var(--cratis-focus-outline-offset, 2px); }
+
+.agenda-clock-link { max-inline-size: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+@media (width < 600px) {
+    .agenda-clock-link { max-inline-size: 19vw; }
+}
+
+.labeled-field > input[type='date'],
+.labeled-field > input[type='time'],
+.labeled-field > input[type='datetime-local'] {
+    min-block-size: 44px;
+    padding-inline: 8px;
+    color: inherit;
+    font: inherit;
+    background: var(--cratis-surface-ground, Canvas);
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 4px;
+}
+
+.labeled-field > input[aria-invalid='true'] {
+    border-color: var(--cratis-red-500);
+}

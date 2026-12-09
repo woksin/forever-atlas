@@ -1,15 +1,15 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
-import { Button, Tooltip } from '@mui/material';
+import { Button } from '@cratis/components/Common';
 import { MdStar, MdStarBorder } from 'react-icons/md';
-import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { watchlistText } from './watchlistText';
 import { AddWatchlistItem } from './Adding/Adding';
 import { RemoveWatchlistItem } from './Removing/Removing';
+import { WatchToggleViewModel } from './WatchToggleViewModel';
 
 export interface WatchToggleProps {
     workspaceId: string;
@@ -20,39 +20,19 @@ export interface WatchToggleProps {
 }
 
 /** Adds an item to the watchlist or removes it. The live watchlist query shows the accepted change. */
-export const WatchToggle = ({ workspaceId, marketKey, itemId, itemName, isWatched }: WatchToggleProps) => {
+export const WatchToggle = withViewModel<WatchToggleViewModel, WatchToggleProps>(WatchToggleViewModel, ({ viewModel, props: { workspaceId, marketKey, itemId, itemName, isWatched } }) => {
     const text = useTranslation(watchlistText).toggle;
     const format = useMessageFormat();
     const [add] = AddWatchlistItem.use();
     const [remove] = RemoveWatchlistItem.use();
-    const [busy, setBusy] = useState(false);
-    const [failed, setFailed] = useState(false);
-
-    const toggle = async () => {
-        setBusy(true);
-        setFailed(false);
-        try {
-            const command = isWatched ? remove : add;
-            command.workspaceId = Guid.parse(workspaceId);
-            command.marketKey = marketKey;
-            command.itemId = itemId;
-            const result = await command.execute();
-            if (!result.isSuccess) setFailed(true);
-        } catch {
-            setFailed(true);
-        } finally {
-            setBusy(false);
-        }
-    };
+    const { busy, failed } = viewModel;
+    const toggle = () => viewModel.toggle(add, remove, isWatched, workspaceId, marketKey, itemId);
 
     return (
-        <Tooltip title={failed ? text.failedHint : isWatched ? text.remove : text.add}>
-            <span>
-                <Button size='small' color={failed ? 'error' : 'inherit'} onClick={toggle} disabled={busy} aria-pressed={isWatched}
-                    aria-label={format.fill(isWatched ? text.stopWatching : text.watch, { item: itemName })} startIcon={isWatched ? <MdStar /> : <MdStarBorder />}>
-                    {failed ? text.retry : isWatched ? text.watching : text.watchLabel}
-                </Button>
-            </span>
-        </Tooltip>
+        <Button size='small' variant='ghost' tone={failed ? 'critical' : undefined} onClick={toggle} disabled={busy} aria-pressed={isWatched}
+            tooltip={failed ? text.failedHint : isWatched ? text.remove : text.add}
+            aria-label={format.fill(isWatched ? text.stopWatching : text.watch, { item: itemName })} icon={isWatched ? <MdStar /> : <MdStarBorder />}>
+            {failed ? text.retry : isWatched ? text.watching : text.watchLabel}
+        </Button>
     );
-};
+});

@@ -1,13 +1,15 @@
 import { useTranslation } from '@cratis/arc.react';
+import { useState } from 'react';
 import type { Guid } from '@cratis/fundamentals';
-import { Accordion, AccordionDetails, AccordionSummary, Card, CardContent, Stack, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
 import { formatRange } from '../../../Design/evidence';
 import { formatSignedCopper } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { RaidNightCostsInWorkspace } from './RaidNightCostQuery';
-import type { RaidNightCostReading, RaidNightItem, RaidNightRange } from './RaidNightCostQuery';
+import { RaidNightCostsInWorkspace } from './Reading';
+import type { RaidNightCostReading, RaidNightItem, RaidNightRange } from './Reading';
 import { raidNightCostText } from './raidNightCostText';
+import './RaidNightCost.css';
 
 const rangeLabel = (value: RaidNightRange | null | undefined, unknown: string, locale?: string): string => value == null ? unknown :
     formatRange(formatSignedCopper(value.lowCopper, locale), formatSignedCopper(value.highCopper, locale), locale);
@@ -19,10 +21,10 @@ const CostLine = ({ label, value, source, at }: {
     const format = useMessageFormat();
     return (
         <div>
-            <Typography>{label}: {rangeLabel(value, text.unknown, format.locale)}</Typography>
-            <Typography variant='body2' color='text.secondary'>
+            <p className='raid-night__text'>{label}: {rangeLabel(value, text.unknown, format.locale)}</p>
+            <p className='raid-night__text raid-night__muted'>
                 {at ? format.fill(text.at, { source, time: format.instant(at) }) : source}
-            </Typography>
+            </p>
         </div>
     );
 };
@@ -32,14 +34,14 @@ const RaidNightItems = ({ items }: { items: RaidNightItem[] }) => {
     const format = useMessageFormat();
     if (items.length === 0) return null;
     return (
-        <Stack component='ul' sx={{ mt: 0, mb: 0, pl: 3 }}>
+        <ul className='raid-night__list'>
             {items.map(item => (
-                <Typography component='li' key={item.itemId} variant='body2'>
+                <li key={item.itemId}>
                     {format.fill(text.item, { id: item.itemId, quantity: item.quantity })}: {rangeLabel(item.value, text.unknown, format.locale)}
                     {item.priceSource && item.pricedAt && ` · ${format.fill(text.at, { source: item.priceSource, time: format.instant(item.pricedAt) })}`}
-                </Typography>
+                </li>
             ))}
-        </Stack>
+        </ul>
     );
 };
 
@@ -47,21 +49,20 @@ const RaidNightCard = ({ night }: { night: RaidNightCostReading }) => {
     const text = useTranslation(raidNightCostText);
     const format = useMessageFormat();
     return (
-        <Card component='article' variant='outlined'>
-            <CardContent>
-                <Stack spacing={1}>
-                    <Typography component='h3' variant='h6'>{night.date} · {night.characterName}</Typography>
-                    <Typography variant='body2' color='text.secondary'>{text.attendance}</Typography>
+        <Surface as='article' className='raid-night__card'>
+            <div className='raid-night__stack'>
+                    <h3 className='raid-night__title'>{night.date} · {night.characterName}</h3>
+                    <p className='raid-night__text raid-night__muted'>{text.attendance}</p>
                     {night.attendance.map((entry, index) => (
-                        <Typography key={`${entry.enteredAt}:${index}`} variant='body2'>
+                        <p key={`${entry.enteredAt}:${index}`} className='raid-night__text'>
                             {format.fill(text.entry, {
                                 raid: entry.name ?? (entry.instanceId == null ? text.raid : format.fill(text.instance, { id: entry.instanceId })),
                                 time: format.instant(entry.enteredAt),
                             })}
-                        </Typography>
+                        </p>
                     ))}
                     <CostLine label={text.consumables} value={night.consumableValue} source={text.consumableSource} />
-                    {night.market && <Typography variant='body2'>{format.fill(text.market, { market: night.market })}</Typography>}
+                    {night.market && <p className='raid-night__text'>{format.fill(text.market, { market: night.market })}</p>}
                     <RaidNightItems items={night.consumables} />
                     <CostLine label={text.repair} value={night.repairSpend} source={text.repairSource} at={night.lastRepairAt} />
                     <CostLine label={text.quote} value={night.repairQuote} source={text.quoteSource} at={night.repairQuotedAt} />
@@ -70,9 +71,8 @@ const RaidNightCard = ({ night }: { night: RaidNightCostReading }) => {
                     <RaidNightItems items={night.loot} />
                     <CostLine label={text.coin} value={night.lootCoin} source={text.coinSource} at={night.lastLootCoinAt} />
                     <CostLine label={text.comparison} value={night.knownCostLessLoot} source={text.comparisonSource} />
-                </Stack>
-            </CardContent>
-        </Card>
+            </div>
+        </Surface>
     );
 };
 
@@ -82,25 +82,26 @@ const RaidNightReadings = ({ workspaceId }: { workspaceId: Guid }) => {
     const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const [result] = RaidNightCostsInWorkspace.use({ workspaceId, timeZoneId });
     return (
-        <QueryState {...result} isEmpty={result.data.length === 0} emptyMessage={text.empty}>
-            <Stack spacing={2}>
-                <Typography variant='body2' color='text.secondary'>{format.fill(text.scope, { zone: timeZoneId })}</Typography>
+        <QueryState {...result} hasData={result.hasData} isEmpty={result.data.length === 0} emptyMessage={text.empty}>
+            <div className='raid-night__list-stack'>
+                <p className='raid-night__text raid-night__muted'>{format.fill(text.scope, { zone: timeZoneId })}</p>
                 {result.data.map(night => <RaidNightCard key={`${night.characterId}:${night.date}`} night={night} />)}
-            </Stack>
+            </div>
         </QueryState>
     );
 };
 
 export const RaidNightCostPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
     const text = useTranslation(raidNightCostText);
+    const [open, setOpen] = useState(false);
     return (
-        <Accordion slotProps={{ transition: { mountOnEnter: true, unmountOnExit: true } }}>
-            <AccordionSummary id='raid-night-cost' aria-controls='raid-night-cost-details'>
-                <Typography component='span' variant='h6'>{text.title}</Typography>
-            </AccordionSummary>
-            <AccordionDetails>
-                {isDemo ? <Typography>{text.demo}</Typography> : <RaidNightReadings key={workspaceId.toString()} workspaceId={workspaceId} />}
-            </AccordionDetails>
-        </Accordion>
+        <details id='raid-night-cost' className='raid-night__details' open={open} onToggle={event => setOpen(event.currentTarget.open)}>
+            <summary className='raid-night__summary-row'>
+                <span className='raid-night__summary'>{text.title}</span>
+            </summary>
+            {open && <div id='raid-night-cost-details' className='raid-night__details-body'>
+                {isDemo ? <p className='raid-night__text'>{text.demo}</p> : <RaidNightReadings key={workspaceId.toString()} workspaceId={workspaceId} />}
+            </div>}
+        </details>
     );
 };

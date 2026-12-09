@@ -2,10 +2,11 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
+import { AtlasLinkButton } from '../../../Design/AtlasLink';
 import { QueryState } from '../../../Design/QueryState';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { attachmentFrom, attachmentType, placeNotesLink, sameAttachment } from '../attachmentLinks';
@@ -15,6 +16,7 @@ import { RemovePlaceNoteButton } from '../Removing/RemovePlaceNoteButton';
 import { PlaceNoteForm } from '../Saving/PlaceNoteForm';
 import { PlaceNotesInWorkspace, type PlaceNoteRow } from './Listing';
 import { PlaceNoteEntry } from './PlaceNoteEntry';
+import '../placeNotes.css';
 
 const groupsByZone = (rows: PlaceNoteRow[]) => {
     const groups = new Map<string, PlaceNoteRow[]>();
@@ -44,43 +46,45 @@ const WorkspacePlaceNotes = ({ workspaceId, attachment, note }: { workspaceId: G
     };
 
     return (
-        <QueryState {...result} isEmpty={!data} emptyMessage={text.noWorkspace}>
+        <QueryState {...result} hasData={result.hasData} isEmpty={!data} emptyMessage={text.noWorkspace}>
             {attachment && (
-                <Stack direction='row' spacing={1} flexWrap='wrap' alignItems='center'>
-                    <Typography component='h2' variant='h6' sx={{ overflowWrap: 'anywhere' }}>{describe(attachment)}</Typography>
-                    <Button component={Link} to={placeNotesLink(workspace)}>{text.allNotes}</Button>
-                </Stack>
+                <div className='place-notes__row place-notes__row--wrap'>
+                    <h2 className='place-notes__section-title'>{describe(attachment)}</h2>
+                    <AtlasLinkButton variant='ghost' to={placeNotesLink(workspace)}>{text.allNotes}</AtlasLinkButton>
+                </div>
             )}
-            {note && !attachment && <Button component={Link} to={placeNotesLink(workspace)} sx={{ alignSelf: 'flex-start' }}>{text.allNotes}</Button>}
+            {note && !attachment && <AtlasLinkButton variant='ghost' to={placeNotesLink(workspace)} className='place-notes__self-start'>{text.allNotes}</AtlasLinkButton>}
             {data && !note && (adding ? (
-                <Paper variant='outlined' sx={{ p: 2 }}>
+                <Surface className='place-notes__card'>
                     <PlaceNoteForm workspaceId={workspaceId} goals={goals} initialAttachment={attachment} onDone={() => setAdding(false)} />
-                </Paper>
-            ) : <Button variant='outlined' sx={{ alignSelf: 'flex-start' }} onClick={() => { setEditing(undefined); setAdding(true); }}>{text.add}</Button>)}
-            {data && rows.length === 0 && <Typography role='status'>{note ? text.notFound : text.empty}</Typography>}
+                </Surface>
+            ) : <Button variant='outline' className='place-notes__self-start' onClick={() => { setEditing(undefined); setAdding(true); }}>{text.add}</Button>)}
+            {data && rows.length === 0 && <p role='status' className='place-notes__plain'>{note ? text.notFound : text.empty}</p>}
             {groupsByZone(rows).map(group => (
-                <Stack component='section' spacing={1} key={group[0]!.details.zone.toLowerCase()}>
-                    <Typography variant='h6' component={attachment ? 'h3' : 'h2'} sx={{ overflowWrap: 'anywhere' }}>{group[0]!.details.zone}</Typography>
+                <section className='place-notes__stack place-notes__stack--tight' key={group[0]!.details.zone.toLowerCase()}>
+                    {attachment
+                        ? <h3 className='place-notes__section-title'>{group[0]!.details.zone}</h3>
+                        : <h2 className='place-notes__section-title'>{group[0]!.details.zone}</h2>}
                     {group.map(row => {
                         const linked = row.details.attachment;
                         const id = row.id.toString();
                         return (
-                            <Paper key={id} variant='outlined' sx={{ p: 2 }}>
+                            <Surface key={id} className='place-notes__card'>
                                 {editing === id ? <PlaceNoteForm workspaceId={workspaceId} goals={goals} row={row} onDone={() => setEditing(undefined)} /> : (
-                                    <Stack spacing={1}>
+                                    <div className='place-notes__stack place-notes__stack--tight'>
                                         <PlaceNoteEntry key={`${id}:${row.savedAt}`} row={row} />
-                                        {linked && !attachment && <Button size='small' component={Link} to={placeNotesLink(workspace, linked)}
-                                            sx={{ alignSelf: 'flex-start', textAlign: 'left', overflowWrap: 'anywhere' }}>{describe(linked)}</Button>}
-                                        <Stack direction='row' alignItems='flex-start' spacing={1}>
-                                            <Button size='small' onClick={() => { setAdding(false); setEditing(id); }}>{text.edit}</Button>
+                                        {linked && !attachment && <AtlasLinkButton size='small' variant='ghost' to={placeNotesLink(workspace, linked)}
+                                            className='place-notes__self-start place-notes__linked'>{describe(linked)}</AtlasLinkButton>}
+                                        <div className='place-notes__row place-notes__row--top'>
+                                            <Button size='small' variant='ghost' onClick={() => { setAdding(false); setEditing(id); }}>{text.edit}</Button>
                                             <RemovePlaceNoteButton workspaceId={workspaceId} row={row} />
-                                        </Stack>
-                                    </Stack>
+                                        </div>
+                                    </div>
                                 )}
-                            </Paper>
+                            </Surface>
                         );
                     })}
-                </Stack>
+                </section>
             ))}
         </QueryState>
     );
@@ -95,14 +99,14 @@ export const PlaceNotesPage = () => {
     const workspace = selected?.id.toString();
 
     return (
-        <Stack component='section' spacing={2} maxWidth={760}>
-            <Box><Button component={Link} to={workspace ? `/farming?workspace=${encodeURIComponent(workspace)}` : '/farming'}>{text.back}</Button></Box>
-            <Typography variant='h1' component='h1'>{text.title}</Typography>
-            <Typography>{text.intro}</Typography>
-            <QueryState isPerforming={isLoading} hasData={!!selected} isAuthorized isSuccess={!isFailed}>
+        <section className='place-notes__page'>
+            <div><AtlasLinkButton variant='ghost' to={workspace ? `/farming?workspace=${encodeURIComponent(workspace)}` : '/farming'}>{text.back}</AtlasLinkButton></div>
+            <h1 className='place-notes__title'>{text.title}</h1>
+            <p className='place-notes__plain'>{text.intro}</p>
+            <QueryState isReady isPerforming={isLoading} hasData={!!selected} isAuthorized isSuccess={!isFailed}>
                 {selected ? <WorkspacePlaceNotes key={`${workspace}:${attachment?.kind}:${attachment?.key}:${note}`} workspaceId={selected.id} attachment={attachment} note={note} />
-                    : <Typography role='status'>{text.noWorkspace}</Typography>}
+                    : <p role='status' className='place-notes__plain'>{text.noWorkspace}</p>}
             </QueryState>
-        </Stack>
+        </section>
     );
 };

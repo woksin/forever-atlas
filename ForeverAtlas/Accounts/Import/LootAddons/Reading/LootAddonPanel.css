@@ -1,0 +1,53 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.loot-addon__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 4px);
+}
+
+.loot-addon__title {
+    margin: 0;
+    font-size: 1.25em;
+    font-weight: 500;
+}
+
+.loot-addon__subtitle {
+    margin: 0;
+    font-size: 1.143em;
+    font-weight: 500;
+}
+
+.loot-addon__text {
+    margin: 0;
+}
+
+.loot-addon__text--muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.loot-addon__list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-block: 0;
+    padding-inline-start: 20px;
+}
+
+.loot-addon__entry {
+    font-size: 0.929em;
+}
+
+.loot-addon__chip-link {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 10px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 16px;
+    font-size: 0.929em;
+    text-decoration: none;
+}

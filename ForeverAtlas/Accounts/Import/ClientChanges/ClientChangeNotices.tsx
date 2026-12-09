@@ -4,10 +4,11 @@
 import { defineTranslations } from '@cratis/arc/localization';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Stack, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { useDataQuality } from '../../../Settings/DataQuality/DataQualityContext';
 import type { ClientChangeNotice } from './ClientChanges';
+import './ClientChangeNotices.css';
 
 const clientChangeText = defineTranslations('en', {
     changed: '{observer} · Client probe no longer reports a realm name',
@@ -54,10 +55,12 @@ export const useClientChangeLabels = () => {
 export const ClientChangeNotices = ({ workspaceId }: { workspaceId?: Guid | string }) => {
     const { clientChanges } = useDataQuality();
     if (!clientChanges || clientChanges.workspaceId !== workspaceId?.toString()) return null;
-    return clientChanges.notices.map(notice => <Alert key={notice.id} severity='info'>
-        <Stack spacing={1}>
-            <Typography component='strong'>{notice.title}</Typography>
-            <Typography>{notice.description}</Typography>
-        </Stack>
-    </Alert>);
+    return clientChanges.notices.map(notice => <div key={notice.id} role='alert'>
+        <Message severity='info' live={false}>
+            <div className='client-change-notice'>
+                <strong>{notice.title}</strong>
+                <p>{notice.description}</p>
+            </div>
+        </Message>
+    </div>);
 };

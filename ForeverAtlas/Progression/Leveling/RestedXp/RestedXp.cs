@@ -36,7 +36,8 @@ public record RestedXpAlt(
     long? XpMaxAtLogout,
     bool? WasResting,
     int Pairs,
-    RestedXpRange? Forecast);
+    RestedXpRange? Forecast,
+    long? ObservedXpAtLogout = null);
 
 /// <summary>Estimated bank on logging in now, if the character has stayed offline since the observed logout.</summary>
 public record RestedXpRange(long Low, long High, bool LikelyFull, bool Wasting);
@@ -61,7 +62,7 @@ static class RestedXpRules
     {
         var snapshots = history?.Snapshots.ToArray() ?? [];
         var logout = snapshots.LastOrDefault(snapshot => snapshot.Reason == ProgressSnapshotReason.Logout);
-        var alt = new RestedXpAlt(row.Id, row.Name, row.IsDemo, logout?.At, logout?.RestedXp, logout?.XpMax, logout?.IsResting, 0, null);
+        var alt = new RestedXpAlt(row.Id, row.Name, row.IsDemo, logout?.At, logout?.RestedXp, logout?.XpMax, logout?.IsResting, 0, null, logout?.Xp);
         if (logout is null || logout != snapshots.LastOrDefault() || !CanProject(row.Level, logout, now)) return alt;
         return WithForecast(alt, logout, snapshots, now);
     }

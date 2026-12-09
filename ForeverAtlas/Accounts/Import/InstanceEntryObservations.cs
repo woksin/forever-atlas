@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -42,6 +43,7 @@ public record ObservedInstanceEntry(
         EntryInstant() > DateTimeOffset.UnixEpoch && EntryInstant() <= _latestEntry;
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("instance-entries-observed")]
 public record InstanceEntriesObserved(
     WorkspaceId WorkspaceId,

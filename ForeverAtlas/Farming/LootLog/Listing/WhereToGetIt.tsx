@@ -2,13 +2,13 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Box, Typography } from '@mui/material';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
 import { ItemSources } from './Listing';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText, FarmingText } from '../../farmingText';
+import './WhereToGetIt.css';
 
 export const lootSourceLabel = (text: FarmingText['whereToGet'], type?: string | null, id?: number | null, name?: string | null) => {
     if (!type) return text.unknownSource;
@@ -24,22 +24,22 @@ const SourceList = ({ workspaceId, itemId }: { workspaceId: Guid; itemId: number
     const locale = useLocale()?.formatLocale;
     const percent = new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 });
     return (
-        <QueryState {...result} isEmpty={!result.data.length} emptyMessage={whereToGet.empty}>
-            <Box component='ul' sx={{ my: 0.5, pl: 3 }}>
+        <QueryState {...result} hasData={result.hasData} isEmpty={!result.data.length} emptyMessage={whereToGet.empty}>
+            <ul className='where-to-get-it__sources'>
                 {result.data.map(source => (
-                    <Box component='li' key={`${source.sourceType}:${source.sourceId}:${source.mapId}`} sx={{ mb: 0.5 }}>
-                        <Typography variant='body2'>{lootSourceLabel(whereToGet, source.sourceType, source.sourceId, source.sourceName)} · {lootMapLabel(whereToGet, source.mapId)}</Typography>
-                        <Typography variant='caption' color='text.secondary' component='div'>
+                    <li key={`${source.sourceType}:${source.sourceId}:${source.mapId}`} className='where-to-get-it__source'>
+                        <p className='where-to-get-it__label'>{lootSourceLabel(whereToGet, source.sourceType, source.sourceId, source.sourceName)} · {lootMapLabel(whereToGet, source.mapId)}</p>
+                        <div className='where-to-get-it__caption'>
                             {fillTemplate(whereToGet.counts, { times: source.timesLooted.toLocaleString(locale), quantity: source.quantity.toLocaleString(locale), windows: source.windowsObserved.toLocaleString(locale) })}
-                        </Typography>
-                        <Typography variant='caption' color='text.secondary' component='div'>
+                        </div>
+                        <div className='where-to-get-it__caption'>
                             {source.observedRate == null ? whereToGet.rateUnavailable :
                                 fillTemplate(whereToGet.rate, { percent: percent.format(source.observedRate), drops: source.sampleDrops, windows: source.sampleWindows })}
-                        </Typography>
-                    </Box>
+                        </div>
+                    </li>
                 ))}
-            </Box>
-            <Typography variant='caption' color='text.secondary'>{whereToGet.caveat}</Typography>
+            </ul>
+            <span className='where-to-get-it__caption'>{whereToGet.caveat}</span>
         </QueryState>
     );
 };
@@ -48,11 +48,11 @@ export const WhereToGetIt = ({ workspaceId, itemId }: { workspaceId: Guid; itemI
     const [open, setOpen] = useState(false);
     const { whereToGet } = useTranslation(farmingText);
     return (
-        <Box component='details' onToggle={event => setOpen(event.currentTarget.open)} sx={{ py: 0.5 }}>
-            <Typography component='summary' variant='body2' sx={{ cursor: 'pointer', color: 'primary.main' }}>
+        <details className='where-to-get-it' onToggle={event => setOpen(event.currentTarget.open)}>
+            <summary className='where-to-get-it__summary'>
                 {whereToGet.summary}
-            </Typography>
+            </summary>
             {open && <SourceList key={`${workspaceId}:${itemId}`} workspaceId={workspaceId} itemId={itemId} />}
-        </Box>
+        </details>
     );
 };

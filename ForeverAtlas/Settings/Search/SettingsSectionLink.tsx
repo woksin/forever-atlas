@@ -2,8 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import type { ReactNode } from 'react';
-import { Link } from '@mui/material';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
+import { AtlasLink } from '../../Design/AtlasLink';
 
 /** Preserve an explicitly selected workspace when opening a section on the same or another Settings page. */
 export const SettingsSectionLink = ({ path, children }: { path: string; children: ReactNode }) => {
@@ -15,5 +15,5 @@ export const SettingsSectionLink = ({ path, children }: { path: string; children
         search: workspace ? `?${new URLSearchParams({ workspace })}` : '',
         hash: fragment ? `#${fragment}` : '',
     };
-    return <Link component={RouterLink} to={target}>{children}</Link>;
+    return <AtlasLink to={target}>{children}</AtlasLink>;
 };

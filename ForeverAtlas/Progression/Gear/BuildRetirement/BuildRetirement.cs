@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Progression.Catalog;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Gear.BuildRetirement;
 
@@ -19,5 +20,6 @@ public class RetireTargetBuildValidator : CommandValidator<RetireTargetBuild>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("target-build-retired")]
 public record TargetBuildRetired(GearRole Role, BuildRetirementReason Reason);

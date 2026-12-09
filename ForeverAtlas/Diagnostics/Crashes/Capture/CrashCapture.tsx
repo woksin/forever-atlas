@@ -2,10 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Component, PropsWithChildren, ReactNode, useEffect } from 'react';
-import { Alert, Button, Stack } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { diagnosticsText } from '../../diagnosticsText';
 import { BrowserCrashSource, recordBrowserCrash } from '../crashApi';
+import './CrashCapture.css';
 
 const standardErrors = new Set(['TypeError', 'RangeError', 'ReferenceError', 'SyntaxError', 'URIError', 'EvalError', 'AggregateError']);
 const category = (reason: unknown): string => {
@@ -21,7 +23,7 @@ const capture = (source: BrowserCrashSource, error: unknown) => {
     reporting = true;
     nextReportAt = performance.now() + 1000;
     // No error data is sent until the current local preference has been read. Never generate a new unhandled rejection.
-    void recordBrowserCrash(source, () => category(error)).catch(() => {}).finally(() => { reporting = false; });
+    void recordBrowserCrash(source, () => category(error)).catch(() => undefined).finally(() => { reporting = false; });
 };
 
 class CrashBoundary extends Component<PropsWithChildren<{ fallback: ReactNode }>, { failed: boolean }> {
@@ -48,10 +50,10 @@ export const CrashCapture = ({ children }: PropsWithChildren) => {
         };
     }, []);
 
-    return <CrashBoundary fallback={<Stack gap={1} sx={{ p: 2, alignItems: 'start' }}>
-        <Alert severity='error'>{text.renderFailed}</Alert>
-        <Button onClick={() => window.location.reload()}>{text.reloadApp}</Button>
-    </Stack>}>
+    return <CrashBoundary fallback={<div className='crash-capture__fallback'>
+        <div role='alert'><Message severity='error' text={text.renderFailed} live={false} /></div>
+        <Button variant='ghost' onClick={() => window.location.reload()}>{text.reloadApp}</Button>
+    </div>}>
         {children}
     </CrashBoundary>;
 };

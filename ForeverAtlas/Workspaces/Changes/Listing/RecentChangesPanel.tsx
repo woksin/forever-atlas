@@ -3,27 +3,38 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { charactersText } from '../../../Characters/charactersText';
 import { QueryState } from '../../../Design/QueryState';
 import { CharacterNames, useCharacterNames } from '../../../Farming/useCharacterNames';
 import { ItemNames, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { levelingTargetText } from '../../../Progression/Leveling/History/levelingTargetText';
 import { changesText } from '../changesText';
 import { RecentChangeKind } from '../RecentChangeKind';
 import { UndoAvailability } from '../UndoAvailability';
 import { useUndoChange } from '../useUndoChange';
+import { describeRecentChange, mergeRecentChangeDescriptions, RecentChangeModule } from './describeRecentChange';
 import { RecentChangeRow, RecentChangesInWorkspace } from './Listing';
+import './RecentChangesPanel.css';
 
 // Mirror RecentChangeRow.MaximumRows and RecentChanges.UndoWindow on the server.
 const listLength = 100;
 const windowDays = 7;
 const sourceSectionKeys = ['gold', 'professions', 'bags', 'bank'] as const;
 
+// Slices describe the changes their own history contributes in a History/recentChange.ts module of their own.
+const descriptions = mergeRecentChangeDescriptions(
+    import.meta.glob<RecentChangeModule>('../../../**/History/recentChange.ts', { eager: true }));
+
 type Text = ReturnType<typeof changesText.forLocale>;
 
-const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
+const templateOf = (kind: RecentChangeKind, kinds: Text['kinds'], locale: string | undefined): string => {
     switch (kind) {
+    // Leveling rows without a change key (history written before keys) keep their wording, now owned by the leveling slice.
+    case RecentChangeKind.levelingTargetSet: return levelingTargetText.forLocale(locale ?? 'en').changes.set;
+    case RecentChangeKind.levelingTargetCleared: return levelingTargetText.forLocale(locale ?? 'en').changes.cleared;
     case RecentChangeKind.goalDefined: return kinds.goalDefined;
     case RecentChangeKind.goalRenamed: return kinds.goalRenamed;
     case RecentChangeKind.goalEdited: return kinds.goalEdited;
@@ -94,8 +105,6 @@ const templateOf = (kind: RecentChangeKind, kinds: Text['kinds']): string => {
     case RecentChangeKind.rosterPlanSet: return kinds.rosterPlanSet;
     case RecentChangeKind.rosterPlanCleared: return kinds.rosterPlanCleared;
     case RecentChangeKind.farmRouteVersionChanged: return kinds.farmRouteVersionChanged;
-    case RecentChangeKind.levelingTargetSet: return kinds.levelingTargetSet;
-    case RecentChangeKind.levelingTargetCleared: return kinds.levelingTargetCleared;
     case RecentChangeKind.encounterPrepNoteSaved: return kinds.encounterPrepNoteSaved;
     case RecentChangeKind.encounterPrepNoteRemoved: return kinds.encounterPrepNoteRemoved;
     case RecentChangeKind.reputationTurnInSaved: return kinds.reputationTurnInSaved;
@@ -133,7 +142,7 @@ const Changes = ({ workspaceId }: { workspaceId: Guid }) => {
     const undoing = useUndoChange(workspaceId);
     const rows = result.data.filter(row => row.workspaceId.toString() === workspaceId.toString());
 
-    const describe = (row: RecentChangeRow) => format.fill(templateOf(row.kind, text.kinds), {
+    const describe = (row: RecentChangeRow) => format.fill(describeRecentChange(row, descriptions, format.locale, () => templateOf(row.kind, text.kinds, format.locale)), {
         name: row.goalName ?? '',
         prior: row.priorGoalName ?? '',
         count: row.goalCount,
@@ -147,31 +156,36 @@ const Changes = ({ workspaceId }: { workspaceId: Guid }) => {
     });
 
     return <>
-        {undoing.error && <Alert severity='error' onClose={undoing.clear}>{undoing.error}</Alert>}
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+        {undoing.error && (
+            <div className='recent-changes__error'>
+                <Message severity='error' text={undoing.error} />
+                <Button size='small' variant='ghost' onClick={undoing.clear} label={text.dismissError} />
+            </div>
+        )}
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
             isEmpty={!rows.length} emptyMessage={format.fill(text.empty, { days: windowDays })}>
-            <Box component='ul' aria-label={text.title} sx={{ m: 0, p: 0, listStyle: 'none', display: 'flex', flexDirection: 'column', gap: 1 }}>
+            <ul aria-label={text.title} className='recent-changes__list'>
                 {rows.map(row => {
                     const change = describe(row);
                     const state = stateOf(row.undo, text.states);
                     return (
-                        <Stack key={row.id} component='li' direction='row' spacing={1.5} sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-                            <Box sx={{ flex: '1 1 260px', minWidth: 0 }}>
-                                <Typography>{change}</Typography>
-                                <Typography variant='body2' color='text.secondary'>
+                        <li key={row.id} className='recent-changes__row'>
+                            <div className='recent-changes__summary'>
+                                <p className='recent-changes__text'>{change}</p>
+                                <p className='recent-changes__text recent-changes__secondary'>
                                     {format.instant(row.at)}{state ? ` · ${state}` : ''}
-                                </Typography>
-                            </Box>
-                            {row.undoOf !== undefined && row.undoOf !== null && <Chip size='small' label={text.undoOf} />}
+                                </p>
+                            </div>
+                            {row.undoOf !== undefined && row.undoOf !== null && <Tag value={text.undoOf} />}
                             {row.undo === UndoAvailability.available && (
-                                <Button variant='outlined' size='small' disabled={undoing.busy}
+                                <Button variant='outline' size='small' disabled={undoing.busy}
                                     aria-label={format.fill(text.undoLabel, { change })}
-                                    onClick={() => { void undoing.undo(row.id, row.streamId); }}>{text.undo}</Button>
+                                    onClick={() => { void undoing.undo(row.id, row.streamId); }} label={text.undo} />
                             )}
-                        </Stack>
+                        </li>
                     );
                 })}
-            </Box>
+            </ul>
         </QueryState>
     </>;
 };
@@ -181,12 +195,12 @@ export const RecentChangesPanel = ({ workspaceId }: { workspaceId?: Guid }) => {
     const text = useTranslation(changesText);
     const format = useMessageFormat();
     return (
-        <Stack spacing={1.5}>
-            <Typography color='text.secondary'>{format.fill(text.intro, { count: listLength, days: windowDays })}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.notCovered}</Typography>
+        <div className='recent-changes'>
+            <p className='recent-changes__text recent-changes__secondary'>{format.fill(text.intro, { count: listLength, days: windowDays })}</p>
+            <p className='recent-changes__text recent-changes__secondary recent-changes__small'>{text.notCovered}</p>
             {workspaceId
                 ? <Changes key={workspaceId.toString()} workspaceId={workspaceId} />
-                : <Typography color='text.secondary'>{text.selectWorkspace}</Typography>}
-        </Stack>
+                : <p className='recent-changes__text recent-changes__secondary'>{text.selectWorkspace}</p>}
+        </div>
     );
 };

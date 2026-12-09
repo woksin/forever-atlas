@@ -2,6 +2,7 @@ using Cratis.Monads;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.Reminders.Advancing;
 
@@ -31,5 +32,6 @@ public record AdvanceReminder(ReminderId ReminderId, DateTimeOffset OccurrenceDu
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("reminder-occurrence-advanced")]
 public record ReminderOccurrenceAdvanced(DateTimeOffset DueAt, DateTimeOffset NextDueAt, bool Skipped);

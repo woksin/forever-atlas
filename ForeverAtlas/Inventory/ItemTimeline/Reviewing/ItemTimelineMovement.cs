@@ -8,6 +8,7 @@ using ForeverAtlas.Ledger.Journalator;
 using ForeverAtlas.Ledger.OwnTransfers;
 using ForeverAtlas.Market.Selling.Outcomes;
 using ForeverAtlas.Market.Selling.PriceBands;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Inventory.ItemTimeline.Reviewing;
@@ -57,12 +58,15 @@ internal sealed record ItemTimelineMovement(CharacterId CharacterId, ItemTimelin
         yield return new(transfer.Recipient, new(ItemTimelineEvidenceKind.MailPickedUp, receipt.CompletedAt, count), count, MailboxDelta: -count);
     }
 
-    static IObservable<IEnumerable<ItemTimelineMovement>> Auctions(WorkspaceId workspaceId, int itemId, IReadModels models) =>
-        Observable.CombineLatest(
+    static IObservable<IEnumerable<ItemTimelineMovement>> Auctions(WorkspaceId workspaceId, int itemId, IReadModels models)
+    {
+        var item = new ItemKey(itemId);
+        return Observable.CombineLatest(
             models.Observe<ObservedListingLog>(row => row.WorkspaceId == workspaceId && !row.IsSample),
-            models.Observe<AuctionMailOutcome>(row => row.WorkspaceId == workspaceId && row.ItemId == itemId && !row.IsSample),
+            models.Observe<AuctionMailOutcome>(row => row.WorkspaceId == workspaceId && row.ItemId == item && !row.IsSample),
             models.Observe<ReturnedAuctionMail>(row => row.WorkspaceId == workspaceId && row.ItemId == itemId && !row.IsSample),
             (logs, invoices, returns) => ListingSightings(logs, itemId).Concat(invoices.Select(Invoice)).Concat(returns.Select(Return)));
+    }
 
     static IEnumerable<ItemTimelineMovement> ListingSightings(IEnumerable<ObservedListingLog> logs, int itemId) =>
         logs.SelectMany(log => log.Listings.Where(listing => listing.ItemId == itemId).Select(listing =>

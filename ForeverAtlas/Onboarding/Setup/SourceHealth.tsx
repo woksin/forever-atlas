@@ -1,12 +1,13 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Alert, Stack, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { onboardingText } from '../onboardingText';
 import { ImportBatch, ImportHistory } from '../../Accounts/Import/History/History';
+import './SourceHealth.css';
 
 export const SourceHealth = ({ workspace }: { workspace?: Guid }) => {
     const { sourceHealth: text } = useTranslation(onboardingText);
@@ -23,23 +24,27 @@ export const SourceHealth = ({ workspace }: { workspace?: Guid }) => {
         if (!synced || new Date(batch.importedAt) > new Date(synced.importedAt)) connector.set(batch.sourceName, batch);
         if (!batch.isDemo && (!latestConnectorImport || new Date(batch.importedAt) > new Date(latestConnectorImport.importedAt))) latestConnectorImport = batch;
     }
-    if (!workspace) return <Typography color='text.secondary'>{text.chooseWorkspace}</Typography>;
-    if (history.isPerforming && !history.hasData) return <Typography color='text.secondary'>{text.reading}</Typography>;
-    if (!history.isSuccess) return <Alert severity='warning'>{text.unavailable}</Alert>;
+    if (!workspace) return <p className='source-health__copy source-health__muted'>{text.chooseWorkspace}</p>;
+    if (history.isPerforming && !history.hasData) return <p className='source-health__copy source-health__muted'>{text.reading}</p>;
+    if (!history.isSuccess) return (
+        <div role='alert'>
+            <Message severity='warn' live={false} text={text.unavailable} className='source-health__warning' />
+        </div>
+    );
     return (
-        <Stack gap={1}>
-            {latestConnectorImport && <Typography variant='body2' color='text.secondary'>
+        <div className='source-health'>
+            {latestConnectorImport && <p className='source-health__copy source-health__caption'>
                 {format.fill(text.importNotice, { when: format.dateTime(latestConnectorImport.importedAt) })}
-            </Typography>}
-            {latest.size === 0 && <Typography>{text.never}</Typography>}
+            </p>}
+            {latest.size === 0 && <p className='source-health__copy'>{text.never}</p>}
             {Array.from(latest).map(([name, batch]) => {
                 const synced = connector.get(name);
-                return <Typography key={name}>
+                return <p className='source-health__copy' key={name}>
                     {format.fill(text.line, { name, demo: batch.isDemo ? text.demo : '', imported: format.dateTime(batch.importedAt), snapshot: format.dateTime(batch.exportedAt) })}
                     {format.fill(text.connector, { value: synced ? format.dateTime(synced.importedAt) : text.noConnector })}
-                </Typography>;
+                </p>;
             })}
-            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
-        </Stack>
+            <p className='source-health__copy source-health__caption'>{text.note}</p>
+        </div>
     );
 };

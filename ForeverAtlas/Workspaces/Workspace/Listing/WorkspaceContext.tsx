@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Chip } from '@mui/material';
+import { Tag } from '@cratis/components/Display';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workspacesText } from '../../workspacesText';
@@ -22,5 +22,5 @@ export const WorkspaceContext = () => {
 export const DemoBadge = () => {
     const { context: text } = useTranslation(workspacesText);
     const { selected } = useSelectedWorkspace();
-    return selected?.isDemo ? <Chip size='small' color='warning' label={text.demoData} /> : null;
+    return selected?.isDemo ? <Tag severity='warn' value={text.demoData} /> : null;
 };

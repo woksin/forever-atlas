@@ -53,7 +53,7 @@ internal sealed record RestockConsumptionEvidence(
 
     static IEnumerable<(CharacterId CharacterId, int ItemId, DateTimeOffset At)> AuctionMovements(
         IEnumerable<AuctionMailOutcome> invoices, IEnumerable<ReturnedAuctionMail> returns, IEnumerable<JournalatorLogBook> journals) =>
-        invoices.Select(invoice => (invoice.CharacterId, invoice.ItemId, At: invoice.ObservedAt))
+        invoices.Select(invoice => (invoice.CharacterId, ItemId: invoice.ItemId?.Value, At: invoice.ObservedAt))
             .Concat(returns.Select(mail => (mail.CharacterId, mail.ItemId, At: mail.ObservedAt)))
             .Concat(from book in journals from log in book.Logs from row in log.Rows select (log.CharacterId, row.ItemId, row.At))
             .Where(row => row.ItemId is > 0).Select(row => (row.CharacterId, row.ItemId!.Value, row.At));

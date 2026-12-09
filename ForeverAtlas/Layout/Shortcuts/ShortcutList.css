@@ -1,0 +1,49 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.shortcut-list__intro {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    color: var(--atlas-secondary);
+}
+
+.shortcut-list__rows {
+    margin: 0.5rem 0 0;
+}
+
+.shortcut-list__row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    padding-block: 0.25rem;
+}
+
+.shortcut-list__label {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.shortcut-list__keys {
+    margin: 0;
+    white-space: nowrap;
+}
+
+.shortcut-list__key {
+    padding-inline: 0.25rem;
+    border: 1px solid var(--atlas-border);
+    border-radius: 4px;
+}
+
+.shortcut-list__key + .shortcut-list__key {
+    margin-inline-start: 0.25rem;
+}
+
+.shortcut-disclosure {
+    margin-block-start: 1rem;
+}
+
+.shortcut-disclosure__summary {
+    cursor: pointer;
+    color: var(--atlas-primary);
+    margin-block-end: 0.5rem;
+}

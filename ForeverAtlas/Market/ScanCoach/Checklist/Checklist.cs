@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Inventory.OutgoingMail.Transit;
 using ForeverAtlas.Market.Prices.SourceObservations;
 using ForeverAtlas.Market.Sources.WorkspaceScans;
@@ -18,6 +19,7 @@ public record ScanChecklistPage(WorkspaceId WorkspaceId, MarketKey MarketKey, in
 {
     const int PageSize = 25;
 
+    [NotAnExport("Live rescan checklist for the market screen, not a portable export.")]
     public static ISubject<IEnumerable<ScanChecklistPage>> ScanChecklistInMarket(
         WorkspaceId workspaceId, MarketKey marketKey, int cadenceHours, int pageIndex, IReadModels models, TimeProvider clock) =>
         (workspaceId is null || workspaceId == WorkspaceId.NotSet || marketKey is not { Value.Length: > 0 } || cadenceHours is < 1 or > 720

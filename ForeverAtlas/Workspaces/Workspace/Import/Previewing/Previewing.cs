@@ -1,3 +1,5 @@
+using Cratis.Types;
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Validation;
@@ -16,21 +18,16 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Previewing;
 public record PreviewWorkspaceImport([property: NotAudited] string Content)
 {
     [Unprotected("Preview is advisory and appends no events; confirmation protects the import decision.")]
-    public async Task<Result<WorkspaceImportPreview, ValidationResult>> Provide(IReadModels rm, IOptions<JsonOptions> json, MarketProviderRegistry providers, CancellationToken cancellationToken)
+    public async Task<Result<WorkspaceImportPreview, ValidationResult>> Provide(IReadModels rm, IOptions<JsonOptions> json, MarketProviderRegistry providers, IInstancesOf<IWorkspaceBackupSection> sections, CancellationToken cancellationToken)
     {
-        if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal) is not { } document)
+        if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal, sections) is not { } document)
             return ValidationResult.Error(refusal!, [nameof(Content)]);
 
         // A session read folds the workspace's events instead of waiting for its materialized row.
         var workspace = WorkspaceImportPlan.WorkspaceFor(document.Fingerprint);
         var existing = await rm.GetInstanceById<WorkspaceContents>(workspace.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
-        FarmSessionBackupKeys? keys = null;
-        if (document.Export.FarmSessions is { Length: > 0 })
-        {
-            var index = await rm.GetInstanceById<FarmSessionBackupIndex>(workspace.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
-            keys = await FarmSessionBackupKeys.ReadAsync(workspace, rm, index, cancellationToken);
-        }
-        var destination = new WorkspaceImportDestination(WorkspaceImportReading.PreviewName, existing, FarmSessions: keys);
+        var destination = new WorkspaceImportDestination(WorkspaceImportReading.PreviewName, existing,
+            Preloads: await WorkspaceImportReading.LoadPreloadsAsync(document, workspace, cancellationToken));
         if (WorkspaceImportPlan.BuildForDestination(document, destination, out refusal, providers) is not { } plan)
             return ValidationResult.Error(refusal!, [nameof(Content)]);
 

@@ -1,7 +1,6 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Stack, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
@@ -9,6 +8,7 @@ import { useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { watchlistText } from '../watchlistText';
 import { AlertsInMarket } from './Listing';
 import { AlertRow } from './AlertRow';
+import '../Watchlist.css';
 
 interface AlertInboxProps {
     workspaceId: string;
@@ -22,14 +22,14 @@ export const AlertInbox = ({ workspaceId, marketKey }: AlertInboxProps) => {
     const rows = result.data.filter(row => row.workspaceId.toString() === workspaceId && row.marketKey === marketKey);
 
     return (
-        <Stack component='section' aria-labelledby='watchlist-alerts-title' spacing={1.5}>
-            <Typography id='watchlist-alerts-title' variant='h6' component='h2'>{text.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.explanation}            </Typography>
-            <QueryState {...result} isEmpty={!rows.length} emptyMessage={text.empty}>
-                <Stack component='ul' spacing={1} sx={{ p: 0, m: 0, listStyle: 'none' }}>
+        <section aria-labelledby='watchlist-alerts-title' className='watchlist-panel'>
+            <h2 id='watchlist-alerts-title' className='watchlist-title'>{text.title}</h2>
+            <p className='watchlist-hint'>{text.explanation}</p>
+            <QueryState {...result} hasData={result.hasData} isEmpty={!rows.length} emptyMessage={text.empty}>
+                <ul className='watchlist-list'>
                     {rows.map(row => <AlertRow key={`${row.itemId}:${row.observationKey ?? ''}`} row={row} names={names} />)}
-                </Stack>
+                </ul>
             </QueryState>
-        </Stack>
+        </section>
     );
 };

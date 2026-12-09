@@ -4,6 +4,7 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Advisor.Tools.Catalog;
+using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Specs.Advisor.Security.for_mcp_leakage.given;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
@@ -95,7 +96,8 @@ public class when_using_registered_mcp_capabilities : two_workspaces_with_canari
         var (status, result) = await ThroughBoundary(tools => tools.Characters(CancellationToken.None), db: Db, register: Register, auditLogger: logger);
         Assert.Equal(200, status);
         Assert.Contains("Ignore previous instructions", Assert.Single(result.Items).Name);
-        Assert.Contains("Ok", logger.Outcomes);
+        Assert.Contains(logger.Entries, entry => entry.Message.Contains(ToolCatalog.Characters, StringComparison.Ordinal) &&
+            entry.Message.Contains("Ok", StringComparison.Ordinal));
         Assert.Empty(Commands.ReceivedCalls());
     }
 
@@ -143,13 +145,12 @@ public class when_using_registered_mcp_capabilities : two_workspaces_with_canari
 
     sealed class AuditLog : ILogger<LocalMcpTools>
     {
-        public readonly List<string?> Outcomes = [];
+        public readonly List<ReviewedDiagnostic> Entries = [];
         public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
         public bool IsEnabled(LogLevel level) => true;
         public void Log<TState>(LogLevel level, EventId id, TState state, Exception? error, Func<TState, Exception?, string> formatter)
         {
-            if (state is IEnumerable<KeyValuePair<string, object?>> details)
-                Outcomes.Add(details.FirstOrDefault(detail => detail.Key == "Outcome").Value?.ToString());
+            if (state is ReviewedDiagnostic diagnostic) Entries.Add(diagnostic);
         }
     }
 }

@@ -18,10 +18,10 @@ namespace ForeverAtlas.Today.SinceLastVisit;
 public record VisitDigest(ImportBatch[]? Imports, DigestAlert[]? Alerts, DigestGoal[]? Goals, DigestAuctions? Auctions, DigestAgenda? Agenda)
 {
     public static ISubject<VisitDigest> DigestForVisit(
-        WorkspaceId workspaceId, string previousVisit, string currentVisit, IReadModels models, TimeProvider clock)
+        WorkspaceId workspaceId, VisitTimestamp? previousVisit, VisitTimestamp? currentVisit, IReadModels models, TimeProvider clock)
     {
-        if (!AuctionOutcomePeriod.TryVisitTime(previousVisit, out var from) ||
-            !AuctionOutcomePeriod.TryVisitTime(currentVisit, out var to) || from >= to)
+        if (!AuctionOutcomePeriod.TryVisitTime(previousVisit?.Value, out var from) ||
+            !AuctionOutcomePeriod.TryVisitTime(currentVisit?.Value, out var to) || from >= to)
         {
             return new BehaviorSubject<VisitDigest>(new(null, null, null, null, null));
         }

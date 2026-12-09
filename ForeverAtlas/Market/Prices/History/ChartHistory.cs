@@ -1,5 +1,6 @@
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Opportunities.Sources;
+using ForeverAtlas.Market.Providers;
 
 namespace ForeverAtlas.Market.Prices.History;
 

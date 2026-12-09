@@ -19,7 +19,7 @@ public enum BacktestStatus
 public record BacktestRun(
     BacktestId Id,
     WorkspaceId WorkspaceId,
-    MarketKey Market,
+    ForecastSeriesKey Market,
     IEnumerable<PriceItemKey> Items,
     ForecastHorizon Horizon,
     DateTimeOffset From,
@@ -38,11 +38,14 @@ public record BacktestRun(
     public static ISubject<IEnumerable<BacktestRun>> BacktestsInWorkspace(WorkspaceId workspaceId, IReadModels readModels) =>
         readModels.Observe<BacktestRun>(run => run.WorkspaceId == workspaceId);
 
+    public static async Task<BacktestRun?> BacktestByIdInWorkspace(BacktestId id, WorkspaceId workspaceId, IReadModels readModels) =>
+        await readModels.GetInstanceById<BacktestRun>(id.Value) is { } run && run.WorkspaceId == workspaceId ? run : null;
+
     public static BacktestRun Reduce(BacktestRequested requested, BacktestRun? current, EventContext context) =>
         current ?? new(
             new BacktestId(Guid.Parse(context.EventSourceId.Value)),
             requested.WorkspaceId,
-            requested.Market,
+            new(requested.Market?.Value ?? string.Empty),
             requested.Items,
             requested.Horizon,
             requested.From,

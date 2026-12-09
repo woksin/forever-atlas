@@ -1,0 +1,62 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.diagnostics-page {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.diagnostics-page__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.diagnostics-page__heading {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.diagnostics-page__status,
+.diagnostics-page__note {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.diagnostics-page__not-recorded {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.diagnostics-page__nested {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-inline-start: 16px;
+}
+
+.diagnostics-page__entry {
+    margin: 0;
+}
+
+.diagnostics-page__bundle[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.diagnostics-page__actions {
+    display: flex;
+}
+
+.diagnostics-page__actions > button {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .diagnostics-page__actions > button {
+        inline-size: auto;
+    }
+}

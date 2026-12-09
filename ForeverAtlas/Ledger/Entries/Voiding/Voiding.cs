@@ -1,4 +1,5 @@
 using Cratis.Monads;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Ledger.Entries.Voiding;
 
@@ -14,5 +15,6 @@ public record VoidLedgerEntry(LedgerEntryId EntryId)
             : ValidationResult.Error("Only an entry that is still in the ledger can be voided.", [nameof(EntryId)]);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("ledger-entry-voided")]
 public record LedgerEntryVoided;

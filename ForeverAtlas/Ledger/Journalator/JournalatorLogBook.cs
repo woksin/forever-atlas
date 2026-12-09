@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Ledger.Journalator;
 
@@ -31,6 +32,7 @@ public sealed record JournalatorLogRow(
 
 public sealed record JournalatorCharacterLog(string SourceCharacterKey, CharacterId CharacterId, string Source, JournalatorLogRow[] Rows);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("journalator-auction-log-imported")]
 public record JournalatorAuctionLogImported(string Source, string SourceCharacterKey, CharacterId CharacterId, JournalatorLogRow[] Rows);
 

@@ -7,14 +7,16 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.Events.Constraints;
 using Cratis.Monads;
+using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Market.Opportunities.Plans.Linking;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market.Opportunities.Plans.Unlinking;
 
 [Command]
-public record UnlinkOpportunityLedgerEntry(WorkspaceId WorkspaceId, OpportunityPlanId PlanId, string LedgerEntryId) : ICanProvideEventSourceId
+public record UnlinkOpportunityLedgerEntry(WorkspaceId WorkspaceId, OpportunityPlanId PlanId, CashFlowKey LedgerEntryId) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => PlanId is null ? EventSourceId.Unspecified : PlanId;
 
@@ -23,15 +25,17 @@ public record UnlinkOpportunityLedgerEntry(WorkspaceId WorkspaceId, OpportunityP
     {
         if (!PlanTransitions.OwnsPlan(workspace, WorkspaceId, plan, PlanId))
             return ValidationResult.Error("Choose an opportunity plan in this workspace.", [nameof(PlanId)]);
-        if (!OpportunityLedgerCash.IsKey(LedgerEntryId))
+        var key = LedgerEntryId?.Value ?? string.Empty;
+        if (!OpportunityLedgerCash.IsKey(key))
             return ValidationResult.Error("Choose a linked cash flow.", [nameof(LedgerEntryId)]);
-        return plan!.LedgerEntryIds.Contains(LedgerEntryId, StringComparer.Ordinal)
-            ? Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([new(PlanId, new OpportunityPlanLedgerUnlinked(LedgerEntryId))])
+        return plan!.LedgerEntryIds.Contains(key, StringComparer.Ordinal)
+            ? Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([new(PlanId, new OpportunityPlanLedgerUnlinked(key))])
             : PlanTransitions.Unchanged();
     }
 }
 
 /// <summary>Releases only the specified flow so the player can correct the attribution.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("opportunity-plan-ledger-unlinked")]
 [RemoveConstraint(OpportunityPlanLedgerLinked.ConstraintName, Properties = [nameof(OpportunityPlanLedgerUnlinked.LedgerEntryId)])]
 public record OpportunityPlanLedgerUnlinked(string LedgerEntryId);

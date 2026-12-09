@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import type { EquippedSlot } from '../../Roster/Detail/EquipmentQuery';
+import type { EquippedItem as EquippedSlot } from '../../../Accounts/Import/AccountExport';
 
 interface SlotDurability {
     slot: number;

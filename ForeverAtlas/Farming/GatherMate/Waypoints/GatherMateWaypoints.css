@@ -1,0 +1,50 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.gather-mate-waypoints__body {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.gather-mate-waypoints__body--muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.gather-mate-waypoints__caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.gather-mate-waypoints__caption--muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.gather-mate-waypoints__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.gather-mate-waypoints__row {
+    display: flex;
+    gap: 8px;
+}
+
+.gather-mate-waypoints__row--wrap {
+    flex-wrap: wrap;
+}
+
+.gather-mate-waypoints__commands {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.gather-mate-waypoints__commands textarea {
+    font-family: var(--cratis-font-mono);
+}
+
+.gather-mate-waypoints__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}

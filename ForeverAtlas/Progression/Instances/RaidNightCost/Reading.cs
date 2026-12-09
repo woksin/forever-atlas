@@ -6,6 +6,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.ItemCatalog.VendorFloor;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Entries;
+using ForeverAtlas.Market;
 using ForeverAtlas.Progression.CombatLogs.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -21,8 +22,8 @@ public record RaidNightItem(int ItemId, long Quantity, RaidNightRange? Value, st
 /// <summary>Known parts of one owned character's raid night, not a complete expense statement.</summary>
 [ReadModel]
 public record RaidNightCostReading(
-    CharacterId CharacterId, string CharacterName, string Date,
-    RaidNightAttendance[] Attendance, string? Market,
+    CharacterId CharacterId, CharacterName CharacterName, RaidNightDate Date,
+    RaidNightAttendance[] Attendance, MarketKey? Market,
     RaidNightItem[] Consumables, RaidNightRange? ConsumableValue,
     RaidNightRange? RepairSpend, DateTimeOffset? LastRepairAt, RaidNightRange? RepairQuote, DateTimeOffset? RepairQuotedAt,
     RaidNightRange? GdkpPaid, RaidNightItem[] Loot, RaidNightRange? LootVendorValue, RaidNightRange? LootCoin, DateTimeOffset? LastLootCoinAt,

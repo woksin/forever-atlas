@@ -24,7 +24,7 @@ internal static class LoginRouteReasons
         (sources.Timers ?? []).Select(timer => Timer(timer, now)).OfType<LoginCandidate>()
             .Concat((sources.Reminders ?? []).Select(reminder => DueReminder(reminder, now)).OfType<LoginCandidate>())
             .Concat((sources.Mail ?? []).Select(mail => Mail(mail, now)).OfType<LoginCandidate>())
-            .Concat(MailboxGold.Summarize(sources.Inbox ?? [], now).Where(mail => mail.Copper > 0).Select(mail => WaitingGold(mail, now)))
+            .Concat(MailboxGold.Summarize(sources.Inbox ?? [], now).Where(mail => mail.Copper?.Value > 0).Select(mail => WaitingGold(mail, now)))
             .Concat((sources.Equipment ?? []).Select(equipment => Repair(equipment, now, repairThreshold)).OfType<LoginCandidate>())
             .Concat((sources.Storage ?? []).Select(capacity => Bags(capacity, now)).OfType<LoginCandidate>())
             .Concat(ActiveAuctions(sources.Auctions ?? [], now))

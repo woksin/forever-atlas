@@ -18,7 +18,7 @@ export const ProfessionsSection = ({ characterId, workspaceId }: HubProps) => {
     const unknownTime = hub.unknownTime;
     const format = useMessageFormat();
     const [result] = MatrixForWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
-    const data = result.hasData ? result.data : undefined;
+    const data = result.isReady && result.hasData ? result.data : undefined;
     const mine = data?.characters.find(character => character.characterId.toString() === characterId);
     const professions = mine?.professions ?? [];
     const cooldowns = (data?.cooldowns ?? []).filter(cooldown => cooldown.characterId.toString() === characterId);

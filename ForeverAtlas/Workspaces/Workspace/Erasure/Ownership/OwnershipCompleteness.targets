@@ -3,7 +3,6 @@
         <ParameterGroup>
             <Sources ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true" />
             <Rules ParameterType="System.String" Required="true" />
-            <Reactor ParameterType="System.String" Required="true" />
         </ParameterGroup>
         <Task>
             <Using Namespace="System" />
@@ -37,17 +36,14 @@
                 }
                 var rules = new HashSet<string>(Regex.Matches(File.ReadAllText(Rules), "\\[\"([^\"]+)\"\\]\\s*=\\s*EventOwnership\\.")
                     .Cast<Match>().Select(match => match.Groups[1].Value), StringComparer.Ordinal);
-                var observed = new HashSet<string>(Regex.Matches(File.ReadAllText(Reactor), @"\[Observes<global::([\w.]+)>\]")
-                    .Cast<Match>().Select(match => match.Groups[1].Value), StringComparer.Ordinal);
                 foreach (var entry in eventTypes)
-                    if (!rules.Remove(entry.Key) || !observed.Remove(entry.Value)) Log.LogError("Missing workspace erasure ownership rule or index observation for " + entry.Key);
-                foreach (var name in rules.Concat(observed)) Log.LogError("Stale workspace erasure ownership entry: " + name);
+                    if (!rules.Remove(entry.Key)) Log.LogError("Missing workspace erasure ownership rule for " + entry.Key);
+                foreach (var name in rules) Log.LogError("Stale workspace erasure ownership entry: " + name);
             ]]></Code>
         </Task>
     </UsingTask>
     <Target Name="VerifyWorkspaceEventOwnership" BeforeTargets="CoreCompile">
         <CheckWorkspaceEventOwnership Sources="@(Compile)"
-                                     Rules="$(MSBuildThisFileDirectory)EventOwnershipRules.cs"
-                                     Reactor="$(MSBuildThisFileDirectory)WorkspaceSourceIndex.cs" />
+                                     Rules="$(MSBuildThisFileDirectory)EventOwnershipRules.cs" />
     </Target>
 </Project>

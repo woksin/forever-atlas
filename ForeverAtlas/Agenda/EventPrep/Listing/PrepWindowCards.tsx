@@ -6,7 +6,9 @@ import type { ReactNode } from 'react';
 import { usePriceHistoryText } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Chip, Paper, Stack, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
+import '../../agenda.css';
 import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRelative } from '../../../Design/format';
@@ -72,13 +74,13 @@ interface BuyListLinesProps {
 
 const BuyListLines = ({ itemIds, lines, list, scope, hasMarket }: BuyListLinesProps) => {
     const text = useTranslation(prepWindowText);
-    if (!itemIds.length) return <Typography variant='body2'>{text.noItems}</Typography>;
-    const items = <Box component='ul' sx={{ my: 0, pl: 3 }}>
-        {lines.map((line, index) => <Typography component='li' variant='body2' key={itemIds[index]}>{line}</Typography>)}
-    </Box>;
+    if (!itemIds.length) return <p className='agenda-text agenda-text--small'>{text.noItems}</p>;
+    const items = <ul className='agenda-list agenda-list--flush'>
+        {lines.map((line, index) => <li className='agenda-text agenda-text--small' key={itemIds[index]}>{line}</li>)}
+    </ul>;
     return <>
-        <Typography variant='caption' color='text.secondary'>{scope}</Typography>
-        <QueryState {...list.wanted}>{hasMarket ? <QueryState {...list.prices}>{items}</QueryState> : items}</QueryState>
+        <span className='agenda-caption agenda-secondary'>{scope}</span>
+        <QueryState {...list.wanted} hasData={list.wanted.hasData}>{hasMarket ? <QueryState {...list.prices} hasData={list.prices.hasData}>{items}</QueryState> : items}</QueryState>
     </>;
 };
 
@@ -107,23 +109,23 @@ const PrepWindowCard = ({ window, now, list, scope, hasMarket, controls }: CardP
     const items = itemIds.length ? [scope, ...lines] : [text.noItems];
     const copied = [title, dates, open, source, placeLine, noteLine, reminder, text.list, ...items].filter(Boolean).join('\n');
 
-    return <Paper variant='outlined' sx={{ p: 1.5, overflowWrap: 'anywhere' }}>
-        <Stack spacing={0.75}>
-            <Stack direction='row' gap={1} flexWrap='wrap' alignItems='center'>
-                <Typography component='h3' variant='h6'>{title}</Typography>
-                {open && <Chip size='small' label={open} />}
-            </Stack>
-            <Typography>{dates}</Typography>
-            <Typography variant='body2' color='text.secondary'>{source}</Typography>
-            <Typography variant='body2'>{placeLine}</Typography>
-            {noteLine && <Typography variant='body2'>{noteLine}</Typography>}
-            <Typography variant='body2'>{reminder}</Typography>
-            <Typography component='h4' variant='subtitle2'>{text.list}</Typography>
+    return <Surface as='div' className='agenda-panel agenda-panel--card agenda-wrap'>
+        <div className='agenda-stack agenda-stack--tight'>
+            <div className='agenda-inline'>
+                <h3 className='agenda-heading'>{title}</h3>
+                {open && <Tag severity='secondary' value={open} />}
+            </div>
+            <p className='agenda-text'>{dates}</p>
+            <p className='agenda-text agenda-text--small agenda-secondary'>{source}</p>
+            <p className='agenda-text agenda-text--small'>{placeLine}</p>
+            {noteLine && <p className='agenda-text agenda-text--small'>{noteLine}</p>}
+            <p className='agenda-text agenda-text--small'>{reminder}</p>
+            <h4 className='agenda-heading agenda-heading--minor'>{text.list}</h4>
             <BuyListLines itemIds={itemIds} lines={lines} list={list} scope={scope} hasMarket={hasMarket} />
             {copyReady && <PrintActions audience={ExportAudience.Private} text={copied} print={!!controls} />}
             {controls?.(window)}
-        </Stack>
-    </Paper>;
+        </div>
+    </Surface>;
 };
 
 export const PrepWindowCards = ({ workspaceId, windows, now, controls }: Props) => {
@@ -135,11 +137,11 @@ export const PrepWindowCards = ({ workspaceId, windows, now, controls }: Props) 
     const list = useBuyList(workspaceId, now, windows.some(window => window.details.itemIds.length > 0) ? market?.key : undefined);
     const scope = market ? format.fill(text.market, { market: market.label }) : text.noMarket;
 
-    return <Stack spacing={1}>
-        {controls && realMarkets.length > 1 && <Box className='atlas-no-print'>
+    return <div className='agenda-stack agenda-stack--tight'>
+        {controls && realMarkets.length > 1 && <div className='atlas-no-print'>
             <MarketSelector markets={realMarkets} selected={market} onSelect={select} />
-        </Box>}
+        </div>}
         {windows.map(window => <PrepWindowCard key={String(window.id)} window={window} now={now}
             list={list} scope={scope} hasMarket={!!market} controls={controls} />)}
-    </Stack>;
+    </div>;
 };

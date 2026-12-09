@@ -16,6 +16,7 @@ using ForeverAtlas.Inventory.Availability.Listing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Storage.Capacity;
+using ForeverAtlas.Market;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Sources.Health;
 using ForeverAtlas.Professions.Matrix.Records;
@@ -34,9 +35,9 @@ public record LoginRoutePlan(DateTimeOffset AsOf, int? AvailableMinutes, LoginRo
     static readonly TimeSpan _refreshInterval = TimeSpan.FromMinutes(1);
     static readonly TimeSpan _initialReadLimit = TimeSpan.FromSeconds(4);
 
-    public static ISubject<LoginRoutePlan> LoginRouteInWorkspace(WorkspaceId workspaceId, string marketKey, int repairThreshold,
+    public static ISubject<LoginRoutePlan> LoginRouteInWorkspace(WorkspaceId workspaceId, MarketKey? marketKey, int repairThreshold,
         IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices, IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog, AccountSnapshots? snapshots = null) =>
-        LoginRouteInWorkspace(workspaceId, marketKey, repairThreshold, models, clock, prices, vendorPrices, catalog, allowSharedMarket: true, snapshots);
+        LoginRouteInWorkspace(workspaceId, marketKey?.Value ?? string.Empty, repairThreshold, models, clock, prices, vendorPrices, catalog, allowSharedMarket: true, snapshots);
 
     internal static ISubject<LoginRoutePlan> LoginRouteInWorkspace(WorkspaceId workspaceId, string marketKey, int repairThreshold,
         IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> prices, IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog,
@@ -56,7 +57,7 @@ public record LoginRoutePlan(DateTimeOffset AsOf, int? AvailableMinutes, LoginRo
             Read(() => AgendaTimer.TimersInWorkspace(workspaceId, models, clock)),
             Read(() => Reminder.RemindersInWorkspace(workspaceId, models)),
             Read(() => AgendaMailExpiry.MailExpiriesInWorkspace(workspaceId, models, clock)),
-            Read(() => CharacterDetail.EquipmentInWorkspace(workspaceId, models)),
+            Read(() => CharacterEquipment.EquipmentInWorkspace(workspaceId, models)),
             Read(() => CharacterStorageCapacity.StorageCapacityInWorkspace(workspaceId, models)),
             Read(() => OwnAuction.ObserveComparedListings(workspaceId, models, clock, includeEnded: true, allowSharedMarket: allowSharedMarket).Select(snapshot => snapshot.Auctions)),
             ObserveAdvice(characters, workspaceId, models,

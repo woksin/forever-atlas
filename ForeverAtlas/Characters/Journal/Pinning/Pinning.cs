@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Journal.Pinning;
 
@@ -21,5 +22,6 @@ public record PinJournalNote(WorkspaceId WorkspaceId, JournalNoteId NoteId, bool
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("character-journal-note-pin-changed")]
 public record JournalNotePinChanged(JournalNoteId Id, bool Pinned);

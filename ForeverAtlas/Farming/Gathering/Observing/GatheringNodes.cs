@@ -1,8 +1,11 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Farming.Places;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Gathering.Observing;
 
@@ -34,6 +37,7 @@ public record ExportedGatheringNodes(int Version, DateTimeOffset ObservedAt, Gat
             .DistinctBy(row => row.Id).Take(MaximumRows)]);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("gathering-nodes-observed")]
 public record GatheringNodesObserved(ImportBatchId ImportBatchId, ExportedGatheringNodes Evidence);
 
@@ -42,7 +46,7 @@ public record GatheringSpot(int MapId, int X, int Y, int Receipts);
 public record GatheringYield(int ItemId, long Quantity);
 
 [ReadModel]
-public record GatheringZone(string Zone, int Receipts, GatheringSpot[] Spots, GatheringYield[] Yield, GatheringReceiptView[] Recent)
+public record GatheringZone(PlaceZone Zone, int Receipts, GatheringSpot[] Spots, GatheringYield[] Yield, GatheringReceiptView[] Recent)
 {
     public static async Task<IEnumerable<GatheringZone>> GatheringNodesInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock)
     {

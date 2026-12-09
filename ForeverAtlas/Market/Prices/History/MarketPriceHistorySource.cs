@@ -4,7 +4,6 @@ using ForeverAtlas.Forecasting;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Opportunities.Sources;
 using ForeverAtlas.Market.Providers;
-using ForecastMarketKey = ForeverAtlas.Forecasting.MarketKey;
 
 namespace ForeverAtlas.Market.Prices.History;
 
@@ -113,7 +112,7 @@ internal sealed class MarketPriceHistorySource(IReadModels readModels, MarketPro
 
     string SourceName(MarketKey market, ProviderId provider) => $"{market.Value} · {providers.Find(provider)?.Descriptor.Name ?? provider.Value}";
 
-    static ForecastMarketKey SeriesMarket(MarketKey market, ProviderCoverage source) =>
+    static ForecastSeriesKey SeriesMarket(MarketKey market, ProviderCoverage source) =>
         new($"market:{(source.IsFixture ? "fixture" : "observed")}:{Uri.EscapeDataString(source.ProviderId.Value)}:{market.Value}");
 
     static PriceItemKey ItemKey(int itemId) => new(ItemPrefix + itemId.ToString(CultureInfo.InvariantCulture));

@@ -27,7 +27,7 @@ const formulaStart = /^\s*[=+\-@＝＋－＠\t\r\n]/;
 
 const csvCell = (value: string): string => {
     const safe = formulaStart.test(value) ? `'${value}` : value;
-    return /[",\r\n]/.test(safe) ? `"${safe.replaceAll('"', '""')}"` : safe;
+    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 
 /** CSV with the columns itemId,name,quantity,maxUnitPrice. maxUnitPrice is in copper and empty unless a fresh ask exists. */

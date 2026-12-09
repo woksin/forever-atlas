@@ -37,5 +37,5 @@ internal static class CraftClaims
     static string[] OwnerNames(IEnumerable<CharacterId?> ids, IReadOnlyDictionary<CharacterId, string> owners) =>
         [.. ids.OfType<CharacterId>().Distinct().Select(id => owners[id]).Order(StringComparer.Ordinal)];
 
-    static StockClaim Claim(SavedPlan plan, string[] owners, long? quantity) => new("craft", plan.Name, owners, quantity, quantity ?? 0);
+    static StockClaim Claim(SavedPlan plan, string[] owners, long? quantity) => new("craft", plan.Name?.Value ?? string.Empty, owners, quantity, quantity ?? 0);
 }

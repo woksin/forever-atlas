@@ -6,6 +6,7 @@ using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Market.Watchlist.ListingWantedItems;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.EventPrep.Editing;
 
@@ -39,5 +40,6 @@ public class EditPrepWindowValidator : CommandValidator<EditPrepWindow>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("prep-window-edited")]
 public record PrepWindowEdited(PrepWindowId WindowId, PrepWindowDetails Details);

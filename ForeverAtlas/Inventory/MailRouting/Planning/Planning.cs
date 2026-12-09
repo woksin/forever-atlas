@@ -213,7 +213,7 @@ static class MailPlanRules
                 var plan = openPlans[rule.PlanId!];
                 var (reagents, usesFullPlanNeed) = PlanNeeds.ReagentsNeeded(plan);
                 foreach (var (itemId, needed) in reagents.OrderBy(reagent => reagent.Key))
-                    routes.TryAdd(itemId, new(rule, plan.Name, Math.Max(0, needed - destination.Quantity(itemId)), usesFullPlanNeed));
+                    routes.TryAdd(itemId, new(rule, plan.Name?.Value ?? string.Empty, Math.Max(0, needed - destination.Quantity(itemId)), usesFullPlanNeed));
             }
         }
 

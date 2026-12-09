@@ -28,40 +28,13 @@ public class when_restoring_opportunity_ledger_links : Specification
         null, [], 0, _at, OpportunityPlanState.Completed, false, null);
     static readonly GdkpCashExport _cash = new(_source, null, "Raid", "2026-08-10", CashDirection.Income, 500);
 
-    [Theory]
-    [InlineData(true, true)]
-    [InlineData(true, false)]
-    [InlineData(false, true)]
-    public void should_restore_only_when_both_ends_are_restored(bool planPresent, bool cashPresent)
+    // The restore of the links (both ends present, warning when one is unavailable) and the refusal of a twice-claimed cash flow
+    // moved to for_OpportunityLedgerLinksSection; what stays here is the merge comparison the plan keeps central.
+    static WorkspaceExport Holding<T>(string section, T[] rows)
     {
-        var export = new WorkspaceExport(2, false, [], OpportunityPlans: planPresent ? [_plan] : [],
-            GdkpCash: cashPresent ? [_cash] : [], OpportunityLedgerLinks: [new(_candidate, _flow)]);
-        var plan = WorkspaceImportPlan.Build(new(export, [], "fixture"), new WorkspaceName("Imported"), out _)!;
-        var events = plan.Events.Where(entry => entry.Event is OpportunityPlanLedgerLinked).ToArray();
-
-        if (planPresent && cashPresent)
-        {
-            var entry = events.Single();
-            entry.EventSourceId.Value.ShouldEqual(OpportunityPlanId.For(plan.WorkspaceId, _candidate).Value.ToString());
-            ((OpportunityPlanLedgerLinked)entry.Event).LedgerEntryId.ShouldEqual(CashFlowKeys.Gdkp(WorkspaceImportPlan.ImportedGdkpId(plan.WorkspaceId, null, _source)));
-        }
-        else
-        {
-            events.ShouldBeEmpty();
-            plan.Warnings.Single(warning => warning.Code == WorkspaceImportWarnings.OpportunityLedgerLinkUnavailable).Count.ShouldEqual(1);
-        }
-    }
-
-    [Fact]
-    public void should_refuse_a_backup_that_claims_a_cash_flow_twice()
-    {
-        var secondCandidate = $"{MarketItemId.For(_market, 124).Value:D}~Research";
-        var file = new WorkspaceExport(2, false, [], OpportunityPlans: [_plan, _plan with
-        {
-            CandidateKey = secondCandidate, Scenario = _plan.Scenario with { ItemNumber = 124 }
-        }], GdkpCash: [_cash], OpportunityLedgerLinks: [new(_candidate, _flow), new(secondCandidate, _flow)]);
-
-        WorkspaceImportPlan.Build(new(file, [], "fixture"), new WorkspaceName("Imported"), out _).ShouldBeNull();
+        var export = new WorkspaceExport(2, false, []);
+        export.FeatureSections.Add(section, JsonSerializer.SerializeToElement(rows, BackupJson.Options));
+        return export;
     }
 
     [Theory]
@@ -70,13 +43,14 @@ public class when_restoring_opportunity_ledger_links : Specification
     public void should_only_merge_a_link_to_an_unclaimed_target_flow(bool alreadyClaimed)
     {
         var workspace = WorkspaceId.New();
-        var existing = new WorkspaceExport(2, false, [], OpportunityPlans: [_plan]);
-        var file = new WorkspaceExport(2, false, [], OpportunityLedgerLinks: [new(_candidate, _flow)]);
+        var existing = Holding(WorkspaceImportSections.OpportunityPlans, new[] { _plan });
+        var file = Holding(WorkspaceImportSections.OpportunityLedgerLinks, new[] { new OpportunityLedgerLinkExport(_candidate, _flow) });
         var targets = OpportunityLinkTargets.Empty;
         targets.Cash.Add(_flow);
         if (alreadyClaimed) targets.Claimed.Add(_flow, $"{MarketItemId.For(_market, 124).Value:D}~Research");
-        var merge = new WorkspaceMerge(workspace, new(file, [], "fixture"), existing, new WorkspaceContents(workspace, false, [], []),
-            null, null, new JsonSerializerOptions(JsonSerializerDefaults.Web), FarmSessionBackupKeys.Empty, new Dictionary<CharacterId, string?>(), targets);
+        var merge = new WorkspaceMerge(workspace, new(file, [], "fixture") { Translators = [.. BackupOwnerCatalog.Owners()], Json = BackupJson.Options }, existing, new WorkspaceContents(workspace, false, [], []),
+            null, null, BackupJson.Options, FarmSessionBackupKeys.Empty, new Dictionary<CharacterId, string?>(), targets,
+            preloads: new Dictionary<string, object?> { [WorkspaceImportSections.OpportunityLedgerLinks] = targets });
         var result = merge.Plan(new Dictionary<string, WorkspaceMergeChoice>
         {
             [WorkspaceImportSections.OpportunityLedgerLinks] = WorkspaceMergeChoice.AddNew
@@ -100,8 +74,10 @@ public class when_restoring_opportunity_ledger_links : Specification
         var stream = sameStream ? _source : Guid.NewGuid();
         var targetKey = CashFlowKeys.Farm(stream, 0);
         var session = new FarmSessionExport(_source, character, _at, FarmSessionSource.Manual, [new(_at, new FarmRawGoldRecorded(new(500)))]);
-        var file = new WorkspaceExport(2, false, [], FarmSessions: [session], OpportunityLedgerLinks: [new(_candidate, sourceKey)]);
-        var existing = new WorkspaceExport(2, false, [], OpportunityPlans: [_plan]);
+        var file = Holding(WorkspaceImportSections.FarmSessions, new[] { session });
+        file.FeatureSections.Add(WorkspaceImportSections.OpportunityLedgerLinks,
+            JsonSerializer.SerializeToElement(new[] { new OpportunityLedgerLinkExport(_candidate, sourceKey) }, BackupJson.Options));
+        var existing = Holding(WorkspaceImportSections.OpportunityPlans, new[] { _plan });
         var cash = new FarmCashLine(difference == "kind" ? FarmCashKind.Sale : FarmCashKind.RawGold,
             new(difference == "amount" ? 501 : 500), difference == "time" ? _at.AddSeconds(1) : _at);
         var line = new LedgerLine(targetKey, LedgerOrigin.FarmSession, stream, new CharacterId(character), cash.At,
@@ -109,8 +85,9 @@ public class when_restoring_opportunity_ledger_links : Specification
         var targets = OpportunityLinkTargets.Empty;
         targets.Cash.Add(targetKey);
         targets.MatchFarmCash([session], [line], new Dictionary<Guid, Guid> { [stream] = _source });
-        var merge = new WorkspaceMerge(workspace, new(file, [], "fixture"), existing, new WorkspaceContents(workspace, false, [], []),
-            null, null, new JsonSerializerOptions(JsonSerializerDefaults.Web), FarmSessionBackupKeys.Empty, new Dictionary<CharacterId, string?>(), targets);
+        var merge = new WorkspaceMerge(workspace, new(file, [], "fixture") { Translators = [.. BackupOwnerCatalog.Owners()], Json = BackupJson.Options }, existing, new WorkspaceContents(workspace, false, [], []),
+            null, null, BackupJson.Options, FarmSessionBackupKeys.Empty, new Dictionary<CharacterId, string?>(), targets,
+            preloads: new Dictionary<string, object?> { [WorkspaceImportSections.OpportunityLedgerLinks] = targets });
         var choices = new Dictionary<string, WorkspaceMergeChoice> { [WorkspaceImportSections.OpportunityLedgerLinks] = WorkspaceMergeChoice.AddNew };
 
         if (difference is null)

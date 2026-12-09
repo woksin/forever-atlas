@@ -2,6 +2,7 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Collections.Goals.Marking;
 
@@ -17,5 +18,6 @@ public record MarkCollectionProgress(WorkspaceId WorkspaceId, CollectionKind Kin
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("collection-progress-marked-manually")]
 public record CollectionProgressMarked(CollectionKind Kind, CollectibleId CollectibleId, bool Acquired);

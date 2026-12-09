@@ -26,7 +26,7 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
             CharacterQualityEvidence.QualityEvidenceForWorkspace(workspaceId, models).OrUnavailable(),
             AddonCompatibility.AddonCompatibilityForWorkspace(workspaceId, models)
                 .Select(reports => OlderFiles(reports.FirstOrDefault())).OrUnavailable(),
-            AdapterDriftReport.AdapterDriftForWorkspace(workspaceId, models).Select(findings => findings.ToArray()).OrUnavailable(),
+            AdapterDriftFinding.AdapterDriftForWorkspace(workspaceId, models).Select(findings => findings.ToArray()).OrUnavailable(),
             // Client changes read every active character's stream; start empty so the rest of the inbox does not wait for it.
             WorkspaceClientChanges.ClientChangesForWorkspace(workspaceId, models, log, eventTypes, clock).OrUnavailable()
                 .StartWith((WorkspaceClientChanges?)null),
@@ -49,16 +49,16 @@ public record DataQualityInbox(MappingGap[]? Mapping, CharacterLinkSuggestion[]?
             // These are character-section captures, including mail. Like Data coverage, partial alone is not stale.
             var missing = reading.ObservedAt is null || reading.Completeness == SectionCompleteness.Unknown;
             var stale = reading.ObservedAt is { } at && now - at > TimeSpan.FromHours(limits.CharacterSection);
-            return missing || stale ? new CoverageGap(character.CharacterId, character.Name, reading.Section, missing, reading.ObservedAt,
+            return missing || stale ? new CoverageGap(character.CharacterId, character.Name.Value, reading.Section, missing, reading.ObservedAt,
                 CaptureHints.StepFor(reading.Section), reading.AddonVersion) : null;
         }).OfType<CoverageGap>())];
 
     static CatalogGap[] CatalogGaps(IEnumerable<CharacterQualityEvidence> characters) =>
         [.. characters.SelectMany(character => new[]
         {
-            new CatalogGap(character.CharacterId, character.Name, "itemIds", character.ItemIds),
-            new CatalogGap(character.CharacterId, character.Name, "questIds", character.QuestIds),
-            new CatalogGap(character.CharacterId, character.Name, "factionIds", character.FactionIds)
+            new CatalogGap(character.CharacterId, character.Name.Value, "itemIds", character.ItemIds),
+            new CatalogGap(character.CharacterId, character.Name.Value, "questIds", character.QuestIds),
+            new CatalogGap(character.CharacterId, character.Name.Value, "factionIds", character.FactionIds)
         }.Where(gap => gap.Ids.Count > 0))];
 
     static AdapterFileGap[] OlderFiles(AddonCompatibility? report)

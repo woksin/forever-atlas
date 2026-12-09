@@ -1,20 +1,24 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
 import { Guid } from '@cratis/fundamentals';
 import { Money, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
+import { AtlasLinkButton } from '../../../Design/AtlasLink';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { todayText } from '../../todayText';
 import { FarmSessionSource } from '../../../Farming/FarmSessionSource';
 import { formatDuration, formatInstant } from '../../../Farming/money';
 import { useCharacterNames } from '../../../Farming/useCharacterNames';
+import './FarmSessionEvidence.css';
+import { SessionPickerViewModel } from './SessionPickerViewModel';
 import { FarmSessionEvidenceForRecommendation, FarmSessionEvidenceOption, FarmSessionEvidenceOutcome, LinkRecommendationFarmSession } from './LinkingFarmSession';
 
 interface FarmSessionEvidenceProps {
@@ -27,20 +31,20 @@ const SessionOutcome = ({ outcome, workspaceId, label }: { outcome: FarmSessionE
     const format = useMessageFormat();
     return (
         <>
-            <Typography>{label}</Typography>
-            <Typography>{format.fill(text.activeTime, { duration: formatDuration(outcome.activeSeconds) })}</Typography>
-            <Typography>{format.parts(text.realizedNet, { money: <Money copper={outcome.recordedNetCashCopper} unknown={text.noCashEntries} /> })}</Typography>
-            <Typography>{format.parts(text.unsoldLoot, { money: <Money copper={outcome.estimatedUnsoldLootCopper} /> })}
+            <p className='farm-session__text'>{label}</p>
+            <p className='farm-session__text'>{format.fill(text.activeTime, { duration: formatDuration(outcome.activeSeconds) })}</p>
+            <p className='farm-session__text'>{format.parts(text.realizedNet, { money: <Money copper={outcome.recordedNetCashCopper} unknown={text.noCashEntries} /> })}</p>
+            <p className='farm-session__text'>{format.parts(text.unsoldLoot, { money: <Money copper={outcome.estimatedUnsoldLootCopper} /> })}
                 {outcome.unpricedLootLines > 0 && format.fill(text.unpricedLines, { count: outcome.unpricedLootLines })}
-            </Typography>
-            <Typography variant='body2' color='text.secondary'>
+            </p>
+            <p className='farm-session__muted'>
                 {format.fill(text.purse, {
                     movement: outcome.session.source === FarmSessionSource.addonTelemetry
                         ? text.purseAddon
                         : outcome.session.source === FarmSessionSource.lootAppraiserReloaded ? text.purseUnknown : text.purseManual,
                 })}
-            </Typography>
-            <Button component={Link} to={`/farming?workspace=${workspaceId}`}>{text.journal}</Button>
+            </p>
+            <AtlasLinkButton variant='ghost' to={`/farming?workspace=${workspaceId}`}>{text.journal}</AtlasLinkButton>
         </>
     );
 };
@@ -50,65 +54,39 @@ interface SessionPickerProps extends FarmSessionEvidenceProps {
     label: (session: FarmSessionEvidenceOption) => string;
 }
 
-const SessionPicker = ({ workspaceId, recommendationId, options, label }: SessionPickerProps) => {
+const SessionPicker = withViewModel<SessionPickerViewModel, SessionPickerProps>(SessionPickerViewModel, ({ viewModel: picker, props }) => {
+    const { workspaceId, recommendationId, options, label } = props;
     const { farm: text } = useTranslation(todayText);
     const format = useMessageFormat();
     const [command] = LinkRecommendationFarmSession.use();
     const [showConfirmation] = useConfirmationDialog();
-    const [selectedId, setSelectedId] = useState('');
-    const [confirming, setConfirming] = useState(false);
-    const [confirmationFailed, setConfirmationFailed] = useState(false);
-    const mounted = useRef(false);
-    const runner = useCommandRunner(text.linkFailure);
-    const selected = options.find(session => session.id.toString() === selectedId);
-    const busy = confirming || runner.busy || runner.succeeded;
+    const selected = options.find(session => session.id.toString() === picker.selectedId);
 
-    useEffect(() => {
-        mounted.current = true;
-        return () => { mounted.current = false; };
-    }, []);
+    useEffect(() => picker.mount(), [picker]);
 
-    const link = async () => {
-        if (!selected || busy) return;
-        setConfirming(true);
-        setConfirmationFailed(false);
-        try {
-            const result = await showConfirmation(text.confirmTitle,
-                format.fill(text.confirmBody, { session: label(selected) }), DialogButtons.YesNo);
-            if (result !== DialogResult.Yes || !mounted.current) return;
-            command.workspaceId = workspaceId;
-            command.recommendationId = recommendationId;
-            command.farmSessionId = selected.id;
-            command.confirmed = true;
-            await runner.run(() => command.execute());
-        } catch {
-            if (mounted.current) setConfirmationFailed(true);
-        } finally {
-            if (mounted.current) setConfirming(false);
-        }
-    };
+    const link = () => picker.link(command, { workspaceId, recommendationId, farmSessionId: selected?.id }, async () =>
+        await showConfirmation(text.confirmTitle, format.fill(text.confirmBody, { session: label(selected!) }), DialogButtons.YesNo) === DialogResult.Yes,
+        text.linkFailure);
 
-    return <Stack spacing={1.5}>
-        <Typography variant='body2'>{text.linkIntro}</Typography>
+    return <div className='farm-session__picker'>
+        <p className='farm-session__text'>{text.linkIntro}</p>
         {options.length > 0 ? <>
-            <TextField select label={text.finishedSession} value={selected ? selectedId : ''} disabled={busy}
-                onChange={event => setSelectedId(event.target.value)}>
-                {options.map(session => <MenuItem key={session.id.toString()} value={session.id.toString()}>{label(session)}</MenuItem>)}
-            </TextField>
-            <Button variant='outlined' disabled={busy || !selected} onClick={() => void link()}>{text.link}</Button>
-        </> : <Typography color='text.secondary'>{text.noEligible}</Typography>}
-        {confirmationFailed && <Alert severity='error'>{text.linkFailure}</Alert>}
-        {runner.errors.map(message => <Alert key={message} severity='error'>{message}</Alert>)}
-        {runner.succeeded && <Alert severity='success'>{text.linkSaved}</Alert>}
-    </Stack>;
-};
+            <LabeledDropdown label={text.finishedSession} value={selected ? picker.selectedId : ''} disabled={picker.busy}
+                onChange={id => picker.select(id)} options={options.map(session => ({ value: session.id.toString(), label: label(session) }))} />
+            <Button variant='outline' disabled={picker.busy || !selected} label={text.link} onClick={() => void link()} />
+        </> : <p className='farm-session__muted'>{text.noEligible}</p>}
+        {picker.confirmationFailed && <div role='alert'><Message severity='error' text={text.linkFailure} live={false} /></div>}
+        {picker.linking.errors.map(message => <div key={message} role='alert'><Message severity='error' text={message} live={false} /></div>)}
+        {picker.linking.succeeded && <div role='status'><Message severity='success' text={text.linkSaved} live={false} /></div>}
+    </div>;
+});
 
 export const FarmSessionEvidence = ({ workspaceId, recommendationId }: FarmSessionEvidenceProps) => {
     const { farm: text } = useTranslation(todayText);
     const format = useMessageFormat();
     const [query] = FarmSessionEvidenceForRecommendation.use({ workspaceId, recommendationId });
     const { nameOf } = useCharacterNames(workspaceId.toString());
-    const evidence = query.data;
+    const evidence = query.isReady && query.hasData ? query.data : undefined;
     const label = (session: FarmSessionEvidenceOption) => {
         const character = session.characterId ? nameOf(session.characterId) : text.noCharacter;
         const source = session.source === FarmSessionSource.lootAppraiserReloaded
@@ -119,10 +97,10 @@ export const FarmSessionEvidence = ({ workspaceId, recommendationId }: FarmSessi
     };
 
     return <Panel title={text.title}>
-        <QueryState isAuthorized={query.isAuthorized} isSuccess={query.isSuccess} hasData={query.hasData} isPerforming={query.isPerforming}>
+        <QueryState isAuthorized={query.isAuthorized} isSuccess={query.isSuccess} hasData={query.hasData} isReady={query.isReady} isPerforming={query.isPerforming}>
             {evidence?.isLinked ? (evidence.outcome
                 ? <SessionOutcome outcome={evidence.outcome} workspaceId={workspaceId} label={label(evidence.outcome.session)} />
-                : <Alert severity='warning'>{text.unavailable}</Alert>) :
+                : <div role='alert'><Message severity='warn' text={text.unavailable} live={false} /></div>) :
                 <SessionPicker workspaceId={workspaceId} recommendationId={recommendationId} options={evidence?.eligibleSessions ?? []} label={label} />}
         </QueryState>
     </Panel>;

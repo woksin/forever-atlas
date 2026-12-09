@@ -6,12 +6,13 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.Lockouts.BossAttempts.Importing;
 
 /// <summary>Records the bounded fields the Connector could read from an explicitly mapped own-character file.</summary>
 [Command]
-public record ImportBossAttemptStats(WorkspaceId WorkspaceId, CharacterId CharacterId, string Addon,
+public record ImportBossAttemptStats(WorkspaceId WorkspaceId, CharacterId CharacterId, BossAttemptAddon Addon,
     DateTimeOffset FileModifiedAt, [property: NotAudited] BossAttemptRow[] Rows) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => CharacterId is not null ? CharacterId : EventSourceId.Unspecified;
@@ -28,7 +29,7 @@ public record ImportBossAttemptStats(WorkspaceId WorkspaceId, CharacterId Charac
         if (FileModifiedAt <= DateTimeOffset.UnixEpoch || FileModifiedAt > clock.GetUtcNow())
             return ValidationResult.Error("Use a valid, non-future SavedVariables file time.", [nameof(FileModifiedAt)]);
 
-        if (!BossAttemptLimits.IsBounded(Addon, Rows))
+        if (Addon is not { Value: var addon } || !BossAttemptLimits.IsBounded(addon, Rows))
             return ValidationResult.Error("Boss attempt statistics exceed the supported limits or contain invalid entries.", [nameof(Rows)]);
 
         return new BossAttemptSnapshot(BossAttemptLimits.Layout, FileModifiedAt, [.. Rows
@@ -39,11 +40,12 @@ public record ImportBossAttemptStats(WorkspaceId WorkspaceId, CharacterId Charac
 
     public IEnumerable<EventForEventSourceId> Handle(BossAttemptSnapshot snapshot, [LookUpBy(nameof(CharacterId))] BossAttemptRecord? current)
     {
-        if (current?.ForAddon(Addon) is { } previous && (snapshot.FileModifiedAt < previous.FileModifiedAt ||
+        var addon = Addon.Value;
+        if (current?.ForAddon(addon) is { } previous && (snapshot.FileModifiedAt < previous.FileModifiedAt ||
             (snapshot.FileModifiedAt == previous.FileModifiedAt && snapshot.Layout == previous.Layout &&
                 snapshot.Rows.SequenceEqual(previous.Rows)))) return [];
 
-        return [new(CharacterId, new BossAttemptStatsObserved(WorkspaceId, Addon, snapshot))];
+        return [new(CharacterId, new BossAttemptStatsObserved(WorkspaceId, addon, snapshot))];
     }
 }
 
@@ -56,5 +58,6 @@ public class ImportBossAttemptStatsValidator : CommandValidator<ImportBossAttemp
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("boss-attempt-stats-observed")]
 public record BossAttemptStatsObserved(WorkspaceId WorkspaceId, string Addon, BossAttemptSnapshot Snapshot);

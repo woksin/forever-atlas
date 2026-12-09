@@ -13,6 +13,7 @@ using ForeverAtlas.Farming.Sessions.RecordingLoot;
 using ForeverAtlas.Farming.Sessions.Starting;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Sessions.Logging;
 
@@ -104,6 +105,7 @@ public class LogFarmSessionValidator : CommandValidator<LogFarmSession>
 /// <summary>
 /// Time inside a session that was reported as not spent farming, when no pause and resume instants exist.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-session-inactive-time-reported")]
 public record FarmSessionInactiveTimeReported(long Seconds);
 

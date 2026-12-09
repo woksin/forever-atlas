@@ -3,21 +3,23 @@ using Cratis.Monads;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Settings.EquipmentWarnings.Preferences;
 
 /// <summary>Sets the equipment-warning policy used by group run prep. Legacy migration may only fill an unset policy.</summary>
 [Command]
-public record SetEquipmentWarnings(WorkspaceId WorkspaceId, int RepairThreshold, int[] EnchantSlots, bool OnlyIfUnset)
+public record SetEquipmentWarnings(WorkspaceId WorkspaceId, RepairThresholdPercent RepairThreshold, EnchantSlot[] EnchantSlots, bool OnlyIfUnset)
 {
     public Result<IEnumerable<EquipmentWarningsSet>, ValidationResult> Handle(WorkspaceContents? workspace, EquipmentWarningSettings? current)
     {
         if (workspace is not { IsDeleted: false })
             return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
 
-        var slots = EnchantSlots.Distinct().Order().ToArray();
-        var unchanged = current is not null && (OnlyIfUnset || current.RepairThreshold == RepairThreshold && current.EnchantSlots.SequenceEqual(slots));
-        return Result<IEnumerable<EquipmentWarningsSet>, ValidationResult>.Success(unchanged ? [] : [new(RepairThreshold, slots, OnlyIfUnset: OnlyIfUnset)]);
+        var slots = EnchantSlots.Select(slot => slot.Value).Distinct().Order().ToArray();
+        var repairThreshold = RepairThreshold?.Value ?? 0;
+        var unchanged = current is not null && (OnlyIfUnset || current.RepairThreshold == repairThreshold && current.EnchantSlots.SequenceEqual(slots));
+        return Result<IEnumerable<EquipmentWarningsSet>, ValidationResult>.Success(unchanged ? [] : [new(repairThreshold, slots, OnlyIfUnset: OnlyIfUnset)]);
     }
 }
 
@@ -26,12 +28,17 @@ public class SetEquipmentWarningsValidator : CommandValidator<SetEquipmentWarnin
     public SetEquipmentWarningsValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.RepairThreshold).InclusiveBetween(0, 100);
+        RuleFor(command => command.RepairThreshold == null ? 0 : command.RepairThreshold.Value)
+            .InclusiveBetween(0, 100)
+            .OverridePropertyName(nameof(SetEquipmentWarnings.RepairThreshold));
         RuleFor(command => command.EnchantSlots).NotNull().Must(slots => slots is { Length: <= 31 });
-        RuleForEach(command => command.EnchantSlots).InclusiveBetween(0, 30);
+        RuleForEach(command => command.EnchantSlots == null ? null : command.EnchantSlots.Select(slot => slot == null ? -1 : slot.Value))
+            .InclusiveBetween(0, 30)
+            .OverridePropertyName(nameof(SetEquipmentWarnings.EnchantSlots));
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("equipment-warnings-set")]
 public record EquipmentWarningsSet(int RepairThreshold, int[] EnchantSlots, bool OnlyIfUnset = false);
 

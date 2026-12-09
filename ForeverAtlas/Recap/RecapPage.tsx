@@ -5,7 +5,8 @@ import { ExportAudience, ExportNotice } from '../Exporting/ExportNotice';
 import { useCallback, useId, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Paper, TextField, Typography } from '@mui/material';
+import { Button, Surface, TextInput } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { ImportHistory } from '../Accounts/Import/History/History';
 import { useNow } from '../Agenda/useNow';
@@ -36,36 +37,36 @@ import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
 import { ScorecardPanel } from './Scorecard/ScorecardPanel';
-import { panelPadding, stackedFormSx } from '../Design/responsive';
 import { formatRange } from '../Design/evidence';
 import { WeeklyReviewPanel } from './WeeklyReview/WeeklyReviewPanel';
 import { weeklyReviewText } from './WeeklyReview/weeklyReviewText';
+import './RecapPage.css';
 
 type ReadStatus = RecapBlock['status'];
 
-const combinedStatus = (...reads: Parameters<typeof readStatus>[]): ReadStatus =>
+const combinedStatus = (...reads: Parameters<typeof readStatus>[0][]): ReadStatus =>
     reads.some(read => readStatus(read) === 'unavailable') ? 'unavailable' : reads.some(read => readStatus(read) === 'loading') ? 'loading' : undefined;
 
 const RecapSection = ({ block }: { block: RecapBlock }) => {
     const heading = useId();
     const { section } = useTranslation(recapText);
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={heading} sx={{ p: panelPadding, display: 'grid', gap: 1, overflowWrap: 'anywhere' }}>
-            <Typography id={heading} variant='h2' component='h2'>{block.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>{fillTemplate(section.source, { source: block.source })}</Typography>
-            {block.status === 'loading' && <Typography role='status' color='text.secondary'>{section.loading}</Typography>}
-            {block.status === 'unavailable' && <Typography color='error'>{section.unavailable}</Typography>}
+        <Surface as='section' className='recap-section' aria-labelledby={heading}>
+            <h2 id={heading} className='recap-heading'>{block.title}</h2>
+            <p className='recap-text recap-muted'>{fillTemplate(section.source, { source: block.source })}</p>
+            {block.status === 'loading' && <p role='status' className='recap-text recap-muted'>{section.loading}</p>}
+            {block.status === 'unavailable' && <p className='recap-text recap-error'>{section.unavailable}</p>}
             {!block.status && <>
-                {block.empty && <Typography color='text.secondary'>{section.noData}</Typography>}
-                {block.summary && <Typography>{block.summary}</Typography>}
+                {block.empty && <p className='recap-text recap-muted'>{section.noData}</p>}
+                {block.summary && <p className='recap-text'>{block.summary}</p>}
                 {!!block.rows?.length && (
-                    <Box component='ul' sx={{ m: 0, pl: 3 }}>
-                        {block.rows.map((row, index) => <Typography key={index} component='li' variant='body2'>{row}</Typography>)}
-                    </Box>
+                    <ul className='recap-rows'>
+                        {block.rows.map((row, index) => <li key={index}>{row}</li>)}
+                    </ul>
                 )}
             </>}
-            {block.note && <Typography variant='body2' color='text.secondary'>{block.note}</Typography>}
-        </Paper>
+            {block.note && <p className='recap-text recap-muted'>{block.note}</p>}
+        </Surface>
     );
 };
 
@@ -87,11 +88,11 @@ const CopyRecap = ({ period, isDemo, blocks }: { period: RecapPeriod; isDemo: bo
         }
     };
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1 }}>
+        <div className='recap-copy'>
             <ExportNotice audience={ExportAudience.Private} />
-            <Button variant='outlined' disabled={isCopying || blocks.some(block => block.status === 'loading')} onClick={copy}>{text.copy.button}</Button>
-            <Typography role='status' variant='body2'>{message}</Typography>
-        </Box>
+            <Button variant='outline' disabled={isCopying || blocks.some(block => block.status === 'loading')} onClick={copy}>{text.copy.button}</Button>
+            <p role='status' className='recap-text'>{message}</p>
+        </div>
     );
 };
 
@@ -170,7 +171,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
             {characters.map(character => <JourneyRead key={character.id.toString()} id={character.id} report={timelines.report} />)}
             <CopyRecap key={`${period.start}/${period.end}/${period.timeZone}`} period={period} isDemo={isDemo} blocks={blocks} />
             {copyOnly
-                ? blocks.some(block => block.status === 'loading') && <Typography role='status' color='text.secondary'>{text.section.loading}</Typography>
+                ? blocks.some(block => block.status === 'loading') && <p role='status' className='recap-text recap-muted'>{text.section.loading}</p>
                 : blocks.map(block => <RecapSection key={block.title} block={block} />)}
             {!copyOnly && <PinnedJournalNote workspaceId={workspaceId} characterName={id => names.get(id)} recap />}
             {!copyOnly && <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />}
@@ -183,6 +184,7 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false }: { worksp
     const { page, period: periodText } = useTranslation(recapText);
     const reviewText = useTranslation(weeklyReviewText);
     const locale = useLocale()?.formatLocale ?? 'en';
+    const fieldId = useId();
     const [weekly, setWeekly] = useState(false);
     const [picked, setPicked] = useState('');
     const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
@@ -194,26 +196,33 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false }: { worksp
     const previousWeek = currentWeek && recapPreviousRange(currentWeek);
     return (
         <>
-            {isDemo && <Alert severity='info'>{page.demo}</Alert>}
-            {!copyOnly && <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                <Button aria-pressed={!weekly} variant={!weekly ? 'contained' : 'outlined'} onClick={() => setWeekly(false)}>{reviewText.recap}</Button>
-                <Button aria-pressed={weekly} variant={weekly ? 'contained' : 'outlined'} onClick={() => setWeekly(true)}>{reviewText.review}</Button>
-            </Box>}
-            {weekly && <Typography>{reviewText.intro}</Typography>}
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'flex-start', ...stackedFormSx }}>
-                <TextField autoFocus={copyOnly} label={weekly ? reviewText.date : page.dateLabel} type='date' size='small' value={picked || (weekly ? today : '')} onChange={event => setPicked(event.target.value)}
-                    error={invalidDate} helperText={invalidDate ? page.dateInvalid : (weekly ? undefined : page.dateHint)}
-                    slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
-                <TextField label={page.timeZoneLabel} size='small' value={timeZone} onChange={event => setTimeZone(event.target.value.trim())}
-                    error={!zoneOk} helperText={zoneOk ? page.timeZoneHint : page.timeZoneInvalid} />
+            {isDemo && <div role='alert'><Message severity='info' text={page.demo} live={false} /></div>}
+            {!copyOnly && <div className='recap-mode'>
+                <Button aria-pressed={!weekly} variant={!weekly ? 'solid' : 'outline'} onClick={() => setWeekly(false)}>{reviewText.recap}</Button>
+                <Button aria-pressed={weekly} variant={weekly ? 'solid' : 'outline'} onClick={() => setWeekly(true)}>{reviewText.review}</Button>
+            </div>}
+            {weekly && <p className='recap-text'>{reviewText.intro}</p>}
+            <div className='recap-filters'>
+                <div className='recap-field'>
+                    <label htmlFor={`${fieldId}-date`}>{weekly ? reviewText.date : page.dateLabel}</label>
+                    <input id={`${fieldId}-date`} autoFocus={copyOnly} type='date' max={today} value={picked || (weekly ? today : '')} onChange={event => setPicked(event.target.value)}
+                        aria-invalid={invalidDate || undefined} aria-describedby={invalidDate || !weekly ? `${fieldId}-date-help` : undefined} />
+                    {(invalidDate || !weekly) && <p id={`${fieldId}-date-help`} className={invalidDate ? 'recap-help recap-error' : 'recap-help'}>{invalidDate ? page.dateInvalid : page.dateHint}</p>}
+                </div>
+                <div className='recap-field'>
+                    <label htmlFor={`${fieldId}-zone`}>{page.timeZoneLabel}</label>
+                    <TextInput id={`${fieldId}-zone`} value={timeZone} onChange={value => setTimeZone(value.trim())} invalid={!zoneOk}
+                        aria-describedby={`${fieldId}-zone-help`} />
+                    <p id={`${fieldId}-zone-help`} className={zoneOk ? 'recap-help' : 'recap-help recap-error'}>{zoneOk ? page.timeZoneHint : page.timeZoneInvalid}</p>
+                </div>
                 {weekly && previousWeek && <>
-                    <Button onClick={() => setPicked(today)}>{reviewText.currentWeek}</Button>
-                    <Button onClick={() => setPicked(previousWeek.start)}>{reviewText.lastWeek}</Button>
+                    <Button variant='ghost' className='recap-filter-button' onClick={() => setPicked(today)}>{reviewText.currentWeek}</Button>
+                    <Button variant='ghost' className='recap-filter-button' onClick={() => setPicked(previousWeek.start)}>{reviewText.lastWeek}</Button>
                 </>}
-                {!weekly && picked && <Button onClick={() => setPicked('')}>{page.useLast7Days}</Button>}
-            </Box>
+                {!weekly && picked && <Button variant='ghost' className='recap-filter-button' onClick={() => setPicked('')}>{page.useLast7Days}</Button>}
+            </div>
             {period && <>
-                <Typography role='status'>{fillTemplate(page.range, { label: period.label, range: formatRange(period.start, period.end, locale), timeZone: period.timeZone })}</Typography>
+                <p role='status' className='recap-text'>{fillTemplate(page.range, { label: period.label, range: formatRange(period.start, period.end, locale), timeZone: period.timeZone })}</p>
                 {weekly ? <WeeklyReviewPanel key={`${period.start}/${period.timeZone}`} workspaceId={workspaceId} period={period} isDemo={isDemo}
                     canCarry={period.start === previousWeek?.start} />
                     : <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} copyOnly={copyOnly} />}
@@ -226,16 +235,16 @@ export const RecapPage = () => {
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const { page } = useTranslation(recapText);
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>{page.title}</Typography>
+        <section className='recap-page'>
+            <h1 className='recap-title'>{page.title}</h1>
             {selected ? (
                 <>
-                    <Typography>{page.intro}</Typography>
+                    <p className='recap-text'>{page.intro}</p>
                     <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
                 </>
             ) : (
-                isLoading || isFailed ? <Typography color='text.secondary'>{isLoading ? page.loadingWorkspaces : page.workspacesFailed}</Typography> : <EmptyState reason='noImport' section='recap' message={page.noWorkspace} />
+                isLoading || isFailed ? <p className='recap-text recap-muted'>{isLoading ? page.loadingWorkspaces : page.workspacesFailed}</p> : <EmptyState reason='noImport' section='recap' message={page.noWorkspace} />
             )}
-        </Box>
+        </section>
     );
 };

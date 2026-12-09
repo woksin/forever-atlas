@@ -1,5 +1,6 @@
 using Cratis.Arc.Commands.ModelBound;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Advisor.Providers.Privacy;
 
@@ -10,6 +11,7 @@ public record SetAiPrivacySettings(WorkspaceId WorkspaceId, AdvisorDataClasses D
     public AiPrivacySettingsChanged Handle() => new(DataClasses, Revision);
 }
 
+[OwnedBy(EventOwnership.Global)]
 [EventType("ai-privacy-settings-changed")]
 public record AiPrivacySettingsChanged(AdvisorDataClasses DataClasses, Guid Revision);
 

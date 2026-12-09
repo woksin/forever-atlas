@@ -1,0 +1,25 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.reflection-form {
+    display: grid;
+    gap: 16px;
+}
+
+.reflection-field {
+    display: grid;
+    gap: 4px;
+}
+
+.reflection-field textarea {
+    width: 100%;
+    box-sizing: border-box;
+}
+
+.reflection-text {
+    margin: 0;
+}
+
+.reflection-muted {
+    color: var(--cratis-text-color-secondary);
+}

@@ -2,8 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience } from '../../Exporting/ExportNotice';
-import { Box, Chip, Link, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Tag } from '@cratis/components/Display';
+import { AtlasLink } from '../../Design/AtlasLink';
 import { InstanceCapSummary } from '../../Agenda/Instances';
 import { DemoChip, Panel } from '../../Design/Planning';
 import { PrintActions } from '../../Design/PrintActions';
@@ -12,6 +12,7 @@ import type { LoginReason } from './LoginReason';
 import type { LoginRouteInputs } from './useLoginRoute';
 import { useLoginRoute } from './useLoginRoute';
 import { formatRange } from '../../Design/evidence';
+import './LoginRoute.css';
 
 type Route = ReturnType<typeof useLoginRoute>;
 
@@ -20,13 +21,13 @@ const Reason = ({ reason, route }: { reason: LoginReason; route: Route }) => {
     const age = reasonAge(reason, route);
     const warning = reasonWarning(reason, route);
     return <>
-        <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'baseline', overflowWrap: 'anywhere' }}>
-            <Link component={RouterLink} to={reason.to} variant='body2'>{reason.label}</Link>
-            <Typography variant='caption' color='text.secondary'>{age}</Typography>
-            {reason.someUndated && <Typography variant='caption' color='text.secondary'>{checklistText.undatedEvidence}</Typography>}
-            {warning && <Chip size='small' color='warning' label={warning} />}
-            {reason.usesFixture && <Chip size='small' variant='outlined' label={checklistText.fixture} />}
-        </Box>
+        <div className='login-route__reason'>
+            <AtlasLink to={reason.to}>{reason.label}</AtlasLink>
+            <span className='login-route__caption'>{age}</span>
+            {reason.someUndated && <span className='login-route__caption'>{checklistText.undatedEvidence}</span>}
+            {warning && <Tag severity='warn' value={warning} />}
+            {reason.usesFixture && <Tag severity='secondary' value={checklistText.fixture} />}
+        </div>
         {reason.instanceCap && <InstanceCapSummary estimate={reason.instanceCap} />}
     </>;
 };
@@ -36,26 +37,24 @@ const Stop = ({ stop, route }: { stop: Route['stops'][number]; route: Route }) =
     const { character, rows, first, verifyOnly, low, high } = stop;
     const state = stopState(stop, route);
     return (
-        <Box component='li' sx={{ pl: 0.5 }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', mb: 0.5 }}>
-                <Link component={RouterLink} to={`/characters/${character.id}`} sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{character.name.toString()}</Link>
+        <li className='login-route__stop'>
+            <div className='login-route__stop-header'>
+                <AtlasLink to={`/characters/${character.id}`} className='login-route__character'>{character.name.toString()}</AtlasLink>
                 {character.isDemo && <DemoChip />}
-                {state && <Chip size='small' variant='outlined' color={verifyOnly ? 'warning' : 'default'} label={state} />}
-                <Typography variant='caption' color='text.secondary'>{format.fill(text.range, { range: formatRange(String(low), String(high), format.locale) })}</Typography>
-            </Box>
-            {stop.hearth && <Typography variant='caption' color='text.secondary' sx={{ display: 'block', overflowWrap: 'anywhere' }}>{stop.hearth}</Typography>}
+                {state && <Tag severity={verifyOnly ? 'warn' : 'secondary'} value={state} />}
+                <span className='login-route__caption'>{format.fill(text.range, { range: formatRange(String(low), String(high), format.locale) })}</span>
+            </div>
+            {stop.hearth && <span className='login-route__caption login-route__caption--block'>{stop.hearth}</span>}
             <Reason reason={first} route={route} />
             {rows.length > 1 && (
-                <Box component='details' sx={{ mt: 0.5 }}>
-                    <Typography component='summary' variant='body2' sx={{ cursor: 'pointer', width: 'fit-content' }}>
-                        {format.fill(text.more, { count: rows.length - 1 })}
-                    </Typography>
-                    <Box component='ul' sx={{ pl: 2.5, display: 'grid', gap: 0.5 }}>
+                <details className='login-route__more'>
+                    <summary>{format.fill(text.more, { count: rows.length - 1 })}</summary>
+                    <ul className='login-route__more-list'>
                         {rows.slice(1).map(row => <li key={row.key}><Reason reason={row} route={route} /></li>)}
-                    </Box>
-                </Box>
+                    </ul>
+                </details>
             )}
-        </Box>
+        </li>
     );
 };
 
@@ -65,17 +64,17 @@ export const LoginRoute = (inputs: LoginRouteInputs) => {
     const { text, stops, availableMinutes, loading, unavailable, format } = route;
     return (
         <Panel title={text.title}>
-            <Typography variant='body2' color='text.secondary'>{text.note}</Typography>
-            {loading && <Typography role='status' variant='body2'>{text.loading}</Typography>}
-            {unavailable && <Typography role='status' variant='body2'>{text.unavailable}</Typography>}
-            {!loading && !unavailable && stops.length === 0 && <Typography role='status' variant='body2'>{text.empty}</Typography>}
+            <p className='login-route__note'>{text.note}</p>
+            {loading && <p role='status' className='login-route__text'>{text.loading}</p>}
+            {unavailable && <p role='status' className='login-route__text'>{text.unavailable}</p>}
+            {!loading && !unavailable && stops.length === 0 && <p role='status' className='login-route__text'>{text.empty}</p>}
             {stops.length > 0 && (
                 <>
                     <PrintActions audience={ExportAudience.Private} text={loginRouteSummary(route)} />
-                    <Typography variant='caption' color='text.secondary'>{availableMinutes === undefined ? text.noBudget : format.fill(text.budget, { minutes: availableMinutes })} · {text.estimateNote}</Typography>
-                    <Box component='ol' sx={{ m: 0, pl: 2.5, display: 'grid', gap: 1.5 }}>
+                    <span className='login-route__caption'>{availableMinutes === undefined ? text.noBudget : format.fill(text.budget, { minutes: availableMinutes })} · {text.estimateNote}</span>
+                    <ol className='login-route__stops'>
                         {stops.map(stop => <Stop key={stop.character.id.toString()} stop={stop} route={route} />)}
-                    </Box>
+                    </ol>
                 </>
             )}
         </Panel>

@@ -4,14 +4,15 @@
 import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
 import { QueryState } from '../../Design/QueryState';
-import { panelPadding } from '../../Design/responsive';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { GoldHistoriesInWorkspace } from './GoldHistory';
 import type { GoldBalanceHistory } from './GoldHistory';
 import { GoldHistoryChart } from './GoldHistoryChart';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { goldHistoryText } from './goldHistoryText';
+import '../Ledger.css';
 
 interface GoldHistoryPanelProps {
     workspaceId: string;
@@ -39,20 +40,19 @@ export const GoldHistoryPanel = ({ workspaceId, characterId, ruleset }: GoldHist
     const selected = options.find(option => option.id === choice) ?? options[0];
 
     return (
-        <Paper component='section' variant='outlined' aria-labelledby={titleId} sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
-            <Typography id={titleId} variant='h2' component='h2'>{text.title}</Typography>
-            <Typography color='text.secondary'>{text.intro}</Typography>
-            <QueryState {...result} isEmpty={!selected} emptyMessage={text.empty}>
+        <Surface as='section' className='ledger-panel' aria-labelledby={titleId}>
+            <h2 id={titleId} className='ledger-heading'>{text.title}</h2>
+            <p className='ledger-text ledger-text--secondary'>{text.intro}</p>
+            <QueryState {...result} hasData={result.hasData} isEmpty={!selected} emptyMessage={text.empty}>
                 {selected && (
                     <>
-                        {!characterId && <TextField select size='small' label={text.scope} value={selected.id} onChange={event => setChoice(event.target.value)}>
-                            {options.map(option => <MenuItem key={option.id} value={option.id} sx={{ whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{option.label}</MenuItem>)}
-                        </TextField>}
-                        {selected.history.isAccount && <Typography variant='body2' color='text.secondary'>{text.accountNote}</Typography>}
+                        {!characterId && <LabeledDropdown width='170px' label={text.scope} value={selected.id} onChange={setChoice}
+                            options={options.map(option => ({ value: option.id, label: option.label }))} />}
+                        {selected.history.isAccount && <p className='ledger-body-small ledger-text--secondary'>{text.accountNote}</p>}
                         <GoldHistoryChart key={selected.id} history={selected.history} label={selected.label} />
                     </>
                 )}
             </QueryState>
-        </Paper>
+        </Surface>
     );
 };

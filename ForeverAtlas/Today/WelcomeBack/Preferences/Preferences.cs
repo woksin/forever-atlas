@@ -16,7 +16,7 @@ public static class WelcomeBackThreshold
 
 /// <summary>Changes the absence threshold without overwriting the workspace's other evidence preferences.</summary>
 [Command]
-public record SetWelcomeBackThreshold(WorkspaceId WorkspaceId, int Days) : ICanProvideEventSourceId
+public record SetWelcomeBackThreshold(WorkspaceId WorkspaceId, WelcomeBackDays Days) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
@@ -27,7 +27,7 @@ public record SetWelcomeBackThreshold(WorkspaceId WorkspaceId, int Days) : ICanP
 
         var limits = (current?.Limits ?? EvidenceAgeLimitsSet.Defaults).Clamped();
         return Result<IEnumerable<EvidenceAgeLimitsSet>, ValidationResult>.Success(
-            limits.WelcomeBackDays == Days ? [] : [limits with { WelcomeBackDays = Days }]);
+            limits.WelcomeBackDays == Days.Value ? [] : [limits with { WelcomeBackDays = Days.Value }]);
     }
 }
 
@@ -36,6 +36,8 @@ public class SetWelcomeBackThresholdValidator : CommandValidator<SetWelcomeBackT
     public SetWelcomeBackThresholdValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Days).InclusiveBetween(1, WelcomeBackThreshold.MaximumDays);
+        RuleFor(command => command.Days == null ? 0 : command.Days.Value)
+            .InclusiveBetween(1, WelcomeBackThreshold.MaximumDays)
+            .OverridePropertyName(nameof(SetWelcomeBackThreshold.Days));
     }
 }

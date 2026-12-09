@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -11,12 +12,12 @@ namespace ForeverAtlas.Inventory.ItemTimeline.Reviewing;
 public record ItemTimeline(WorkspaceId WorkspaceId, int ItemId, bool IsDemo, int SampleLimit, ItemTimelineSeries[] Series)
 {
     public static ISubject<IEnumerable<ItemTimeline>> ItemTimelineForItem(
-        WorkspaceId workspaceId, int itemId, IReadModels models, TimeProvider clock) =>
-        (workspaceId is null || workspaceId == WorkspaceId.NotSet || itemId <= 0
+        WorkspaceId workspaceId, ItemKey itemId, IReadModels models, TimeProvider clock) =>
+        (workspaceId is null || workspaceId == WorkspaceId.NotSet || itemId is null or { Value: <= 0 }
             ? Observable.Return<IEnumerable<ItemTimeline>>([])
             : models.Observe<WorkspaceContents>(row => row.Id == workspaceId && !row.IsDeleted)
                 .Select(rows => rows.FirstOrDefault()?.IsDemo).DistinctUntilChanged()
-                .Select(demo => demo is { } isDemo ? Observe(workspaceId, itemId, isDemo, models, clock)
+                .Select(demo => demo is { } isDemo ? Observe(workspaceId, itemId.Value, isDemo, models, clock)
                     : Observable.Return<IEnumerable<ItemTimeline>>([])).Switch())
             .AsLiveQuery();
 

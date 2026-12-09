@@ -1,10 +1,10 @@
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Link, Stack, Typography } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { AtlasLink } from '../../Design/AtlasLink';
 import { GuildPointLine, guildPointEntryKey } from './GuildPointLine';
 import { CurrentGuildPoints } from './Listing/Listing';
 import { guildPointsText } from './guildPointsText';
+import '../agenda.css';
 
 export const GuildPointsSummary = ({ workspaceId, characters }: { workspaceId: Guid; characters: readonly { id: string; name: string }[] }) => {
     const text = useTranslation(guildPointsText);
@@ -13,14 +13,14 @@ export const GuildPointsSummary = ({ workspaceId, characters }: { workspaceId: G
     const rows = result.data.filter(entry => names.has(entry.balance.ownerId.toString()));
     if (!result.isSuccess || rows.length === 0) return null;
 
-    return <Stack component='section' spacing={0.75}>
-        <Typography component='h2' variant='h6'>{text.title}</Typography>
+    return <section className='agenda-stack agenda-stack--tight'>
+        <h2 className='agenda-heading'>{text.title}</h2>
         {rows.map(entry => {
             const id = entry.balance.ownerId.toString();
-            return <Stack key={guildPointEntryKey(entry)} direction='row' gap={1} flexWrap='wrap'>
-                <Link component={RouterLink} to={`/characters/${id}`} variant='body2'>{names.get(id)}</Link>
+            return <div key={guildPointEntryKey(entry)} className='agenda-inline'>
+                <AtlasLink to={`/characters/${id}`}>{names.get(id)}</AtlasLink>
                 <GuildPointLine entry={entry} />
-            </Stack>;
+            </div>;
         })}
-    </Stack>;
+    </section>;
 };

@@ -2,8 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, AlertTitle, Stack, Typography } from '@mui/material';
-import { Link } from 'react-router-dom';
+import { Message } from '@cratis/components/Display';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { useBrowserOnline } from '../../../Design/useBrowserOnline';
 import { useNow } from '../../../Agenda/useNow';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -12,6 +12,7 @@ import { marketText } from '../../marketText';
 import { RefreshSourceButton } from '../Refreshing/RefreshSourceButton';
 import { DegradedSource, DegradedSources } from './DegradedMode';
 import { degradedModeText } from './degradedModeText';
+import '../SourcesViews.css';
 
 const FeedStatus = ({ source, online, now }: { source: DegradedSource; online: boolean; now: Date }) => {
     const text = useTranslation(degradedModeText);
@@ -19,23 +20,23 @@ const FeedStatus = ({ source, online, now }: { source: DegradedSource; online: b
     const { freshness } = useTranslation(marketText);
     const feeds = source.feeds.filter(feed => !online || feed.isUnavailable);
     const manualAvailable = source.manualRetryAt && new Date(source.manualRetryAt) <= now;
-    return <Stack spacing={0.5}>
-        <Typography variant='subtitle2'>{source.name}</Typography>
-        {feeds.length === 0 && <Typography variant='body2'>{text.noEvidence}</Typography>}
-        {feeds.map(feed => <Stack key={feed.marketKey} direction='row' spacing={1} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
-            <Typography variant='body2'>{feed.marketKey}</Typography>
-            <Typography variant='body2'>{feed.lastDataAt
-                ? format.fill(freshness.observed, { time: formatRelative(feed.lastDataAt, now, format.locale) }) : freshness.neverObserved}</Typography>
-        </Stack>)}
-        {source.isUnavailable && <Typography variant='body2'>
+    return <div className='sources-stack sources-stack--tight'>
+        <h4 className='sources-subheading'>{source.name}</h4>
+        {feeds.length === 0 && <p className='sources-text'>{text.noEvidence}</p>}
+        {feeds.map(feed => <div key={feed.marketKey} className='sources-row'>
+            <span>{feed.marketKey}</span>
+            <span>{feed.lastDataAt
+                ? format.fill(freshness.observed, { time: formatRelative(feed.lastDataAt, now, format.locale) }) : freshness.neverObserved}</span>
+        </div>)}
+        {source.isUnavailable && <p className='sources-text'>
             {source.nextRetryAt ? format.fill(text.nextRetry, { time: format.dateTime(source.nextRetryAt) }) : text.manualOnly}
             {source.nextRetryAt && new Date(source.nextRetryAt) <= now ? ` ${text.retryDue}` : null}
-        </Typography>}
+        </p>}
         {source.manualRetryAt && <>
-            {!manualAvailable && <Typography variant='body2'>{format.fill(text.manualAvailableAt, { time: format.dateTime(source.manualRetryAt) })}</Typography>}
+            {!manualAvailable && <p className='sources-text'>{format.fill(text.manualAvailableAt, { time: format.dateTime(source.manualRetryAt) })}</p>}
             <RefreshSourceButton providerId={source.id} label={text.retry} disabled={!manualAvailable} />
         </>}
-    </Stack>;
+    </div>;
 };
 
 /** One connectivity and provider status map across the app, independent of the selected route. */
@@ -43,18 +44,20 @@ export const DegradedModeBanner = () => {
     const text = useTranslation(degradedModeText);
     const online = useBrowserOnline();
     const [result] = DegradedSources.use();
-    const sources = result.hasData ? result.data.filter(source => !online || source.isUnavailable) : [];
+    const sources = result.isReady && result.hasData ? result.data.filter(source => !online || source.isUnavailable) : [];
     const now = useNow();
     if (online && sources.length === 0) return null;
 
-    return <Alert severity='warning' className='atlas-no-print' sx={{ mb: 2 }}>
-        <AlertTitle>{online ? text.outage : text.offline}</AlertTitle>
-        <Stack spacing={1}>
-            <Typography variant='body2'>{text.local}</Typography>
-            <Typography variant='body2'>{text.cached} {online ? text.outageAdvice : text.offlineAdvice}</Typography>
-            <Typography variant='body2'>{online ? text.unavailable : text.unavailableOffline}</Typography>
-            {sources.map(source => <FeedStatus key={source.id} source={source} online={online} now={now} />)}
-            <Link to='/market?tab=sources'>{text.sources}</Link>
-        </Stack>
-    </Alert>;
+    return <div role='alert' className='atlas-no-print sources-banner'>
+        <Message severity='warn' live={false}>
+            <div className='sources-stack'>
+                <h3 className='sources-subheading'>{online ? text.outage : text.offline}</h3>
+                <p className='sources-text'>{text.local}</p>
+                <p className='sources-text'>{text.cached} {online ? text.outageAdvice : text.offlineAdvice}</p>
+                <p className='sources-text'>{online ? text.unavailable : text.unavailableOffline}</p>
+                {sources.map(source => <FeedStatus key={source.id} source={source} online={online} now={now} />)}
+                <AtlasLink to='/market?tab=sources'>{text.sources}</AtlasLink>
+            </div>
+        </Message>
+    </div>;
 };

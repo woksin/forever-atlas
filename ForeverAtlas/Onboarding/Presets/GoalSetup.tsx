@@ -4,13 +4,14 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button } from '@cratis/components/Common';
-import { Alert, Box, Stack, Typography } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import type { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
 import { SetupChecklist } from '../Checklist/SetupChecklist';
 import { GoalPreset } from './GoalPreset';
 import { GoalPresetPicker } from './GoalPresetPicker';
 import { GoalPresetSteps } from './GoalPresetSteps';
 import { goalPresetText } from './goalPresetText';
+import './GoalSetup.css';
 
 const storageKey = (workspace: Workspace) => `forever-atlas.setup-checklist.goal.${workspace.id}`;
 
@@ -45,13 +46,17 @@ const WorkspaceGoalSetup = ({ workspace, onboarding }: { workspace: Workspace; o
     };
 
     return (
-        <Stack gap={1.5}>
+        <div className='goal-setup'>
             {open
                 ? <GoalPresetPicker workspaceId={workspace.id} workspaceName={String(workspace.name)} applied={applied} onApplied={record} onClose={() => setOpen(false)} />
-                : <Box><Button variant='outline' onClick={() => { setNotice(undefined); setOpen(true); }}>{applied ? text.change : text.open}</Button></Box>}
-            {notice && <Alert severity={notice.stored ? 'success' : 'warning'}>{notice.stored ? text.applied : text.checklistStorageFailure}</Alert>}
+                : <div><Button variant='outline' onClick={() => { setNotice(undefined); setOpen(true); }}>{applied ? text.change : text.open}</Button></div>}
+            {notice && (
+                <div role='alert'>
+                    <Message className='goal-setup__notice' severity={notice.stored ? 'success' : 'warn'} live={false} text={notice.stored ? text.applied : text.checklistStorageFailure} />
+                </div>
+            )}
             <SetupChecklist workspaceId={workspace.id.toString()} prioritySteps={applied && <GoalPresetSteps goal={applied} />} />
-        </Stack>
+        </div>
     );
 };
 
@@ -59,8 +64,8 @@ const WorkspaceGoalSetup = ({ workspace, onboarding }: { workspace: Workspace; o
 export const GoalSetup = ({ workspace, onboarding = false }: { workspace?: Workspace; onboarding?: boolean }) => {
     const text = useTranslation(goalPresetText);
     if (workspace) return <WorkspaceGoalSetup key={workspace.id.toString()} workspace={workspace} onboarding={onboarding} />;
-    return <Stack gap={1.5}>
-        <Typography variant='body2' color='text.secondary'>{text.noWorkspace}</Typography>
+    return <div className='goal-setup'>
+        <p className='goal-setup__secondary'>{text.noWorkspace}</p>
         <SetupChecklist />
-    </Stack>;
+    </div>;
 };

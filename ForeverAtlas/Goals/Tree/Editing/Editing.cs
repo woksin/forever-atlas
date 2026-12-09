@@ -1,12 +1,13 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Collections.Goals.Progress;
 using ForeverAtlas.Goals.Gold;
 using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Goals.Tree.Editing;
 
@@ -24,8 +25,13 @@ public record EditAccountGoal(
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public async Task<Result<IEnumerable<AccountGoalEdited>, ValidationResult>> Handle(
-        GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collections, IDecisionReads reads)
+    public Task<Result<IEnumerable<AccountGoalEdited>, ValidationResult>> Handle(
+        GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collections, ICommandPipeline pipeline, CancellationToken cancellationToken) =>
+        DecideEdit(tree, goldGoals, collections, pipeline, cancellationToken);
+
+    // Also plans bulk owner edits; the caller decides whether and how to append the facts.
+    internal async Task<Result<IEnumerable<AccountGoalEdited>, ValidationResult>> DecideEdit(
+        GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collections, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         if (tree is not { IsDeleted: false } || tree.Find(GoalId) is not { } goal)
             return ValidationResult.Error("Choose a goal in this workspace.", [nameof(GoalId)]);
@@ -36,7 +42,7 @@ public record EditAccountGoal(
             return ValidationResult.Error("Choose a target in this workspace.", [nameof(Target)]);
 
         var owners = NormalizeOwners(Owners);
-        if (await ValidateOwners(owners, reads) is { } ownerProblem) return ownerProblem;
+        if (await ValidateOwners(owners, pipeline, cancellationToken) is { } ownerProblem) return ownerProblem;
 
         return Changes(goal, target, owners);
     }
@@ -55,11 +61,11 @@ public record EditAccountGoal(
     static CharacterId[] NormalizeOwners(IEnumerable<CharacterId>? owners) =>
         [.. (owners ?? []).Where(owner => owner is not null && owner != CharacterId.NotSet).Distinct()];
 
-    async Task<ValidationResult?> ValidateOwners(CharacterId[] owners, IDecisionReads reads)
+    async Task<ValidationResult?> ValidateOwners(CharacterId[] owners, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         if (owners.Length > GoalTree.MaximumOwners) return ValidationResult.Error($"A goal has at most {GoalTree.MaximumOwners} owner characters.", [nameof(Owners)]);
         if (Target.NeedsOwner && owners.Length == 0) return ValidationResult.Error("Choose the character this goal is for.", [nameof(Owners)]);
-        return await GoalOwnerRoster.Validate(WorkspaceId, owners, reads);
+        return await GoalOwnerRoster.Validate(WorkspaceId, owners, pipeline, cancellationToken);
     }
 
     internal static bool HasLinkedTarget(GoalTarget target, GoldGoalBook? goldGoals, CollectionGoalBook? collections) => target switch
@@ -83,6 +89,7 @@ public class EditAccountGoalValidator : CommandValidator<EditAccountGoal>
 /// <summary>
 /// The new authored details of an existing goal. Empty owners mean the whole workspace; null clears the deadline.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("account-goal-edited")]
 public record AccountGoalEdited(AccountGoalId GoalId, GoalTarget Target, CharacterId[] Owners, DateTimeOffset? Deadline);
 
@@ -90,5 +97,6 @@ public record AccountGoalEdited(AccountGoalId GoalId, GoalTarget Target, Charact
 /// An edit was undone (ADR 0179): the earlier measure and owners are back, with the edit time they had before.
 /// The deadline is never part of this event, so the deadline revision and the alert keys built on it stay put.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("account-goal-edit-undone")]
 public record AccountGoalEditUndone(AccountGoalId GoalId, GoalTarget Target, CharacterId[] Owners, DateTimeOffset? LastEditedAt);

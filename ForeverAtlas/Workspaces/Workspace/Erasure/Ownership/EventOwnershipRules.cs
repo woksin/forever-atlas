@@ -3,11 +3,11 @@ using Cratis.Chronicle.Events;
 
 namespace ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
-internal enum EventOwnership { CarriesWorkspace, ViaSource, SharedMarket, Global, AttributableShared, ViaCorrection }
+public enum EventOwnership { CarriesWorkspace, ViaSource, SharedMarket, Global, AttributableShared, ViaCorrection }
 
 internal static class EventOwnershipRules
 {
-    internal static readonly IReadOnlyDictionary<string, EventOwnership> ById = new Dictionary<string, EventOwnership>(StringComparer.Ordinal)
+    static readonly Dictionary<string, EventOwnership> Legacy = new(StringComparer.Ordinal)
     {
         ["ForeverProgressionObserved"] = EventOwnership.ViaSource,
         ["accessibility-preferences-reset"] = EventOwnership.ViaSource,
@@ -62,6 +62,8 @@ internal static class EventOwnershipRules
         ["boss-attempt-stats-observed"] = EventOwnership.CarriesWorkspace,
         ["browser-alert-acknowledged"] = EventOwnership.ViaSource,
         ["browser-alert-fired"] = EventOwnership.CarriesWorkspace,
+        ["bulk-edit-recorded"] = EventOwnership.ViaSource,
+        ["bulk-edit-undone"] = EventOwnership.ViaSource,
         ["change-undone"] = EventOwnership.ViaSource,
         ["character-addon-cost-observed"] = EventOwnership.CarriesWorkspace,
         ["character-archived"] = EventOwnership.CarriesWorkspace,
@@ -83,6 +85,7 @@ internal static class EventOwnershipRules
         ["character-journal-note-restored"] = EventOwnership.ViaSource,
         ["character-journey-moments-recorded"] = EventOwnership.ViaSource,
         ["character-link-suggestion-dismissed"] = EventOwnership.ViaSource,
+        ["character-loot-addon-evidence-recorded"] = EventOwnership.CarriesWorkspace,
         ["character-observed"] = EventOwnership.CarriesWorkspace,
         ["character-performance-observed"] = EventOwnership.CarriesWorkspace,
         ["character-restored"] = EventOwnership.CarriesWorkspace,
@@ -92,6 +95,7 @@ internal static class EventOwnershipRules
         ["character-timer-set"] = EventOwnership.CarriesWorkspace,
         ["client-build-observed"] = EventOwnership.ViaSource,
         ["collection-goal-closed"] = EventOwnership.ViaSource,
+        ["collection-goal-restored"] = EventOwnership.ViaSource,
         ["collection-goal-set"] = EventOwnership.ViaSource,
         ["collection-progress-marked-manually"] = EventOwnership.ViaSource,
         ["combat-log-imported"] = EventOwnership.CarriesWorkspace,
@@ -138,6 +142,7 @@ internal static class EventOwnershipRules
         ["farm-session-inactive-time-reported"] = EventOwnership.ViaSource,
         ["farm-session-loot-repriced"] = EventOwnership.ViaSource,
         ["farm-session-note-added"] = EventOwnership.ViaSource,
+        ["farm-session-note-removed"] = EventOwnership.ViaSource,
         ["farm-session-paused"] = EventOwnership.ViaSource,
         ["farm-session-reputation-goal-set"] = EventOwnership.ViaSource,
         ["farm-session-resumed"] = EventOwnership.ViaSource,
@@ -148,12 +153,14 @@ internal static class EventOwnershipRules
         ["gdkp-cash-recorded"] = EventOwnership.CarriesWorkspace,
         ["gdkp-cash-revised"] = EventOwnership.ViaSource,
         ["gdkp-cash-unvoided"] = EventOwnership.ViaSource,
+        ["gear-goal-slot-restored"] = EventOwnership.ViaSource,
         ["gear-target-cleared"] = EventOwnership.ViaSource,
         ["gear-target-set"] = EventOwnership.ViaSource,
         ["gear-upgrade-goal-closed"] = EventOwnership.ViaSource,
         ["gear-upgrade-goal-set"] = EventOwnership.ViaSource,
         ["goal-deadline-lead-set"] = EventOwnership.ViaSource,
         ["gold-goal-closed"] = EventOwnership.ViaSource,
+        ["gold-goal-restored"] = EventOwnership.ViaSource,
         ["gold-goal-set"] = EventOwnership.ViaSource,
         ["guild-bank-tabs-observed"] = EventOwnership.CarriesWorkspace,
         ["guild-points-recorded"] = EventOwnership.ViaSource,
@@ -181,10 +188,13 @@ internal static class EventOwnershipRules
         ["ledger-internal-transfer-marked"] = EventOwnership.CarriesWorkspace,
         ["ledger-internal-transfer-unmarked"] = EventOwnership.CarriesWorkspace,
         ["leveling-preferences-set"] = EventOwnership.ViaSource,
+        ["leveling-target-set"] = EventOwnership.CarriesWorkspace,
+        ["leveling-target-cleared"] = EventOwnership.CarriesWorkspace,
         ["leveling-queue-order-set"] = EventOwnership.ViaSource,
         ["leveling-step-deferred"] = EventOwnership.ViaSource,
         ["leveling-step-skipped"] = EventOwnership.ViaSource,
         ["lockouts-observed"] = EventOwnership.ViaSource,
+        ["loot-addon-cost-observed"] = EventOwnership.ViaSource,
         ["loot-window-observed"] = EventOwnership.CarriesWorkspace,
         ["mail-expiries-observed"] = EventOwnership.ViaSource,
         ["mail-routing-rule-defined"] = EventOwnership.CarriesWorkspace,
@@ -222,6 +232,7 @@ internal static class EventOwnershipRules
         ["place-note-restored"] = EventOwnership.ViaSource,
         ["place-note-saved"] = EventOwnership.ViaSource,
         ["planning-preferences-set"] = EventOwnership.ViaSource,
+        ["play-sessions-observed"] = EventOwnership.CarriesWorkspace,
         ["play-windows-set"] = EventOwnership.ViaSource,
         ["played-time-observed"] = EventOwnership.CarriesWorkspace,
         ["players-met-disabled"] = EventOwnership.ViaSource,
@@ -272,6 +283,7 @@ internal static class EventOwnershipRules
         ["recommendation-generated"] = EventOwnership.CarriesWorkspace,
         ["recurring-reminder-created"] = EventOwnership.CarriesWorkspace,
         ["reminder-change-undone"] = EventOwnership.ViaSource,
+        ["reminder-character-changed"] = EventOwnership.ViaSource,
         ["reminder-completed"] = EventOwnership.ViaSource,
         ["reminder-created"] = EventOwnership.CarriesWorkspace,
         ["reminder-creation-undone"] = EventOwnership.ViaSource,
@@ -279,6 +291,7 @@ internal static class EventOwnershipRules
         ["reminder-snoozed"] = EventOwnership.ViaSource,
         ["repair-quote-observed"] = EventOwnership.ViaSource,
         ["reputation-goal-closed"] = EventOwnership.ViaSource,
+        ["reputation-goal-restored"] = EventOwnership.ViaSource,
         ["reputation-goal-set"] = EventOwnership.ViaSource,
         ["repeatable-quests-observed"] = EventOwnership.ViaSource,
         ["reputation-observed"] = EventOwnership.ViaSource,
@@ -351,6 +364,11 @@ internal static class EventOwnershipRules
         ["world-buffs-observed"] = EventOwnership.CarriesWorkspace,
         ["xp-gains-observed"] = EventOwnership.CarriesWorkspace,
     };
+
+    internal static readonly IReadOnlyDictionary<string, EventOwnership> ById = Legacy.Concat(EventTypes
+        .Where(type => type.IsDefined(typeof(OwnedByAttribute)))
+        .Select(type => KeyValuePair.Create(Id(type), type.GetCustomAttribute<OwnedByAttribute>()!.Ownership)))
+        .GroupBy(pair => pair.Key).ToDictionary(group => group.Key, group => group.Select(pair => pair.Value).Distinct().Single());
 
     internal static string Id(Type type)
     {

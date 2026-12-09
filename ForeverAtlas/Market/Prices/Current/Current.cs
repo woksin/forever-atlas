@@ -1,5 +1,6 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Progression.Catalog;
 
 namespace ForeverAtlas.Market.Prices.Current;
 
@@ -52,9 +53,9 @@ public record ItemPrice(
     internal static ISubject<IEnumerable<ItemPrice>> ObservePricesInMarket(MarketKey marketKey, IReadModels rm) =>
         rm.Observe<ItemPrice>(price => price.MarketKey == marketKey).Select(WithoutThinReferences).AsLiveQuery();
 
-    public static ISubject<IEnumerable<ItemPrice>> PriceForItem(MarketKey marketKey, int itemId, IReadModels rm)
+    public static ISubject<IEnumerable<ItemPrice>> PriceForItem(MarketKey marketKey, ItemKey itemId, IReadModels rm)
     {
-        var id = MarketItemId.For(marketKey, itemId);
+        var id = MarketItemId.For(marketKey, itemId?.Value ?? 0);
         return rm.Observe<ItemPrice>(price => price.Id == id).Select(WithoutThinReferences).AsLiveQuery();
     }
 

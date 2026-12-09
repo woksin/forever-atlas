@@ -99,7 +99,7 @@ public class when_reviewing_linked_cash_flows : Specification
     public void should_unlink_only_the_requested_flow_without_reopening_the_plan()
     {
         var plan = Plan(_sale, _buy);
-        var result = new UnlinkOpportunityLedgerEntry(_workspace, plan.Id, _sale).Handle(new(_workspace, false, [], []), plan);
+        var result = new UnlinkOpportunityLedgerEntry(_workspace, plan.Id, new(_sale)).Handle(new(_workspace, false, [], []), plan);
 
         result.TryGetResult(out var events).ShouldBeTrue();
         var updated = OpportunityPlans.Reduce((OpportunityPlanLedgerUnlinked)events!.Single().Event, plan)!;

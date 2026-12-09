@@ -1,0 +1,92 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.setup-checklist[data-cratis-part='root'],
+.setup-checklist__steps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.setup-checklist[data-cratis-part='root'] {
+    padding: 12px;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+    box-shadow: none;
+}
+
+@media (min-width: 600px) {
+    .setup-checklist[data-cratis-part='root'] {
+        padding: 16px;
+    }
+}
+
+.setup-checklist__header,
+.setup-checklist__step-header {
+    display: flex;
+    align-items: center;
+}
+
+.setup-checklist__header {
+    justify-content: space-between;
+    gap: 16px;
+}
+
+.setup-checklist__heading {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: 300;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.setup-checklist__steps {
+    margin: 0;
+    font-size: var(--cratis-font-size-md);
+    padding: 0;
+    list-style: none;
+}
+
+.setup-checklist__step-header {
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.setup-checklist__state[data-cratis-part='root'] {
+    min-height: 24px;
+    padding: 2px 8px;
+    font-size: var(--cratis-font-size-sm);
+    font-weight: 400;
+}
+
+.setup-checklist__step-title,
+.setup-checklist__copy {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.setup-checklist__step-title {
+    font-size: inherit;
+    font-weight: 500;
+    line-height: 1.57;
+}
+
+.setup-checklist__copy {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-md);
+    line-height: 1.43;
+}
+
+@media print {
+    .setup-checklist[data-cratis-part='root'],
+    .setup-checklist__state[data-cratis-part='root'] {
+        background: Canvas !important;
+        border: 1px solid CanvasText !important;
+    }
+
+    .setup-checklist[data-cratis-part='root'] {
+        break-inside: avoid-page;
+    }
+}

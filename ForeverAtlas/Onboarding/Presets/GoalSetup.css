@@ -1,0 +1,66 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.goal-setup,
+.goal-setup__choices {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.goal-setup__choices {
+    gap: 4px;
+}
+
+.goal-setup__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.goal-setup__title,
+.goal-setup__secondary,
+.goal-setup__pending {
+    margin: 0;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.goal-setup__title {
+    font-size: 3.43em;
+    line-height: 1.167;
+}
+
+.goal-setup__pending {
+    font-size: var(--cratis-font-size-md);
+    line-height: 1.5;
+}
+
+.goal-setup__secondary,
+.goal-setup__notice[data-cratis-part='root'] {
+    font-size: var(--cratis-font-size-md);
+    line-height: 1.43;
+}
+
+.goal-setup__secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.goal-setup__notice[data-cratis-part='root'] {
+    gap: 12px;
+    padding: 5px 15px;
+    font-weight: 400;
+    overflow-wrap: anywhere;
+}
+
+.goal-setup__notice [data-cratis-part='icon'] {
+    min-inline-size: 22px;
+    padding-block: 7px;
+    font-size: 1.571em;
+    line-height: 22px;
+    text-align: center;
+}
+
+.goal-setup__notice [data-cratis-part='text'] {
+    padding-block: 8px;
+}

@@ -2,14 +2,19 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { FormEvent, useState } from 'react';
-import { Alert, Box, Button, MenuItem, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
-import { stackedFormSx } from '../../../Design/responsive';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, ToggleGroup } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { Guid } from '@cratis/fundamentals';
 import { RecordManualTrade } from './Trading';
+import { RecordTradeFormViewModel } from './RecordTradeFormViewModel';
 import { TradeSide } from '../TradeSide';
 import { ReferenceMark } from '../ReferenceMark';
 import { parsePrice } from '../../marketFormat';
 import { usePortfolioLabels } from '../usePortfolioLabels';
+import '../Portfolio.css';
 
 export interface RecordTradeFormProps {
     workspaceId: string;
@@ -19,7 +24,7 @@ export interface RecordTradeFormProps {
 }
 
 /** Records a purchase or sale the user made in game. Fees are the user's own figure; no cut is assumed. */
-export const RecordTradeForm = ({ workspaceId, marketKey, items }: RecordTradeFormProps) => {
+export const RecordTradeForm = withViewModel<RecordTradeFormViewModel, RecordTradeFormProps>(RecordTradeFormViewModel, ({ viewModel, props: { workspaceId, marketKey, items } }) => {
     const { text: portfolioLabels, format } = usePortfolioLabels();
     const text = portfolioLabels.trade;
     const [command] = RecordManualTrade.use();
@@ -29,8 +34,7 @@ export const RecordTradeForm = ({ workspaceId, marketKey, items }: RecordTradeFo
     const [unitPrice, setUnitPrice] = useState('');
     const [fees, setFees] = useState('');
     const [note, setNote] = useState('');
-    const [busy, setBusy] = useState(false);
-    const [message, setMessage] = useState<{ severity: 'success' | 'error'; text: string }>();
+    const { busy, message } = viewModel;
 
     const item = items.find(candidate => candidate.itemId.toString() === itemId);
     const quantityValue = /^\d+$/.test(quantity.trim()) ? Number(quantity.trim()) : undefined;
@@ -44,55 +48,33 @@ export const RecordTradeForm = ({ workspaceId, marketKey, items }: RecordTradeFo
     const record = async (event: FormEvent) => {
         event.preventDefault();
         if (!ready || !item) return;
-        setBusy(true);
-        setMessage(undefined);
-        try {
-            command.workspaceId = Guid.parse(workspaceId);
-            command.marketKey = marketKey;
-            command.itemId = item.itemId;
-            command.itemName = item.itemName;
-            command.side = side;
-            command.quantity = quantityValue!;
-            command.unitPriceCopper = priceValue!;
-            command.feesCopper = feesValue ?? 0;
-            command.note = (note.trim() || undefined) as never;
-            const result = await command.execute();
-            if (result.isSuccess) {
-                setMessage({ severity: 'success', text: side === TradeSide.buy ? text.purchaseRecorded : text.saleRecorded });
-                setQuantity(''); setUnitPrice(''); setFees(''); setNote('');
-            } else {
-                setMessage({ severity: 'error', text: result.isValid ? text.failed : text.refused });
-            }
-        } catch {
-            setMessage({ severity: 'error', text: text.failed });
-        } finally {
-            setBusy(false);
-        }
+        const recorded = await viewModel.record(command, {
+            workspaceId: Guid.parse(workspaceId), marketKey, itemId: item.itemId, itemName: item.itemName, side,
+            quantity: quantityValue!, unitPriceCopper: priceValue!, feesCopper: feesValue ?? 0, note: note.trim() || undefined,
+        }, { recorded: side === TradeSide.buy ? text.purchaseRecorded : text.saleRecorded, failed: text.failed, refused: text.refused });
+        if (recorded) { setQuantity(''); setUnitPrice(''); setFees(''); setNote(''); }
     };
 
     return (
-        <Box component='form' onSubmit={record} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Typography variant='body2' color='text.secondary'>{text.explanation}            </Typography>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'flex-start', ...stackedFormSx }}>
-                <ToggleButtonGroup size='small' exclusive value={side} onChange={(_, next: TradeSide | null) => { if (next) setSide(next); }} aria-label={text.side}>
-                    <ToggleButton value={TradeSide.buy}>{text.bought}</ToggleButton>
-                    <ToggleButton value={TradeSide.sell}>{text.sold}</ToggleButton>
-                </ToggleButtonGroup>
-                <TextField select size='small' label={text.item} value={itemId} onChange={event => setItemId(event.target.value)} sx={{ minWidth: { sm: 260 } }} helperText=' '>
-                    {[...items].sort((a, b) => a.itemName.localeCompare(b.itemName)).map(candidate => (
-                        <MenuItem key={candidate.itemId} value={candidate.itemId.toString()}>{format.fill(text.itemOption, { item: candidate.itemName, id: candidate.itemId })}</MenuItem>
-                    ))}
-                </TextField>
-                <TextField size='small' label={text.quantity} value={quantity} onChange={event => setQuantity(event.target.value)} sx={{ width: 120 }}
-                    error={quantityInvalid} helperText={quantityInvalid ? text.quantityInvalid : ' '} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
-                <TextField size='small' label={text.unitPrice} placeholder={text.unitPricePlaceholder} value={unitPrice} onChange={event => setUnitPrice(event.target.value)} sx={{ width: 160 }}
-                    error={priceInvalid} helperText={priceInvalid ? text.priceInvalid : ' '} />
-                <TextField size='small' label={text.fees} placeholder={text.feesPlaceholder} value={fees} onChange={event => setFees(event.target.value)} sx={{ width: 160 }}
-                    error={feesInvalid} helperText={feesInvalid ? text.feesInvalid : ' '} />
-                <TextField size='small' label={text.note} value={note} onChange={event => setNote(event.target.value)} sx={{ minWidth: 200 }} helperText=' ' slotProps={{ htmlInput: { maxLength: 500 } }} />
-                <Button type='submit' variant='contained' disabled={busy || !ready}>{busy ? text.recording : text.record}</Button>
-            </Box>
-            {message && <Alert severity={message.severity} role='status'>{message.text}</Alert>}
-        </Box>
+        <form onSubmit={record} className='portfolio-section'>
+            <p className='portfolio-secondary'>{text.explanation}</p>
+            <div className='portfolio-form portfolio-form--row'>
+                <ToggleGroup aria-label={text.side} value={String(side)} onChange={next => setSide(Number(next) as TradeSide)}
+                    options={[{ value: String(TradeSide.buy), label: text.bought }, { value: String(TradeSide.sell), label: text.sold }]} />
+                <LabeledDropdown label={text.item} value={itemId} onChange={setItemId} width='260px'
+                    options={[...items].sort((a, b) => a.itemName.localeCompare(b.itemName)).map(candidate => ({
+                        value: candidate.itemId.toString(), label: format.fill(text.itemOption, { item: candidate.itemName, id: candidate.itemId }),
+                    }))} />
+                <LabeledTextInput label={text.quantity} value={quantity} onChange={setQuantity} width='120px' inputMode='numeric'
+                    error={quantityInvalid ? text.quantityInvalid : undefined} />
+                <LabeledTextInput label={text.unitPrice} placeholder={text.unitPricePlaceholder} value={unitPrice} onChange={setUnitPrice} width='160px'
+                    error={priceInvalid ? text.priceInvalid : undefined} />
+                <LabeledTextInput label={text.fees} placeholder={text.feesPlaceholder} value={fees} onChange={setFees} width='160px'
+                    error={feesInvalid ? text.feesInvalid : undefined} />
+                <LabeledTextInput label={text.note} value={note} onChange={setNote} width='200px' maxLength={500} />
+                <Button type='submit' disabled={busy || !ready}>{busy ? text.recording : text.record}</Button>
+            </div>
+            {message && <div role='status'><Message severity={message.severity} text={message.text} live={false} /></div>}
+        </form>
     );
-};
+});

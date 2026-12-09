@@ -1,0 +1,89 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.recap-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.recap-section {
+    display: grid;
+    gap: 8px;
+    padding: 12px;
+    overflow-wrap: anywhere;
+}
+
+.recap-rows {
+    margin: 0;
+    padding-left: 24px;
+}
+
+.recap-copy,
+.recap-mode {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.recap-copy {
+    align-items: center;
+}
+
+.recap-title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.recap-heading {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: 500;
+}
+
+.recap-text {
+    margin: 0;
+}
+
+.recap-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.recap-error {
+    color: var(--cratis-danger-background);
+}
+
+.recap-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.recap-field {
+    display: grid;
+    gap: 4px;
+}
+
+.recap-help {
+    margin: 0;
+    font-size: var(--cratis-font-size-xs);
+}
+
+@media (min-width: 600px) {
+    .recap-section {
+        padding: 16px;
+    }
+}
+
+@media (max-width: 599.95px) {
+    .recap-filters > .recap-field {
+        width: 100%;
+    }
+
+    .recap-filter-button {
+        width: 100%;
+    }
+}

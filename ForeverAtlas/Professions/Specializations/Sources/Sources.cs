@@ -6,6 +6,7 @@ using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Workshop.Crafting.VendorSightings;
+using ForeverAtlas.Workshop.Production;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -22,16 +23,16 @@ public record RecipeAcquisition(RecipeTrainerLead[] Trainers, RecipeMerchantLead
     const int MaximumLeadsPerSource = 10;
 
     [NotAnExport("Reads partial trainer and merchant evidence matched to one recipe in the selected workspace.")]
-    public static ISubject<IEnumerable<RecipeAcquisition>> SourcesForRecipe(WorkspaceId workspaceId, string professionKey, int recipeId, IReadModels models)
+    public static ISubject<IEnumerable<RecipeAcquisition>> SourcesForRecipe(WorkspaceId workspaceId, ProfessionKey professionKey, RecipeId recipeId, IReadModels models)
     {
-        var key = ProfessionKeys.ForRecipeCatalog(professionKey);
+        var key = ProfessionKeys.ForRecipeCatalog(professionKey?.Value ?? string.Empty);
         return Observable.CombineLatest(
             models.Observe<WorkspaceContents>(row => row.Id == workspaceId),
             models.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null),
             models.Observe<KnownRecipeObservation>(row => row.WorkspaceId == workspaceId && row.ProfessionKey == key),
             models.Observe<CharacterTrainerVisits>(row => row.WorkspaceId == workspaceId),
             models.Observe<CharacterRecipeVendorSightings>(row => row.WorkspaceId == workspaceId),
-            (workspaces, characters, recipes, visits, merchants) => Match(recipeId, workspaces.FirstOrDefault(), characters, recipes, visits, merchants)).AsLiveQuery();
+            (workspaces, characters, recipes, visits, merchants) => Match(recipeId?.Value ?? 0, workspaces.FirstOrDefault(), characters, recipes, visits, merchants)).AsLiveQuery();
     }
 
     static IEnumerable<RecipeAcquisition> Match(int recipeId, WorkspaceContents? workspace, IEnumerable<CharacterDetail> characters,

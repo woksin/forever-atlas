@@ -4,10 +4,13 @@
 import { assessEvidenceAge, evidenceAgeMarkers, type EvidenceSource } from '../Design/evidence';
 import { useEvidenceAgeLimits } from '../Design/EvidenceAgeContext';
 import { useMemo, useState } from 'react';
-import { Link as RouterLink } from 'react-router-dom';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Checkbox, Chip, Link, Paper, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material';
+import { Button, Checkbox, Surface, ToggleGroup } from '@cratis/components/Common';
+import { Message, Tag, type TagSeverity } from '@cratis/components/Display';
+import { AtlasLink, AtlasLinkButton } from '../Design/AtlasLink';
+import './agenda.css';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { forActiveGoalOwners, treeGoalProgress, workspaceGoalOverview } from '../Goals/goalProgress';
@@ -49,20 +52,21 @@ import { formatRelative } from '../Design/format';
 import { type CharacterNames, useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
-import { CommandRunner, useCommandRunner } from '../Farming/useCommandRunner';
+import { farmingText } from '../Farming/farmingText';
+import { AgendaRowViewModel } from './AgendaRowViewModel';
 import { formatInstant } from '../Farming/money';
 import { EntityCardTrigger } from '../Layout/Cards/EntityCard';
 
-const stateColors: Record<AgendaState, 'success' | 'info' | 'default' | 'warning' | 'error'> = {
+const stateColors: Record<AgendaState, TagSeverity> = {
     ready: 'success',
     inferred: 'info',
-    notReady: 'default',
-    unknown: 'default',
-    stale: 'warning',
-    due: 'error',
-    upcoming: 'default',
+    notReady: 'secondary',
+    unknown: 'secondary',
+    stale: 'warn',
+    due: 'danger',
+    upcoming: 'secondary',
     onTrack: 'success',
-    behind: 'warning',
+    behind: 'warn',
 };
 
 const agendaDetail = (item: AgendaItem, now: Date, text: AgendaText, locale: string) => {
@@ -85,47 +89,37 @@ const agendaOwner = (item: AgendaItem, characters: CharacterNames) =>
         ? item.ownerIds.map(owner => characters.nameOf(owner)).join(', ')
         : characters.nameOf(item.characterId);
 
-const ReminderActions = ({ reminder, runner }: { reminder: Reminder; runner: CommandRunner }) => {
+const ReminderActions = ({ reminder, runner }: { reminder: Reminder; runner: AgendaRowViewModel }) => {
     const [snooze] = SnoozeReminder.use();
     const [complete] = CompleteReminder.use();
     const [advance] = AdvanceReminder.use();
     const { row: text } = useTranslation(agendaText);
+    const { common } = useTranslation(farmingText);
 
     const repeating = !!reminder.recurrence;
     const occurrenceDueAt = new Date(reminder.dueAt);
-    const snoozeFor = (hours: number) => runner.run(() => {
+    const snoozeFor = (hours: number) => {
         const startingAt = repeating ? Math.max(Date.now(), reminderDueAt(reminder).getTime()) : Date.now();
-        snooze.reminderId = reminder.id as never;
-        snooze.until = new Date(startingAt + hours * 3600000);
-        snooze.occurrenceDueAt = repeating ? occurrenceDueAt : undefined;
-        return snooze.execute();
-    });
+        return runner.snooze(snooze, reminder.id, new Date(startingAt + hours * 3600000), repeating ? occurrenceDueAt : undefined, common.saveFailed);
+    };
     const advanceOccurrence = (skip: boolean, clickCount: number) => {
         // A rapid second click can reach this button after the next occurrence has rendered.
         if (runner.busy || clickCount > 1) return;
-        return runner.run(() => {
-            advance.reminderId = reminder.id as never;
-            advance.occurrenceDueAt = occurrenceDueAt;
-            advance.skip = skip;
-            return advance.execute();
-        });
+        return runner.advance(advance, reminder.id, occurrenceDueAt, skip, common.saveFailed);
     };
-    const closeReminder = () => runner.run(() => {
-        complete.reminderId = reminder.id as never;
-        return complete.execute();
-    });
+    const closeReminder = () => runner.complete(complete, reminder.id, common.saveFailed);
 
     return (
         <>
-            <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(1)}>{text.snooze1h}</Button>
-            <Button size='small' disabled={runner.busy} onClick={() => snoozeFor(24)}>{text.snooze1d}</Button>
+            <Button size='small' variant='ghost' disabled={runner.busy} onClick={() => snoozeFor(1)}>{text.snooze1h}</Button>
+            <Button size='small' variant='ghost' disabled={runner.busy} onClick={() => snoozeFor(24)}>{text.snooze1d}</Button>
             {repeating ? (
                 <>
-                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={event => advanceOccurrence(false, event.detail)}>{text.done}</Button>
-                    <Button size='small' disabled={runner.busy} onClick={event => advanceOccurrence(true, event.detail)}>{text.skipOnce}</Button>
-                    <Button size='small' disabled={runner.busy} onClick={closeReminder}>{text.stopRepeating}</Button>
+                    <Button size='small' variant='outline' disabled={runner.busy} onClick={event => advanceOccurrence(false, event.detail)}>{text.done}</Button>
+                    <Button size='small' variant='ghost' disabled={runner.busy} onClick={event => advanceOccurrence(true, event.detail)}>{text.skipOnce}</Button>
+                    <Button size='small' variant='ghost' disabled={runner.busy} onClick={closeReminder}>{text.stopRepeating}</Button>
                 </>
-            ) : <Button size='small' variant='outlined' disabled={runner.busy} onClick={closeReminder}>{text.done}</Button>}
+            ) : <Button size='small' variant='outline' disabled={runner.busy} onClick={closeReminder}>{text.done}</Button>}
         </>
     );
 };
@@ -133,10 +127,10 @@ const ReminderActions = ({ reminder, runner }: { reminder: Reminder; runner: Com
 /** The goal id of a tree goal's agenda key (`account-goal:<id>`); undefined for any other key. */
 const accountGoalId = (key: string) => key.startsWith('account-goal:') ? key.slice('account-goal:'.length) : undefined;
 
-const AgendaRow = ({ item, now, owner, workspaceId, selection }: { item: AgendaItem; now: Date; owner?: string; workspaceId: string; selection: BulkSelection }) => {
+const AgendaRow = withViewModel<AgendaRowViewModel, { item: AgendaItem; now: Date; owner?: string; workspaceId: string; selection: BulkSelection }>(AgendaRowViewModel, ({ viewModel: runner, props: { item, now, owner, workspaceId, selection } }) => {
     const [remove] = RemoveCharacterTimer.use();
-    const runner = useCommandRunner();
     const text = useTranslation(agendaText);
+    const { common } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const limits = useEvidenceAgeLimits();
     const source: EvidenceSource | undefined = item.timer ? 'recordedTimer' : item.mail ? 'mailbox' : item.type === 'repair' ? 'characterSection' : undefined;
@@ -147,33 +141,33 @@ const AgendaRow = ({ item, now, owner, workspaceId, selection }: { item: AgendaI
     const goalId = item.type === 'accountGoal' ? accountGoalId(item.key) : undefined;
 
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', py: 0.75, borderTop: 1, borderColor: 'divider' }}>
+        <div className='agenda-inline agenda-item-row'>
             {/* Only reminders are the player's own rows here; timers, mail and goals are observed or edited elsewhere. */}
             {item.reminder && (
-                <Checkbox size='small' sx={{ p: 0.25 }} disabled={runner.busy} checked={selection.has(item.reminder.id.toString())}
+                <Checkbox disabled={runner.busy} checked={selection.has(item.reminder.id.toString())}
                     onChange={() => selection.toggle(item.reminder!.id.toString())}
-                    slotProps={{ input: { 'aria-label': fillTemplate(text.bulk.select, { name: item.title }) } }} />
+                    aria-label={fillTemplate(text.bulk.select, { name: item.title })} />
             )}
-            <Chip size='small' variant='outlined' color={stateColors[displayState]} label={displayState === item.state && item.stateLabel ? item.stateLabel : text.states[displayState]} sx={{ minWidth: { xs: 0, sm: 110 } }} />
-            <Box sx={{ flexGrow: 1, minWidth: { xs: 0, sm: 220 }, flexBasis: { xs: '100%', sm: 'auto' }, overflowWrap: 'anywhere' }}>
-                <Typography>
+            <Tag severity={stateColors[displayState]} value={displayState === item.state && item.stateLabel ? item.stateLabel : text.states[displayState]} />
+            <div className='agenda-row-body'>
+                <p className='agenda-text'>
                     {owner && <>{owner}{item.characterId && <EntityCardTrigger entity={{ kind: 'character', id: item.characterId }} name={owner} />}{' · '}</>}
                     {item.title}
                     {item.timer && <EntityCardTrigger entity={{ kind: 'timer', id: item.timer.id.toString(), characterId: item.timer.characterId.toString() }} name={item.title} />}
                     {goalId && <EntityCardTrigger entity={{ kind: 'goal', id: goalId }} name={item.title} />}
-                </Typography>
-                <Typography variant='caption' color='text.secondary' component='div'>
+                </p>
+                <div className='agenda-caption agenda-secondary'>
                     {details}
-                </Typography>
-            </Box>
-            {item.timer && !item.timer.isProfessionRecord && item.timer.source !== TimerSource.observed && <Button size='small' disabled={runner.busy} onClick={() => runner.run(() => { remove.timerId = item.timer!.id as never; return remove.execute(); })}>{text.row.remove}</Button>}
+                </div>
+            </div>
+            {item.timer && !item.timer.isProfessionRecord && item.timer.source !== TimerSource.observed && <Button size='small' variant='ghost' disabled={runner.busy} onClick={() => runner.removeTimer(remove, item.timer!.id, common.saveFailed)}>{text.row.remove}</Button>}
             {item.reminder && <ReminderActions reminder={item.reminder} runner={runner} />}
-            {item.type === 'goldGoal' && <Button size='small' component={RouterLink} to='/ledger'>{text.row.openGoldGoals}</Button>}
-            {item.type === 'accountGoal' && <Button size='small' component={RouterLink} to={`/goals?workspace=${workspaceId}`}>{text.row.openAccountGoals}</Button>}
-            {runner.error && <Typography variant='caption' color='error' sx={{ width: '100%' }}>{runner.error}</Typography>}
-        </Box>
+            {item.type === 'goldGoal' && <AtlasLinkButton size='small' variant='ghost' to='/ledger'>{text.row.openGoldGoals}</AtlasLinkButton>}
+            {item.type === 'accountGoal' && <AtlasLinkButton size='small' variant='ghost' to={`/goals?workspace=${workspaceId}`}>{text.row.openAccountGoals}</AtlasLinkButton>}
+            {runner.error && <div role='alert' className='agenda-full'><Message severity='error' text={runner.error} live={false} /></div>}
+        </div>
     );
-};
+});
 
 const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
     const id = Guid.parse(workspaceId);
@@ -208,29 +202,26 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
 
     return (
         <>
-            <Alert severity='info'>
-                {page.timersNote}
-            </Alert>
-            <Link component={RouterLink} to='/agenda/week' sx={{ alignSelf: 'flex-start' }}>{page.weekLink}</Link>
-            <Link component={RouterLink} to={`${dungeonPartyPath}?workspace=${workspaceId}`} sx={{ alignSelf: 'flex-start' }}>{dungeonPartyTitle}</Link>
-            <Link component={RouterLink} to={`/agenda/repeatables?workspace=${workspaceId}`} sx={{ alignSelf: 'flex-start' }}>{repeatables.title}</Link>
-            <Paper variant='outlined' component='section' aria-labelledby='agenda-list-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
-                    <Typography id='agenda-list-title' variant='h2' component='h2' sx={{ flexGrow: 1 }}>{page.listTitle}</Typography>
-                    <ToggleButtonGroup size='small' exclusive value={grouping} onChange={(_, value) => value && setGrouping(value)} aria-label={page.groupBy}>
-                        <ToggleButton value='time'>{page.byTime}</ToggleButton>
-                        <ToggleButton value='character'>{page.byCharacter}</ToggleButton>
-                    </ToggleButtonGroup>
-                </Box>
+            <div role='alert'><Message severity='info' text={page.timersNote} live={false} /></div>
+            <AtlasLink to='/agenda/week' className='agenda-start'>{page.weekLink}</AtlasLink>
+            <AtlasLink to={`${dungeonPartyPath}?workspace=${workspaceId}`} className='agenda-start'>{dungeonPartyTitle}</AtlasLink>
+            <AtlasLink to={`/agenda/repeatables?workspace=${workspaceId}`} className='agenda-start'>{repeatables.title}</AtlasLink>
+            <Surface as='section' aria-labelledby='agenda-list-title' className='agenda-panel agenda-stack agenda-stack--tight'>
+                <div className='agenda-inline agenda-inline--wide'>
+                    <h2 id='agenda-list-title' className='agenda-heading agenda-grow'>{page.listTitle}</h2>
+                    <ToggleGroup value={grouping} onChange={value => setGrouping(value as 'time' | 'character')} aria-label={page.groupBy}
+                        options={[{ value: 'time', label: page.byTime }, { value: 'character', label: page.byCharacter }]} />
+                </div>
                 <CharacterFilterSelect characters={characters} filter={filter} />
                 <ReminderBulkEdit workspaceId={id} reminders={shownReminders} selection={selection} characters={characters} />
-                {!trees.isAuthorized && <Alert severity='warning'>{page.accountGoalsUnauthorized}</Alert>}
-                {trees.isAuthorized && !trees.isSuccess && !trees.isPerforming && <Alert severity='error'>{page.accountGoalsFailed}</Alert>}
-                {!equipment.isAuthorized && <Alert severity='warning'>{page.equipmentUnauthorized}</Alert>}
-                {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <Alert severity='error'>{page.equipmentFailed}</Alert>}
-                {!tradeWindows.isAuthorized && <Alert severity='warning'>{page.tradeWindowsUnauthorized}</Alert>}
-                {tradeWindows.isAuthorized && !tradeWindows.isSuccess && !tradeWindows.isPerforming && <Alert severity='error'>{page.tradeWindowsFailed}</Alert>}
+                {!trees.isAuthorized && <div role='alert'><Message severity='warn' text={page.accountGoalsUnauthorized} live={false} /></div>}
+                {trees.isAuthorized && !trees.isSuccess && !trees.isPerforming && <div role='alert'><Message severity='error' text={page.accountGoalsFailed} live={false} /></div>}
+                {!equipment.isAuthorized && <div role='alert'><Message severity='warn' text={page.equipmentUnauthorized} live={false} /></div>}
+                {equipment.isAuthorized && !equipment.isSuccess && !equipment.isPerforming && <div role='alert'><Message severity='error' text={page.equipmentFailed} live={false} /></div>}
+                {!tradeWindows.isAuthorized && <div role='alert'><Message severity='warn' text={page.tradeWindowsUnauthorized} live={false} /></div>}
+                {tradeWindows.isAuthorized && !tradeWindows.isSuccess && !tradeWindows.isPerforming && <div role='alert'><Message severity='error' text={page.tradeWindowsFailed} live={false} /></div>}
                 <QueryState
+                    isReady={timers.isReady && reminders.isReady}
                     isPerforming={timers.isPerforming || reminders.isPerforming || (allItems.length === 0 && (trees.isPerforming || tradeWindows.isPerforming))}
                     hasData={timers.hasData && reminders.hasData && (allItems.length > 0 || (!trees.isPerforming && !tradeWindows.isPerforming))}
                     isAuthorized={timers.isAuthorized && reminders.isAuthorized}
@@ -241,26 +232,26 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
                     emptyMessage={allItems.length > 0 && filter.characterId ? undefined : page.empty}
                     emptyAction={{ label: emptyState.filteredAction, onClick: () => filter.set(undefined) }}>
                     {groups.map(group => (
-                        <Box key={group.key} component='section' aria-label={group.title} sx={{ mt: 1 }}>
-                            <Typography variant='subtitle2' component='h3' color='text.secondary'>{group.title}</Typography>
+                        <section key={group.key} aria-label={group.title} className='agenda-day'>
+                            <h3 className='agenda-heading agenda-heading--minor agenda-secondary'>{group.title}</h3>
                             {group.items.map(item => <AgendaRow
                                 key={item.key} item={item} now={now} workspaceId={workspaceId} selection={selection}
                                 owner={grouping === 'time' ? agendaOwner(item, characters) : undefined} />)}
-                        </Box>
+                        </section>
                     ))}
                 </QueryState>
-            </Paper>
-            <Paper variant='outlined' component='section' aria-labelledby='agenda-add-title' sx={{ p: { xs: 1.5, sm: 2 }, display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Typography id='agenda-add-title' variant='h2' component='h2'>{page.addTitle}</Typography>
+            </Surface>
+            <Surface as='section' aria-labelledby='agenda-add-title' className='agenda-panel agenda-stack'>
+                <h2 id='agenda-add-title' className='agenda-heading'>{page.addTitle}</h2>
                 {characters.options.length === 0
-                    ? <Typography color='text.secondary'>{page.noCharacters}</Typography>
+                    ? <p className='agenda-text agenda-secondary'>{page.noCharacters}</p>
                     : <SetTimerForm workspaceId={workspaceId} characters={characters} />}
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
-            </Paper>
+            </Surface>
             {!isDemo && <PrepWindowsPanel workspaceId={id} now={now} />}
             <AgendaDownload workspaceId={workspaceId} />
             <RaidPrepDownload workspaceId={workspaceId} />
-            <Link component={RouterLink} to='/settings#browser-notifications' sx={{ alignSelf: 'flex-start' }}>{page.notificationSettings}</Link>
+            <AtlasLink to='/settings#browser-notifications' className='agenda-start'>{page.notificationSettings}</AtlasLink>
             <LockoutMatrixPanel workspaceId={id} now={now} />
             {!isDemo && <BossAttemptsPanel key={workspaceId} workspaceId={id} characterId={characters.options.find(option => option.id === characterId)?.id}
                 characters={characters.options} />}
@@ -280,11 +271,11 @@ export const AgendaPage = () => {
     const { page } = useTranslation(agendaText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>{page.title}</Typography>
+        <section className='agenda-stack agenda-stack--loose'>
+            <h1 className='agenda-title'>{page.title}</h1>
             {selected
                 ? <Agenda key={selected.id.toString()} workspaceId={selected.id.toString()} isDemo={selected.isDemo} />
-                : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
-        </Box>
+                : <p className='agenda-text agenda-secondary'>{isLoading ? page.loading : page.noWorkspace}</p>}
+        </section>
     );
 };

@@ -1,0 +1,79 @@
+/* Copyright (c) Cratis. All rights reserved.
+ * Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.collection-progress-panel,
+.collection-progress-panel__scope {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.collection-progress-panel {
+    gap: 12px;
+}
+
+.collection-progress-panel > h2 {
+    margin: 0;
+    font-size: 3.75em;
+    font-weight: 300;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.collection-progress-panel > p,
+.collection-progress-panel__scope p {
+    margin: 0;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+.collection-progress-panel__scope {
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: 10px;
+    background-color: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+    overflow-wrap: anywhere;
+}
+
+.collection-progress-panel__scope > h3 {
+    margin: 0;
+    font-size: 3em;
+    font-weight: 400;
+    line-height: 1.167;
+}
+
+.collection-progress-panel__scope ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.collection-progress-panel__caption {
+    font-size: 0.75em;
+    line-height: 1.66;
+}
+
+.collection-progress-panel__secondary,
+.collection-progress-panel__scope .collection-progress-panel__note {
+    color: var(--cratis-text-color-secondary);
+}
+
+.collection-progress-panel__scope .collection-progress-panel__note {
+    font-size: 0.875em;
+    line-height: 1.43;
+}
+
+@media (min-width: 600px) {
+    .collection-progress-panel__scope {
+        padding: 16px;
+    }
+}
+
+@media print {
+    .collection-progress-panel__scope {
+        border-color: currentColor;
+        break-inside: avoid-page;
+    }
+}

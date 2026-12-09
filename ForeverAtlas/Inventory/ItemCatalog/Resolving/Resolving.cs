@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Cratis.Arc.Queries;
 using Cratis.Arc.Queries.ModelBound;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;

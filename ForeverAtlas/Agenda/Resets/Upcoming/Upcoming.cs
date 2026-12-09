@@ -10,7 +10,7 @@ namespace ForeverAtlas.Agenda.Resets.Upcoming;
 [ReadModel]
 public record RegionalReset(
     GameRegion Region,
-    string Key,
+    ResetKey Key,
     string Label,
     ResetCadence Cadence,
     string Rule,
@@ -30,7 +30,7 @@ public record RegionalReset(
         var now = clock.GetUtcNow();
         return [.. ResetScheduleFixture.Rules.Select(rule => new RegionalReset(
             rule.Region,
-            rule.Key,
+            new(rule.Key),
             rule.Label,
             rule.Cadence,
             $"{(rule.Cadence == ResetCadence.Weekly ? $"{rule.Day}s" : "Every day")} at {rule.LocalTime:HH\\:mm} {rule.TimeZoneId}",

@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Agenda.EventPrep.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.EventPrep.Removing;
 
@@ -32,5 +33,6 @@ public class RemovePrepWindowValidator : CommandValidator<RemovePrepWindow>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("prep-window-removed")]
 public record PrepWindowRemoved(PrepWindowId WindowId);

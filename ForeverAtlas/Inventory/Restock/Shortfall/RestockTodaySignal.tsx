@@ -2,9 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Link } from '@mui/material';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { Link as RouterLink } from 'react-router-dom';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { RestockInWorkspace } from './Shortfall';
 import { inventoryText } from '../../inventoryText';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -24,11 +24,13 @@ export const RestockTodaySignal = ({ workspaceId }: { workspaceId: Guid }) => {
     const next = raiding[0];
     const names = (next ? raiding : short).map(character => character.characterName).join(', ');
     return (
-        <Alert severity={next ? 'warning' : 'info'}>
-            {next
-                ? format.fill(text.beforeRaid, { names, raid: next.nextRaidName ?? text.raidFallback, time: format.dateTime(next.nextRaidAt!) })
-                : format.fill(text.below, { names })}{' '}
-            <Link component={RouterLink} to={`/inventory?workspace=${workspaceId}`}>{text.open}</Link>
-        </Alert>
+        <div role='alert'>
+            <Message severity={next ? 'warn' : 'info'} live={false} text={<>
+                {next
+                    ? format.fill(text.beforeRaid, { names, raid: next.nextRaidName ?? text.raidFallback, time: format.dateTime(next.nextRaidAt!) })
+                    : format.fill(text.below, { names })}{' '}
+                <AtlasLink to={`/inventory?workspace=${workspaceId}`}>{text.open}</AtlasLink>
+            </>} />
+        </div>
     );
 };

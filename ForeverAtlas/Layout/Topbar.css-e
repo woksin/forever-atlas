@@ -1,0 +1,89 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+    block-size: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding-inline: 8px;
+    background-color: color-mix(in srgb, var(--atlas-canvas) 95%, transparent);
+    backdrop-filter: blur(14px);
+    border-block-end: 1px solid var(--atlas-border);
+}
+
+.topbar__start {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-inline-size: 0;
+    overflow: hidden;
+}
+
+.topbar__end {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.topbar__workspace-label,
+.topbar__workspace-context {
+    display: none;
+    font-size: 12px;
+    color: var(--atlas-secondary);
+}
+
+.topbar__workspace-context {
+    white-space: nowrap;
+}
+
+.topbar__no-workspace {
+    font-size: 13px;
+    color: var(--atlas-secondary);
+}
+
+.topbar__menu {
+    margin-inline-start: -12px;
+}
+
+.topbar__theme-toggle {
+    border: 1px solid var(--atlas-border);
+    border-radius: 8px;
+}
+
+@media (min-width: 600px) {
+    .topbar {
+        padding-inline: 16px;
+    }
+
+    .topbar__workspace-label {
+        display: inline;
+    }
+}
+
+@media (min-width: 1024px) {
+    .topbar {
+        block-size: 64px;
+        gap: 12px;
+        padding-inline: 26px;
+    }
+
+    .topbar__start {
+        gap: 10px;
+    }
+
+    .topbar__end {
+        gap: 10px;
+    }
+}
+
+@media (min-width: 1280px) {
+    .topbar__workspace-context {
+        display: inline;
+    }
+}

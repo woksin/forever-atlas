@@ -1,12 +1,16 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState, type FormEvent } from 'react';
+import { useId, useState, type FormEvent } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Checkbox, FormControlLabel, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, Checkbox, NumberInput } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { ClientObservationsInWorkspace, type ClientObservationsView } from '../../Accounts/Import/ClientObservations/Listing';
-import { useCommandRunner } from '../../Design/useCommandRunner';
+import '../../Design/LabeledField.css';
 import { fromLocalInput, toLocalInput } from '../../Farming/money';
 import { itemName, type ItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -14,6 +18,8 @@ import { CreatePrepWindow } from './Creating/Creating';
 import { EditPrepWindow } from './Editing/Editing';
 import type { PrepWindow } from './Listing/Listing';
 import { prepWindowText } from './prepWindowText';
+import { PrepWindowFormViewModel } from './PrepWindowFormViewModel';
+import '../agenda.css';
 
 interface Props {
     workspaceId: Guid;
@@ -31,10 +37,10 @@ const calendarKey = (calendar?: CalendarSighting | null) => calendar
     ? JSON.stringify([calendar.kind, calendar.title, new Date(calendar.observedAt).getTime(), new Date(calendar.reportedEndAt).getTime()])
     : '';
 
-export const PrepWindowForm = ({ workspaceId, window, wantedIds, names, now, onCancel, onSaved }: Props) => {
+export const PrepWindowForm = withViewModel<PrepWindowFormViewModel, Props>(PrepWindowFormViewModel, ({ viewModel: runner, props: { workspaceId, window, wantedIds, names, now, onCancel, onSaved } }) => {
     const text = useTranslation(prepWindowText);
     const format = useMessageFormat();
-    const runner = useCommandRunner(text.saveFailed);
+    const fieldId = useId();
     const [create, setCreate] = CreatePrepWindow.use();
     const [edit, setEdit] = EditPrepWindow.use();
     const [observations] = ClientObservationsInWorkspace.use({ workspaceId });
@@ -42,7 +48,7 @@ export const PrepWindowForm = ({ workspaceId, window, wantedIds, names, now, onC
     const [title, setTitle] = useState(details?.title ?? '');
     const [place, setPlace] = useState(details?.place ?? '');
     const [playerNote, setPlayerNote] = useState(details?.playerNote ?? '');
-    const [lead, setLead] = useState(String(details?.leadHours ?? 24));
+    const [lead, setLead] = useState<number | null>(details?.leadHours ?? 24);
     const [start, setStart] = useState(details ? toLocalInput(new Date(details.startsAt)) : '');
     const [end, setEnd] = useState(details ? toLocalInput(new Date(details.endsAt)) : '');
     const [calendar, setCalendar] = useState<CalendarSighting | undefined>(details?.calendar ?? undefined);
@@ -67,8 +73,8 @@ export const PrepWindowForm = ({ workspaceId, window, wantedIds, names, now, onC
         ? new Date(details.startsAt) : fromLocalInput(start);
     const endsAt = calendar ? new Date(calendar.reportedEndAt) : details && end === toLocalInput(new Date(details.endsAt))
         ? new Date(details.endsAt) : fromLocalInput(end);
-    const leadHours = Number(lead);
-    const valid = title.trim() && place.trim() && lead.trim() && Number.isInteger(leadHours) && leadHours >= 0 && leadHours <= 720;
+    const leadHours = lead ?? Number.NaN;
+    const valid = title.trim() && place.trim() && lead !== null && Number.isInteger(leadHours) && leadHours >= 0 && leadHours <= 720;
     const choices = [...new Set([...wantedIds, ...(details?.itemIds ?? [])])]
         .sort((left, right) => itemName(left, names).localeCompare(itemName(right, names), format.locale));
 
@@ -79,50 +85,50 @@ export const PrepWindowForm = ({ workspaceId, window, wantedIds, names, now, onC
             workspaceId, windowId: window?.id ?? Guid.create(),
             details: { title, place, startsAt, endsAt, leadHours, itemIds, playerNote, calendar },
         };
-        const saved = await runner.run(() => {
-            if (window) {
-                setEdit(values);
-                return edit.execute();
-            }
-            setCreate(values);
-            return create.execute();
-        });
+        const saved = await runner.save(!!window, values, create, setCreate, edit, setEdit, text.saveFailed);
         if (saved) onSaved();
     };
 
-    return <Stack component='form' onSubmit={save} spacing={1.5} className='atlas-no-print'>
-        <Typography component='h3' variant='h6'>{window ? text.edit : text.add}</Typography>
-        {(sightings.size > 0 || observations.isPerforming) && <TextField select size='small' label={text.source}
-            value={calendarKey(calendar)} onChange={event => chooseSighting(event.target.value)}>
-            <MenuItem value=''>{text.typed}</MenuItem>
-            {[...sightings].map(([key, sighting]) => <MenuItem key={key} value={key}>
-                {format.fill(text.sightingOption, { event: sighting.title, date: format.instant(sighting.observedAt) })}
-            </MenuItem>)}
-        </TextField>}
-        {calendar && <Typography variant='body2'>{format.fill(text.sighting, { event: calendar.title })}</Typography>}
-        <TextField required size='small' label={text.title} value={title} onChange={event => setTitle(event.target.value)} slotProps={{ htmlInput: { maxLength: 128 } }} />
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <TextField required size='small' type='datetime-local' label={text.start} value={start}
-                onChange={event => { setStart(event.target.value); setCalendar(undefined); }} slotProps={{ inputLabel: { shrink: true } }} />
-            <TextField required size='small' type='datetime-local' label={text.end} value={end}
-                onChange={event => { setEnd(event.target.value); setCalendar(undefined); }} slotProps={{ inputLabel: { shrink: true } }} />
-        </Stack>
-        <Typography variant='caption' color='text.secondary'>{text.datesHint}</Typography>
-        <TextField required size='small' label={text.placeInput} value={place} onChange={event => setPlace(event.target.value)} slotProps={{ htmlInput: { maxLength: 240 } }} />
-        <TextField size='small' label={text.noteInput} value={playerNote} onChange={event => setPlayerNote(event.target.value)} slotProps={{ htmlInput: { maxLength: 240 } }} />
-        <TextField required size='small' type='number' label={text.lead} helperText={text.leadHint} value={lead}
-            onChange={event => setLead(event.target.value)} slotProps={{ htmlInput: { min: 0, max: 720, step: 1 } }} />
-        <Stack component='fieldset' sx={{ m: 0, minWidth: 0 }}>
-            <Typography component='legend' variant='subtitle2'>{text.list}</Typography>
-            <Typography variant='body2'>{choices.length ? text.itemLimit : text.noWanted}</Typography>
-            {choices.map(id => <FormControlLabel key={id} label={itemName(id, names)} control={<Checkbox size='small'
+    return <form onSubmit={save} className='agenda-stack atlas-no-print'>
+        <h3 className='agenda-heading'>{window ? text.edit : text.add}</h3>
+        {(sightings.size > 0 || observations.isPerforming) && <LabeledDropdown label={text.source}
+            value={calendarKey(calendar)} onChange={chooseSighting}
+            options={[{ value: '', label: text.typed }, ...[...sightings].map(([key, sighting]) => ({
+                value: key, label: format.fill(text.sightingOption, { event: sighting.title, date: format.instant(sighting.observedAt) }),
+            }))]} />}
+        {calendar && <p className='agenda-text agenda-text--small'>{format.fill(text.sighting, { event: calendar.title })}</p>}
+        <LabeledTextInput required label={text.title} value={title} onChange={setTitle} maxLength={128} />
+        <div className='agenda-fields agenda-fields--stack'>
+            <div className='labeled-field'>
+                <label htmlFor={`${fieldId}-start`}>{text.start}<span className='labeled-field__required' aria-hidden='true'> *</span></label>
+                <input id={`${fieldId}-start`} required type='datetime-local' value={start}
+                    onChange={event => { setStart(event.target.value); setCalendar(undefined); }} />
+            </div>
+            <div className='labeled-field'>
+                <label htmlFor={`${fieldId}-end`}>{text.end}<span className='labeled-field__required' aria-hidden='true'> *</span></label>
+                <input id={`${fieldId}-end`} required type='datetime-local' value={end}
+                    onChange={event => { setEnd(event.target.value); setCalendar(undefined); }} />
+            </div>
+        </div>
+        <span className='agenda-caption agenda-secondary'>{text.datesHint}</span>
+        <LabeledTextInput required label={text.placeInput} value={place} onChange={setPlace} maxLength={240} />
+        <LabeledTextInput label={text.noteInput} value={playerNote} onChange={setPlayerNote} maxLength={240} />
+        <div className='labeled-field'>
+            <label htmlFor={`${fieldId}-lead`}>{text.lead}<span className='labeled-field__required' aria-hidden='true'> *</span></label>
+            <NumberInput id={`${fieldId}-lead`} required value={lead} onChange={setLead}
+                maximumFractionDigits={20} useGrouping={false} description={text.leadHint} />
+        </div>
+        <fieldset className='agenda-fieldset'>
+            <legend className='agenda-text agenda-strong'>{text.list}</legend>
+            <p className='agenda-text agenda-text--small'>{choices.length ? text.itemLimit : text.noWanted}</p>
+            {choices.map(id => <Checkbox key={id} label={itemName(id, names)}
                 checked={itemIds.includes(id)} disabled={!itemIds.includes(id) && (!wantedIds.includes(id) || itemIds.length >= 50)}
-                onChange={(_, checked) => setItemIds(current => checked ? [...current, id] : current.filter(item => item !== id))} />} />)}
-        </Stack>
-        {runner.errors.map((message, index) => <Alert key={index} severity='error'>{message}</Alert>)}
-        <Stack direction='row' spacing={1}>
-            <Button variant='contained' type='submit' disabled={runner.busy || !valid || !startsAt || !endsAt || startsAt >= endsAt}>{text.save}</Button>
-            <Button disabled={runner.busy} onClick={onCancel}>{text.cancel}</Button>
-        </Stack>
-    </Stack>;
-};
+                onChange={checked => setItemIds(current => checked ? [...current, id] : current.filter(item => item !== id))} />)}
+        </fieldset>
+        {runner.errors.map((message, index) => <div key={index} role='alert'><Message severity='error' text={message} live={false} /></div>)}
+        <div className='agenda-inline'>
+            <Button type='submit' disabled={runner.busy || !valid || !startsAt || !endsAt || startsAt >= endsAt}>{text.save}</Button>
+            <Button variant='ghost' disabled={runner.busy} onClick={onCancel}>{text.cancel}</Button>
+        </div>
+    </form>;
+});

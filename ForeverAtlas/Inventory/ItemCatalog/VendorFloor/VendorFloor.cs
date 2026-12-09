@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Inventory.ItemCatalog.VendorFloor;
@@ -11,8 +12,8 @@ public record ObservedVendorFloor(string ItemName, VendorFloorQuote Quote)
     public static ISubject<IEnumerable<ObservedVendorFloor>> VendorFloorsInWorkspace(WorkspaceId workspaceId, IReadModels models) =>
         Observe(workspaceId, models).AsLiveQuery();
 
-    public static ISubject<IEnumerable<ObservedVendorFloor>> VendorFloorForItem(WorkspaceId workspaceId, int itemId, IReadModels models) =>
-        ObserveItem(workspaceId, itemId, models).AsLiveQuery();
+    public static ISubject<IEnumerable<ObservedVendorFloor>> VendorFloorForItem(WorkspaceId workspaceId, ItemKey itemId, IReadModels models) =>
+        ObserveItem(workspaceId, itemId?.Value ?? 0, models).AsLiveQuery();
 
     internal static IObservable<IEnumerable<ObservedVendorFloor>> ObserveItem(WorkspaceId workspaceId, int itemId, IReadModels models)
     {

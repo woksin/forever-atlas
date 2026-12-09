@@ -1,14 +1,14 @@
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Stack, Typography } from '@mui/material';
 import { SectionCompleteness } from '../../Accounts/Import/SectionCompleteness';
 import { formatRelative } from '../../Design/format';
 import { Panel } from '../../Design/Planning';
 import { RestockInWorkspace } from '../../Inventory/Restock/Shortfall/Shortfall';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { preparationText } from './preparationText';
-import { PreparationForCharacter } from './PreparationQuery';
+import { PreparationForCharacter } from './Preparation';
 import type { ExportedActiveBuffs } from './BuffEvidence';
+import './PreparationCard.css';
 
 // Classic consumables whose aura spell is explicitly known. Item names and spell names are not a reliable join.
 const consumableAuras = new Map([
@@ -33,7 +33,7 @@ export const PreparationCard = ({ workspaceId, characterId, characterName }: { w
     const format = useMessageFormat();
     const [preparation] = PreparationForCharacter.use({ workspaceId, characterId });
     const [restock] = RestockInWorkspace.use({ workspaceId });
-    const row = preparation.data;
+    const row = preparation.isReady && preparation.hasData ? preparation.data : undefined;
     const selected = row?.workspaceId?.toString() === workspaceId.toString() && row?.id?.toString() === characterId.toString() ? row : undefined;
     const snapshot = selected?.activeBuffs ?? undefined;
     const log = selected?.personalWorldBuffs;
@@ -44,32 +44,32 @@ export const PreparationCard = ({ workspaceId, characterId, characterName }: { w
 
     return (
         <Panel title={text.title}>
-            <Stack spacing={0.5}>
-                <Typography variant='subtitle2'>{text.active}</Typography>
+            <div className='preparation-card__group'>
+                <h6 className='preparation-card__heading'>{text.active}</h6>
                 {snapshot ? <>
-                    <Typography variant='body2' color='text.secondary'>{format.fill(text.observed, { age: formatRelative(snapshot.observedAt, undefined, format.locale) })}</Typography>
-                    {snapshot.completeness !== SectionCompleteness.complete && <Typography variant='body2'>{text.partial}</Typography>}
-                    {snapshot.completeness === SectionCompleteness.complete && snapshot.buffs.length === 0 && <Typography variant='body2'>{text.empty}</Typography>}
-                    {snapshot.buffs.map((buff, index) => <Typography variant='body2' key={`${buff.spellId}:${index}`}>
+                    <p className='preparation-card__line preparation-card__line--secondary'>{format.fill(text.observed, { age: formatRelative(snapshot.observedAt, undefined, format.locale) })}</p>
+                    {snapshot.completeness !== SectionCompleteness.complete && <p className='preparation-card__line'>{text.partial}</p>}
+                    {snapshot.completeness === SectionCompleteness.complete && snapshot.buffs.length === 0 && <p className='preparation-card__line'>{text.empty}</p>}
+                    {snapshot.buffs.map((buff, index) => <p className='preparation-card__line' key={`${buff.spellId}:${index}`}>
                         {buff.remainingSeconds == null ? format.fill(text.untimed, { name: buff.name }) : format.fill(text.remaining, { name: buff.name, seconds: number.format(buff.remainingSeconds) })}
-                    </Typography>)}
-                </> : <Typography variant='body2'>{text.missing}</Typography>}
-            </Stack>
-            <Stack spacing={0.5}>
-                <Typography variant='subtitle2'>{text.targets}</Typography>
-                {targets.length === 0 && <Typography variant='body2'>{text.none}</Typography>}
-                {targets.map(target => <Typography variant='body2' key={target.itemId}>
+                    </p>)}
+                </> : <p className='preparation-card__line'>{text.missing}</p>}
+            </div>
+            <div className='preparation-card__group'>
+                <h6 className='preparation-card__heading'>{text.targets}</h6>
+                {targets.length === 0 && <p className='preparation-card__line'>{text.none}</p>}
+                {targets.map(target => <p className='preparation-card__line' key={target.itemId}>
                     {format.fill(text.target, { name: target.itemName, stock: target.observedQuantity == null ? text.unknown : number.format(target.observedQuantity),
                         target: number.format(target.targetQuantity), buff: text[buffStatus(target.itemId, snapshot)] })}
-                </Typography>)}
-            </Stack>
-            {log?.supported && <Stack spacing={0.5}>
-                <Typography variant='subtitle2'>{text.history}</Typography>
-                {log.rows.length === 0 && <Typography variant='body2'>{text.noGains}</Typography>}
-                {log.rows.map(gain => <Typography variant='body2' key={gain.id}>
+                </p>)}
+            </div>
+            {log?.supported && <div className='preparation-card__group'>
+                <h6 className='preparation-card__heading'>{text.history}</h6>
+                {log.rows.length === 0 && <p className='preparation-card__line'>{text.noGains}</p>}
+                {log.rows.map(gain => <p className='preparation-card__line' key={gain.id}>
                     {format.fill(text.gain, { buff: gain.name, character: characterName, time: date.format(new Date(gain.at)), zone: gain.zone ?? text.unknownZone })}
-                </Typography>)}
-            </Stack>}
+                </p>)}
+            </div>}
         </Panel>
     );
 };

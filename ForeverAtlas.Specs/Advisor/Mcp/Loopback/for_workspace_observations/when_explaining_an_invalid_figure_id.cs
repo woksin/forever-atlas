@@ -1,5 +1,6 @@
 using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Tools.Catalog;
+using ForeverAtlas.Diagnostics.Logging;
 using Microsoft.Extensions.Logging;
 using ModelContextProtocol;
 
@@ -26,8 +27,9 @@ public class when_explaining_an_invalid_figure_id : given.two_workspaces
         var refusal = await Catch.Exception(() => ThroughBoundary(tools => tools.ExplainFigure(figureId, default), auditLogger: auditLogger));
         refusal.ShouldBeOfExactType<McpException>();
         var audit = logger.ReceivedCalls().Where(call => call.GetMethodInfo().Name == nameof(ILogger.Log))
-            .Select(call => (IReadOnlyList<KeyValuePair<string, object?>>)call.GetArguments()[2]!).Single().ToDictionary();
-        (audit["Tool"] as string, audit["Outcome"] as string).ShouldEqual((ToolCatalog.ExplainFigure, "Invalid"));
-        audit["InputHash"].ShouldBeNull();
+            .Select(call => Assert.IsType<ReviewedDiagnostic>(call.GetArguments()[2])).Single();
+        Assert.Contains(ToolCatalog.ExplainFigure, audit.Message, StringComparison.Ordinal);
+        Assert.Contains("Invalid", audit.Message, StringComparison.Ordinal);
+        audit.AuditDigest.ShouldBeNull();
     }
 }

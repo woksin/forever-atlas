@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -54,5 +55,6 @@ public record ObservedXpGain(
         (RestedXp is null || Cause == XpGainCause.Kill && RestedXp is > 0 && RestedXp <= Xp);
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("xp-gains-observed")]
 public record XpGainsObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, DateTimeOffset ObservedAt, ObservedXpSpan[] Spans);

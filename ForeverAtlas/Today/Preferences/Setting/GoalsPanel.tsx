@@ -1,29 +1,34 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, Checkbox, NumberInput } from '@cratis/components/Common';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { Guid } from '@cratis/fundamentals';
 import { SetPlanningPreferences } from './Setting';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
+import { GoalsPanelViewModel, type GoalValues } from './GoalsPanelViewModel';
 import { Panel } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
+import './GoalsPanel.css';
 
-export interface GoalValues {
-    objective: string;
-    availableMinutes: number;
-    reserveCopper: number;
-    maxRisk: number;
-    avoidedKinds: string[];
-    preferredKinds: string[];
-    goldWeight: number;
-    progressWeight: number;
-    riskWeight: number;
-    preferenceWeight: number;
-    demoteContentAffected: boolean;
-}
+/** A visible label above a Components number input; blank input reads as 0, like the field it replaces. */
+const NumberField = ({ label, value, onChange, help, invalid }: {
+    label: string; value: number; onChange: (value: number) => void; help?: string; invalid?: boolean;
+}) => {
+    const id = useId();
+    return (
+        <div className='goals-panel__number'>
+            <label htmlFor={id}>{label}</label>
+            <NumberInput id={id} value={value} onChange={next => onChange(next ?? 0)} invalid={invalid} maximumFractionDigits={20} description={help} />
+        </div>
+    );
+};
+
+export type { GoalValues };
 
 export interface GoalsPanelProps {
     workspaceId: Guid;
@@ -47,105 +52,60 @@ const riskLimits = [
 const weightFields = ['goldWeight', 'progressWeight', 'riskWeight', 'preferenceWeight'] as const;
 
 /** Goals and constraints of the advisor: objective, time, reserve, risk limit and playstyle filters. */
-export const GoalsPanel = ({ workspaceId, applied, isSaved, objectives, kinds, objectiveLabels, kindLabels, onSaved }: GoalsPanelProps) => {
+export const GoalsPanel = withViewModel<GoalsPanelViewModel, GoalsPanelProps>(GoalsPanelViewModel, ({ viewModel: goals, props }) => {
+    const { workspaceId, applied, isSaved, objectives, kinds, objectiveLabels, kindLabels, onSaved } = props;
     const { goals: text } = useTranslation(todayText);
     const format = useMessageFormat();
     const [command] = SetPlanningPreferences.use();
-    const [values, setValues] = useState<GoalValues>(applied);
-    const [reserveGold, setReserveGold] = useState(String(applied.reserveCopper / 10000));
-    const runner = useCommandRunner(text.failure);
+    const { values } = goals;
     const signature = JSON.stringify(applied);
 
     // Saved goals arrive with the advice; the form follows them unless the player is editing.
-    useEffect(() => {
-        setValues(applied);
-        setReserveGold(String(applied.reserveCopper / 10000));
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [signature]);
-
-    const set = (change: Partial<GoalValues>) => setValues(current => ({ ...current, ...change }));
-    const toggle = (list: 'avoidedKinds' | 'preferredKinds', kind: string) => {
-        const other = list === 'avoidedKinds' ? 'preferredKinds' : 'avoidedKinds';
-        setValues(current => ({
-            ...current,
-            [list]: current[list].includes(kind) ? current[list].filter(entry => entry !== kind) : [...current[list], kind],
-            [other]: current[other].filter(entry => entry !== kind),
-        }));
-    };
-    const reserve = Number(reserveGold);
-    const isValid = Number.isFinite(reserve) && reserve >= 0 && values.availableMinutes >= 5 && values.availableMinutes <= 480;
-
-    const save = () => runner.run(() => {
-        command.workspaceId = workspaceId;
-        command.objective = values.objective;
-        command.availableMinutes = values.availableMinutes;
-        command.reserveCopper = Math.round(reserve * 10000);
-        command.maxRisk = values.maxRisk;
-        command.avoidedKinds = values.avoidedKinds;
-        command.preferredKinds = values.preferredKinds;
-        command.goldWeight = values.goldWeight;
-        command.progressWeight = values.progressWeight;
-        command.riskWeight = values.riskWeight;
-        command.preferenceWeight = values.preferenceWeight;
-        command.demoteContentAffected = values.demoteContentAffected;
-        return command.execute();
-    }).then(ok => { if (ok) onSaved(); });
+    useEffect(() => goals.follow(applied), [signature]);
 
     return (
-        <Panel title={text.title} aside={<Typography variant='caption' color='text.secondary'>{isSaved ? text.saved : text.defaults}</Typography>}>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap' }}>
-                <TextField select size='small' label={text.objective} value={values.objective} onChange={event => set({ objective: event.target.value })} sx={{ minWidth: 180 }}>
-                    {objectives.map(objective => <MenuItem key={objective} value={objective}>{labelOf(objectiveLabels, objective)}</MenuItem>)}
-                </TextField>
-                <TextField
-                    size='small' type='number' label={text.timeAvailable} value={values.availableMinutes}
-                    onChange={event => set({ availableMinutes: Number(event.target.value) })}
-                    error={values.availableMinutes < 5 || values.availableMinutes > 480} helperText={text.timeRange} sx={{ width: 190 }}
-                />
-                <TextField
-                    size='small' label={text.reserve} value={reserveGold} onChange={event => setReserveGold(event.target.value)}
-                    error={!(Number.isFinite(reserve) && reserve >= 0)} helperText={text.reserveHelp} sx={{ width: 210 }}
-                />
-                <TextField select size='small' label={text.riskLimit} value={values.maxRisk} onChange={event => set({ maxRisk: Number(event.target.value) })} sx={{ minWidth: 200 }}>
-                    {riskLimits.map(limit => <MenuItem key={limit.value} value={limit.value}>{text[limit.label]}</MenuItem>)}
-                </TextField>
-            </Box>
+        <Panel title={text.title} aside={<span className='goals-panel__caption'>{isSaved ? text.saved : text.defaults}</span>}>
+            <div className='goals-panel__row'>
+                <LabeledDropdown label={text.objective} value={values.objective} width='180px' onChange={objective => goals.set({ objective })}
+                    options={objectives.map(objective => ({ value: objective, label: labelOf(objectiveLabels, objective) }))} />
+                <NumberField label={text.timeAvailable} value={values.availableMinutes} onChange={availableMinutes => goals.set({ availableMinutes })}
+                    invalid={!goals.timeIsValid} help={text.timeRange} />
+                <LabeledTextInput label={text.reserve} value={goals.reserveGold} onChange={value => goals.setReserveGold(value)} width='210px' inputMode='decimal'
+                    invalid={!goals.reserveIsValid} help={text.reserveHelp} />
+                <LabeledDropdown label={text.riskLimit} value={values.maxRisk} width='200px' onChange={maxRisk => goals.set({ maxRisk })}
+                    options={riskLimits.map(limit => ({ value: limit.value, label: text[limit.label] }))} />
+            </div>
             {values.objective === 'custom' && (
-                <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', mt: 1.5 }}>
+                <div className='goals-panel__row goals-panel__row--spaced'>
                     {weightFields.map(field => (
-                        <TextField
-                            key={field} size='small' type='number' label={format.fill(text.weight, { field: text[field] })} value={values[field]}
-                            onChange={event => set({ [field]: Number(event.target.value) })} slotProps={{ htmlInput: { min: 0, max: 10, step: 0.1 } }} sx={{ width: 200 }}
-                        />
+                        <NumberField key={field} label={format.fill(text.weight, { field: text[field] })} value={values[field]}
+                            onChange={weight => goals.set({ [field]: weight })} />
                     ))}
-                </Box>
+                </div>
             )}
-            <Typography variant='subtitle2' sx={{ mt: 2 }}>{text.playstyle}</Typography>
-            <Typography variant='caption' color='text.secondary'>{text.playstyleHelp}</Typography>
-            <Box component='table' sx={{ mt: 0.5, borderCollapse: 'collapse' }} aria-label={text.playstyleFilters}>
+            <h3 className='goals-panel__heading'>{text.playstyle}</h3>
+            <span className='goals-panel__caption'>{text.playstyleHelp}</span>
+            <table className='goals-panel__kinds' aria-label={text.playstyleFilters}>
                 <tbody>
                     {kinds.map(kind => (
                         <tr key={kind}>
-                            <Box component='th' scope='row' sx={{ textAlign: 'left', fontWeight: 400, pr: 2 }}><Typography variant='body2'>{labelOf(kindLabels, kind)}</Typography></Box>
-                            <td><FormControlLabel control={<Checkbox size='small' checked={values.preferredKinds.includes(kind)} onChange={() => toggle('preferredKinds', kind)} />} label={text.prefer} /></td>
-                            <td><FormControlLabel control={<Checkbox size='small' checked={values.avoidedKinds.includes(kind)} onChange={() => toggle('avoidedKinds', kind)} />} label={text.exclude} /></td>
+                            <th scope='row'>{labelOf(kindLabels, kind)}</th>
+                            <td><Checkbox label={text.prefer} checked={values.preferredKinds.includes(kind)} onChange={() => goals.toggle('preferredKinds', kind)} /></td>
+                            <td><Checkbox label={text.exclude} checked={values.avoidedKinds.includes(kind)} onChange={() => goals.toggle('avoidedKinds', kind)} /></td>
                         </tr>
                     ))}
                 </tbody>
-            </Box>
-            <Typography variant='subtitle2' sx={{ mt: 2 }}>{text.contentChanges}</Typography>
-            <FormControlLabel
-                control={<Checkbox size='small' checked={values.demoteContentAffected} onChange={event => set({ demoteContentAffected: event.target.checked })} />}
-                label={text.demote}
-            />
-            <Typography variant='caption' color='text.secondary' component='div'>
+            </table>
+            <h3 className='goals-panel__heading'>{text.contentChanges}</h3>
+            <Checkbox label={text.demote} checked={values.demoteContentAffected} onChange={demoteContentAffected => goals.set({ demoteContentAffected })} />
+            <span className='goals-panel__caption goals-panel__caption--block'>
                 {text.demoteHelp}
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', mt: 1.5 }}>
-                <Button variant='contained' size='small' disabled={runner.busy || !isValid} onClick={save}>{text.save}</Button>
-                {runner.succeeded && <Typography variant='caption' color='text.secondary'>{text.savedNotice}</Typography>}
-                {runner.errors.map(error => <Typography key={error} variant='caption' color='error'>{error}</Typography>)}
-            </Box>
+            </span>
+            <div className='goals-panel__footer'>
+                <Button size='small' disabled={goals.busy || !goals.isValid} label={text.save} onClick={() => goals.save(command, workspaceId, text.failure, onSaved)} />
+                {goals.saving.succeeded && <span role='status' className='goals-panel__caption'>{text.savedNotice}</span>}
+                {goals.saving.errors.map(error => <span key={error} role='alert' className='goals-panel__error'>{error}</span>)}
+            </div>
         </Panel>
     );
-};
+});

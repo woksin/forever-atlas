@@ -5,6 +5,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.RaidPrep.Templates;
 
@@ -16,7 +17,7 @@ public record RaidPrepItemInput(int ItemId, string? ItemName, int RequiredQuanti
 }
 
 [Command]
-public record SaveRaidPrepTemplate(WorkspaceId WorkspaceId, RaidPrepTemplateId TemplateId, string Name, RaidPrepItemInput[] Items, string[] ManualItems) : ICanProvideEventSourceId
+public record SaveRaidPrepTemplate(WorkspaceId WorkspaceId, RaidPrepTemplateId TemplateId, RaidPrepTemplateName Name, RaidPrepItemInput[] Items, RaidPrepManualItem[] ManualItems) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
@@ -34,7 +35,7 @@ public record SaveRaidPrepTemplate(WorkspaceId WorkspaceId, RaidPrepTemplateId T
         if (Items.Any(item => item.CharacterId is { } character && !WorkspaceContents.OwnsCharacter(workspace, character)))
             return ValidationResult.Error("Character not found in this workspace.", [nameof(Items)]);
 
-        return new RaidPrepTemplateSaved(new(TemplateId, Name.Trim(), [.. Items.Select(item => item.ToItem())], [.. ManualItems.Select(text => text.Trim())]));
+        return new RaidPrepTemplateSaved(new(TemplateId, Name.Value.Trim(), [.. Items.Select(item => item.ToItem())], [.. ManualItems.Select(item => item.Value.Trim())]));
     }
 }
 
@@ -43,13 +44,15 @@ public class SaveRaidPrepTemplateValidator : CommandValidator<SaveRaidPrepTempla
     public SaveRaidPrepTemplateValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.TemplateId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
-        RuleFor(command => command.Name).NotEmpty().MaximumLength(80);
+        RuleFor<RaidPrepTemplateId>(command => command.TemplateId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor(command => command.Name == null ? null : command.Name.Value)
+            .NotEmpty().MaximumLength(80)
+            .OverridePropertyName(nameof(SaveRaidPrepTemplate.Name));
         RuleFor(command => command.Items)
             .Must(items => items is { Length: <= 50 } && items.All(IsValidItem))
             .WithMessage("Use up to 50 item rows with positive item IDs and quantities (up to 1,000,000), single-line names up to 120 characters and roles up to 60 characters.");
         RuleFor(command => command.ManualItems)
-            .Must(items => items is { Length: <= 50 } && items.All(text => !string.IsNullOrWhiteSpace(text) && text.Length <= 160))
+            .Must(items => items is { Length: <= 50 } && items.All(item => item is { Value.Length: <= 160 } && !string.IsNullOrWhiteSpace(item.Value)))
             .WithMessage("Use up to 50 manual checks of 1 to 160 characters each.");
     }
 
@@ -60,5 +63,6 @@ public class SaveRaidPrepTemplateValidator : CommandValidator<SaveRaidPrepTempla
         (item.Role?.Length ?? 0) <= 60;
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("raid-prep-template-saved")]
 public record RaidPrepTemplateSaved(RaidPrepTemplate Template);

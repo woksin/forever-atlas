@@ -27,7 +27,7 @@ const useDisplayChanges = (workspaceId?: Guid): SettingChangeGroup => {
         // A saved display policy overrides OS contrast even when the saved values look like the defaults.
         rows: workspaceId && stored ? [{
             id: 'workspace-display', name: text.workspaceDisplay, path: '/settings/accessibility#workspace-display',
-            reset: () => { reset.workspaceId = workspaceId; return reset.execute(); },
+            reset: () => { reset.workspaceId = workspaceId; return reset; },
         }] : [],
     };
 };
@@ -45,14 +45,14 @@ const useEvidenceChanges = (workspaceId?: Guid): SettingChangeGroup => {
         reset: () => {
             command.workspaceId = workspaceId;
             for (const field of evidenceSources) command[field] = field === source ? defaultAgeHours[field] : stored.limits[field];
-            return command.execute();
+            return command;
         },
     }));
     if (workspaceId && stored && (stored.limits.welcomeBackDays ?? defaultWelcomeBackDays) !== defaultWelcomeBackDays)
         rows.push({ id: 'welcome-back', name: welcomeBack.title, path: welcomeBackSettingPath, reset: () => {
             threshold.workspaceId = workspaceId;
             threshold.days = defaultWelcomeBackDays;
-            return threshold.execute();
+            return threshold;
         } });
     return { id: 'evidence', scope: 'workspace', status, rows };
 };
@@ -73,7 +73,7 @@ const useEquipmentChanges = (workspaceId?: Guid): SettingChangeGroup => {
         command.repairThreshold = repairThreshold;
         command.enchantSlots = enchantSlots;
         command.onlyIfUnset = false;
-        return command.execute();
+        return command;
     };
     if (stored.repairThreshold !== defaults.repairThreshold) group.rows.push({
         id: 'repair', name: equipment.repair, path, reset: () => save(defaults.repairThreshold, stored.enchantSlots),

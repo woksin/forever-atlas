@@ -1,52 +1,43 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material';
-import { defaultRepairThreshold, parseEnchantSlots, parseRepairThreshold } from '../../../Characters/Equipment/Audit/equipmentPreferences';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { defaultRepairThreshold } from '../../../Characters/Equipment/Audit/equipmentPreferences';
 import { QueryState } from '../../../Design/QueryState';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workspaceSettingsText } from '../../workspaceSettingsText';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { EquipmentWarningsPanelViewModel } from './EquipmentWarningsPanelViewModel';
 import { EquipmentWarningsInWorkspace, SetEquipmentWarnings } from './Preferences';
+import './EquipmentWarningsPanel.css';
 
-export const EquipmentWarningsPanel = ({ workspaceId }: { workspaceId: Guid }) => {
+export const EquipmentWarningsPanel = withViewModel<EquipmentWarningsPanelViewModel, { workspaceId: Guid }>(EquipmentWarningsPanelViewModel, ({ viewModel: panel, props: { workspaceId } }) => {
     const { equipment: text } = useTranslation(workspaceSettingsText);
     const format = useMessageFormat();
     const [query] = EquipmentWarningsInWorkspace.use({ workspaceId });
     const [command] = SetEquipmentWarnings.use();
-    const runner = useCommandRunner();
     const stored = query.data[0];
-    const [repair, setRepair] = useState(String(defaultRepairThreshold));
-    const [slots, setSlots] = useState('');
-    useEffect(() => {
-        setRepair(String(stored?.repairThreshold ?? defaultRepairThreshold));
-        setSlots(stored?.enchantSlots.join(', ') ?? '');
-    }, [stored]);
-    const threshold = parseRepairThreshold(repair);
-    const enchants = parseEnchantSlots(slots);
+    useEffect(() => panel.load(stored), [panel, stored]);
 
-    return <QueryState {...query} isEmpty={false}>
-        <Stack component='form' spacing={1} sx={{ maxWidth: 520 }} onSubmit={event => {
+    return <QueryState {...query} hasData={query.hasData} isEmpty={false}>
+        <form className='equipment-warnings' onSubmit={event => {
             event.preventDefault();
-            if (threshold === undefined || enchants === undefined || runner.busy) return;
-            void runner.run(() => {
-                command.workspaceId = workspaceId;
-                command.repairThreshold = threshold;
-                command.enchantSlots = enchants;
-                command.onlyIfUnset = false;
-                return command.execute();
-            }, text.saveFailed);
+            void panel.save(command, workspaceId, text.saveFailed);
         }}>
-            <Typography color='text.secondary'>{text.intro}</Typography>
-            <TextField label={text.repair} value={repair} onChange={event => setRepair(event.target.value)} error={threshold === undefined}
-                helperText={format.fill(text.repairHelp, { default: defaultRepairThreshold })} slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 3 } }} />
-            <TextField label={text.enchants} value={slots} onChange={event => setSlots(event.target.value)} error={enchants === undefined}
-                helperText={text.enchantsHelp} slotProps={{ htmlInput: { maxLength: 128 } }} />
-            <Box><Button type='submit' variant='outlined' disabled={runner.busy || threshold === undefined || enchants === undefined}>{text.save}</Button></Box>
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-        </Stack>
+            <p className='equipment-warnings__intro'>{text.intro}</p>
+            <LabeledTextInput label={text.repair} value={panel.repair} onChange={repair => panel.setRepair(repair)} invalid={panel.threshold === undefined}
+                help={format.fill(text.repairHelp, { default: defaultRepairThreshold })} inputMode='numeric' maxLength={3} />
+            <LabeledTextInput label={text.enchants} value={panel.slots} onChange={slots => panel.setSlots(slots)} invalid={panel.enchants === undefined}
+                help={text.enchantsHelp} maxLength={128} />
+            <div className='equipment-warnings__actions'>
+                <Button type='submit' variant='outline' disabled={panel.busy || !panel.isValid} label={text.save} />
+            </div>
+            {panel.error && <Message severity='error' text={panel.error} />}
+        </form>
     </QueryState>;
-};
+});

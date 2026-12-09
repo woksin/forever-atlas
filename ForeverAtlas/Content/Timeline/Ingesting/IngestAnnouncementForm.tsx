@@ -1,63 +1,44 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { FormEvent, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, TextField, Typography } from '@mui/material';
-import { IngestContentAnnouncement } from './Ingesting';
+import { TextInput } from '@cratis/components/Common';
 import { parseUtcInput } from '../../labels';
-import { runCommand } from '../../runCommand';
 import { contentText } from '../../contentText';
-import { stackedFormSx } from '../../../Design/responsive';
+import { TimelineCommandForm, TimelineCommandTextField } from '../TimelineCommandForm';
+import { TimelineUtcInput, resetTimelineUtcInput } from '../TimelineUtcInput';
+import { IngestContentAnnouncement } from './Ingesting';
+
+const dateField = 'publishedAt';
 
 /** Manual link entry. Nothing is fetched and no article text is stored: only the link, a short key, dates and scope. */
 export const IngestAnnouncementForm = () => {
     const { common, ingest } = useTranslation(contentText);
-    const [command] = IngestContentAnnouncement.use();
-    const [sourceUrl, setSourceUrl] = useState('');
-    const [headlineKey, setHeadlineKey] = useState('');
-    const [publishedAt, setPublishedAt] = useState('');
-    const [region, setRegion] = useState('');
-    const [ruleset, setRuleset] = useState('');
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string>();
-    const [saved, setSaved] = useState(false);
-
-    const submit = async (event: FormEvent) => {
-        event.preventDefault();
-        setBusy(true);
-        setSaved(false);
-        command.sourceUrl = sourceUrl;
-        command.headlineKey = headlineKey;
-        command.publishedAt = parseUtcInput(publishedAt) as never;
-        command.region = region.trim() || 'Unknown';
-        command.ruleset = ruleset.trim() || 'Unknown';
-        const failure = await runCommand(command, ingest.failed);
-        setError(failure);
-        if (!failure) {
-            setSaved(true);
-            setSourceUrl('');
-            setHeadlineKey('');
-            setPublishedAt('');
-        }
-        setBusy(false);
-    };
 
     return (
-        <Box component='form' onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, maxWidth: 640, ...stackedFormSx }}>
-            <Typography variant='body2' color='text.secondary'>
-                {ingest.intro}
-            </Typography>
-            <TextField size='small' label={ingest.sourceLink} type='url' required value={sourceUrl} onChange={e => setSourceUrl(e.target.value)} />
-            <TextField size='small' label={ingest.headlineKey} required value={headlineKey} onChange={e => setHeadlineKey(e.target.value)} slotProps={{ htmlInput: { maxLength: 120 } }} />
-            <TextField size='small' label={ingest.publishedAt} type='datetime-local' value={publishedAt} onChange={e => setPublishedAt(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-            <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, gap: 1.5, ...stackedFormSx }}>
-                <TextField size='small' label={ingest.region} placeholder={common.unknown} value={region} onChange={e => setRegion(e.target.value)} sx={{ flex: 1 }} />
-                <TextField size='small' label={ingest.ruleset} placeholder={common.unknown} value={ruleset} onChange={e => setRuleset(e.target.value)} sx={{ flex: 1 }} />
-            </Box>
-            <Box><Button type='submit' variant='contained' disabled={busy}>{busy ? common.recording : ingest.submit}</Button></Box>
-            {error && <Alert severity='error'>{error}</Alert>}
-            {saved && <Alert severity='success' role='status'>{ingest.saved}</Alert>}
-        </Box>
+        <TimelineCommandForm<IngestContentAnnouncement> command={IngestContentAnnouncement} layout='stack' variant='solid'
+            submitLabel={ingest.submit} recordingLabel={common.recording} savedLabel={ingest.saved} failure={ingest.failed}
+            resetValues={{ sourceUrl: '', headlineKey: '' }} resetNativeFields={form => resetTimelineUtcInput(form, dateField)}
+            prepareValues={draft => ({
+                publishedAt: parseUtcInput(String(draft.get(dateField) ?? '')),
+                region: String(draft.get('region') ?? '').trim() || 'Unknown',
+                ruleset: String(draft.get('ruleset') ?? '').trim() || 'Unknown',
+            })}>
+            <p className='timeline-command-intro'>{ingest.intro}</p>
+            <TimelineCommandTextField<IngestContentAnnouncement> value={command => command.sourceUrl} title={ingest.sourceLink} type='url' required />
+            <TimelineCommandTextField<IngestContentAnnouncement> value={command => command.headlineKey} title={ingest.headlineKey} required maxLength={120} />
+            <TimelineUtcInput name={dateField} title={ingest.publishedAt} />
+            {/* Scope remains as typed in the form; only the submitted command gets normalized values. */}
+            <div className='timeline-command-scope'>
+                <label className='timeline-command-field'>
+                    <span className='timeline-command-label'>{ingest.region}</span>
+                    <TextInput name='region' placeholder={common.unknown} className='timeline-command-text-input' />
+                </label>
+                <label className='timeline-command-field'>
+                    <span className='timeline-command-label'>{ingest.ruleset}</span>
+                    <TextInput name='ruleset' placeholder={common.unknown} className='timeline-command-text-input' />
+                </label>
+            </div>
+        </TimelineCommandForm>
     );
 };

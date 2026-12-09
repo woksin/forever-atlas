@@ -1,6 +1,7 @@
 using System.Text;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Preparation;
 
@@ -57,8 +58,10 @@ internal static class BuffEvidence
     };
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("active-buffs-observed")]
 public record ActiveBuffsObserved(WorkspaceId WorkspaceId, ImportBatchId BatchId, ExportedActiveBuffs Snapshot);
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("personal-world-buff-gains-observed")]
 public record PersonalWorldBuffGainsObserved(WorkspaceId WorkspaceId, ImportBatchId BatchId, ExportedPersonalWorldBuffs Log);

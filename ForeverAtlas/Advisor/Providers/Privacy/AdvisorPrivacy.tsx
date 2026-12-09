@@ -3,29 +3,30 @@
 
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Button, Checkbox, FormControlLabel, FormGroup, Stack, Typography } from '@mui/material';
+import { Button, Checkbox } from '@cratis/components/Common';
 import { dataClasses } from '../../advisorApi';
 import { advisorText } from '../../advisorText';
+import '../../advisor.css';
 
 export const DataClassOptions = ({ offered, selected, disabled, onSelect }: {
     offered: number; selected: number; disabled: boolean; onSelect: (value: number) => void;
 }) => {
     const { dataClasses: labels } = useTranslation(advisorText);
-    return <FormGroup>
+    return <div className='advisor-group'>
         {dataClasses.filter(({ bit }) => (offered & bit) !== 0).map(({ bit, key }) =>
-            <FormControlLabel key={bit} label={labels[key]} control={<Checkbox disabled={disabled} checked={(selected & bit) !== 0}
-                onChange={() => onSelect(selected ^ bit)} />} />)}
-    </FormGroup>;
+            <Checkbox key={bit} label={labels[key]} disabled={disabled} checked={(selected & bit) !== 0}
+                onChange={() => onSelect(selected ^ bit)} />)}
+    </div>;
 };
 
 export const AdvisorPrivacy = ({ allowed, busy, onSave }: { allowed: number; busy: boolean; onSave: (value: number) => void }) => {
     const { privacy: text } = useTranslation(advisorText);
     const [draft, setDraft] = useState(allowed);
-    return <Stack spacing={1}>
-        <Typography variant='h3'>{text.title}</Typography>
-        <Typography color='text.secondary'>{text.intro}</Typography>
+    return <div className='advisor-stack'>
+        <h3 className='advisor-subheading'>{text.title}</h3>
+        <p className='advisor-text advisor-text--secondary'>{text.intro}</p>
         <DataClassOptions offered={63} selected={draft} disabled={busy} onSelect={setDraft} />
-        <Typography variant='caption' color='text.secondary'>{text.namesWarning}</Typography>
-        <Button sx={{ alignSelf: 'start' }} variant='outlined' disabled={busy || draft === allowed} onClick={() => onSave(draft)}>{text.save}</Button>
-    </Stack>;
+        <p className='advisor-text advisor-text--secondary advisor-text--caption'>{text.namesWarning}</p>
+        <Button className='advisor-start' variant='outline' disabled={busy || draft === allowed} onClick={() => onSave(draft)}>{text.save}</Button>
+    </div>;
 };

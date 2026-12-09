@@ -1,9 +1,12 @@
 import { FormEvent, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, Container, Stack, TextField, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { LocaleSetting } from '../../Settings/Display/LocaleSetting';
 import { exchangePairingCode } from './pairingApi';
 import { pairingText } from './pairingText';
+import './PairDeviceScreen.css';
 
 enum Failure { Refused, Locked, Unavailable }
 
@@ -34,20 +37,17 @@ export const PairDeviceScreen = () => {
         }
     };
 
-    return <Container component='main' maxWidth='sm' sx={{ py: 4 }}>
-        <Stack spacing={2}>
-            <Typography component='h1' variant='h4'>{text.pairHeading}</Typography>
-            <LocaleSetting />
-            <Typography>{text.pairHelp}</Typography>
-            <Alert severity='warning'>{text.lanWarning}</Alert>
-            <Stack component='form' spacing={2} onSubmit={submit} autoComplete='off'>
-                <TextField required label={text.name} value={name} onChange={event => setName(event.target.value)}
-                    slotProps={{ htmlInput: { maxLength: 64 } }} />
-                <TextField required label={text.code} value={code} onChange={event => setCode(event.target.value)} autoComplete='off'
-                    slotProps={{ htmlInput: { inputMode: 'numeric', pattern: '[0-9]{8}', maxLength: 8 } }} />
-                <Button type='submit' variant='contained' disabled={busy}>{text.submit}</Button>
-            </Stack>
-            {failure !== undefined && <Alert severity='error'>{messages[failure]}</Alert>}
-        </Stack>
-    </Container>;
+    return <main className='pair-device'>
+        <h1 className='pair-device__title'>{text.pairHeading}</h1>
+        <LocaleSetting />
+        <p className='pair-device__text'>{text.pairHelp}</p>
+        <div role='alert'><Message severity='warn' text={text.lanWarning} live={false} /></div>
+        <form className='pair-device__form' onSubmit={submit} autoComplete='off'>
+            <LabeledTextInput required label={text.name} value={name} onChange={value => setName(value)} maxLength={64} />
+            <LabeledTextInput required label={text.code} value={code} onChange={value => setCode(value)} autoComplete='off'
+                inputMode='numeric' pattern='[0-9]{8}' maxLength={8} />
+            <Button type='submit' disabled={busy}>{text.submit}</Button>
+        </form>
+        {failure !== undefined && <Message severity='error' text={messages[failure]} />}
+    </main>;
 };

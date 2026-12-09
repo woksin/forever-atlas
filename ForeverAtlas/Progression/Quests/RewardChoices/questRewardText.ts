@@ -1,4 +1,4 @@
-import { defineTranslations } from '@cratis/arc.react';
+import { defineTranslations } from '@cratis/arc/localization';
 
 export const questRewardText = defineTranslations('en', {
     title: 'Observed quest reward choices', empty: 'No reward choices observed yet.',

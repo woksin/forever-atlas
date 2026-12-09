@@ -1,3 +1,4 @@
+using Cratis.Arc;
 using ForeverAtlas.Exporting;
 using Microsoft.AspNetCore.Mvc;
 
@@ -12,6 +13,7 @@ namespace ForeverAtlas.Diagnostics.Health;
 public class DiagnosticsHealthController(DiagnosticsSnapshot snapshot) : ControllerBase
 {
     [HttpGet]
+    [AspNetResult]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> Read(CancellationToken cancellationToken) =>
         LocalRequest.IsDirectLoopback(HttpContext) ? Ok(await snapshot.Build(cancellationToken)) : NotFound();

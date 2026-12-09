@@ -1,0 +1,141 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Text is sized relative to the app body size so the text scale preference still applies. */
+
+.native-card-table-region {
+    min-width: 0;
+    overflow-x: auto;
+}
+
+.native-card-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.929em;
+    line-height: 1.43;
+}
+
+.native-card-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+}
+
+.native-card-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+/* Density: the root preference applies to every table; data-density on the table overrides it. */
+:root[data-density='compact'] .native-card-table :is(th, td),
+.native-card-table[data-density='compact'] :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .native-card-table :is(th, td),
+.native-card-table[data-density='relaxed'] :is(th, td) {
+    padding-block: 14px;
+}
+
+.native-card-table[data-density='standard'] :is(th, td) {
+    padding-block: 6px;
+}
+
+/* Spacer rows of a windowed body (RowWindow): they only stand in for unmounted rows, so they carry no padding or border. */
+.native-card-table.native-card-table tbody tr.atlas-row-space.atlas-row-space {
+    height: var(--atlas-row-space);
+    padding: 0;
+    border: 0;
+}
+
+.native-card-table.native-card-table tbody tr.atlas-row-space.atlas-row-space > td {
+    height: var(--atlas-row-space);
+    padding: 0;
+    border: 0;
+}
+
+@media (width < 600px) {
+    .native-card-table.native-card-table tbody tr.atlas-row-space.atlas-row-space > td {
+        display: block !important;
+    }
+
+
+    .native-card-table[data-layout='scroll'] {
+        min-width: 560px;
+    }
+
+    .native-card-table[data-sticky-first='true'] :is(th, td):first-child {
+        position: sticky;
+        left: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+
+    .native-card-table[data-layout='cards'],
+    .native-card-table[data-layout='rows'] {
+        display: block;
+    }
+
+    .native-card-table[data-layout='cards'] thead {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    .native-card-table[data-layout='cards'] tbody,
+    .native-card-table[data-layout='rows'] tbody {
+        display: block;
+    }
+
+    .native-card-table[data-layout='cards'] tbody tr,
+    .native-card-table[data-layout='rows'] tbody tr {
+        display: block;
+        padding-block: 4px;
+        border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    }
+
+    .native-card-table[data-layout='cards'] tbody tr:last-of-type,
+    .native-card-table[data-layout='rows'] tbody tr:last-of-type {
+        border-bottom: 0;
+    }
+
+    .native-card-table[data-layout='cards'] tbody :is(td, th) {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 16px;
+        min-width: 0;
+        border: 0;
+        text-align: right;
+        overflow-wrap: anywhere;
+    }
+
+    .native-card-table[data-layout='cards'] tbody :is(td, th)[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 40%;
+        text-align: left;
+        color: var(--cratis-text-color-secondary);
+        font-weight: var(--cratis-type-weight-semibold, 600);
+    }
+
+    .native-card-table[data-layout='rows'] tbody :is(td, th) {
+        display: block;
+        width: auto;
+        padding-block: 4px;
+        border: 0;
+        text-align: left;
+        overflow-wrap: anywhere;
+    }
+
+    .native-card-table[data-layout='rows'] tbody :is(td, th) :is(button, a) {
+        min-height: 44px;
+    }
+
+    .native-card-table[data-layout='cards'] tbody :is(td, th):empty,
+    .native-card-table[data-layout='rows'] tbody :is(td, th):empty {
+        display: none;
+    }
+}

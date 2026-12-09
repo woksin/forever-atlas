@@ -7,6 +7,7 @@ using ForeverAtlas.Farming.Places.Listing;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Places.Saving;
 
@@ -47,9 +48,11 @@ public class SavePlaceNoteValidator : CommandValidator<SavePlaceNote>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("place-note-saved")]
 public record PlaceNoteSaved(PlaceNoteId Id, PlaceNoteDetails Details);
 
 /// <summary>Returns a place note to its earlier authored details and save time.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("place-note-restored")]
 public record PlaceNoteRestored(PlaceNoteId Id, PlaceNoteDetails Details, DateTimeOffset SavedAt);

@@ -3,25 +3,29 @@
 
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, Card, CardContent, Chip, Stack, Typography } from '@mui/material';
+import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
+import { Button, Surface } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { LootHistoryLink } from '../../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
 import { LootAddonHistoryForCharacter } from '../../../../Accounts/Import/LootAddons/Reading/Reading';
 import { QueryState } from '../../../../Design/QueryState';
-import { useCommandRunner } from '../../../../Design/useCommandRunner';
 import { formatCopper, formatRelative } from '../../../../Design/format';
 import { ItemNames, useItemNames } from '../../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { ClearGearTarget } from '../Clearing/Clearing';
 import { GearTargetForm } from '../Setting/GearTargetForm';
 import { gearTargetText } from '../gearTargetText';
-import { GearTargetAsk, GearTargetRow, GearTargetsForCharacter } from './ReadingBoard';
+import type { GearTargetAsk } from './GearTargetAsk';
+import { GearTargetBoardViewModel } from './GearTargetBoardViewModel';
+import { GearTargetRow, GearTargetsForCharacter } from './ReadingBoard';
+import '../../Gear.css';
 
 interface GearTargetBoardProps {
     workspaceId: Guid;
     characterId: Guid;
 }
 
-export const GearTargetBoard = ({ workspaceId, characterId }: GearTargetBoardProps) => {
+const GearTargetBoardView = ({ viewModel, props: { workspaceId, characterId } }: IViewContext<GearTargetBoardViewModel, GearTargetBoardProps>) => {
     const text = useTranslation(gearTargetText);
     const { fill } = useMessageFormat();
     const names = useItemNames(workspaceId);
@@ -30,41 +34,36 @@ export const GearTargetBoard = ({ workspaceId, characterId }: GearTargetBoardPro
     const awards = new Set(loot.data.find(row => row.workspaceId.toString() === workspaceId.toString() && row.id.toString() === characterId.toString())
         ?.entries.filter(entry => !entry.isSoftReserve).map(entry => entry.itemId));
     const [command] = ClearGearTarget.use();
-    const runner = useCommandRunner(text.clearFailed);
     const targets = result.data.filter(row => row.workspaceId.toString() === workspaceId.toString() && row.characterId.toString() === characterId.toString());
 
-    const clear = (target: GearTargetRow) => runner.run(() => {
-        command.workspaceId = workspaceId;
-        command.characterId = characterId;
-        command.slot = target.slot;
-        command.itemId = target.itemId;
-        return command.execute();
-    });
+    const { clearing } = viewModel;
 
-    return <Card>
-        <CardContent sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h6' component='h2'>{text.title}</Typography>
-            <Typography color='text.secondary'>{text.help}</Typography>
+    return <Surface as='section' className='gear-card'>
+        <div className='gear-stack gear-stack--loose'>
+            <h2 className='gear-heading gear-heading--section'>{text.title}</h2>
+            <p className='gear-text gear-muted'>{text.help}</p>
             <GearTargetForm workspaceId={workspaceId} characterId={characterId} names={names} />
-            {!!runner.errors.length && <Alert severity='error'>{text.clearFailed}</Alert>}
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+            {!!clearing.errors.length && <Message severity='error' text={text.clearFailed} />}
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={targets.length === 0} emptyMessage={text.empty}>
-                <Stack spacing={0.5}>
-                    <Typography role='status'>{fill(text.summary, {
+                <div className='gear-stack gear-stack--tight'>
+                    <p role='status' className='gear-text'>{fill(text.summary, {
                         missing: targets.filter(row => row.status === 'missing').length,
                         notRead: targets.filter(row => row.status === 'notRead').length,
-                    })}</Typography>
-                    <Typography variant='body2' color='text.secondary'>{text.coverage}</Typography>
-                </Stack>
-                <Stack component='ul' spacing={1.5} sx={{ listStyle: 'none', p: 0, m: 0 }}>
+                    })}</p>
+                    <p className='gear-text gear-muted'>{text.coverage}</p>
+                </div>
+                <ul className='gear-plain-list'>
                     {targets.map(target => <GearTargetEntry key={`${target.slot}:${target.itemId}`} target={target} names={names}
                         received={awards.has(target.itemId)}
-                        onClear={() => { void clear(target); }} busy={runner.busy} />)}
-                </Stack>
+                        onClear={() => { void viewModel.clear(command, workspaceId, characterId, target, text.clearFailed); }} busy={clearing.busy} />)}
+                </ul>
             </QueryState>
-        </CardContent>
-    </Card>;
+        </div>
+    </Surface>;
 };
+
+export const GearTargetBoard = withViewModel(GearTargetBoardViewModel, GearTargetBoardView);
 
 const GearTargetEntry = ({ target, names, onClear, busy, received }: {
     target: GearTargetRow; names: ItemNames; onClear: () => void; busy: boolean; received: boolean;
@@ -81,35 +80,35 @@ const GearTargetEntry = ({ target, names, onClear, busy, received }: {
         : target.slotRead ? fill(text.slotEmpty, { age: age(target.equipmentObservedAt) }) : text.slotNotRead;
     const locations: Readonly<Record<string, string>> = text.locations;
 
-    return <Stack component='li' spacing={0.5} sx={{ borderTop: 1, borderColor: 'divider', pt: 1 }}>
-        <Stack direction='row' spacing={1} useFlexGap sx={{ alignItems: 'center', flexWrap: 'wrap' }}>
-            <Typography variant='subtitle2' component='h3'>{slot}: {item}</Typography>
-            <Chip size='small' label={state} variant='outlined' />
+    return <li className='gear-stack gear-stack--tight gear-section--ruled'>
+        <div className='gear-row'>
+            <h3 className='gear-heading'>{slot}: {item}</h3>
+            <Tag value={state} severity='secondary' />
             {received && <LootHistoryLink workspaceId={target.workspaceId} characterId={target.characterId} />}
             <Button size='small' disabled={busy} onClick={onClear} aria-label={fill(text.clearItem, { slot, item })}>{text.clear}</Button>
-        </Stack>
-        <Typography variant='body2'>{equipment}</Typography>
-        {target.holdings.map(holding => <Typography key={`${holding.characterId}:${holding.location}`} variant='body2'>
+        </div>
+        <p className='gear-text'>{equipment}</p>
+        {target.holdings.map(holding => <p key={`${holding.characterId}:${holding.location}`} className='gear-text'>
             {fill(text.holding, { owner: holding.characterName, location: locations[holding.location], quantity: holding.quantity, age: age(holding.observedAt) })}
-        </Typography>)}
+        </p>)}
         <GearTargetPrice ask={target.ask} />
-    </Stack>;
+    </li>;
 };
 
 const GearTargetPrice = ({ ask }: { ask?: GearTargetAsk | null }) => {
     const text = useTranslation(gearTargetText);
     const { fill, locale } = useMessageFormat();
-    if (!ask) return <Typography variant='body2' color='text.secondary'>{text.noAsk}</Typography>;
+    if (!ask) return <p className='gear-text gear-muted'>{text.noAsk}</p>;
 
     const minimum = formatCopper(ask.minimumCopper, locale);
     const price = ask.medianCopper == null ? fill(text.askMinimum, { minimum }) :
         fill(text.askRange, { minimum, median: formatCopper(ask.medianCopper, locale) });
     const facts: Readonly<Record<string, string>> = text.facts;
-    return <Stack>
-        <Typography variant='body2'>{price}</Typography>
-        <Typography variant='caption' color='text.secondary'>{fill(text.askEvidence, {
+    return <div className='gear-stack gear-stack--none'>
+        <p className='gear-text'>{price}</p>
+        <span className='gear-muted gear-caption'>{fill(text.askEvidence, {
             provider: ask.provider, fact: ask.isFixture ? text.facts.fixture : facts[ask.factType],
             age: formatRelative(ask.observedAt, undefined, locale),
-        })}</Typography>
-    </Stack>;
+        })}</span>
+    </div>;
 };

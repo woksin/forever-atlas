@@ -22,7 +22,8 @@ public class when_replaying_release_changes : Specification
             Appended(new ContentFactProposed(AnnouncementId.New(), ContentFactKind.Release, "Launch", [], _original, FactProposer.Human, ConfidenceClass.Medium, false), 0),
             Appended(new ContentFactVerified("Aster", _original, _original), 1),
             Appended(new ContentReleaseRescheduled(_original, _moved, null, "Aster", "Delayed"), 2),
-            Appended(new ContentReleaseCancelled("Briar", "Withdrawn"), 3)
+            Appended(new ContentReleaseCancelled("Briar", "Withdrawn"), 3),
+            Appended(new ContentReleaseRescheduled(_moved, _moved.AddDays(1), null, "Aster", "Late change"), 4)
         ]);
         _entry = _scenario.InstanceForEventSourceId(_fact)!;
     }

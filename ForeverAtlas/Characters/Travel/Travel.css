@@ -1,0 +1,37 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.travel-hearth {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.travel-flight-maps {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.travel-flight-maps__alt {
+    overflow-wrap: anywhere;
+}
+
+.travel-flight-maps__heading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 600;
+}
+
+.travel-flight-maps__line {
+    margin: 0;
+}
+
+.travel-flight-maps__line--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.travel-flight-maps__zone {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}

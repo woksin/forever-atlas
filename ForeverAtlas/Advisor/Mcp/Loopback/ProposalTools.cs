@@ -106,7 +106,7 @@ internal sealed class ProposalTools(IHttpContextAccessor accessor)
         if (AuthorizedGrant(http) is null) throw new McpException("Not authorized.");
 
         var id = ProposalId.New();
-        var result = await pipeline.Execute(new ProposeMcpWrite(id, grant.WorkspaceId, tool, arguments, grant.PublicId, grant.ExpiresAt), deadline.Token);
+        var result = await pipeline.Execute(new ProposeMcpWrite(id, grant.WorkspaceId, tool, arguments, new(grant.PublicId), grant.ExpiresAt), deadline.Token);
         if (!result.IsSuccess) throw new McpException("The proposal could not be queued. It may be disabled in this workspace.");
         return new(id.Value, "pending");
     }

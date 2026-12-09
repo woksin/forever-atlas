@@ -1,0 +1,49 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.price-basket-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    max-inline-size: 720px;
+}
+
+.price-basket-form__title {
+    margin: 0;
+    font-size: 1.1em;
+}
+
+.price-basket-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.price-basket-form__field > label {
+    font-size: var(--cratis-font-size-sm);
+    color: var(--cratis-text-color-secondary);
+}
+
+.price-basket-form__row,
+.price-basket-form__dates {
+    display: flex;
+    gap: 8px;
+}
+
+.price-basket-form__row {
+    align-items: center;
+}
+
+.price-basket-form__dates {
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.price-basket-form__note {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.price-basket-form__item {
+    min-inline-size: 260px;
+}

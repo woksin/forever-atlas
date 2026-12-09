@@ -3,8 +3,8 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { defineTranslations } from '@cratis/arc/localization';
-import { Typography } from '@mui/material';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import './PricingCaption.css';
 
 export const priceDepthText = defineTranslations('en', {
     scans: '{count} scans', scan: '{count} scan', days: '{count} days', day: '{count} day',
@@ -38,7 +38,7 @@ export const usePriceHistoryText = () => {
 
 export const PriceHistoryLabel = ({ depth }: { depth?: HistoryDepth | null }) => {
     const { rule, label } = usePriceHistoryText();
-    return depth && <Typography component='span' variant='caption' display='block' color='text.secondary' title={rule}>
+    return depth && <span className='pricing-caption' title={rule}>
         {label(depth)}
-    </Typography>;
+    </span>;
 };

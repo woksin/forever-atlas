@@ -2,12 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import type { QueryResultWithState } from '@cratis/arc/queries';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { QueryState } from '../../Design/QueryState';
-import { stackedFormSx } from '../../Design/responsive';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { useSellLabels } from './useSellLabels';
 import { useRefreshOn } from '../../Design/useRefreshOn';
 import { useAccountRevision } from '../../Inventory/Holdings/useAccountRevision';
@@ -25,6 +27,7 @@ import { SellResults } from './Advisor/SellResults';
 import { SellDecision } from './Advisor/SellDecision';
 import { AuctionOutcomePanel } from './Outcomes/AuctionOutcomePanel';
 import { AuctionOutcomesInWorkspace, type AuctionOutcomeHistory } from './Outcomes/Outcomes';
+import './Selling.css';
 
 const useObservedEvidence = (result: QueryResultWithState<AuctionOutcomeHistory>, isDemo: boolean) => {
     const { text, format, probability, outcomeSource } = useSellLabels();
@@ -34,9 +37,9 @@ const useObservedEvidence = (result: QueryResultWithState<AuctionOutcomeHistory>
     return (itemId: number) => {
         const outcome = byItem.get(itemId);
         if (!outcome || !data) return null;
-        return <Typography variant='caption' display='block'>{format.fill(text.outcomes.adviceEvidence, {
+        return <span className='sell-caption'>{format.fill(text.outcomes.adviceEvidence, {
             rate: probability(outcome.sellThrough), sample: outcome.sampleSize, days: data.windowDays, source: outcomeSource(outcome),
-        })}</Typography>;
+        })}</span>;
     };
 };
 
@@ -73,40 +76,42 @@ export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; i
             (!term || row.itemName.toLowerCase().includes(term) || String(row.itemId).includes(term));
     });
 
-    return <Box sx={{ display: 'grid', gap: 2 }}>
-        <Typography variant='h2'>{text.panel.title}</Typography>
-        <Alert severity='info'>{text.panel.note}</Alert>
-        <Box role='group' aria-label={text.panel.filters} sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
-            <TextField select label={text.panel.character} value={characterId?.toString() ?? ''} onChange={event => setSelected(event.target.value)} sx={{ minWidth: { sm: 200 } }}>
-                <MenuItem value=''>{text.panel.allCharacters}</MenuItem>
-                {characters.data.map(character => <MenuItem key={character.id.toString()} value={character.id.toString()}>
-                    {format.fill(text.panel.characterOption, { name: character.name, id: character.id.toString().slice(0, 8) })}
-                </MenuItem>)}
-            </TextField>
-            <TextField select label={text.panel.advice} value={decision} onChange={event => setDecision(event.target.value)} sx={{ minWidth: { sm: 150 } }}>
-                <MenuItem value=''>{text.panel.allAdvice}</MenuItem>
-                <MenuItem value={String(SellDecision.keep)}>{text.decision.keep}</MenuItem>
-                <MenuItem value={String(SellDecision.post)}>{text.decision.post}</MenuItem>
-                <MenuItem value={String(SellDecision.vendor)}>{text.decision.vendor}</MenuItem>
-                <MenuItem value='hold'>{postingText.holdFilter}</MenuItem>
-                <MenuItem value={String(SellDecision.unknown)}>{text.decision.unknown}</MenuItem>
-            </TextField>
-            <TextField select label={text.panel.location} value={location} onChange={event => setLocation(event.target.value)} sx={{ minWidth: { sm: 155 } }}>
-                <MenuItem value=''>{text.panel.allLocations}</MenuItem>
-                <MenuItem value='bags'>{text.location.bags}</MenuItem><MenuItem value='bank'>{text.location.bank}</MenuItem><MenuItem value='mail'>{text.location.mail}</MenuItem>
-            </TextField>
-            <TextField label={text.panel.item} value={item} onChange={event => setItem(event.target.value)} />
-            <Button disabled={advice.isPerforming} onClick={() => refresh(request)}>{text.panel.refresh}</Button>
-        </Box>
-        <QueryState {...advice} isEmpty={advice.hasData && visible.length === 0} emptyMessage={text.panel.empty}>
+    const decisionOptions = [
+        { value: '', label: text.panel.allAdvice },
+        { value: String(SellDecision.keep), label: text.decision.keep },
+        { value: String(SellDecision.post), label: text.decision.post },
+        { value: String(SellDecision.vendor), label: text.decision.vendor },
+        { value: 'hold', label: postingText.holdFilter },
+        { value: String(SellDecision.unknown), label: text.decision.unknown },
+    ];
+    const locationOptions = [
+        { value: '', label: text.panel.allLocations },
+        { value: 'bags', label: text.location.bags }, { value: 'bank', label: text.location.bank }, { value: 'mail', label: text.location.mail },
+    ];
+
+    return <div className='sell-section sell-section--loose'>
+        <h2 className='sell-title'>{text.panel.title}</h2>
+        <div role='alert'><Message severity='info' text={text.panel.note} live={false} /></div>
+        <div role='group' aria-label={text.panel.filters} className='sell-form sell-form--row'>
+            <LabeledDropdown label={text.panel.character} value={characterId?.toString() ?? ''} onChange={setSelected} width='200px'
+                options={[{ value: '', label: text.panel.allCharacters }, ...characters.data.map(character => ({
+                    value: character.id.toString(),
+                    label: format.fill(text.panel.characterOption, { name: character.name, id: character.id.toString().slice(0, 8) }),
+                }))]} />
+            <LabeledDropdown label={text.panel.advice} value={decision} onChange={setDecision} width='150px' options={decisionOptions} />
+            <LabeledDropdown label={text.panel.location} value={location} onChange={setLocation} width='155px' options={locationOptions} />
+            <LabeledTextInput label={text.panel.item} value={item} onChange={setItem} />
+            <Button variant='outline' disabled={advice.isPerforming} onClick={() => refresh(request)}>{text.panel.refresh}</Button>
+        </div>
+        <QueryState {...advice} hasData={advice.hasData} isEmpty={advice.hasData && visible.length === 0} emptyMessage={text.panel.empty}>
             <SellResults workspaceId={workspaceId} rows={visible} observedEvidence={observedEvidence} />
         </QueryState>
         <AuctionOutcomePanel result={outcomes} isDemo={isDemo} term={term} />
-        <QueryState {...settings}>
+        <QueryState {...settings} hasData={settings.hasData}>
             {settings.isSuccess && <PostingRulesEditor key={workspaceId.toString()} workspaceId={workspaceId} rules={preferences?.postingRules ?? []} />}
             {settings.isSuccess && <SellSettings workspaceId={workspaceId} preferences={preferences} marketKeys={marketKeys} />}
         </QueryState>
         <SellDownload workspaceId={workspaceId} />
         <SellHintsDownload workspaceId={workspaceId} />
-    </Box>;
+    </div>;
 };

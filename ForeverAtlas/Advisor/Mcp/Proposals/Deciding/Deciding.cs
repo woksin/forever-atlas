@@ -7,6 +7,7 @@ using ForeverAtlas.Advisor.Mcp.Proposals.Proposing;
 using ForeverAtlas.Advisor.Mcp.Proposals.Setting;
 using ForeverAtlas.Workspaces;
 using Workspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Advisor.Mcp.Proposals.Deciding;
 
@@ -48,8 +49,10 @@ public record DecideMcpWrite(ProposalId ProposalId, WorkspaceId WorkspaceId, boo
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("mcp-write-approved")]
 public record McpWriteApproved(long DecidedAt);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("mcp-write-rejected")]
 public record McpWriteRejected(long DecidedAt);

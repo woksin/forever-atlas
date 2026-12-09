@@ -38,7 +38,7 @@ export const MailRoutingSection = ({ workspaceId, characters, names }: { workspa
                 <DefineMailRoutingRuleForm workspaceId={workspaceId} characters={characters} />
             </Panel>
             <Panel title={text.planTitle}>
-                <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+                <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                     {plan && <MailPlanView plan={plan} names={shownNames} />}
                 </QueryState>
             </Panel>

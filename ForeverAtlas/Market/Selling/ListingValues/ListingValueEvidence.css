@@ -1,0 +1,43 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.listing-value__caption {
+    display: block;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.listing-value__heading {
+    text-align: start;
+}
+
+.listing-value__sort {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+.listing-value__sort:hover,
+.listing-value__sort[data-sorted='true'] {
+    text-decoration: underline;
+}
+
+.listing-value__sort:focus-visible {
+    outline: var(--cratis-focus-outline);
+    outline-offset: var(--cratis-focus-outline-offset);
+}
+
+/* The arrow only shows once the column is sorted; the state is also carried by aria-sort on the th. */
+.listing-value__sort-icon {
+    visibility: hidden;
+}
+
+.listing-value__sort[data-sorted='true'] .listing-value__sort-icon {
+    visibility: visible;
+}

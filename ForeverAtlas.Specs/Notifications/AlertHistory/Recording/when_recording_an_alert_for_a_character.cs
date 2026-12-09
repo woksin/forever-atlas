@@ -19,7 +19,7 @@ public class when_recording_an_alert_for_a_character : Specification
         var scope = new WorkspaceContents(WorkspaceId.New(), false, [], []);
         var key = new AlertKey("lockout");
         var now = DateTimeOffset.UnixEpoch;
-        var command = new RecordAlertFired(scope.Id, key, "agenda", "Title", "Detail", new(owner.CharacterIds.Single()), now);
+        var command = new RecordAlertFired(scope.Id, key, new("agenda"), new("Title"), new("Detail"), new(owner.CharacterIds.Single()), now);
         var existing = duplicate ? new FiredAlert(AlertId.For(scope.Id, "agenda", key), scope.Id, key, "agenda", "Title", "Detail", null, now) : null;
 
         var result = command.Handle(existing, scope);

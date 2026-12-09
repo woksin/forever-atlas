@@ -56,7 +56,7 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
         return new(result, total);
     }
 
-    public async Task<AccountSummary> Today(WorkspaceToolScope scope, CancellationToken token)
+    public async Task<AccountSummaryObservation> Today(WorkspaceToolScope scope, CancellationToken token)
     {
         // Reuse Today's accounting rules. Refuse outsized workspaces instead of silently summarizing a subset.
         const int maxSummaryRows = 2_000;
@@ -64,7 +64,9 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
         if (characters.Length > maxSummaryRows)
             throw new InvalidOperationException("Workspace is too large for an advisor summary.");
         token.ThrowIfCancellationRequested();
-        return AccountSummary.FromCharacters(await PinnedSections.Apply(characters, scope.WorkspaceId, _models), _clock.GetUtcNow());
+        var summary = AccountSummary.FromCharacters(await PinnedSections.Apply(characters, scope.WorkspaceId, _models), _clock.GetUtcNow());
+        return new(summary.CharacterCount, summary.StaleCount, summary.ObservedLiquidCopper?.Value,
+            summary.CharactersWithUnknownCurrency, summary.CharactersWithUnknownBank, summary.IsDemo, summary.LatestObservationAt);
     }
 
     public async Task<ToolPage<ImportObservation>> Imports(WorkspaceToolScope scope, int page, CancellationToken token)
@@ -110,6 +112,9 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
 }
 
 public record ToolPage<T>(string Source, T[] Items, int? NextPage, bool HasMore);
+public sealed record AccountSummaryObservation(int CharacterCount, int StaleCount, long? ObservedLiquidCopper,
+    int CharactersWithUnknownCurrency, int CharactersWithUnknownBank, bool IsDemo, DateTimeOffset? LatestObservationAt);
+
 public sealed record SectionObservation(string Completeness, DateTimeOffset? ObservedAt);
 public sealed record CharacterObservation(Guid CharacterId, string Name, int? Level, DateTimeOffset ObservedAt, bool IsDemo,
     SectionObservation Bags, SectionObservation Bank, SectionObservation Currency);

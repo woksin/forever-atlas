@@ -1,24 +1,29 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
-import { Alert, Box, Button, MenuItem, TextField } from '@mui/material';
-import { Guid } from '@cratis/fundamentals';
+import { useId, useState } from 'react';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import '../../../Design/LabeledField.css';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useTranslation } from '@cratis/arc.react';
 import { SetCharacterTimer } from './Setting';
+import '../../agenda.css';
 import { TimerKind } from '../TimerKind';
 import { timerKindOptions } from '../../agendaItems';
 import { agendaText } from '../../agendaText';
 import { CharacterNames } from '../../../Farming/useCharacterNames';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { fromLocalInput } from '../../../Farming/money';
+import { SetTimerFormViewModel } from './SetTimerFormViewModel';
 
 /** Manual entry of a cooldown or lockout. Setting the same character, kind and name again updates it. */
-export const SetTimerForm = ({ workspaceId, characters }: { workspaceId: string; characters: CharacterNames }) => {
+export const SetTimerForm = withViewModel<SetTimerFormViewModel, { workspaceId: string; characters: CharacterNames }>(SetTimerFormViewModel, ({ viewModel: runner, props: { workspaceId, characters } }) => {
     const [command] = SetCharacterTimer.use();
-    const runner = useCommandRunner();
     const text = useTranslation(agendaText);
     const form = text.timerForm;
+    const fieldId = useId();
     const [characterId, setCharacterId] = useState('');
     const [kind, setKind] = useState<TimerKind>(TimerKind.professionCooldown);
     const [label, setLabel] = useState('');
@@ -28,15 +33,7 @@ export const SetTimerForm = ({ workspaceId, characters }: { workspaceId: string;
 
     const save = async () => {
         if (!valid) return;
-        const done = await runner.run(() => {
-            command.workspaceId = Guid.parse(workspaceId) as never;
-            command.characterId = Guid.parse(characterId) as never;
-            command.kind = kind;
-            command.label = label.trim();
-            command.sharedGroup = (sharedGroup.trim() || undefined) as never;
-            command.readyAt = fromLocalInput(readyText) as never;
-            return command.execute();
-        }, form.failed);
+        const done = await runner.save(command, workspaceId, characterId, kind, label, sharedGroup, fromLocalInput(readyText), form.failed);
         if (done) {
             setLabel('');
             setReadyText('');
@@ -44,18 +41,21 @@ export const SetTimerForm = ({ workspaceId, characters }: { workspaceId: string;
     };
 
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', '& > .MuiTextField-root, & > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } } }}>
-            <TextField select size='small' label={form.character} value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 170 }}>
-                {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
-            </TextField>
-            <TextField select size='small' label={form.kind} value={kind} onChange={e => setKind(Number(e.target.value) as TimerKind)} sx={{ minWidth: 190 }}>
-                {timerKindOptions(text).map(([value, label]) => <MenuItem key={value} value={value}>{label}</MenuItem>)}
-            </TextField>
-            <TextField size='small' label={form.name} value={label} onChange={e => setLabel(e.target.value)} sx={{ minWidth: 200 }} slotProps={{ htmlInput: { maxLength: 120 } }} />
-            <TextField size='small' label={form.sharedGroup} value={sharedGroup} onChange={e => setSharedGroup(e.target.value)} sx={{ minWidth: 190 }} helperText={form.sharedGroupHint} slotProps={{ htmlInput: { maxLength: 120 } }} />
-            <TextField size='small' type='datetime-local' label={form.readyAt} value={readyText} onChange={e => setReadyText(e.target.value)} helperText={form.readyAtHint} slotProps={{ inputLabel: { shrink: true } }} />
-            <Button variant='contained' disabled={runner.busy || !valid} onClick={save}>{form.save}</Button>
-            {runner.error && <Alert severity='error' sx={{ width: '100%' }}>{runner.error}</Alert>}
-        </Box>
+        <div className='agenda-fields'>
+            <LabeledDropdown label={form.character} value={characterId} onChange={setCharacterId} width='170px'
+                options={characters.options.map(option => ({ value: option.id, label: option.name }))} />
+            <LabeledDropdown label={form.kind} value={kind} onChange={setKind} width='190px'
+                options={timerKindOptions(text).map(([value, label]) => ({ value, label }))} />
+            <LabeledTextInput label={form.name} value={label} onChange={setLabel} width='200px' maxLength={120} />
+            <LabeledTextInput label={form.sharedGroup} value={sharedGroup} onChange={setSharedGroup} width='190px' help={form.sharedGroupHint} maxLength={120} />
+            <div className='labeled-field'>
+                <label htmlFor={`${fieldId}-ready`}>{form.readyAt}</label>
+                <input id={`${fieldId}-ready`} type='datetime-local' value={readyText} onChange={e => setReadyText(e.target.value)}
+                    aria-describedby={`${fieldId}-ready-help`} />
+                <small id={`${fieldId}-ready-help`} className='labeled-field__help'>{form.readyAtHint}</small>
+            </div>
+            <Button variant='solid' disabled={runner.busy || !valid} onClick={save}>{form.save}</Button>
+            {runner.error && <div role='alert'><Message severity='error' text={runner.error} live={false} /></div>}
+        </div>
     );
-};
+});

@@ -1,9 +1,11 @@
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Inventory.MailRouting.Listing;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workshop.Production;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Inventory.MailRouting.Updating;
 
@@ -14,24 +16,30 @@ namespace ForeverAtlas.Inventory.MailRouting.Updating;
 [Command]
 public record UpdateMailRoutingRule(
     MailRoutingRuleId RuleId,
-    string? Name,
+    MailRoutingRuleName? Name,
     MailRoutingMatch Match,
-    int[]? ItemIds,
+    ItemKey[]? ItemIds,
     PlanId? PlanId,
     CharacterId DestinationId,
-    int KeepOnSource,
-    int Priority) : IMailRoutingRuleInput
+    MailRoutingKeepOnSource KeepOnSource,
+    MailRoutingPriority Priority) : IMailRoutingRuleInput
 {
-    public async Task<Result<IEnumerable<MailRoutingRuleUpdated>, ValidationResult>> Handle(MailRoutingRule? rule, IDecisionReads reads)
+    public MailRoutingKeepOnSource KeepOnSource { get; init; } = KeepOnSource ?? new(0);
+    public MailRoutingPriority Priority { get; init; } = Priority ?? new(0);
+
+    int[]? IMailRoutingRuleInput.ItemIds => ItemIds?.Select(id => id?.Value ?? 0).ToArray();
+
+    public async Task<Result<IEnumerable<MailRoutingRuleUpdated>, ValidationResult>> Handle(
+        MailRoutingRule? rule, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         if (rule is null)
         {
             return ValidationResult.Error("The routing rule does not exist.", [nameof(RuleId)]);
         }
 
-        if (await this.CheckWorkspace(rule.WorkspaceId, reads) is { } problem) return problem;
+        if (await this.CheckWorkspace(rule.WorkspaceId, pipeline, cancellationToken) is { } problem) return problem;
 
-        var update = new MailRoutingRuleUpdated(this.NameOf(), Match, this.ItemIdsOf(), this.PlanIdOf(), DestinationId, KeepOnSource, Priority);
+        var update = new MailRoutingRuleUpdated(this.NameOf(), Match, this.ItemIdsOf(), this.PlanIdOf(), DestinationId, KeepOnSource.Value, Priority.Value);
         return Result<IEnumerable<MailRoutingRuleUpdated>, ValidationResult>.Success(Unchanged(rule, update) ? [] : [update]);
     }
 
@@ -53,6 +61,7 @@ public class UpdateMailRoutingRuleValidator : CommandValidator<UpdateMailRouting
 /// <summary>
 /// A player changed a routing rule. The event carries the whole rule as entered, not a difference.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("mail-routing-rule-updated")]
 public record MailRoutingRuleUpdated(
     string Name,

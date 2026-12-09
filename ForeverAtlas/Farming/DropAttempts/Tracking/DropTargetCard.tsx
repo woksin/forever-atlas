@@ -1,44 +1,44 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
-import { Alert, Box, Button, Chip, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { useId } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
+import { Button, Surface, TextInput } from '@cratis/components/Common';
+import { Chip, Message } from '@cratis/components/Display';
+import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
 import type { DropTargetProgress } from './Tracking';
-import { basisLabel, formatChance, parseEstimate, timelineLabel } from './dropAttemptText';
+import { basisLabel, formatChance, timelineLabel } from './dropAttemptText';
 import { SetDropChanceEstimate } from '../Estimating/Estimating';
 import { MarkDropTargetObtained } from '../MarkingObtained/MarkingObtained';
 import { RecordDropAttempts } from '../RecordingAttempts/RecordingAttempts';
 import { RemoveDropTarget } from '../Removing/Removing';
 import { ReopenDropTarget } from '../Reopening/Reopening';
+import { DropTargetCardViewModel } from './DropTargetCardViewModel';
 import { Metric } from '../../../Design/Planning';
 import { CharacterNames } from '../../useCharacterNames';
-import { useCommandRunner } from '../../useCommandRunner';
 import { formatInstant } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
-import { panelPadding, stackedFormSx } from '../../../Design/responsive';
-
-const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center', ...stackedFormSx } as const;
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import './DropTargetCard.css';
 
 const Luck = ({ target }: { target: DropTargetProgress }) => {
     const { luck } = useTranslation(farmingText).drop;
     const locale = useLocale()?.formatLocale;
     if (target.estimatedChance == null || target.chanceSeenByNow == null) {
-        return <Typography variant='body2' color='text.secondary'>{luck.unknown}</Typography>;
+        return <p className='drop-target-card__secondary'>{luck.unknown}</p>;
     }
     return (
-        <Box>
+        <div>
             <Metric
                 label={luck.label}
                 value={formatChance(target.chanceSeenByNow, locale)}
                 hint={fillTemplate(luck.hint, { chance: formatChance(target.estimatedChance, locale), attempts: target.attempts.toLocaleString(locale) })}
             />
-            <Typography variant='caption' color='text.secondary'>
+            <span className='drop-target-card__caption'>
                 {luck.note}
-            </Typography>
-        </Box>
+            </span>
+        </div>
     );
 };
 
@@ -46,29 +46,29 @@ const Breakdown = ({ target, characters }: { target: DropTargetProgress; charact
     const { breakdown } = useTranslation(farmingText).drop;
     const locale = useLocale()?.formatLocale;
     return (
-    <Box component='details'>
-        <Typography component='summary' variant='subtitle2' sx={{ cursor: 'pointer' }}>{breakdown.summary}</Typography>
+    <details>
+        <summary className='drop-target-card__summary'>{breakdown.summary}</summary>
         {target.byCharacter.length === 0
-            ? <Typography variant='body2' color='text.secondary'>{breakdown.none}</Typography>
+            ? <p className='drop-target-card__secondary'>{breakdown.none}</p>
             : <>
-                <Box component='ul' sx={{ my: 0.5, pl: 3 }}>
+                <ul className='drop-target-card__list'>
                     {target.byCharacter.map(entry => (
-                        <Typography component='li' variant='body2' key={entry.characterId?.toString() ?? 'none'}>
+                        <li key={entry.characterId?.toString() ?? 'none'}>
                             {entry.characterId ? characters.nameOf(entry.characterId) : breakdown.noCharacter} · {entry.attempts.toLocaleString(locale)}
                             {entry.evidence && fillTemplate(breakdown.countedFrom, { evidence: entry.evidence })}
                             {entry.lastAttemptAt && fillTemplate(breakdown.last, { when: formatInstant(entry.lastAttemptAt, undefined, locale) })}
-                        </Typography>
+                        </li>
                     ))}
-                </Box>
-                <Box component='ul' sx={{ my: 0.5, pl: 3 }}>
+                </ul>
+                <ul className='drop-target-card__list'>
                     {target.byAccount.map(entry => (
-                        <Typography component='li' variant='body2' key={entry.accountAlias?.toString() ?? 'none'}>
+                        <li key={entry.accountAlias?.toString() ?? 'none'}>
                             {entry.accountAlias ? fillTemplate(breakdown.account, { alias: entry.accountAlias.toString() }) : breakdown.accountUnknown} · {entry.attempts.toLocaleString(locale)}
-                        </Typography>
+                        </li>
                     ))}
-                </Box>
+                </ul>
             </>}
-    </Box>
+    </details>
     );
 };
 
@@ -76,136 +76,108 @@ const Timeline = ({ target, characters }: { target: DropTargetProgress; characte
     const { timeline, timelineKinds } = useTranslation(farmingText).drop;
     const locale = useLocale()?.formatLocale;
     return (
-    <Box component='details'>
-        <Typography component='summary' variant='subtitle2' sx={{ cursor: 'pointer' }}>{timeline.summary}</Typography>
-        <Box component='ol' sx={{ my: 0.5, pl: 3 }}>
+    <details>
+        <summary className='drop-target-card__summary'>{timeline.summary}</summary>
+        <ol className='drop-target-card__list'>
             {target.timeline.map((entry, index) => (
-                <Typography component='li' variant='body2' key={`${new Date(entry.at).getTime()}:${entry.kind}:${index}`}>
+                <li key={`${new Date(entry.at).getTime()}:${entry.kind}:${index}`}>
                     {formatInstant(entry.at, undefined, locale)} · {timelineLabel(timelineKinds, entry.kind, entry.count, locale)}
                     {entry.characterId && ` · ${characters.nameOf(entry.characterId)}`}
                     {entry.evidence && ` · ${entry.evidence}`}
-                </Typography>
+                </li>
             ))}
-        </Box>
+        </ol>
         {target.timelineEntries > target.timeline.length && (
-            <Typography variant='caption' color='text.secondary'>
+            <span className='drop-target-card__caption'>
                 {fillTemplate(timeline.showing, { shown: target.timeline.length.toLocaleString(locale), total: target.timelineEntries.toLocaleString(locale) })}
-            </Typography>
+            </span>
         )}
-    </Box>
+    </details>
     );
 };
 
-/** One hunted item: its count, the luck figure when the player gave an estimate, and the actions on it. */
-export const DropTargetCard = ({ target, characters }: { target: DropTargetProgress; characters: CharacterNames }) => {
+const DropTargetCardView = ({ viewModel, props: { target, characters } }: IViewContext<DropTargetCardViewModel, { target: DropTargetProgress; characters: CharacterNames }>) => {
     const [record] = RecordDropAttempts.use();
     const [mark] = MarkDropTargetObtained.use();
     const [reopen] = ReopenDropTarget.use();
     const [estimate] = SetDropChanceEstimate.use();
     const [remove] = RemoveDropTarget.use();
-    const runner = useCommandRunner();
+    const id = useId();
     const { card, basis: basisText } = useTranslation(farmingText).drop;
     const locale = useLocale()?.formatLocale;
-    const [characterId, setCharacterId] = useState('');
-    const [countText, setCountText] = useState('1');
-    const [estimateText, setEstimateText] = useState(target.estimatedChance == null ? '' : String(Number((target.estimatedChance * 100).toPrecision(10))));
-    const [confirmRemove, setConfirmRemove] = useState(false);
-
-    const character = (characterId ? Guid.parse(characterId) : undefined) as never;
-    const count = /^-?\d{1,5}$/.test(countText) ? Number(countText) : 0;
-    const chance = parseEstimate(estimateText);
+    const { characterId, countText, estimateText, confirmRemove, count, chance, busy, error } = viewModel;
     const obtained = target.obtained;
-    const markedByHand = !!obtained && !obtained.fromLootLog;
-
-    const add = (amount: number) => runner.run(() => {
-        record.targetId = target.id;
-        record.characterId = character;
-        record.count = amount;
-        return record.execute();
-    }, card.addFailed);
-
-    const markObtained = () => runner.run(() => {
-        mark.targetId = target.id;
-        mark.characterId = character;
-        mark.obtainedAt = undefined as never;
-        return mark.execute();
-    }, card.markFailed);
-
-    const keepHunting = () => runner.run(() => {
-        reopen.targetId = target.id;
-        return reopen.execute();
-    }, card.reopenFailed);
-
-    const saveEstimate = () => runner.run(() => {
-        estimate.targetId = target.id;
-        estimate.chance = (chance ?? undefined) as never;
-        return estimate.execute();
-    }, card.estimateFailed);
-
-    const removeTarget = () => runner.run(() => {
-        remove.targetId = target.id;
-        return remove.execute();
-    }, card.removeFailed);
+    const markedByHand = viewModel.markedByHand(target);
 
     return (
-        <Paper component='article' variant='outlined' sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Box sx={row}>
-                <Typography variant='h3' component='h3' sx={{ fontSize: '1.05rem' }}>{target.name}</Typography>
-                <Typography variant='caption' color='text.secondary'>{fillTemplate(card.item, { id: target.itemId })}</Typography>
+        <Surface as='article' className='drop-target-card'>
+            <div className='drop-target-card__row'>
+                <h3 className='drop-target-card__title'>{target.name}</h3>
+                <span className='drop-target-card__caption'>{fillTemplate(card.item, { id: target.itemId })}</span>
                 {obtained
-                    ? <Chip size='small' color='success' label={obtained.fromLootLog ? card.seenInLootLog : card.obtained} />
-                    : <Chip size='small' variant='outlined' label={card.hunting} />}
-            </Box>
-            <Typography variant='body2' color='text.secondary'>
+                    ? <Chip className='drop-target-card__chip drop-target-card__chip--obtained' label={obtained.fromLootLog ? card.seenInLootLog : card.obtained} />
+                    : <Chip className='drop-target-card__chip' label={card.hunting} />}
+            </div>
+            <p className='drop-target-card__secondary'>
                 {basisLabel(basisText, target)}
                 {target.countFrom ? fillTemplate(card.countedFrom, { when: formatInstant(target.countFrom, undefined, locale) }) : card.allHistory}
-            </Typography>
+            </p>
 
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 3 }}>
+            <div className='drop-target-card__metrics'>
                 <Metric
                     label={obtained ? card.attemptsUntil : card.attemptsSoFar}
                     value={target.attempts.toLocaleString(locale)}
                     hint={fillTemplate(card.attemptsHint, { observed: target.observedAttempts.toLocaleString(locale), manual: target.manualAttempts.toLocaleString(locale) })}
                 />
                 <Luck target={target} />
-            </Box>
+            </div>
 
             {obtained && (
-                <Alert severity='success' action={<Button size='small' color='inherit' disabled={runner.busy} onClick={keepHunting}>{card.keepHunting}</Button>}>
-                    {obtained.fromLootLog
-                        ? fillTemplate(card.lootLogAlert, { when: formatInstant(obtained.at, undefined, locale) })
-                        : fillTemplate(card.manualAlert, { when: formatInstant(obtained.at, undefined, locale), who: obtained.characterId ? fillTemplate(card.manualAlertFor, { name: characters.nameOf(obtained.characterId) }) : '' })}
-                </Alert>
+                <div role='alert'>
+                    <Message severity='success' live={false}>
+                        {obtained.fromLootLog
+                            ? fillTemplate(card.lootLogAlert, { when: formatInstant(obtained.at, undefined, locale) })
+                            : fillTemplate(card.manualAlert, { when: formatInstant(obtained.at, undefined, locale), who: obtained.characterId ? fillTemplate(card.manualAlertFor, { name: characters.nameOf(obtained.characterId) }) : '' })}
+                        {' '}
+                        <Button size='small' variant='ghost' disabled={busy} onClick={() => void viewModel.keepHunting(target, reopen, card)}>{card.keepHunting}</Button>
+                    </Message>
+                </div>
             )}
 
-            <Box sx={row}>
-                <TextField select label={card.character} size='small' value={characterId} sx={{ minWidth: 180 }} onChange={event => setCharacterId(event.target.value)}>
-                    <MenuItem value=''>{card.noCharacter}</MenuItem>
-                    {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
-                </TextField>
-                <Button variant='contained' disabled={runner.busy || markedByHand} onClick={() => add(1)}>{card.plusOne}</Button>
-                <TextField label={card.attempts} size='small' value={countText} sx={{ width: 110 }} onChange={event => setCountText(event.target.value)}
-                    helperText={card.negativeCorrects} />
-                <Button variant='outlined' disabled={runner.busy || markedByHand || count === 0} onClick={() => add(count)}>{card.add}</Button>
-                {!markedByHand && <Button variant='outlined' color='success' disabled={runner.busy} onClick={markObtained}>{card.markObtained}</Button>}
-            </Box>
+            <div className='drop-target-card__row drop-target-card__row--form'>
+                <LabeledDropdown label={card.character} value={characterId} onChange={value => { viewModel.characterId = value; }} width='180px'
+                    options={[{ value: '', label: card.noCharacter }, ...characters.options.map(option => ({ value: option.id, label: option.name }))]} />
+                <Button disabled={busy || markedByHand} onClick={() => void viewModel.add(target, record, 1, card)}>{card.plusOne}</Button>
+                <div className='drop-target-card__field drop-target-card__field--count'>
+                    <label htmlFor={`${id}-attempts`}>{card.attempts}</label>
+                    <TextInput id={`${id}-attempts`} aria-describedby={`${id}-attempts-help`} value={countText} onChange={value => { viewModel.countText = value; }} />
+                    <small id={`${id}-attempts-help`}>{card.negativeCorrects}</small>
+                </div>
+                <Button variant='outline' disabled={busy || markedByHand || count === 0} onClick={() => void viewModel.add(target, record, count, card)}>{card.add}</Button>
+                {!markedByHand && <Button variant='outline' tone='positive' disabled={busy} onClick={() => void viewModel.markObtained(target, mark, card)}>{card.markObtained}</Button>}
+            </div>
 
-            <Box sx={row}>
-                <TextField label={card.estimate} size='small' value={estimateText} sx={{ minWidth: 220 }}
-                    onChange={event => setEstimateText(event.target.value)} error={chance === undefined}
-                    helperText={chance === undefined ? card.estimateInvalid : card.estimateEmpty} />
-                <Button variant='outlined' disabled={runner.busy || chance === undefined} onClick={saveEstimate}>{card.saveEstimate}</Button>
+            <div className='drop-target-card__row drop-target-card__row--form'>
+                <div className='drop-target-card__field drop-target-card__field--estimate'>
+                    <label htmlFor={`${id}-estimate`}>{card.estimate}</label>
+                    <TextInput id={`${id}-estimate`} aria-describedby={`${id}-estimate-help`} value={estimateText} onChange={value => { viewModel.estimateText = value; }} invalid={chance === undefined} />
+                    <small id={`${id}-estimate-help`} className={chance === undefined ? 'drop-target-card__invalid' : undefined}>{chance === undefined ? card.estimateInvalid : card.estimateEmpty}</small>
+                </div>
+                <Button variant='outline' disabled={busy || chance === undefined} onClick={() => void viewModel.saveEstimate(target, estimate, card)}>{card.saveEstimate}</Button>
                 {confirmRemove
                     ? <>
-                        <Button color='error' variant='contained' disabled={runner.busy} onClick={removeTarget}>{card.removeConfirm}</Button>
-                        <Button onClick={() => setConfirmRemove(false)}>{card.cancel}</Button>
+                        <Button tone='critical' disabled={busy} onClick={() => void viewModel.removeTarget(target, remove, card)}>{card.removeConfirm}</Button>
+                        <Button variant='ghost' onClick={() => { viewModel.confirmRemove = false; }}>{card.cancel}</Button>
                     </>
-                    : <Button color='error' onClick={() => setConfirmRemove(true)}>{card.remove}</Button>}
-            </Box>
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+                    : <Button variant='ghost' tone='critical' onClick={() => { viewModel.confirmRemove = true; }}>{card.remove}</Button>}
+            </div>
+            {error && <Message severity='error' text={error} />}
 
             <Breakdown target={target} characters={characters} />
             <Timeline target={target} characters={characters} />
-        </Paper>
+        </Surface>
     );
 };
+
+/** One hunted item: its count, the luck figure when the player gave an estimate, and the actions on it. */
+export const DropTargetCard = withViewModel(DropTargetCardViewModel, DropTargetCardView);

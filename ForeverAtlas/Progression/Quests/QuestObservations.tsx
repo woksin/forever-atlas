@@ -2,8 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
-import { Box, Button, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Button } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../Design/QueryState';
 import { fillTemplate } from '../../Localization/fillTemplate';
@@ -13,6 +13,7 @@ import { QuestsText, questsText } from './questsText';
 import { ImportedQuestsForCharacter } from './Imported/Imported';
 import { QuestJournalForCharacter } from './Journal/Journal';
 import { formatRange } from '../../Design/evidence';
+import './Quests.css';
 
 const pageSize = 50;
 const sourceName = (value: string | null | undefined, text: QuestsText['observations']) => value === 'forever-atlas-addon' ? text.sourceAddon : value ?? text.unknown;
@@ -24,16 +25,16 @@ const QuestIds = ({ ids, names }: { ids: number[]; names?: Map<number, string> }
     const start = Math.min(page * pageSize, Math.max(0, Math.ceil(ids.length / pageSize) - 1) * pageSize);
     if (ids.length === 0) return null;
     return (
-        <Box>
-            <Box component='ul' sx={{ my: 1, pl: 3 }}>
+        <div>
+            <ul className='quests-plain-list'>
                 {ids.slice(start, start + pageSize).map(id => <li key={id}>{names?.has(id) ? fillTemplate(text.questName, { name: names.get(id) ?? '', id }) : fillTemplate(text.questNameUnknown, { id })}</li>)}
-            </Box>
-            {ids.length > pageSize && <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            </ul>
+            {ids.length > pageSize && <div className='quests-row quests-row--nowrap'>
                 <Button size='small' disabled={start === 0} onClick={() => setPage(start / pageSize - 1)}>{text.previous}</Button>
-                <Typography variant='caption'>{fillTemplate(text.range, { range: formatRange(String(start + 1), String(Math.min(start + pageSize, ids.length)), locale), total: ids.length })}</Typography>
+                <span className='quests-caption'>{fillTemplate(text.range, { range: formatRange(String(start + 1), String(Math.min(start + pageSize, ids.length)), locale), total: ids.length })}</span>
                 <Button size='small' disabled={start + pageSize >= ids.length} onClick={() => setPage(start / pageSize + 1)}>{text.next}</Button>
-            </Box>}
-        </Box>
+            </div>}
+        </div>
     );
 };
 
@@ -51,30 +52,30 @@ export const QuestObservations = ({ characterId }: { characterId: Guid }) => {
 
     return (
         <Panel title={text.title}>
-            <QueryState isPerforming={logs.isPerforming} hasData={logs.hasData} isAuthorized={logs.isAuthorized} isSuccess={logs.isSuccess}
+            <QueryState isReady={logs.isReady} isPerforming={logs.isPerforming} hasData={logs.hasData} isAuthorized={logs.isAuthorized} isSuccess={logs.isSuccess}
                 isEmpty={!log?.observedAt && active.length === 0 && completed.length === 0} emptyMessage={text.none}>
-                <Typography color='text.secondary'>{text.partial}</Typography>
+                <p className='quests-text quests-muted'>{text.partial}</p>
                 {log?.observedAt && log.activeObservedAt == null && log.completedObservedAt == null &&
-                    <Typography variant='caption' color='text.secondary'>{fillTemplate(text.sectionObserved, { when: formatInstant(log.observedAt, undefined, locale), source: sourceName(log.source, text) })}</Typography>}
-                <Box component='details'>
-                    <Box component='summary'>{fillTemplate(text.activeLog, { count: active.length || (log?.activeObservedAt ? 0 : text.unknownCount), when: log?.activeObservedAt ? formatInstant(log.activeObservedAt, undefined, locale) : text.unknownTime })}</Box>
-                    <Typography variant='caption' color='text.secondary'>{fillTemplate(text.source, { source: sourceName(log?.activeSource ?? log?.source, text) })}</Typography>
+                    <span className='quests-caption quests-muted'>{fillTemplate(text.sectionObserved, { when: formatInstant(log.observedAt, undefined, locale), source: sourceName(log.source, text) })}</span>}
+                <details>
+                    <summary>{fillTemplate(text.activeLog, { count: active.length || (log?.activeObservedAt ? 0 : text.unknownCount), when: log?.activeObservedAt ? formatInstant(log.activeObservedAt, undefined, locale) : text.unknownTime })}</summary>
+                    <span className='quests-caption quests-muted'>{fillTemplate(text.source, { source: sourceName(log?.activeSource ?? log?.source, text) })}</span>
                     <QuestIds key={`${characterId}-active`} ids={active} names={names} />
-                </Box>
-                <Box component='details'>
-                    <Box component='summary'>{fillTemplate(text.completedLog, { count: completed.length || (log?.completedObservedAt ? 0 : text.unknownCount), when: log?.completedObservedAt ? formatInstant(log.completedObservedAt, undefined, locale) : text.unknownTime })}</Box>
-                    <Typography variant='caption' color='text.secondary'>{fillTemplate(text.source, { source: sourceName(log?.completedSource ?? log?.source, text) })}</Typography>
+                </details>
+                <details>
+                    <summary>{fillTemplate(text.completedLog, { count: completed.length || (log?.completedObservedAt ? 0 : text.unknownCount), when: log?.completedObservedAt ? formatInstant(log.completedObservedAt, undefined, locale) : text.unknownTime })}</summary>
+                    <span className='quests-caption quests-muted'>{fillTemplate(text.source, { source: sourceName(log?.completedSource ?? log?.source, text) })}</span>
                     <QuestIds key={`${characterId}-completed`} ids={completed} names={names} />
-                </Box>
+                </details>
             </QueryState>
-            <QueryState isPerforming={imports.isPerforming} hasData={imports.hasData} isAuthorized={imports.isAuthorized} isSuccess={imports.isSuccess}
+            <QueryState isReady={imports.isReady} isPerforming={imports.isPerforming} hasData={imports.hasData} isAuthorized={imports.isAuthorized} isSuccess={imports.isSuccess}
                 isEmpty={imported.length === 0} emptyMessage={text.noImports}>
-                {imported.length > 0 && <Typography color='text.secondary'>{text.importedPartial}</Typography>}
-                {imported.map(source => <Box component='details' key={`${characterId}-${source.source}`}>
-                    <Box component='summary'>{fillTemplate(text.importedSummary, { source: source.source, count: source.completedQuestIds.length, kind: source.source === 'Questie' ? text.completionFlags : text.turnIns })}</Box>
-                    <Typography variant='caption' color='text.secondary' title={fillTemplate(text.pinnedSchema, { revision: source.sourceRevision })}>{fillTemplate(text.imported, { when: formatInstant(source.importedAt, undefined, locale) })}</Typography>
+                {imported.length > 0 && <p className='quests-text quests-muted'>{text.importedPartial}</p>}
+                {imported.map(source => <details key={`${characterId}-${source.source}`}>
+                    <summary>{fillTemplate(text.importedSummary, { source: source.source, count: source.completedQuestIds.length, kind: source.source === 'Questie' ? text.completionFlags : text.turnIns })}</summary>
+                    <span className='quests-caption quests-muted' title={fillTemplate(text.pinnedSchema, { revision: source.sourceRevision })}>{fillTemplate(text.imported, { when: formatInstant(source.importedAt, undefined, locale) })}</span>
                     <QuestIds ids={source.completedQuestIds} />
-                </Box>)}
+                </details>)}
             </QueryState>
         </Panel>
     );

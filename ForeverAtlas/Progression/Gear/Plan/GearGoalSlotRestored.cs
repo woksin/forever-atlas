@@ -1,6 +1,9 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+
 namespace ForeverAtlas.Progression.Gear.Plan;
 
 /// <summary>Restores the exact authored state of one target, including its original timestamps.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("gear-goal-slot-restored")]
 public record GearGoalSlotRestored(int Slot, GearGoal[] Goals);
 

@@ -2,21 +2,22 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useState } from 'react';
-import {
-    Accordion, AccordionDetails, AccordionSummary, Alert, Box, Button, Checkbox, Chip, FormControlLabel, MenuItem, Switch, TextField, Typography,
-} from '@mui/material';
+import { Button, Checkbox, Switch } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { stackedFormSx } from '../../../Design/responsive';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { formatPrice, parsePrice } from '../../marketFormat';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { computedKinds, confidenceLevels, dealLabel, dealText } from '../dealText';
 import { SetDealItemExclusion } from '../Excluding/Excluding';
 import { SetDealThresholds } from '../Setting/Setting';
+import { ExcludedItemsViewModel, ThresholdEditorViewModel } from './DealSettingsViewModels';
 import { DealPreferences } from './Preferences';
+import '../deals.css';
 
-const formRow = { display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx };
 const maxProfitCopper = 100_000_000_000;
 
 /** The server defaults, shown until the workspace saves its own thresholds. */
@@ -30,7 +31,7 @@ type Thresholds = typeof defaultThresholds;
 const wholeBetween = (text: string, minimum: number, maximum: number) =>
     text.trim() !== '' && Number.isInteger(Number(text)) && Number(text) >= minimum && Number(text) <= maximum;
 
-const ThresholdEditor = ({ workspaceId, current }: { workspaceId: Guid; current: Thresholds }) => {
+const ThresholdEditor = withViewModel<ThresholdEditorViewModel, { workspaceId: Guid; current: Thresholds }>(ThresholdEditorViewModel, ({ viewModel, props: { workspaceId, current } }) => {
     const { settings, kinds: kindLabels, confidence: confidenceLabels } = useTranslation(dealText);
     const [percent, setPercent] = useState(String(current.belowTypicalPercent));
     const [hours, setHours] = useState(String(current.maxScanAgeHours));
@@ -41,7 +42,8 @@ const ThresholdEditor = ({ workspaceId, current }: { workspaceId: Guid; current:
     const [profit, setProfit] = useState(formatPrice(current.minimumProfitCopper).replace(/,/g, ''));
     const [kinds, setKinds] = useState<string[]>([...current.kinds]);
     const [command] = SetDealThresholds.use();
-    const { busy, errors, succeeded, run } = useCommandRunner(settings.saveFailure);
+    const { errors, succeeded } = viewModel.command;
+    const busy = viewModel.busy;
 
     const profitCopper = parsePrice(profit);
     const percentValid = wholeBetween(percent, 1, 99);
@@ -51,86 +53,74 @@ const ThresholdEditor = ({ workspaceId, current }: { workspaceId: Guid; current:
     const valid = percentValid && hoursValid && samplesValid && profitValid;
 
     const toggleKind = (kind: string, on: boolean) => setKinds(on ? [...kinds.filter(other => other !== kind), kind] : kinds.filter(other => other !== kind));
-    const save = () => run(() => {
-        command.workspaceId = workspaceId;
-        command.belowTypicalPercent = Number(percent);
-        command.maxScanAgeHours = Number(hours);
-        command.showStale = showStale;
-        command.minimumHistorySamples = Number(samples);
-        command.minimumConfidence = confidence;
-        command.minimumProfitCopper = profitCopper ?? 0;
-        command.kinds = computedKinds.filter(kind => kinds.includes(kind));
-        return command.execute();
-    });
+    const save = () => viewModel.save(command, workspaceId, {
+        belowTypicalPercent: Number(percent), maxScanAgeHours: Number(hours), showStale, minimumHistorySamples: Number(samples),
+        minimumConfidence: confidence, minimumProfitCopper: profitCopper ?? 0, kinds: computedKinds.filter(kind => kinds.includes(kind)),
+    }, settings.saveFailure);
 
-    return <Box sx={{ display: 'grid', gap: 1 }}>
-        <Typography variant='h3'>{settings.thresholds}</Typography>
-        <Box sx={formRow}>
-            <TextField size='small' type='number' label={settings.typical} value={percent} error={!percentValid}
-                helperText={settings.typicalHelp} onChange={event => setPercent(event.target.value)} sx={{ minWidth: { sm: 260 } }} />
-            <TextField size='small' type='number' label={settings.age} value={hours} error={!hoursValid}
-                helperText={settings.ageHelp} onChange={event => setHours(event.target.value)} />
-            <TextField size='small' type='number' label={settings.history} value={samples} error={!samplesValid}
-                helperText={settings.historyHelp} onChange={event => setSamples(event.target.value)} />
-            <TextField select size='small' label={settings.confidence} value={confidence} helperText={settings.confidenceHelp}
-                onChange={event => setConfidence(event.target.value)} sx={{ minWidth: { sm: 180 } }}>
-                {confidenceLevels.map(level => <MenuItem key={level} value={level}>{dealLabel(confidenceLabels, level)}</MenuItem>)}
-            </TextField>
-            <TextField size='small' label={settings.gap} value={profit} error={!profitValid}
-                helperText={settings.gapHelp} onChange={event => setProfit(event.target.value)} />
-        </Box>
-        <Box sx={formRow}>
-            {computedKinds.map(kind => <FormControlLabel key={kind} label={dealLabel(kindLabels, kind)}
-                control={<Checkbox checked={kinds.includes(kind)} onChange={event => toggleKind(kind, event.target.checked)} />} />)}
-            <FormControlLabel control={<Switch checked={showStale} onChange={event => setShowStale(event.target.checked)} />}
-                label={settings.showStale} />
+    return <div className='deals-section deals-section--tight'>
+        <h3 className='deals-heading deals-heading--3'>{settings.thresholds}</h3>
+        <div className='deals-row deals-row--form'>
+            <LabeledTextInput label={settings.typical} value={percent} invalid={!percentValid} inputMode='numeric'
+                help={settings.typicalHelp} onChange={setPercent} width='260px' />
+            <LabeledTextInput label={settings.age} value={hours} invalid={!hoursValid} inputMode='numeric'
+                help={settings.ageHelp} onChange={setHours} />
+            <LabeledTextInput label={settings.history} value={samples} invalid={!samplesValid} inputMode='numeric'
+                help={settings.historyHelp} onChange={setSamples} />
+            <LabeledDropdown label={settings.confidence} value={confidence} help={settings.confidenceHelp} onChange={setConfidence} width='180px'
+                options={confidenceLevels.map(level => ({ value: level, label: dealLabel(confidenceLabels, level) }))} />
+            <LabeledTextInput label={settings.gap} value={profit} invalid={!profitValid}
+                help={settings.gapHelp} onChange={setProfit} />
+        </div>
+        <div className='deals-row deals-row--form'>
+            {computedKinds.map(kind => <Checkbox key={kind} label={dealLabel(kindLabels, kind)}
+                checked={kinds.includes(kind)} onChange={checked => toggleKind(kind, checked)} />)}
+            <Switch checked={showStale} onChange={setShowStale} label={settings.showStale} />
             <Button disabled={busy || !valid} onClick={save}>{settings.save}</Button>
-        </Box>
-        {succeeded && <Typography variant='body2' role='status'>{settings.saved}</Typography>}
-        {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
-    </Box>;
-};
+        </div>
+        {succeeded && <p className='deals-text' role='status'>{settings.saved}</p>}
+        {errors.map(error => <Message key={error} severity='error' text={error} />)}
+    </div>;
+});
 
-const ExcludedItems = ({ workspaceId, itemIds }: { workspaceId: Guid; itemIds: number[] }) => {
+const ExcludedItems = withViewModel<ExcludedItemsViewModel, { workspaceId: Guid; itemIds: number[] }>(ExcludedItemsViewModel, ({ viewModel, props: { workspaceId, itemIds } }) => {
     const { settings } = useTranslation(dealText);
     const format = useMessageFormat();
     const [itemId, setItemId] = useState('');
     const [command] = SetDealItemExclusion.use();
-    const { busy, errors, run } = useCommandRunner(settings.exclusionFailure);
+    const { errors } = viewModel.command;
+    const busy = viewModel.busy;
     const id = Number(itemId);
     const valid = Number.isInteger(id) && id > 0 && id <= 2147483647;
     const setExcluded = async (item: number, excluded: boolean) => {
-        if (await run(() => {
-            command.workspaceId = workspaceId;
-            command.itemId = item;
-            command.excluded = excluded;
-            return command.execute();
-        }) && excluded) setItemId('');
+        if (await viewModel.setExcluded(command, workspaceId, item, excluded, settings.exclusionFailure) && excluded) setItemId('');
     };
-    return <Box sx={{ display: 'grid', gap: 1 }}>
-        <Typography variant='h3'>{settings.exclusions}</Typography>
-        <Typography variant='body2'>{settings.exclusionsHelp}</Typography>
-        <Box sx={formRow}>
-            <TextField size='small' type='number' label={settings.itemId} value={itemId} onChange={event => setItemId(event.target.value)} />
+    return <div className='deals-section deals-section--tight'>
+        <h3 className='deals-heading deals-heading--3'>{settings.exclusions}</h3>
+        <p className='deals-text'>{settings.exclusionsHelp}</p>
+        <div className='deals-row deals-row--form'>
+            <LabeledTextInput label={settings.itemId} value={itemId} inputMode='numeric' onChange={setItemId} />
             <Button disabled={!valid || busy || itemIds.includes(id)} onClick={() => setExcluded(id, true)}>{settings.addExclusion}</Button>
-        </Box>
-        <Box sx={formRow}>
-            {itemIds.length === 0 && <Typography variant='body2'>{settings.noExclusions}</Typography>}
-            {itemIds.map(item => <Chip key={item} label={format.fill(settings.excludedItem, { id: item })} disabled={busy} onDelete={() => setExcluded(item, false)} />)}
-        </Box>
-        {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
-    </Box>;
-};
+        </div>
+        <div className='deals-row'>
+            {itemIds.length === 0 && <p className='deals-text'>{settings.noExclusions}</p>}
+            {itemIds.map(item => <Button key={item} size='small' variant='outline' severity='secondary' disabled={busy}
+                aria-label={format.fill(settings.excludedItem, { id: item })} label={format.fill(settings.excludedItem, { id: item })}
+                onClick={() => setExcluded(item, false)} />)}
+        </div>
+        {errors.map(error => <Message key={error} severity='error' text={error} />)}
+    </div>;
+});
 
 /** Deal thresholds and excluded items of the workspace. Saving them recomputes the list. */
 export const DealSettings = ({ workspaceId, preferences }: { workspaceId: Guid; preferences?: DealPreferences }) => {
     const { settings } = useTranslation(dealText);
     const thresholds = preferences?.thresholds ?? defaultThresholds;
-    return <Accordion variant='outlined' disableGutters>
-        <AccordionSummary><Typography>{settings.title}</Typography></AccordionSummary>
-        <AccordionDetails sx={{ display: 'grid', gap: 3 }}>
+    return <details className='deals-details'>
+        <summary>{settings.title}</summary>
+        <div className='deals-section deals-section--loose'>
             <ThresholdEditor key={JSON.stringify(thresholds)} workspaceId={workspaceId} current={thresholds} />
             <ExcludedItems workspaceId={workspaceId} itemIds={preferences?.excludedItemIds ?? []} />
-        </AccordionDetails>
-    </Accordion>;
+        </div>
+    </details>;
 };

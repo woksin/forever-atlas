@@ -1,3 +1,4 @@
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
@@ -8,11 +9,13 @@ using ForeverAtlas.Farming.DropAttempts.Defining;
 using ForeverAtlas.Farming.DropAttempts.MarkingObtained;
 using ForeverAtlas.Farming.DropAttempts.RecordingAttempts;
 using ForeverAtlas.Farming.LootLog.Listing;
+using ForeverAtlas.Farming.Places;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.MailRouting;
 using ForeverAtlas.Inventory.MailRouting.Defining;
 using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Profile;
+using ForeverAtlas.Ledger;
 using ForeverAtlas.Market.Deals.Excluding;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Deals.BuyRules;
@@ -20,6 +23,7 @@ using ForeverAtlas.Market.Deals.BuyRules.Setting;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Deals.Setting;
 using ForeverAtlas.Notifications.Delivery.Preferences;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Gear.GearSets.Importing;
 using ForeverAtlas.Workspaces.Workspace.Creation;
@@ -76,7 +80,6 @@ public static class WorkspaceImportSections
     public const string PriceSourcePreferences = "priceSourcePreferences";
     public const string PlanningPreferences = "planningPreferences";
     public const string LevelingPreferences = "levelingPreferences";
-    public const string LevelingTargets = "levelingTargets";
     public const string AccessibilityPreferences = "accessibilityPreferences";
     public const string WeeklyReflections = "weeklyReflections";
     public const string GoalDeadlineLead = "goalDeadlineLead";
@@ -137,7 +140,6 @@ public static class WorkspaceImportWarnings
     public const string ProfessionSpecializationsCharacterUnavailable = "professionSpecializationsCharacterUnavailable";
     public const string FarmSessionRouteUnavailable = "farmSessionRouteUnavailable";
     public const string TalentPlansCharacterUnavailable = "talentPlansCharacterUnavailable";
-    public const string LevelingTargetCharacterUnavailable = "levelingTargetCharacterUnavailable";
     public const string RosterPlanCharacterUnavailable = "rosterPlanCharacterUnavailable";
 
     /// <summary>A gear set list names a character that is not in the file, or that more than one account in the file has.</summary>
@@ -254,6 +256,13 @@ public sealed partial record WorkspaceImportPlan(
 {
     const string Invalid = "is not something Forever Atlas would have exported, so nothing was imported.";
 
+    // Identity derivations the discovered sections and the merge share; they keep their legacy names so ids stay stable.
+    internal static Guid ImportedGdkpId(WorkspaceId workspace, string? salt, Guid id) =>
+        ObservationIdentifier.For("imported-gdkp-cash", workspace, salt + id.ToString("N"));
+
+    internal static PlaceNoteId PlaceNoteFor(WorkspaceId workspace, string entry) =>
+        new(ObservationIdentifier.For("imported-place-note", workspace, entry));
+
     /// <summary>The workspace a file is imported into. Importing the same file again finds this workspace instead of making another.</summary>
     /// <param name="fingerprint">The file's fingerprint.</param>
     public static WorkspaceId WorkspaceFor(string fingerprint) =>
@@ -275,7 +284,7 @@ public sealed partial record WorkspaceImportPlan(
         MarketProviderRegistry? providers)
     {
         var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers,
-            indexedGdkpCashIds: destination.Existing?.GdkpCashIds, farmSessionKeys: destination.FarmSessions);
+            translators: document.Translators, preloads: destination.Preloads, json: document.Json);
         refusal = builder.Plan(destination.Name);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], document.UnknownSections)
@@ -292,7 +301,7 @@ public sealed partial record WorkspaceImportPlan(
     /// <returns>True when the import would refuse the file for its event count.</returns>
     internal static bool ExceedsEventBudget(WorkspaceImportDocument document, MarketProviderRegistry? providers)
     {
-        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers);
+        var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers, translators: document.Translators, json: document.Json);
         // The builder checks the budget after each section, so it only ever stops above the cap for that reason.
         builder.Plan(WorkspaceImportReading.PreviewName);
         return builder.Events.Count > WorkspaceImportLimits.MaxEvents;
@@ -308,9 +317,12 @@ public sealed partial record WorkspaceImportPlan(
     /// <param name="refusal">Why the entries were refused, when they were.</param>
     /// <param name="providers">The price sources this installation can rank.</param>
     /// <returns>The plan, or null when the entries were refused.</returns>
-    internal static WorkspaceImportPlan? BuildInto(WorkspaceExport export, WorkspaceMergeSeed seed, out string? refusal, MarketProviderRegistry? providers = null)
+    internal static WorkspaceImportPlan? BuildInto(WorkspaceExport export, WorkspaceMergeSeed seed, out string? refusal, MarketProviderRegistry? providers = null, IWorkspaceBackupSection[]? translators = null,
+        IReadOnlyDictionary<string, object?>? preloads = null, IReadOnlyDictionary<string, System.Text.Json.JsonElement>? live = null,
+        BackupMergeView? mergeView = null, BackupGuardedReads? guarded = null, System.Text.Json.JsonSerializerOptions? json = null)
     {
-        var builder = new Builder(seed.Workspace, export, providers, seed, seed.GdkpCashIds, farmSessionKeys: seed.FarmSessions);
+        var builder = new Builder(seed.Workspace, export, providers, seed, translators: translators,
+            preloads: preloads, live: live, mergeView: mergeView, guarded: guarded, json: json);
         refusal = builder.Plan(WorkspaceImportReading.PreviewName);
         return refusal is null
             ? new WorkspaceImportPlan(builder.Workspace, builder.Events, [.. builder.Sections], [.. builder.Warnings.Select(pair => new WorkspaceImportWarning(pair.Key, pair.Value))], [])
@@ -318,7 +330,9 @@ public sealed partial record WorkspaceImportPlan(
     }
 
     sealed partial class Builder(WorkspaceId workspace, WorkspaceExport export, MarketProviderRegistry? providers, WorkspaceMergeSeed? seed = null,
-        Guid[]? indexedGdkpCashIds = null, FarmSessionBackupKeys? farmSessionKeys = null)
+        IWorkspaceBackupSection[]? translators = null,
+        IReadOnlyDictionary<string, object?>? preloads = null, IReadOnlyDictionary<string, System.Text.Json.JsonElement>? live = null,
+        BackupMergeView? mergeView = null, BackupGuardedReads? guarded = null, System.Text.Json.JsonSerializerOptions? json = null)
     {
         readonly MarketProviderRegistry? _providers = providers;
         readonly Dictionary<Guid, CharacterId> _characters = [];
@@ -326,7 +340,6 @@ public sealed partial record WorkspaceImportPlan(
         readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
         readonly HashSet<Guid> _lootWindows = [];
         SpecSnapshotIndexEntry[]? _specSnapshots;
-        readonly HashSet<Guid> _indexedGdkpCash = [.. indexedGdkpCashIds ?? []];
         readonly HashSet<CharacterId> _present = [];
         // Links the player confirmed in the existing workspace (ADR 0160). A new workspace has none yet.
         readonly Func<CharacterId, CharacterId> _route = IdentityRoutes.Resolver(seed?.IdentityRoutes);
@@ -347,24 +360,25 @@ public sealed partial record WorkspaceImportPlan(
         public List<WorkspaceImportSection> Sections { get; } = [];
         public SortedDictionary<string, int> Warnings { get; } = new(StringComparer.Ordinal);
 
+        // What each discovered section published for the sections that depend on it, by section name.
+        readonly Dictionary<string, IReadOnlyDictionary<string, string>> _published = new(StringComparer.OrdinalIgnoreCase);
+
         public string? Plan(WorkspaceName name)
         {
             if (seed is null) Events.Add(new(workspace, new WorkspaceCreated(name, false)));
             else Seed(seed);
-            // A merge resolves the identity decisions it takes first, so nothing is entered for a character the same
-            // merge archives or links away (ADR 0191). A new workspace restores each character's entries as they were.
-            Func<string?>[] first = seed is null ? [] : [AddIdentityDecisions];
-            Func<string?>[] late = seed is null ? [AddIdentityDecisions] : [];
-            Func<string?>[] sections =
-            [
-                AddAccounts, AddIdentities, .. first, AddDropTargets, AddGearSets, AddRestockProfiles, AddRestockTemplates, AddConsumableGroups, AddMailRoutingRules,
-                AddDealPreferences, AddBuyRules, AddNotificationDelivery, AddGoldGoals, AddCollectionGoals, AddReputationGoals, AddGearUpgradeGoals, AddTalentPlans, AddRosterPlans, AddProfessionSpecializations,
-                AddAccountGoals, AddReminders, AddSellPreferences, AddWatchlistGroups, AddWatchlist, AddPriceSourcePreferences, AddPlanningPreferences,
-                AddLevelingPreferences, AddLevelingTargets, AddAccessibilityPreferences, AddGoalDeadlineLead, AddWeekBlocks, AddSectionSourcePreferences,
-                AddCharacterRoles, AddTrackedWeaponTypes, AddCharacterGoldReserves, AddProductionPlans, AddCurrencyHistory, AddGdkpCash, AddOwnMailTransfers, AddLootAddonHistory, .. late, AddWantedItems, AddGearTargets, AddPlaceNotes, AddPvpBonusWeekNote,
-                AddCombatLogs, AddPrepWindows, AddAddonSetupVault, AddFarmRoutes, AddFarmSessions, AddJournalNotes, AddEncounterPrepNotes, AddReputationTurnIns, AddSoftReserves, AddGuildPoints, AddPlayWindows, AddOpportunityPlans, AddOpportunityLedgerLinks
-            ];
-            return sections.Select(add => add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
+            // Every step carries the position of the legacy step list (the step index times ten); a discovered section runs at the
+            // position it declares, and after a legacy step of the same position. A merge resolves the identity decisions it
+            // takes first, so nothing is entered for a character the same merge archives or links away (ADR 0191). A new
+            // workspace restores each character's entries as they were, so its identity decisions run late.
+            var steps = new List<(int Position, Func<string?> Add)>
+            {
+                (0, AddAccounts), (10, AddIdentities), (350, AddCurrencyHistory)
+            };
+            steps.Add((seed is null ? 390 : 15, AddIdentityDecisions));
+            foreach (var section in translators ?? [])
+                if (section.Position.Restore >= 0) steps.Add((section.Position.Restore, () => AddDiscoveredSection(section)));
+            return steps.OrderBy(step => step.Position).Select(step => step.Add() ?? TooManyEvents()).FirstOrDefault(refusal => refusal is not null);
         }
 
         // Merging into an existing workspace starts from what it holds: its characters, and what its imports already indexed.
@@ -391,7 +405,6 @@ public sealed partial record WorkspaceImportPlan(
             foreach (var entry in merge.ItemInfo) _itemInfo[entry.Id] = entry;
             _lootWindows.UnionWith(merge.LootWindowIds);
             _specSnapshots = merge.SpecSnapshots;
-            _skippedGoldGoals.UnionWith(merge.WithheldGoldGoals);
         }
 
         // An existing workspace keeps the id it gave a character; a new one derives the id as the account importer
@@ -409,12 +422,15 @@ public sealed partial record WorkspaceImportPlan(
 
         bool IsLinkedAway(Guid? oldId) => oldId is { } old && _linkedAway.Contains(old);
 
+        // A character that can hold entries: on the roster and not a linked alias.
+        bool IsActiveOwner(CharacterId? owner) => owner is not null && !_archived.Contains(owner) && !_linkedAliases.Contains(owner);
+
         // The part of a derived id that names the file's entry. A merge adds the file's fingerprint, so that an entry
         // merged again from a later export never lands on the stream of one the player has since closed or removed.
         string Old(Guid id) => seed is null ? id.ToString("N") : seed.Salt + id.ToString("N");
 
         // The import is one append; the sections that can grow check this as they go, every section when it is done.
-        string? TooManyEvents() => Events.Count > WorkspaceImportLimits.MaxEvents
+        string? TooManyEvents(int pending = 0) => Events.Count + pending > WorkspaceImportLimits.MaxEvents
             ? $"The file would record more than {WorkspaceImportLimits.MaxEvents} events, which is more than one import can hold. Nothing was imported."
             : null;
 
@@ -547,208 +563,72 @@ public sealed partial record WorkspaceImportPlan(
         // identity row, so the preview and the builder agree on which character of the workspace that is (ADR 0191).
         CharacterId? Entered(Guid? oldId) => seed is null || (oldId is { } old && _characters.ContainsKey(old)) ? Character(oldId) : null;
 
-        string? AddDropTargets()
+        // A section sees the comparison only for its own name, its merge groups and the sections it depends on.
+        static BackupMergeView Limited(BackupMergeView view, IWorkspaceBackupSection section, HashSet<string> depends)
         {
-            if (export.DropTargets is not { } targets) return null;
-            if (targets.Length > WorkspaceImportLimits.MaxDropTargets) return $"The drop targets section {Invalid}";
-            var seen = new HashSet<Guid>();
-            var validator = new DefineDropTargetValidator();
-            foreach (var target in targets)
+            var allowed = section.MergeGroups.Select(group => group.Name).Append(section.Name).Concat(depends).ToHashSet(StringComparer.OrdinalIgnoreCase);
+            return new()
             {
-                if (target is not { Name: not null, ManualAttempts: not null } || target.Id == Guid.Empty || !seen.Add(target.Id))
-                    return $"A drop target {Invalid}";
-                var define = new DefineDropTarget(workspace, target.ItemId, target.Name, target.Basis, target.InstanceName,
-                    target.RouteId is null ? null : new FarmRouteId(target.RouteId), target.Area, target.EstimatedChance, target.CountFrom);
-                if (!validator.Validate(define).IsValid) return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
-                DropTargetId id = ObservationIdentifier.For("imported-drop-target", workspace, Old(target.Id));
-                Events.AddRange(define.Handle(id).Item2.Select(@event => At(@event, target.DefinedAt)));
-                if (PlanManualAttempts(id, target.ManualAttempts) is not { } attempts) return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
-                Events.AddRange(attempts);
-                if (TooManyEvents() is { } tooMany) return tooMany;
-
-                if (target.ManuallyObtainedAt is { } obtainedAt)
-                    Events.Add(new(id, new DropTargetMarkedObtained(KnownOrNobody(target.ManuallyObtainedBy), obtainedAt)) { Occurred = obtainedAt });
-                else if (target.ManuallyObtainedBy is not null)
-                    return $"The drop target \"{Shown(target.Name)}\" {Invalid}";
-            }
-
-            if (targets.Length > 0) Sections.Add(new(WorkspaceImportSections.DropTargets, targets.Length, 0));
-            return null;
+                File = name => allowed.Contains(name) ? view.File(name) : null,
+                Live = name => allowed.Contains(name) ? view.Live(name) : null,
+                Matches = name => allowed.Contains(name) ? view.Matches(name) : [],
+                Taken = name => allowed.Contains(name) ? view.Taken(name) : null
+            };
         }
 
-        // Null when the rows are not ones the screen could have produced. The read model keeps one row per character and
-        // UTC day, so that is what is recorded: rows are summed per character as mapped here (unidentified characters
-        // count together, as nobody's) and day, and each character's running total must stay within what
-        // RecordDropAttempts allows after every day. A correction can therefore not borrow from another character.
-        EventForEventSourceId[]? PlanManualAttempts(DropTargetId id, DropTargetManualAttemptsExport[] rows)
+        // A discovered section restores from the same file entry the legacy sections read, with the builder's own remap and budget.
+        string? AddDiscoveredSection(IWorkspaceBackupSection section)
         {
-            const int most = int.MaxValue / 2;
-            if (rows.Length > WorkspaceImportLimits.MaxAttemptRowsPerDropTarget ||
-                rows.Any(row => row is null || row.Count == 0 || row.Count is < -most or > most))
-                return null;
-
-            // At most 5000 rows of at most 2^30 each: the sums cannot leave a long.
-            var days = rows.Select(row => (Character: KnownOrNobody(row.CharacterId), row.At, row.Count))
-                .GroupBy(row => (row.Character, Day: row.At.UtcDateTime.Date))
-                .Select(day => (day.Key.Character, At: day.Max(row => row.At), Count: day.Sum(row => (long)row.Count)))
-                .OrderBy(day => day.At).ToArray();
-            var totals = new Dictionary<Guid, long>();
-            foreach (var (character, _, count) in days)
+            if (export.FeatureSections.FirstOrDefault(pair => string.Equals(pair.Key, section.Name, StringComparison.OrdinalIgnoreCase)).Value is not { ValueKind: not System.Text.Json.JsonValueKind.Undefined } value) return null;
+            var depends = section.DependsOn.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var context = new BackupRestoreContext
             {
-                var by = character?.Value ?? Guid.Empty;
-                var total = totals[by] = totals.GetValueOrDefault(by) + count;
-                if (count is < -most or > most || total is < 0 or > most) return null;
-            }
-
-            return [.. days.Where(day => day.Count != 0).Select(day =>
-                new EventForEventSourceId(id, new DropAttemptsRecorded(day.Character, (int)day.Count)) { Occurred = day.At })];
-        }
-
-        // The count and the mark are the player's own and are kept; only who they were for is lost.
-        CharacterId? KnownOrNobody(Guid? oldId)
-        {
-            var mapped = Character(oldId);
-            if (oldId is not null && mapped is null) Warn(WorkspaceImportWarnings.DropAttemptCharacterNotFound);
-            return mapped;
-        }
-
-        string? AddGearSets()
-        {
-            if (export.GearSets is not { } rows) return null;
-            int restored = 0, skipped = 0;
-            foreach (var row in rows)
+                Workspace = workspace,
+                IsMerge = seed is not null,
+                Character = id => Entered(id) is { } owner && !IsRetiredHere(owner) && (seed is null || !IsLinkedAway(id)) ? owner : null,
+                Entered = id => Entered(id),
+                IsRetiredHere = IsRetiredHere,
+                IsLinkedAway = IsLinkedAway,
+                IsArchived = character => _archived.Contains(character),
+                IsLinkedAlias = character => _linkedAliases.Contains(character),
+                IsActiveOwner = character => IsActiveOwner(character),
+                Old = Old,
+                ItemInfo = itemId => _itemInfo.ContainsKey(ItemInfoId.For(workspace, itemId).Value),
+                Providers = _providers,
+                Preload = preloads is not null && preloads.TryGetValue(section.Name, out var preload) ? preload : null,
+                Published = dependency => depends.Contains(dependency) && _published.TryGetValue(dependency, out var map) ? map : new Dictionary<string, string>(),
+                Live = live is not null && live.TryGetValue(section.Name, out var previewed) ? (System.Text.Json.JsonElement?)previewed : null,
+                CheckEventBudget = TooManyEvents,
+                Merge = mergeView is null ? null : Limited(mergeView, section, depends),
+                Guarded = guarded ?? BackupGuardedReads.None,
+                Dependency = dependency => depends.Contains(dependency) && export.FeatureSections.TryGetValue(dependency, out var held) ? held : null,
+                RawCharacter = id => Character(id),
+                CharactersByKey = key => _charactersByKey.TryGetValue(key, out var owners) ? owners : [],
+                Json = json ?? System.Text.Json.JsonSerializerOptions.Web
+            };
+            try
             {
-                if (row is not { CharacterKey.Value: not null, Sets: { Length: > 0 and <= GearSetFile.MaxSets } } || !row.Sets.All(ValidGearSet))
-                    return $"The gear sets section {Invalid}";
-                if (!_charactersByKey.TryGetValue(row.CharacterKey.Value, out var owners) || owners.Count != 1)
+                var plan = section.Restore(value, context);
+                if (plan.Refusal is { } refusal) return refusal;
+                Events.AddRange(plan.Events);
+                if (plan.Summaries is { } summaries)
                 {
-                    skipped += row.Sets.Length;
-                    Warn(WorkspaceImportWarnings.GearSetsCharacterNotFound);
-                    continue;
+                    var names = section.MergeGroups.Select(group => group.Name).Append(section.Name).ToHashSet(StringComparer.Ordinal);
+                    // Explicit rows carry the section's own logical counts; its explicit warnings are the only ones added (no implicit MissingReferenceCode).
+                    if (summaries.Any(row => row.Restored < 0 || row.Skipped < 0 || !names.Contains(row.Section)))
+                        throw new InvalidOperationException($"The backup section '{section.Name}' reported summary rows that name another section or count below zero.");
+                    Sections.AddRange(summaries.Select(row => new WorkspaceImportSection(row.Section, row.Restored, row.Skipped)));
                 }
-
-                // One observation per addon, as the gear set import records them; a later one replaces that addon's sets.
-                foreach (var source in row.Sets.GroupBy(set => set.Source).OrderBy(group => group.Key))
+                else
                 {
-                    Events.Add(new(owners.Single(), new GearSetsObserved(workspace, source.Key, source.Max(set => set.ObservedAt),
-                        [.. source.Select(set => new ObservedGearSet(set.Name, set.Slots))])) { Occurred = source.Max(set => set.ImportedAt) });
+                    Sections.Add(new(section.Name, plan.Events.Count, plan.Skipped));
+                    if (plan.Skipped > 0) Warnings[plan.MissingReferenceCode] = Warnings.GetValueOrDefault(plan.MissingReferenceCode) + plan.Skipped;
                 }
-
-                restored += row.Sets.Length;
+                foreach (var (code, count) in plan.Warnings)
+                    if (count > 0) Warnings[code] = Warnings.GetValueOrDefault(code) + count;
+                if (plan.Published.Count > 0) _published[section.Name] = plan.Published;
             }
-
-            if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.GearSets, restored, skipped));
-            return null;
-        }
-
-        static bool ValidGearSet(GearSet? set) => set is { Name.Length: > 0 and <= GearSetFile.MaxNameLength, Slots.Length: > 0 and <= GearSetFile.HighestSlot + 1 } &&
-            Enum.IsDefined(set.Source) && !set.Name.Any(char.IsControl) &&
-            set.Slots.All(slot => slot is { Slot: >= 0 and <= GearSetFile.HighestSlot, ItemId: null or > 0 }) &&
-            set.Slots.Select(slot => slot.Slot).Distinct().Count() == set.Slots.Length;
-
-        string? AddRestockProfiles()
-        {
-            if (export.RestockProfiles is not { } profiles) return null;
-            int restored = 0, skipped = 0;
-            var validator = new SaveRestockProfileValidator();
-            var seen = new HashSet<Guid>();
-            var owners = new HashSet<CharacterId>();
-            foreach (var profile in profiles)
-            {
-                if (profile is not { Items: not null } || profile.Items.Any(item => item is null) || !seen.Add(profile.CharacterId))
-                    return $"The restock profiles section {Invalid}";
-                var items = profile.Items.Select(item => new RestockTargetInput(item.ItemId, item.ItemName, item.TargetQuantity, item.Note)).ToArray();
-                // The rows are checked even when the character is unknown, so a bad file is refused, not half read.
-                var owner = Character(profile.CharacterId);
-                if (!validator.Validate(new SaveRestockProfile(workspace, [owner ?? CharacterId.New()], items)).IsValid)
-                    return $"The restock profiles section {Invalid}";
-                if (owner is null)
-                {
-                    skipped++;
-                    Warn(WorkspaceImportWarnings.RestockCharacterNotFound);
-                    continue;
-                }
-
-                // A character has one profile; two profiles for one character would leave whichever came last.
-                if (!owners.Add(owner)) return $"The restock profiles section {Invalid}";
-                Events.Add(new(RestockProfileId.For(workspace, owner), new RestockProfileSaved(workspace, owner, [.. items.Select(item => item.ToTarget())])) { Occurred = profile.SavedAt });
-                restored++;
-            }
-
-            if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.RestockProfiles, restored, skipped));
-            return null;
-        }
-
-        string? AddMailRoutingRules()
-        {
-            if (export.MailRoutingRules is not { } rules) return null;
-            if (rules.Length > MailRoutingLimits.MaxRulesPerWorkspace) return $"The mail routing rules section {Invalid}";
-            int restored = 0, skipped = 0;
-            var validator = new DefineMailRoutingRuleValidator();
-            var seen = new HashSet<Guid>();
-            foreach (var rule in rules)
-            {
-                if (rule is null || rule.Id == Guid.Empty || !seen.Add(rule.Id)) return $"A mail routing rule {Invalid}";
-                var destination = Character(rule.DestinationId);
-                var define = new DefineMailRoutingRule(workspace, rule.Name, rule.Match, rule.ItemIds,
-                    rule.PlanId is { } planId ? new Workshop.Production.PlanId(planId) : null, destination ?? CharacterId.New(), rule.KeepOnSource, rule.Priority);
-                if (rule.DestinationId == Guid.Empty || !validator.Validate(define).IsValid)
-                    return $"The mail routing rule \"{Shown(rule.Name)}\" {Invalid}";
-                if (rule.Match == MailRoutingMatch.SavedPlanInputs || destination is null)
-                {
-                    skipped++;
-                    Warn(rule.Match == MailRoutingMatch.SavedPlanInputs
-                        ? WorkspaceImportWarnings.MailRuleNeedsSavedPlan : WorkspaceImportWarnings.MailDestinationNotFound);
-                    continue;
-                }
-
-                MailRoutingRuleId id = ObservationIdentifier.For("imported-mail-routing-rule", workspace, Old(rule.Id));
-                Events.AddRange(define.Handle(new(MailRoutingLimits.MaxRulesPerWorkspace - restored), id).Item2.Select(@event => At(@event, rule.DefinedAt)));
-                restored++;
-            }
-
-            if (restored + skipped > 0) Sections.Add(new(WorkspaceImportSections.MailRoutingRules, restored, skipped));
-            return null;
-        }
-
-        string? AddBuyRules()
-        {
-            if (export.BuyRules is not { Length: > 0 } rules) return null;
-            if (rules.Length > BuyRule.MaximumRules || rules.Any(rule => rule is not { IsValid: true }) ||
-                rules.Select(rule => rule.Scope).Distinct().Count() != rules.Length)
-                return "The file has invalid or duplicate deal watch buy rules.";
-
-            var id = DealPreferencesId.For(workspace);
-            Events.AddRange(rules.Select(rule => new EventForEventSourceId(id, new AuctionBuyRuleSet(rule))));
-            Sections.Add(new(WorkspaceImportSections.BuyRules, rules.Length, 0));
-            return null;
-        }
-
-        string? AddDealPreferences()
-        {
-            if (export.DealPreferences is not { } preferences) return null;
-            if (preferences is not { Thresholds: { Kinds: not null } thresholds, ExcludedItemIds: { Length: <= Market.Deals.Preferences.DealPreferences.MaximumExcludedItems } excluded } ||
-                excluded.Any(itemId => itemId <= 0) || excluded.Distinct().Count() != excluded.Length)
-                return $"The deal preferences section {Invalid}";
-            var set = new SetDealThresholds(workspace, thresholds.BelowTypicalPercent, thresholds.MaxScanAgeHours, thresholds.ShowStale,
-                thresholds.MinimumHistorySamples, thresholds.MinimumConfidence, thresholds.MinimumProfitCopper, thresholds.Kinds);
-            if (!new SetDealThresholdsValidator().Validate(set).IsValid) return $"The deal preferences section {Invalid}";
-            var id = DealPreferencesId.For(workspace);
-            // A merge that only adds excluded items leaves the workspace's thresholds as they are.
-            if (seed is not { KeepDealThresholds: true }) Events.Add(set.Handle(id));
-            Events.AddRange(excluded.Select(itemId => new SetDealItemExclusion(workspace, itemId, true).Handle(id)));
-            Sections.Add(new(WorkspaceImportSections.DealPreferences, 1 + excluded.Length, 0));
-            return null;
-        }
-
-        string? AddNotificationDelivery()
-        {
-            if (export.NotificationDelivery is not { } delivery) return null;
-            var set = new SetNotificationDeliveryPreferences(workspace, delivery.QuietEnabled, delivery.StartMinute, delivery.EndMinute,
-                delivery.DaysMask, delivery.GroupingEnabled);
-            if (!new SetNotificationDeliveryPreferencesValidator().Validate(set).IsValid) return $"The notification delivery section {Invalid}";
-            Events.Add(new(workspace, new NotificationDeliveryPreferencesSet(set.QuietEnabled, set.StartMinute, set.EndMinute, set.DaysMask, set.GroupingEnabled)));
-            Sections.Add(new(WorkspaceImportSections.NotificationDelivery, 1, 0));
+            catch (System.Text.Json.JsonException) { return $"The {section.Name} section {Invalid}"; }
             return null;
         }
 

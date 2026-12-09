@@ -1,0 +1,81 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.active-session-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+}
+
+.active-session-panel__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.active-session-panel__open {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--cratis-surface-border);
+}
+
+.active-session-panel__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.active-session-panel__row--center {
+    align-items: center;
+}
+
+.active-session-panel__row > button,
+.active-session-panel__row > .MuiTextField-root {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .active-session-panel__row > button,
+    .active-session-panel__row > .MuiTextField-root {
+        inline-size: auto;
+    }
+
+    .active-session-panel__note {
+        flex-grow: 1;
+        min-inline-size: 240px;
+    }
+}
+
+.active-session-panel__error {
+    inline-size: 100%;
+}
+
+.active-session-panel__spacer {
+    flex-grow: 1;
+}
+
+.active-session-panel__text,
+.active-session-panel__secondary {
+    margin: 0;
+}
+
+.active-session-panel__secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.active-session-panel__chip--paused {
+    color: var(--cratis-warning-text);
+}
+
+.active-session-panel__chip--running {
+    color: var(--cratis-success-text);
+}
+
+.active-session-panel__notes {
+    margin: 0;
+    padding-inline-start: 24px;
+    color: var(--cratis-text-color-secondary);
+}

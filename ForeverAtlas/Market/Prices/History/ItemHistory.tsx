@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useEffect, useRef } from 'react';
-import { Box, Typography } from '@mui/material';
 import type { Guid } from '@cratis/fundamentals';
 import { useBuildMarkers } from '../../../Accounts/Import/BuildMarkers/useBuildMarkers';
 import { ChartHistoryForItem } from './ChartHistory';
@@ -11,6 +10,7 @@ import { PriceHistoryChart } from './PriceHistoryChart';
 import { ProviderCoverageTable } from './ProviderCoverageTable';
 import { usePricesLabels } from '../usePricesLabels';
 import { QueryState } from '../../../Design/QueryState';
+import '../PricesViews.css';
 
 export interface ItemHistoryProps {
     marketKey: string;
@@ -24,7 +24,7 @@ export interface ItemHistoryProps {
 export const ItemHistory = ({ marketKey, itemId, workspaceId, latestObservedAt }: ItemHistoryProps) => {
     const { text } = usePricesLabels();
     const [result, perform] = ChartHistoryForItem.use({ marketKey, itemId });
-    const history = result.data;
+    const history = result.isReady && result.hasData ? result.data : undefined;
     const markers = useBuildMarkers(history && !history.isFixture ? workspaceId : undefined);
     const stamp = latestObservedAt ? new Date(latestObservedAt).getTime() : undefined;
     const loadedStamp = useRef(stamp);
@@ -39,23 +39,23 @@ export const ItemHistory = ({ marketKey, itemId, workspaceId, latestObservedAt }
     const hasHistory = !!history && Array.isArray(history.points);
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!hasHistory} emptyMessage={text.history.empty}>
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!hasHistory} emptyMessage={text.history.empty}>
             {hasHistory && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <Box component='section' aria-labelledby='history-title'>
-                        <Typography id='history-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.priceHistory}</Typography>
+                <div className='prices-section prices-section--spaced'>
+                    <section className='prices-section' aria-labelledby='history-title'>
+                        <h2 className='prices-heading' id='history-title'>{text.history.priceHistory}</h2>
                         <PriceHistoryChart points={history.points} buckets={history.buckets} isFixture={history.isFixture} markers={markers}
                             annotationScope={workspaceId ? { workspaceId, marketKey, itemId } : undefined} />
-                    </Box>
-                    <Box component='section' aria-labelledby='depth-title'>
-                        <Typography id='depth-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.depth}</Typography>
+                    </section>
+                    <section className='prices-section' aria-labelledby='depth-title'>
+                        <h2 className='prices-heading' id='depth-title'>{text.history.depth}</h2>
                         <DepthView depth={history.depth} observedAt={history.depthObservedAt} />
-                    </Box>
-                    <Box component='section' aria-labelledby='coverage-title'>
-                        <Typography id='coverage-title' variant='h6' component='h2' sx={{ mb: 1 }}>{text.history.coverage}</Typography>
+                    </section>
+                    <section className='prices-section' aria-labelledby='coverage-title'>
+                        <h2 className='prices-heading' id='coverage-title'>{text.history.coverage}</h2>
                         <ProviderCoverageTable coverage={history.coverage ?? []} />
-                    </Box>
-                </Box>
+                    </section>
+                </div>
             )}
         </QueryState>
     );

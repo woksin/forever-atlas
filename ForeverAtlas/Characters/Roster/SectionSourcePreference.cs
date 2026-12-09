@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Roster;
 
@@ -15,6 +16,7 @@ public enum SourcedSection
 /// The player's choice of which source a character section follows, recorded on the character. A null source means
 /// no source is pinned and the section follows the newest observation again.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("section-source-preference-set")]
 public record SectionSourcePreferenceSet(SourcedSection Section, string? Source)
 {

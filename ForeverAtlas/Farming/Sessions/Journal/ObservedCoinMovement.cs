@@ -1,3 +1,5 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+
 namespace ForeverAtlas.Farming.Sessions.Journal;
 
 public enum CoinWindowKind
@@ -25,5 +27,6 @@ public record ObservedCoinMovement(bool Partial, CoinWindowTotal[] Rows)
     internal decimal NetCopper => Rows.Sum(row => (decimal)row.InCopper - row.OutCopper);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-session-coin-movement-observed")]
 public record FarmSessionCoinMovementObserved(ObservedCoinMovement Movement);

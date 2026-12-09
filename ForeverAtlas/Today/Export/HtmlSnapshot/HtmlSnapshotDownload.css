@@ -1,0 +1,29 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.html-snapshot__text {
+    margin: 0;
+}
+
+.html-snapshot__sections {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.html-snapshot__preview {
+    inline-size: 100%;
+    block-size: min(45vh, 24rem);
+    border: 0;
+}
+
+.html-snapshot__actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+    margin-block-start: 8px;
+}
+
+.html-snapshot__open {
+    align-self: start;
+}

@@ -3,21 +3,23 @@
 
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useId, useState, type ReactNode } from 'react';
-import { Alert, Box, Button, Checkbox, FormControlLabel, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Button, Checkbox, Surface, TextArea } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
 import { isItemIdLabel, ItemLabel, itemName, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { completenessLabel, formatRelative } from '../../../Design/format';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
 import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { toPlainText } from '../../../Workshop/Production/Plan/shoppingListFormats';
 import { SetRaidPrepManualItem } from '../Checking/Checking';
 import { RaidPrepRestock } from '../Restocking/RaidPrepRestock';
+import { RaidPrepChecklistViewModel } from './RaidPrepChecklistViewModel';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { RaidPrepText, raidPrepText } from '../raidPrepText';
 import { RaidPrepChecklist, RaidPrepHolding, RaidPrepItemReadiness } from './Readiness';
-import { panelPadding } from '../../../Design/responsive';
+import '../RaidPrep.css';
 import { SubstitutionNeeds, confirmedReplacement, type ReplacementChoices } from '../../../Inventory/Restock/Substitutions/SubstitutionNeeds';
 import { substitutionsText } from '../../../Inventory/Restock/Substitutions/substitutionsText';
 import { PrintActions } from '../../../Design/PrintActions';
@@ -58,23 +60,24 @@ const ChecklistItem = ({ workspaceId, item, now, names }: { workspaceId: Guid; i
     const { checklist: msg } = useTranslation(raidPrepText);
     const { locale } = useMessageFormat();
     return (
-    <Box component='li' sx={{ mb: 1 }}>
-        <Typography fontWeight={600}><ItemLabel itemId={item.itemId} fallback={item.itemName} names={isItemIdLabel(item.itemId, item.itemName) ? names : undefined} /> {fillTemplate(msg.itemLine, { id: item.itemId, status: itemStatus(item, msg) })}</Typography>
-        <Typography variant='body2'>{fillTemplate(msg.quantities, { required: item.requiredQuantity, observed: item.observedQuantity ?? msg.unknown, confirmed: item.freshUsableQuantity > 0 ? item.freshUsableQuantity : msg.noneConfirmed })}</Typography>
-        <Box component='ul' sx={{ pl: 2.5, m: 0 }}>
+    <li className='raid-prep-item'>
+        <p className='raid-prep-strong'><ItemLabel itemId={item.itemId} fallback={item.itemName} names={isItemIdLabel(item.itemId, item.itemName) ? names : undefined} /> {fillTemplate(msg.itemLine, { id: item.itemId, status: itemStatus(item, msg) })}</p>
+        <p className='raid-prep-body'>{fillTemplate(msg.quantities, { required: item.requiredQuantity, observed: item.observedQuantity ?? msg.unknown, confirmed: item.freshUsableQuantity > 0 ? item.freshUsableQuantity : msg.noneConfirmed })}</p>
+        <ul className='raid-prep-list'>
             {item.holdings.map(holding => (
-                <Typography component='li' key={holding.location} variant='body2' color='text.secondary'>
+                <li key={holding.location} className='raid-prep-body raid-prep-muted'>
                     {fillTemplate(msg.holdingLine, { location: (msg.locations as Record<string, string>)[holding.location], details: holdingDetails(holding, now, msg, locale) })}
-                </Typography>
+                </li>
             ))}
-        </Box>
+        </ul>
         {item.missingQuantity != null && item.missingQuantity > 0 && <WhereToGetIt workspaceId={workspaceId} itemId={item.itemId} />}
-    </Box>
+    </li>
     );
 };
 
 const MissingItemsExport = ({ checklist, names, choices }: { checklist: RaidPrepChecklist; names?: ItemNames; choices: ReplacementChoices }) => {
     const { checklist: msg } = useTranslation(raidPrepText);
+    const listId = useId();
     const [status, setStatus] = useState('');
     const text = toPlainText([...checklist.items.flatMap(item => item.missingQuantity != null && item.missingQuantity > 0
         ? [{ itemId: item.itemId, name: `${itemName(item.itemId, isItemIdLabel(item.itemId, item.itemName) ? names : undefined, item.itemName)} (#${item.itemId})`, quantity: item.missingQuantity }]
@@ -92,21 +95,26 @@ const MissingItemsExport = ({ checklist, names, choices }: { checklist: RaidPrep
         }
     };
     return (
-        <Stack spacing={1} alignItems='flex-start'>
+        <div className='raid-prep-stack raid-prep-stack--small raid-prep-stack--start'>
             <ExportNotice audience={ExportAudience.Private} />
-            <TextField multiline fullWidth size='small' label={msg.shoppingList} value={text}
-                helperText={msg.shoppingHelp}
-                slotProps={{ input: { readOnly: true } }} />
-            <Button size='small' variant='outlined' onClick={copy}>{msg.copy}</Button>
-            {status && <Typography role='status'>{status}</Typography>}
-        </Stack>
+            <div className='raid-prep-field raid-prep-field--fill'>
+                <label htmlFor={listId}>{msg.shoppingList}</label>
+                <TextArea id={listId} value={text} readOnly rows={3} aria-describedby={`${listId}-help`} />
+                <span id={`${listId}-help`} className='raid-prep-caption raid-prep-muted'>{msg.shoppingHelp}</span>
+            </div>
+            <Button size='small' variant='outline' onClick={copy}>{msg.copy}</Button>
+            {status && <p className='raid-prep-text' role='status'>{status}</p>}
+        </div>
     );
 };
 
-export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid, now, names, canRestock, encounterNotes }: {
+interface ChecklistViewProps {
     workspaceId: Guid; checklist: RaidPrepChecklist; character: string; raid?: string; now: Date; names?: ItemNames; canRestock: boolean;
     encounterNotes?: ReactNode;
-}) => {
+}
+
+export const RaidPrepChecklistView = withViewModel<RaidPrepChecklistViewModel, ChecklistViewProps>(RaidPrepChecklistViewModel, ({
+    viewModel: checklistState, props: { workspaceId, checklist, character, raid, now, names, canRestock, encounterNotes } }) => {
     const { checklist: msg } = useTranslation(raidPrepText);
     const substitutionLabels = useTranslation(substitutionsText);
     const [choices, setChoices] = useState<ReplacementChoices>({});
@@ -118,40 +126,38 @@ export const RaidPrepChecklistView = ({ workspaceId, checklist, character, raid,
     });
     const titleId = useId();
     const { locale } = useMessageFormat();
-    const runner = useCommandRunner();
     const [command, setValues] = SetRaidPrepManualItem.use();
     const { assignment, items, manualChecks, readyCount, totalCount } = checklist;
-    const setChecked = (itemIndex: number, isChecked: boolean) => runner.run(() => {
+    const setChecked = (itemIndex: number, isChecked: boolean) => {
         setValues({ workspaceId, assignmentId: assignment.id, itemIndex, isChecked });
-        return command.execute();
-    }, msg.manualFailure);
+        return checklistState.setChecked(command, msg.manualFailure);
+    };
 
     return (
-        <Paper component='article' aria-labelledby={titleId} variant='outlined' sx={{ p: panelPadding }}>
-            <Stack spacing={1.5}>
-                <Typography component='h3' variant='h3' id={titleId}>{fillTemplate(msg.heading, { character, template: assignment.templateName })}</Typography>
-                <Typography variant='body2'>{fillTemplate(msg.summary, { ready: readyCount, total: totalCount, role: assignment.role ? fillTemplate(msg.role, { role: assignment.role }) : '', raid: raid ? ` · ${raid}` : msg.noRaid })}</Typography>
-                {items.length > 0 && <Box component='ul' sx={{ pl: 2.5, m: 0 }}>
+        <Surface as='article' aria-labelledby={titleId} className='raid-prep-card'>
+            <div className='raid-prep-form'>
+                <h3 className='raid-prep-subheading' id={titleId}>{fillTemplate(msg.heading, { character, template: assignment.templateName })}</h3>
+                <p className='raid-prep-body'>{fillTemplate(msg.summary, { ready: readyCount, total: totalCount, role: assignment.role ? fillTemplate(msg.role, { role: assignment.role }) : '', raid: raid ? ` · ${raid}` : msg.noRaid })}</p>
+                {items.length > 0 && <ul className='raid-prep-list'>
                     {items.map(item => <ChecklistItem workspaceId={workspaceId} item={item} key={item.itemId} now={now} names={names} />)}
-                </Box>}
+                </ul>}
                 {!!checklist.substitutions?.length && <SubstitutionNeeds workspaceId={workspaceId} characterId={assignment.characterId}
                     needs={checklist.substitutions} names={names} choices={choices} onChoice={choose} />}
                 {manualChecks.length > 0 && (
-                    <Box component='fieldset' sx={{ m: 0, p: 1.5, border: 1, borderColor: 'divider', borderRadius: 1, minWidth: 0 }}>
-                        <Typography component='legend' variant='subtitle2'>{msg.manualChecks}</Typography>
-                        <Stack>
-                            {manualChecks.map(check => <FormControlLabel key={check.index} label={check.text} control={
-                                <Checkbox checked={check.isChecked} disabled={runner.busy} onChange={(_, checked) => setChecked(check.index, checked)} />
-                            } />)}
-                        </Stack>
-                    </Box>
+                    <fieldset className='raid-prep-fieldset'>
+                        <legend className='raid-prep-legend'>{msg.manualChecks}</legend>
+                        <div className='raid-prep-stack raid-prep-stack--tight'>
+                            {manualChecks.map(check => <Checkbox key={check.index} label={check.text} checked={check.isChecked} disabled={checklistState.busy}
+                                onChange={checked => setChecked(check.index, checked)} />)}
+                        </div>
+                    </fieldset>
                 )}
-                {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+                {checklistState.error && <Message severity='error' text={checklistState.error} />}
                 {canRestock && assignment.items.length > 0 && <RaidPrepRestock workspaceId={workspaceId} assignment={assignment} />}
                 {encounterNotes}
                 <MissingItemsExport checklist={checklist} names={names} choices={choices} />
                 <PrintActions audience={ExportAudience.Private} text={checklistSummary(checklist, character, raid, now, msg, locale, substitutionLabels, names)} />
-            </Stack>
-        </Paper>
+            </div>
+        </Surface>
     );
-};
+});

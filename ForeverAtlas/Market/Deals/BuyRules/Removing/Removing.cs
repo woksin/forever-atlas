@@ -4,6 +4,7 @@ using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Selling.PostingRules;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market.Deals.BuyRules.Removing;
 
@@ -24,5 +25,6 @@ public class RemoveBuyRuleValidator : CommandValidator<RemoveBuyRule>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("auction-buy-rule-removed")]
 public record AuctionBuyRuleRemoved(PostingRuleScope Scope);

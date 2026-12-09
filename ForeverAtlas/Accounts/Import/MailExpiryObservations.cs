@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -30,6 +31,7 @@ public record InboxObservationMetadata(
     DateTimeOffset? ObservedAt = null, SectionCompleteness? Completeness = null, string? Source = null,
     bool? AttachedMoneyComplete = null);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("mail-expiries-observed")]
 public record MailExpiriesObserved(
     ImportBatchId ImportBatchId,

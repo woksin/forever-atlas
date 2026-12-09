@@ -4,7 +4,7 @@
 import { useSyncExternalStore } from 'react';
 
 export type ReleaseChannelPreference = 'stable' | 'beta';
-export const defaultReleaseChannel = 'stable';
+export const defaultReleaseChannel: ReleaseChannelPreference = 'stable';
 const storageKey = 'forever-atlas.release-channel';
 
 const readPreference = (): ReleaseChannelPreference => {
@@ -34,4 +34,4 @@ export const setReleaseChannel = (next: ReleaseChannelPreference) => {
     listeners.forEach(listener => listener());
 };
 
-export const useReleaseChannel = () => useSyncExternalStore(subscribe, () => channel, () => defaultReleaseChannel);
+export const useReleaseChannel = () => useSyncExternalStore<ReleaseChannelPreference>(subscribe, () => channel, () => defaultReleaseChannel);

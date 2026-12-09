@@ -10,7 +10,7 @@ namespace ForeverAtlas.Forecasting.Backtests.Requesting;
 [Command]
 public record RequestBacktest(
     WorkspaceId WorkspaceId,
-    MarketKey Market,
+    ForecastSeriesKey Market,
     IEnumerable<PriceItemKey> Items,
     ForecastHorizon Horizon,
     DateTimeOffset From,
@@ -24,7 +24,7 @@ public record RequestBacktest(
         }
 
         var models = ForecastModels.All.Select(model => $"{model.Id}@{model.Version}").ToArray();
-        return new BacktestRequested(WorkspaceId, Market, Items.Distinct().ToArray(), Horizon, From, To, models);
+        return new BacktestRequested(WorkspaceId, new(Market?.Value ?? string.Empty), Items.Distinct().ToArray(), Horizon, From, To, models);
     }
 
     public (BacktestId, IEnumerable<EventForEventSourceId>) Handle(BacktestRequested requested, [GeneratedValue] BacktestId id) =>
@@ -38,7 +38,7 @@ public class RequestBacktestValidator : CommandValidator<RequestBacktest>
     public RequestBacktestValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor<MarketKey>(command => command.Market).NotNull().Must(market => !string.IsNullOrWhiteSpace(market?.Value));
+        RuleFor<ForecastSeriesKey>(command => command.Market).NotNull().Must(market => !string.IsNullOrWhiteSpace(market?.Value));
         RuleFor(command => command.Horizon).IsInEnum();
         RuleFor(command => command.Items)
             .Must(items => items is not null && items.Take(MaxItems + 1).Count() is >= 1 and <= MaxItems)

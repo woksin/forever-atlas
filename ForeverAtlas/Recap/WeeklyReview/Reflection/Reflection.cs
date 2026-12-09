@@ -8,12 +8,16 @@ using FluentValidation;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Recap.WeeklyReview.Reflection;
 
+public record WeeklyReflectionText(string Value) : ConceptAs<string>(Value);
+
 [Command]
-public record SaveWeeklyReflection(WorkspaceId WorkspaceId, string WeekStart,
-    [property: NotAudited] string? Worked, [property: NotAudited] string? DidNotWork, [property: NotAudited] string? NextFocus) : ICanProvideEventSourceId
+public record SaveWeeklyReflection(WorkspaceId WorkspaceId, ReviewWeekStart WeekStart,
+    [property: NotAudited] WeeklyReflectionText? Worked, [property: NotAudited] WeeklyReflectionText? DidNotWork,
+    [property: NotAudited] WeeklyReflectionText? NextFocus) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
@@ -22,8 +26,8 @@ public record SaveWeeklyReflection(WorkspaceId WorkspaceId, string WeekStart,
         if (workspace is not { IsDeleted: false, IsDemo: false })
             return ValidationResult.Error("Choose an active, non-demo workspace.", [nameof(WorkspaceId)]);
 
-        var reflection = new WeeklyReflection(WeekStart, Worked?.Trim() ?? "", DidNotWork?.Trim() ?? "", NextFocus?.Trim() ?? "");
-        var before = book?.Find(WeekStart);
+        var reflection = new WeeklyReflection(WeekStart.Value, Worked?.Value.Trim() ?? "", DidNotWork?.Value.Trim() ?? "", NextFocus?.Value.Trim() ?? "");
+        var before = book?.Find(WeekStart.Value);
         if (before == reflection || (before is null && reflection.IsBlank()))
             return Result<IEnumerable<WeeklyReflectionSaved>, ValidationResult>.Success([]);
 
@@ -39,20 +43,35 @@ public class SaveWeeklyReflectionValidator : CommandValidator<SaveWeeklyReflecti
     public SaveWeeklyReflectionValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.WeekStart).Must(WeeklyReflection.IsWeekStart);
-        RuleFor(command => command.Worked).MaximumLength(WeeklyReflection.MaximumLength);
-        RuleFor(command => command.DidNotWork).MaximumLength(WeeklyReflection.MaximumLength);
-        RuleFor(command => command.NextFocus).MaximumLength(WeeklyReflection.MaximumLength);
+        RuleFor(command => command.WeekStart == null ? null : command.WeekStart.Value)
+            .Must(WeeklyReflection.IsWeekStart)
+            .OverridePropertyName(nameof(SaveWeeklyReflection.WeekStart));
+        RuleFor(command => command.Worked == null ? null : command.Worked.Value)
+            .MaximumLength(WeeklyReflection.MaximumLength)
+            .OverridePropertyName(nameof(SaveWeeklyReflection.Worked));
+        RuleFor(command => command.DidNotWork == null ? null : command.DidNotWork.Value)
+            .MaximumLength(WeeklyReflection.MaximumLength)
+            .OverridePropertyName(nameof(SaveWeeklyReflection.DidNotWork));
+        RuleFor(command => command.NextFocus == null ? null : command.NextFocus.Value)
+            .MaximumLength(WeeklyReflection.MaximumLength)
+            .OverridePropertyName(nameof(SaveWeeklyReflection.NextFocus));
     }
 }
 
 /// <summary>A player's private reflection for a local ISO week. A blank reflection clears that week.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("weekly-reflection-saved")]
 public record WeeklyReflectionSaved(WeeklyReflection Reflection);
 
+[ReadModel]
 public record WeeklyReflection(string WeekStart, string Worked, string DidNotWork, string NextFocus)
 {
     public const int MaximumLength = 300;
+
+    public static ISubject<IEnumerable<WeeklyReflection>> ReflectionForWeek(WorkspaceId workspaceId, ReviewWeekStart weekStart, IReadModels rm) =>
+        rm.Observe<WeeklyReflectionBook>(book => book.Id == workspaceId)
+            .Select(books => books.SelectMany(book => book.Weeks.Where(week => week.WeekStart == weekStart?.Value)).ToArray().AsEnumerable())
+            .AsLiveQuery();
 
     internal static bool IsWeekStart(string? value) =>
         DateOnly.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) &&
@@ -71,11 +90,6 @@ public record WeeklyReflection(string WeekStart, string Worked, string DidNotWor
 public record WeeklyReflectionBook(WorkspaceId Id, WeeklyReflection[] Weeks)
 {
     public const int MaximumWeeks = 520;
-
-    public static ISubject<IEnumerable<WeeklyReflection>> ReflectionForWeek(WorkspaceId workspaceId, string weekStart, IReadModels rm) =>
-        rm.Observe<WeeklyReflectionBook>(book => book.Id == workspaceId)
-            .Select(books => books.SelectMany(book => book.Weeks.Where(week => week.WeekStart == weekStart)).ToArray().AsEnumerable())
-            .AsLiveQuery();
 
     internal WeeklyReflection? Find(string weekStart) => Weeks.FirstOrDefault(week => week.WeekStart == weekStart);
 

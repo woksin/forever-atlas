@@ -56,7 +56,7 @@ internal sealed class RaidNightPricing(WorkspaceId workspace, IEnumerable<IItemP
         var comparison = knownCosts is { } cost && knownLoot is { } value
             ? new RaidNightRange(cost.LowCopper - value.HighCopper, cost.HighCopper - value.LowCopper) : null;
         RaidNightAttendance[] attendance = [.. night.Entries.Select(entry => new RaidNightAttendance(entry.Raid?.Name, entry.Raid?.InstanceId, entry.At))];
-        return new(night.Owner.Id, night.Owner.Name.Value, night.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), attendance, market?.Value,
+        return new(night.Owner.Id, night.Owner.Name, new RaidNightDate(night.Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)), attendance, market,
             consumables, consumableValue, repairSpend, repair.Select(row => (DateTimeOffset?)row.HappenedAt).Max(),
             Exact(night.RepairQuote?.Copper), night.RepairQuote?.ObservedAt, gdkpPaid, loot, lootValue, lootCoin,
             coinRecaps.Select(recap => recap.ExitedAt).Max(), comparison);

@@ -1,13 +1,8 @@
-using System.Linq.Expressions;
 using System.Net;
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Advisor;
 using ForeverAtlas.Advisor.Chat.Conversations;
@@ -31,6 +26,8 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
 using Workspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
 
+using ForeverAtlas.Specs.Infrastructure;
+
 namespace ForeverAtlas.Specs.Advisor.Security.for_advisor_gateway.given;
 
 internal sealed class an_advisor : IDisposable
@@ -47,7 +44,7 @@ internal sealed class an_advisor : IDisposable
     readonly AdvisorBudget _budget;
     readonly AdvisorBoundary _boundary;
     readonly ConversationStore _conversations;
-    readonly IReadModels _models = Substitute.For<IReadModels>();
+    readonly InMemoryReadModels _models = new();
     readonly AdvisorEvidence _evidence;
     readonly string _directory = Path.Combine(Path.GetTempPath(), $"atlas-advisor-spec-{Guid.NewGuid():N}");
     readonly CapturingLogger _logger = new();
@@ -68,8 +65,6 @@ internal sealed class an_advisor : IDisposable
     {
         WorkspaceRow(Own);
         WorkspaceRow(Foreign);
-        _models.Observe(Arg.Any<Expression<Func<CharacterDetail, bool>>?>()).Returns(
-            Subject.Create<IEnumerable<CharacterDetail>>(Observer.Create<IEnumerable<CharacterDetail>>(_ => { }), Observable.Return<IEnumerable<CharacterDetail>>([])));
         var commands = Substitute.For<ICommandPipeline>();
         commands.Execute(Arg.Any<object>(), Arg.Any<IServiceProvider>(), Arg.Any<ValidationResultSeverity?>()).Returns(call =>
         {
@@ -102,7 +97,7 @@ internal sealed class an_advisor : IDisposable
         consent ? new ExternalSharingConsent(AiProviderKind.OpenAiCompatible, new("api.openai.com"), Now) : null);
 
     public void Project(WorkspaceId workspace, AiProviderSettings? settings) =>
-        _models.GetInstanceById<AiProviderSettings>(workspace.Value).Returns(Task.FromResult(settings));
+        _models.SetInstance(workspace.Value, settings);
 
     public async Task<(int Status, string Body)> Request(Func<WorkspaceToolScope, AiProviderSettings?, HttpContext, Task<IResult>> operation,
         object? payload = null, WorkspaceId? workspace = null, string origin = "http://localhost", bool loopback = true, AdvisorApi? api = null, CancellationToken requestAborted = default)
@@ -157,8 +152,7 @@ internal sealed class an_advisor : IDisposable
         if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);
     }
 
-    void WorkspaceRow(WorkspaceId id) => _models.GetInstanceById<Workspace>(id.Value)
-        .Returns(Task.FromResult<Workspace?>(new(id, "Fixture", false, Now)));
+    void WorkspaceRow(WorkspaceId id) => _models.SetInstance<Workspace>(id.Value, new(id, "Fixture", false, Now));
 
     CharacterDirectoryEntry Row(CharacterId id, WorkspaceId workspace, string name) =>
         new(id, workspace, name, null, null, 42, null, GameRegion.Unknown, GameRuleset.Unknown, Now, false);

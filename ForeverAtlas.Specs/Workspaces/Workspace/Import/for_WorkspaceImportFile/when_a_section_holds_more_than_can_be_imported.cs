@@ -22,7 +22,7 @@ public class when_a_section_holds_more_than_can_be_imported
         var content = template.Replace("ROWS", string.Join(',', Enumerable.Repeat("0", rows)));
 
         var refused = WorkspaceImportLimits.Exceeded(JsonNode.Parse(content)!.Deserialize<JsonElement>()) is not null &&
-            WorkspaceImportFile.Read(content, _options, out var refusal) is null && !string.IsNullOrEmpty(refusal);
+            WorkspaceImportFile.Read(content, _options, out var refusal, BackupOwnerCatalog.Owners()) is null && !string.IsNullOrEmpty(refusal);
 
         refused.ShouldBeTrue();
     }

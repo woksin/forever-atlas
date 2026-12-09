@@ -15,11 +15,11 @@ namespace ForeverAtlas.Accounts.Import.QuestProgress.Importing;
 public record ImportQuestProgress(
     WorkspaceId WorkspaceId,
     CharacterId CharacterId,
-    [property: NotAudited] string SourceCharacter,
+    [property: NotAudited] SourceCharacterKey SourceCharacter,
     [property: NotAudited] string Content) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() =>
-        WorkspaceId is not null && CharacterId is not null && SourceCharacter is { Length: > 0 and <= QuestProgressFile.MaxCharacterKeyLength } &&
+        WorkspaceId is not null && CharacterId is not null && SourceCharacter is { Value.Length: > 0 and <= QuestProgressFile.MaxCharacterKeyLength } &&
         !string.IsNullOrEmpty(Content) && Content.Length <= LuaParseLimits.Default.MaxInputBytes
             ? ImportBatchId.For(WorkspaceId, BatchKeyFor())
             : EventSourceId.Unspecified;
@@ -34,7 +34,7 @@ public record ImportQuestProgress(
         var result = QuestProgressFile.Parse(Content);
         if (!result.TryGetResult(out var file)) return result.GetError();
 
-        var character = file.Characters.FirstOrDefault(candidate => candidate.Key == SourceCharacter);
+        var character = file.Characters.FirstOrDefault(candidate => candidate.Key == SourceCharacter?.Value);
         if (character is null)
         {
             return ValidationResult.Error("The chosen character is not in the quest progress file. Preview the file again.", [nameof(SourceCharacter)]);
@@ -56,7 +56,7 @@ public record ImportQuestProgress(
 
     BatchKey BatchKeyFor()
     {
-        var key = ObservationIdentifier.For("quest-progress", WorkspaceId, CharacterId.Value.ToString("D"), SourceCharacter, Content);
+        var key = ObservationIdentifier.For("quest-progress", WorkspaceId, CharacterId.Value.ToString("D"), SourceCharacter.Value, Content);
         return $"quest-progress:{key:D}";
     }
 
@@ -69,7 +69,9 @@ public class ImportQuestProgressValidator : CommandValidator<ImportQuestProgress
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.SourceCharacter).NotEmpty().MaximumLength(QuestProgressFile.MaxCharacterKeyLength);
+        RuleFor(command => command.SourceCharacter == null ? null : command.SourceCharacter.Value)
+            .NotEmpty().MaximumLength(QuestProgressFile.MaxCharacterKeyLength)
+            .OverridePropertyName(nameof(ImportQuestProgress.SourceCharacter));
         RuleFor(command => command.Content).NotEmpty().MaximumLength(LuaParseLimits.Default.MaxInputBytes);
     }
 }

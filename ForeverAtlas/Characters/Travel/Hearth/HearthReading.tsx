@@ -3,7 +3,6 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Typography } from '@mui/material';
 import { Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRange } from '../../../Design/evidence';
@@ -12,6 +11,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { ExportedHearth } from '../../../Accounts/Import/ExportedHearth';
 import { HearthForCharacter } from './Hearth';
 import { hearthText } from './hearthText';
+import '../Travel.css';
 
 const cooldownLabel = (reading: ExportedHearth, age: number, text: ReturnType<typeof hearthText.forLocale>, format: ReturnType<typeof useMessageFormat>) => {
     const seconds = reading.remainingSeconds;
@@ -47,9 +47,9 @@ export const HearthPanel = ({ characterId, workspaceId }: { characterId: Guid; w
     const reading = query.data?.[0]?.reading;
     return (
         <Panel title={text.title}>
-            <QueryState isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}
+            <QueryState isReady={query.isReady} isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}
                 isEmpty={!reading} emptyMessage={text.noReading}>
-                {reading && <Typography variant='body2' sx={{ overflowWrap: 'anywhere' }}>{label(reading)}</Typography>}
+                {reading && <p className='travel-hearth'>{label(reading)}</p>}
             </QueryState>
         </Panel>
     );

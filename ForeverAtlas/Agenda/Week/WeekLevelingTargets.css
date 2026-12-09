@@ -1,0 +1,54 @@
+.week-leveling-targets[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-inline-size: 0;
+    padding: 16px;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+    box-shadow: none;
+}
+
+.week-leveling-targets__title {
+    margin: 0;
+    font-size: calc(1.25rem * var(--week-leveling-targets-text-scale));
+    font-weight: var(--cratis-type-weight-medium);
+    line-height: 1.6;
+}
+
+.week-leveling-targets__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.week-leveling-targets__list > li + li {
+    margin-block-start: 12px;
+    padding-block-start: 12px;
+    border-block-start: 1px solid var(--cratis-surface-border);
+}
+
+.week-leveling-targets__character {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.week-leveling-targets__name {
+    margin: 0;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+    font-size: calc(var(--cratis-font-size-md) * var(--week-leveling-targets-text-scale));
+    font-weight: 400;
+    line-height: 1.75;
+}
+
+.week-leveling-targets__note {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+    font-size: calc(var(--cratis-font-size-xs) * var(--week-leveling-targets-text-scale));
+    line-height: 1.66;
+}

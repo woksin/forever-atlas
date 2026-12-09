@@ -2,9 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box } from '@mui/material';
 import type { CharacterDetail } from '../../Characters/Roster/Detail/Detail';
 import { settingsText } from '../settingsText';
+import './Coverage.css';
 
 export const ClientBuildProbe = ({ build }: { build: CharacterDetail['clientBuild'] }) => {
     const { coverage: { clientFacts, facts } } = useTranslation(settingsText);
@@ -25,16 +25,16 @@ export const ClientBuildProbe = ({ build }: { build: CharacterDetail['clientBuil
     if (observations.length === 0) return null;
 
     return (
-        <Box component='details' sx={{ mt: 0.5 }}>
+        <details className='coverage-client-facts'>
             <summary>{clientFacts}</summary>
-            <Box component='dl' sx={{ my: 0.5, overflowWrap: 'anywhere' }}>
+            <dl className='coverage-client-facts__list'>
                 {observations.map(([label, value]) => (
-                    <Box key={label} sx={{ mb: 0.5 }}>
+                    <div key={label} className='coverage-client-facts__fact'>
                         <dt>{label}</dt>
-                        <Box component='dd' sx={{ m: 0, color: 'text.secondary' }}>{String(value)}</Box>
-                    </Box>
+                        <dd className='coverage-client-facts__value'>{String(value)}</dd>
+                    </div>
                 ))}
-            </Box>
-        </Box>
+            </dl>
+        </details>
     );
 };

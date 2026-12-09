@@ -1,6 +1,7 @@
 using ForeverAtlas.Settings.Accessibility.Resetting;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Settings.Accessibility.Preferences;
 
@@ -13,14 +14,14 @@ public record SetAccessibilityPreferences(
     WorkspaceId WorkspaceId,
     ReducedMotion ReducedMotion,
     ContrastLevel Contrast,
-    int TextScalePercent,
+    TextScalePercent TextScalePercent,
     TimeFormat TimeFormat,
     RowDensity? RowDensity = null,
     bool? ChipIcons = null)
 {
     public static readonly int[] TextScaleSteps = [100, 125, 150, 175, 200];
 
-    public AccessibilityPreferencesSet Handle() => new(ReducedMotion, Contrast, TextScalePercent, TimeFormat, RowDensity: RowDensity, ChipIcons: ChipIcons);
+    public AccessibilityPreferencesSet Handle() => new(ReducedMotion, Contrast, TextScalePercent.Value, TimeFormat, RowDensity: RowDensity, ChipIcons: ChipIcons);
 }
 
 public class SetAccessibilityPreferencesValidator : CommandValidator<SetAccessibilityPreferences>
@@ -30,8 +31,10 @@ public class SetAccessibilityPreferencesValidator : CommandValidator<SetAccessib
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.ReducedMotion).IsInEnum();
         RuleFor(command => command.Contrast).IsInEnum();
-        RuleFor(command => command.TextScalePercent).Must(percent => SetAccessibilityPreferences.TextScaleSteps.Contains(percent))
-            .WithMessage("Choose a text scale of 100, 125, 150, 175 or 200 percent.");
+        RuleFor(command => command.TextScalePercent == null ? 0 : command.TextScalePercent.Value)
+            .Must(percent => SetAccessibilityPreferences.TextScaleSteps.Contains(percent))
+            .WithMessage("Choose a text scale of 100, 125, 150, 175 or 200 percent.")
+            .OverridePropertyName(nameof(SetAccessibilityPreferences.TextScalePercent));
         RuleFor(command => command.TimeFormat).IsInEnum();
         RuleFor(command => command.RowDensity).IsInEnum();
     }
@@ -40,6 +43,7 @@ public class SetAccessibilityPreferencesValidator : CommandValidator<SetAccessib
 /// <summary>
 /// A workspace's accessibility display preferences were set.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("accessibility-preferences-set")]
 public record AccessibilityPreferencesSet(ReducedMotion ReducedMotion, ContrastLevel Contrast, int TextScalePercent, TimeFormat TimeFormat,
     RowDensity? RowDensity = null, bool? ChipIcons = null);

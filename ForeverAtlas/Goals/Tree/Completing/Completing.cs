@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Goals.Tree.Completing;
 
@@ -36,5 +37,6 @@ public class MarkAccountGoalCompletionValidator : CommandValidator<MarkAccountGo
 /// <summary>
 /// The player marked a goal done (true) or took the mark back (false). It is a statement, not an observation.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("account-goal-completion-marked")]
 public record AccountGoalCompletionMarked(AccountGoalId GoalId, bool Completed);

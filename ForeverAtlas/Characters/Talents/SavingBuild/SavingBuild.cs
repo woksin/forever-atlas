@@ -1,7 +1,6 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -9,6 +8,7 @@ using ForeverAtlas.Characters.Talents.Observing;
 using ForeverAtlas.Characters.Talents.Plans;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Talents.SavingBuild;
 
@@ -19,7 +19,8 @@ public record SaveTalentBuild(WorkspaceId WorkspaceId, CharacterId CharacterId, 
     public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
 
     public async Task<Result<IEnumerable<TalentBuildSaved>, ValidationResult>> Handle(CharacterDetail? character,
-        [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace, CharacterTalentPlans? plans, CharacterTalents? observed, IDecisionReads reads)
+        [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace, CharacterTalentPlans? plans, CharacterTalents? observed,
+        ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         if (!TalentBuildCharacter.IsActive(WorkspaceId, CharacterId, character, workspace))
             return ValidationResult.Error(TalentBuildCharacter.NotAvailable, [nameof(CharacterId)]);
@@ -31,7 +32,7 @@ public record SaveTalentBuild(WorkspaceId WorkspaceId, CharacterId CharacterId, 
         if (TalentBuild.Same(build, before)) return Result<IEnumerable<TalentBuildSaved>, ValidationResult>.Success([]);
         if (SaveRefusal(before, plans?.Builds.Length ?? 0) is { } refusal) return ValidationResult.Error(refusal, [nameof(BuildId)]);
 
-        var latest = await LatestSnapshot(observed, workspace!, reads);
+        var latest = await LatestSnapshot(TalentPlanningSnapshot.From(observed), workspace!, pipeline, cancellationToken);
         if (!SupportsAllocation(build, before, latest))
             return ValidationResult.Error("Use the latest observed talents to plan new ranks. Import a fresh snapshot if needed.", [nameof(Talents)]);
 
@@ -46,23 +47,24 @@ public record SaveTalentBuild(WorkspaceId WorkspaceId, CharacterId CharacterId, 
             : $"This character has reached the limit of {CharacterTalentPlans.MaximumBuilds} talent builds. Delete one first.";
     }
 
-    async Task<CharacterTalents?> LatestSnapshot(CharacterTalents? observed, WorkspaceContents workspace, IDecisionReads reads)
+    async Task<TalentPlanningSnapshot> LatestSnapshot(
+        TalentPlanningSnapshot observed, WorkspaceContents workspace, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         foreach (var route in (workspace.IdentityRoutes ?? []).Where(route => route.KeptCharacterId == CharacterId.Value).OrderBy(route => route.AliasCharacterId))
         {
-            var alias = (await reads.Get<CharacterTalents>(route.AliasCharacterId)).Instance;
-            if (Nullable.Compare(alias?.ObservedAt, observed?.ObservedAt) > 0) observed = alias;
+            var alias = await new ReadTalentPlanningSnapshot(route.AliasCharacterId).Read(pipeline, cancellationToken);
+            if (Nullable.Compare(alias.ObservedAt, observed.ObservedAt) > 0) observed = alias;
         }
         return observed;
     }
 
-    static bool SupportsAllocation(TalentBuild build, TalentBuild? prior, CharacterTalents? latest) =>
-        (prior is not null || latest?.Tabs.Any(tab => tab.Talents.Length > 0) == true) &&
+    static bool SupportsAllocation(TalentBuild build, TalentBuild? prior, TalentPlanningSnapshot latest) =>
+        (prior is not null || latest.Tabs.Any(tab => tab.Talents.Length > 0)) &&
         build.Talents.All(talent => CanPlan(talent, prior, latest));
 
-    static bool CanPlan(PlannedTalent talent, TalentBuild? prior, CharacterTalents? latest) =>
+    static bool CanPlan(PlannedTalent talent, TalentBuild? prior, TalentPlanningSnapshot latest) =>
         (prior?.Talents.Contains(talent) ?? false) ||
-        (latest?.Tabs.Any(tab => tab.Talents.Any(row => talent.Matches(tab, row))) ?? false);
+        latest.Tabs.Any(tab => tab.Talents.Any(row => talent.Matches(tab, row)));
 }
 
 public class SaveTalentBuildValidator : CommandValidator<SaveTalentBuild>
@@ -71,11 +73,12 @@ public class SaveTalentBuildValidator : CommandValidator<SaveTalentBuild>
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.BuildId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
-        RuleFor(command => command.NewBuildName).Must(name => name is null || TalentBuildName.IsValid(name));
+        RuleFor<TalentBuildId>(command => command.BuildId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor<TalentBuildName?>(command => command.NewBuildName).Must(name => name is null || TalentBuildName.IsValid(name));
         RuleFor(command => command.Talents).Must(PlannedTalent.ValidAllocation);
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("talent-build-saved")]
 public record TalentBuildSaved(WorkspaceId WorkspaceId, TalentBuild Build);

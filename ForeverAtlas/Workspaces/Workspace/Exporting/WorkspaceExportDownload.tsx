@@ -3,13 +3,15 @@
 
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { ReactNode, useEffect, useState } from 'react';
-import { Alert, Button, Stack } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { Guid } from '@cratis/fundamentals';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workspacesText } from '../../workspacesText';
 import { rememberWorkspaceExport } from './exportReceipt';
-
-interface OverLimit { section: string; count: number; limit: number }
+import { ForWorkspace } from './Limits/ExportLimits';
+import './WorkspaceExportDownload.css';
 
 export interface WorkspaceExportDownloadProps {
     workspaceId: string;
@@ -24,21 +26,15 @@ export const WorkspaceExportDownload = ({ workspaceId, children }: WorkspaceExpo
     const { exporting: text, importing } = useTranslation(workspacesText);
     const format = useMessageFormat();
     const language = format.locale?.split('-')[0] === 'nb' ? 'nb' : 'en';
-    const [over, setOver] = useState<OverLimit[]>();
-    const [failed, setFailed] = useState(false);
+    const [limits] = ForWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    const settled = limits.isReady && !limits.isPerforming;
+    const over = settled && limits.isSuccess ? limits.data?.sections : undefined;
+    const failed = settled && !over;
     const [downloading, setDownloading] = useState(false);
     const [downloadError, setDownloadError] = useState<string>();
 
     useEffect(() => {
-        const abort = new AbortController();
-        setOver(undefined);
-        setFailed(false);
         setDownloadError(undefined);
-        fetch(`/api/workspaces/${workspaceId}/export/limits`, { signal: abort.signal })
-            .then(response => response.ok ? response.json() as Promise<OverLimit[]> : Promise.reject(new Error(String(response.status))))
-            .then(setOver)
-            .catch(() => { if (!abort.signal.aborted) setFailed(true); });
-        return () => abort.abort();
     }, [workspaceId]);
 
     const download = async () => {
@@ -68,18 +64,17 @@ export const WorkspaceExportDownload = ({ workspaceId, children }: WorkspaceExpo
 
     const sectionNames = importing.sections as Record<string, string>;
     return (
-        <Stack spacing={1} alignItems='flex-start'>
+        <div className='workspace-export'>
             <ExportNotice audience={ExportAudience.Private} />
             {over?.map(row => (
-                <Alert key={row.section} severity='warning'>
-                    {format.fill(text.overLimit, { section: sectionNames[row.section] ?? row.section, count: row.count, limit: row.limit })}
-                </Alert>
+                <div key={row.section} role='alert'><Message severity='warn' live={false}
+                    text={format.fill(text.overLimit, { section: sectionNames[row.section] ?? row.section, count: row.count, limit: row.limit })} /></div>
             ))}
-            {failed && <Alert severity='warning'>{text.limitsUnavailable}</Alert>}
-            {downloadError && <Alert severity='warning'>{downloadError}</Alert>}
-            <Button variant='outlined' onClick={download} disabled={downloading || over === undefined || over.length > 0}>
+            {failed && <div role='alert'><Message severity='warn' text={text.limitsUnavailable} live={false} /></div>}
+            {downloadError && <div role='alert'><Message severity='warn' text={downloadError} live={false} /></div>}
+            <Button variant='outline' onClick={download} disabled={downloading || over === undefined || over.length > 0}>
                 {children}
             </Button>
-        </Stack>
+        </div>
     );
 };

@@ -1,9 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useRef, useState } from 'react';
-import { Box, Button, Dialog, useMediaQuery } from '@mui/material';
-import { useTheme } from '@mui/material/styles';
+import { useRef, useState } from 'react';
+import { Button } from '@cratis/components/Common';
 import { MdSearch } from 'react-icons/md';
 import { useTranslation } from '@cratis/arc.react';
 import { layoutText } from '../layoutText';
@@ -12,6 +11,7 @@ import { useCharacterShortcuts } from '../Shortcuts/shortcutPreference';
 import { shortcutKeys, usePaletteKeyLabel } from '../Shortcuts/shortcutRegistry';
 import { useGlobalShortcuts } from '../Shortcuts/useGlobalShortcuts';
 import { PaletteContent } from './PaletteContent';
+import './Search.css';
 
 export const CommandPalette = () => {
     const { search } = useTranslation(layoutText);
@@ -21,9 +21,6 @@ export const CommandPalette = () => {
     const [session, setSession] = useState<number>();
     const nextSession = useRef(0);
     const open = session !== undefined;
-    const theme = useTheme();
-    const fullScreen = useMediaQuery(theme.breakpoints.down('sm'));
-    const titleId = useId();
     const trigger = useRef<HTMLButtonElement>(null);
     const close = () => setSession(current => current === session ? undefined : current);
 
@@ -44,23 +41,19 @@ export const CommandPalette = () => {
         <>
             <Button
                 ref={trigger}
-                variant='outlined'
-                color='inherit'
+                variant='outline'
+                tone='neutral'
+                className='palette-trigger'
                 onClick={event => { event.currentTarget.focus(); openSearch(); }}
                 aria-label={search.open}
                 aria-haspopup='dialog'
                 aria-keyshortcuts={`Control+${paletteKey} Meta+${paletteKey}${enabled ? ` ${shortcutKeys.search}` : ''}`}
-                sx={{ minWidth: 36, flexShrink: 0, gap: 1, px: { xs: 0.75, sm: 1.25 }, borderColor: 'var(--atlas-border)' }}
+                icon={<MdSearch aria-hidden='true' size={18} />}
             >
-                <MdSearch aria-hidden='true' size={18} />
-                <Box component='span' sx={{ display: { xs: 'none', sm: 'inline' } }}>{search.title}</Box>
-                <Box component='kbd' aria-hidden='true' sx={{ display: { xs: 'none', lg: 'inline' }, px: 0.75, border: '1px solid var(--atlas-border)', borderRadius: '4px', fontSize: 10, fontFamily: 'inherit' }}>{paletteKeyLabel}</Box>
+                <span className='palette-trigger__label'>{search.title}</span>
+                <kbd className='palette-trigger__key' aria-hidden='true'>{paletteKeyLabel}</kbd>
             </Button>
-            {open && (
-                <Dialog open onClose={close} aria-labelledby={titleId} maxWidth='sm' fullWidth fullScreen={fullScreen}>
-                    <PaletteContent titleId={titleId} onClose={close} />
-                </Dialog>
-            )}
+            {open && <PaletteContent onClose={close} />}
             {mapOpen && <ShortcutMapDialog onClose={() => setMapOpen(false)} />}
         </>
     );

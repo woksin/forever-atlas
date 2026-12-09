@@ -4,6 +4,7 @@ using ForeverAtlas.Market;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Settings.Storage.Pruning;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Settings.Storage.Retention;
 
@@ -76,6 +77,7 @@ public record SetMarketRetention(bool UseDefault, MarketRetentionRule[] Sources)
     public EventForEventSourceId Handle(MarketRetentionId id) => new(id, new MarketRetentionChanged(UseDefault, UseDefault ? [] : Sources));
 }
 
+[OwnedBy(EventOwnership.Global)]
 [EventType("market-retention-changed")]
 public record MarketRetentionChanged(bool UseDefault, MarketRetentionRule[] Sources);
 
@@ -105,7 +107,7 @@ public record MarketRetention(MarketRetentionId Id, MarketRetentionRule[] Source
 
 /// <summary>One source whose retention can be set, with the rule that currently applies.</summary>
 [ReadModel]
-public record MarketRetentionOption(ProviderId ProviderId, string Name, bool IsFixture, MarketRetentionRule Rule, bool IsDefault)
+public record MarketRetentionOption(ProviderId ProviderId, MarketProviderName Name, bool IsFixture, MarketRetentionRule Rule, bool IsDefault)
 {
     public static async Task<IEnumerable<MarketRetentionOption>> MarketRetentionOptions(MarketProviderRegistry registry, IReadModels rm)
     {
@@ -113,7 +115,7 @@ public record MarketRetentionOption(ProviderId ProviderId, string Name, bool IsF
         return [.. registry.Descriptors
             .OrderBy(source => source.IsFixture).ThenBy(source => source.Name, StringComparer.Ordinal)
             .Select(source => new MarketRetentionOption(
-                source.Id, source.Name, source.IsFixture, MarketRetention.RuleFor(saved, source.Id),
+                source.Id, new(source.Name), source.IsFixture, MarketRetention.RuleFor(saved, source.Id),
                 saved?.Sources?.Any(rule => rule.ProviderId == source.Id) != true))];
     }
 }

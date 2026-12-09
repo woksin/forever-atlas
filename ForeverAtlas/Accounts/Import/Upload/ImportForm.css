@@ -1,0 +1,103 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Shared by the import forms (Upload, Journalator, LootAddons, QuestProgress, Syndicator). */
+
+.import-form {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.import-form button {
+    align-self: flex-start;
+}
+
+.import-form__text {
+    margin: 0;
+}
+
+.import-form__text--muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.import-form__text--small {
+    font-size: 0.929em;
+}
+
+.import-form__text--strong {
+    font-weight: 700;
+}
+
+.import-form__heading {
+    margin: 0;
+    font-size: 1.143em;
+    font-weight: 500;
+}
+
+.import-form__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 4px);
+}
+
+.import-form__item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.import-form__row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.import-form__row--start {
+    align-items: flex-start;
+}
+
+.import-form__inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.import-form__select {
+    align-self: flex-start;
+    max-inline-size: 100%;
+}
+
+.import-form__file {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    align-self: flex-start;
+    padding: 6px 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.import-form__file[aria-disabled='true'] {
+    cursor: default;
+    opacity: 0.6;
+}
+
+.import-form__file:focus-within {
+    outline: var(--cratis-focus-outline, 2px solid Highlight);
+    outline-offset: var(--cratis-focus-outline-offset, 2px);
+}
+
+/* Visually hidden but still focusable and operable by keyboard. */
+.import-form__file-input {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    opacity: 0;
+    cursor: inherit;
+}

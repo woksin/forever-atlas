@@ -3,13 +3,13 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { defineTranslations } from '@cratis/arc/localization';
-import { Box, Stack, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
 import { CharacterDirectoryEntry, CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharacterObserverErrors, ObserverErrorsForWorkspace } from './ObserverErrors';
+import '../Coverage.css';
 
 const observerText = defineTranslations('en', {
     title: 'Addon observer errors',
@@ -45,9 +45,9 @@ export const ObserverGapHint = ({ ledger, section, observedAt }: {
     const observer = observerForSection[section] ?? section;
     const failure = ledger?.snapshot.rows.find(row => row.observer === observer);
     if (!failure || (observedAt && new Date(failure.lastAt).getTime() <= new Date(observedAt).getTime())) return null;
-    return <Typography variant='caption' component='span' sx={{ display: 'block' }}>
+    return <small className='coverage-hint'>
         {format.fill(observedAt ? text.stale : text.missing, { observer })}
-    </Typography>;
+    </small>;
 };
 
 export const useObserverErrors = (workspace?: Guid) =>
@@ -62,25 +62,25 @@ export const ObserverErrorLedger = ({ result, characters, showEmpty = true }: {
     const rows = (result.data ?? []).filter(row => names.has(row.id.toString()));
     if (!showEmpty && rows.length === 0 && result.isSuccess) return null;
     return (
-        <Stack component='section' gap={1}>
-            <Typography variant='h6' component='h2'>{text.title}</Typography>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+        <section className='coverage-section'>
+            <h2 className='coverage-section__heading'>{text.title}</h2>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={rows.length === 0} emptyMessage={text.empty}>
-                <Typography color='text.secondary'>{text.note}</Typography>
-                {rows.map(row => <Box key={row.id.toString()}>
-                    <Typography component='h3' fontWeight={700}>{names.get(row.id.toString())}</Typography>
-                    <Box component='ul' sx={{ m: 0, pl: 2 }}>
+                <p className='coverage-section__note'>{text.note}</p>
+                {rows.map(row => <div key={row.id.toString()}>
+                    <h3 className='coverage-section__subheading'>{names.get(row.id.toString())}</h3>
+                    <ul className='coverage-list'>
                         {row.snapshot.rows.map(failure => <li key={failure.observer}>
-                            <Typography variant='body2' component='span'>
+                            <span className='coverage-list__item'>
                                 {failure.observer}: {failure.message === 'Restricted client value' ? text.restricted : text.lua}
                                 {' · '}{format.fill(text.interval, { count: failure.count, first: format.dateTime(failure.firstAt),
                                     last: format.dateTime(failure.lastAt), addon: failure.addonVersion ?? text.unknown, client: failure.clientBuild ?? text.unknown })}
-                            </Typography>
+                            </span>
                         </li>)}
-                    </Box>
-                </Box>)}
+                    </ul>
+                </div>)}
             </QueryState>
-        </Stack>
+        </section>
     );
 };
 

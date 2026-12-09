@@ -42,6 +42,7 @@ public class when_importing_a_new_batch : Specification
         .Select(fact => fact.Event.Content.GetType()).ToArray().ShouldEqual(new[]
         {
             typeof(AccountExportImported), typeof(CharacterObserved), typeof(InventorySectionObserved), typeof(InventorySectionObserved),
-            typeof(EquipmentObserved), typeof(ProfessionsObserved), typeof(CurrencyObserved)
+            typeof(EquipmentObserved), typeof(ProfessionsObserved), typeof(CurrencyObserved),
+            typeof(QuestStateObserved), typeof(ReputationObserved), typeof(AttunementStateObserved)
         });
 }

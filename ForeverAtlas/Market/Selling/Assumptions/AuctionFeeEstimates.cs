@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Ledger.AuctionMail;
 using ForeverAtlas.Market.Selling.Preferences;
@@ -37,7 +38,7 @@ internal sealed class AuctionFeeEstimates(SellPreferences preferences, DateTimeO
     }
 
     static bool HasDepositEvidence(AuctionMailOutcome row) => row is
-        { ItemId: > 0, Quantity: > 0, DepositCopper: >= 0 and <= VendorFloorQuote.MaxSafeCopper };
+        { ItemId.Value: > 0, Quantity: > 0, DepositCopper: >= 0 and <= VendorFloorQuote.MaxSafeCopper };
 
     internal int CutFor(string market) => RecordedFor(market)?.CutBasisPoints ?? Model.CutBasisPoints;
 
@@ -55,7 +56,7 @@ internal sealed class AuctionFeeEstimates(SellPreferences preferences, DateTimeO
         ? invoices.GetValueOrDefault((market, item, (int)units)) : null;
 
     long? VendorFor(string market, int item) =>
-        preferences.VendorPrices.FirstOrDefault(row => row.Market == market && row.ItemId == item && row.RecordedAt <= asOf)?.UnitCopper
+        preferences.VendorPrices.FirstOrDefault(row => row.Market?.Value == market && row.ItemId?.Value == item && row.RecordedAt <= asOf)?.UnitCopper
         ?? (vendorValues.TryGetValue(item, out var copper) ? copper : null);
 
     AuctionFeeAssumptions Model => preferences.AuctionAssumptions ?? AuctionFeeAssumptions.Default;

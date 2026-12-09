@@ -1,4 +1,6 @@
-using ForeverAtlas.Connector;
+extern alias connector;
+
+using WorkspaceErasureCleanup = connector::ForeverAtlas.Connector.WorkspaceErasureCleanup;
 
 namespace ForeverAtlas.Specs.Workspaces.Workspace.Erasure;
 

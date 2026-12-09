@@ -93,7 +93,7 @@ public record CharacterQuestTriage(CharacterId Id, DateTimeOffset? ActiveObserve
             .OrderByDescending(row => row.ObservedAt).ThenBy(row => row.Id != id).ThenBy(row => row.Id.Value).FirstOrDefault();
         var watched = watches.FirstOrDefault(row => row.Id == (active.Log?.Id ?? history?.Id));
         var readings = ReadyReadings(watched, active.At ?? history?.ObservedAt, now);
-        return new(id, active.At, history?.ObservedAt, Entries(active.Log, history, readings));
+        return new(id, active.At, history?.ObservedAt, BuildEntries(active.Log, history, readings));
     }
 
     static (QuestJournal? Log, DateTimeOffset? At) LatestActiveLog(CharacterId id, IEnumerable<QuestJournal> logs, DateTimeOffset now) =>
@@ -108,7 +108,7 @@ public record CharacterQuestTriage(CharacterId Id, DateTimeOffset? ActiveObserve
         (watched?.Evidence.Rows ?? []).Where(row => row.InLog == true && row.Ready.HasValue && row.At >= observedAt && row.At <= now)
             .ToDictionary(row => row.QuestId);
 
-    static QuestTriageEntry[] Entries(QuestJournal? log, QuestObjectiveHistory? history, Dictionary<int, WatchedQuestReading> readings)
+    static QuestTriageEntry[] BuildEntries(QuestJournal? log, QuestObjectiveHistory? history, Dictionary<int, WatchedQuestReading> readings)
     {
         var objectives = (history?.Windows ?? []).ToDictionary(window => window.QuestId);
         var names = (log?.ActiveNames ?? []).Where(row => !string.IsNullOrWhiteSpace(row.Name))

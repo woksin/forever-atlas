@@ -1,4 +1,4 @@
-import { defineTranslations } from '@cratis/arc.react';
+import { defineTranslations } from '@cratis/arc/localization';
 
 export const questItemNeedText = defineTranslations('en', {
     title: 'Quest objectives across alts', empty: 'No quest objectives in the last observations.',

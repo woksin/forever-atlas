@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -26,7 +27,7 @@ public record AuctionMailOutcome(
 {
     public static AuctionMailOutcome? Reduce(WorkspaceItemRemoved removed, AuctionMailOutcome? current) => null;
 
-    public int? ItemId { get; init; }
+    public ItemKey? ItemId { get; init; }
 
     public DateTimeOffset? MailExpiresAt { get; init; }
 
@@ -44,7 +45,7 @@ public record AuctionMailOutcome(
             sale.Net.Value,
             sale.IsPending,
             sale.ObservedAt,
-            sale.IsDemo) { ItemId = sale.ItemId, MailExpiresAt = sale.MailExpiresAt };
+            sale.IsDemo) { ItemId = sale.ItemId is { } item ? new(item) : null, MailExpiresAt = sale.MailExpiresAt };
 
     public static AuctionMailOutcome Reduce(PersonalAuctionPurchaseObserved purchase, AuctionMailOutcome? current, EventContext context) =>
         current ?? new(
@@ -60,5 +61,5 @@ public record AuctionMailOutcome(
             -purchase.Cost.Value,
             false,
             purchase.ObservedAt,
-            purchase.IsDemo) { ItemId = purchase.ItemId, MailExpiresAt = purchase.MailExpiresAt };
+            purchase.IsDemo) { ItemId = purchase.ItemId is { } item ? new(item) : null, MailExpiresAt = purchase.MailExpiresAt };
 }

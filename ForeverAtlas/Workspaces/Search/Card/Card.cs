@@ -4,6 +4,7 @@ using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Professions.Matrix.Records;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -27,7 +28,7 @@ public record EntityCard
 {
     public required WorkspaceId WorkspaceId { get; init; }
     public required string Kind { get; init; }
-    public required string Key { get; init; }
+    public required EntityCardKey Key { get; init; }
     public required string Name { get; init; }
     public bool IsDemo { get; init; }
 
@@ -38,16 +39,16 @@ public record EntityCard
     public required EntityCardReference[] NeededBy { get; init; }
 
     /// <summary>The gold a character carried when last observed. Other kinds have no value recorded.</summary>
-    public long? WorthCopper { get; init; }
+    public Copper? WorthCopper { get; init; }
     public DateTimeOffset? WorthObservedAt { get; init; }
 
     /// <summary>What is due: timers with their ready time and status, and goal deadlines. Soonest first, unknown times last.</summary>
     public required EntityCardDue[] Due { get; init; }
 
     public static async Task<EntityCard?> EntityCardOf(
-        WorkspaceId workspaceId, string kind, string key, IReadModels models, TimeProvider clock)
+        WorkspaceId workspaceId, string kind, EntityCardKey key, IReadModels models, TimeProvider clock)
     {
-        if (workspaceId is null || workspaceId.Value == Guid.Empty || !Guid.TryParse(key, out var id) || id == Guid.Empty) return null;
+        if (workspaceId is null || workspaceId.Value == Guid.Empty || !Guid.TryParse(key?.Value, out var id) || id == Guid.Empty) return null;
         if (await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false }) return null;
 
         var characters = await PinnedSections.Current(workspaceId, models);
@@ -89,7 +90,7 @@ public record EntityCard
             IsDemo = character.IsDemo,
             Where = [],
             NeededBy = [.. owned.Select(GoalReference)],
-            WorthCopper = character.CurrencyCopper?.Value,
+            WorthCopper = character.CurrencyCopper,
             WorthObservedAt = character.CurrencyCopper is null ? null : character.CurrencyObservedAt,
             Due = Ordered(due)
         };

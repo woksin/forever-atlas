@@ -3,6 +3,7 @@ using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Prices.SourceObservations;
 using ForeverAtlas.Market.Sources.Preferences;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Staleness;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
@@ -15,12 +16,12 @@ namespace ForeverAtlas.Inventory.Valuation.CostBasis;
 public record ItemCostBasis(WorkspaceId WorkspaceId, int ItemId, string MarketKey, long? AverageUnitCopper,
     AcquisitionSourceSummary[] Sources, CostBasisAsk? Ask, long? LowMarginUnitCopper, long? HighMarginUnitCopper)
 {
-    public static ISubject<ItemCostBasis> CostBasisForItem(WorkspaceId workspaceId, int itemId, string marketKey,
+    public static ISubject<ItemCostBasis> CostBasisForItem(WorkspaceId workspaceId, ItemKey itemId, MarketKey marketKey,
         IReadModels models, TimeProvider clock)
     {
-        MarketKey key = marketKey ?? string.Empty;
-        var empty = new ItemCostBasis(workspaceId, itemId, key.Value, null, [], null, null, null);
-        if (workspaceId is null || workspaceId == WorkspaceId.NotSet || itemId <= 0)
+        var key = marketKey ?? Market.MarketKey.NotSet;
+        var empty = new ItemCostBasis(workspaceId, itemId?.Value ?? 0, key.Value, null, [], null, null, null);
+        if (workspaceId is null || workspaceId == WorkspaceId.NotSet || itemId is null or { Value: <= 0 })
         {
             return Observable.Return(empty).AsLiveQuery();
         }

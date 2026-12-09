@@ -1,6 +1,7 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Progression.Raids.Plans;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Raids.Cancellation;
 
@@ -25,5 +26,6 @@ public class CancelRaidPlanValidator : CommandValidator<CancelRaidPlan>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("raid-plan-cancelled")]
 public record RaidPlanCancelled(RaidPlanCancelReason Reason);

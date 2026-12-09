@@ -1,39 +1,40 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Button, Surface, TextInput } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { SetTrackedWeaponType, WeaponSkillsForCharacter } from './Tracking';
+import { TrackingFormViewModel } from './TrackingFormViewModel';
 import { weaponSkillsText } from './weaponSkillsText';
+import './weaponSkills.css';
 
 type Character = { workspaceId: Guid; characterId: Guid };
 
-const TrackingForm = ({ workspaceId, characterId, tracked }: Character & { tracked: string }) => {
+const TrackingForm = withViewModel<TrackingFormViewModel, Character & { tracked: string }>(TrackingFormViewModel, ({ viewModel: form, props: { workspaceId, characterId, tracked } }) => {
     const text = useTranslation(weaponSkillsText);
-    const [draft, setDraft] = useState<string>();
-    const [command, setValues] = SetTrackedWeaponType.use();
-    const { run, busy, errors } = useCommandRunner(text.failed);
-    const name = draft ?? tracked;
-    const save = async () => {
-        if (await run(async () => {
-            setValues({ workspaceId, characterId, weaponType: name.trim() });
-            return { isSuccess: (await command.execute()).isSuccess };
-        })) setDraft(undefined);
-    };
+    const ids = useId();
+    const trackCommand = SetTrackedWeaponType.use();
+    const { busy, errors } = form;
+    const name = form.draft ?? tracked;
+    const save = () => form.save(workspaceId, characterId, tracked, trackCommand, text.failed);
 
-    return <Stack component='form' spacing={1} onSubmit={event => { event.preventDefault(); void save(); }}>
-        <TextField size='small' label={text.track} helperText={text.trackHelp} value={name} disabled={busy}
-            slotProps={{ htmlInput: { maxLength: 96 } }} onChange={event => setDraft(event.target.value)} />
-        <Button type='submit' variant='outlined' disabled={busy || name.trim() === tracked} sx={{ alignSelf: 'start' }}>{text.save}</Button>
-        {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
-    </Stack>;
-};
+    return <form className='weapon-skills__form' onSubmit={event => { event.preventDefault(); void save(); }}>
+        <div className='weapon-skills__field'>
+            <label htmlFor={`${ids}-track`}>{text.track}</label>
+            <TextInput id={`${ids}-track`} value={name} disabled={busy} maxLength={96} aria-describedby={`${ids}-track-hint`} onChange={value => form.edit(value)} />
+            <p id={`${ids}-track-hint`} className='weapon-skills__caption'>{text.trackHelp}</p>
+        </div>
+        <Button className='weapon-skills__save' type='submit' variant='outline' disabled={busy || name.trim() === tracked} label={text.save} />
+        {errors.map(error => <div key={error} role='alert'><Message severity='error' text={error} live={false} /></div>)}
+    </form>;
+});
 
 export const WeaponSkillsPanel = ({ workspaceId, characterId, isDemo, canEdit }: Character & { isDemo: boolean; canEdit: boolean }) => {
     const text = useTranslation(weaponSkillsText);
@@ -44,28 +45,28 @@ export const WeaponSkillsPanel = ({ workspaceId, characterId, isDemo, canEdit }:
     const name = row?.trackedWeaponType;
     const visit = row?.untrainedAt;
 
-    return <Paper component='section' variant='outlined' sx={{ p: 2 }}>
-        <Stack spacing={1}>
-            <Typography component='h2' variant='h6'>{text.title}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.method}</Typography>
-            {isDemo && skills && <Typography variant='caption'>{text.synthetic}</Typography>}
-            <QueryState {...result} isEmpty={!row}>
+    return <Surface as='section' className='weapon-skills'>
+        <div className='weapon-skills__stack'>
+            <h2 className='weapon-skills__title'>{text.title}</h2>
+            <p className='weapon-skills__text weapon-skills__text--secondary'>{text.method}</p>
+            {isDemo && skills && <span className='weapon-skills__caption weapon-skills__caption--plain'>{text.synthetic}</span>}
+            <QueryState {...result} hasData={result.hasData} isEmpty={!row}>
                 {skills ? <>
-                    <Typography variant='caption' color='text.secondary'>{format.fill(text.age, { age: formatRelative(skills.observedAt, undefined, format.locale) })}</Typography>
-                    <Stack component='ul' spacing={0.25} sx={{ my: 0, pl: 3 }}>
-                        {skills.lines.map(line => <Typography key={JSON.stringify([line.header, line.name])} component='li' variant='body2'>
+                    <span className='weapon-skills__caption'>{format.fill(text.age, { age: formatRelative(skills.observedAt, undefined, format.locale) })}</span>
+                    <ul className='weapon-skills__lines'>
+                        {skills.lines.map(line => <li key={JSON.stringify([line.header, line.name])} className='weapon-skills__text'>
                             {format.fill(text.line, {
                                 name: line.name, header: line.header,
                                 rank: line.maxRank == null ? format.number(line.rank) : `${format.number(line.rank)} / ${format.number(line.maxRank)}`,
                             })}
-                        </Typography>)}
-                    </Stack>
-                </> : <Typography variant='body2'>{text.noSkills}</Typography>}
-                {name && (visit ? <Alert severity='info'>{format.fill(text.untrained, {
+                        </li>)}
+                    </ul>
+                </> : <p className='weapon-skills__text'>{text.noSkills}</p>}
+                {name && (visit ? <div role='alert'><Message severity='info' live={false} text={format.fill(text.untrained, {
                     name, trainer: visit.trainer, age: formatRelative(visit.at, undefined, format.locale),
-                })}</Alert> : <Typography variant='body2'>{format.fill(text.unknown, { name })}</Typography>)}
+                })} /></div> : <p className='weapon-skills__text'>{format.fill(text.unknown, { name })}</p>)}
                 {canEdit && <TrackingForm workspaceId={workspaceId} characterId={characterId} tracked={name ?? ''} />}
             </QueryState>
-        </Stack>
-    </Paper>;
+        </div>
+    </Surface>;
 };

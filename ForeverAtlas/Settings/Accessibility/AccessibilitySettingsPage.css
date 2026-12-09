@@ -1,0 +1,77 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.accessibility-settings {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.accessibility-settings__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.accessibility-settings__heading {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.accessibility-settings__note {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.accessibility-settings__note--small {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.accessibility-settings__help {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.accessibility-settings__switch {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.accessibility-settings__form {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    max-inline-size: 520px;
+}
+
+.accessibility-settings__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.accessibility-settings__actions > button {
+    inline-size: 100%;
+}
+
+.accessibility-settings__anchor {
+    scroll-margin-top: 72px;
+}
+
+@media (min-width: 600px) {
+    .accessibility-settings__actions {
+        flex-direction: row;
+    }
+
+    .accessibility-settings__actions > button {
+        inline-size: auto;
+    }
+}
+
+@media (min-width: 900px) {
+    .accessibility-settings__anchor {
+        scroll-margin-top: 80px;
+    }
+}

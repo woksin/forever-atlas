@@ -1,0 +1,117 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Text is sized from --cratis-font-size-* tokens or em so the text scale preference applies. */
+
+.portfolio-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.portfolio-title {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.portfolio-text {
+    margin: 0;
+}
+
+.portfolio-secondary {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
+.portfolio-caption {
+    display: block;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.portfolio-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.portfolio-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+@media (min-width: 600px) {
+    .portfolio-form--row {
+        flex-direction: row;
+        flex-wrap: wrap;
+        align-items: flex-start;
+    }
+}
+
+.portfolio-table-region {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+}
+
+.portfolio-table--wide {
+    min-inline-size: 1220px;
+}
+
+.portfolio-table__end {
+    text-align: right !important;
+}
+
+.portfolio-table__numeric {
+    font-variant-numeric: tabular-nums;
+}
+
+.portfolio-table__note {
+    padding: 8px 16px;
+    border-top: 1px solid var(--cratis-surface-border, CanvasText);
+}
+
+.portfolio-signed {
+    font-variant-numeric: tabular-nums;
+    color: var(--cratis-text-color-secondary);
+}
+
+.portfolio-signed[data-sign='positive'] {
+    color: var(--cratis-success-text);
+}
+
+.portfolio-signed[data-sign='negative'] {
+    color: var(--cratis-danger-text);
+}
+
+.portfolio-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.portfolio-card {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 220px;
+    gap: 4px;
+    padding: 12px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+    background-color: var(--cratis-surface-card, Canvas);
+    color: var(--cratis-text-color, CanvasText);
+}
+
+.portfolio-card__value {
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+    font-variant-numeric: tabular-nums;
+}
+
+.portfolio-caption--inline {
+    display: inline;
+}

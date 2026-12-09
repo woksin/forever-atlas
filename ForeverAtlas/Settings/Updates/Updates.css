@@ -1,0 +1,50 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.installed-versions {
+    margin: 0;
+}
+
+.installed-versions dt {
+    margin: 0;
+}
+
+.installed-versions dd {
+    margin: 0 0 8px;
+    color: var(--cratis-text-color-secondary);
+}
+
+.installed-versions__scanned {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.release-check {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 16px;
+}
+
+.release-check__manual {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.release-check__help {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
+.release-check__line {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.release-check__detail {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}

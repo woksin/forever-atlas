@@ -6,6 +6,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Gear.GoalClosing;
 
@@ -13,7 +14,7 @@ namespace ForeverAtlas.Progression.Gear.GoalClosing;
 /// Closes the open goal of a slot. Closing as acquired is the user's statement; observed ownership is shown separately.
 /// </summary>
 [Command]
-public record CloseGearUpgradeGoal(WorkspaceId WorkspaceId, CharacterId CharacterId, int Slot, GearGoalCloseReason Reason) : ICanProvideEventSourceId
+public record CloseGearUpgradeGoal(WorkspaceId WorkspaceId, CharacterId CharacterId, GearSlot Slot, GearGoalCloseReason Reason) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
 
@@ -23,7 +24,7 @@ public record CloseGearUpgradeGoal(WorkspaceId WorkspaceId, CharacterId Characte
             ? Event()
             : ValidationResult.Error("Character not found in this workspace.", [nameof(CharacterId)]);
 
-    internal GearUpgradeGoalClosed Event() => new(Slot, Reason);
+    internal GearUpgradeGoalClosed Event() => new(Slot.Value, Reason);
 }
 
 public class CloseGearUpgradeGoalValidator : CommandValidator<CloseGearUpgradeGoal>
@@ -32,10 +33,13 @@ public class CloseGearUpgradeGoalValidator : CommandValidator<CloseGearUpgradeGo
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.Slot).InclusiveBetween(1, 19);
+        RuleFor(command => command.Slot == null ? 0 : command.Slot.Value)
+            .InclusiveBetween(1, 19)
+            .OverridePropertyName(nameof(CloseGearUpgradeGoal.Slot));
         RuleFor(command => command.Reason).IsInEnum().NotEqual(GearGoalCloseReason.Superseded);
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("gear-upgrade-goal-closed")]
 public record GearUpgradeGoalClosed(int Slot, GearGoalCloseReason Reason);

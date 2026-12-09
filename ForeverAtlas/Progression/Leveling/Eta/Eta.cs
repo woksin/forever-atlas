@@ -14,9 +14,6 @@ namespace ForeverAtlas.Progression.Leveling.Eta;
 [ReadModel]
 public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bool IsDemo, LevelPace PlayedTime, LevelPace CalendarTime)
 {
-    // The supported WoW Forever cap is documented in docs/product/ADDON_LANDSCAPE.md §2 (see ADR 0156).
-    internal const int ForeverLevelCap = 60;
-
     public XpActivityPace? ActivityPace { get; init; }
 
     public static ISubject<IEnumerable<LevelingEta>> LevelingEtaForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
@@ -46,7 +43,7 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
         var moments = journey?.Moments ?? [];
         var reachedAt = ReachedAt(snapshots, moments);
         var (level, observedAt) = LatestHighestLevel(character, snapshots, moments);
-        return (new(character.Id, level, level > ForeverLevelCap ? null : ForeverLevelCap, character.IsDemo,
+        return (new(character.Id, level, level > TargetLevel.Cap ? null : TargetLevel.Cap, character.IsDemo,
             LevelPace.FromConsecutiveStarts(PlayedTimeRules.PlayedAtLevelStart(snapshots), (from, to) => to.Seconds - from.Seconds, start => start.ObservedAt),
             LevelPace.FromConsecutiveStarts(reachedAt, (from, to) => (to - from).TotalSeconds, start => start)), observedAt);
     }

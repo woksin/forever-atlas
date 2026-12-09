@@ -5,6 +5,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Ledger.Gdkp.Revising;
 
@@ -26,15 +27,16 @@ public class ReviseGdkpCashValidator : CommandValidator<ReviseGdkpCash>
 {
     public ReviseGdkpCashValidator()
     {
-        RuleFor(command => command.EntryId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor<LedgerEntryId>(command => command.EntryId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Raid).Must(GdkpCash.ValidRaid);
-        RuleFor(command => command.RaidDate).Must(GdkpRaidDate.IsValid);
+        RuleFor<GdkpRaidName>(command => command.Raid).Must(GdkpCash.ValidRaid);
+        RuleFor<GdkpRaidDate>(command => command.RaidDate).Must(GdkpRaidDate.IsValid);
         RuleFor(command => command.Direction).IsInEnum();
-        RuleFor(command => command.Amount).Must(GdkpCash.ValidAmount);
+        RuleFor<Copper>(command => command.Amount).Must(GdkpCash.ValidAmount);
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("gdkp-cash-revised")]
 public record GdkpCashRevised(CharacterId? CharacterId, GdkpRaidName Raid, GdkpRaidDate RaidDate, CashDirection Direction, Copper Amount)
 {

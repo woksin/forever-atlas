@@ -1,0 +1,56 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.combat-log-upload {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.combat-log-upload__text,
+.combat-log-panel__heading,
+.combat-log-panel__line {
+    margin: 0;
+}
+
+.combat-log-upload__file {
+    overflow-wrap: anywhere;
+}
+
+.combat-log-upload__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    inline-size: 100%;
+}
+
+.combat-log-upload__field textarea {
+    inline-size: 100%;
+    box-sizing: border-box;
+    resize: vertical;
+}
+
+.combat-log-upload__help {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.combat-log-panel__unverified {
+    margin: 0;
+    color: var(--cratis-warning-text);
+}
+
+.combat-log-panel__raid {
+    border-block-start: 1px solid var(--cratis-surface-border);
+    margin-block-start: 8px;
+    padding-block-start: 8px;
+}
+
+.combat-log-panel__file {
+    padding: 12px;
+}
+
+.combat-log-panel__heading {
+    font-weight: var(--cratis-type-weight-semibold);
+}

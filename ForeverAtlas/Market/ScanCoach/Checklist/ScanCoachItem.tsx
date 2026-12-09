@@ -2,7 +2,6 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Paper, Stack, Typography } from '@mui/material';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { ItemLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -11,6 +10,7 @@ import { dealLabel } from '../../Deals/dealText';
 import { dealWatchText } from '../../Deals/Watching/dealWatchText';
 import type { ScanChecklistItem } from './Checklist';
 import { scanCoachText } from './scanCoachText';
+import '../ScanCoachViews.css';
 
 interface ScanCoachItemProps {
     item: ScanChecklistItem;
@@ -33,16 +33,16 @@ export const ScanCoachItem = ({ item, names, fallbackName, asOf }: ScanCoachItem
         }) : text.unknownScan;
     const reasons = [item.isWatched ? text.watched : null, item.isStocked ? text.stocked : null].filter(Boolean).join(' · ');
 
-    return <Paper component='li' variant='outlined' sx={{ listStyle: 'none', p: 1.5 }}>
-        <Stack spacing={0.5}>
-            <Typography variant='subtitle2'><ItemLabel itemId={item.itemId} names={names} fallback={fallbackName} /> · {reasons}</Typography>
-            <Typography variant='body2'>{lastScan}</Typography>
+    return <li className='scan-coach__item'>
+        <div className='scan-coach__item-body'>
+            <span className='scan-coach__item-title'><ItemLabel itemId={item.itemId} names={names} fallback={fallbackName} /> · {reasons}</span>
+            <span>{lastScan}</span>
             <PriceHistoryLabel depth={item.historyDepth} />
-            <Typography variant='body2'>{item.valueAtStakeCopper == null ? text.unknownValue
-                : format.fill(text.value, { value: formatCopper(item.valueAtStakeCopper, format.locale) })}</Typography>
-            {item.pricedQuantity != null && item.stockObservedAt != null && <Typography variant='body2' color='text.secondary'>
+            <span>{item.valueAtStakeCopper == null ? text.unknownValue
+                : format.fill(text.value, { value: formatCopper(item.valueAtStakeCopper, format.locale) })}</span>
+            {item.pricedQuantity != null && item.stockObservedAt != null && <span className='scan-coach__muted'>
                 {format.fill(text.pricedStock, { count: item.pricedQuantity, age: age(item.stockObservedAt) })}
-            </Typography>}
-        </Stack>
-    </Paper>;
+            </span>}
+        </div>
+    </li>;
 };

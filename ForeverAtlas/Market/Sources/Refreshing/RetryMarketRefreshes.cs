@@ -4,6 +4,7 @@ using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Providers.AuctionHouseTk;
 using ForeverAtlas.Market.Sources.Health;
+using Microsoft.Extensions.Options;
 
 namespace ForeverAtlas.Market.Sources.Refreshing;
 
@@ -37,7 +38,8 @@ internal sealed class RetryMarketRefreshes(IServiceScopeFactory scopes, IChronic
         var services = scope.ServiceProvider;
         var registry = services.GetRequiredService<MarketProviderRegistry>();
         if (registry.Find(AuctionHouseTkProvider.Id)?.Descriptor is not { Policy.Enabled: true } source) return;
-        var store = await chronicle.GetEventStore(chronicle.Options.EventStore, EventStoreNamespaceName.Default).WaitAsync(token);
+        var options = services.GetRequiredService<IOptions<ChronicleAspNetCoreOptions>>().Value;
+        var store = await chronicle.GetEventStore(options.EventStore, EventStoreNamespaceName.Default).WaitAsync(token);
         var models = store.ReadModels;
         var health = await models.Current<SourceHealth>(row => row.ProviderId == source.Id).WaitAsync(token);
         if (RefreshRetry.For(source, [.. health]) is not { NextRetryAt: { } due } retry || due > clock.GetUtcNow()) return;

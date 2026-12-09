@@ -1,10 +1,14 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Monads;
+using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Content.Corrections.KnowledgeCorrections;
+
+public record CorrectionProposedValue(string Value) : ConceptAs<string>(Value);
+
+public record CorrectionProposer(string Value) : ConceptAs<string>(Value);
 
 /// <summary>
 /// One step in a correction's life: what happened, who did it and when it was recorded.
@@ -21,7 +25,7 @@ public record KnowledgeCorrection(
     CorrectionId Id,
     WorkspaceId WorkspaceId,
     ContentSubject Target,
-    string FieldKey,
+    CorrectionFieldKey FieldKey,
     string? OriginalValue,
     string ProposedValue,
     IEnumerable<CorrectionEvidence> Evidence,
@@ -49,7 +53,7 @@ public record KnowledgeCorrection(
             new CorrectionId(Guid.Parse(context.EventSourceId.Value)),
             proposed.WorkspaceId,
             proposed.Target,
-            proposed.FieldKey,
+            new(proposed.FieldKey),
             FixtureCatalogValues.Original(proposed.Target, proposed.FieldKey),
             proposed.ProposedValue,
             proposed.Evidence,
@@ -81,25 +85,6 @@ public record KnowledgeCorrection(
             RejectionReason = rejected.Reason,
             Audit = [.. current.Audit, new(CorrectionAuditAction.Rejected, rejected.Reviewer, context.Occurred, rejected.Reason.ToString())]
         };
-
-    /// <summary>
-    /// Loads a correction only when it belongs to the workspace; a correction of another workspace is reported as unknown.
-    /// </summary>
-    internal static async Task<Result<KnowledgeCorrection, ValidationResult>> ProposedInWorkspace(CorrectionId id, WorkspaceId workspaceId, IReadModels readModels)
-    {
-        var correction = await readModels.GetInstanceById<KnowledgeCorrection>(id.Value);
-        if (correction is null || correction.Id == CorrectionId.NotSet || correction.WorkspaceId != workspaceId)
-        {
-            return ValidationResult.Error("The correction does not exist.", [nameof(CorrectionId)], state: "unknown-correction");
-        }
-
-        if (correction.Status != CorrectionStatus.Proposed)
-        {
-            return ValidationResult.Error($"Only a proposed correction can be reviewed; this one is {correction.Status}.", [nameof(CorrectionId)], state: "not-proposed");
-        }
-
-        return correction;
-    }
 }
 
 /// <summary>
@@ -109,13 +94,13 @@ public record KnowledgeCorrection(
 public record ProposeKnowledgeCorrection(
     WorkspaceId WorkspaceId,
     ContentSubject Target,
-    string FieldKey,
-    string ProposedValue,
+    CorrectionFieldKey? FieldKey,
+    CorrectionProposedValue ProposedValue,
     IEnumerable<CorrectionEvidence> Evidence,
-    string Proposer)
+    CorrectionProposer Proposer)
 {
     public (CorrectionId, KnowledgeCorrectionProposed) Handle([GeneratedValue] CorrectionId id) =>
-        (id, new(WorkspaceId, Target, FieldKey.Trim().ToLowerInvariant(), ProposedValue.Trim(), [.. Evidence.Select(e => e with { Value = e.Value.Trim() })], Proposer.Trim()));
+        (id, new(WorkspaceId, Target, FieldKey!.Value.Trim().ToLowerInvariant(), ProposedValue.Value.Trim(), [.. Evidence.Select(e => e with { Value = e.Value.Trim() })], Proposer.Value.Trim()));
 }
 
 public class ProposeKnowledgeCorrectionValidator : CommandValidator<ProposeKnowledgeCorrection>
@@ -132,15 +117,21 @@ public class ProposeKnowledgeCorrectionValidator : CommandValidator<ProposeKnowl
         RuleFor(command => command.Target).NotNull().DependentRules(() =>
         {
             RuleFor(command => command.Target.Kind).IsInEnum();
-            RuleFor(command => command.Target.Key).NotNull().Must(key => !string.IsNullOrWhiteSpace(key?.Value));
+            RuleFor<SubjectKey>(command => command.Target.Key).NotNull().Must(key => !string.IsNullOrWhiteSpace(key?.Value));
         });
         RuleFor(command => command.Target)
             .Must(target => target is not null && FixtureCatalogValues.Exists(target))
             .WithMessage("The catalog row does not exist.");
-        RuleFor(command => command.FieldKey).NotEmpty().MaximumLength(MaxFieldKeyLength)
-            .Matches("^[A-Za-z][A-Za-z0-9-]*$").WithMessage("A field key is letters, digits and hyphens, starting with a letter.");
-        RuleFor(command => command.ProposedValue).NotEmpty().MaximumLength(MaxValueLength);
-        RuleFor(command => command.Proposer).NotEmpty().MaximumLength(80);
+        RuleFor(command => command.FieldKey == null ? null : command.FieldKey.Value)
+            .NotEmpty().MaximumLength(MaxFieldKeyLength)
+            .Matches("^[A-Za-z][A-Za-z0-9-]*$").WithMessage("A field key is letters, digits and hyphens, starting with a letter.")
+            .OverridePropertyName(nameof(ProposeKnowledgeCorrection.FieldKey));
+        RuleFor(command => command.ProposedValue == null ? null : command.ProposedValue.Value)
+            .NotEmpty().MaximumLength(MaxValueLength)
+            .OverridePropertyName(nameof(ProposeKnowledgeCorrection.ProposedValue));
+        RuleFor(command => command.Proposer == null ? null : command.Proposer.Value)
+            .NotEmpty().MaximumLength(80)
+            .OverridePropertyName(nameof(ProposeKnowledgeCorrection.Proposer));
         RuleFor(command => command.Evidence)
             .Must(evidence => evidence is not null && evidence.Take(MaxEvidence + 1).Count() is >= 1 and <= MaxEvidence)
             .WithMessage($"A correction cites 1 to {MaxEvidence} pieces of evidence.")

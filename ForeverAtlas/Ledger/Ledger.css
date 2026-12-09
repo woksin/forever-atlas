@@ -1,0 +1,239 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.ledger-page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.ledger-page__title,
+.ledger-heading,
+.ledger-subheading {
+    margin: 0;
+}
+
+.ledger-page__title {
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.ledger-heading {
+    font-size: 1.35em;
+    font-weight: 500;
+}
+
+.ledger-subheading {
+    font-size: 1.15em;
+    font-weight: 500;
+}
+
+.ledger-text {
+    margin: 0;
+}
+
+.ledger-text--secondary,
+.ledger-caption--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.ledger-caption {
+    margin: 0;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.ledger-caption--error {
+    color: var(--cratis-danger-background);
+}
+
+.ledger-body-small {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.ledger-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.ledger-download-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ledger-panel[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    min-inline-size: 0;
+}
+
+.ledger-panel--roomy[data-cratis-part='root'] {
+    gap: 12px;
+}
+
+.ledger-panel--block[data-cratis-part='root'] {
+    display: block;
+}
+
+.ledger-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.ledger-figure[data-cratis-part='root'] {
+    flex-grow: 1;
+    min-inline-size: 190px;
+    padding: 12px;
+}
+
+.ledger-figure__label {
+    font-size: var(--cratis-font-size-xs);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cratis-text-color-secondary);
+}
+
+.ledger-figure__value {
+    font-size: 1.15em;
+    font-weight: 500;
+}
+
+.ledger-figure__note {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.ledger-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.ledger-sample {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.ledger-chip--inline {
+    margin-inline-start: 8px;
+}
+
+.ledger-chip--income {
+    border-color: var(--cratis-success-background);
+}
+
+.ledger-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+}
+
+.ledger-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 8px;
+}
+
+.ledger-form__native {
+    min-block-size: 2.25em;
+    padding: 4px 8px;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+    font: inherit;
+}
+
+.ledger-form__native[aria-invalid='true'] {
+    border-color: var(--cratis-red-500);
+}
+
+.ledger-form__wide {
+    inline-size: 100%;
+}
+
+.ledger-form > .labeled-field,
+.ledger-form > button {
+    inline-size: 100%;
+}
+
+@media (min-width: 600px) {
+    .ledger-panel[data-cratis-part='root'] {
+        padding: 16px;
+    }
+
+    .ledger-form > .labeled-field,
+    .ledger-form > button {
+        inline-size: auto;
+    }
+}
+
+.ledger-scroll {
+    min-inline-size: 0;
+    overflow-x: auto;
+}
+
+.ledger-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.ledger-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: start;
+    font-weight: normal;
+}
+
+.ledger-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+:root[data-density='compact'] .ledger-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .ledger-table :is(th, td) {
+    padding-block: 14px;
+}
+
+@media (width < 600px) {
+    .ledger-table {
+        min-inline-size: 560px;
+    }
+
+    .ledger-table :is(th, td):first-child {
+        position: sticky;
+        inset-inline-start: 0;
+        z-index: 1;
+        background-color: var(--cratis-surface-card, Canvas);
+    }
+}
+
+.ledger-table__gold {
+    font-variant-numeric: tabular-nums;
+}
+
+.ledger-form__description {
+    flex-grow: 1;
+    min-inline-size: 200px;
+}
+
+.native-card-table-region.ledger-flows-viewport {
+    max-height: min(60dvh, 32rem);
+    overflow: auto;
+    overflow-anchor: none;
+}

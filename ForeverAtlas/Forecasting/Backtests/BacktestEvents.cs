@@ -1,4 +1,5 @@
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Forecasting.Backtests;
 
@@ -6,6 +7,7 @@ namespace ForeverAtlas.Forecasting.Backtests;
 /// A backtest was asked for. The period and the model versions are part of the request, so a result cannot be
 /// presented for a different window than the one that was run.
 /// </summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("backtest-requested")]
 public record BacktestRequested(
     WorkspaceId WorkspaceId,
@@ -20,6 +22,7 @@ public record BacktestRequested(
 /// Metrics of a finished backtest. Holds aggregates only, never the observed prices; every model is included,
 /// also those that did no better than naive.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("backtest-completed")]
 public record BacktestCompleted(
     IEnumerable<BacktestItemResult> Items,
@@ -27,6 +30,7 @@ public record BacktestCompleted(
     bool IsFixture,
     string SourceLabel);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("backtest-failed")]
 public record BacktestFailed(BacktestFailureReason Reason);
 

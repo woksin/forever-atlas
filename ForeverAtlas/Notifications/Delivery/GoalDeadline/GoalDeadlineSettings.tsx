@@ -1,55 +1,81 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { FormEvent, useState } from 'react';
-import { Alert, Button, Stack, TextField, Typography } from '@mui/material';
+import { useId, useRef, type FormEvent } from 'react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useTranslation } from '@cratis/arc.react';
+import { asCommandFormField, CommandForm, type CommandFormHandle, type WrappedFieldProps } from '@cratis/arc.react/commands';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
 import { notificationsText } from '../../notificationsText';
 import { SetGoalDeadlineLead } from './GoalDeadline';
+import { GoalDeadlineLeadViewModel, parseLeadDays } from './GoalDeadlineLeadViewModel';
 import { useGoalDeadlineLead } from './useGoalDeadlineLead';
 
-const DeadlineLeadForm = ({ workspaceId, leadDays }: { workspaceId: Guid; leadDays: number }) => {
-    const { goalDeadlines: text } = useTranslation(notificationsText);
-    const [command] = SetGoalDeadlineLead.use();
-    const [edit, setEdit] = useState<string>();
-    const [status, setStatus] = useState<'idle' | 'saving' | 'saved' | 'failed'>('idle');
-    const value = edit ?? String(leadDays);
-    const days = Number(value);
-    const valid = Number.isInteger(days) && days >= 1 && days <= 365;
-    const saving = status === 'saving';
+interface LeadDaysInputProps extends WrappedFieldProps<number | undefined> {
+    draft: string;
+    hint: string;
+    disabled: boolean;
+    onDraftChange: (draft: string) => void;
+}
 
-    const save = async (event: FormEvent<HTMLFormElement>) => {
+const LeadDaysField = asCommandFormField<LeadDaysInputProps>(function LeadDaysInput({
+    id, draft, hint, disabled, required, onChange, onBlur, onDraftChange,
+}) {
+    const hintId = useId();
+    return <>
+        <div>
+            <input id={id} type='number' min={1} max={365} step={1} value={draft}
+                required={required} disabled={disabled} aria-describedby={hintId} onBlur={onBlur}
+                onChange={event => {
+                    const next = event.currentTarget.value;
+                    onDraftChange(next);
+                    onChange(parseLeadDays(next));
+                }} />
+        </div>
+        <small id={hintId}>{hint}</small>
+    </>;
+}, { defaultValue: undefined });
+
+const DeadlineLeadForm = withViewModel<GoalDeadlineLeadViewModel, { workspaceId: Guid; leadDays: number }>(
+    GoalDeadlineLeadViewModel, ({ viewModel, props: { workspaceId, leadDays } }) => {
+    const { goalDeadlines: text } = useTranslation(notificationsText);
+    const formRef = useRef<CommandFormHandle>(null);
+    const { edit, status, saving } = viewModel;
+    const draft = viewModel.draft(leadDays);
+    const canSave = viewModel.canSave(leadDays);
+
+    const save = (event: FormEvent<HTMLDivElement>) => {
+        if (!(event.target instanceof HTMLFormElement)) return;
+        // Arc's native submit uses noValidate and does not catch a rejected execution.
         event.preventDefault();
-        if (saving || !valid || days === leadDays) return;
-        setStatus('saving');
-        command.workspaceId = workspaceId;
-        command.leadDays = days;
-        try {
-            setStatus((await command.execute()).isSuccess ? 'saved' : 'failed');
-        } catch {
-            setStatus('failed');
-        }
+        event.stopPropagation();
+        if (!event.target.reportValidity()) return;
+        void viewModel.save(formRef.current, leadDays);
     };
 
     return (
-        <Stack component='form' gap={1.5} alignItems='flex-start' onSubmit={save}>
-            <Typography component='h3' variant='h6'>{text.title}</Typography>
-            <TextField type='number' size='small' label={text.leadDays} value={value} required disabled={saving}
-                helperText={text.hint} slotProps={{ htmlInput: { min: 1, max: 365, step: 1 } }}
-                onChange={event => { setEdit(event.target.value); setStatus('idle'); }} />
-            <Button type='submit' variant='outlined' disabled={saving || !valid || days === leadDays}>{text.save}</Button>
-            {status === 'saved' && <Alert severity='success'>{text.saved}</Alert>}
-            {status === 'failed' && <Alert severity='error'>{text.failed}</Alert>}
-        </Stack>
+        <div onSubmitCapture={save}>
+            <CommandForm<SetGoalDeadlineLead> command={SetGoalDeadlineLead} formRef={formRef} showErrors={false}
+                currentValues={edit === undefined ? { workspaceId, leadDays } : { workspaceId }}>
+                <h3>{text.title}</h3>
+                <LeadDaysField<SetGoalDeadlineLead> value={command => command.leadDays} title={text.leadDays} required
+                    draft={draft} hint={text.hint} disabled={saving}
+                    onDraftChange={next => viewModel.change(next)} />
+                <div><Button type='submit' variant='outline' disabled={!canSave}>{text.save}</Button></div>
+                {status === 'saved' && <div role='alert'><Message severity='success' text={text.saved} live={false} /></div>}
+                {status === 'failed' && <Message severity='error' text={text.failed} />}
+            </CommandForm>
+        </div>
     );
-};
+});
 
 export const GoalDeadlineSettings = ({ workspaceId }: { workspaceId: Guid }) => {
     const { query, leadDays } = useGoalDeadlineLead(workspaceId);
     return (
-        <QueryState {...query}>
+        <QueryState {...query} hasData={query.hasData}>
             {leadDays !== undefined && <DeadlineLeadForm workspaceId={workspaceId} leadDays={leadDays} />}
         </QueryState>
     );

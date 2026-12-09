@@ -3,10 +3,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Paper, Stack, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Proposal, ProposalRequestError, proposalInboxApi } from './proposalInboxApi';
 import { advisorText } from '../../../advisorText';
 import { useMessageFormat } from '../../../../Localization/useMessageFormat';
+import '../../../advisor.css';
 
 type Inbox = Awaited<ReturnType<typeof proposalInboxApi.list>>;
 const kindNames = ['mount', 'pet', 'appearance', 'achievement', 'exploration', 'other'];
@@ -17,20 +19,20 @@ const Preview = ({ proposal }: { proposal: Proposal }) => {
     if (proposal.tool === 'propose_agenda_reminder') {
         const args = JSON.parse(proposal.arguments) as { text: string; dueAt: string };
         return <>
-            <Typography variant='subtitle1'>{text.createReminder}</Typography>
-            <Typography>{format.fill(text.reminderBody, { due: args.dueAt })}</Typography>
-            <Typography sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{args.text}</Typography>
+            <h4 className='advisor-subheading'>{text.createReminder}</h4>
+            <p className='advisor-text'>{format.fill(text.reminderBody, { due: args.dueAt })}</p>
+            <p className='advisor-text advisor-text--multiline'>{args.text}</p>
         </>;
     }
     if (proposal.tool === 'propose_collection_goal') {
         const args = JSON.parse(proposal.arguments) as { kind: number; collectibleId: number; blockMinutes: number };
         return <>
-            <Typography variant='subtitle1'>{text.trackGoal}</Typography>
-            <Typography>{format.fill(text.goalKind, { name: kindNames[args.kind], kind: args.kind, id: args.collectibleId })}</Typography>
-            <Typography>{format.fill(text.goalBlock, { minutes: args.blockMinutes })}</Typography>
+            <h4 className='advisor-subheading'>{text.trackGoal}</h4>
+            <p className='advisor-text'>{format.fill(text.goalKind, { name: kindNames[args.kind], kind: args.kind, id: args.collectibleId })}</p>
+            <p className='advisor-text'>{format.fill(text.goalBlock, { minutes: args.blockMinutes })}</p>
         </>;
     }
-    return <Typography>{format.fill(text.unsupported, { tool: proposal.tool })}</Typography>;
+    return <p className='advisor-text'>{format.fill(text.unsupported, { tool: proposal.tool })}</p>;
 };
 
 const ProposalCard = ({ proposal, decided, enabled, busy, onDecide }: {
@@ -44,24 +46,22 @@ const ProposalCard = ({ proposal, decided, enabled, busy, onDecide }: {
     const format = useMessageFormat();
     const date = (time: number) => format.dateTime(new Date(time));
     const known = proposal.tool === 'propose_agenda_reminder' || proposal.tool === 'propose_collection_goal';
-    return <Paper variant='outlined' sx={{ p: 2 }}>
-        <Stack spacing={1}>
-            <Preview proposal={proposal} />
-            <Typography variant='body2' color='text.secondary'>{format.fill(text.grant, { grant: proposal.clientGrantId, at: date(proposal.proposedAt) })}</Typography>
-            <details>
-                <summary>{text.exactArguments}</summary>
-                <Box component='pre' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{proposal.arguments}</Box>
-            </details>
-            {decided ? <Typography>{proposal.decidedAt === null ? format.fill(text.expired, { at: date(proposal.expiresAt) }) :
-                format.fill(proposal.approved ? text.decidedApproved : text.decidedRejected, { at: date(proposal.decidedAt) })}</Typography> : <>
-                <Typography variant='body2'>{format.fill(text.expires, { at: date(proposal.expiresAt) })}</Typography>
-                <Stack direction='row' spacing={1}>
-                    <Button variant='outlined' disabled={busy || !enabled || !known} onClick={() => onDecide(true)}>{text.approve}</Button>
-                    <Button disabled={busy} onClick={() => onDecide(false)}>{text.reject}</Button>
-                </Stack>
-            </>}
-        </Stack>
-    </Paper>;
+    return <Surface as='article' className='advisor-card advisor-card--compact'>
+        <Preview proposal={proposal} />
+        <p className='advisor-text advisor-text--small advisor-text--secondary'>{format.fill(text.grant, { grant: proposal.clientGrantId, at: date(proposal.proposedAt) })}</p>
+        <details>
+            <summary>{text.exactArguments}</summary>
+            <pre className='advisor-pre'>{proposal.arguments}</pre>
+        </details>
+        {decided ? <p className='advisor-text'>{proposal.decidedAt === null ? format.fill(text.expired, { at: date(proposal.expiresAt) }) :
+            format.fill(proposal.approved ? text.decidedApproved : text.decidedRejected, { at: date(proposal.decidedAt) })}</p> : <>
+            <p className='advisor-text advisor-text--small'>{format.fill(text.expires, { at: date(proposal.expiresAt) })}</p>
+            <div className='advisor-row'>
+                <Button variant='outline' disabled={busy || !enabled || !known} onClick={() => onDecide(true)}>{text.approve}</Button>
+                <Button variant='ghost' disabled={busy} onClick={() => onDecide(false)}>{text.reject}</Button>
+            </div>
+        </>}
+    </Surface>;
 };
 
 export const AssistantProposals = ({ workspace }: { workspace: string }) => {
@@ -99,7 +99,7 @@ export const AssistantProposals = ({ workspace }: { workspace: string }) => {
             if (!controller.signal.aborted) setError(failureMessage(failure, text.loadFailed));
         }).finally(() => { if (!controller.signal.aborted) setLoading(false); });
         return () => controller.abort();
-    }, [workspace, decided, page, revision]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [workspace, decided, page, revision]);
 
     const update = async (save: (signal: AbortSignal) => Promise<Response>, success: string) => {
         if (!lifetime.current || saving || loading) return;
@@ -130,29 +130,29 @@ export const AssistantProposals = ({ workspace }: { workspace: string }) => {
         setPage(nextPage);
     };
     const busy = loading || saving;
-    return <Stack spacing={1}>
-        <Typography variant='h2'>{text.title}</Typography>
-        <Typography>{text.intro}</Typography>
-        {inbox && <Stack direction='row' spacing={1} alignItems='center'>
-            <Typography>{inbox.enabled ? text.enabled : text.disabled}</Typography>
-            <Button disabled={busy} onClick={() => void update(signal => proposalInboxApi.setEnabled(workspace, !inbox.enabled, signal),
+    return <div className='advisor-stack'>
+        <h2 className='advisor-heading'>{text.title}</h2>
+        <p className='advisor-text'>{text.intro}</p>
+        {inbox && <div className='advisor-row'>
+            <p className='advisor-text'>{inbox.enabled ? text.enabled : text.disabled}</p>
+            <Button variant='ghost' disabled={busy} onClick={() => void update(signal => proposalInboxApi.setEnabled(workspace, !inbox.enabled, signal),
                 text.settingSaved)}>{inbox.enabled ? text.disable : text.enable}</Button>
-        </Stack>}
-        <Stack direction='row' spacing={1}>
-            <Button variant={decided ? 'text' : 'outlined'} disabled={busy || !decided} onClick={() => changeView(false, 0)}>{text.pending}</Button>
-            <Button variant={decided ? 'outlined' : 'text'} disabled={busy || decided} onClick={() => changeView(true, 0)}>{text.decidedView}</Button>
-            <Button disabled={busy} onClick={() => { setError(undefined); setLoading(true); setRevision(value => value + 1); }}>{text.refresh}</Button>
-        </Stack>
-        {error && <Alert severity='error'>{error}</Alert>}
-        {notice && <Alert severity='success'>{notice}</Alert>}
-        {loading && <Typography>{text.loading}</Typography>}
-        {!loading && inbox?.proposals.length === 0 && <Typography>{text.empty}</Typography>}
+        </div>}
+        <div className='advisor-row'>
+            <Button variant={decided ? 'ghost' : 'outline'} disabled={busy || !decided} onClick={() => changeView(false, 0)}>{text.pending}</Button>
+            <Button variant={decided ? 'outline' : 'ghost'} disabled={busy || decided} onClick={() => changeView(true, 0)}>{text.decidedView}</Button>
+            <Button variant='ghost' disabled={busy} onClick={() => { setError(undefined); setLoading(true); setRevision(value => value + 1); }}>{text.refresh}</Button>
+        </div>
+        {error && <Message severity='error' text={error} />}
+        {notice && <div role='alert'><Message severity='success' text={notice} live={false} /></div>}
+        {loading && <p className='advisor-text'>{text.loading}</p>}
+        {!loading && inbox?.proposals.length === 0 && <p className='advisor-text'>{text.empty}</p>}
         {inbox?.proposals.map(proposal => <ProposalCard key={proposal.id} proposal={proposal} decided={decided} enabled={inbox.enabled} busy={busy}
             onDecide={approve => void update(signal => proposalInboxApi.decide(workspace, proposal, approve, signal),
                 approve ? text.approved : text.rejected)} />)}
-        {(page > 0 || inbox?.hasMore) && <Stack direction='row' spacing={1}>
-            <Button disabled={busy || page === 0} onClick={() => changeView(decided, page - 1)}>{text.previous}</Button>
-            <Button disabled={busy || !inbox?.hasMore} onClick={() => changeView(decided, page + 1)}>{text.next}</Button>
-        </Stack>}
-    </Stack>;
+        {(page > 0 || inbox?.hasMore) && <div className='advisor-row'>
+            <Button variant='ghost' disabled={busy || page === 0} onClick={() => changeView(decided, page - 1)}>{text.previous}</Button>
+            <Button variant='ghost' disabled={busy || !inbox?.hasMore} onClick={() => changeView(decided, page + 1)}>{text.next}</Button>
+        </div>}
+    </div>;
 };

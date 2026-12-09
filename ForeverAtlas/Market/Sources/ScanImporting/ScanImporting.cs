@@ -1,4 +1,5 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
@@ -9,6 +10,7 @@ using ForeverAtlas.Market.Providers.Fixture;
 using ForeverAtlas.Market.Sources.Refreshing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market.Sources.ScanImporting;
 
@@ -39,11 +41,12 @@ public record ImportAuctionatorScan(
     // The same allowance the batch validation gives a provider clock.
     static readonly TimeSpan _clockSkew = TimeSpan.FromMinutes(10);
 
-    public async Task<Result<AuctionatorScanImport, ValidationResult>> Provide(MarketProviderRegistry registry, TimeProvider clock, IReadModels readModels)
+    public async Task<Result<AuctionatorScanImport, ValidationResult>> Provide(MarketProviderRegistry registry, TimeProvider clock,
+        ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         var workspaceId = ConnectorWorkspaceId ?? WorkspaceId;
         var workspace = workspaceId is { Value: var id } && id != Guid.Empty
-            ? await readModels.GetInstanceById<WorkspaceContents>(id) : null;
+            ? await new ReadScanImportWorkspace(workspaceId).Read(pipeline, cancellationToken) : null;
         if (ConnectorWorkspaceId is not null && !AcceptsConnectorWorkspace(workspace))
         {
             return ValidationResult.Error("Pair the connector with an existing non-demo workspace.", [nameof(ConnectorWorkspaceId)]);
@@ -204,6 +207,7 @@ public class ImportAuctionatorScanValidator : CommandValidator<ImportAuctionator
 /// <summary>
 /// The paired workspace received usable Auctionator asks from the Connector. The time is the event's occurrence, not the scan time.
 /// </summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("auctionator-scan-imported-by-connector")]
 public record AuctionatorScanImportedByConnector;
 

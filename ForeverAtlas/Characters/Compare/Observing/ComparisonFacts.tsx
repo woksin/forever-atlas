@@ -3,7 +3,6 @@
 
 import type { ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Typography } from '@mui/material';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { TimerStatus } from '../../../Agenda/Timers/TimerStatus';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -12,8 +11,9 @@ import type { EquipmentAuditPreferences } from '../../Equipment/Audit/equipmentP
 import type { CharacterComparison, ComparisonSkills } from './Observing';
 import { ObservationAge } from './ObservationAge';
 import { characterComparisonText } from './characterComparisonText';
+import './CharacterComparison.css';
 
-export const EvidenceList = ({ children }: { children: ReactNode }) => <Box component='ul' sx={{ my: 0, ps: 2.5, overflowWrap: 'anywhere' }}>{children}</Box>;
+export const EvidenceList = ({ children }: { children: ReactNode }) => <ul className='character-comparison__evidence'>{children}</ul>;
 
 export const LevelEvidence = ({ character }: { character: CharacterComparison }) => {
     const text = useTranslation(characterComparisonText);
@@ -28,9 +28,9 @@ export const GoldEvidence = ({ gold }: { gold: CharacterComparison['gold'] }) =>
     const amount = gold.copper == null ? null : BigInt(gold.copper);
     return <>
         {amount == null ? text.unknown : `${(amount / 10000n).toLocaleString(format.locale)}g ${amount % 10000n / 100n}s ${amount % 100n}c`}
-        {(gold.fromHistory || gold.source) && <Typography component='div' variant='caption' color='text.secondary'>
+        {(gold.fromHistory || gold.source) && <div className='character-comparison__caption character-comparison__caption--secondary'>
             {gold.fromHistory ? text.history : gold.source}
-        </Typography>}
+        </div>}
         <ObservationAge observedAt={gold.observedAt} completeness={gold.completeness} />
     </>;
 };
@@ -88,7 +88,7 @@ export const ReadinessEvidence = ({ equipment, policy }: { equipment: CharacterC
             <li>{policy && !expected.length ? text.noEnchantChecks : format.fill(text.missingEnchants, {
                 value: missingEnchants.length ? slotsLabel(missingEnchants) : enchantSlots.length > unknownEnchants.length ? text.none : text.unknown,
             })}</li>
-            {unknownEnchants.length > 0 && <li>{format.fill(text.unknownEnchants, { slots: slotsLabel(unknownEnchants) })}</li>
+            {unknownEnchants.length > 0 && <li>{format.fill(text.unknownEnchants, { slots: slotsLabel(unknownEnchants) })}</li>}
         </EvidenceList>
         <ObservationAge observedAt={equipment.observedAt} completeness={equipment.completeness} />
     </>;
@@ -104,7 +104,7 @@ export const CooldownEvidence = ({ cooldowns }: Pick<CharacterComparison, 'coold
     if (!cooldowns.length) return text.unknown;
     return <EvidenceList>{cooldowns.map(timer => <li key={timer.id.toString()}>
         {timer.label} · {labels[timer.status]} · {timer.isObserved ? text.observedTimer : text.manualTimer}
-        {timer.readyAt && <Typography component='div' variant='caption'>{format.fill(text.readyAt, { time: format.instant(timer.readyAt) })}</Typography>}
+        {timer.readyAt && <div className='character-comparison__caption'>{format.fill(text.readyAt, { time: format.instant(timer.readyAt) })}</div>}
         <ObservationAge observedAt={timer.recordedAt} manual={!timer.isObserved} source='recordedTimer' />
     </li>)}</EvidenceList>;
 };
@@ -117,7 +117,7 @@ export const LockoutEvidence = ({ lockouts }: Pick<CharacterComparison, 'lockout
     return <>
         {lockouts.instances.length ? <EvidenceList>{lockouts.instances.map((instance, index) => <li key={index}>
             {[instance.name, instance.difficulty, instance.locked ? text.saved : text.notSaved, instance.extended && text.extended].filter(Boolean).join(' · ')}
-            {instance.resetsAt && <Typography component='div' variant='caption'>{format.fill(text.resets, { time: format.instant(instance.resetsAt) })}</Typography>}
+            {instance.resetsAt && <div className='character-comparison__caption'>{format.fill(text.resets, { time: format.instant(instance.resetsAt) })}</div>}
         </li>)}</EvidenceList> : lockouts.completeness === SectionCompleteness.complete ? text.none : text.unknown}
         <ObservationAge observedAt={lockouts.observedAt} completeness={lockouts.completeness} />
     </>;

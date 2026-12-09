@@ -3,16 +3,15 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Accordion, AccordionDetails, AccordionSummary, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
 import { formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
-import { scrollTableSx } from '../../../Design/responsive';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { Panel } from '../../progressionShared';
 import { WatchedQuestsInWorkspace, type CharacterWatchedQuests, type QuestWatch } from './Watching';
 import { watchedQuestText } from './watchedQuestText';
+import '../Quests.css';
 
 type Props = { workspaceId: Guid; characters: readonly CharacterDirectoryEntry[]; isDemo: boolean };
 
@@ -42,34 +41,32 @@ const Quest = ({ watch, characters, byCharacter }: QuestProps) => {
     const { fill, locale } = useMessageFormat();
     const label = fill(text.quest, { id: watch.questId, label: watch.label });
     const flag = (value?: boolean | null) => value == null ? text.unknown : value ? text.yes : text.no;
-    return <Accordion disableGutters elevation={0}>
-        <AccordionSummary expandIcon={<span aria-hidden>⌄</span>}>
-            <Typography variant='body2'>{label}</Typography>
-        </AccordionSummary>
-        <AccordionDetails>
-            <TableContainer sx={scrollTableSx}>
-                <Table size='small' aria-label={label}>
-                    <TableHead><TableRow>
-                        <TableCell>{text.character}</TableCell><TableCell>{text.inLog}</TableCell><TableCell>{text.ready}</TableCell>
-                        <TableCell>{text.turnedIn}</TableCell><TableCell>{text.read}</TableCell>
-                    </TableRow></TableHead>
-                    <TableBody>{characters.map(character => {
+    return <details className='quests-details'>
+        <summary className='quests-details__summary'><span className='quests-body'>{label}</span></summary>
+        <div className='quests-details__body'>
+            <div className='quests-scroll'>
+                <table className='quests-table' aria-label={label}>
+                    <thead><tr>
+                        <th scope='col'>{text.character}</th><th scope='col'>{text.inLog}</th><th scope='col'>{text.ready}</th>
+                        <th scope='col'>{text.turnedIn}</th><th scope='col'>{text.read}</th>
+                    </tr></thead>
+                    <tbody>{characters.map(character => {
                         const id = character.id.toString();
                         const reading = byCharacter.get(id)?.evidence.rows.find(row => row.questId === watch.questId);
-                        return <TableRow key={id}>
-                            <TableCell>
+                        return <tr key={id}>
+                            <td>
                                 {character.name}<EntityCardTrigger entity={{ kind: 'character', id }} name={character.name} />
-                                {reading?.name && <Typography display='block' variant='caption'>{fill(text.clientName, { name: reading.name })}</Typography>}
-                            </TableCell>
-                            <TableCell>{flag(reading?.inLog)}</TableCell><TableCell>{flag(reading?.ready)}</TableCell>
-                            <TableCell>{reading?.turnedIn === false ? text.needs : flag(reading?.turnedIn)}</TableCell>
-                            <TableCell>{reading ? formatRelative(reading.at, undefined, locale) : text.noRead}</TableCell>
-                        </TableRow>;
-                    })}</TableBody>
-                </Table>
-            </TableContainer>
-        </AccordionDetails>
-    </Accordion>;
+                                {reading?.name && <span className='quests-primary quests-caption'>{fill(text.clientName, { name: reading.name })}</span>}
+                            </td>
+                            <td>{flag(reading?.inLog)}</td><td>{flag(reading?.ready)}</td>
+                            <td>{reading?.turnedIn === false ? text.needs : flag(reading?.turnedIn)}</td>
+                            <td>{reading ? formatRelative(reading.at, undefined, locale) : text.noRead}</td>
+                        </tr>;
+                    })}</tbody>
+                </table>
+            </div>
+        </div>
+    </details>;
 };
 
 export const WatchedQuestsPanel = ({ workspaceId, characters, isDemo }: Props) => {
@@ -81,16 +78,16 @@ export const WatchedQuestsPanel = ({ workspaceId, characters, isDemo }: Props) =
     const groups = groupsOf(rows);
     const byCharacter = new Map(rows.map(row => [row.id.toString(), row]));
     return <Panel title={text.title}>
-        <Stack spacing={1.5}>
-            {isDemo && <Typography variant='caption'>{text.synthetic}</Typography>}
-            <Typography variant='body2' color='text.secondary'>{text.how}</Typography>
-            <Typography variant='caption' color='text.secondary'>{text.context} {text.history}</Typography>
+        <div className='quests-grid'>
+            {isDemo && <span className='quests-caption'>{text.synthetic}</span>}
+            <p className='quests-body quests-muted'>{text.how}</p>
+            <span className='quests-caption quests-muted'>{text.context} {text.history}</span>
             <QueryState {...result} hasData={rows.length > 0} isEmpty={groups.length === 0} emptyMessage={text.empty}>
                 {groups.map(([group, watches]) => <section key={group}>
-                    <Typography variant='subtitle1' component='h3'>{fill(text.group, { group: group || text.none, count: watches.length })}</Typography>
+                    <h3 className='quests-heading'>{fill(text.group, { group: group || text.none, count: watches.length })}</h3>
                     {watches.map(watch => <Quest key={watch.questId} watch={watch} characters={characters} byCharacter={byCharacter} />)}
                 </section>)}
             </QueryState>
-        </Stack>
+        </div>
     </Panel>;
 };

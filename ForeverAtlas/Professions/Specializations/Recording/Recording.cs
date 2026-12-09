@@ -13,12 +13,13 @@ using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Professions.Specializations.Recording;
 
 [Command]
-public record RecordProfessionSpecialization(WorkspaceId WorkspaceId, CharacterId CharacterId, string ProfessionKey,
-    [property: NotAudited] string? Name, bool UseTrainerEvidence) : ICanProvideEventSourceId
+public record RecordProfessionSpecialization(WorkspaceId WorkspaceId, CharacterId CharacterId, ProfessionKey ProfessionKey,
+    [property: NotAudited] ProfessionSpecializationName? Name, bool UseTrainerEvidence) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => CharacterId is null ? EventSourceId.Unspecified : CharacterId;
 
@@ -28,9 +29,9 @@ public record RecordProfessionSpecialization(WorkspaceId WorkspaceId, CharacterI
         if (!CharacterSpecializations.IsActive(WorkspaceId, CharacterId, character, workspace))
             return ValidationResult.Error("Choose an active character in this workspace.", [nameof(CharacterId)]);
 
-        var key = ProfessionKeys.ForRecipeCatalog(ProfessionKey);
+        var key = ProfessionKeys.ForRecipeCatalog(ProfessionKey?.Value ?? string.Empty);
         var before = specializations?.Find(key);
-        var name = Name?.Trim();
+        var name = Name?.Value?.Trim();
         if (string.IsNullOrEmpty(name))
             return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(before is null ? [] : [new(CharacterId, new ProfessionSpecializationCleared(WorkspaceId, key))]);
         if (before is null && specializations?.Entries.Length >= CharacterSpecializations.MaximumEntries)
@@ -51,16 +52,22 @@ public class RecordProfessionSpecializationValidator : CommandValidator<RecordPr
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.ProfessionKey).Must(key => RecipeExportText.IsValid(key, 112));
-        RuleFor(command => command.Name).Must(name => name is null || name.Length <= ProfessionSpecialization.MaximumNameLength &&
-            (name.Length == 0 || RecipeExportText.IsValid(name, ProfessionSpecialization.MaximumNameLength)))
-            .WithMessage("Enter a specialization name of at most 128 characters, or leave it blank to clear the note.");
+        RuleFor(command => command.ProfessionKey == null ? null : command.ProfessionKey.Value)
+            .Must(key => RecipeExportText.IsValid(key, 112))
+            .OverridePropertyName(nameof(RecordProfessionSpecialization.ProfessionKey));
+        RuleFor(command => command.Name == null ? null : command.Name.Value)
+            .Must(name => name is null || name.Length <= ProfessionSpecialization.MaximumNameLength &&
+                (name.Length == 0 || RecipeExportText.IsValid(name, ProfessionSpecialization.MaximumNameLength)))
+            .WithMessage("Enter a specialization name of at most 128 characters, or leave it blank to clear the note.")
+            .OverridePropertyName(nameof(RecordProfessionSpecialization.Name));
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("profession-specialization-recorded")]
 public record ProfessionSpecializationRecorded(WorkspaceId WorkspaceId, ProfessionSpecialization Entry);
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("profession-specialization-cleared")]
 public record ProfessionSpecializationCleared(WorkspaceId WorkspaceId, string ProfessionKey);
 
@@ -120,11 +127,11 @@ public record SpecializationView(ProfessionSpecialization? Entry)
 {
     [NotAnExport("Reads one specialization note for an active character in the selected workspace.")]
     public static ISubject<IEnumerable<SpecializationView>> SpecializationForProfession(WorkspaceId workspaceId, CharacterId characterId,
-        string professionKey, IReadModels models) => Observable.CombineLatest(
+        ProfessionKey professionKey, IReadModels models) => Observable.CombineLatest(
             models.Observe<WorkspaceContents>(row => row.Id == workspaceId),
             models.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.Id == characterId),
             models.Observe<CharacterSpecializations>(row => row.WorkspaceId == workspaceId && row.Id == characterId),
-            (workspaces, characters, notes) => View(workspaceId, characterId, professionKey, workspaces.FirstOrDefault(), characters.FirstOrDefault(), notes.FirstOrDefault()))
+            (workspaces, characters, notes) => View(workspaceId, characterId, professionKey?.Value ?? string.Empty, workspaces.FirstOrDefault(), characters.FirstOrDefault(), notes.FirstOrDefault()))
         .AsLiveQuery();
 
     static IEnumerable<SpecializationView> View(WorkspaceId workspaceId, CharacterId characterId, string professionKey,

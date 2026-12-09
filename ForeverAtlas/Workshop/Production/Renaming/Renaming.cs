@@ -4,11 +4,12 @@ using Cratis.Monads;
 using ForeverAtlas.Workshop.Production.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workshop.Production.Renaming;
 
 [Command]
-public record RenameProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId, string Name) : ICanProvideEventSourceId
+public record RenameProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId, ProductionPlanName? Name) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => PlanId is null ? EventSourceId.Unspecified : PlanId;
 
@@ -19,13 +20,15 @@ public record RenameProductionPlan(PlanId PlanId, WorkspaceId WorkspaceId, strin
             return ValidationResult.Error("No active plan with this ID in the workspace.", [nameof(PlanId)]);
         }
 
-        return string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > 120
+        var name = Name?.Value;
+        return string.IsNullOrWhiteSpace(name) || name.Trim().Length > 120
             ? ValidationResult.Error("Give the plan a name of 1 to 120 characters.", [nameof(Name)])
-            : new PlanRenamed(Name.Trim());
+            : new PlanRenamed(name.Trim());
     }
 
-    public IEnumerable<PlanRenamed> Handle(PlanRenamed renamed, SavedPlan current) => current.Name == renamed.Name ? [] : [renamed];
+    public IEnumerable<PlanRenamed> Handle(PlanRenamed renamed, SavedPlan current) => current.Name?.Value == renamed.Name ? [] : [renamed];
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("production-plan-renamed")]
 public record PlanRenamed(string Name);

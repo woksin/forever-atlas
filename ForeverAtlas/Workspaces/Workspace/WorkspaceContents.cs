@@ -2,17 +2,24 @@ using System.Text.Json.Serialization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.Importing;
+using ForeverAtlas.Agenda.Reminders;
+using ForeverAtlas.Agenda.WeekPlan;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Farming.LootLog.Listing;
+using ForeverAtlas.Ledger;
+using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.CombatLogs.Importing;
+using ForeverAtlas.Workshop.Production;
 using ForeverAtlas.Workspaces.PlayersMet;
 using ForeverAtlas.Workspaces.Workspace.Creation;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workspaces.Workspace;
 
 // This workspace-scoped index makes deletion and imports contend on the same decision source.
 [ReadModel]
-public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, Guid[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, Guid[]? LootWindowIds = null, Guid[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, Guid[]? RecurringReminderIds = null, Guid[]? GdkpCashIds = null, WorkspaceClientObservations? ClientObservations = null, SpecSnapshotIndexEntry[]? SpecSnapshots = null, Guid[]? CombatLogIds = null, PlayersMetConsent? PlayersMet = null)
+public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, PlanId[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, LootWindowId[]? LootWindowIds = null, WeekBlockId[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, ReminderId[]? RecurringReminderIds = null, LedgerEntryId[]? GdkpCashIds = null, WorkspaceClientObservations? ClientObservations = null, SpecSnapshotIndexEntry[]? SpecSnapshots = null, CombatLogId[]? CombatLogIds = null, PlayersMetConsent? PlayersMet = null)
 {
     internal static bool OwnsCharacter(WorkspaceContents? workspace, CharacterId? character) =>
         workspace is { IsDeleted: false } && character is not null && workspace.CharacterIds.Contains(character.Value);
@@ -33,7 +40,7 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
 
     public static WorkspaceContents? Reduce(WorkspaceProductionPlanIndexed indexed, WorkspaceContents? current) =>
         current is { IsDeleted: false }
-            ? current with { ProductionPlanIds = [.. (current.ProductionPlanIds ?? []).Union([indexed.PlanId])] }
+            ? current with { ProductionPlanIds = [.. (current.ProductionPlanIds ?? []).Union([new PlanId(indexed.PlanId)])] }
             : current;
 
     public static WorkspaceContents Reduce(WorkspaceItemInfoIndexed indexed, WorkspaceContents? current, EventContext context)
@@ -47,7 +54,7 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
     }
 
     public static WorkspaceContents? Reduce(WorkspaceLootWindowsIndexed indexed, WorkspaceContents? current) =>
-        current is { IsDeleted: false } ? current with { LootWindowIds = [.. (current.LootWindowIds ?? []).Union(indexed.Ids)] } : current;
+        current is { IsDeleted: false } ? current with { LootWindowIds = [.. (current.LootWindowIds ?? []).Union(indexed.Ids.Select(id => new LootWindowId(id)))] } : current;
 
     // Confirmed identity links (ADR 0160): the account importer reads them here, with the rest of its decision.
     public static WorkspaceContents? Reduce(CharacterIdentitiesLinked linked, WorkspaceContents? current) =>
@@ -66,13 +73,13 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
 
     // A removed block stays indexed: removing its stream again on deletion is harmless.
     public static WorkspaceContents? Reduce(WorkspaceWeekBlockIndexed indexed, WorkspaceContents? current) =>
-        current is { IsDeleted: false } ? current with { WeekBlockIds = [.. (current.WeekBlockIds ?? []).Union([indexed.BlockId])] } : current;
+        current is { IsDeleted: false } ? current with { WeekBlockIds = [.. (current.WeekBlockIds ?? []).Union([new WeekBlockId(indexed.BlockId)])] } : current;
 
     public static WorkspaceContents? Reduce(WorkspaceRecurringReminderIndexed indexed, WorkspaceContents? current) =>
-        current is { IsDeleted: false } ? current with { RecurringReminderIds = [.. (current.RecurringReminderIds ?? []).Union([indexed.ReminderId])] } : current;
+        current is { IsDeleted: false } ? current with { RecurringReminderIds = [.. (current.RecurringReminderIds ?? []).Union([new ReminderId(indexed.ReminderId)])] } : current;
 
     public static WorkspaceContents? Reduce(WorkspaceGdkpCashIndexed indexed, WorkspaceContents? current) =>
-        current is { IsDeleted: false } ? current with { GdkpCashIds = [.. (current.GdkpCashIds ?? []).Union([indexed.EntryId])] } : current;
+        current is { IsDeleted: false } ? current with { GdkpCashIds = [.. (current.GdkpCashIds ?? []).Union([new LedgerEntryId(indexed.EntryId)])] } : current;
 
     public static WorkspaceContents Reduce(EventCalendarObserved observed, WorkspaceContents? current, EventContext context)
     {
@@ -93,7 +100,7 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
     }
 
     public static WorkspaceContents? Reduce(WorkspaceCombatLogIndexed indexed, WorkspaceContents? current) =>
-        current is { IsDeleted: false } ? current with { CombatLogIds = [.. (current.CombatLogIds ?? []).Union([indexed.ReceiptId])] } : current;
+        current is { IsDeleted: false } ? current with { CombatLogIds = [.. (current.CombatLogIds ?? []).Union([new CombatLogId(indexed.ReceiptId)])] } : current;
 
     public static WorkspaceContents? Reduce(PlayersMetEnabled enabled, WorkspaceContents? current) =>
         current is { IsDeleted: false } ? current with { PlayersMet = new(true, enabled.At) } : current;
@@ -108,6 +115,7 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
         current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [], WeekBlockIds = [], IdentityRoutes = [], RecurringReminderIds = [], GdkpCashIds = [], ClientObservations = null, SpecSnapshots = [], CombatLogIds = [], PlayersMet = null };
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-import-indexed")]
 public record WorkspaceImportIndexed(ImportBatchId BatchId, Guid[] CharacterIds,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpecSnapshotIndexEntry[]? SpecSnapshots = null)
@@ -120,23 +128,29 @@ public record WorkspaceImportIndexed(ImportBatchId BatchId, Guid[] CharacterIds,
             .Distinct().ToArray(), specs));
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-production-plan-indexed")]
 public record WorkspaceProductionPlanIndexed(Guid PlanId);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-item-info-indexed")]
 public record WorkspaceItemInfoIndexed(WorkspaceItemInfoEntry[] Items);
 
 public record WorkspaceItemInfoEntry(Guid Id, DateTimeOffset ObservedAt);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-loot-windows-indexed")]
 public record WorkspaceLootWindowsIndexed(Guid[] Ids);
 
 /// <summary>A planned week block (ADR 0158) belongs to the workspace, so deletion finds it without waiting for its read model.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-week-block-indexed")]
 public record WorkspaceWeekBlockIndexed(Guid BlockId);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-recurring-reminder-indexed")]
 public record WorkspaceRecurringReminderIndexed(Guid ReminderId);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-gdkp-cash-indexed")]
 public record WorkspaceGdkpCashIndexed(Guid EntryId);

@@ -38,8 +38,9 @@ public class TargetsExportController(IReadModels models, TimeProvider clock) : C
 
     [HttpPost]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Export([FromBody] TargetsExportRequest request, CancellationToken cancellationToken)
+    public async Task<IActionResult> Export([FromBody] TargetsExportRequest request)
     {
+        var cancellationToken = HttpContext.RequestAborted;
         if (request.WorkspaceId == Guid.Empty) return Refuse("Choose a workspace explicitly.");
         if (!await OnRoster(request)) return Refuse("Choose a character on this workspace roster.");
         WorkspaceId workspace = request.WorkspaceId;

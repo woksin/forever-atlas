@@ -1,4 +1,4 @@
-import { defineTranslations } from '@cratis/arc.react';
+import { defineTranslations } from '@cratis/arc/localization';
 
 export const hunterPetText = defineTranslations('en', {
     empty: 'No hunter pets observed yet.', unknown: 'Not observed', stableEmpty: 'No pets reported in that stable reading.',

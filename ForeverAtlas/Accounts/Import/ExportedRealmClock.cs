@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -12,5 +13,6 @@ public record ExportedRealmClock(DateTimeOffset ObservedAt, string Realm, [prope
         !Realm.Contains('|') && !Realm.Any(char.IsControl);
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("realm-clock-observed")]
 public record RealmClockObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, GameRegion Region, ExportedRealmClock Reading);

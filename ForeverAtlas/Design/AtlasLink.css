@@ -1,0 +1,33 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Links styled from the Cratis Components tokens; the button variant reuses the Components button classes. */
+
+.atlas-link {
+    color: var(--cratis-primary-color, LinkText);
+    text-decoration: underline;
+    text-underline-offset: 0.15em;
+    border-radius: var(--cratis-corner-sm, 2px);
+}
+
+.atlas-link:hover {
+    color: var(--cratis-primary-600, var(--cratis-primary-color, LinkText));
+}
+
+.atlas-link:focus-visible {
+    outline: var(--cratis-focus-outline, 2px solid currentColor);
+    outline-offset: var(--cratis-focus-outline-offset, 2px);
+}
+
+.atlas-link-button {
+    text-decoration: none;
+}
+
+.atlas-link-button:hover {
+    text-decoration: none;
+}
+
+.atlas-link-button:focus-visible {
+    outline: var(--cratis-focus-outline, 2px solid currentColor);
+    outline-offset: var(--cratis-focus-outline-offset, 2px);
+}

@@ -27,7 +27,7 @@ internal static class PrepDemand
         var known = raid.History.Select(change => change.ReplacedAt).Append(raid.CreatedAt).Max();
         if (known > asOf) return [];
 
-        var preparation = new DemandWindow(raid.Id.Value.ToString("D"), nameof(DemandEventKind.RaidPreparation), raid.ContentName,
+        var preparation = new DemandWindow(raid.Id.Value.ToString("D"), nameof(DemandEventKind.RaidPreparation), raid.ContentName?.Value ?? string.Empty,
             nameof(DemandBasis.RaidChecklist), nameof(ConfidenceClass.Medium), raid.PlannedAt.ToUniversalTime(),
             StartOf(raid.PlannedAt, known), raid.PlannedAt.ToUniversalTime(), known.ToUniversalTime(),
             EventGameBuild: raid.GameBuild == GameBuild.Unknown ? null : raid.GameBuild.Value);
@@ -73,7 +73,7 @@ internal static class PrepDemand
 
     static IEnumerable<DateTimeOffset> MatchingUpcomingResets(RaidPlan raid, CharacterObservedLockouts lockouts, DateTimeOffset asOf) =>
         lockouts.Instances.Where(row => row is { Raid: true, Locked: true } &&
-                string.Equals(row.Name.Trim(), raid.ContentName.Trim(), StringComparison.OrdinalIgnoreCase))
+                string.Equals(row.Name.Trim(), raid.ContentName?.Value?.Trim(), StringComparison.OrdinalIgnoreCase))
             .Select(row => row.ResetsAt).OfType<DateTimeOffset>().Distinct()
             .Where(reset => DemandFeatures.IsUpcoming(reset, asOf) && raid.PlannedAt >= reset && raid.PlannedAt - reset <= _raidLead);
 

@@ -4,26 +4,26 @@
 import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Button, Paper, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
 import { latestPinned, useJournalNotes } from '../../Characters/Journal/Listing/journalView';
 import { PinnedJournalNotePreview } from '../../Characters/Journal/Listing/PinnedJournalNote';
-import { panelPadding } from '../../Design/responsive';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
 import { digestText } from './digestText';
 import { useDigestBlocks, type DigestBlock } from './useDigestBlocks';
 import { useVisitDigest, type VisitDigest } from './visitContext';
+import './SinceLastVisitCard.css';
 
 const DigestSection = ({ block }: { block: DigestBlock }) => (
-    <Box>
-        <Typography component='h3' variant='subtitle1'>{block.title}</Typography>
-        {block.source && <Typography variant='body2' color='text.secondary'>{block.source}</Typography>}
-        {block.summary && <Typography variant='body2'>{block.summary}</Typography>}
-        <Box component='ul' sx={{ m: 0, pl: 3 }}>
-            {block.rows?.map((row, index) => <Typography key={index} component='li' variant='body2'>{row}{block.entities?.[index] && <EntityCardTrigger entity={block.entities[index]!.entity} name={block.entities[index]!.name} />}</Typography>)}
-        </Box>
-        {block.note && <Typography variant='body2' color='text.secondary'>{block.note}</Typography>}
-    </Box>
+    <div>
+        <h3 className='since-last-visit__section-title'>{block.title}</h3>
+        {block.source && <p className='since-last-visit__muted'>{block.source}</p>}
+        {block.summary && <p className='since-last-visit__text'>{block.summary}</p>}
+        <ul className='since-last-visit__rows'>
+            {block.rows?.map((row, index) => <li key={index}>{row}{block.entities?.[index] && <EntityCardTrigger entity={block.entities[index]!.entity} name={block.entities[index]!.name} />}</li>)}
+        </ul>
+        {block.note && <p className='since-last-visit__muted'>{block.note}</p>}
+    </div>
 );
 
 const DigestCard = ({ workspaceId, visit }: { workspaceId: Guid; visit: VisitDigest }) => {
@@ -39,18 +39,18 @@ const DigestCard = ({ workspaceId, visit }: { workspaceId: Guid; visit: VisitDig
     if (!pinned && settledAndEmpty && visit.visibility !== 'opened') return null;
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={heading} sx={{ p: panelPadding, display: 'grid', gap: 1.5, overflowWrap: 'anywhere' }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}>
-                <Typography id={heading} component='h2' variant='h2'>{text.title}</Typography>
-                <Button size='small' onClick={visit.dismiss}>{text.dismiss}</Button>
-            </Box>
-            <Typography variant='body2' color='text.secondary'>{fillTemplate(text.introduction, { at: formatAt(visit.previous) })}</Typography>
+        <Surface as='section' aria-labelledby={heading} className='since-last-visit'>
+            <div className='since-last-visit__header'>
+                <h2 id={heading} className='since-last-visit__title'>{text.title}</h2>
+                <Button size='small' onClick={visit.dismiss} label={text.dismiss} />
+            </div>
+            <p className='since-last-visit__muted'>{fillTemplate(text.introduction, { at: formatAt(visit.previous) })}</p>
             {visible.map(block => <DigestSection key={block.title} block={block} />)}
             {pinned && <PinnedJournalNotePreview workspaceId={workspaceId} note={pinned} />}
-            {loading && <Typography role='status' color='text.secondary'>{text.loading}</Typography>}
-            {unavailable && <Typography color='text.secondary'>{text.unavailable}</Typography>}
-            {settledAndEmpty && <Typography color='text.secondary'>{text.empty}</Typography>}
-        </Paper>
+            {loading && <p role='status' className='since-last-visit__muted'>{text.loading}</p>}
+            {unavailable && <p className='since-last-visit__muted'>{text.unavailable}</p>}
+            {settledAndEmpty && <p className='since-last-visit__muted'>{text.empty}</p>}
+        </Surface>
     );
 };
 

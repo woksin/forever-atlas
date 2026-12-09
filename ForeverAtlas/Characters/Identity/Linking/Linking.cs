@@ -17,7 +17,8 @@ public record LinkCharacterIdentities(WorkspaceId WorkspaceId, CharacterId KeptC
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(WorkspaceContents? workspace, IReadModels readModels)
+    public Result<IEnumerable<EventForEventSourceId>, ValidationResult> Handle(WorkspaceContents? workspace,
+        [LookUpBy(nameof(KeptCharacterId))] CharacterDetail? kept, [LookUpBy(nameof(AliasCharacterId))] CharacterDetail? alias)
     {
         if (workspace is not { IsDeleted: false })
         {
@@ -47,11 +48,11 @@ public record LinkCharacterIdentities(WorkspaceId WorkspaceId, CharacterId KeptC
             return ValidationResult.Error("Other characters are linked to this one. Undo those links first.", [nameof(AliasCharacterId)]);
         }
 
-        if (await readModels.GetInstanceById<CharacterDetail>(KeptCharacterId.Value) is not { } kept || kept.WorkspaceId != WorkspaceId)
+        if (kept is null || kept.WorkspaceId != WorkspaceId)
         {
             return ValidationResult.Error("Choose a character in this workspace.", [nameof(KeptCharacterId)]);
         }
-        if (await readModels.GetInstanceById<CharacterDetail>(AliasCharacterId.Value) is not { } alias || alias.WorkspaceId != WorkspaceId)
+        if (alias is null || alias.WorkspaceId != WorkspaceId)
         {
             return ValidationResult.Error("Choose a character in this workspace.", [nameof(AliasCharacterId)]);
         }
@@ -78,7 +79,7 @@ public class LinkCharacterIdentitiesValidator : CommandValidator<LinkCharacterId
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.KeptCharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.AliasCharacterId).NotNull().NotEqual(CharacterId.NotSet)
+        RuleFor<CharacterId>(command => command.AliasCharacterId).NotNull().NotEqual(CharacterId.NotSet)
             .Must((command, alias) => alias != command.KeptCharacterId).WithMessage("Choose two different characters.");
     }
 }

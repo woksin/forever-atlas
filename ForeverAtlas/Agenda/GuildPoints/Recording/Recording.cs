@@ -8,6 +8,7 @@ using ForeverAtlas.Agenda.GuildPoints.Listing;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.GuildPoints.Recording;
 
@@ -32,5 +33,6 @@ public record RecordGuildPoints(WorkspaceId WorkspaceId, CharacterId OwnerId, [p
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("guild-points-recorded")]
 public record GuildPointsRecorded(GuildPointBalance Balance, DateTimeOffset TypedAt);

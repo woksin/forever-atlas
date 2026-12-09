@@ -2,6 +2,7 @@ using Cratis.Arc.Chronicle.Commands;
 using ForeverAtlas.Inventory.Availability.Listing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Inventory.Availability.Policy;
 
@@ -31,5 +32,6 @@ public class SetAvailabilityPolicyValidator : CommandValidator<SetAvailabilityPo
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("availability-policy-set")]
 public record AvailabilityPolicySet(WorkspaceId WorkspaceId, bool CountMailAttachments, bool CountUnsoldListings);

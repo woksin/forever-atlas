@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Chip, Typography } from '@mui/material';
+import { Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { StatementForWorkspace } from '../../Ledger/Statement/Statement';
 import { useLedgerLabels } from '../../Ledger/useLedgerLabels';
@@ -32,8 +32,8 @@ export const LedgerSection = ({ characterId, workspaceId }: HubProps) => {
             observedAt={lines[0]?.at}
             howToImport={text.howToImport}
             link={{ to: `/ledger?character=${characterId}`, label: text.open }}>
-            {totals && <Typography variant='body2'>{format.fill(text.totals, { net: signed(totals.netCopper), income: signed(totals.incomeCopper), expenses: signed(totals.expenseCopper) })}</Typography>}
-            {lines.some(line => line.isSample) && <Chip size='small' variant='outlined' label={text.sample} sx={{ alignSelf: 'flex-start' }} />}
+            {totals && <p className='hub-section__text'>{format.fill(text.totals, { net: signed(totals.netCopper), income: signed(totals.incomeCopper), expenses: signed(totals.expenseCopper) })}</p>}
+            {lines.some(line => line.isSample) && <Tag severity='secondary' value={text.sample} className='hub-section__tag' />}
             <HubRows label={text.ariaLabel}>
                 {lines.slice(0, top).map(line => (
                     <li key={line.key}>{format.fill(text.row, { time: format.instant(line.at), category: categoryLabels[line.category], amount: signed(line.signedCopper), description: line.description ? format.fill(text.description, { description: line.description }) : '' })}</li>

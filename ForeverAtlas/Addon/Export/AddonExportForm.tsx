@@ -2,8 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience, ExportNotice } from '../../Exporting/ExportNotice';
-import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { Alert, Box, Button, MenuItem, TextField, Typography } from '@mui/material';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { Button, TextInput } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -12,6 +14,7 @@ import { setAddonExportLocale } from './downloadAddonExport';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { Panel } from '../../Design/Planning';
 import { QueryState } from '../../Design/QueryState';
+import './AddonExportForm.css';
 
 interface AddonExportFormProps {
     workspaceId: Guid;
@@ -33,6 +36,7 @@ export const AddonExportForm = ({ workspaceId, initialCharacterId = '', characte
     const [characterKey, setCharacterKey] = useState('');
     const [errors, setErrors] = useState<string[]>([]);
     const [busy, setBusy] = useState(false);
+    const id = useId();
     const request = useRef<AbortController | null>(null);
     const characters = roster.data.filter(entry => !entry.isDemo && (!characterIds || characterIds.includes(entry.id.toString())));
     const characterId = characters.some(entry => entry.id.toString() === character) ? character : '';
@@ -60,24 +64,29 @@ export const AddonExportForm = ({ workspaceId, initialCharacterId = '', characte
 
     return (
         <Panel title={title}>
-            <QueryState {...roster} isEmpty={characters.length === 0} emptyMessage={text.importFirst}>
-                <Typography variant='body2' color='text.secondary'>{description}</Typography>
+            <QueryState {...roster} hasData={roster.hasData} isEmpty={characters.length === 0} emptyMessage={text.importFirst}>
+                <p className='addon-export-form__description'>{description}</p>
                 <ExportNotice audience={ExportAudience.Private} />
-                <Box component='form' onSubmit={submit} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, alignItems: 'flex-start', mt: 1.5 }}>
-                    <TextField select required size='small' label={text.character} value={characterId} disabled={busy}
-                        onChange={event => { setCharacter(event.target.value); setCharacterKey(''); setErrors([]); }} sx={{ minWidth: 220 }}>
-                        {characters.map(entry => <MenuItem key={entry.id.toString()} value={entry.id.toString()}>{entry.name.toString()}</MenuItem>)}
-                    </TextField>
-                    <TextField required size='small' label={text.characterKey} value={characterKey} disabled={busy} autoComplete='off'
-                        slotProps={{ htmlInput: { spellCheck: false } }}
-                        onChange={event => { setCharacterKey(event.target.value); setErrors([]); }} fullWidth
-                        helperText={text.characterKeyHelp} />
+                <form className='addon-export-form' onSubmit={submit}>
+                    <div className='addon-export-form__field addon-export-form__field--character'>
+                        <label id={`${id}-character-label`} htmlFor={`${id}-character`}>{text.character}</label>
+                        <Dropdown<string | null> id={`${id}-character`} aria-labelledby={`${id}-character-label`} placeholder='' disabled={busy}
+                            value={characterId || null}
+                            onChange={next => { if (next == null) return; setCharacter(next); setCharacterKey(''); setErrors([]); }}
+                            options={characters.map(entry => ({ value: entry.id.toString(), label: entry.name.toString() }))} />
+                    </div>
+                    <div className='addon-export-form__field'>
+                        <label htmlFor={`${id}-key`}>{text.characterKey}</label>
+                        <TextInput id={`${id}-key`} required value={characterKey} disabled={busy} autoComplete='off' spellCheck={false}
+                            aria-describedby={`${id}-key-help`} onChange={value => { setCharacterKey(value); setErrors([]); }} />
+                        <small id={`${id}-key-help`} className='addon-export-form__help'>{text.characterKeyHelp}</small>
+                    </div>
                     {options?.(busy)}
-                    <Button type='submit' variant='outlined' disabled={busy || !characterId || !characterKey}>
+                    <Button type='submit' variant='outline' disabled={busy || !characterId || !characterKey}>
                         {busy ? text.preparing : downloadLabel}
                     </Button>
-                    {errors.length > 0 && <Alert severity='error'>{errors.join(' ')}</Alert>}
-                </Box>
+                    {errors.length > 0 && <Message severity='error' text={errors.join(' ')} />}
+                </form>
             </QueryState>
         </Panel>
     );

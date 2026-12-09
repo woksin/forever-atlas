@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Reactive.Linq;
+using Cratis.Arc.Queries;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
@@ -25,10 +26,12 @@ public record ScreenerPrice(
 
     public static ISubject<IEnumerable<ScreenerPrice>> ScreenerPricesInWorkspace(
         WorkspaceId workspaceId, MarketKey marketKey, IReadModels models, ScreenerPriceView view,
-        int? offset = null, int? limit = null, string? sortBy = null, bool? descending = null, string? category = null,
+        int? offset = null, int? limit = null, string? category = null,
         string? term = null, bool? onlyListed = null, double? staleHours = null, bool? useCatalogNames = null, string? locale = null,
-        TimeProvider? clock = null) =>
-        models.Observe<Workspace>(workspace => workspace.Id == workspaceId)
+        TimeProvider? clock = null, IQueryContextManager? context = null)
+    {
+        var sorting = context?.Current?.Sorting ?? Sorting.None;
+        return models.Observe<Workspace>(workspace => workspace.Id == workspaceId)
             .Select(rows => rows.SingleOrDefault()?.IsDemo).DistinctUntilChanged()
             .Select(demo =>
             {
@@ -48,11 +51,12 @@ public record ScreenerPrice(
                     : Observable.Return(new Dictionary<int, ItemInfoObservation>());
                 var search = (term ?? string.Empty).Trim();
                 if (search.Length > 128) search = search[..128];
-                var page = new ScreenerPage(Math.Max(offset ?? 0, 0), Math.Clamp(size, 1, 200), sortBy, descending == true,
+                var page = new ScreenerPage(Math.Max(offset ?? 0, 0), Math.Clamp(size, 1, 200), sorting,
                     category, search, onlyListed == true, staleHours, locale is "nb" or "nb-NO", clock ?? TimeProvider.System);
                 return prices.CombineLatest(watched, names, (rows, watchlist, catalog) => page.Read(rows, watchlist, catalog));
             })
             .Switch().AsLiveQuery();
+    }
 
     internal static ScreenerPrice From(ItemPrice price)
     {
@@ -81,9 +85,11 @@ public record ScreenerPrice(
 public record ScreenerAsk(long Copper, DateTimeOffset ObservedAt);
 
 // Look one row ahead to signal another page without changing the existing collection response.
-internal sealed record ScreenerPage(int Offset, int Limit, string? SortBy, bool Descending, string? Category,
+internal sealed record ScreenerPage(int Offset, int Limit, Sorting Sorting, string? Category,
     string Term, bool OnlyListed, double? StaleHours, bool IsNorwegian, TimeProvider Clock)
 {
+    bool Descending => Sorting.Direction == SortDirection.Descending;
+
     public IEnumerable<ScreenerPrice> Read(IEnumerable<ScreenerPrice> rows, IReadOnlySet<int> watched, IReadOnlyDictionary<int, ItemInfoObservation> names)
     {
         var cutoff = StaleHours is { } hours && double.IsFinite(hours)
@@ -93,17 +99,17 @@ internal sealed record ScreenerPage(int Offset, int Limit, string? SortBy, bool 
             .Where(price => Term.Length == 0 || price.ItemName.Contains(Term, StringComparison.OrdinalIgnoreCase) ||
                 Term == price.ItemId.ToString(CultureInfo.InvariantCulture));
         var nameOrder = StringComparer.Create(CultureInfo.GetCultureInfo(IsNorwegian ? "nb-NO" : "en-US"), ignoreCase: true);
-        var ordered = SortBy switch
+        var ordered = Sorting.Field.Value switch
         {
-            "askCopper" => Sort(matches, price => price.AskCopper),
-            "referenceCopper" => Sort(matches, price => price.ReferenceCopper),
-            "depthNearAskQuantity" => Sort(matches, price => price.DepthNearAskQuantity),
-            "listings" => Sort(matches, price => price.Listings),
-            "spreadCopper" => Sort(matches, price => price.SpreadCopper),
-            "change24hPercent" => Sort(matches, price => price.Change24hPercent),
-            "change7dPercent" => Sort(matches, price => price.Change7dPercent),
-            "volatilityPercent" => Sort(matches, price => price.VolatilityPercent),
-            "observedAt" => Descending ? matches.OrderByDescending(price => price.ObservedAt) : matches.OrderBy(price => price.ObservedAt),
+            nameof(ScreenerPrice.AskCopper) => Sort(matches, price => price.AskCopper),
+            nameof(ScreenerPrice.ReferenceCopper) => Sort(matches, price => price.ReferenceCopper),
+            nameof(ScreenerPrice.DepthNearAskQuantity) => Sort(matches, price => price.DepthNearAskQuantity),
+            nameof(ScreenerPrice.Listings) => Sort(matches, price => price.Listings),
+            nameof(ScreenerPrice.SpreadCopper) => Sort(matches, price => price.SpreadCopper),
+            nameof(ScreenerPrice.Change24hPercent) => Sort(matches, price => price.Change24hPercent),
+            nameof(ScreenerPrice.Change7dPercent) => Sort(matches, price => price.Change7dPercent),
+            nameof(ScreenerPrice.VolatilityPercent) => Sort(matches, price => price.VolatilityPercent),
+            nameof(ScreenerPrice.ObservedAt) => Descending ? matches.OrderByDescending(price => price.ObservedAt) : matches.OrderBy(price => price.ObservedAt),
             _ => Descending ? matches.OrderByDescending(price => price.ItemName, nameOrder) : matches.OrderBy(price => price.ItemName, nameOrder)
         };
         var page = ordered.ThenBy(price => price.ItemName, nameOrder).ThenBy(price => price.ItemId).Skip(Offset).Take(Limit + 1).ToArray();

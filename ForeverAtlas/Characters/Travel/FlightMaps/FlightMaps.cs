@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Farming.Places;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
@@ -27,13 +28,13 @@ public record CharacterFlightMaps(CharacterId Id, WorkspaceId WorkspaceId, Expor
 public record FlightMapAlt(CharacterId CharacterId, string Name, ExportedFlightMap? Reading);
 
 [ReadModel]
-public record FlightMapCoverage(string[] Zones, string? Zone, FlightMapAlt[] Alts)
+public record FlightMapCoverage(string[] Zones, PlaceZone? Zone, FlightMapAlt[] Alts)
 {
-    public static ISubject<FlightMapCoverage> FlightMapsInWorkspace(WorkspaceId workspaceId, string? zone, IReadModels models) =>
+    public static ISubject<FlightMapCoverage> FlightMapsInWorkspace(WorkspaceId workspaceId, PlaceZone? zone, IReadModels models) =>
         models.Observe<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null)
             .CombineLatest(LinkedObservations.ObserveInWorkspace(workspaceId, models,
                 models.Observe<CharacterFlightMaps>(row => row.WorkspaceId == workspaceId), row => row.Id, Combine),
-                (roster, evidence) => Present(roster, evidence, zone))
+                (roster, evidence) => Present(roster, evidence, zone?.Value))
             .AsLiveQuery();
 
     static CharacterFlightMaps? Combine(CharacterId id, CharacterFlightMaps[] rows) => rows.FirstOrDefault() is { } first ? first with
@@ -52,6 +53,6 @@ public record FlightMapCoverage(string[] Zones, string? Zone, FlightMapAlt[] Alt
         if (selected is null) return new(zones, null, []);
 
         var readings = maps.ToDictionary(row => row.Id, row => row.Maps.FirstOrDefault(map => map.Zone == selected));
-        return new(zones, selected, [.. active.Select(character => new FlightMapAlt(character.Id, character.Name.Value, readings.GetValueOrDefault(character.Id)))]);
+        return new(zones, new PlaceZone(selected), [.. active.Select(character => new FlightMapAlt(character.Id, character.Name.Value, readings.GetValueOrDefault(character.Id)))]);
     }
 }

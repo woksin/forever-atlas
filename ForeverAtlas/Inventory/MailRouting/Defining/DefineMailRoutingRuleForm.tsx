@@ -2,40 +2,37 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { DefineMailRoutingRule } from './Defining';
-import { applyRuleInput, useRuleFields } from '../MailRoutingRuleFields';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
+import { useRuleFields } from '../MailRoutingRuleFields';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
+import { DefineMailRoutingRuleFormViewModel } from './DefineMailRoutingRuleFormViewModel';
 import { inventoryText } from '../../inventoryText';
-import { stackedFormSx } from '../../../Design/responsive';
+import '../../inventory.css';
 
 /** Adds one routing rule. */
-export const DefineMailRoutingRuleForm = ({ workspaceId, characters }: { workspaceId: Guid; characters: CharacterNames }) => {
+export const DefineMailRoutingRuleForm = withViewModel<DefineMailRoutingRuleFormViewModel, { workspaceId: Guid; characters: CharacterNames }>(DefineMailRoutingRuleFormViewModel, ({ viewModel: form, props: { workspaceId, characters } }) => {
     const { form: text } = useTranslation(inventoryText).mail;
     const [define] = DefineMailRoutingRule.use();
-    const runner = useCommandRunner();
     const { fields, input, clearItems } = useRuleFields(workspaceId, characters);
 
     const submit = async () => {
         if (!input) return;
-        const done = await runner.run(() => {
-            define.workspaceId = workspaceId as never;
-            applyRuleInput(define as never, input);
-            return define.execute();
-        }, text.addFailed);
+        const done = await form.define(define, workspaceId as never, input, text.addFailed);
         if (done) clearItems();
     };
 
     return (
-        <Box component='form' onSubmit={event => { event.preventDefault(); void submit(); }} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
-            <Typography variant='subtitle2' component='h3'>{text.addTitle}</Typography>
+        <form className='inventory-stack inventory-stack--roomy' onSubmit={event => { event.preventDefault(); void submit(); }}>
+            <h3 className='inventory-title'>{text.addTitle}</h3>
             {fields}
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', ...stackedFormSx }}>
-                <Button type='submit' variant='contained' disabled={runner.busy || !input}>{text.addSubmit}</Button>
-            </Box>
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
-        </Box>
+            <div className='inventory-form-actions'>
+                <Button type='submit' disabled={form.busy || !input}>{text.addSubmit}</Button>
+            </div>
+            {form.error && <Message severity='error' text={form.error} />}
+        </form>
     );
-};
+});

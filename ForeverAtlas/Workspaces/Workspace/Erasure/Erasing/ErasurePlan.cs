@@ -2,7 +2,6 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Cratis.Chronicle;
 using Cratis.Chronicle.Contracts;
-using Cratis.Chronicle.Contracts.Observation;
 using Cratis.Chronicle.Contracts.Jobs;
 using System.Reactive.Linq;
 using Cratis.Chronicle.Events;
@@ -10,6 +9,7 @@ using Cratis.Chronicle.EventSequences;
 using ForeverAtlas.Characters.Preparation;
 using ForeverAtlas.Content.Corrections;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+using Observation = Cratis.Chronicle.Contracts.Observation;
 
 namespace ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
 
@@ -20,7 +20,7 @@ internal sealed class ErasurePlan(IEventStore store, SourceIndexStore index)
 
     IServices Services => ((IChronicleServicesAccessor)store.Connection).Services;
 
-    internal IObservers Observers => Services.Observers;
+    internal Observation.IObservers Observers => Services.Observers;
 
     internal IObservable<Guid> SuccessfulReplays() => Services.Jobs.ObserveJobs(new() { EventStore = store.Name, Namespace = store.Namespace })
         .Where(result => result.IsSuccess)
@@ -94,8 +94,8 @@ internal sealed class ErasurePlan(IEventStore store, SourceIndexStore index)
             .Where(entry => entry.Sources.Length != 0)
             .Select(entry => new ErasureRepair(entry.Info.Id, entry.Info.EventSequenceId, entry.Info.Type switch
             {
-                ObserverType.Reactor => RepairKind.Reactor,
-                ObserverType.Projection or ObserverType.Reducer => RepairKind.Projection,
+                Observation.ObserverType.Reactor => RepairKind.Reactor,
+                Observation.ObserverType.Projection or Observation.ObserverType.Reducer => RepairKind.Projection,
                 _ => throw new ErasureRefused(ErasureFailure.UnclassifiedSource)
             }, entry.Sources))
             .OrderBy(repair => repair.ObserverId, StringComparer.Ordinal).ToArray();
@@ -103,19 +103,19 @@ internal sealed class ErasurePlan(IEventStore store, SourceIndexStore index)
         return new(erasure, ordered.Length, Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(ordered))), tail.Value, ordered, repairs);
     }
 
-    void EnsurePreparationCoverage(ObserverInformation[] observers, Dictionary<string, HashSet<string>> redactedTypes)
+    void EnsurePreparationCoverage(Observation.ObserverInformation[] observers, Dictionary<string, HashSet<string>> redactedTypes)
     {
         var evidence = redactedTypes.Values.SelectMany(types => types)
             .Where(type => type is "active-buffs-observed" or "personal-world-buff-gains-observed").ToHashSet(StringComparer.Ordinal);
         if (evidence.Count == 0) return;
         if (!store.Reducers.HasFor(typeof(CharacterPreparation))) throw new ErasureRefused(ErasureFailure.IndexBehind);
         var handler = store.Reducers.GetHandlerForReadModelType(typeof(CharacterPreparation));
-        if (!observers.Any(info => info.Id == handler.Id.Value && info.Type == ObserverType.Reducer &&
+        if (!observers.Any(info => info.Id == handler.Id.Value && info.Type == Observation.ObserverType.Reducer &&
                 info.EventSequenceId == store.EventLog.Id.Value && evidence.IsSubsetOf(info.EventTypes.Select(type => type.Id))))
             throw new ErasureRefused(ErasureFailure.IndexBehind);
     }
 
-    static bool HasIndexCoverage(ObserverInformation? observer, EventSequenceNumber tail) =>
+    static bool HasIndexCoverage(Observation.ObserverInformation? observer, EventSequenceNumber tail) =>
         observer is not null && new EventSequenceNumber(observer.LastHandledEventSequenceNumber).IsActualValue &&
         observer.LastHandledEventSequenceNumber >= tail.Value &&
         observer.EventTypes.Select(type => type.Id).ToHashSet(StringComparer.Ordinal).SetEquals(EventOwnershipRules.ById.Keys);
@@ -164,7 +164,7 @@ internal sealed class ErasurePlan(IEventStore store, SourceIndexStore index)
         yield return global::ForeverAtlas.Agenda.Instances.InstanceTrackerId.For(workspace);
     }
 
-    internal Task<IEnumerable<FailedPartition>> FailedPartitions(string observer) =>
+    internal Task<IEnumerable<Observation.FailedPartition>> FailedPartitions(string observer) =>
         Services.FailedPartitions.GetFailedPartitions(new()
         {
             EventStore = store.Name,

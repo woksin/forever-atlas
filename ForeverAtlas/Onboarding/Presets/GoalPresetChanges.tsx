@@ -2,10 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Stack, Typography } from '@mui/material';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../Today/todayText';
 import { goalPresetText } from './goalPresetText';
+import './GoalPresetCopy.css';
 
 interface GoalPresetChangesProps {
     workspace: string;
@@ -26,11 +26,11 @@ export const GoalPresetChanges = ({ workspace, current, proposed }: GoalPresetCh
         : format.fill(text.changeLine, { setting, before, after });
 
     return (
-        <Stack gap={0.5} aria-live='polite'>
-            <Typography component='h3' variant='subtitle2'>{format.fill(text.workspace, { workspace })}</Typography>
-            <Typography variant='body2'>{line(text.objective, objective(current.objective), objective(proposed.objective))}</Typography>
-            <Typography variant='body2'>{line(text.preferred, preferred(current.preferredKinds), preferred(proposed.preferredKinds))}</Typography>
-            <Typography variant='body2' color='text.secondary'>{text.kept}</Typography>
-        </Stack>
+        <div className='goal-preset-copy goal-preset-changes' aria-live='polite'>
+            <h3>{format.fill(text.workspace, { workspace })}</h3>
+            <p>{line(text.objective, objective(current.objective), objective(proposed.objective))}</p>
+            <p>{line(text.preferred, preferred(current.preferredKinds), preferred(proposed.preferredKinds))}</p>
+            <p className='goal-preset-copy__secondary'>{text.kept}</p>
+        </div>
     );
 };

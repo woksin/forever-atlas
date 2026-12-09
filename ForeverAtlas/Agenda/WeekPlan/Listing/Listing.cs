@@ -29,6 +29,9 @@ public record WeekBlock(
     public static ISubject<IEnumerable<WeekBlock>> WeekBlocksInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<WeekBlock>(block => block.WorkspaceId == workspaceId);
 
+    public static async Task<WeekBlock?> WeekBlockByIdInWorkspace(WeekBlockId id, WorkspaceId workspaceId, IReadModels rm) =>
+        await rm.GetInstanceById<WeekBlock>(id.Value) is { } block && block.WorkspaceId == workspaceId ? block : null;
+
     public static WeekBlock Reduce(WeekBlockPlaced placed, WeekBlock? current, EventContext context) =>
         current ?? new(
             new WeekBlockId(Guid.Parse(context.EventSourceId.Value)),

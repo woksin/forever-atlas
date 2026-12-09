@@ -4,12 +4,12 @@
 import { PostingRuleAdvice } from '../../Selling/PostingRules/PostingRuleAdvice';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
-import { TableCell, TableRow, Typography } from '@mui/material';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { OwnListingBuyout, OwnListingIdentity, RetainedAskEvidence } from '../AuctionEvidence';
 import { useAuctionLabels } from '../Monitoring/useAuctionLabels';
 import type { RelistEntry } from './RelistWorklist';
 import { worklistText } from './worklistText';
+import '../AuctionsViews.css';
 
 const ReviewReason = ({ row }: { row: RelistEntry }) => {
     const text = useTranslation(worklistText);
@@ -17,13 +17,13 @@ const ReviewReason = ({ row }: { row: RelistEntry }) => {
     const { expiresAt, observedAt } = row.listing;
     return <>
         {text.reasons[row.reason as keyof typeof text.reasons]}
-        {expiresAt && <Typography variant='body2' color='text.secondary'>
+        {expiresAt && <span className='auctions-detail'>
             {auctions.page.headings.expiry}: {dateTime(expiresAt)}
-        </Typography>}
-        <Typography variant='body2' color='text.secondary'>
+        </span>}
+        <span className='auctions-detail'>
             {observedAt ? format.fill(auctions.row.lastSeen, { age: observationAge(observedAt) }) : auctions.row.listingTimeUnknown}
-        </Typography>
-        {!row.listingIsRecent && <Typography variant='body2' color='text.secondary'>{text.stale}</Typography>}
+        </span>
+        {!row.listingIsRecent && <span className='auctions-detail'>{text.stale}</span>}
     </>;
 };
 
@@ -37,10 +37,10 @@ const Band = ({ row }: { row: RelistEntry }) => {
     return <>
         {band}
         <PriceHistoryLabel depth={row.ask?.historyDepth} />
-        {row.ask?.historyDepth?.isWarmingUp !== true && <Typography variant='body2' color='text.secondary'>
+        {row.ask?.historyDepth?.isWarmingUp !== true && <span className='auctions-detail'>
             {percent == null || !outcomes ? auctions.row.unknown : format.fill(text.sample, { rate: percent, count: format.number(outcomes.sampleSize) })}
             <PriceHistoryLabel depth={outcomes?.historyDepth} />
-        </Typography>}
+        </span>}
     </>;
 };
 
@@ -48,17 +48,17 @@ export const RelistWorklistRow = ({ row, names }: { row: RelistEntry; names: Ite
     const text = useTranslation(worklistText);
     const { text: auctions, price } = useAuctionLabels();
     const { listing, ask, valueAtRiskCopper } = row;
-    return <TableRow>
-        <TableCell component='th' scope='row'><OwnListingIdentity listing={listing} itemName={ask?.itemName} names={names} /></TableCell>
-        <TableCell><ReviewReason row={row} />{row.posting && <PostingRuleAdvice rule={row.posting} />}</TableCell>
-        <TableCell align='right'><OwnListingBuyout listing={listing} /></TableCell>
-        <TableCell>
+    return <tr>
+        <th scope='row'><OwnListingIdentity listing={listing} itemName={ask?.itemName} names={names} /></th>
+        <td><ReviewReason row={row} />{row.posting && <PostingRuleAdvice rule={row.posting} />}</td>
+        <td className='auctions-number'><OwnListingBuyout listing={listing} /></td>
+        <td>
             <RetainedAskEvidence ask={ask} />
-            {ask?.unitCopper != null && !row.askIsComparable && <Typography variant='body2' color='text.secondary'>{text.askContext}</Typography>}
-        </TableCell>
-        <TableCell align='right'>
-            {valueAtRiskCopper == null ? <>{auctions.row.unknown}<Typography variant='body2' color='text.secondary'>{text.unranked}</Typography></> : price(valueAtRiskCopper)}
-        </TableCell>
-        <TableCell><Band row={row} /></TableCell>
-    </TableRow>;
+            {ask?.unitCopper != null && !row.askIsComparable && <span className='auctions-detail'>{text.askContext}</span>}
+        </td>
+        <td className='auctions-number'>
+            {valueAtRiskCopper == null ? <>{auctions.row.unknown}<span className='auctions-detail'>{text.unranked}</span></> : price(valueAtRiskCopper)}
+        </td>
+        <td><Band row={row} /></td>
+    </tr>;
 };

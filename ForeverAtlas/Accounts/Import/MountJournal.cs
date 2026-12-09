@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -14,5 +15,6 @@ public record ExportedMountJournal(
         OwnedMountJournalIds is { Length: > 0 and <= MaximumIds } ids && ids.All(id => id > 0) && ids.Distinct().Count() == ids.Length;
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("mount-journal-observed")]
 public record MountJournalObserved(ImportBatchId ImportBatchId, ExportedMountJournal Snapshot);

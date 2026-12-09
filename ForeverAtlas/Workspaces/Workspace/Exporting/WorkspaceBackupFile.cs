@@ -19,39 +19,66 @@ internal static class WorkspaceBackupFile
         return JsonSerializer.SerializeToUtf8Bytes(result);
     }
 
+    // The sections are discovered and written as JSON, so the stored-backup reference checks read the sections' JSON the same way
+    // the typed checks read the typed properties: every referenced item is in the catalog, every referenced character is exported.
     static bool HasRestockTemplateReferences(WorkspaceExport document)
     {
-        if (document.RestockTemplates is not { Length: > 0 } templates) return true;
-        var catalogIds = document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
-        return templates.All(template => template.Items.All(item => catalogIds.Contains(item.ItemId)));
+        if (!Rows(document, "restockTemplates").Any()) return true;
+        var catalogIds = CatalogItemIds(document);
+        return Rows(document, "restockTemplates").All(template => Rows(template, "items").All(item => Number(item, "itemId") is { } id && catalogIds.Contains(id)));
     }
 
     // A wanted entry may have been added after the roster or catalog was read. Check the actual file, not a fresh read.
     static bool HasWantedItemReferences(WorkspaceExport document)
     {
-        if (document.WantedItems is not { Length: > 0 } wanted) return true;
-        var catalogIds = document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
+        if (!Rows(document, "wantedItems").Any()) return true;
+        var catalogIds = CatalogItemIds(document);
         var ownerIds = ExportedCharacterIds(document);
-        return wanted.All(item => catalogIds.Contains(item.ItemId) && ownerIds.Contains(item.OwnerId));
+        return Rows(document, "wantedItems").All(item => Number(item, "itemId") is { } id && catalogIds.Contains(id) &&
+            Identifier(item, "ownerId") is { } owner && ownerIds.Contains(owner));
     }
 
     static bool HasGearTargetReferences(WorkspaceExport document)
     {
-        if (document.GearTargets is not { Length: > 0 } targets) return true;
+        if (!Rows(document, "gearTargets").Any()) return true;
         var characterIds = ExportedCharacterIds(document);
-        return targets.All(target => characterIds.Contains(target.CharacterId));
+        return Rows(document, "gearTargets").All(target => Identifier(target, "characterId") is { } id && characterIds.Contains(id));
     }
 
     static bool HasHistoricalCharacterReferences(WorkspaceExport document)
     {
-        if (document.FarmSessions is not { Length: > 0 } && document.OwnMailTransfers is not { Length: > 0 } &&
-            document.LootAddonHistory is not { Length: > 0 } && document.JournalNotes is not { Length: > 0 }) return true;
         var characters = ExportedCharacterIds(document);
-        return (document.FarmSessions ?? []).All(session => characters.Contains(session.CharacterId)) &&
-            (document.OwnMailTransfers ?? []).All(transfer => characters.Contains(transfer.Sender) && characters.Contains(transfer.Recipient)) &&
-            (document.LootAddonHistory ?? []).All(history => characters.Contains(history.CharacterId)) &&
-            (document.JournalNotes ?? []).All(note => characters.Contains(note.CharacterId));
+        return Rows(document, "farmSessions").All(session => Known(session, "characterId", characters)) &&
+            Rows(document, "ownMailTransfers").All(transfer => Known(transfer, "sender", characters) && Known(transfer, "recipient", characters)) &&
+            Rows(document, "lootAddonHistory").All(history => Known(history, "characterId", characters)) &&
+            Rows(document, "journalNotes").All(note => Known(note, "characterId", characters));
     }
+
+    static bool Known(JsonElement row, string property, HashSet<Guid> characters) => Identifier(row, property) is { } id && characters.Contains(id);
+
+    static HashSet<int> CatalogItemIds(WorkspaceExport document) =>
+        document.AccountExports.SelectMany(account => account.Items ?? []).Select(item => item.ItemId).ToHashSet();
+
+    static IEnumerable<JsonElement> Rows(WorkspaceExport document, string section) =>
+        document.FeatureSections.TryGetValue(section, out var value) ? Elements(value) : [];
+
+    static IEnumerable<JsonElement> Rows(JsonElement row, string property) =>
+        row.ValueKind == JsonValueKind.Object && Property(row, property) is { } value ? Elements(value) : [];
+
+    static IEnumerable<JsonElement> Elements(JsonElement value) => value.ValueKind == JsonValueKind.Array ? value.EnumerateArray() : [];
+
+    static JsonElement? Property(JsonElement row, string name)
+    {
+        foreach (var property in row.EnumerateObject())
+            if (property.Name.Equals(name, StringComparison.OrdinalIgnoreCase)) return property.Value;
+        return null;
+    }
+
+    static int? Number(JsonElement row, string name) =>
+        row.ValueKind == JsonValueKind.Object && Property(row, name) is { ValueKind: JsonValueKind.Number } value && value.TryGetInt32(out var number) ? number : null;
+
+    static Guid? Identifier(JsonElement row, string name) =>
+        row.ValueKind == JsonValueKind.Object && Property(row, name) is { ValueKind: JsonValueKind.String } value && value.TryGetGuid(out var id) ? id : null;
 
     static HashSet<Guid> ExportedCharacterIds(WorkspaceExport document)
     {

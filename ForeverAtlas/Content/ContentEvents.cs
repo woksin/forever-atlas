@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Content;
 
@@ -13,6 +14,7 @@ namespace ForeverAtlas.Content;
 /// <param name="Ruleset">Ruleset the announcement applies to.</param>
 /// <param name="ContentHash">Hash of the fetched source; null when the link was entered manually and never fetched.</param>
 /// <param name="IsFixture">True for synthetic fixture data.</param>
+[OwnedBy(EventOwnership.Global)]
 [EventType("content-announcement-observed")]
 public record ContentAnnouncementObserved(
     string SourceUrl,
@@ -24,6 +26,7 @@ public record ContentAnnouncementObserved(
     string? ContentHash,
     bool IsFixture);
 
+[OwnedBy(EventOwnership.Global)]
 [EventType("content-fact-proposed")]
 public record ContentFactProposed(
     AnnouncementId AnnouncementId,
@@ -39,8 +42,10 @@ public record ContentFactProposed(
 /// A human verified the fact. <paramref name="VerifiedAt"/> is the instant from which the fact counts as known;
 /// forecasts and backtests never use the fact for a cutoff before it.
 /// </summary>
+[OwnedBy(EventOwnership.Global)]
 [EventType("content-fact-verified")]
 public record ContentFactVerified(string Verifier, DateTimeOffset VerifiedAt, DateTimeOffset? EffectiveAt);
 
+[OwnedBy(EventOwnership.Global)]
 [EventType("content-fact-rejected")]
 public record ContentFactRejected(string Reviewer, FactRejectionReason Reason);

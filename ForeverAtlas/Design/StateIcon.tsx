@@ -21,5 +21,5 @@ const glyphs: Record<StateShape, string> = {
  */
 export const useStateIcon = (shape: StateShape): ReactElement | undefined => {
     const { device } = useAccessibility();
-    return device.chipIcons ? <span aria-hidden='true' style={{ fontWeight: 700, paddingLeft: 6 }}>{glyphs[shape]}</span> : undefined;
+    return device?.chipIcons ? <span aria-hidden='true' style={{ fontWeight: 700, paddingLeft: 6 }}>{glyphs[shape]}</span> : undefined;
 };

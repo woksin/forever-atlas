@@ -4,6 +4,7 @@
 import { AdapterStatus } from '../../Settings/Addons/AdapterStatus';
 import { InterfaceMatch } from '../../Settings/Addons/InterfaceMatch';
 import type { useMessageFormat } from '../../Localization/useMessageFormat';
+import type { onboardingText } from '../onboardingText';
 
 export type StepState = 'done' | 'todo' | 'na';
 
@@ -30,7 +31,7 @@ export interface ChecklistAddon {
 
 /** The localized checklist copy and the formatter that fills its placeholders. */
 export interface ChecklistLocale {
-    text: Record<string, string>;
+    text: ReturnType<typeof onboardingText.forLocale>['checklist'];
     format: ReturnType<typeof useMessageFormat>;
 }
 

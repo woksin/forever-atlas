@@ -1,13 +1,16 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
+import type { Guid } from '@cratis/fundamentals';
+import { Button } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
+import { Message } from '@cratis/components/Display';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { characterRolesText } from '../../../Characters/Roster/Roles/characterRolesText';
 import { roleOptions } from '../../../Characters/Roster/Roles/roleOptions';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { ItemPasteInput, type ItemPasteValue } from '../../ItemCatalog/Resolving/ItemPasteInput';
@@ -15,9 +18,8 @@ import type { RestockTemplate } from './Listing/Listing';
 import { RemoveRestockTemplate } from './Removing/Removing';
 import { SaveRestockTemplate } from './Saving/Saving';
 import { restockTemplatesText } from './restockTemplatesText';
-
-type TargetDraft = { itemId: number; quantity: string; note: string };
-const validQuantity = (value: string) => /^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 1_000_000;
+import { RestockTemplateEditorViewModel, validQuantity, type TargetDraft } from './RestockTemplateEditorViewModel';
+import '../../inventory.css';
 
 const TemplateTargets = ({ workspaceId, catalog, items, onChange, disabled }: {
     workspaceId: Guid; catalog: ItemNames; items: TargetDraft[]; onChange: (items: TargetDraft[]) => void; disabled: boolean;
@@ -43,86 +45,86 @@ const TemplateTargets = ({ workspaceId, catalog, items, onChange, disabled }: {
     };
     const update = (id: number, patch: Partial<TargetDraft>) => onChange(items.map(item => item.itemId === id ? { ...item, ...patch } : item));
 
-    return <Stack spacing={1}>
-        {items.map(item => <Stack key={item.itemId} direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <Typography sx={{ flex: '1 1 auto', alignSelf: { sm: 'center' } }}>{label(item.itemId)}</Typography>
-            <TextField size='small' label={text.quantity} value={item.quantity} disabled={disabled} error={!validQuantity(item.quantity)}
-                slotProps={{ htmlInput: { inputMode: 'numeric' } }} onChange={event => update(item.itemId, { quantity: event.target.value })} />
-            <TextField size='small' label={text.note} value={item.note} disabled={disabled} slotProps={{ htmlInput: { maxLength: 160 } }}
-                onChange={event => update(item.itemId, { note: event.target.value })} />
-            <Button size='small' disabled={disabled} onClick={() => onChange(items.filter(row => row.itemId !== item.itemId))}>
+    return <div className='inventory-stack inventory-stack--tight'>
+        {items.map(item => <div key={item.itemId} className='inventory-form-row inventory-form-row--center'>
+            <p className='inventory-field--grow'>{label(item.itemId)}</p>
+            <LabeledTextInput label={text.quantity} value={item.quantity} disabled={disabled} invalid={!validQuantity(item.quantity)}
+                inputMode='numeric' onChange={value => update(item.itemId, { quantity: value })} />
+            <LabeledTextInput label={text.note} value={item.note} disabled={disabled} maxLength={160}
+                onChange={value => update(item.itemId, { note: value })} />
+            <Button size='small' variant='ghost' disabled={disabled} onClick={() => onChange(items.filter(row => row.itemId !== item.itemId))}>
                 {format.fill(text.removeItem, { item: label(item.itemId) })}
             </Button>
-        </Stack>)}
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1} alignItems='flex-start'>
+        </div>)}
+        <div className='inventory-form-row'>
             <ItemPasteInput workspaceId={workspaceId} label={text.pick} options={options} value={picked} onChange={changePick}
                 disabled={disabled || items.length >= 50} />
-            <Button disabled={disabled || items.length >= 50 || !picked.item || !!alreadyAdded} onClick={() => addTarget(picked)} sx={{ flexShrink: 0 }}>{text.addTarget}</Button>
-        </Stack>
-        {alreadyAdded && <Typography variant='body2' color='text.secondary'>{text.alreadyAdded}</Typography>}
-    </Stack>;
+            <Button disabled={disabled || items.length >= 50 || !picked.item || !!alreadyAdded} onClick={() => addTarget(picked)}>{text.addTarget}</Button>
+        </div>
+        {alreadyAdded && <p className='inventory-body inventory-secondary'>{text.alreadyAdded}</p>}
+    </div>;
 };
 
-export const RestockTemplateEditor = ({ workspaceId, template, classes, catalog, onClose }: {
+type RestockTemplateEditorProps = {
     workspaceId: Guid; template?: RestockTemplate; classes: string[]; catalog: ItemNames; onClose: () => void;
-}) => {
+};
+
+function RestockTemplateEditorView({ viewModel, props: { workspaceId, template, classes, catalog, onClose } }:
+    IViewContext<RestockTemplateEditorViewModel, RestockTemplateEditorProps>) {
     const text = useTranslation(restockTemplatesText);
     const roles = useTranslation(characterRolesText);
-    const [name, setName] = useState(template?.name ?? '');
-    const [characterClass, setClass] = useState(template?.class ?? '');
-    const [role, setRole] = useState(template?.role?.toString() ?? '');
-    const [items, setItems] = useState<TargetDraft[]>(() => template?.items.map(item => ({
-        itemId: item.itemId, quantity: String(item.targetQuantity), note: item.note ?? '',
-    })) ?? []);
-    const [confirming, setConfirming] = useState(false);
+    const classId = useId();
+    const roleId = useId();
     const [save, setSave] = SaveRestockTemplate.use();
     const [remove, setRemove] = RemoveRestockTemplate.use();
-    const saving = useCommandRunner(text.saveFailed);
-    const removing = useCommandRunner(text.removeFailed);
-    const busy = saving.busy || removing.busy;
-    const classChoices = [...new Set([...classes, ...(characterClass ? [characterClass] : [])])];
-    const valid = !!name.trim() && (!!characterClass || !!role) && items.length > 0 && items.length <= 50 &&
-        items.every(item => validQuantity(item.quantity) && catalog.has(item.itemId));
+    const { characterClass, role, busy, confirming } = viewModel;
+    // React restores controlled inputs at event exit, before Arc's deferred observation.
+    const [name, setName] = useState(() => viewModel.name);
+    const [items, setItems] = useState(() => viewModel.items.map(item => ({ ...item })));
+    const editName = (value: string) => {
+        setName(value);
+        viewModel.name = value;
+    };
+    const editTargets = (targets: TargetDraft[]) => {
+        setItems(targets);
+        viewModel.items = targets;
+    };
 
     const submit = async () => {
-        if (await saving.run(() => {
-            setSave({ workspaceId, templateId: template?.id ?? Guid.create(), name, class: characterClass || undefined,
-                role: roleOptions.find(option => String(option.value) === role)?.value,
-                items: items.map(item => ({ itemId: item.itemId, targetQuantity: Number(item.quantity), note: item.note })),
-            });
-            return save.execute();
-        })) onClose();
+        if (await viewModel.save(workspaceId, template?.id, save, setSave)) onClose();
     };
     const deleteTemplate = async () => {
-        if (template && await removing.run(() => {
-            setRemove({ workspaceId, templateId: template.id });
-            return remove.execute();
-        })) onClose();
+        if (template && await viewModel.remove(workspaceId, template.id, remove, setRemove)) onClose();
     };
 
-    return <Stack spacing={1.5}>
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1}>
-            <TextField size='small' required label={text.name} value={name} disabled={busy} slotProps={{ htmlInput: { maxLength: 80 } }}
-                onChange={event => setName(event.target.value)} />
-            <TextField select size='small' label={text.characterClass} value={characterClass} disabled={busy} onChange={event => setClass(event.target.value)}>
-                <MenuItem value=''>{text.anyClass}</MenuItem>
-                {classChoices.map(choice => <MenuItem key={choice} value={choice}>{choice}</MenuItem>)}
-            </TextField>
-            <TextField select size='small' label={text.role} value={role} disabled={busy} onChange={event => setRole(event.target.value)}>
-                <MenuItem value=''>{text.anyRole}</MenuItem>
-                {roleOptions.map(option => <MenuItem key={option.label} value={String(option.value)}>{roles[option.label]}</MenuItem>)}
-            </TextField>
-        </Stack>
-        <TemplateTargets workspaceId={workspaceId} catalog={catalog} items={items} onChange={setItems} disabled={busy} />
-        {saving.errors.length > 0 && <Alert severity='error'>{text.saveFailed}</Alert>}
-        {removing.errors.length > 0 && <Alert severity='error'>{text.removeFailed}</Alert>}
-        {confirming && <Alert severity='warning'>{text.confirmRemove}</Alert>}
-        <Stack direction='row' spacing={1} flexWrap='wrap'>
-            {!confirming && <Button variant='contained' disabled={busy || !valid} onClick={() => void submit()}>{text.save}</Button>}
-            <Button disabled={busy} onClick={confirming ? () => setConfirming(false) : onClose}>{text.cancel}</Button>
+    return <div className='inventory-stack inventory-stack--roomy'>
+        <div className='inventory-form-row'>
+            <LabeledTextInput required label={text.name} value={name} disabled={busy} maxLength={80} onChange={editName} />
+            <div className='inventory-field inventory-field--select'>
+                <label className='inventory-field__label' id={`${classId}-label`} htmlFor={classId}>{text.characterClass}</label>
+                <Dropdown<string | null> id={classId} aria-labelledby={`${classId}-label`} placeholder='' disabled={busy}
+                    value={characterClass} onChange={value => { if (value != null) viewModel.characterClass = value; }}
+                    options={[{ value: '', label: text.anyClass }, ...viewModel.classChoices(classes).map(choice => ({ value: choice, label: choice }))]} />
+            </div>
+            <div className='inventory-field inventory-field--select'>
+                <label className='inventory-field__label' id={`${roleId}-label`} htmlFor={roleId}>{text.role}</label>
+                <Dropdown<string | null> id={roleId} aria-labelledby={`${roleId}-label`} placeholder='' disabled={busy}
+                    value={role} onChange={value => { if (value != null) viewModel.role = value; }}
+                    options={[{ value: '', label: text.anyRole }, ...roleOptions.map(option => ({ value: String(option.value), label: roles[option.label] }))]} />
+            </div>
+        </div>
+        <TemplateTargets workspaceId={workspaceId} catalog={catalog} items={items} onChange={editTargets} disabled={busy} />
+        {viewModel.saving.failed && <Message severity='error' text={text.saveFailed} />}
+        {viewModel.removing.failed && <Message severity='error' text={text.removeFailed} />}
+        {confirming && <div role='alert'><Message severity='warn' live={false} text={text.confirmRemove} /></div>}
+        <div className='inventory-form-actions'>
+            {!confirming && <Button disabled={busy || !viewModel.isValid(catalog)} onClick={() => void submit()}>{text.save}</Button>}
+            <Button variant='ghost' disabled={busy} onClick={confirming ? () => { viewModel.confirming = false; } : onClose}>{text.cancel}</Button>
             {template && (confirming
-                ? <Button key='confirm' color='error' disabled={busy} onClick={() => void deleteTemplate()}>{text.confirmDelete}</Button>
-                : <Button key='remove' color='error' disabled={busy} onClick={() => setConfirming(true)}>{text.remove}</Button>)}
-        </Stack>
-    </Stack>;
-};
+                ? <Button key='confirm' variant='ghost' severity='danger' disabled={busy} onClick={() => void deleteTemplate()}>{text.confirmDelete}</Button>
+                : <Button key='remove' variant='ghost' severity='danger' disabled={busy} onClick={() => { viewModel.confirming = true; }}>{text.remove}</Button>)}
+        </div>
+    </div>;
+}
+
+export const RestockTemplateEditor = withViewModel(RestockTemplateEditorViewModel, RestockTemplateEditorView);

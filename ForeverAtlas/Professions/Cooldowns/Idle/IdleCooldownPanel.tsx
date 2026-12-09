@@ -4,16 +4,15 @@
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useNow } from '../../../Agenda/useNow';
 import { formatRange } from '../../../Design/evidence';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
-import { scrollTableSx } from '../../../Design/responsive';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { type MarketOption } from '../../../Market/MarketOption';
+import { ProfessionsTable } from '../../ProfessionsTable';
 import { IdleCooldownRow, IdleCooldownsForWorkspace, IdleCraftValue } from './Idle';
 import { idleCooldownText } from './idleCooldownText';
 
@@ -38,17 +37,17 @@ const ValueEvidence = ({ value, now }: { value?: IdleCraftValue | null; now: Dat
 
     return <>
         {valueLabel(value)}
-        <Typography variant='caption' color='text.secondary' display='block'>
+        <span className='professions-text professions-text--caption professions-text--secondary professions-text--block'>
             {format.fill(text.source, {
                 basis: value.isAuction ? text.reference : text.floor,
                 source: value.source,
                 age: formatRelative(value.observedAt, now, format.locale),
             })}
-        </Typography>
+        </span>
         <PriceHistoryLabel depth={value.historyDepth} />
-        {value.isAuction && !value.historyDepth && <Typography variant='caption' color='text.secondary' display='block'>
+        {value.isAuction && !value.historyDepth && <span className='professions-text professions-text--caption professions-text--secondary professions-text--block'>
             {value.sampleCount == null ? text.samplesUnknown : format.fill(text.samples, { count: value.sampleCount })}
-        </Typography>}
+        </span>}
     </>;
 };
 
@@ -57,25 +56,23 @@ const IdleCooldownTable = ({ rows, now }: { rows: IdleCooldownRow[]; now: Date }
     const format = useMessageFormat();
     const headings = [text.character, text.recipe, text.readySince, text.estimatedMissed, text.value];
     return (
-        <TableContainer component={Paper} variant='outlined'>
-            <Table size='small' aria-label={text.title} sx={scrollTableSx}>
-                <TableHead><TableRow>{headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}</TableRow></TableHead>
-                <TableBody>
-                    {rows.map(row => <TableRow key={String(row.timerId)}>
-                        <TableCell>{row.characterName}</TableCell>
-                        <TableCell>{row.label}</TableCell>
-                        <TableCell>
-                            {formatRelative(row.readySince, now, format.locale)} · {row.isInferredReady ? text.inferred : text.confirmed}
-                            <Typography variant='caption' color='text.secondary' display='block'>
-                                {format.fill(text.observed, { age: formatRelative(row.recordedAt, now, format.locale) })}
-                            </Typography>
-                        </TableCell>
-                        <TableCell>{text.durationUnknown}</TableCell>
-                        <TableCell><ValueEvidence value={row.valuePerCraft} now={now} /></TableCell>
-                    </TableRow>)}
-                </TableBody>
-            </Table>
-        </TableContainer>
+        <ProfessionsTable label={text.title}>
+            <thead><tr>{headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}</tr></thead>
+            <tbody>
+                {rows.map(row => <tr key={String(row.timerId)}>
+                    <th scope='row'>{row.characterName}</th>
+                    <td>{row.label}</td>
+                    <td>
+                        {formatRelative(row.readySince, now, format.locale)} · {row.isInferredReady ? text.inferred : text.confirmed}
+                        <span className='professions-text professions-text--caption professions-text--secondary professions-text--block'>
+                            {format.fill(text.observed, { age: formatRelative(row.recordedAt, now, format.locale) })}
+                        </span>
+                    </td>
+                    <td>{text.durationUnknown}</td>
+                    <td><ValueEvidence value={row.valuePerCraft} now={now} /></td>
+                </tr>)}
+            </tbody>
+        </ProfessionsTable>
     );
 };
 
@@ -92,19 +89,19 @@ const IdleCooldownView = ({ workspaceId, market, revision }: IdleCooldownPanelPr
     const args = { workspaceId, marketKey: market?.key };
     const [result, refresh] = IdleCooldownsForWorkspace.use(args);
     useRefreshOn(`${now.getTime()}:${revision}`, () => { refresh(args); });
-    const data = result.hasData ? result.data : undefined;
+    const data = result.isReady && result.hasData ? result.data : undefined;
     return (
         <Panel title={text.title}>
-            <QueryState {...result}>
+            <QueryState {...result} hasData={result.hasData}>
                 {data && <>
-                    {data.rows.length === 0 ? <Typography color='text.secondary'>{text.empty}</Typography> : <>
-                        <Typography variant='body2' color='text.secondary'>{text.explanation}</Typography>
+                    {data.rows.length === 0 ? <p className='professions-text professions-text--secondary'>{text.empty}</p> : <>
+                        <p className='professions-text professions-text--body professions-text--secondary'>{text.explanation}</p>
                         <IdleCooldownTable rows={data.rows} now={now} />
-                        <Typography variant='caption' color='text.secondary'>
+                        <span className='professions-text professions-text--caption professions-text--secondary'>
                             {text.valueNote}{market && ` ${format.fill(text.marketNote, { market: market.label })}`}
-                        </Typography>
+                        </span>
                     </>}
-                    <Typography variant='caption' color='text.secondary'>{format.fill(text.excluded, { count: data.charactersWithoutKnownTimers })}</Typography>
+                    <span className='professions-text professions-text--caption professions-text--secondary'>{format.fill(text.excluded, { count: data.charactersWithoutKnownTimers })}</span>
                 </>}
             </QueryState>
         </Panel>

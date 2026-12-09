@@ -8,7 +8,7 @@ namespace ForeverAtlas.Forecasting.Baselines.Viewing;
 /// A series that can be forecast.
 /// </summary>
 [ReadModel]
-public record ForecastSeries(MarketKey Market, string MarketName, PriceItemKey Item, string ItemName, bool IsFixture)
+public record ForecastSeries(ForecastSeriesKey Market, string MarketName, PriceItemKey Item, string ItemName, bool IsFixture)
 {
     public static async Task<IEnumerable<ForecastSeries>> AvailableSeries(IPriceHistorySource prices) =>
         (await prices.ListSeries(CancellationToken.None))
@@ -97,7 +97,7 @@ public record ForecastEventAdjustment(
 /// </summary>
 [ReadModel]
 public record ForecastView(
-    MarketKey Market,
+    ForecastSeriesKey Market,
     PriceItemKey Item,
     string ItemName,
     ForecastHorizon Horizon,
@@ -128,7 +128,7 @@ public record ForecastView(
     static readonly TimeSpan _contentLookback = TimeSpan.FromDays(7);
 
     public static async Task<ForecastView?> ForecastForItem(
-        MarketKey market,
+        ForecastSeriesKey market,
         PriceItemKey item,
         ForecastHorizon horizon,
         IPriceHistorySource prices,

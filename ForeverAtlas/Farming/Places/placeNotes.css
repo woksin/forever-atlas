@@ -1,0 +1,118 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.place-notes__page {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-inline-size: 760px;
+}
+
+.place-notes__title {
+    margin: 0;
+    font-size: 2.285em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.place-notes__plain {
+    margin: 0;
+}
+
+.place-notes__section-title {
+    margin: 0;
+    font-size: 1.43em;
+    font-weight: var(--cratis-type-weight-medium);
+    overflow-wrap: anywhere;
+}
+
+.place-notes__heading {
+    margin: 0;
+    font-size: var(--cratis-font-size-md);
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.place-notes__zone {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    font-weight: var(--cratis-type-weight-medium);
+    overflow-wrap: anywhere;
+}
+
+.place-notes__note {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.place-notes__caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.place-notes__caption--muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.place-notes__card[data-cratis-part='root'] {
+    padding: 16px;
+}
+
+.place-notes__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.place-notes__stack--tight {
+    gap: 8px;
+}
+
+.place-notes__entry {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.place-notes__attached {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-block-start: 8px;
+    border-block-start: 1px solid var(--cratis-surface-border);
+}
+
+.place-notes__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.place-notes__row--wrap {
+    flex-wrap: wrap;
+}
+
+.place-notes__row--top {
+    align-items: flex-start;
+}
+
+.place-notes__coordinates {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.place-notes__self-start {
+    align-self: flex-start;
+}
+
+.place-notes__linked {
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+@media (min-width: 600px) {
+    .place-notes__coordinates {
+        flex-direction: row;
+    }
+}

@@ -1,16 +1,18 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { type ReactNode, useId } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { DialogButtons } from '@cratis/arc.react/dialogs';
+import { Dialog } from '@cratis/components/Dialogs';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Button, Dialog, DialogActions, DialogContent, DialogTitle, TableBody, TableCell, TableHead, TableRow, Typography } from '@mui/material';
-import { CardTable } from '../../../Design/CardTable';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { Money } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { StockAgeListingsForItem, type StockAgeRow } from './Reviewing';
 import { stockAgeText } from './stockAgeText';
+import '../../inventory.css';
 
 interface StockAgeDetailProps {
     workspaceId: Guid;
@@ -23,35 +25,34 @@ interface StockAgeDetailProps {
 export const StockAgeDetail = ({ workspaceId, row, label, close, renderBands }: StockAgeDetailProps) => {
     const text = useTranslation(stockAgeText);
     const format = useMessageFormat();
-    const title = useId();
     const { characterId, itemId } = row;
     const [result] = StockAgeListingsForItem.use({ workspaceId, characterId, itemId });
     const data = result.data[0];
     const listings = data?.workspaceId?.toString() === workspaceId.toString() && data?.characterId?.toString() === characterId.toString() &&
         data?.itemId === itemId ? data.listings : [];
-    return <Dialog open onClose={close} aria-labelledby={title} fullWidth maxWidth='md'>
-        <DialogTitle id={title}>{format.fill(text.historyTitle, { item: label, character: row.characterName })}</DialogTitle>
-        <DialogContent dividers sx={{ display: 'grid', gap: 2 }}>
-            <Box>
-                <Typography variant='h6' component='h2'>{text.listings}</Typography>
-                <Typography variant='body2' color='text.secondary'>{text.listingNote}</Typography>
-                <QueryState {...result} isEmpty={!listings.length} emptyMessage={text.noListings}>
-                    <CardTable size='small' aria-label={text.listings}>
-                        <TableHead><TableRow>{text.listingColumns.map(column => <TableCell scope='col' key={column}>{column}</TableCell>)}</TableRow></TableHead>
-                        <TableBody>{listings.map(listing => <TableRow key={listing.auctionId}>
-                            <TableCell>{format.instant(listing.firstSeenAt)}</TableCell>
-                            <TableCell>{format.instant(listing.lastSeenAt)}</TableCell>
-                            <TableCell>{format.number(listing.quantity)}</TableCell>
-                            <TableCell><Money copper={listing.buyoutCopper} /></TableCell>
-                        </TableRow>)}</TableBody>
-                    </CardTable>
+    return <Dialog title={format.fill(text.historyTitle, { item: label, character: row.characterName })}
+        buttons={DialogButtons.Ok} okLabel={text.close} showCloseButton={false} dismissable width='min(900px, 100vw)'
+        onClose={() => close()}>
+        <div className='inventory-stack inventory-stack--page'>
+            <div>
+                <h4 className='inventory-heading'>{text.listings}</h4>
+                <p className='inventory-body inventory-secondary'>{text.listingNote}</p>
+                <QueryState {...result} hasData={result.hasData} isEmpty={!listings.length} emptyMessage={text.noListings}>
+                    <NativeCardTable aria-label={text.listings}>
+                        <thead><tr>{text.listingColumns.map(column => <th scope='col' key={column}>{column}</th>)}</tr></thead>
+                        <tbody>{listings.map(listing => <tr key={listing.auctionId}>
+                            <td>{format.instant(listing.firstSeenAt)}</td>
+                            <td>{format.instant(listing.lastSeenAt)}</td>
+                            <td>{format.number(listing.quantity)}</td>
+                            <td><Money copper={listing.buyoutCopper} /></td>
+                        </tr>)}</tbody>
+                    </NativeCardTable>
                 </QueryState>
-            </Box>
-            <Box>
-                <Typography variant='body2' color='text.secondary'>{text.bandNote}</Typography>
+            </div>
+            <div>
+                <p className='inventory-body inventory-secondary'>{text.bandNote}</p>
                 {renderBands(itemId)}
-            </Box>
-        </DialogContent>
-        <DialogActions><Button autoFocus onClick={close}>{text.close}</Button></DialogActions>
+            </div>
+        </div>
     </Dialog>;
 };

@@ -1,4 +1,7 @@
-using Cratis.Chronicle.ReadModels;
+using System.Diagnostics.CodeAnalysis;
+using Cratis.Arc.Chronicle.ReadModels;
+using Cratis.Arc.Commands;
+using Cratis.Arc.Commands.ModelBound;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Farming;
 using ForeverAtlas.Farming.Sessions.Journal;
@@ -37,8 +40,49 @@ public record JournalNoteDetails(JournalNoteText Text, JournalTag[] Tags, FarmSe
 
     internal bool Matches(JournalNoteDetails other) =>
         Text == other.Text && Activity == other.Activity && SessionId == other.SessionId && Tags.SequenceEqual(other.Tags);
+}
 
-    internal async Task<bool> CanAttachToSession(WorkspaceId workspaceId, CharacterId characterId, IDecisionReads reads) =>
-        SessionId is null || (await reads.Get<FarmSession>(SessionId.Value)).Instance is { IsSample: false } session &&
-            session.WorkspaceId == workspaceId && session.CharacterId == characterId;
+[Command, ProtocolOnly]
+internal sealed record CheckJournalSessionLink(WorkspaceId WorkspaceId, FarmSessionId SessionId, CharacterId CharacterId)
+{
+    public bool Handle([LookUpBy(nameof(SessionId))] FarmSessionJournalLinkEligibility? session)
+    {
+        RequireReadProtection();
+        return session?.Allows(WorkspaceId, CharacterId) == true;
+    }
+
+    internal async Task<bool> IsAllowed(ICommandPipeline pipeline, CancellationToken cancellationToken)
+    {
+        RequireReadProtection();
+        var check = await pipeline.Execute(this, cancellationToken);
+        if (!check.IsSuccess)
+            throw new JournalSessionLinkCheckFailed(check);
+        return check.ResponsePayload is bool allowed
+            ? allowed
+            : throw new InvalidOperationException("The journal session link check did not return a decision.");
+    }
+
+    // Add/Edit and the nested check resolve their effective protection independently.
+    static void RequireReadProtection()
+    {
+        if (CommandDecisionPolicy.ReadProtection != ReadProtectionMode.On)
+        {
+            throw new ProtectedDecisionReadRequiresProtectedCommand();
+        }
+    }
+}
+
+internal sealed class JournalSessionLinkCheckFailed(CommandResult result) : Exception("The journal session link check failed.")
+{
+    public CommandResult Result { get; } = result;
+}
+
+internal sealed class JournalSessionLinkCheckFailureMapper : ICommandExceptionMapper
+{
+    public bool TryMap(CommandContext context, Exception exception, [NotNullWhen(true)] out CommandResult? result)
+    {
+        result = (context.Type == typeof(Adding.AddJournalNote) || context.Type == typeof(Editing.EditJournalNote)) &&
+            exception is JournalSessionLinkCheckFailed failure ? failure.Result : null;
+        return result is not null;
+    }
 }

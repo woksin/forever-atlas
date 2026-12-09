@@ -9,7 +9,7 @@ namespace ForeverAtlas.Content.Facts.Verifying;
 /// Human verification. Only a tentative fact can be verified; nothing is verified automatically.
 /// </summary>
 [Command]
-public record VerifyContentFact(FactId FactId, string Verifier, DateTimeOffset? EffectiveAt)
+public record VerifyContentFact(FactId FactId, ContentReviewer? Verifier, DateTimeOffset? EffectiveAt)
 {
     public Result<ContentFactVerified, ValidationResult> Handle(ContentTimelineEntry? fact, TimeProvider clock)
     {
@@ -23,7 +23,7 @@ public record VerifyContentFact(FactId FactId, string Verifier, DateTimeOffset? 
             return ValidationResult.Error($"Only a tentative fact can be verified; this one is {fact.Status}.", [nameof(FactId)], state: "not-tentative");
         }
 
-        return new ContentFactVerified(Verifier.Trim(), clock.GetUtcNow(), EffectiveAt ?? fact.ProposedEffectiveAt);
+        return new ContentFactVerified(Verifier!.Value.Trim(), clock.GetUtcNow(), EffectiveAt ?? fact.ProposedEffectiveAt);
     }
 }
 
@@ -32,6 +32,8 @@ public class VerifyContentFactValidator : CommandValidator<VerifyContentFact>
     public VerifyContentFactValidator()
     {
         RuleFor(command => command.FactId).NotNull().NotEqual(FactId.NotSet);
-        RuleFor(command => command.Verifier).NotEmpty().MaximumLength(80);
+        RuleFor(command => command.Verifier == null ? null : command.Verifier.Value)
+            .NotEmpty().MaximumLength(80)
+            .OverridePropertyName(nameof(VerifyContentFact.Verifier));
     }
 }

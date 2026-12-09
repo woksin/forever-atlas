@@ -95,7 +95,7 @@ sealed record GoalStepEvidence(MailPlan? Mail, RestockCharacter[] Restock, Saved
         return new(purchase is null ? GoalStepKind.ProductionPlan : GoalStepKind.ShoppingNeed,
             plan.ProducerId, purchase?.ItemId ?? itemId, purchase?.Quantity)
         {
-            Name = purchase?.Name ?? saved.Name,
+            Name = purchase?.Name ?? saved.Name?.Value ?? string.Empty,
             PlanId = saved.Id,
             Revision = saved.Revision,
             StepIndex = next

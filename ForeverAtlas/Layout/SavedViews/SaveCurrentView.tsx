@@ -3,8 +3,7 @@
 
 import { useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Checkbox } from '@cratis/components/Common';
-import { Box, Button } from '@mui/material';
+import { Button, Checkbox } from '@cratis/components/Common';
 import { useLocation } from 'react-router-dom';
 import { decodeTablePreferenceValue, readTablePreferenceValue, tablePreferenceKey, tablePreferenceSnapshot } from '../TablePreferences/tablePreferenceStorage';
 import { SavedViewNameForm } from './SavedViewNameForm';
@@ -12,6 +11,7 @@ import { SavedViewPath, savedViewPath } from './SavedViewPath';
 import { useSavedViews } from './SavedViewsProvider';
 import { savedViewsText } from './savedViewsText';
 import { tableForSavedView } from './tableForSavedView';
+import './SavedViews.css';
 
 const SaveViewEditor = ({ onSave, offersTable }: { onSave: (name: string, includeTable: boolean) => boolean; offersTable: boolean }) => {
     const text = useTranslation(savedViewsText);
@@ -23,12 +23,12 @@ const SaveViewEditor = ({ onSave, offersTable }: { onSave: (name: string, includ
         trigger.current?.focus();
     };
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1, mb: 1 }}>
-            <Button ref={trigger} size='small' variant='outlined' aria-expanded={open} onClick={open ? close : () => { setIncludeTable(true); setOpen(true); }}>{text.saveCurrent}</Button>
+        <div className='saved-views__save'>
+            <Button ref={trigger} size='small' variant='outline' aria-expanded={open} onClick={open ? close : () => { setIncludeTable(true); setOpen(true); }} label={text.saveCurrent} />
             {open && <SavedViewNameForm onSave={name => onSave(name, offersTable && includeTable)} onClose={close}>
                 {offersTable && <Checkbox label={text.includeTable} aria-label={text.includeTable} checked={includeTable} onChange={setIncludeTable} />}
             </SavedViewNameForm>}
-        </Box>
+        </div>
     );
 };
 

@@ -5,6 +5,7 @@ using Cratis.Monads;
 using ForeverAtlas.Notifications.AlertHistory.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Notifications.AlertHistory.Acknowledging;
 
@@ -34,5 +35,6 @@ public class AcknowledgeAlertValidator : CommandValidator<AcknowledgeAlert>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("browser-alert-acknowledged")]
 public record AlertAcknowledged;

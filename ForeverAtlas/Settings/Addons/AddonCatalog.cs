@@ -1,5 +1,4 @@
 using ForeverAtlas.Accounts.Import.DataStore;
-using ForeverAtlas.Accounts.Import.Journalator;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Market.Providers.SavedPrices;
 using ForeverAtlas.Progression.Gear.GearSets;
@@ -34,6 +33,8 @@ public static class AddonCatalog
     public const string Guides = "guides";
     internal const string GatherMateImportPath = "/farming#import-gathermate2";
     internal const string BagSyncImportPath = "/settings#import-bagsync";
+    const string JournalatorRevision = "5ae5814283c2fab31a2ffaa91a22f7d97508f313";
+    const string JournalatorSchema = "JOURNALATOR_LOGS.Version = 1; source.{character,realm,faction}; Invoices[].{invoiceType,itemName,playerName,value,count,deposit,consignment,time,source,itemLink}; Failures[].{failedType,itemName,count,time,source,itemLink}; Posting[].{itemName,buyout,bid,count,deposit,time,itemLink,source}. Counterparty and faction not imported. Archives not supported.";
 
     static readonly (string[] Folders, KnownAddon Addon)[] Entries =
     [
@@ -68,7 +69,7 @@ public static class AddonCatalog
             AuctionHouseDatabaseScanProvider.Revision, "AuctionDBForeverSaved.houses[key].items[numericItemId] and .scans")),
         (["Journalator"], new("Journalator", "Ledger", "Legacy uncompressed auction sales, purchases, postings and failures; Atlas auction mail takes precedence. Current archives are not supported.",
             AdapterStatus.Supported, "MIT (upstream LICENSE at tag 0.48); no addon code or assets reused.", null, "B-102", "/settings#import-journalator",
-            JournalatorFile.Revision, JournalatorFile.Schema)),
+            JournalatorRevision, JournalatorSchema)),
         (["Questie", "Questie_Forever"], new("Questie", "Questing", "Imports Questie's completion flags only, without active log, names or timestamps.",
             AdapterStatus.Supported, "Mixed contributor permissions; GPLv3 where covered, otherwise treat as All Rights Reserved. No upstream content reused.",
             Guides, "B-315", "/settings#import-quests", QuestProgressFile.QuestieRevision, "QuestieConfig.char[character].complete[questId] = true")),

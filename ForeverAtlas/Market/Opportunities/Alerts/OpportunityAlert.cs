@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Reactive.Linq;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Market.Deals;
 using ForeverAtlas.Market.Opportunities.Sources;

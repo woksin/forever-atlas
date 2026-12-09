@@ -1,0 +1,13 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.coin-movement-panel__title {
+    margin: 0;
+    font-size: 1.15em;
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.coin-movement-panel__note {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}

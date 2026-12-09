@@ -19,7 +19,7 @@ namespace ForeverAtlas.Settings.DataQuality.Observing;
 /// </summary>
 [ReadModel]
 public record CharacterQualityEvidence(
-    CharacterId CharacterId, string Name, CoverageReading[] Readings, UncataloguedIds ItemIds, UncataloguedIds QuestIds, UncataloguedIds FactionIds)
+    CharacterId CharacterId, CharacterName Name, CoverageReading[] Readings, UncataloguedIds ItemIds, UncataloguedIds QuestIds, UncataloguedIds FactionIds)
 {
     public static ISubject<IEnumerable<CharacterQualityEvidence>> QualityEvidenceForWorkspace(WorkspaceId workspaceId, IReadModels rm)
     {
@@ -63,7 +63,7 @@ public record CharacterQualityEvidence(
             {
                 var quests = journals.GetValueOrDefault(character.Id);
                 var reputation = reputations.GetValueOrDefault(character.Id);
-                return new CharacterQualityEvidence(character.Id, character.Name.Value,
+                return new CharacterQualityEvidence(character.Id, character.Name,
                     Coverage(character, lockouts.GetValueOrDefault(character.Id), quests, talents.GetValueOrDefault(character.Id),
                         reputation, mechanics.GetValueOrDefault(character.Id)?.Evidence)
                         .Select(reading => reading with { AddonVersion = CaptureHints.AddonVersionFor(character, reading.ObservedAt, batches) }).ToArray(),

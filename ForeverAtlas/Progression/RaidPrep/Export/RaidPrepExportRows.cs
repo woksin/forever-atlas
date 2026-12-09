@@ -21,7 +21,7 @@ internal static class RaidPrepExportRows
         CharacterDetail character, DateTimeOffset now)
     {
         var snapshot = character with { Bags = WithSupportedTime(character.Bags, now), Bank = WithSupportedTime(character.Bank, now), Mail = WithSupportedTime(character.Mail, now) };
-        var stock = RaidPrepStock.For(snapshot, now);
+        var stock = RaidPrepStock.For(snapshot, null, now);
         var sections = new Dictionary<string, InventorySection?>
         {
             [InventoryLocation.Bags] = snapshot.Bags, [InventoryLocation.Bank] = snapshot.Bank, [InventoryLocation.Mail] = snapshot.Mail
@@ -39,7 +39,7 @@ internal static class RaidPrepExportRows
         section?.ObservedAt is { } at && (at.ToUnixTimeSeconds() <= 0 || at > now) ? null : section;
 
     static ExportedRaid ExportRaid(RaidPlan raid) =>
-        new(Label(raid.ContentName, 180, "Raid plan"), raid.PlannedAt.ToUnixTimeSeconds(), raid.Cancelled);
+        new(Label(raid.ContentName?.Value, 180, "Raid plan"), raid.PlannedAt.ToUnixTimeSeconds(), raid.Cancelled);
 
     static ExportedRequirement ExportItem(RaidPrepItemReadiness item, IReadOnlyDictionary<string, InventorySection?> sections) => new(
         item.ItemId, Label(item.ItemName, 120, $"Item #{item.ItemId}"), item.RequiredQuantity, item.ObservedQuantity,

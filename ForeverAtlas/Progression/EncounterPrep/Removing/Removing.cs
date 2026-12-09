@@ -6,6 +6,7 @@ using FluentValidation;
 using ForeverAtlas.Progression.EncounterPrep.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.EncounterPrep.Removing;
 
@@ -32,5 +33,6 @@ public class RemoveEncounterPrepNoteValidator : CommandValidator<RemoveEncounter
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("encounter-prep-note-removed")]
 public record EncounterPrepNoteRemoved(WorkspaceId WorkspaceId, EncounterPrepKey Key);

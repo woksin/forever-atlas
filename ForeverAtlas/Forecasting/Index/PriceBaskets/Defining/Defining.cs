@@ -9,7 +9,7 @@ namespace ForeverAtlas.Forecasting.Index.PriceBaskets.Defining;
 [Command]
 public record DefinePriceBasket(
     BasketId BasketId,
-    string Name,
+    BasketName Name,
     IEnumerable<BasketItem> Items,
     DateTimeOffset BasePeriodStart,
     DateTimeOffset BasePeriodEnd,
@@ -18,7 +18,7 @@ public record DefinePriceBasket(
     public EventSourceId GetEventSourceId() => BasketId is not null ? BasketId : EventSourceId.Unspecified;
 
     public IEnumerable<PriceBasketDefined> Handle(PriceBasket? existing) =>
-        [new(Name.Trim(), [.. Items], BasePeriodStart, BasePeriodEnd, Policy, (existing?.LatestVersion ?? 0) + 1)];
+        [new(Name.Value.Trim(), [.. Items], BasePeriodStart, BasePeriodEnd, Policy, (existing?.LatestVersion ?? 0) + 1)];
 }
 
 public class DefinePriceBasketValidator : CommandValidator<DefinePriceBasket>
@@ -31,8 +31,10 @@ public class DefinePriceBasketValidator : CommandValidator<DefinePriceBasket>
     public DefinePriceBasketValidator()
     {
         RuleFor(command => command.BasketId).NotNull().NotEqual(BasketId.NotSet).NotEqual(DefaultPriceBasket.Id);
-        RuleFor(command => command.Name).NotEmpty().Must(name => name is null || name.Trim().Length <= MaxNameLength)
-            .WithMessage($"A basket name is at most {MaxNameLength} characters.");
+        RuleFor(command => command.Name == null ? null : command.Name.Value)
+            .NotEmpty().Must(name => name is null || name.Trim().Length <= MaxNameLength)
+            .WithMessage($"A basket name is at most {MaxNameLength} characters.")
+            .OverridePropertyName(nameof(DefinePriceBasket.Name));
         RuleFor(command => command.Policy).IsInEnum();
         RuleFor(command => command.BasePeriodEnd).GreaterThan(command => command.BasePeriodStart);
         RuleFor(command => command)

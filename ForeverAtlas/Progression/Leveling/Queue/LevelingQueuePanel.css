@@ -1,0 +1,85 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.leveling-queue__list,
+.leveling-queue__row,
+.leveling-queue__evidence,
+.leveling-queue__ranges,
+.leveling-queue__add {
+    display: flex;
+    flex-direction: column;
+}
+
+.leveling-queue__list,
+.leveling-queue__row,
+.leveling-queue__actions {
+    gap: 8px;
+}
+
+.leveling-queue__list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.leveling-queue__row {
+    padding: 12px;
+    box-shadow: none;
+}
+
+.leveling-queue__evidence {
+    gap: 6px;
+}
+
+.leveling-queue__ranges {
+    gap: 16px;
+}
+
+.leveling-queue__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+}
+
+.leveling-queue__add {
+    gap: 4px;
+    min-inline-size: min(220px, 100%);
+    font-size: var(--cratis-font-size-sm);
+}
+
+.leveling-queue__add-trigger {
+    inline-size: 100%;
+    min-block-size: var(--cratis-control-height-small);
+}
+
+.leveling-queue__body,
+.leveling-queue__estimate,
+.leveling-queue__empty,
+.leveling-queue__rank {
+    margin: 0;
+}
+
+.leveling-queue__body,
+.leveling-queue__estimate,
+.leveling-queue__empty {
+    font-size: var(--cratis-font-size-md);
+}
+
+.leveling-queue__rank {
+    font-size: 1.143em;
+}
+
+.leveling-queue__estimate,
+.leveling-queue__rank {
+    font-weight: var(--cratis-type-weight-medium);
+}
+
+.leveling-queue__muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+@media (min-width: 600px) {
+    .leveling-queue__ranges {
+        flex-direction: row;
+    }
+}

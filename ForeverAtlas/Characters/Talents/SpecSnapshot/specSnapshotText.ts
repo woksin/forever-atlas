@@ -13,14 +13,16 @@ export const specSnapshotText = defineTranslations('en', {
     unknown: 'unknown',
     loading: 'Loading the spec snapshot…',
     unavailable: 'Spec snapshot unavailable.',
-}).with('nb', {
-    title: 'Spesialisering og talentpoeng',
-    preview: 'Spesialisering og talentpoeng (ubekreftet)',
-    reading: 'Spesialisering {name} ({points}), {readingAge}, ubekreftet',
-    readingAge: 'lest {age}',
-    unknownAge: 'ukjent alder på avlesningen',
-    unknownSnapshot: 'Ukjent spesialisering og ukjente talentpoeng',
-    unknown: 'ukjent',
-    loading: 'Henter spesialisering…',
-    unavailable: 'Spesialiseringen kunne ikke hentes.',
+}, {
+    nb: {
+        title: 'Spesialisering og talentpoeng',
+        preview: 'Spesialisering og talentpoeng (ubekreftet)',
+        reading: 'Spesialisering {name} ({points}), {readingAge}, ubekreftet',
+        readingAge: 'lest {age}',
+        unknownAge: 'ukjent alder på avlesningen',
+        unknownSnapshot: 'Ukjent spesialisering og ukjente talentpoeng',
+        unknown: 'ukjent',
+        loading: 'Henter spesialisering…',
+        unavailable: 'Spesialiseringen kunne ikke hentes.',
+    },
 });

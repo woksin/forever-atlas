@@ -3,8 +3,8 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Link } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Message } from '@cratis/components/Display';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { useNow } from '../../../Agenda/useNow';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -19,8 +19,10 @@ export const IdleCooldownTodayHint = ({ workspaceId }: { workspaceId: Guid }) =>
     useRefreshOn(String(now.getTime()), () => { refresh({ workspaceId }); });
     const count = result.hasData && result.isSuccess ? result.data?.idleCount ?? 0 : 0;
     if (count === 0) return null;
-    return <Alert severity='info'>
-        {format.fill(text.hint, { count })}{' '}
-        <Link component={RouterLink} to={`/workshop?workspace=${workspaceId}`}>{text.open}</Link>
-    </Alert>;
+    return <div role='alert'>
+        <Message severity='info' live={false}>
+            {format.fill(text.hint, { count })}{' '}
+            <AtlasLink to={`/workshop?workspace=${workspaceId}`}>{text.open}</AtlasLink>
+        </Message>
+    </div>;
 };

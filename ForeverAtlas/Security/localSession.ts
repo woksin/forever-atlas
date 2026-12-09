@@ -5,18 +5,18 @@ const requestHeader = 'X-Forever-Atlas-Request';
 const localOptions = { credentials: 'same-origin', redirect: 'error', referrerPolicy: 'origin' } as const;
 const appApi = /^\/(?:api|\.cratis)(?:\/|$)/i;
 
-const isLocalMutation = (url: URL, method: string) => url.origin === window.location.origin &&
-    appApi.test(url.pathname) && !['GET', 'HEAD'].includes(method.toUpperCase());
-
 const protectedFetch = (fetch: typeof window.fetch): typeof window.fetch => (input, init) => {
     const request = input instanceof Request ? input : undefined;
     const url = new URL(request?.url ?? String(input), window.location.href);
-    if (!isLocalMutation(url, init?.method ?? request?.method ?? 'GET')) return fetch(input, init);
+    if (url.origin !== window.location.origin || !appApi.test(url.pathname)) return fetch(input, init);
 
+    const method = init?.method ?? request?.method ?? 'GET';
+    const read = ['GET', 'HEAD'].includes(method.toUpperCase());
     const headers = new Headers(init?.headers ?? request?.headers);
     headers.set(requestHeader, '1');
     // The document policy is no-referrer; send only this app's origin on protected requests.
-    return fetch(input, { ...init, ...localOptions, headers });
+    const options = { ...init, ...localOptions, headers };
+    return fetch(input, read ? { ...options, cache: 'no-store' } : options);
 };
 
 let onDirectLoopback = false;

@@ -3,12 +3,15 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Drawer, Stack, Typography } from '@mui/material';
-import { useEffect, useId, useState } from 'react';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
+import { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { QueryState } from '../../../Design/QueryState';
-import { GenericOpportunitiesInMarket, type OpportunityCalibration, type OpportunityCandidate } from '../Candidates/Candidates';
+import type { OpportunityCalibration } from '../Backtesting/FixtureReplay';
+import { GenericOpportunitiesInMarket, type OpportunityCandidate } from '../Candidates/Candidates';
 import type { PersonalOpportunity } from '../Ranking/Ranking';
 import type { DemandWindow } from '../Demand/Demand';
 import { opportunitiesText } from '../opportunitiesText';
@@ -16,6 +19,7 @@ import { AdoptPlanForm } from '../Plans/Adopting/AdoptPlanForm';
 import { PlanActions } from '../Plans/PlanActions';
 import { PlansInWorkspace } from '../Plans/Plans';
 import { useOpportunityFormat } from './useOpportunityFormat';
+import '../opportunities.css';
 
 const closePath = '/market?tab=opportunities';
 
@@ -33,30 +37,30 @@ const DemandEvidence = ({ windows = [] }: { windows?: DemandWindow[] }) => {
 
     if (current.length === 0) return null;
     const range = (start: Date, end: Date) => format.fill(demand.range, { start: format.instant(start), end: format.instant(end) });
-    return <Stack component='section' spacing={1}>
-        <Typography variant='h4'>{demand.title}</Typography>
-        <Typography variant='body2' color='text.secondary'>{demand.disclaimer}</Typography>
-        <Stack component='ul' spacing={1} sx={{ m: 0, pl: 2 }}>
-            {current.map(link => <Box component='li' key={`${link.kind}:${link.eventId}:${new Date(link.eventAt).toISOString()}`}>
-                <Typography variant='body2' fontWeight='bold'>
+    return <section className='opportunities-stack'>
+        <h4 className='opportunities-heading opportunities-heading--4'>{demand.title}</h4>
+        <p className='opportunities-text opportunities-muted'>{demand.disclaimer}</p>
+        <ul className='opportunities-list opportunities-list--tight'>
+            {current.map(link => <li key={`${link.kind}:${link.eventId}:${new Date(link.eventAt).toISOString()}`}>
+                <p className='opportunities-text opportunities-strong'>
                     {format.fill(demand.event, { kind: label(demand.kinds, link.kind), name: link.label })}
-                </Typography>
-                <Typography variant='body2'>
+                </p>
+                <p className='opportunities-text'>
                     {format.fill(demand.confidence, { confidence: label(demand.confidences, link.confidence), basis: label(demand.bases, link.basis) })}
-                </Typography>
-                <Typography variant='body2'>{range(link.startsAt, link.endsAt)}</Typography>
-                {link.catalogSource && <Typography variant='body2'>{format.fill(demand.catalog, { source: link.catalogSource })}</Typography>}
-                {link.knownAt && <Typography variant='body2'>{format.fill(demand.known, { at: format.instant(link.knownAt) })}</Typography>}
-                {link.publishedAt && <Typography variant='body2'>{format.fill(demand.published, { at: format.instant(link.publishedAt) })}</Typography>}
-                {link.eventGameBuild && <Typography variant='body2'>{format.fill(demand.build, { build: link.eventGameBuild })}</Typography>}
-                {link.askMovement && <Typography variant='body2'>{format.fill(demand.movement, {
+                </p>
+                <p className='opportunities-text'>{range(link.startsAt, link.endsAt)}</p>
+                {link.catalogSource && <p className='opportunities-text'>{format.fill(demand.catalog, { source: link.catalogSource })}</p>}
+                {link.knownAt && <p className='opportunities-text'>{format.fill(demand.known, { at: format.instant(link.knownAt) })}</p>}
+                {link.publishedAt && <p className='opportunities-text'>{format.fill(demand.published, { at: format.instant(link.publishedAt) })}</p>}
+                {link.eventGameBuild && <p className='opportunities-text'>{format.fill(demand.build, { build: link.eventGameBuild })}</p>}
+                {link.askMovement && <p className='opportunities-text'>{format.fill(demand.movement, {
                     basis: label(demand.bases, link.askMovement.basis), confidence: label(demand.confidences, link.askMovement.confidence),
                     change: percent(link.askMovement.changePercent), before: format.number(link.askMovement.beforeDays),
                     after: format.number(link.askMovement.afterDays), window: range(link.askMovement.startsAt, link.askMovement.endsAt),
-                })}</Typography>}
-            </Box>)}
-        </Stack>
-    </Stack>;
+                })}</p>}
+            </li>)}
+        </ul>
+    </section>;
 };
 
 const CalibrationEvidence = ({ calibration }: { calibration: OpportunityCalibration }) => {
@@ -65,25 +69,25 @@ const CalibrationEvidence = ({ calibration }: { calibration: OpportunityCalibrat
     const score = calibration.scorecard;
     const metric = (value?: number | null) => value == null ? text.unknown : format.number(value, 2);
 
-    return <Box component='section'>
-        <Typography variant='h4'>{text.calibrationTitle}</Typography>
-        <Typography variant='body2'>{label(text.calibrationStatuses, calibration.status)}</Typography>
-        {score && <Stack spacing={0.5} sx={{ mt: 1 }}>
-            <Typography variant='body2'>{format.fill(text.calibrationCutoffs, {
+    return <section>
+        <h4 className='opportunities-heading opportunities-heading--4'>{text.calibrationTitle}</h4>
+        <p className='opportunities-text'>{label(text.calibrationStatuses, calibration.status)}</p>
+        {score && <div className='opportunities-stack opportunities-stack--tight'>
+            <p className='opportunities-text'>{format.fill(text.calibrationCutoffs, {
                 paired: format.number(score.paired), total: format.number(score.cutoffs), minimum: format.number(calibration.minimumPairedCutoffs),
-            })}</Typography>
-            <Typography variant='body2'>{format.fill(text.calibrationSkipped, {
+            })}</p>
+            <p className='opportunities-text'>{format.fill(text.calibrationSkipped, {
                 warming: format.number(score.warmingUp), unfilled: format.number(score.unfilled), missing: format.number(score.missingRealized),
-            })}</Typography>
-            <Typography variant='body2'>{format.fill(text.calibrationRefillError, {
+            })}</p>
+            <p className='opportunities-text'>{format.fill(text.calibrationRefillError, {
                 baseline: metric(score.refillV1Mae), replay: metric(score.refillReplayMae),
-            })}</Typography>
-            <Typography variant='body2'>{format.fill(text.calibrationSellError, {
+            })}</p>
+            <p className='opportunities-text'>{format.fill(text.calibrationSellError, {
                 baseline: metric(score.sellThroughV1Mae), replay: metric(score.sellThroughReplayMae),
-            })}</Typography>
-            <Typography variant='body2'>{score.improves ? text.calibrationImproves : text.calibrationNoImprovement}</Typography>
-        </Stack>}
-    </Box>;
+            })}</p>
+            <p className='opportunities-text'>{score.improves ? text.calibrationImproves : text.calibrationNoImprovement}</p>
+        </div>}
+    </section>;
 };
 
 const CandidateEvidence = ({ row, children, allowAdoption = false }: { row: OpportunityCandidate; children?: ReactNode; allowAdoption?: boolean }) => {
@@ -99,7 +103,7 @@ const CandidateEvidence = ({ row, children, allowAdoption = false }: { row: Oppo
         return () => window.clearTimeout(timer);
     }, [evidence.validUntil, row.isFixture]);
 
-    if (expired) return <Alert severity='warning'>{text.reasons.ExpiredEvidence}</Alert>;
+    if (expired) return <div role='alert'><Message severity='warn' text={text.reasons.ExpiredEvidence} live={false} /></div>;
 
     const details: [string, string][] = [
         [text.strategy, label(text.strategies, row.strategy)],
@@ -131,30 +135,30 @@ const CandidateEvidence = ({ row, children, allowAdoption = false }: { row: Oppo
         [text.rights, evidence.aiDisclosurePermitted ? text.rightsAllowed : text.rightsBlocked],
     ];
 
-    return <Stack spacing={2}>
-        <Typography variant='h3'>{itemLabel(row)}</Typography>
-        {row.isFixture && <Alert severity='warning'>{text.fixture}</Alert>}
-        <Alert severity='info'>{label(text.reasons, row.reason)}</Alert>
-        {row.warmingUp && <Typography variant='body2' color='text.secondary'>{text.warming}</Typography>}
-        {acquisition && <Typography variant='body2'>{text.assumptions}</Typography>}
-        <Box component='dl' sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: '0.5rem 1rem', m: 0 }}>
-            {details.map(([term, value]) => <Box component='div' key={term} sx={{ display: 'contents' }}>
-                <Typography component='dt' variant='body2' color='text.secondary'>{term}</Typography>
-                <Typography component='dd' variant='body2' sx={{ m: 0, overflowWrap: 'anywhere', fontVariantNumeric: 'tabular-nums' }}>{value}</Typography>
-            </Box>)}
-        </Box>
-        <Box component='details'>
-            <Typography component='summary' variant='body2'>{text.snapshotIds}</Typography>
-            <Typography component='ul' variant='body2' sx={{ overflowWrap: 'anywhere' }}>
+    return <div className='opportunities-stack opportunities-stack--loose'>
+        <h3 className='opportunities-heading opportunities-heading--3'>{itemLabel(row)}</h3>
+        {row.isFixture && <div role='alert'><Message severity='warn' text={text.fixture} live={false} /></div>}
+        <div role='alert'><Message severity='info' text={label(text.reasons, row.reason)} live={false} /></div>
+        {row.warmingUp && <p className='opportunities-text opportunities-muted'>{text.warming}</p>}
+        {acquisition && <p className='opportunities-text'>{text.assumptions}</p>}
+        <dl className='opportunities-pairs'>
+            {details.map(([term, value]) => <div key={term}>
+                <dt>{term}</dt>
+                <dd>{value}</dd>
+            </div>)}
+        </dl>
+        <details className='opportunities-details'>
+            <summary>{text.snapshotIds}</summary>
+            <ul>
                 {evidence.snapshotIds.map(id => <li key={id}>{id}</li>)}
-            </Typography>
-        </Box>
+            </ul>
+        </details>
         {children}
         {allowAdoption && !row.isFixture && <AdoptPlanForm row={row} />}
         <DemandEvidence windows={evidence.demandWindows} />
-        {row.itemNumber != null && <Button component={Link} to={`/market/items/${row.itemNumber}`}>{text.openItem}</Button>}
+        {row.itemNumber != null && <Link to={`/market/items/${row.itemNumber}`}>{text.openItem}</Link>}
         {row.calibration && <CalibrationEvidence calibration={row.calibration} />}
-    </Stack>;
+    </div>;
 };
 
 const PersonalEvidence = ({ row, stale }: { row: PersonalOpportunity; stale: boolean }) => {
@@ -194,33 +198,33 @@ const PersonalEvidence = ({ row, stale }: { row: PersonalOpportunity; stale: boo
         [personal.roi, percent(scenarios.baseRoiPercent)],
     );
 
-    return <Stack spacing={2}>
-        <Typography variant='h3'>{personal.title}</Typography>
-        {row.reason && <Alert severity='info'>{label({ ...text.reasons, ...personal.reasons }, row.reason)}</Alert>}
-        <Box component='dl' sx={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 1, m: 0 }}>
-            {detail.map(([term, value]) => <Box component='div' key={term} sx={{ display: 'contents' }}>
-                <Typography component='dt' variant='body2' color='text.secondary'>{term}</Typography>
-                <Typography component='dd' variant='body2' sx={{ m: 0, overflowWrap: 'anywhere' }}>{value}</Typography>
-            </Box>)}
-        </Box>
-        {!!row.gates.length && <Box component='section'>
-            <Typography variant='h4'>{personal.gateFindings}</Typography>
+    return <div className='opportunities-stack opportunities-stack--loose'>
+        <h3 className='opportunities-heading opportunities-heading--3'>{personal.title}</h3>
+        {row.reason && <div role='alert'><Message severity='info' text={label({ ...text.reasons, ...personal.reasons }, row.reason)} live={false} /></div>}
+        <dl className='opportunities-pairs'>
+            {detail.map(([term, value]) => <div key={term}>
+                <dt>{term}</dt>
+                <dd>{value}</dd>
+            </div>)}
+        </dl>
+        {!!row.gates.length && <section>
+            <h4 className='opportunities-heading opportunities-heading--4'>{personal.gateFindings}</h4>
             <ul>{row.gates.map(gate => <li key={`${gate.gate}/${gate.itemId ?? ''}`}>
                 {label(personal.gates, gate.gate)}: {label(personal.statuses, gate.status)}
                 {gate.itemId != null && ` · ${format.fill(text.itemNumber, { id: gate.itemId })}`}
             </li>)}</ul>
-        </Box>}
-        {scenarios ? <Box component='section'>
-            <Typography variant='h4'>{personal.scenarios}</Typography>
-            <Typography variant='body2'>{personal.sensitivity} {label(personal.inputs, scenarios.inputSource)}</Typography>
-            <Stack component='ul' spacing={1} sx={{ pl: 3 }}>{scenarios.outcomes.map(outcome => <Box component='li' key={outcome.kind}>
-                <Typography fontWeight='bold'>{label(personal.outcomes, outcome.kind)}</Typography>
-                <Typography variant='body2'>{personal.targetSold}: {format.number(outcome.targetUnits)}</Typography>
-                <Typography variant='body2'>{personal.cashDelta}: {copper(outcome.cashDeltaCopper)} · {personal.residual}: {copper(outcome.residualCopper)}</Typography>
-                <Typography variant='body2'>{personal.gain}: {copper(outcome.economicGainCopper)}</Typography>
-            </Box>)}</Stack>
-        </Box> : <Typography variant='body2'>{personal.noScenarios}</Typography>}
-    </Stack>;
+        </section>}
+        {scenarios ? <section>
+            <h4 className='opportunities-heading opportunities-heading--4'>{personal.scenarios}</h4>
+            <p className='opportunities-text'>{personal.sensitivity} {label(personal.inputs, scenarios.inputSource)}</p>
+            <ul className='opportunities-list opportunities-list--tight'>{scenarios.outcomes.map(outcome => <li key={outcome.kind}>
+                <p className='opportunities-text opportunities-strong'>{label(personal.outcomes, outcome.kind)}</p>
+                <p className='opportunities-text'>{personal.targetSold}: {format.number(outcome.targetUnits)}</p>
+                <p className='opportunities-text'>{personal.cashDelta}: {copper(outcome.cashDeltaCopper)} · {personal.residual}: {copper(outcome.residualCopper)}</p>
+                <p className='opportunities-text'>{personal.gain}: {copper(outcome.economicGainCopper)}</p>
+            </li>)}</ul>
+        </section> : <p className='opportunities-text'>{personal.noScenarios}</p>}
+    </div>;
 };
 
 export const OpportunityEvidenceDrawer = ({ workspaceId, marketKey, candidateId, expectedVersion, personalResult, portfolioStale = false, onClose }: {
@@ -234,7 +238,6 @@ export const OpportunityEvidenceDrawer = ({ workspaceId, marketKey, candidateId,
 }) => {
     const text = useTranslation(opportunitiesText);
     const { label } = useOpportunityFormat();
-    const titleId = useId();
     const navigate = useNavigate();
     const close = onClose ?? (() => navigate(closePath));
     const request = { workspaceId, marketKey, candidateId, expectedVersion, page: 0 };
@@ -244,22 +247,21 @@ export const OpportunityEvidenceDrawer = ({ workspaceId, marketKey, candidateId,
     const row = result.data?.rows?.[0];
     const reason = result.data?.reason;
 
-    return <Drawer anchor='right' open onClose={close} slotProps={{ paper: { role: 'dialog', 'aria-labelledby': titleId,
-        'aria-modal': true, sx: { width: { xs: '100%', sm: 480 }, maxWidth: '100%', p: 2 } } }}>
-        <Stack spacing={2}>
-            <Stack direction='row' justifyContent='space-between' alignItems='center'>
-                <Typography variant='h2' id={titleId}>{text.evidence}</Typography>
-                <Button onClick={close} autoFocus>{text.close}</Button>
-            </Stack>
+    return <Dialog title={text.evidence} placement='end' width='min(480px, 100vw)' visible buttons={null} dismissable
+        initialFocus={DialogInitialFocus.Content} closeAriaLabel={text.close} onClose={() => close()}>
+        <div className='opportunities-dialog-body'>
+            <div className='opportunities-row opportunities-row--between'>
+                <Button onClick={close}>{text.close}</Button>
+            </div>
             {personalResult ? <CandidateEvidence key={`${personalResult.id}:${personalResult.candidate.version}`} row={personalResult.candidate}>
                 <PersonalEvidence row={personalResult} stale={portfolioStale} />
-            </CandidateEvidence> : <QueryState {...result}>
-                {reason && <Alert severity='warning'>{label(text.reasons, reason)}</Alert>}
+            </CandidateEvidence> : <QueryState {...result} hasData={result.hasData}>
+                {reason && <div role='alert'><Message severity='warn' text={label(text.reasons, reason)} live={false} /></div>}
                 {reason === 'RefreshBusy' && <Button disabled={result.isPerforming} onClick={() => refresh(request)}>{text.refresh}</Button>}
                 {row && <CandidateEvidence key={`${row.id}:${row.version}`} row={row} allowAdoption={plans.hasData && !plan} />}
             </QueryState>}
             {plan && <PlanActions key={String(plan.id)} workspaceId={workspaceId} plan={plan}
                 stale={plan.evidenceExpired || new Date(plan.validUntil).getTime() <= Date.now()} />}
-        </Stack>
-    </Drawer>;
+        </div>
+    </Dialog>;
 };

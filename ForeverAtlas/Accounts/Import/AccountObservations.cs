@@ -1,8 +1,10 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("account-export-imported")]
 public record AccountExportImported(
     WorkspaceId WorkspaceId,
@@ -17,6 +19,7 @@ public record AccountExportImported(
     bool IsDemo,
     bool? ViaConnector = null);
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("character-observed")]
 public record CharacterObserved(
     WorkspaceId WorkspaceId,
@@ -33,6 +36,7 @@ public record CharacterObserved(
     DateTimeOffset ObservedAt,
     bool IsDemo);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("inventory-section-observed")]
 public record InventorySectionObserved(
     ImportBatchId ImportBatchId,
@@ -42,6 +46,7 @@ public record InventorySectionObserved(
     IEnumerable<ObservedItem> Items,
     string? Source = null);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("auction-listings-observed")]
 public record AuctionListingsObserved(
     ImportBatchId ImportBatchId,
@@ -50,6 +55,7 @@ public record AuctionListingsObserved(
     IEnumerable<ObservedAuctionListing> Listings,
     string? Source = null);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("equipment-observed")]
 public record EquipmentObserved(
     ImportBatchId ImportBatchId,
@@ -58,9 +64,11 @@ public record EquipmentObserved(
     IEnumerable<EquippedItem> Slots,
     int[]? EmptySlots = null);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("repair-quote-observed")]
 public record RepairQuoteObserved(ImportBatchId ImportBatchId, ExportedRepairQuote Quote);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("professions-observed")]
 public record ProfessionsObserved(
     ImportBatchId ImportBatchId,
@@ -69,6 +77,7 @@ public record ProfessionsObserved(
     IEnumerable<ObservedProfession> Skills,
     string? Source = null);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("currency-observed")]
 public record CurrencyObserved(
     ImportBatchId ImportBatchId,
@@ -79,6 +88,7 @@ public record CurrencyObserved(
     string? Source = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)] bool HasIndependentBalances = false);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("currency-balances-observed")]
 public record CurrencyBalancesObserved(
     ImportBatchId ImportBatchId,

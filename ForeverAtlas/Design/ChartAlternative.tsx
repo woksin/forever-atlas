@@ -3,10 +3,10 @@
 
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
-import { CardTable } from './CardTable';
+import { Button } from '@cratis/components/Common';
 import { chartText } from './chartText';
 import { fillTemplate } from '../Localization/fillTemplate';
+import './Primitives.css';
 
 export interface ChartAlternativeProps {
     /** What the chart shows; names the group and the table. */
@@ -38,36 +38,34 @@ export const ChartAlternative = ({ label, summary, columns, rows, note, children
     const shown = rows.slice(-maxRows);
 
     return (
-        <Box role='group' aria-label={label} aria-describedby={summaryId} sx={{ display: 'flex', flexDirection: 'column', gap: 1, minWidth: 0 }}>
+        <div role='group' aria-label={label} aria-describedby={summaryId} className='atlas-chart-alternative'>
             {children}
-            <Typography id={summaryId} variant='body2'>{summary}{note ? ` ${note}` : ''}</Typography>
+            <p id={summaryId} className='atlas-text-body'>{summary}{note ? ` ${note}` : ''}</p>
             {rows.length > 0 && (
-                <Button size='small' variant='outlined' sx={{ alignSelf: 'flex-start' }} aria-pressed={showTable} aria-expanded={showTable} aria-controls={tableId}
-                    onClick={() => setShowTable(previous => !previous)}>
-                    {showTable ? text.hideTable : text.showTable}
-                </Button>
+                <Button size='small' variant='outline' className='atlas-chart-alternative__toggle' aria-pressed={showTable} aria-expanded={showTable} aria-controls={tableId}
+                    label={showTable ? text.hideTable : text.showTable} onClick={() => setShowTable(previous => !previous)} />
             )}
             <div id={tableId}>
                 {showTable && (
                     <>
-                        <TableContainer tabIndex={0} aria-label={fillTemplate(text.tableOf, { label })}>
-                            <CardTable size='small'>
-                                <TableHead><TableRow>{columns.map(column => <TableCell key={column} scope='col'>{column}</TableCell>)}</TableRow></TableHead>
-                                <TableBody>
+                        <div className='atlas-chart-alternative__scroll' tabIndex={0} role='region' aria-label={fillTemplate(text.tableOf, { label })}>
+                            <table className='atlas-chart-alternative__table'>
+                                <thead><tr>{columns.map(column => <th key={column} scope='col'>{column}</th>)}</tr></thead>
+                                <tbody>
                                     {shown.map((row, index) => (
-                                        <TableRow key={index}>
+                                        <tr key={index}>
                                             {row.map((cell, cellIndex) => cellIndex === 0
-                                                ? <TableCell key={cellIndex} component='th' scope='row'>{cell}</TableCell>
-                                                : <TableCell key={cellIndex}>{cell}</TableCell>)}
-                                        </TableRow>
+                                                ? <th key={cellIndex} scope='row' data-label={columns[cellIndex] || undefined}>{cell}</th>
+                                                : <td key={cellIndex} data-label={columns[cellIndex] || undefined}>{cell}</td>)}
+                                        </tr>
                                     ))}
-                                </TableBody>
-                            </CardTable>
-                        </TableContainer>
-                        {rows.length > shown.length && <Typography variant='caption' color='text.secondary'>{fillTemplate(text.tableLimit, { shown: shown.length, total: rows.length })}</Typography>}
+                                </tbody>
+                            </table>
+                        </div>
+                        {rows.length > shown.length && <span className='atlas-text-caption atlas-text-secondary'>{fillTemplate(text.tableLimit, { shown: shown.length, total: rows.length })}</span>}
                     </>
                 )}
             </div>
-        </Box>
+        </div>
     );
 };

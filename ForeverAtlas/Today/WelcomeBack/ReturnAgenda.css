@@ -1,0 +1,25 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.return-agenda {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.return-agenda__text {
+    margin: 0;
+}
+
+.return-agenda__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.return-agenda__redate {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+}

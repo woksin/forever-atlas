@@ -1,13 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
-import { ForecastSeries } from './Viewing';
-import { ForecastForItem } from './ViewingClient';
+import { Surface, TextInput } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
+import { ForecastForItem, type ForecastSeries } from './Viewing';
 import { SeriesPicker } from './SeriesPicker';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { ForecastHorizon } from '../../ForecastHorizon';
 import { ForecastUnavailableReason } from '../ForecastUnavailableReason';
 import { forecastingText } from '../../forecastingText';
@@ -28,6 +29,8 @@ import { summarizeSeries } from '../../../Design/chartSummary';
 import { scenarioText } from '../../scenarioText';
 import { ScenariosForItem } from '../Scenarios/Scenarios';
 import { ForecastScenarios } from '../Scenarios/ForecastScenarios';
+import '../../forecastTable.css';
+import './ForecastPanel.css';
 
 interface Point { at: number; price: number | null }
 
@@ -79,6 +82,7 @@ export const ForecastPanel = () => {
     const { forecast, common } = useTranslation(forecastingText);
     const whatIf = useTranslation(scenarioText);
     const format = useMessageFormat();
+    const coldItemId = useId();
     const { confidenceLabels, confidenceReasonLabels, horizonLabels, percent, unavailableLabels, verdictLabels } = useForecastLabels();
     const instant = (value: Date | string | null | undefined) => value == null ? common.unknown : formatInstant(value);
     const money = (copper: number) => formatCopper(copper, format.locale);
@@ -102,40 +106,42 @@ export const ForecastPanel = () => {
     const shown = models.find(m => m.eventAdjusted && m.quantiles) ?? models.find(m => !m.isBaseline && m.quantiles) ?? models.find(m => m.quantiles);
 
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Box sx={{ display: 'flex', gap: 1.5, flexWrap: 'wrap', alignItems: 'start' }}>
+        <div className='forecast-panel'>
+            <div className='forecast-panel__selectors'>
                 <SeriesPicker chosen={chosen} onChoose={setChosen} />
-                <TextField select size='small' label={common.horizon} value={horizon} onChange={e => setHorizon(Number(e.target.value) as ForecastHorizon)} sx={{ minWidth: { sm: 140 }, width: { xs: '100%', sm: 'auto' } }}>
-                    {(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
-                </TextField>
-            </Box>
-            {workspace && <TextField size='small' label={whatIf.analogItem} helperText={whatIf.useObservedMarket} disabled={!analogMarket}
-                value={coldItem} onChange={event => setColdItem(event.target.value)} slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 10 } }} />}
+                <LabeledDropdown label={common.horizon} value={String(horizon)} onChange={next => setHorizon(Number(next) as ForecastHorizon)} className='forecast-panel__select' width='140px'
+                    options={(Object.entries(horizonLabels) as [string, string][]).map(([value, label]) => ({ value, label }))} />
+            </div>
+            {workspace && <div className='forecast-panel__field'>
+                <label htmlFor={coldItemId}>{whatIf.analogItem}</label>
+                <TextInput id={coldItemId} aria-describedby={`${coldItemId}-help`} disabled={!analogMarket} value={coldItem} onChange={setColdItem} inputMode='numeric' maxLength={10} />
+                <span id={`${coldItemId}-help`} className='forecast-panel__help'>{whatIf.useObservedMarket}</span>
+            </div>}
             {scenarioArgs && id && (
-                <QueryState isPerforming={scenarioResult.isPerforming} hasData={!!scenarios} isAuthorized={scenarioResult.isAuthorized} isSuccess={scenarioResult.isSuccess}>
+                <QueryState isReady={scenarioResult.isReady} isPerforming={scenarioResult.isPerforming} hasData={!!scenarios} isAuthorized={scenarioResult.isAuthorized} isSuccess={scenarioResult.isSuccess}>
                     {scenarios && <ForecastScenarios scenarios={scenarios} />}
                 </QueryState>
             )}
             {chosen && (
-                <QueryState isPerforming={result.isPerforming} hasData={!!view} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!view} emptyMessage={forecast.noHistory}>
+                <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={!!view} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!view} emptyMessage={forecast.noHistory}>
                     {view && (
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                                {view.isFixture && <Chip size='small' color='warning' variant='outlined' label={common.fixtureData} />}
-                                <Typography variant='body2' color='text.secondary'>{format.fill(forecast.source, { source: view.sourceLabel, cutoff: instant(view.cutoff), range: formatRange(instant(view.windowStart), instant(view.windowEnd), format.locale), observations: view.observations, missing: view.missingPrices })}</Typography>
-                            </Box>
+                        <div className='forecast-panel__view'>
+                            <div className='forecast-panel__row'>
+                                {view.isFixture && <Tag severity='warn' value={common.fixtureData} />}
+                                <p className='forecast-panel__text forecast-panel__text--secondary'>{format.fill(forecast.source, { source: view.sourceLabel, cutoff: instant(view.cutoff), range: formatRange(instant(view.windowStart), instant(view.windowEnd), format.locale), observations: view.observations, missing: view.missingPrices })}</p>
+                            </div>
                             <PriceHistoryLabel depth={view.historyDepth} />
-                            <Alert severity='info'>{forecast.notAPromise}</Alert>
+                            <div role='alert'><Message severity='info' text={forecast.notAPromise} live={false} /></div>
                             <ForecastScenarios adjustment={view.eventAdjustment} scenarios={id ? undefined : scenarios} />
                             {view.unavailable !== ForecastUnavailableReason.none
-                                ? <Alert severity='warning'>{unavailableLabels[view.unavailable]}</Alert>
+                                ? <div role='alert'><Message severity='warn' text={unavailableLabels[view.unavailable]} live={false} /></div>
                                 : (
-                                    <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center' }}>
-                                        {view.confidence != null && <Chip size='small' label={format.fill(forecast.confidence, { level: confidenceLabels[view.confidence] })} />}
-                                        {view.confidenceReasons.map(r => <Chip key={r} size='small' variant='outlined' label={confidenceReasonLabels[r]} />)}
-                                    </Box>
+                                    <div className='forecast-panel__row'>
+                                        {view.confidence != null && <Tag value={format.fill(forecast.confidence, { level: confidenceLabels[view.confidence] })} />}
+                                        {view.confidenceReasons.map(r => <Tag key={r} value={confidenceReasonLabels[r]} />)}
+                                    </div>
                                 )}
-                            <Paper variant='outlined' sx={{ p: 2 }}>
+                            <Surface as='section'>
                                 <BandChart
                                     series={view.series.map(o => ({ at: new Date(o.observedAt).getTime(), price: o.priceCopper ?? null }))}
                                     cutoff={new Date(view.cutoff).getTime()}
@@ -143,41 +149,43 @@ export const ForecastPanel = () => {
                                     describedBy='forecast-chart-summary'
                                     markers={markers}
                                     band={shown?.quantiles ? { q10: shown.quantiles.q10, q50: shown.quantiles.q50, q90: shown.quantiles.q90 } : undefined} />
-                                <Typography id='forecast-chart-summary' variant='caption' color='text.secondary'>
+                                <span id='forecast-chart-summary' className='forecast-panel__caption'>
                                     {view.lastPriceCopper == null ? forecast.lastPriceUnknown : format.fill(forecast.lastPrice, { price: money(view.lastPriceCopper), time: instant(view.lastPricedAt) })}{shown ? format.fill(forecast.band, { name: shown.name }) : ''}
-                                </Typography>
+                                </span>
                                 {view.windowStart && view.windowEnd && <BuildMarkerNotes markers={markers}
                                     from={new Date(view.windowStart).getTime()} through={new Date(view.windowEnd).getTime()} />}
-                            </Paper>
-                            <TableContainer component={Paper} variant='outlined'>
-                                <Table size='small' aria-label={forecast.modelsAria}>
-                                    <TableHead>
-                                        <TableRow>{forecast.headings.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
-                                    </TableHead>
-                                    <TableBody>
+                            </Surface>
+                            <Surface as='section'>
+                            <div className='forecast-scroll'>
+                                <table className='forecast-table' aria-label={forecast.modelsAria}>
+                                    <thead>
+                                        <tr>{forecast.headings.map(h => <th scope='col' key={h}>{h}</th>)}</tr>
+                                    </thead>
+                                    <tbody>
                                         {models.map(m => (
-                                            <TableRow key={m.modelId} title={m.explanation}>
-                                                <TableCell>{m.name}{m.isBaseline ? forecast.baseline : ''}{m.eventAdjusted ? forecast.contentAdjusted : ''}</TableCell>
-                                                <TableCell>{m.quantiles ? money(m.quantiles.q10) : '—'}</TableCell>
-                                                <TableCell>{m.quantiles ? money(m.quantiles.q50) : '—'}</TableCell>
-                                                <TableCell>{m.quantiles ? money(m.quantiles.q90) : '—'}</TableCell>
-                                                <TableCell>{verdictLabels[m.verdict]}</TableCell>
-                                                <TableCell>{m.evaluatedCutoffs}</TableCell>
-                                                <TableCell>{percent(m.meanRelativeError)}</TableCell>
-                                                <TableCell>{percent(m.naiveMeanRelativeError)}</TableCell>
-                                                <TableCell>{percent(m.intervalCoverage)}</TableCell>
-                                            </TableRow>
+                                            <tr key={m.modelId} title={m.explanation}>
+                                                <td>{m.name}{m.isBaseline ? forecast.baseline : ''}{m.eventAdjusted ? forecast.contentAdjusted : ''}</td>
+                                                <td>{m.quantiles ? money(m.quantiles.q10) : '—'}</td>
+                                                <td>{m.quantiles ? money(m.quantiles.q50) : '—'}</td>
+                                                <td>{m.quantiles ? money(m.quantiles.q90) : '—'}</td>
+                                                <td>{verdictLabels[m.verdict]}</td>
+                                                <td>{m.evaluatedCutoffs}</td>
+                                                <td>{percent(m.meanRelativeError)}</td>
+                                                <td>{percent(m.naiveMeanRelativeError)}</td>
+                                                <td>{percent(m.intervalCoverage)}</td>
+                                            </tr>
                                         ))}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
+                                    </tbody>
+                                </table>
+                            </div>
+                            </Surface>
                             {view.contentMarkers.length > 0 && (
-                                <Typography variant='body2' color='text.secondary'>{format.fill(forecast.contentChanges, { times: view.contentMarkers.map(c => instant(c.effectiveAt)).join(', ') })}</Typography>
+                                <p className='forecast-panel__text forecast-panel__text--secondary'>{format.fill(forecast.contentChanges, { times: view.contentMarkers.map(c => instant(c.effectiveAt)).join(', ') })}</p>
                             )}
-                        </Box>
+                        </div>
                     )}
                 </QueryState>
             )}
-        </Box>
+        </div>
     );
 };

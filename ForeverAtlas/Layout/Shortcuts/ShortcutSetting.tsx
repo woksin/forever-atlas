@@ -4,8 +4,8 @@
 import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Switch } from '@cratis/components/Common';
-import { Box, Typography } from '@mui/material';
 import { layoutText } from '../layoutText';
+import './ShortcutSetting.css';
 import { setCharacterShortcuts, useCharacterShortcuts } from './shortcutPreference';
 
 export const ShortcutSetting = () => {
@@ -13,9 +13,9 @@ export const ShortcutSetting = () => {
     const enabled = useCharacterShortcuts();
     const helpId = useId();
     return (
-        <Box>
+        <div>
             <Switch label={shortcuts.setting} aria-describedby={helpId} checked={enabled} onChange={setCharacterShortcuts} />
-            <Typography id={helpId} variant='body2' color='text.secondary'>{shortcuts.settingHelp}</Typography>
-        </Box>
+            <p id={helpId} className='shortcut-setting__help'>{shortcuts.settingHelp}</p>
+        </div>
     );
 };

@@ -1,27 +1,92 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useContext, useState } from 'react';
+import { useContext, useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Alert, Box, MenuItem, Stack, TextField, Typography } from '@mui/material';
 import { Guid } from '@cratis/fundamentals';
+import type { QueryResultWithState } from '@cratis/arc/queries';
 import { useTranslation } from '@cratis/arc.react';
+import { Surface } from '@cratis/components/Common';
+import { Message, ProgressSpinner } from '@cratis/components/Display';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { notificationsText } from '../notificationsText';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../../Design/AccessibilityContext';
-import { panelPadding, stackedFormSx } from '../../Design/responsive';
-import { QueryState } from '../../Design/QueryState';
+import { designText } from '../../Design/designText';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { BrowserNotificationContext } from '../BrowserNotificationContext';
 import { NotificationCategory } from '../NotificationCategory';
 import { AcknowledgeAlertButton } from './Acknowledging/AcknowledgeAlertButton';
-import { AlertsInWorkspace } from './Listing/Listing';
+import { AlertsInWorkspace, type FiredAlert } from './Listing/Listing';
+import './AlertHistoryPage.css';
 
-const History = ({ workspaceId }: { workspaceId: Guid }) => {
+const HistoryFilter = ({ label, value, options, onChange }: {
+    label: string;
+    value: string;
+    options: { label: string; value: string }[];
+    onChange: (value: string) => void;
+}) => {
+    const id = useId();
+    return (
+        <div className='alert-history-filter'>
+            <label id={`${id}-label`} htmlFor={id}>{label}</label>
+            <Dropdown<string> id={id} aria-labelledby={`${id}-label`} options={options} value={value} onChange={onChange}
+                pt={{ popover: { style: { fontSize: 'var(--cratis-font-size-md)' } } }} />
+        </div>
+    );
+};
+
+const HistoryFeed = ({ workspaceId, alerts, names }: {
+    workspaceId: Guid;
+    alerts: FiredAlert[];
+    names: ReadonlyMap<string, string>;
+}) => {
     const { history: text, categories } = useTranslation(notificationsText);
     const format = useMessageFormat();
-    const categoryLabel = (category: string) => categories[category] ?? category;
+    const { preferences } = useAccessibility();
+    const dateTime = new Intl.DateTimeFormat(format.locale, {
+        dateStyle: 'medium', timeStyle: 'short',
+        hour12: preferences.timeFormat === 'system' ? undefined : preferences.timeFormat === 'hour12',
+    });
+
+    return (
+        <ul className='alert-history-feed' role='list' aria-label={text.title}>
+            {alerts.map(alert => (
+                <li key={alert.id.toString()}>
+                    <Surface className='alert-history-entry'>
+                        <h2>{alert.title}</h2>
+                        <p>{alert.detail}</p>
+                        <p className='alert-history-metadata alert-history-secondary'>
+                            {dateTime.format(new Date(alert.firedAt))} · {categories[alert.kind] ?? alert.kind} · {alert.characterId
+                                ? names.get(alert.characterId.toString()) ?? text.unknownCharacter
+                                : text.workspace}
+                        </p>
+                        {alert.acknowledgedAt
+                            ? <p className='alert-history-secondary'>{format.fill(text.acknowledgedAt, { time: dateTime.format(new Date(alert.acknowledgedAt)) })}</p>
+                            : <AcknowledgeAlertButton workspaceId={workspaceId} alertId={alert.id} title={alert.title} />}
+                    </Surface>
+                </li>
+            ))}
+        </ul>
+    );
+};
+
+const HistoryResults = ({ workspaceId, result, names }: {
+    workspaceId: Guid;
+    result: QueryResultWithState<FiredAlert[]>;
+    names: ReadonlyMap<string, string>;
+}) => {
+    const { history: text } = useTranslation(notificationsText);
+    const { query } = useTranslation(designText);
+    if (!result.isAuthorized) return <div role='alert'><Message severity='warn' text={query.unauthorized} live={false} /></div>;
+    if (!result.isSuccess && !result.isPerforming) return <Message severity='error' text={query.failure} />;
+    if (result.isPerforming && !result.hasData) return <ProgressSpinner className='alert-history-progress' aria-label={query.loading} />;
+    if (!result.data?.length) return <p className='alert-history-secondary' role='status'>{text.empty}</p>;
+    return <HistoryFeed workspaceId={workspaceId} alerts={result.data} names={names} />;
+};
+
+const useHistoryKind = () => {
     const [params, setParams] = useSearchParams();
     const requestedKind = params.get('kind');
     const kind = Object.values(NotificationCategory).find(category => category === requestedKind) ?? '';
@@ -31,6 +96,12 @@ const History = ({ workspaceId }: { workspaceId: Guid }) => {
         else next.delete('kind');
         return next;
     }, { replace: true });
+    return [kind, setKind] as const;
+};
+
+const History = ({ workspaceId }: { workspaceId: Guid }) => {
+    const { history: text, categories } = useTranslation(notificationsText);
+    const [kind, setKind] = useHistoryKind();
     const [character, setCharacter] = useState('');
     const [status, setStatus] = useState('');
     const [result] = AlertsInWorkspace.use({
@@ -43,53 +114,29 @@ const History = ({ workspaceId }: { workspaceId: Guid }) => {
     const characters = directory.isReady && directory.isSuccess && directory.isAuthorized ? directory.data : [];
     const names = new Map(characters.map(entry => [entry.id.toString(), entry.name]));
     const notifications = useContext(BrowserNotificationContext);
-    const { preferences } = useAccessibility();
-    const dateTime = new Intl.DateTimeFormat(format.locale, {
-        dateStyle: 'medium', timeStyle: 'short',
-        hour12: preferences.timeFormat === 'system' ? undefined : preferences.timeFormat === 'hour12',
-    });
 
     return (
-        <Stack gap={2}>
+        <div className='alert-history-stack'>
             {notifications?.historyWriteFailed && (
-                <Alert severity='warning'>{text.writeFailed}</Alert>
+                <div role='alert'><Message severity='warn' text={text.writeFailed} live={false} /></div>
             )}
-            <Stack direction={{ xs: 'column', sm: 'row' }} gap={1} sx={stackedFormSx}>
-                <TextField select size='small' label={text.kind} value={kind} onChange={event => setKind(event.target.value)} sx={{ minWidth: 140 }}>
-                    <MenuItem value=''>{text.allKinds}</MenuItem>
-                    {Object.values(NotificationCategory).map(category => (
-                        <MenuItem key={category} value={category}>{categoryLabel(category)}</MenuItem>
-                    ))}
-                </TextField>
-                <TextField select size='small' label={text.character} value={character} onChange={event => setCharacter(event.target.value)} sx={{ minWidth: 150 }}>
-                    <MenuItem value=''>{text.allCharacters}</MenuItem>
-                    {characters.map(entry => <MenuItem key={entry.id.toString()} value={entry.id.toString()}>{entry.name}</MenuItem>)}
-                </TextField>
-                <TextField select size='small' label={text.status} value={status} onChange={event => setStatus(event.target.value)} sx={{ minWidth: 160 }}>
-                    <MenuItem value=''>{text.anyStatus}</MenuItem>
-                    <MenuItem value='new'>{text.unacknowledged}</MenuItem>
-                    <MenuItem value='acknowledged'>{text.acknowledged}</MenuItem>
-                </TextField>
-            </Stack>
-            <QueryState {...result} isEmpty={!result.data?.length} emptyMessage={text.empty}>
-                <Stack component='ul' gap={1} aria-label={text.title} sx={{ listStyle: 'none', m: 0, p: 0 }}>
-                    {result.data?.map(alert => (
-                        <Box component='li' key={alert.id.toString()} sx={{ border: 1, borderColor: 'divider', borderRadius: 1, p: panelPadding, overflowWrap: 'anywhere' }}>
-                            <Typography component='h2' variant='h6'>{alert.title}</Typography>
-                            <Typography variant='body2'>{alert.detail}</Typography>
-                            <Typography variant='body2' color='text.secondary' sx={{ my: 1 }}>
-                                {dateTime.format(new Date(alert.firedAt))} · {categoryLabel(alert.kind)} · {alert.characterId
-                                    ? names.get(alert.characterId.toString()) ?? text.unknownCharacter
-                                    : text.workspace}
-                            </Typography>
-                            {alert.acknowledgedAt
-                                ? <Typography variant='body2' color='text.secondary'>{format.fill(text.acknowledgedAt, { time: dateTime.format(new Date(alert.acknowledgedAt)) })}</Typography>
-                                : <AcknowledgeAlertButton workspaceId={workspaceId} alertId={alert.id} title={alert.title} />}
-                        </Box>
-                    ))}
-                </Stack>
-            </QueryState>
-        </Stack>
+            <div className='alert-history-filters'>
+                <HistoryFilter label={text.kind} value={kind} onChange={setKind} options={[
+                    { label: text.allKinds, value: '' },
+                    ...Object.values(NotificationCategory).map(category => ({ label: categories[category] ?? category, value: category })),
+                ]} />
+                <HistoryFilter label={text.character} value={character} onChange={setCharacter} options={[
+                    { label: text.allCharacters, value: '' },
+                    ...characters.map(entry => ({ label: entry.name, value: entry.id.toString() })),
+                ]} />
+                <HistoryFilter label={text.status} value={status} onChange={setStatus} options={[
+                    { label: text.anyStatus, value: '' },
+                    { label: text.unacknowledged, value: 'new' },
+                    { label: text.acknowledged, value: 'acknowledged' },
+                ]} />
+            </div>
+            <HistoryResults workspaceId={workspaceId} result={result} names={names} />
+        </div>
     );
 };
 
@@ -97,12 +144,12 @@ export const AlertHistoryPage = () => {
     const { history: text } = useTranslation(notificationsText);
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     return (
-        <Stack gap={2}>
-            <Typography component='h1' variant='h1'>{text.title}</Typography>
-            <Typography color='text.secondary'>{text.intro}</Typography>
-            {isFailed ? <Alert severity='error'>{text.workspacesFailed}</Alert> : selected
+        <div className='alert-history-stack'>
+            <h1 className='alert-history-heading'>{text.title}</h1>
+            <p className='alert-history-secondary'>{text.intro}</p>
+            {isFailed ? <Message severity='error' text={text.workspacesFailed} /> : selected
                 ? <History key={selected.id.toString()} workspaceId={selected.id} />
-                : <Typography role='status'>{isLoading ? text.loadingWorkspaces : text.chooseWorkspace}</Typography>}
-        </Stack>
+                : <p role='status'>{isLoading ? text.loadingWorkspaces : text.chooseWorkspace}</p>}
+        </div>
     );
 };

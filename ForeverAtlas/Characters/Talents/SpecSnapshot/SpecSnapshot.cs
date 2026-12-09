@@ -3,9 +3,11 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Talents.SpecSnapshot;
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("character-spec-observed")]
 public record CharacterSpecObserved(WorkspaceId WorkspaceId, ImportBatchId BatchId, ExportedSpecSnapshot Snapshot);
 

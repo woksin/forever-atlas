@@ -13,6 +13,7 @@ using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Goals.Gold.Progress;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Professions.Matrix.Records;
 using ForeverAtlas.Today.Advice.Current;
 using ForeverAtlas.Today.Export.Recommendations;

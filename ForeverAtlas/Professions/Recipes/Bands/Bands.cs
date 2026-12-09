@@ -2,9 +2,11 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Professions.Recipes.Bands;
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("recipe-difficulty-bands-observed")]
 public record RecipeDifficultyBandsObserved(
     WorkspaceId WorkspaceId, CharacterId CharacterId, ImportBatchId ImportBatchId, ExportedRecipeBands Section);

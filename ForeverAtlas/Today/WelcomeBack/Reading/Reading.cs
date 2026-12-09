@@ -5,6 +5,7 @@ using ForeverAtlas.Agenda.Reminders;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Timers;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Exporting;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Overview;
 using ForeverAtlas.Market;
@@ -67,13 +68,14 @@ public record ReturnMarketEvidence(string Market, string Source, DateTimeOffset 
 public record WelcomeBackChecklist(StaleCharacter[] Characters, ReturnReminder[]? Reminders, ReturnTimer[]? Timers,
     ReturnAuction[] Auctions, ReturnMail[]? Mail, ReturnMarketEvidence[]? Market, ReturnGoal[]? Goals)
 {
-    public static ISubject<WelcomeBackChecklist?> ChecklistForReturn(WorkspaceId workspaceId, string newestEvidence, string previousVisit,
+    [NotAnExport("Live checklist for the workspace's welcome-back screen, not a portable export.")]
+    public static ISubject<WelcomeBackChecklist?> ChecklistForReturn(WorkspaceId workspaceId, ReturnEvidenceTimestamp? newestEvidence, VisitTimestamp? previousVisit,
         IReadModels models, TimeProvider clock)
     {
         var now = clock.GetUtcNow();
-        if (!AuctionOutcomePeriod.TryVisitTime(newestEvidence, out var evidence) || evidence >= now)
+        if (!AuctionOutcomePeriod.TryVisitTime(newestEvidence?.Value, out var evidence) || evidence >= now)
             return Observable.Return<WelcomeBackChecklist?>(null).AsLiveQuery();
-        var from = AuctionOutcomePeriod.TryVisitTime(previousVisit, out var prior) && prior < evidence ? prior : evidence;
+        var from = AuctionOutcomePeriod.TryVisitTime(previousVisit?.Value, out var prior) && prior < evidence ? prior : evidence;
         return ReturnOpportunity.WelcomeBackOpportunity(workspaceId, models, clock)
             .Select(gate => gate.IsDue && gate.NewestEvidence?.ToUnixTimeMilliseconds() == evidence.ToUnixTimeMilliseconds())
             .DistinctUntilChanged()
@@ -126,7 +128,7 @@ public record WelcomeBackChecklist(StaleCharacter[] Characters, ReturnReminder[]
         IObservable<EvidenceAgeLimitsSet> limits, DateTimeOffset now, IReadModels models)
     {
         var shared = characters.Select(rows => rows.Select(OwnAuction.MarketOf).OfType<MarketKey>().Distinct().OrderBy(key => key.Value).ToArray())
-            .DistinctUntilChanged((left, right) => left.SequenceEqual(right))
+            .DistinctUntilChanged(EqualityComparer<MarketKey[]>.Create((left, right) => left.SequenceEqual(right)))
             .Select(keys => keys.Length == 0 ? Observable.Return<IEnumerable<SourceHealth>>([]) :
                 Observable.CombineLatest(keys.Select(key => models.Observe<SourceHealth>(row => row.MarketKey == key && !row.IsFixture)))
                     .Select(rows => rows.SelectMany(row => row))).Switch();

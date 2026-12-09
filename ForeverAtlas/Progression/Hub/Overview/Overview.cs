@@ -49,7 +49,7 @@ public record ProgressionOverview(
             raids.Add(new(
                 plan.Id,
                 plan.Content,
-                plan.ContentName,
+                plan.ContentName?.Value ?? string.Empty,
                 plan.PlannedAt,
                 plan.TimeZoneId,
                 readiness.Characters.Count(),

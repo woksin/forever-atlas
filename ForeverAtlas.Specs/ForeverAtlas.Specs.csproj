@@ -5,6 +5,9 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <OutputType>Exe</OutputType>
     <IsPackable>false</IsPackable>
+    <!-- Specs produce no Screenplay documents. Cratis.Arc.Screenplay.Embedded 25.20.1 drops
+         Aliases="connector" during compilation. Remove this opt-out when Arc preserves aliases. -->
+    <CratisEmbeddedScreenplayEnabled>false</CratisEmbeddedScreenplayEnabled>
     <NoWarn>$(NoWarn);CA1707;CS1591;RCS1213;IDE0051;IDE1006;CA1051</NoWarn>
   </PropertyGroup>
   <ItemGroup>
@@ -17,9 +20,11 @@
     <PackageReference Include="Cratis.Chronicle.Testing" Version="19.208.0" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="11.0.0" />
     <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" Version="11.0.1" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.9.0" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../ForeverAtlas/ForeverAtlas.csproj" />
+    <ProjectReference Include="../ForeverAtlas.Ownership.Generator/ForeverAtlas.Ownership.Generator.csproj" />
     <ProjectReference Include="../ForeverAtlas.Connector/ForeverAtlas.Connector.csproj" Aliases="connector" />
   </ItemGroup>
   <ItemGroup>

@@ -1,0 +1,134 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Shopping list import and review. Text is sized from --cratis-font-size-* tokens or em so the text scale preference applies. */
+
+.shopping-lists__stack {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+}
+
+.shopping-lists__panel[data-cratis-part='root'],
+.shopping-lists__item[data-cratis-part='root'] {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+    background-color: var(--cratis-surface-card, Canvas);
+    color: var(--cratis-text-color, CanvasText);
+}
+
+.shopping-lists__panel[data-cratis-part='root'] {
+    padding: 16px;
+}
+
+.shopping-lists__item[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+}
+
+.shopping-lists__title {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.shopping-lists__heading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.shopping-lists__text {
+    margin: 0;
+}
+
+.shopping-lists__secondary {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
+.shopping-lists__wrap {
+    overflow-wrap: anywhere;
+}
+
+.shopping-lists__controls {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.shopping-lists__controls > * {
+    flex: 1 1 0;
+    min-inline-size: 0;
+}
+
+.shopping-lists__controls > button {
+    flex: 0 0 auto;
+}
+
+@media (min-width: 900px) {
+    .shopping-lists__controls--wide {
+        flex-direction: row;
+    }
+}
+
+@media (min-width: 1200px) {
+    .shopping-lists__controls {
+        flex-direction: row;
+        align-items: flex-end;
+    }
+}
+
+.shopping-lists__actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+@media (min-width: 600px) {
+    .shopping-lists__actions {
+        flex-direction: row;
+    }
+}
+
+.shopping-lists__textarea {
+    inline-size: 100%;
+    min-block-size: 4.5em;
+    max-block-size: 12em;
+    resize: vertical;
+}
+
+.shopping-lists__list {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+    padding: 8px 16px;
+}
+
+.shopping-lists__list + .shopping-lists__list {
+    margin-block-start: 8px;
+}
+
+.shopping-lists__list > summary {
+    cursor: pointer;
+}
+
+.shopping-lists__list[open] > summary {
+    margin-block-end: 12px;
+}
+
+.shopping-lists__list-body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-block-end: 8px;
+}
+
+.shopping-lists__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}

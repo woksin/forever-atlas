@@ -43,7 +43,7 @@ internal sealed class ReleaseDemand(IContentImpactCatalog catalog)
 
         var start = effective - _lead;
         var confidence = fact.Confidence == ConfidenceClass.Low ? nameof(ConfidenceClass.Low) : nameof(ConfidenceClass.Medium);
-        return new(fact.Id.Value.ToString("D"), nameof(DemandEventKind.ContentRelease), announcement.HeadlineKey,
+        return new(fact.Id.Value.ToString("D"), nameof(DemandEventKind.ContentRelease), announcement.HeadlineKey?.Value ?? string.Empty,
             nameof(DemandBasis.NamedInRelease), confidence, effective.ToUniversalTime(), (known > start ? known : start).ToUniversalTime(),
             effective.ToUniversalTime(), known.ToUniversalTime(), announcement.PublishedAt?.ToUniversalTime());
     }

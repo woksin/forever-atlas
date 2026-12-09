@@ -28,7 +28,7 @@ internal sealed partial class WorkspaceReads
         var plan = await SelectedPlan(selection.RaidPlanId, id, workspace, token);
         if (selection.RaidPlanId is not null && plan is null) return null;
 
-        var run = await RunEvidence(workspace, id, plan?.ContentName ?? selection.Instance, token);
+        var run = await RunEvidence(workspace, id, plan?.ContentName?.Value ?? selection.Instance, token);
         if (plan is null && selection.Instance is not null && !run.HasNamedLockout) return null;
 
         var provenance = new Provenance("Forever Atlas group run prep", _clock.GetUtcNow(), character.IsDemo);
@@ -80,7 +80,7 @@ internal sealed partial class WorkspaceReads
     {
         var reserve = await _models.GetInstanceById<PlanningPreferences>(character.WorkspaceId.Value).WaitAsync(token);
         if (reserve?.Id != character.WorkspaceId) reserve = null;
-        return new(character.CurrencyCopper?.Value, Section(character.CurrencyCompleteness, character.CurrencyObservedAt), reserve?.ReserveCopper, reserve?.SetAt);
+        return new(character.CurrencyCopper?.Value, Section(character.CurrencyCompleteness, character.CurrencyObservedAt), reserve?.ReserveCopper?.Value, reserve?.SetAt);
     }
 
     async Task<ObservationPage<RunPrepItem>> RunChecklist(WorkspaceId workspace, CharacterId id, RaidPlanId? plan, int page,

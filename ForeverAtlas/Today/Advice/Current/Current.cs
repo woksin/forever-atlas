@@ -19,6 +19,7 @@ using ForeverAtlas.Market.Sources.Health;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Matrix.Overview;
+using ForeverAtlas.Today.Actions;
 using ForeverAtlas.Today.Actions.Listing;
 using ForeverAtlas.Today.Sessions.Generate;
 using ForeverAtlas.Today.Planning;
@@ -97,7 +98,7 @@ public record TodayAdvice(
     TodayStrip Strip,
     TodayMetrics Metrics,
     AppliedPreferences Preferences,
-    string? HeroKey,
+    ActivityKey? HeroKey,
     IEnumerable<string> HeroComparison,
     IEnumerable<RankedActivity> Activities,
     SessionPlan Plan,
@@ -193,15 +194,15 @@ public record TodayAdvice(
             now, applied.AvailableMinutes, liquid, applied.ReserveCopper, applied.Objective,
             Objectives.WeightsOf(applied.Objective, new(applied.GoldWeight, applied.ProgressWeight, applied.RiskWeight, applied.PreferenceWeight)),
             applied.MaxRisk, [.. applied.AvoidedKinds], [.. applied.PreferredKinds],
-            states.GroupBy(state => state.ActivityKey, StringComparer.Ordinal).ToDictionary(
+            states.GroupBy(state => state.ActivityKey?.Value ?? string.Empty, StringComparer.Ordinal).ToDictionary(
                 group => group.Key,
-                group => new ActivityMark(group.First().IsBookmarked, group.First().IsDismissed, group.First().SnoozedUntil, group.First().CompletedOccurrence),
+                group => new ActivityMark(group.First().IsBookmarked, group.First().IsDismissed, group.First().SnoozedUntil, group.First().CompletedOccurrence?.Value),
                 StringComparer.Ordinal),
             applied.DemoteContentAffected)
         {
             BehindGoldGoalScopes = behindGoldGoalScopes
         };
-        var durations = states.Where(state => state.DurationMinutes.HasValue).ToDictionary(state => state.ActivityKey, state => state.DurationMinutes!.Value);
+        var durations = states.Where(state => state.DurationMinutes.HasValue).ToDictionary(state => state.ActivityKey?.Value ?? string.Empty, state => state.DurationMinutes!.Value);
         var flagged = ContentAwareCandidates.Annotate(
             candidates, await rm.GetInstances<ContentTimelineEntry>(), await rm.GetInstances<ContentAnnouncement>(), catalog, now);
         var adjusted = flagged.Select(candidate => durations.TryGetValue(candidate.Key, out var duration)
@@ -224,7 +225,7 @@ public record TodayAdvice(
             new("Get market data", "Refresh a market source so prices are known for your market.", "/market", market.HasData),
             new("Record professions and cooldowns", "Import professions with the addon or enter them, and record cooldowns.", "/professions", matrix.Characters.Any(character => character.Professions.Any())),
             new("Log a farm session", "A measured session replaces the catalog benchmark of a route with your own rate.", "/farming", sessions.Length > 0),
-            new("Set timers and reminders", "Lockouts and cooldowns are only suggested once their ready time is recorded.", "/agenda", timers.Length > 0 || reminders.Count > 0)
+            new("Set timers and reminders", "Lockouts and cooldowns are only suggested once their ready time is recorded.", "/agenda", timers.Length > 0 || reminders.Length > 0)
         ];
         return new(
             snapshot.Characters.Count > 0,
@@ -295,7 +296,7 @@ public record TodayAdvice(
     static AppliedPreferences Apply(PlanningPreferences preferences, bool isSaved) => new(
         Objectives.All.Contains(preferences.Objective) ? preferences.Objective : Objectives.Balanced,
         Math.Clamp(preferences.AvailableMinutes, PlanningPreferences.MinimumMinutes, PlanningPreferences.MaximumMinutes),
-        preferences.ReserveCopper,
+        preferences.ReserveCopper?.Value ?? 0,
         preferences.MaxRisk,
         preferences.AvoidedKinds,
         preferences.PreferredKinds,

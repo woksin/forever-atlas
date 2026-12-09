@@ -1,19 +1,23 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { FormEvent, useState } from 'react';
+import type { FormEvent } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Button, MenuItem, Stack, TextField } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { QueryState } from '../../../Design/QueryState';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
 import { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
-import { ItemPasteInput, type ItemPasteValue } from '../../../Inventory/ItemCatalog/Resolving/ItemPasteInput';
-import { parsePrice } from '../../marketFormat';
+import { ItemPasteInput } from '../../../Inventory/ItemCatalog/Resolving/ItemPasteInput';
 import { WantedItem } from '../ListingWantedItems/ListingWantedItems';
 import { wantedText } from '../wantedText';
 import { SetWantedItem } from './SettingWantedItem';
+import { WantedItemFormViewModel } from './WantedItemFormViewModel';
+import '../Watchlist.css';
 
 interface WantedItemFormProps {
     workspaceId: Guid;
@@ -23,61 +27,47 @@ interface WantedItemFormProps {
     onCancel: () => void;
 }
 
-export const WantedItemForm = ({ workspaceId, names, editing, onFinish, onCancel }: WantedItemFormProps) => {
+export const WantedItemForm = withViewModel<WantedItemFormViewModel, WantedItemFormProps>(WantedItemFormViewModel, ({ viewModel, props: { workspaceId, names, editing, onFinish, onCancel } }) => {
     const text = useTranslation(wantedText);
     const [roster] = CharactersInWorkspace.use({ workspaceId });
     const [command] = SetWantedItem.use();
-    const [ownerId, setOwnerId] = useState(editing?.ownerId.toString() ?? '');
-    const [draftItem, setDraftItem] = useState<ItemPasteValue>({ text: '' });
-    const [target, setTarget] = useState(editing?.targetCopper?.toString() ?? '');
-    const [note, setNote] = useState(editing?.note ?? '');
-    const runner = useCommandRunner(text.saveFailed);
+    const ownerId = viewModel.ownerId(editing?.ownerId.toString());
+    const target = viewModel.target(editing?.targetCopper?.toString());
+    const note = viewModel.note(editing?.note ?? undefined);
+    const runner = viewModel.feedback;
     const { busy } = runner;
 
     const owners = roster.data.filter(character => character.retiredAt == null && character.workspaceId.toString() === workspaceId.toString());
     const owner = owners.find(character => character.id.toString() === ownerId);
     const observedName = editing && names.get(editing.itemId)?.name;
-    const item = editing ? { text: String(editing.itemId), item: observedName ? { itemId: editing.itemId, name: observedName } : undefined } : draftItem;
+    const item = editing ? { text: String(editing.itemId), item: observedName ? { itemId: editing.itemId, name: observedName } : undefined } : viewModel.draftItem;
     const itemId = item.item?.itemId;
-    const targetCopper = parsePrice(target);
-    const invalidTarget = !!target.trim() && !validTarget(targetCopper ?? 0);
+    const invalidTarget = viewModel.invalidTarget(target);
     const canSave = itemId !== undefined && !invalidTarget && !busy;
     const identityLocked = busy || editing != null;
 
     const save = async (event: FormEvent) => {
         event.preventDefault();
         if (!canSave || !owner || itemId === undefined) return;
-        const saved = await runner.run(() => {
-            command.workspaceId = workspaceId;
-            command.ownerId = owner.id;
-            command.itemId = itemId;
-            command.targetCopper = targetCopper;
-            command.note = note.trim() || undefined;
-            return command.execute();
-        });
+        const saved = await viewModel.save(command, workspaceId, owner.id, itemId, target, note, text.saveFailed);
         if (saved) onFinish();
     };
 
-    return <QueryState isPerforming={roster.isPerforming} hasData={roster.hasData} isAuthorized={roster.isAuthorized} isSuccess={roster.isSuccess}>
-        <Stack component='form' spacing={2} onSubmit={save}>
-            {!!runner.errors.length && <Alert severity='error'>{text.saveFailed}</Alert>}
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
-                <TextField select required size='small' fullWidth label={text.owner} value={owner?.id.toString() ?? ''} disabled={identityLocked}
-                    onChange={event => setOwnerId(event.target.value)}>
-                    {owners.map(character => <MenuItem key={character.id.toString()} value={character.id.toString()}>{character.name}</MenuItem>)}
-                </TextField>
-                <ItemPasteInput workspaceId={workspaceId} value={item} onChange={setDraftItem} disabled={identityLocked} />
-                <TextField size='small' fullWidth label={text.target} value={target} error={invalidTarget} helperText={text.targetHint}
-                    disabled={busy} onChange={event => setTarget(event.target.value)} />
-            </Stack>
-            <TextField size='small' label={text.note} value={note} disabled={busy} onChange={event => setNote(event.target.value)}
-                slotProps={{ htmlInput: { maxLength: 160 } }} />
-            <Stack direction='row' spacing={1}>
-                <Button type='submit' variant='contained' disabled={!canSave || !owner}>{text.add}</Button>
-                {editing && <Button onClick={onCancel} disabled={busy}>{text.cancel}</Button>}
-            </Stack>
-        </Stack>
+    return <QueryState isReady={roster.isReady} isPerforming={roster.isPerforming} hasData={roster.hasData} isAuthorized={roster.isAuthorized} isSuccess={roster.isSuccess}>
+        <form className='watchlist-form' onSubmit={save}>
+            {!!runner.errors.length && <div role='alert'><Message severity='error' text={text.saveFailed} live={false} /></div>}
+            <div className='watchlist-form__fields'>
+                <LabeledDropdown required label={text.owner} value={owner?.id.toString() ?? ''} disabled={identityLocked}
+                    onChange={value => viewModel.setOwner(value)} options={owners.map(character => ({ value: character.id.toString(), label: character.name }))} />
+                <ItemPasteInput workspaceId={workspaceId} value={item} onChange={value => viewModel.setItem(value)} disabled={identityLocked} />
+                <LabeledTextInput label={text.target} value={target} invalid={invalidTarget} help={text.targetHint}
+                    disabled={busy} onChange={value => viewModel.setTarget(value)} />
+            </div>
+            <LabeledTextInput label={text.note} value={note} disabled={busy} onChange={value => viewModel.setNote(value)} maxLength={160} />
+            <div className='watchlist-form__actions'>
+                <Button type='submit' disabled={!canSave || !owner}>{text.add}</Button>
+                {editing && <Button variant='ghost' onClick={onCancel} disabled={busy}>{text.cancel}</Button>}
+            </div>
+        </form>
     </QueryState>;
-};
-
-const validTarget = (copper: number) => copper > 0 && Number.isSafeInteger(copper);
+});

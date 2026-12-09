@@ -12,7 +12,7 @@ namespace ForeverAtlas.Today.Overview;
 public record AccountSummary(
     int CharacterCount,
     int StaleCount,
-    long? ObservedLiquidCopper,
+    Copper? ObservedLiquidCopper,
     int CharactersWithUnknownCurrency,
     int CharactersWithUnknownBank,
     bool IsDemo,
@@ -35,7 +35,7 @@ public record AccountSummary(
         return new AccountSummary(
             characters.Length,
             characters.Count(character => character.LastObservedAt < staleBefore),
-            completeCurrency.Length == 0 ? null : completeCurrency.Sum(),
+            completeCurrency.Length == 0 ? null : new Copper(completeCurrency.Sum()),
             characters.Length - completeCurrency.Length,
             characters.Count(character => character.BankCompleteness == SectionCompleteness.Unknown),
             characters.Any(character => character.IsDemo),

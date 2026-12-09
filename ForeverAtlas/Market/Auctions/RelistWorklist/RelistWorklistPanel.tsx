@@ -4,49 +4,47 @@
 import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Stack, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { QueryState } from '../../../Design/QueryState';
-import { CardTable } from '../../../Design/CardTable';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useAuctionLabels } from '../Monitoring/useAuctionLabels';
 import { RelistWorklistInWorkspace } from './RelistWorklist';
 import { RelistWorklistRow } from './RelistWorklistRow';
 import { worklistText } from './worklistText';
+import '../AuctionsViews.css';
 
 export const RelistWorklistPanel = ({ workspaceId, names }: { workspaceId: Guid; names: ItemNames }) => {
     const titleId = useId();
     const text = useTranslation(worklistText);
     const { text: auctions, format } = useAuctionLabels();
     const [result] = RelistWorklistInWorkspace.use({ workspaceId });
-    const data = result.data;
+    const data = result.isReady && result.hasData ? result.data : undefined;
     const rows = data?.rows ?? [];
     const headings = auctions.page.headings;
 
-    return <Stack component='section' spacing={1} aria-labelledby={titleId} sx={{ minWidth: 0 }}>
-        <Typography id={titleId} variant='h6' component='h2'>{text.title}</Typography>
-        <QueryState {...result} isEmpty={!rows.length} emptyMessage={text.empty}>
+    return <section className='auctions-section' aria-labelledby={titleId}>
+        <h2 className='auctions-heading' id={titleId}>{text.title}</h2>
+        <QueryState {...result} hasData={result.hasData} isEmpty={!rows.length} emptyMessage={text.empty}>
             {data && rows.length > 0 && <>
-                <Typography variant='body2' color='text.secondary'>
+                <p className='auctions-text auctions-muted'>
                     {format.fill(text.scope, { hours: data.endingSoonHours })}
-                </Typography>
-                <Typography variant='body2' color='text.secondary'>{text.ranking}</Typography>
-                <Typography variant='body2' color='text.secondary'>
+                </p>
+                <p className='auctions-text auctions-muted'>{text.ranking}</p>
+                <p className='auctions-text auctions-muted'>
                     {format.fill(text.history, { days: data.sellThroughWindowDays, minimum: data.minimumOutcomes })}
-                </Typography>
-                <TableContainer tabIndex={0} role='region' aria-labelledby={titleId}>
-                    <CardTable size='small' aria-labelledby={titleId}>
-                        <TableHead><TableRow>
-                            <TableCell scope='col'>{headings.listing}</TableCell>
-                            <TableCell scope='col'>{text.review}</TableCell>
-                            <TableCell scope='col' align='right'>{headings.ownBuyout}</TableCell>
-                            <TableCell scope='col'>{headings.minimumAsk}</TableCell>
-                            <TableCell scope='col' align='right'>{text.value}</TableCell>
-                            <TableCell scope='col'>{text.sellThrough}</TableCell>
-                        </TableRow></TableHead>
-                        <TableBody>{rows.map(row => <RelistWorklistRow key={row.listing.key} row={row} names={names} />)}</TableBody>
-                    </CardTable>
-                </TableContainer>
+                </p>
+                <NativeCardTable aria-labelledby={titleId} regionClassName='auctions-table-region'>
+                    <thead><tr>
+                        <th scope='col'>{headings.listing}</th>
+                        <th scope='col'>{text.review}</th>
+                        <th scope='col' className='auctions-number'>{headings.ownBuyout}</th>
+                        <th scope='col'>{headings.minimumAsk}</th>
+                        <th scope='col' className='auctions-number'>{text.value}</th>
+                        <th scope='col'>{text.sellThrough}</th>
+                    </tr></thead>
+                    <tbody>{rows.map(row => <RelistWorklistRow key={row.listing.key} row={row} names={names} />)}</tbody>
+                </NativeCardTable>
             </>}
         </QueryState>
-    </Stack>;
+    </section>;
 };

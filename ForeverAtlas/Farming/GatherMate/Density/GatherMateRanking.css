@@ -1,0 +1,26 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.gather-ranking__text,
+.gather-ranking__caption {
+    margin: 0;
+}
+
+.gather-ranking__text {
+    font-size: var(--cratis-font-size-sm);
+}
+
+.gather-ranking__text--secondary,
+.gather-ranking__caption {
+    color: var(--cratis-text-color-secondary);
+}
+
+.gather-ranking__caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.gather-ranking__list {
+    margin: 0;
+    padding-inline-start: 20px;
+    font-size: var(--cratis-font-size-sm);
+}

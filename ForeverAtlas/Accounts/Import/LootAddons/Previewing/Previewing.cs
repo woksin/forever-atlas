@@ -10,15 +10,15 @@ using ForeverAtlas.Workspaces.Workspace;
 namespace ForeverAtlas.Accounts.Import.LootAddons.Previewing;
 
 [Command]
-public sealed record PreviewLootAddon(WorkspaceId WorkspaceId, string AdapterId, [property: NotAudited] string Content)
+public sealed record PreviewLootAddon(WorkspaceId WorkspaceId, ImportAdapterId AdapterId, [property: NotAudited] string Content)
 {
     [Unprotected("Preview is advisory; the import reads the active workspace again before writing.")]
     public async Task<Result<LootAddonPreview, ValidationResult>> Provide(IReadModels models, CancellationToken cancellationToken)
     {
         var workspace = await models.GetInstanceById<WorkspaceContents>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
-        var selection = await LootAddonSelection.Read(WorkspaceId, workspace, AdapterId, Content, models, cancellationToken);
+        var selection = await LootAddonSelection.Read(WorkspaceId, workspace, AdapterId.Value, Content, models, cancellationToken);
         if (!selection.TryGetResult(out var matched)) return selection.GetError();
-        return new LootAddonPreview(LootAddonFile.Version(AdapterId), LuaDataParser.Utf8.GetByteCount(Content),
+        return new LootAddonPreview(LootAddonFile.Version(AdapterId.Value), LuaDataParser.Utf8.GetByteCount(Content),
             matched.UnmatchedReserveRows, [.. matched.Targets.Select(target => new LootAddonPreviewCharacter(target.Name, target.Entries.Count(entry => !entry.IsSoftReserve),
                 target.Entries.Count(entry => entry.IsSoftReserve)))]);
     }
@@ -34,7 +34,9 @@ public sealed class PreviewLootAddonValidator : CommandValidator<PreviewLootAddo
     public PreviewLootAddonValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.AdapterId).Must(LootAddonFile.IsSupported);
+        RuleFor(command => command.AdapterId == null ? null : command.AdapterId.Value)
+            .Must(LootAddonFile.IsSupported)
+            .OverridePropertyName(nameof(PreviewLootAddon.AdapterId));
         RuleFor(command => command.Content).NotEmpty().MaximumLength(LootAddonFile.MaxBytes);
     }
 }

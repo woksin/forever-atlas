@@ -1,7 +1,12 @@
 using Cratis.Arc.Validation;
 using ForeverAtlas.Diagnostics.Redaction;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Diagnostics.Bundle.Recording;
+
+public record DiagnosticsBundleSize(long Value) : ConceptAs<long>(Value);
+
+public record RedactionRulesetVersion(string Value) : ConceptAs<string>(Value);
 
 public record DiagnosticsBundleId(Guid Value) : EventSourceId<Guid>(Value), IGeneratable<DiagnosticsBundleId>
 {
@@ -17,19 +22,22 @@ public record DiagnosticsBundleId(Guid Value) : EventSourceId<Guid>(Value), IGen
 /// </summary>
 [Command]
 [ProtocolOnly]
-public record RecordDiagnosticsBundle(long Size, string RulesetVersion)
+public record RecordDiagnosticsBundle(DiagnosticsBundleSize Size, RedactionRulesetVersion RulesetVersion)
 {
-    public (DiagnosticsBundleId, DiagnosticsBundleCreated) Handle([GeneratedValue] DiagnosticsBundleId id) => (id, new(Size, RulesetVersion));
+    public (DiagnosticsBundleId, DiagnosticsBundleCreated) Handle([GeneratedValue] DiagnosticsBundleId id) => (id, new(Size.Value, RulesetVersion.Value));
 }
 
 public class RecordDiagnosticsBundleValidator : CommandValidator<RecordDiagnosticsBundle>
 {
     public RecordDiagnosticsBundleValidator()
     {
-        RuleFor(command => command.Size).InclusiveBetween(1, 10_000_000);
-        RuleFor(command => command.RulesetVersion).Must(version => version == DiagnosticsRedaction.RulesetVersion);
+        RuleFor(command => command.Size == null ? 0L : command.Size.Value)
+            .InclusiveBetween(1, 10_000_000)
+            .OverridePropertyName(nameof(RecordDiagnosticsBundle.Size));
+        RuleFor<RedactionRulesetVersion>(command => command.RulesetVersion).Must(version => version?.Value == DiagnosticsRedaction.RulesetVersion);
     }
 }
 
+[OwnedBy(EventOwnership.Global)]
 [EventType("diagnostics-bundle-created")]
 public record DiagnosticsBundleCreated(long Size, string RulesetVersion);

@@ -1,105 +1,60 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ChangeEvent, useState } from 'react';
+import type { ChangeEvent } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { Alert, Button, MenuItem, Stack, TextField, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { ImportFilePicker } from '../Upload/ImportFilePicker';
+import { ImportNotice } from '../Upload/ImportNotice';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { useAdapterDriftCheck } from '../AdapterDrift/AdapterDriftNotice';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { CheckAdapterLayout } from '../AdapterDrift/Checking/Checking';
+import { LootAddonImportViewModel } from './LootAddonImportViewModel';
 import { ImportDriftNotices } from '../ImportDriftNotices';
-import { ImportLootAddon, LootAddonImportSummary } from './Importing/Importing';
-import { LootAddonPreview, PreviewLootAddon } from './Previewing/Previewing';
+import { ImportLootAddon } from './Importing/Importing';
+import { PreviewLootAddon } from './Previewing/Previewing';
 import { lootAddonText } from './lootAddonText';
 
 export const lootAddonNames: Readonly<Record<string, string>> = { gargul: 'Gargul', rclootcouncil: 'RCLootCouncil Classic' };
 
-export const LootAddonImport = ({ workspaceId }: { workspaceId?: string }) => {
+export const LootAddonImport = withViewModel<LootAddonImportViewModel, { workspaceId?: string }>(
+    LootAddonImportViewModel, ({ viewModel, props: { workspaceId } }) => {
     const text = useTranslation(lootAddonText);
     const format = useMessageFormat();
-    const drift = useAdapterDriftCheck();
+    const [driftCommand] = CheckAdapterLayout.use();
     const [preview] = PreviewLootAddon.use();
     const [record] = ImportLootAddon.use();
-    const [adapter, setAdapter] = useState('gargul');
-    const [review, setReview] = useState<{ content: string; result: LootAddonPreview }>();
-    const [busy, setBusy] = useState(false);
-    const [done, setDone] = useState<LootAddonImportSummary>();
-    const [error, setError] = useState<string>();
+    const { adapter, review, busy, done, error, finding, unmatchedReserveRows: unmatched } = viewModel;
 
-    const clear = () => {
-        setReview(undefined);
-        setError(undefined);
-        setDone(undefined);
-        drift.clear();
-    };
-
-    const read = async (event: ChangeEvent<HTMLInputElement>) => {
+    const read = (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.currentTarget.files?.[0];
         event.currentTarget.value = '';
-        if (!file || !workspaceId || busy) return;
-        clear();
-        if (file.size > 12 * 1024 * 1024) { setError(text.tooLarge); return; }
-        setBusy(true);
-        try {
-            let content: string;
-            try { content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()); }
-            catch { setError(text.unreadable); return; }
-            if (await drift.refuses(workspaceId, adapter, [content])) return;
-            preview.workspaceId = Guid.parse(workspaceId);
-            preview.adapterId = adapter;
-            preview.content = content;
-            const outcome = await preview.execute();
-            if (!outcome.isSuccess || !outcome.response) { setError(text.previewFailed); return; }
-            setReview({ content, result: outcome.response });
-        } catch {
-            setError(text.previewFailed);
-        } finally {
-            setBusy(false);
-        }
+        void viewModel.load(file, workspaceId, { drift: driftCommand, preview },
+            { tooLarge: text.tooLarge, unreadable: text.unreadable, previewFailed: text.previewFailed });
     };
 
-    const confirm = async () => {
-        if (!review?.result.characters.length || !workspaceId || busy) return;
-        setBusy(true);
-        setError(undefined);
-        try {
-            record.workspaceId = Guid.parse(workspaceId);
-            record.adapterId = adapter;
-            record.content = review.content;
-            const outcome = await record.execute();
-            if (!outcome.isSuccess || !outcome.response) { setError(text.importFailed); return; }
-            setReview(undefined);
-            setDone(outcome.response);
-        } catch {
-            setError(text.importFailed);
-        } finally {
-            setBusy(false);
-        }
-    };
+    const confirm = () => viewModel.confirm(workspaceId, record, text.importFailed);
 
-    const unmatched = done?.unmatchedReserveRows ?? review?.result.unmatchedReserveRows ?? 0;
-    return <Stack spacing={1.5}>
-        <Typography color='text.secondary'>{text.help}</Typography>
-        <TextField label={text.adapter} select size='small' value={adapter} disabled={busy}
-            onChange={event => { setAdapter(event.target.value); clear(); }} sx={{ maxWidth: 320 }}>
-            {Object.entries(lootAddonNames).map(([id, name]) => <MenuItem key={id} value={id}>{name}</MenuItem>)}
-        </TextField>
-        <Button component='label' variant='outlined' disabled={!workspaceId || busy} sx={{ alignSelf: 'flex-start' }}>
-            {text.choose}<input hidden type='file' accept='.lua' onChange={event => { void read(event); }} />
-        </Button>
-        <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
-        {error && <Alert severity='error'>{error}</Alert>}
-        {done && <Alert severity='success'>{text.accepted}</Alert>}
-        {unmatched > 0 && <Typography>{format.fill(text.unmatchedReserves, { count: format.number(unmatched) })}</Typography>}
-        {review && <Stack spacing={0.5}>
-            <Typography>{format.fill(text.preview, { version: review.result.schemaVersion, bytes: format.number(review.result.fileBytes) })}</Typography>
-            {review.result.characters.map((character, index) => <Typography key={`${character.name}-${index}`}>
+    return <div className='import-form'>
+        <p className='import-form__text import-form__text--muted'>{text.help}</p>
+        <LabeledDropdown label={text.adapter} value={adapter} disabled={busy} className='import-form__select' width='320px'
+            onChange={next => viewModel.chooseAdapter(next)}
+            options={Object.entries(lootAddonNames).map(([id, name]) => ({ value: id, label: name }))} />
+        <ImportFilePicker label={text.choose} accept='.lua' disabled={!workspaceId || busy} onChange={read} />
+        <ImportDriftNotices finding={finding} workspaceId={workspaceId} />
+        {error && <ImportNotice severity='error' text={error} />}
+        {done && <ImportNotice severity='success' text={text.accepted} />}
+        {unmatched > 0 && <p className='import-form__text'>{format.fill(text.unmatchedReserves, { count: format.number(unmatched) })}</p>}
+        {review && <div className='import-form__item'>
+            <p className='import-form__text'>{format.fill(text.preview, { version: review.result.schemaVersion, bytes: format.number(review.result.fileBytes) })}</p>
+            {review.result.characters.map((character, index) => <p key={`${character.name}-${index}`} className='import-form__text'>
                 {format.fill(text.counts, { name: character.name, awards: character.awards, reserves: character.softReserves })}
-            </Typography>)}
-            {review.result.characters.length === 0 ? <Typography>{text.noMatches}</Typography> : <>
-                <Typography variant='body2'>{text.retention}</Typography>
-                <Button variant='contained' disabled={busy} onClick={() => { void confirm(); }} sx={{ alignSelf: 'flex-start' }}>{text.confirm}</Button>
+            </p>)}
+            {review.result.characters.length === 0 ? <p className='import-form__text'>{text.noMatches}</p> : <>
+                <p className='import-form__text import-form__text--small'>{text.retention}</p>
+                <Button variant='solid' disabled={busy} onClick={confirm}>{text.confirm}</Button>
             </>}
-        </Stack>}
-    </Stack>;
-};
+        </div>}
+    </div>;
+});

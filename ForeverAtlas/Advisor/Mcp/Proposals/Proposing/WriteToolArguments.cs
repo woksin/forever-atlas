@@ -39,7 +39,7 @@ internal static class WriteToolArguments
         Reminder when JsonSerializer.Deserialize<ReminderArguments>(arguments, Json) is { } reminder =>
             new CreateReminder(workspace, null, reminder.Text, reminder.DueAt),
         Goal when JsonSerializer.Deserialize<GoalArguments>(arguments, Json) is { } goal =>
-            new SetCollectionGoal(workspace, (CollectionKind)goal.Kind, new(goal.CollectibleId), goal.BlockMinutes, null),
+            new SetCollectionGoal(workspace, (CollectionKind)goal.Kind, new(goal.CollectibleId), new(goal.BlockMinutes), null),
         _ => null
     };
 

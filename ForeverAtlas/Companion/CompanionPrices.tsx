@@ -3,7 +3,7 @@
 
 import type { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Link, Stack, Typography } from '@mui/material';
+import { AtlasLink } from '../Design/AtlasLink';
 import { QueryState } from '../Design/QueryState';
 import { formatRelative } from '../Design/format';
 import { useItemNames, type ItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -14,6 +14,7 @@ import { SourcesForItem, type PriceSourceQuote } from '../Market/Prices/SourceCo
 import { WatchlistInMarket, type WatchlistEntry } from '../Market/Watchlist/Listing/Listing';
 import { companionItemPath } from './companionRoutes';
 import { companionText } from './companionText';
+import './CompanionStrip.css';
 
 const taggedForStrip = (entry: WatchlistEntry) =>
     entry.organization?.tags?.some(tag => tag.toLowerCase() === 'strip') ?? false;
@@ -40,15 +41,15 @@ const PinnedQuote = ({ workspaceId, market, now, isDemo, itemId, names }: PriceS
     const [query] = SourcesForItem.use({ marketKey: market.key, itemId, workspaceId: undefined });
     const ask = lastAsk(query.data, now, isDemo && market.isFixture);
     const name = names.get(itemId)?.name || format.fill(text.item, { id: itemId });
-    return <Box component='li' sx={{ mb: 0.5 }}>
-        <Link href={companionItemPath(itemId, workspaceId.toString(), market.key)} target='_blank' rel='noopener noreferrer'>{name}</Link>
-        <QueryState {...query} isEmpty={!ask} emptyMessage={text.noAsk}>
-            {ask && <Typography variant='body2' color='text.secondary'>
+    return <li className='companion-strip__item'>
+        <AtlasLink href={companionItemPath(itemId, workspaceId.toString(), market.key)} target='_blank' rel='noopener noreferrer'>{name}</AtlasLink>
+        <QueryState {...query} hasData={query.hasData} isEmpty={!ask} emptyMessage={text.noAsk}>
+            {ask && <p className='companion-strip__detail'>
                 {format.fill(text.ask, { price: formatPrice(ask.copper, format.locale), age: formatRelative(ask.observed, now, format.locale) })}
                 {' · '}{ask.source}{ask.sample && ` · ${text.sample}`}
-            </Typography>}
+            </p>}
         </QueryState>
-    </Box>;
+    </li>;
 };
 
 export const CompanionPrices = (scope: PriceScope) => {
@@ -60,13 +61,13 @@ export const CompanionPrices = (scope: PriceScope) => {
         entry.marketKey === market.key && taggedForStrip(entry))
         .sort((a, b) => new Date(b.addedAt).getTime() - new Date(a.addedAt).getTime() || a.itemId - b.itemId)
         .slice(0, 3);
-    return <Stack component='section' aria-labelledby='strip-prices' spacing={0.5}>
-        <Typography id='strip-prices' component='h2' variant='h6'>{text.prices}</Typography>
-        <Typography variant='body2' color='text.secondary'>{market.label}</Typography>
-        <QueryState {...query} isEmpty={pins.length === 0} emptyMessage={text.pinHint}>
-            <Box component='ul' sx={{ m: 0, pl: 3 }}>
+    return <section aria-labelledby='strip-prices' className='companion-strip__section'>
+        <h2 id='strip-prices' className='companion-strip__heading'>{text.prices}</h2>
+        <p className='companion-strip__detail'>{market.label}</p>
+        <QueryState {...query} hasData={query.hasData} isEmpty={pins.length === 0} emptyMessage={text.pinHint}>
+            <ul className='companion-strip__list'>
                 {pins.map(pin => <PinnedQuote key={pin.itemId} {...scope} itemId={pin.itemId} names={names} />)}
-            </Box>
+            </ul>
         </QueryState>
-    </Stack>;
+    </section>;
 };

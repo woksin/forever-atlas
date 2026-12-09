@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -111,6 +112,7 @@ public record ObservedAuctionReturn(
 /// A sale of the character's own auction, seen as an invoice in the mailbox. Net is what the mail delivers.
 /// While pending, the money had not arrived when the mail was read and nothing is realized.
 /// </summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("personal-auction-sale-observed")]
 public record PersonalAuctionSaleObserved(
     WorkspaceId WorkspaceId,
@@ -132,6 +134,7 @@ public record PersonalAuctionSaleObserved(
 /// <summary>
 /// An auction the character won or bought out, seen as an invoice in the mailbox. The cost is the price paid.
 /// </summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("personal-auction-purchase-observed")]
 public record PersonalAuctionPurchaseObserved(
     WorkspaceId WorkspaceId,
@@ -147,6 +150,7 @@ public record PersonalAuctionPurchaseObserved(
     bool IsDemo);
 
 /// <summary>An expired auction seen as returned mail, without a cash flow or a confirmed listing ID.</summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("personal-auction-expiry-observed")]
 public record PersonalAuctionExpiryObserved(
     WorkspaceId WorkspaceId,
@@ -160,6 +164,7 @@ public record PersonalAuctionExpiryObserved(
     bool IsDemo);
 
 /// <summary>A cancelled auction seen as returned mail, without a cash flow or a confirmed listing ID.</summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("personal-auction-cancellation-observed")]
 public record PersonalAuctionCancellationObserved(
     WorkspaceId WorkspaceId,

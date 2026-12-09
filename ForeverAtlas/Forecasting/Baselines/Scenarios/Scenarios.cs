@@ -15,19 +15,19 @@ public record AnalogWhatIf(double LowReturn, double HighReturn, string[] Peers, 
 
 /// <summary>Calendar and analog scenarios are computed on read and never become model estimates.</summary>
 [ReadModel]
-public record ForecastScenarioView(MarketKey Market, PriceItemKey Item, ForecastHorizon Horizon, WorkspaceId WorkspaceId,
+public record ForecastScenarioView(ForecastSeriesKey Market, PriceItemKey Item, ForecastHorizon Horizon, WorkspaceId WorkspaceId,
     bool IsColdStart, AnalogWhatIf? Analog, CalendarWhatIf[] Calendar)
 {
     const int MaxPeers = 12;
     const int MinimumPeers = 3;
     const int ItemLevelBand = 10;
 
-    record Sample(MarketKey Market, ForecastHorizon Horizon, DateTimeOffset AsOf);
+    record Sample(ForecastSeriesKey Market, ForecastHorizon Horizon, DateTimeOffset AsOf);
 
     record PeerRange(string Name, double Low, double High);
 
     public static async Task<ForecastScenarioView?> ScenariosForItem(
-        WorkspaceId workspaceId, MarketKey market, PriceItemKey item, ForecastHorizon horizon,
+        WorkspaceId workspaceId, ForecastSeriesKey market, PriceItemKey item, ForecastHorizon horizon,
         IPriceHistorySource prices, IReadModels models, TimeProvider clock)
     {
         if (!Enum.IsDefined(horizon) || workspaceId is null || item is null || market is null) return null;

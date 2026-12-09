@@ -1,4 +1,5 @@
 using System.Reactive.Linq;
+using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Journey.Timeline;
 using ForeverAtlas.Characters.Roster.Detail;
@@ -15,14 +16,14 @@ using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Progression.Leveling.Targets;
 
-/// <summary>Only the player's authored targets. Estimates and status are recomputed from observations.</summary>
+/// <summary>The legacy workspace-source fold used for live state and protected target decisions.</summary>
 [ReadModel]
 public record LevelingTargetBook(WorkspaceId Id, LevelingTarget[] Entries)
 {
     internal LevelingTarget? Find(CharacterId id) => Entries.FirstOrDefault(target => target.CharacterId == id);
 
     public static LevelingTargetBook Reduce(LevelingTargetSet set, LevelingTargetBook? current) =>
-        new(set.WorkspaceId, [.. (current?.Entries ?? []).Where(target => target.CharacterId != set.Target.CharacterId), set.Target]);
+        new(set.WorkspaceId, [.. (current?.Entries ?? []).Where(target => target.CharacterId != set.Target.CharacterId), set.Target.ToTarget()]);
 
     public static LevelingTargetBook? Reduce(LevelingTargetCleared cleared, LevelingTargetBook? current) => current is null ? null :
         current with { Entries = [.. current.Entries.Where(target => target.CharacterId != cleared.CharacterId)] };
@@ -32,7 +33,7 @@ public record LevelingTargetBook(WorkspaceId Id, LevelingTarget[] Entries)
 
 /// <summary>An active character's target and the evidence for its deadline outlook; never an inferred level.</summary>
 [ReadModel]
-public record LevelingTargetOutlook(LevelingTarget Target, TargetCharacterEvidence Character, TargetPaceEvidence Pace, TargetRestedEvidence Rested)
+public record LevelingTargetOutlook(StoredLevelingTarget Target, TargetCharacterEvidence Character, TargetPaceEvidence Pace, TargetRestedEvidence Rested)
 {
     [NotAnExport("Reads private leveling targets and observed pace in one active workspace.")]
     public static ISubject<IEnumerable<LevelingTargetOutlook>> LevelingTargetsInWorkspace(WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
@@ -82,12 +83,13 @@ public record LevelingTargetOutlook(LevelingTarget Target, TargetCharacterEviden
         var logs = histories.Played.ToArray();
         var journey = CharacterJourney.Combine(character.Id, histories.Journeys.ToArray());
         var (eta, observedAt) = LevelingEta.Evaluate(character, CharacterPlayedTime.Combine(character.Id, logs), journey);
-        var levels = Math.Max(0, target.Level - (eta.Level ?? target.Level));
+        var levels = Math.Max(0, target.Level.Value - (eta.Level ?? target.Level.Value));
         var history = RestedXpBank.LatestHistory(character.Id, logs);
         var logout = history?.Snapshots.LastOrDefault();
         var rested = RestedXpRules.Alt(character with { Level = eta.Level }, history, now);
         var secondsSaved = levels > 0 ? OptimisticSaving(rested.Forecast, logout, observedAt, eta.PlayedTime.MinimumSeconds) : 0;
-        return new(target, new(character.Name, character.IsDemo, eta.Level, observedAt),
+        // The outlook keeps the original numeric level and ISO day on the wire; the book stays typed.
+        return new(StoredLevelingTarget.From(target), new(character.Name, character.IsDemo, eta.Level, observedAt),
             new(eta.PlayedTime.ForLevels(levels), eta.CalendarTime.ForLevels(levels)), new(rested.Forecast, secondsSaved));
     }
 

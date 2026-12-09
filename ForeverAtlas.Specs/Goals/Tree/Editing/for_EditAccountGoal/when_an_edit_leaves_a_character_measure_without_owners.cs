@@ -1,4 +1,4 @@
-using Cratis.Chronicle.ReadModels;
+using Cratis.Arc.Commands;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Goals.Tree;
 using ForeverAtlas.Goals.Tree.Editing;
@@ -20,7 +20,8 @@ public class when_an_edit_leaves_a_character_measure_without_owners : Specificat
         var target = new GoalTarget(measure, Amount: 40, FactionId: 1, Standing: ReputationStanding.Exalted, ProfessionKey: "Cooking");
         var command = new EditAccountGoal(workspace, goalId, target, [], null);
 
-        var result = await command.Handle(new(workspace, [goal], false), null, null, Substitute.For<IDecisionReads>());
+        var result = await command.DecideEdit(new(workspace, [goal], false), null, null,
+            Substitute.For<ICommandPipeline>(), TestContext.Current.CancellationToken);
 
         (result.TryGetError(out var error) && error.Members.Contains(nameof(EditAccountGoal.Owners), StringComparer.OrdinalIgnoreCase)).ShouldBeTrue();
     }

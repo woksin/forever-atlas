@@ -2,6 +2,7 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Forecasting.Backtests.Listing;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Forecasting.Backtests.Cancelling;
 
@@ -32,5 +33,6 @@ public class CancelBacktestValidator : CommandValidator<CancelBacktest>
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("backtest-cancelled")]
 public record BacktestCancelled;

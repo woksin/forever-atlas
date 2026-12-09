@@ -1,49 +1,22 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useLayoutEffect, useRef, useState } from 'react';
-import { Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, Stack, Typography } from '@mui/material';
+import { useLayoutEffect } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import type { ICommandResult } from '@cratis/arc/commands';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workspacesText } from '../../workspacesText';
 import { MergeWorkspaceExport } from './Merging/Merging';
 import { PreviewWorkspaceMerge } from './MergePreviewing/MergePreviewing';
 import { WorkspaceMergeChoice } from './WorkspaceMergeChoice';
+import { WorkspaceMergeReviewViewModel, type MergePreview } from './WorkspaceMergeReviewViewModel';
+import './WorkspaceImport.css';
 
-export interface MergeSection {
-    section: string;
-    new: number;
-    identical: number;
-    conflicting: number;
-    choices: WorkspaceMergeChoice[];
-    suggested: WorkspaceMergeChoice;
-    alreadyMerged: boolean;
-    blocked: boolean;
-    /** Entries the merge would record for the previewed choices, as the server plans them. */
-    writes: number;
-    leftOut: number;
-    overLimit: boolean;
-    limit?: number | null;
-}
-
-export interface MergePreview {
-    sections: MergeSection[];
-    warnings: { code: string; count: number }[];
-    unknownSections: string[];
-    notMergedSections: string[];
-    refusal?: string | null;
-}
-
-interface MergeResult {
-    sections: { section: string; entries: number; skipped: number }[];
-    warnings: { code: string; count: number }[];
-    notMergedSections: string[];
-}
-
-const serverMessage = (outcome: Pick<ICommandResult, 'isValid' | 'validationResults'>, fallback: string) =>
-    (!outcome.isValid && outcome.validationResults.map(result => result.message).filter(Boolean).join(' ')) || fallback;
+export type { MergePreview, MergeSection } from './WorkspaceMergeReviewViewModel';
 
 const choiceKeys: Record<WorkspaceMergeChoice, 'skip' | 'import' | 'addNew' | 'keepCurrent' | 'takeIncoming'> = {
     [WorkspaceMergeChoice.skip]: 'skip',
@@ -51,23 +24,6 @@ const choiceKeys: Record<WorkspaceMergeChoice, 'skip' | 'import' | 'addNew' | 'k
     [WorkspaceMergeChoice.addNew]: 'addNew',
     [WorkspaceMergeChoice.keepCurrent]: 'keepCurrent',
     [WorkspaceMergeChoice.takeIncoming]: 'takeIncoming',
-};
-
-type Choices = Record<string, WorkspaceMergeChoice>;
-
-/** A section the preview does not let the player choose for: merged before, blocked, or over its limit. */
-const isLocked = (section: MergeSection) => section.alreadyMerged || section.blocked || section.overLimit;
-
-/** The choices a preview allows: a locked section, or a choice the section does not offer, is skip. */
-const effective = (preview: MergePreview, choices: Choices): Choices =>
-    Object.fromEntries(preview.sections.map(section => {
-        const choice = choices[section.section] ?? WorkspaceMergeChoice.skip;
-        return [section.section, !isLocked(section) && section.choices.includes(choice) ? choice : WorkspaceMergeChoice.skip];
-    }));
-
-const sameChoices = (one: Choices, other: Choices) => {
-    const codes = Object.keys(one);
-    return codes.length === Object.keys(other).length && codes.every(code => one[code] === other[code]);
 };
 
 export interface WorkspaceMergeReviewProps {
@@ -78,195 +34,118 @@ export interface WorkspaceMergeReviewProps {
 }
 
 /** Review how a file compares to the open workspace, choose per section, then merge (ADR 0161). */
-export const WorkspaceMergeReview = ({ workspace, content, preview: first, onClose }: WorkspaceMergeReviewProps) => {
+export const WorkspaceMergeReview = withViewModel<WorkspaceMergeReviewViewModel, WorkspaceMergeReviewProps>(WorkspaceMergeReviewViewModel, ({ viewModel: review, props: { workspace, content, preview: first, onClose } }) => {
     const { importing: text } = useTranslation(workspacesText);
     const merging = text.merging;
     const format = useMessageFormat();
     const [command] = MergeWorkspaceExport.use();
     const [previewCommand] = PreviewWorkspaceMerge.use();
-    // The last preview the server answered with, and the choices it is for. It is asked for again when a choice
-    // changes, so what each section says it records is what the merge plans for exactly these choices. Only this
-    // pair is ever merged.
-    const [accepted, setAccepted] = useState(() => ({
-        preview: first,
-        choices: effective(first, Object.fromEntries(first.sections.map(section => [section.section, section.suggested]))),
-    }));
+    const accepted = review.acceptedFor(first);
     const preview = accepted.preview;
     // The choices shown. They differ from the accepted ones only while a preview for them is on its way.
-    const [choices, setChoices] = useState<Choices>(accepted.choices);
-    const [refreshing, setRefreshing] = useState(false);
-    const asked = useRef(0);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState<string>();
-    const [result, setResult] = useState<MergeResult>();
-    const mounted = useRef(false);
+    const choices = review.choicesFor(first);
+    const { refreshing, busy, error, result } = review;
 
     useLayoutEffect(() => {
-        mounted.current = true;
-        return () => { mounted.current = false; };
-    }, []);
+        review.attach();
+        return () => review.detach();
+    }, [review]);
 
     const sectionNames = text.sections as Record<string, string>;
     const warningTexts = text.warnings as Record<string, string>;
     const sectionName = (code: string) => sectionNames[code] ?? code;
     const warnings = (entries: { code: string; count: number }[]) => entries.map(warning => (
-        <Alert key={warning.code} severity='warning'>
-            {format.fill(warningTexts[warning.code] ?? warning.code, { count: warning.count })}
-        </Alert>
+        <div key={warning.code} role='alert'><Message severity='warn' live={false}
+            text={format.fill(warningTexts[warning.code] ?? warning.code, { count: warning.count })} /></div>
     ));
     const notMerged = (codes: string[] | undefined) => (codes?.length ?? 0) > 0 && (
-        <Alert severity='warning'>{format.fill(merging.notMerged, { sections: codes!.map(sectionName).join('; ') })}</Alert>
+        <div role='alert'><Message severity='warn' text={format.fill(merging.notMerged, { sections: codes!.map(sectionName).join('; ') })} live={false} /></div>
     );
 
-    const choose = async (section: string, choice: WorkspaceMergeChoice) => {
-        // One preview at a time: the selectors are disabled while one is on its way.
-        if (busy || refreshing) return;
-        const next = { ...accepted.choices, [section]: choice };
-        const request = ++asked.current;
-        setChoices(next);
-        setRefreshing(true);
-        setError(undefined);
-        let compared: MergePreview | undefined;
-        let failure = merging.refused;
-        try {
-            previewCommand.workspaceId = workspace.id;
-            previewCommand.content = content;
-            previewCommand.choices = Object.entries(next).map(([code, chosen]) => ({ section: code, choice: chosen }));
-            const outcome = await previewCommand.execute();
-            if (outcome.isSuccess && outcome.response) compared = outcome.response as unknown as MergePreview;
-            else failure = serverMessage(outcome, failure);
-        } catch {
-            compared = undefined;
-        }
-        if (!mounted.current || request !== asked.current) return;
-        if (compared) {
-            // A section the new preview locks is reset to skip, in what is shown and in what is merged.
-            const allowed = effective(compared, next);
-            setAccepted({ preview: compared, choices: allowed });
-            setChoices(allowed);
-        } else {
-            // The accepted preview still describes the accepted choices, so those are shown again.
-            setChoices(accepted.choices);
-            setError(failure);
-        }
-        setRefreshing(false);
-    };
-
-    const confirm = async () => {
-        if (busy || refreshing || !sameChoices(choices, accepted.choices)) return;
-        setBusy(true);
-        setError(undefined);
-        try {
-            command.workspaceId = workspace.id;
-            command.content = content;
-            // Only what the accepted preview describes is merged.
-            command.choices = Object.entries(accepted.choices)
-                .filter(([, choice]) => choice !== WorkspaceMergeChoice.skip)
-                .map(([section, choice]) => ({ section, choice }));
-            const outcome = await command.execute();
-            if (!mounted.current) return;
-            if (!outcome.isSuccess || !outcome.response) {
-                setError(serverMessage(outcome, merging.failed));
-                return;
-            }
-            setResult(outcome.response as unknown as MergeResult);
-        } catch {
-            if (mounted.current) setError(merging.failed);
-        } finally {
-            if (mounted.current) setBusy(false);
-        }
-    };
+    const choose = (section: string, choice: WorkspaceMergeChoice) =>
+        review.choose(first, section, choice, workspace.id, content, previewCommand, merging);
+    const confirm = () => review.confirm(first, workspace.id, content, command, merging);
 
     if (result) {
         return (
-            <Stack spacing={1} alignItems='flex-start' component='section' aria-label={merging.done}>
-                <Alert severity='success' role='status'>{merging.done}</Alert>
-                <Box component='ul' sx={{ m: 0, pl: 3 }}>
+            <section className='workspace-import__review' aria-label={merging.done}>
+                <div role='status'><Message severity='success' text={merging.done} live={false} /></div>
+                <ul className='workspace-import__list'>
                     {result.sections.filter(entry => entry.entries > 0).map(entry => (
                         <li key={entry.section}>{format.fill(merging.merged, { section: sectionName(entry.section), count: entry.entries })}</li>
                     ))}
-                </Box>
+                </ul>
                 {result.sections.filter(entry => entry.skipped > 0).map(entry => (
-                    <Alert key={entry.section} severity='warning'>
-                        {format.fill(merging.skipped, { section: sectionName(entry.section), count: entry.skipped })}
-                    </Alert>
+                    <div key={entry.section} role='alert'><Message severity='warn' live={false}
+                        text={format.fill(merging.skipped, { section: sectionName(entry.section), count: entry.skipped })} /></div>
                 ))}
                 {warnings(result.warnings)}
                 {notMerged(result.notMergedSections)}
-                <Button onClick={onClose}>{text.cancel}</Button>
-            </Stack>
+                <Button variant='ghost' onClick={onClose}>{text.cancel}</Button>
+            </section>
         );
     }
 
     const title = format.fill(merging.previewTitle, { name: workspace.name });
     // Counts for choices that are still being previewed are not shown as settled, and the merge waits for them.
     const anything = preview.sections.some(section => accepted.choices[section.section] !== WorkspaceMergeChoice.skip && section.writes > 0);
-    const ready = !refreshing && !preview.refusal && sameChoices(choices, accepted.choices);
+    const ready = !preview.refusal && review.canConfirm(first);
 
     return (
-        <Stack spacing={1.5} alignItems='flex-start' component='section' aria-label={title}>
-            <Typography variant='subtitle1' component='h3'>{title}</Typography>
-            <Typography color='text.secondary'>{merging.intro}</Typography>
-            {preview.sections.length === 0 && <Typography>{merging.nothingToCompare}</Typography>}
+        <section className='workspace-import__review' aria-label={title}>
+            <h3>{title}</h3>
+            <p className='workspace-import__muted'>{merging.intro}</p>
+            {preview.sections.length === 0 && <p>{merging.nothingToCompare}</p>}
             {preview.sections.map(section => {
                 const locked = section.alreadyMerged || section.blocked;
                 const choice = choices[section.section];
                 return (
-                    <Stack key={section.section} spacing={0.5} alignItems='flex-start'>
-                        <Typography>{sectionName(section.section)}</Typography>
-                        <Typography variant='body2' color='text.secondary'>
+                    <div key={section.section} className='workspace-import__section'>
+                        <p>{sectionName(section.section)}</p>
+                        <p className='workspace-import__muted'>
                             {format.fill(merging.counts, { added: section.new, identical: section.identical, conflicting: section.conflicting })}
-                        </Typography>
-                        {section.alreadyMerged && <Typography variant='body2'>{merging.alreadyMerged}</Typography>}
-                        {section.blocked && !section.alreadyMerged && <Typography variant='body2'>{merging.blocked}</Typography>}
+                        </p>
+                        {section.alreadyMerged && <p>{merging.alreadyMerged}</p>}
+                        {section.blocked && !section.alreadyMerged && <p>{merging.blocked}</p>}
                         {section.overLimit && !locked && (
-                            <Typography variant='body2'>{format.fill(merging.overLimit, { limit: section.limit ?? 0 })}</Typography>
+                            <p>{format.fill(merging.overLimit, { limit: section.limit ?? 0 })}</p>
                         )}
                         {!locked && !refreshing && choice !== WorkspaceMergeChoice.skip && (
-                            <Typography variant='body2' color='text.secondary'>
+                            <p className='workspace-import__muted'>
                                 {format.fill(merging.records, { count: section.writes, leftOut: section.leftOut })}
-                            </Typography>
+                            </p>
                         )}
                         {!locked && (
-                            <FormControl size='small' sx={{ minWidth: 280 }}>
-                                <InputLabel id={`merge-choice-${section.section}`}>{merging.choiceLabel}</InputLabel>
-                                <Select
-                                    labelId={`merge-choice-${section.section}`}
-                                    label={merging.choiceLabel}
-                                    value={choice}
-                                    disabled={busy || refreshing || section.overLimit}
-                                    onChange={event => { void choose(section.section, Number(event.target.value) as WorkspaceMergeChoice); }}
-                                >
-                                    {section.choices.map(option => (
-                                        <MenuItem key={option} value={option}>
-                                            {section.section === 'apiCapabilities' && option === WorkspaceMergeChoice.import
-                                                ? merging.choices.combineProbe : merging.choices[choiceKeys[option]]}
-                                        </MenuItem>
-                                    ))}
-                                </Select>
-                            </FormControl>
+                            <LabeledDropdown<number> label={merging.choiceLabel} width='280px' value={choice}
+                                disabled={busy || refreshing || section.overLimit}
+                                onChange={next => { void choose(section.section, next as WorkspaceMergeChoice); }}
+                                options={section.choices.map(option => ({
+                                    value: option,
+                                    label: section.section === 'apiCapabilities' && option === WorkspaceMergeChoice.import
+                                        ? merging.choices.combineProbe : merging.choices[choiceKeys[option]],
+                                }))} />
                         )}
                         {!locked && choice === WorkspaceMergeChoice.addNew && section.conflicting > 0 && (
-                            <Typography variant='body2' color='text.secondary'>{merging.addNewKeepsCurrent}</Typography>
+                            <p className='workspace-import__muted'>{merging.addNewKeepsCurrent}</p>
                         )}
-                    </Stack>
+                    </div>
                 );
             })}
             {warnings(preview.warnings)}
             {notMerged(preview.notMergedSections)}
             {preview.unknownSections.length > 0 && (
-                <Alert severity='warning'>{format.fill(text.unknownSections, { sections: preview.unknownSections.join(', ') })}</Alert>
+                <div role='alert'><Message severity='warn' text={format.fill(text.unknownSections, { sections: preview.unknownSections.join(', ') })} live={false} /></div>
             )}
-            <Alert severity='info'>{text.notInFile}</Alert>
-            {preview.refusal && <Alert severity='error' role='alert'>{preview.refusal}</Alert>}
-            {!anything && !refreshing && preview.sections.length > 0 && <Typography color='text.secondary'>{merging.nothingChosen}</Typography>}
-            {error && <Alert severity='error' role='alert'>{error}</Alert>}
-            <Stack direction='row' spacing={1}>
-                <Button variant='contained' onClick={confirm} disabled={busy || !anything || !ready}>
+            <div role='alert'><Message severity='info' text={text.notInFile} live={false} /></div>
+            {preview.refusal && <div role='alert'><Message severity='error' text={preview.refusal} live={false} /></div>}
+            {!anything && !refreshing && preview.sections.length > 0 && <p className='workspace-import__muted'>{merging.nothingChosen}</p>}
+            {error && <div role='alert'><Message severity='error' text={error} live={false} /></div>}
+            <div className='workspace-import__row'>
+                <Button onClick={confirm} disabled={busy || !anything || !ready}>
                     {busy ? merging.merging : format.fill(merging.confirm, { name: workspace.name })}
                 </Button>
-                <Button onClick={onClose} disabled={busy}>{text.cancel}</Button>
-            </Stack>
-        </Stack>
+                <Button variant='ghost' onClick={onClose} disabled={busy}>{text.cancel}</Button>
+            </div>
+        </section>
     );
-};
+});

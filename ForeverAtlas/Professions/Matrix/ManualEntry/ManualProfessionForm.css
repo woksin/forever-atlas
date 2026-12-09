@@ -1,0 +1,46 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.manual-profession-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.manual-profession-form__fields {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-start;
+}
+
+.manual-profession-form__character {
+    inline-size: 200px;
+}
+
+.manual-profession-form__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.manual-profession-form__field--profession {
+    inline-size: 200px;
+}
+
+.manual-profession-form__field--skill {
+    inline-size: 110px;
+}
+
+.manual-profession-form__field--maximum {
+    inline-size: 160px;
+}
+
+/* Below 600px the fields and the save button take the full width; from 600px up they keep their natural width. */
+@media (max-width: 599.95px) {
+    .manual-profession-form__fields > .manual-profession-form__field,
+    .manual-profession-form__fields > .manual-profession-form__character,
+    .manual-profession-form__fields > .manual-profession-form__save {
+        inline-size: 100%;
+    }
+}

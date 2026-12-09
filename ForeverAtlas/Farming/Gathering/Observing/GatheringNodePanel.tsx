@@ -1,10 +1,10 @@
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Accordion, AccordionDetails, AccordionSummary, Stack, Typography } from '@mui/material';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { GatheringNodesInWorkspace } from './GatheringNodeQuery';
+import { GatheringNodesInWorkspace } from './GatheringNodes';
 import { gatheringNodeText } from './gatheringNodeText';
+import './GatheringNodePanel.css';
 
 export const GatheringNodePanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const [query] = GatheringNodesInWorkspace.use({ workspaceId });
@@ -12,25 +12,23 @@ export const GatheringNodePanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const format = useMessageFormat();
     const item = ({ itemId, quantity }: { itemId: number; quantity: number }) => format.fill(text.item, { id: itemId, count: quantity });
     return <section>
-        <Typography variant='h6'>{text.title}</Typography>
-        <Typography variant='body2'>{text.caveat}</Typography>
-        <QueryState {...query} isEmpty={!query.data.length} emptyMessage={text.empty}>
-            {query.data.map(zone => <Accordion key={zone.zone}>
-                <AccordionSummary>{zone.zone} · {format.fill(text.density, { receipts: zone.receipts, spots: zone.spots.length })}</AccordionSummary>
-                <AccordionDetails>
-                    <Stack spacing={1}>
-                        <Typography variant='body2'>{zone.yield.map(item).join(' · ')}</Typography>
-                        <Typography variant='body2'>{zone.spots.map(spot => format.fill(text.spot, {
-                            map: spot.mapId, x: spot.x / 2, y: spot.y / 2, receipts: spot.receipts,
-                        })).join(' · ') || text.noSpot}</Typography>
-                        {zone.recent.map(({ receipt, characterName, sessionStartedAt }) => <Typography variant='body2' key={receipt.id}>
-                            {characterName} · {receipt.nodeName ?? text.unknownNode} · {text[receipt.kind]} · {format.instant(receipt.at)}
-                            {' · '}{receipt.items.map(item).join(' · ')}
-                            {' · '}{sessionStartedAt ? format.fill(text.session, { at: format.instant(sessionStartedAt) }) : text.noSession}
-                        </Typography>)}
-                    </Stack>
-                </AccordionDetails>
-            </Accordion>)}
+        <h6 className='gathering-node__title'>{text.title}</h6>
+        <p className='gathering-node__text'>{text.caveat}</p>
+        <QueryState {...query} hasData={query.hasData} isEmpty={!query.data.length} emptyMessage={text.empty}>
+            {query.data.map(zone => <details key={zone.zone} className='gathering-node__zone'>
+                <summary className='gathering-node__summary'>{zone.zone} · {format.fill(text.density, { receipts: zone.receipts, spots: zone.spots.length })}</summary>
+                <div className='gathering-node__details'>
+                    <p className='gathering-node__text'>{zone.yield.map(item).join(' · ')}</p>
+                    <p className='gathering-node__text'>{zone.spots.map(spot => format.fill(text.spot, {
+                        map: spot.mapId, x: spot.x / 2, y: spot.y / 2, receipts: spot.receipts,
+                    })).join(' · ') || text.noSpot}</p>
+                    {zone.recent.map(({ receipt, characterName, sessionStartedAt }) => <p className='gathering-node__text' key={receipt.id}>
+                        {characterName} · {receipt.nodeName ?? text.unknownNode} · {receipt.kind === 'herb' || receipt.kind === 'ore' || receipt.kind === 'skinning' ? text[receipt.kind] : receipt.kind} · {format.instant(receipt.at)}
+                        {' · '}{receipt.items.map(item).join(' · ')}
+                        {' · '}{sessionStartedAt ? format.fill(text.session, { at: format.instant(sessionStartedAt) }) : text.noSession}
+                    </p>)}
+                </div>
+            </details>)}
         </QueryState>
     </section>;
 };

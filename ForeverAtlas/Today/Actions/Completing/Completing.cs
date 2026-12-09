@@ -1,5 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Today.Actions.Completing;
 
@@ -9,11 +11,11 @@ namespace ForeverAtlas.Today.Actions.Completing;
 /// activity is suggested again when it next comes up.
 /// </summary>
 [Command]
-public record CompleteActivity(WorkspaceId WorkspaceId, string ActivityKey, string OccurrenceKey, long? EnteredOutcomeCopper) : ICanProvideEventSourceId
+public record CompleteActivity(WorkspaceId WorkspaceId, ActivityKey? ActivityKey, ActivityOccurrenceKey? OccurrenceKey, Copper? EnteredOutcomeCopper) : ICanProvideEventSourceId
 {
-    public EventSourceId GetEventSourceId() => ActivityStateId.SourceFor(WorkspaceId, ActivityKey);
+    public EventSourceId GetEventSourceId() => ActivityStateId.SourceFor(WorkspaceId, ActivityKey?.Value);
 
-    public ActivityCompleted Handle() => new(WorkspaceId, ActivityKey, OccurrenceKey ?? string.Empty, EnteredOutcomeCopper);
+    public ActivityCompleted Handle() => new(WorkspaceId, ActivityKey!.Value, OccurrenceKey?.Value ?? string.Empty, EnteredOutcomeCopper?.Value);
 }
 
 public class CompleteActivityValidator : CommandValidator<CompleteActivity>
@@ -21,10 +23,15 @@ public class CompleteActivityValidator : CommandValidator<CompleteActivity>
     public CompleteActivityValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.ActivityKey).NotEmpty().MaximumLength(ActivityStateId.MaximumKeyLength);
-        RuleFor(command => command.OccurrenceKey).MaximumLength(ActivityStateId.MaximumKeyLength);
+        RuleFor(command => command.ActivityKey == null ? null : command.ActivityKey.Value)
+            .NotEmpty().MaximumLength(ActivityStateId.MaximumKeyLength)
+            .OverridePropertyName(nameof(CompleteActivity.ActivityKey)).WithName("Activity Key");
+        RuleFor(command => command.OccurrenceKey == null ? null : command.OccurrenceKey.Value)
+            .MaximumLength(ActivityStateId.MaximumKeyLength)
+            .OverridePropertyName(nameof(CompleteActivity.OccurrenceKey)).WithName("Occurrence Key");
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("activity-completed")]
 public record ActivityCompleted(WorkspaceId WorkspaceId, string ActivityKey, string OccurrenceKey, long? EnteredOutcomeCopper);

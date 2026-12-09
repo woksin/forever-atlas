@@ -1,0 +1,66 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.today-advisor__strip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px;
+}
+
+.today-advisor__spacer {
+    flex-grow: 1;
+}
+
+.today-advisor__caption {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.today-advisor__text {
+    margin: 0;
+}
+
+.today-advisor__muted {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.today-advisor__metrics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.today-advisor__steps {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin: 0;
+    padding-inline-start: 20px;
+}
+
+.today-advisor__step-header,
+.today-advisor__hidden-row,
+.today-advisor__filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.today-advisor__step-title {
+    font-weight: var(--cratis-font-weight-semibold);
+}
+
+.today-advisor__hidden-row {
+    padding-block: 2px;
+    overflow-wrap: anywhere;
+}
+
+.today-advisor__filters {
+    align-items: flex-end;
+    gap: 12px;
+    margin-block-end: 12px;
+}

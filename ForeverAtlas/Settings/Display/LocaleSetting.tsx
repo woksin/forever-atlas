@@ -3,11 +3,11 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Dropdown } from '@cratis/components/Dropdown';
-import { Box, Typography } from '@mui/material';
 import { useId } from 'react';
 import { LocalePreference } from '../../Localization/LocalePreference';
 import { useLocalePreference } from '../../Localization/LocalePreferenceContext';
 import { displayText } from './displayText';
+import './LocaleSetting.css';
 
 export const LocaleSetting = () => {
     const id = useId();
@@ -20,9 +20,9 @@ export const LocaleSetting = () => {
     ];
 
     return (
-        <Box sx={{ alignSelf: 'flex-start' }}>
-            <Typography component='label' htmlFor={id}>{text.language}</Typography>
+        <div className='locale-setting'>
+            <label htmlFor={id}>{text.language}</label>
             <Dropdown id={id} value={preference} options={options} optionLabel='label' optionValue='value' onChange={select} />
-        </Box>
+        </div>
     );
 };

@@ -1,0 +1,194 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.prices-section {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.prices-section--spaced {
+    gap: 24px;
+}
+
+.prices-heading {
+    margin: 0;
+    font-size: 1.43em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.prices-subheading {
+    margin: 0;
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.prices-subheading--small {
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-semibold, 600);
+}
+
+.prices-text {
+    margin: 0;
+}
+
+.prices-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.prices-caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.prices-muted-caption {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.prices-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.prices-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.prices-table-region {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 8px;
+}
+
+.prices-number {
+    text-align: right !important;
+    font-variant-numeric: tabular-nums;
+}
+
+.prices-share-cell {
+    inline-size: 22%;
+}
+
+.prices-share-track {
+    block-size: 8px;
+    border-radius: 4px;
+    background-color: var(--cratis-surface-hover);
+}
+
+.prices-share-bar {
+    block-size: 8px;
+    border-radius: 4px;
+    background-color: var(--cratis-primary-color);
+}
+
+.prices-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.prices-summary__title-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.prices-summary__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.prices-summary__metrics {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.prices-metric {
+    flex: 1 1 150px;
+    min-inline-size: 150px;
+    padding: 12px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+}
+
+.prices-metric__value {
+    font-size: 1.43em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+    font-variant-numeric: tabular-nums;
+}
+
+.prices-annotations {
+    margin-block-start: 8px;
+}
+
+.prices-annotations__list {
+    margin-block: 4px;
+    padding-inline-start: 24px;
+    overflow-wrap: anywhere;
+}
+
+.prices-annotations__item {
+    margin-block-end: 4px;
+}
+
+.prices-screener__filters {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.prices-row--wide {
+    gap: 16px;
+}
+
+.prices-range {
+    display: flex;
+    gap: 4px;
+}
+
+.prices-legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.prices-legend__line {
+    display: inline-block;
+    inline-size: 18px;
+    block-size: 0;
+}
+
+.prices-legend__tick {
+    display: inline-block;
+    inline-size: 2px;
+    block-size: 10px;
+}
+
+.prices-chart {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    max-block-size: 360px;
+}
+
+.prices-screener {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.prices-warning {
+    color: var(--cratis-warning-text);
+}
+
+.prices-screener__views {
+    flex-wrap: wrap;
+}

@@ -11,6 +11,7 @@ using ForeverAtlas.Today.Sessions.Generate;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Today.Sessions.LinkingFarmSession;
 
@@ -33,10 +34,10 @@ public class LinkRecommendationFarmSessionValidator : CommandValidator<LinkRecom
         RuleFor(command => command.WorkspaceId)
             .Must(id => FarmSessionEvidenceRules.IsRealWorkspace(workspace, id))
             .WithMessage("Choose an existing non-demo workspace.");
-        RuleFor(command => command.RecommendationId)
+        RuleFor<RecommendationId>(command => command.RecommendationId)
             .Must((command, id) => FarmSessionEvidenceRules.IsSavedFarmRecommendation(recommendation, command.WorkspaceId, id))
             .WithMessage("Choose a saved farming recommendation in this workspace.");
-        RuleFor(command => command.FarmSessionId)
+        RuleFor<FarmSessionId>(command => command.FarmSessionId)
             .Must(id => session?.Id == id && FarmSessionEvidenceRules.IsCompatible(recommendation, session))
             .WithMessage("Choose a finished, non-sample farm session in this workspace with a compatible character and route.");
         RuleFor(command => command.RecommendationId)
@@ -49,6 +50,7 @@ public class LinkRecommendationFarmSessionValidator : CommandValidator<LinkRecom
 }
 
 // Keep only the evidence reference. The append constraints arbitrate both identities even when selections race.
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("recommendation-farm-session-linked")]
 [Unique("recommendation-farm-session-once", "This recommendation already has a linked farm session.")]
 public record RecommendationFarmSessionLinked(
@@ -127,5 +129,5 @@ static class FarmSessionEvidenceRules
         recommendation is not null && session is { IsSample: false, State: FarmSessionState.Ended, EndedAt: not null } &&
         session.Id != FarmSessionId.NotSet && session.WorkspaceId == recommendation.WorkspaceId &&
         (recommendation.CharacterId is null || recommendation.CharacterId == session.CharacterId) &&
-        (session.RouteId is null || recommendation.ActivityKey == $"farming:route:{session.RouteId.Value}");
+        (session.RouteId is null || recommendation.ActivityKey?.Value == $"farming:route:{session.RouteId.Value}");
 }

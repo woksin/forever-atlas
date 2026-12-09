@@ -1,0 +1,36 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.pvp-progress[data-cratis-part='root'] {
+    display: grid;
+    gap: 8px;
+    min-inline-size: 0;
+    padding: 16px;
+}
+
+.pvp-progress__heading {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-semibold);
+}
+
+.pvp-progress__action {
+    justify-self: start;
+}
+
+.pvp-progress__link {
+    color: inherit;
+}
+
+.pvp-progress__caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.pvp-progress__caption--warning {
+    color: var(--cratis-warning-text);
+}
+
+.pvp-progress__row--selected {
+    background-color: var(--cratis-surface-hover);
+}

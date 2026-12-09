@@ -42,7 +42,7 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
             !onLanListener && LocalRequest.IsDirectLoopback(http) && (mcp || HasPrivateExportOrigin(http.Request));
     }
 
-    static bool HasPrivateExportOrigin(HttpRequest request) => LocalRequest.IsSameOrigin(request) ||
+    internal static bool HasPrivateExportOrigin(HttpRequest request) => LocalRequest.IsSameOrigin(request) ||
         ((HttpMethods.IsGet(request.Method) || HttpMethods.IsHead(request.Method)) && IsSameOriginReadWithoutReferrer(request));
 
     async Task HandleLoopbackRequest(HttpContext http)
@@ -241,18 +241,27 @@ internal sealed class LoopbackBoundary(RequestDelegate next, IWebHostEnvironment
             return;
         }
 
-        if (http.GetEndpoint()?.Metadata.GetMetadata<OwnerOnly>() is not null)
+        if (!TryMarkBrowserAccess(http, port, lan))
         {
-            http.Response.Headers.CacheControl = "no-store";
-            if (lan || !session.HasCookie(http.Request, port) || !LocalRequest.IsSameOrigin(http.Request, requireOrigin: false) ||
-                !LocalSession.HasRequestHeader(http.Request))
-            {
-                http.Response.StatusCode = StatusCodes.Status403Forbidden;
-                return;
-            }
+            http.Response.StatusCode = StatusCodes.Status403Forbidden;
+            return;
         }
         if (kind is BrowserRequest.Mutation) http.Features.Set(new AuthorizedBrowserMutation());
         await next(http);
+    }
+
+    bool TryMarkBrowserAccess(HttpContext http, int port, bool lan)
+    {
+        var owner = !lan && session.HasCookie(http.Request, port) && LocalRequest.IsSameOrigin(http.Request, requireOrigin: false) &&
+            LocalSession.HasRequestHeader(http.Request);
+        if (http.GetEndpoint()?.Metadata.GetMetadata<OwnerOnly>() is not null)
+        {
+            http.Response.Headers.CacheControl = "no-store";
+            if (!owner) return false;
+        }
+        if (owner) http.Features.Set(new OwnerBrowserRequest());
+        if (!lan) http.Features.Set(new LoopbackListenerRequest());
+        return true;
     }
 
     // The container can receive requests via its explicitly configured loopback port mapping.
@@ -336,3 +345,9 @@ internal sealed class DevelopmentBrowserOrigin
 
 /// <summary>Marks a mutation admitted by the local or paired browser session and CSRF checks.</summary>
 internal sealed class AuthorizedBrowserMutation { }
+
+/// <summary>Marks a browser request with owner session and origin proof.</summary>
+internal sealed class OwnerBrowserRequest { }
+
+/// <summary>Marks a browser request admitted on the non-LAN listener.</summary>
+internal sealed class LoopbackListenerRequest { }

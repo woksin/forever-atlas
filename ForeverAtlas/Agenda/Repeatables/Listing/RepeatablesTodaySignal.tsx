@@ -3,8 +3,8 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Link } from '@mui/material';
-import { Link as RouterLink } from 'react-router-dom';
+import { Message } from '@cratis/components/Display';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { repeatablesText } from '../repeatablesText';
 import { RepeatableQuestState } from './RepeatableQuestState';
@@ -21,9 +21,11 @@ export const RepeatablesTodaySignal = ({ workspaceId }: { workspaceId: Guid }) =
     const assumed = owed.length - observed;
     if (observed + assumed === 0) return null;
     return (
-        <Alert severity='info'>
-            {format.fill(text.owedSummary, { observed, assumed })}{' '}
-            <Link component={RouterLink} to={`/agenda/repeatables?workspace=${workspaceId}`}>{text.title}</Link>
-        </Alert>
+        <div role='alert'>
+            <Message severity='info' live={false}>
+                {format.fill(text.owedSummary, { observed, assumed })}{' '}
+                <AtlasLink to={`/agenda/repeatables?workspace=${workspaceId}`}>{text.title}</AtlasLink>
+            </Message>
+        </div>
     );
 };

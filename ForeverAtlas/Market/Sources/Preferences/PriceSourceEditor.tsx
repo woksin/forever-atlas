@@ -1,21 +1,20 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, TextField, Typography } from '@mui/material';
-import { stackedFormSx } from '../../../Design/responsive';
+import { Button, NumberInput } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { QueryState } from '../../../Design/QueryState';
-import { useCommandRunner } from '../../../Design/useCommandRunner';
+import { PriceSourceEditorViewModel, type DraftRule } from './PriceSourceEditorViewModel';
 import { useSourcesLabels } from '../useSourcesLabels';
+import '../SourcesViews.css';
 import { PriceSourceOption, PriceSourceOptions, PriceSourcePreferenceForWorkspace, PriceSourceRule, SetPriceSourcePreference } from './Preferences';
 
-const defaultAgeHours = '24';
-const rowLayout = { display: 'flex', gap: 1, flexWrap: 'wrap', alignItems: 'center', ...stackedFormSx };
+const defaultAgeHours = 24;
 
-interface DraftRule { providerId: string; hours: string }
-
-const validAge = (hours: number) => Number.isInteger(hours) && hours >= 1 && hours <= 8760;
+const validAge = (hours: number | null): hours is number => hours !== null && Number.isInteger(hours) && hours >= 1 && hours <= 8760;
 
 interface PreferenceRowProps {
     rule: DraftRule;
@@ -24,7 +23,7 @@ interface PreferenceRowProps {
     first: boolean;
     last: boolean;
     onMove: (direction: -1 | 1) => void;
-    onChange: (hours: string) => void;
+    onChange: (hours: number | null) => void;
     onRemove: () => void;
 }
 
@@ -32,34 +31,35 @@ const PreferenceRow = ({ rule, option, busy, first, last, onMove, onChange, onRe
     const { text: sources, format } = useSourcesLabels();
     const text = sources.preference;
     const name = option?.name ?? rule.providerId;
-    return <Box component='li' sx={{ mb: 1 }}>
-        <Box sx={rowLayout}>
-            <Typography sx={{ minWidth: { sm: 175 } }}>{name}{option?.isFixture ? text.synthetic : ''}</Typography>
-            <TextField type='number' size='small' label={format.fill(text.maxAge, { name })} value={rule.hours} disabled={busy}
-                error={!validAge(Number(rule.hours))} onChange={event => onChange(event.target.value)} />
-            <Button aria-label={format.fill(text.moveUpLabel, { name })} disabled={busy || first} onClick={() => onMove(-1)}>{text.up}</Button>
-            <Button aria-label={format.fill(text.moveDownLabel, { name })} disabled={busy || last} onClick={() => onMove(1)}>{text.down}</Button>
-            <Button aria-label={format.fill(text.removeLabel, { name })} disabled={busy} onClick={onRemove}>{text.remove}</Button>
-        </Box>
-    </Box>;
+    const ageId = useId();
+    return <li className='sources-preference__item'>
+        <div className='sources-row sources-preference__row'>
+            <span className='sources-preference__name'>{name}{option?.isFixture ? text.synthetic : ''}</span>
+            <div className='sources-preference__age'>
+                <label htmlFor={ageId}>{format.fill(text.maxAge, { name })}</label>
+                <NumberInput id={ageId} value={rule.hours} disabled={busy} maximumFractionDigits={20}
+                    invalid={!validAge(rule.hours)} onChange={onChange} />
+            </div>
+            <Button variant='ghost' aria-label={format.fill(text.moveUpLabel, { name })} disabled={busy || first} onClick={() => onMove(-1)}>{text.up}</Button>
+            <Button variant='ghost' aria-label={format.fill(text.moveDownLabel, { name })} disabled={busy || last} onClick={() => onMove(1)}>{text.down}</Button>
+            <Button variant='ghost' aria-label={format.fill(text.removeLabel, { name })} disabled={busy} onClick={onRemove}>{text.remove}</Button>
+        </div>
+    </li>;
 };
 
-const PreferenceForm = ({ workspaceId, options, saved }: { workspaceId: Guid; options: PriceSourceOption[]; saved?: PriceSourceRule[] }) => {
+interface FormProps { workspaceId: Guid; options: PriceSourceOption[]; saved?: PriceSourceRule[] }
+
+const PreferenceForm = withViewModel<PriceSourceEditorViewModel, FormProps>(PriceSourceEditorViewModel, ({ viewModel, props: { workspaceId, options, saved } }) => {
     const { text: sourceLabels, format } = useSourcesLabels();
     const text = sourceLabels.preference;
     const [sources, setSources] = useState<DraftRule[]>(() => saved
-        ? saved.map(rule => ({ providerId: rule.providerId, hours: String(rule.maxAgeHours) }))
+        ? saved.map(rule => ({ providerId: rule.providerId, hours: rule.maxAgeHours }))
         : options.filter(option => !option.isFixture).map(option => ({ providerId: option.providerId, hours: defaultAgeHours })));
     const [command] = SetPriceSourcePreference.use();
-    const { busy, errors, succeeded, run } = useCommandRunner(text.fallback);
-    const save = (useDefault: boolean) => run(() => {
-        command.workspaceId = workspaceId;
-        command.useDefault = useDefault;
-        command.sources = useDefault ? [] : sources.map(rule => ({ providerId: rule.providerId, maxAgeHours: Number(rule.hours) }));
-        return command.execute();
-    });
+    const { busy, errors, succeeded } = viewModel.feedback;
+    const save = (useDefault: boolean) => viewModel.save(command, workspaceId, sources, useDefault, text.fallback);
     const canSave = sources.length > 0 && sources.every(rule =>
-        validAge(Number(rule.hours)) && options.some(option => option.providerId === rule.providerId));
+        validAge(rule.hours) && options.some(option => option.providerId === rule.providerId));
     const move = (from: number, to: number) => setSources(current => {
         const next = [...current];
         [next[from], next[to]] = [next[to], next[from]];
@@ -67,39 +67,39 @@ const PreferenceForm = ({ workspaceId, options, saved }: { workspaceId: Guid; op
     });
     const available = options.filter(option => !sources.some(rule => rule.providerId === option.providerId));
 
-    return <Box sx={{ display: 'grid', gap: 1 }}>
-        <Typography role='status'>{saved ? text.custom : text.default}</Typography>
-        <Typography variant='body2' color='text.secondary'>{text.explanation}        </Typography>
-        <Box component='ol' sx={{ my: 0, pl: 3 }}>
+    return <div className='sources-stack'>
+        <p className='sources-text' role='status'>{saved ? text.custom : text.default}</p>
+        <p className='sources-text sources-muted'>{text.explanation}</p>
+        <ol className='sources-preference__list'>
             {sources.map((rule, index) => <PreferenceRow key={rule.providerId} rule={rule}
                 option={options.find(candidate => candidate.providerId === rule.providerId)} busy={busy}
                 first={index === 0} last={index === sources.length - 1}
                 onMove={direction => move(index, index + direction)}
                 onChange={hours => setSources(current => current.map(item => item.providerId === rule.providerId ? { ...item, hours } : item))}
                 onRemove={() => setSources(current => current.filter(item => item.providerId !== rule.providerId))} />)}
-        </Box>
-        {available.length > 0 && <Box sx={rowLayout}>
-            <Typography variant='body2'>{text.unranked}</Typography>
-            {available.map(option => <Button key={option.providerId} disabled={busy}
+        </ol>
+        {available.length > 0 && <div className='sources-row sources-preference__row'>
+            <span>{text.unranked}</span>
+            {available.map(option => <Button key={option.providerId} variant='ghost' disabled={busy}
                 onClick={() => setSources(current => [...current, { providerId: option.providerId, hours: defaultAgeHours }])}>
                 {format.fill(text.add, { name: option.name })}{option.isFixture ? text.synthetic : ''}
             </Button>)}
-        </Box>}
-        <Box sx={rowLayout}>
-            <Button variant='contained' disabled={busy || !canSave} onClick={() => save(false)}>{text.saveCustom}</Button>
-            <Button disabled={busy || !saved} onClick={() => save(true)}>{text.restoreDefault}</Button>
-        </Box>
-        {succeeded && <Typography variant='body2' role='status'>{text.accepted}</Typography>}
-        {errors.map(error => <Alert key={error} severity='error'>{error}</Alert>)}
-    </Box>;
-};
+        </div>}
+        <div className='sources-row sources-preference__row'>
+            <Button variant='solid' disabled={busy || !canSave} onClick={() => save(false)}>{text.saveCustom}</Button>
+            <Button variant='ghost' disabled={busy || !saved} onClick={() => save(true)}>{text.restoreDefault}</Button>
+        </div>
+        {succeeded && <p className='sources-text' role='status'>{text.accepted}</p>}
+        {errors.map(error => <div role='alert' key={error}><Message severity='error' text={error} live={false} /></div>)}
+    </div>;
+});
 
 export const PriceSourceEditor = ({ workspaceId }: { workspaceId: Guid }) => {
     const [preference] = PriceSourcePreferenceForWorkspace.use({ workspaceId });
     const [options] = PriceSourceOptions.use();
     const saved = preference.data[0]?.sources;
-    return <QueryState {...preference}>
-        <QueryState {...options}>
+    return <QueryState {...preference} hasData={preference.hasData}>
+        <QueryState {...options} hasData={options.hasData}>
             {options.isSuccess && preference.isSuccess && <PreferenceForm key={JSON.stringify(saved) ?? 'default'}
                 workspaceId={workspaceId} options={options.data} saved={saved} />}
         </QueryState>

@@ -3,10 +3,11 @@
 
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
 import { formatRange } from '../../../Design/evidence';
 import { type Advice, type Activity } from '../../Advice/Current/adviceTypes';
 import { labelOf, todayText } from '../../todayText';
+import './AdviceDownload.css';
 
 // The downloaded files are documents, not UI: their wording stays English whatever language the app shows.
 const { kind: kindLabels, eligibility: eligibilityLabels, hiddenReason: hiddenLabels } = todayText.forLocale('en');
@@ -94,11 +95,11 @@ const download = (body: string, type: string, extension: string): void => {
 export const AdviceDownload = ({ advice }: { advice: Advice }) => {
     const { exports: label } = useTranslation(todayText);
     return (
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, flexWrap: 'wrap' }}>
-            <Typography variant='body2'>{label.adviceNote}</Typography>
+        <div className='advice-download'>
+            <p className='advice-download__note'>{label.adviceNote}</p>
             <ExportNotice audience={ExportAudience.Private} />
-            <Button size='small' variant='outlined' onClick={() => download(JSON.stringify(advice, null, 2), 'application/json', 'json')}>{label.adviceJson}</Button>
-            <Button size='small' variant='outlined' onClick={() => download(markdown(advice), 'text/markdown;charset=utf-8', 'md')}>{label.adviceMarkdown}</Button>
-        </Box>
+            <Button size='small' variant='outline' label={label.adviceJson} onClick={() => download(JSON.stringify(advice, null, 2), 'application/json', 'json')} />
+            <Button size='small' variant='outline' label={label.adviceMarkdown} onClick={() => download(markdown(advice), 'text/markdown;charset=utf-8', 'md')} />
+        </div>
     );
 };

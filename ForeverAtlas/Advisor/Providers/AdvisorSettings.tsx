@@ -3,12 +3,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { advisorApi, advisorFailure, AdvisorStatus } from '../advisorApi';
 import { advisorText } from '../advisorText';
 import { AdvisorSetup } from './Configuration/AdvisorSetup';
 import { ExternalConsent } from './Consent/ExternalConsent';
 import { AdvisorPrivacy } from './Privacy/AdvisorPrivacy';
+import '../advisor.css';
 
 export const AdvisorSettings = ({ workspace }: { workspace: string }) => {
     const { page: text, failures } = useTranslation(advisorText);
@@ -24,7 +26,7 @@ export const AdvisorSettings = ({ workspace }: { workspace: string }) => {
             if (!controller.signal.aborted) setMessage(advisorFailure(error, text.loadFailed, failures));
         }).finally(() => { if (!controller.signal.aborted) setBusy(false); });
         return () => controller.abort();
-    }, [workspace]); // eslint-disable-line react-hooks/exhaustive-deps
+    }, [workspace]);
 
     const update = async (save?: (signal: AbortSignal) => Promise<void>) => {
         if (!lifetime.current || busy) return;
@@ -40,8 +42,11 @@ export const AdvisorSettings = ({ workspace }: { workspace: string }) => {
         } finally { if (!signal.aborted) setBusy(false); }
     };
 
-    return <Stack spacing={2}>
-        {message && <Alert severity='error' action={<Button disabled={busy} onClick={() => void update()}>{text.reload}</Button>}>{message}</Alert>}
+    return <div className='advisor-stack advisor-stack--roomy'>
+        {message && <div role='alert' className='advisor-alert'>
+            <Message severity='error' text={message} live={false} />
+            <Button variant='ghost' disabled={busy} onClick={() => void update()}>{text.reload}</Button>
+        </div>}
         {settings ? <AdvisorSetup key={version} status={settings} busy={busy}
             onConfigure={input => void update(signal => advisorApi.configure(workspace, input, signal))}
             onDisable={() => void update(signal => advisorApi.disable(workspace, signal))}>
@@ -49,6 +54,6 @@ export const AdvisorSettings = ({ workspace }: { workspace: string }) => {
                 onAllow={target => void update(signal => advisorApi.consent(workspace, target, signal))}
                 onRevoke={() => void update(signal => advisorApi.revoke(workspace, signal))} />
             <AdvisorPrivacy allowed={settings.allowed} busy={busy} onSave={allowed => void update(signal => advisorApi.privacy(workspace, allowed, signal))} />
-        </AdvisorSetup> : busy && <Typography>{text.loadingSettings}</Typography>}
-    </Stack>;
+        </AdvisorSetup> : busy && <p className='advisor-text'>{text.loadingSettings}</p>}
+    </div>;
 };

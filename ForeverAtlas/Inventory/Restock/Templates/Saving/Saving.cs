@@ -6,11 +6,12 @@ using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Inventory.Restock.Templates.Saving;
 
 [Command]
-public record SaveRestockTemplate(WorkspaceId WorkspaceId, RestockTemplateId TemplateId, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items) : ICanProvideEventSourceId
+public record SaveRestockTemplate(WorkspaceId WorkspaceId, RestockTemplateId TemplateId, RestockTemplateName Name, RestockTemplateClass? Class, CharacterRole? Role, RestockTemplateTarget[] Items) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
@@ -29,7 +30,7 @@ public record SaveRestockTemplate(WorkspaceId WorkspaceId, RestockTemplateId Tem
         return ToEvent();
     }
 
-    internal RestockTemplateSaved ToEvent() => new(TemplateId, Name.Trim(), Clean(Class), Role,
+    internal RestockTemplateSaved ToEvent() => new(TemplateId, Name.Value.Trim(), Clean(Class?.Value), Role,
         [.. Items.Select(item => item with { Note = Clean(item.Note) })]);
 
     static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
@@ -40,11 +41,15 @@ public class SaveRestockTemplateValidator : CommandValidator<SaveRestockTemplate
     public SaveRestockTemplateValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.TemplateId).Must(id => id is { Value: var value } && value != Guid.Empty);
-        RuleFor(command => command.Name).NotEmpty().MaximumLength(80).Must(SingleLine);
-        RuleFor(command => command.Class).MaximumLength(60).Must(SingleLine);
+        RuleFor<RestockTemplateId>(command => command.TemplateId).Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor(command => command.Name == null ? null : command.Name.Value)
+            .NotEmpty().MaximumLength(80).Must(SingleLine)
+            .OverridePropertyName(nameof(SaveRestockTemplate.Name));
+        RuleFor(command => command.Class == null ? null : command.Class.Value)
+            .MaximumLength(60).Must(SingleLine)
+            .OverridePropertyName(nameof(SaveRestockTemplate.Class));
         RuleFor(command => command.Role).Must(role => role is null || Enum.IsDefined(role.Value));
-        RuleFor(command => command).Must(command => !string.IsNullOrWhiteSpace(command.Class) || command.Role is not null)
+        RuleFor(command => command).Must(command => !string.IsNullOrWhiteSpace(command.Class?.Value) || command.Role is not null)
             .WithMessage("Choose a class, a role, or both.");
         RuleFor(command => command.Items).Must(items => items is { Length: > 0 and <= RestockTemplateBook.MaximumItemsPerTemplate } &&
             items.All(ValidItem) && items.Select(item => item.ItemId).Distinct().Count() == items.Length)
@@ -57,5 +62,6 @@ public class SaveRestockTemplateValidator : CommandValidator<SaveRestockTemplate
     static bool SingleLine(string? value) => value is null || !value.Any(character => char.IsControl(character) || character is '\u2028' or '\u2029');
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("restock-template-saved")]
 public record RestockTemplateSaved(RestockTemplateId TemplateId, string Name, string? Class, CharacterRole? Role, RestockTemplateTarget[] Items);

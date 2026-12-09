@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import;
 
@@ -28,5 +29,6 @@ public record ObservedDeath(string RecordId, DateTimeOffset At, int? Level = nul
         !string.IsNullOrWhiteSpace(value) && value.Length <= maximum && !value.Any(char.IsControl) && !value.Contains('|');
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("deaths-observed")]
 public record DeathsObserved(WorkspaceId WorkspaceId, ImportBatchId ImportBatchId, DateTimeOffset ObservedAt, ObservedDeath[] Records);

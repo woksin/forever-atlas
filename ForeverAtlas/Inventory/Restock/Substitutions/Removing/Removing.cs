@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Inventory.Restock.Substitutions.Removing;
 
@@ -26,9 +27,10 @@ public class RemoveConsumableGroupValidator : CommandValidator<RemoveConsumableG
     public RemoveConsumableGroupValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.GroupId).Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor<ConsumableGroupId>(command => command.GroupId).Must(id => id is { Value: var value } && value != Guid.Empty);
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("consumable-group-removed")]
 public record ConsumableGroupRemoved(WorkspaceId WorkspaceId, ConsumableGroupId GroupId);

@@ -3,9 +3,11 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Button, Stack, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { request } from '../../advisorApi';
 import { advisorText } from '../../advisorText';
+import '../../advisor.css';
 
 type Release = { at: string; clientGrantId: string; operation: string; result: string };
 
@@ -30,15 +32,15 @@ export const McpDisclosure = ({ workspace }: { workspace: string }) => {
 
     return <details>
         <summary>{text.title}</summary>
-        <Stack spacing={1}>
-            <Typography variant='body2'>{text.notice}</Typography>
-            <Button sx={{ alignSelf: 'start' }} disabled={busy} onClick={() => void refresh()}>{text.load}</Button>
-            {failed && <Alert severity='error'>{text.failed}</Alert>}
-            {releases?.length === 0 && <Typography>{text.empty}</Typography>}
+        <div className='advisor-stack'>
+            <p className='advisor-text advisor-text--small'>{text.notice}</p>
+            <Button className='advisor-start' variant='ghost' disabled={busy} onClick={() => void refresh()}>{text.load}</Button>
+            {failed && <Message severity='error' text={text.failed} />}
+            {releases?.length === 0 && <p className='advisor-text'>{text.empty}</p>}
             {releases?.map((release, index) => <details key={`${release.at}:${release.clientGrantId}:${index}`}>
                 <summary>{release.operation} · {new Date(release.at).toLocaleString()} · {release.clientGrantId}</summary>
-                <Typography component='pre' sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{release.result}</Typography>
+                <pre className='advisor-pre'>{release.result}</pre>
             </details>)}
-        </Stack>
+        </div>
     </details>;
 };

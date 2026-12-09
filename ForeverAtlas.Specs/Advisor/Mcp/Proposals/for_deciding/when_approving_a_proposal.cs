@@ -25,7 +25,7 @@ public class when_approving_a_proposal
         var foreign = WorkspaceId.New();
         var now = clock.GetUtcNow();
         var localProposal = new McpWriteProposal(ProposalId.New(), local, WriteToolArguments.Goal,
-            WriteToolArguments.ForGoal(0, 71, 15), Guid.NewGuid(), now.ToUnixTimeMilliseconds(), now.AddHours(24).ToUnixTimeMilliseconds());
+            WriteToolArguments.ForGoal(0, 71, 15), new(Guid.NewGuid()), now.ToUnixTimeMilliseconds(), now.AddHours(24).ToUnixTimeMilliseconds());
         var foreignProposal = localProposal with { Id = ProposalId.New(), WorkspaceId = foreign };
         var workspace = scenario == "foreign workspace" ? foreign : local;
         var revision = scenario switch

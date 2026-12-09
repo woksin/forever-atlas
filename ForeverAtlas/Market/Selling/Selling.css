@@ -1,0 +1,150 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Shared by the Selling panels. Text is sized from --cratis-font-size-* tokens or em so the text scale preference applies. */
+
+.sell-section {
+    display: grid;
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.sell-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.sell-title {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.sell-text {
+    margin: 0;
+}
+
+.sell-secondary {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.sell-caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.sell-caption[data-secondary] {
+    color: var(--cratis-text-color-secondary);
+}
+
+.sell-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sell-row--wide {
+    gap: 16px;
+}
+
+.sell-form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.sell-form--row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+}
+
+@media (min-width: 600px) {
+    .sell-form--row {
+        flex-direction: row;
+    }
+}
+
+.sell-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.sell-alert {
+    display: block;
+}
+
+.sell-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+    background-color: var(--cratis-surface-card, Canvas);
+    color: var(--cratis-text-color, CanvasText);
+}
+
+.sell-numeric {
+    font-variant-numeric: tabular-nums;
+}
+
+.sell-switch-hint {
+    margin: 0;
+    padding-inline-start: 40px;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+/* Native tables: the region carries the border the outlined Paper used to give. */
+.sell-table-region {
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+}
+
+.sell-table__end {
+    text-align: right !important;
+}
+
+.sell-table__numeric {
+    font-variant-numeric: tabular-nums;
+}
+
+.sell-strong {
+    font-weight: var(--cratis-type-weight-bold, 700);
+}
+
+.sell-heading {
+    margin: 0;
+    font-size: 1.143em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.sell-section--loose {
+    gap: 16px;
+}
+
+/* Native disclosure standing in for the outlined accordion. */
+.sell-details {
+    padding: 8px 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+}
+
+.sell-details > summary {
+    cursor: pointer;
+}
+
+.sell-details[open] > summary {
+    margin-block-end: 16px;
+}
+
+.sell-details__body {
+    display: grid;
+    gap: 24px;
+    padding-block-end: 8px;
+}

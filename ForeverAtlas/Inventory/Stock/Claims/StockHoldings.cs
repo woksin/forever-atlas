@@ -56,4 +56,3 @@ internal sealed class StockHoldings(AccountSnapshot snapshot)
         return quantity == 0 && section.Completeness == SectionCompleteness.Partial ? null : quantity;
     }
 }
-EOF

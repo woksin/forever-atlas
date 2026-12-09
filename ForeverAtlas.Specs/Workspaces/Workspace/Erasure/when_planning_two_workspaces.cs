@@ -15,8 +15,8 @@ public class when_planning_two_workspaces
         Dictionary<string, HashSet<Guid>> owners = new() { [root] = [first], ["other"] = [second], ["market"] = [first, second] };
         Dictionary<string, List<(ulong Sequence, string Type, bool Owned)>> history = new()
         {
-            [root] = [(1, "workspace-created", true), (2, "workspace-deleted", true)],
-            ["other"] = [(3, "workspace-created", false)],
+            [root] = [(1, "workspace-created", true), (2, "leveling-target-set", true), (3, "leveling-target-cleared", true), (6, "workspace-deleted", true)],
+            ["other"] = [(7, "workspace-created", false)],
             ["market"] = [(4, "market-snapshots-observed", false), (5, "personal-auction-sale-observed", true)]
         };
 
@@ -26,7 +26,7 @@ public class when_planning_two_workspaces
         // Then the other workspace, shared observation and barrier are untouched.
         Assert.Equal(2, plan.Sources.Count);
         var source = Assert.Single(plan.Sources.Where(source => source.Id == root));
-        Assert.Equal(new ulong[] { 1 }, source.SequencesToRedact);
+        Assert.Equal(new ulong[] { 1, 2, 3 }, source.SequencesToRedact);
         Assert.DoesNotContain("workspace-deleted", plan.EventTypes[root]);
         var shared = Assert.Single(plan.Sources.Where(source => source.Id == "market"));
         Assert.False(shared.Exclusive);

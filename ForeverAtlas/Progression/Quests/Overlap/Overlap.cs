@@ -1,6 +1,7 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Farming.Places;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Quests.Journal;
 using ForeverAtlas.Workspaces;
@@ -35,7 +36,7 @@ public record AltQuestStatus(CharacterId Character, CharacterName Name, int? Lev
 /// Names are only those the client reported; the zone comes from the catalog entry when one exists and is otherwise unknown.
 /// </summary>
 [ReadModel]
-public record AltQuestOverlap(string Id, int QuestId, string? Name, string? Zone, IEnumerable<AltQuestStatus> Characters)
+public record AltQuestOverlap(string Id, QuestKey QuestId, string? Name, PlaceZone? Zone, IEnumerable<AltQuestStatus> Characters)
 {
     public static ISubject<IEnumerable<AltQuestOverlap>> AltQuestOverlapInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         Observable.CombineLatest(
@@ -61,9 +62,10 @@ public record AltQuestOverlap(string Id, int QuestId, string? Name, string? Zone
                 .SelectMany(journal => journal?.ActiveNames ?? [])
                 .FirstOrDefault(reported => reported.QuestId == quest && !string.IsNullOrWhiteSpace(reported.Name))?.Name;
             var zone = FixtureCatalog.Quest(quest)?.Zone;
-            return new AltQuestOverlap(quest.ToString(), quest, name, zone, own.Select(row => Status(row, byId.GetValueOrDefault(row.Id), quest)).ToArray());
+            return new AltQuestOverlap(quest.ToString(), quest, name, zone is null ? null : new PlaceZone(zone),
+                own.Select(row => Status(row, byId.GetValueOrDefault(row.Id), quest)).ToArray());
         })
-        .OrderBy(overlap => overlap.Zone is null).ThenBy(overlap => overlap.Zone, StringComparer.OrdinalIgnoreCase).ThenBy(overlap => overlap.QuestId)
+        .OrderBy(overlap => overlap.Zone is null).ThenBy(overlap => overlap.Zone?.Value, StringComparer.OrdinalIgnoreCase).ThenBy(overlap => overlap.QuestId.Value)
         .ToArray();
     }
 

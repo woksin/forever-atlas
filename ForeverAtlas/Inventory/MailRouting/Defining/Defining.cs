@@ -1,11 +1,14 @@
+using Cratis.Arc.Chronicle.ReadModels;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.MailRouting.Listing;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workshop.Production;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Inventory.MailRouting.Defining;
 
@@ -20,18 +23,24 @@ namespace ForeverAtlas.Inventory.MailRouting.Defining;
 [Command]
 public record DefineMailRoutingRule(
     WorkspaceId WorkspaceId,
-    string? Name,
+    MailRoutingRuleName? Name,
     MailRoutingMatch Match,
-    int[]? ItemIds,
+    ItemKey[]? ItemIds,
     PlanId? PlanId,
     CharacterId DestinationId,
-    int KeepOnSource,
-    int Priority) : IMailRoutingRuleInput
+    MailRoutingKeepOnSource KeepOnSource,
+    MailRoutingPriority Priority) : IMailRoutingRuleInput
 {
-    // The count is read without a guard: two rules added at the same moment may pass the cap by one, which is harmless.
-    public async Task<Result<MailRoutingRuleRoom, ValidationResult>> Provide(IReadModels rm, IDecisionReads reads)
+    public MailRoutingKeepOnSource KeepOnSource { get; init; } = KeepOnSource ?? new(0);
+    public MailRoutingPriority Priority { get; init; } = Priority ?? new(0);
+
+    int[]? IMailRoutingRuleInput.ItemIds => ItemIds?.Select(id => id?.Value ?? 0).ToArray();
+
+    [Unprotected("The workspace rule limit is advisory: concurrent additions may pass it by one. Workspace membership is checked by protected child commands.")]
+    public async Task<Result<MailRoutingRuleRoom, ValidationResult>> Provide(
+        IReadModels rm, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
-        if (await this.CheckWorkspace(WorkspaceId, reads) is { } problem) return problem;
+        if (await this.CheckWorkspace(WorkspaceId, pipeline, cancellationToken) is { } problem) return problem;
 
         var count = (await rm.Current<MailRoutingRule>(rule => rule.WorkspaceId == WorkspaceId)).Count;
         return count >= MailRoutingLimits.MaxRulesPerWorkspace
@@ -43,7 +52,7 @@ public record DefineMailRoutingRule(
     // The event is addressed explicitly: the command names a workspace, not the new rule.
     public (MailRoutingRuleId, IEnumerable<EventForEventSourceId>) Handle(MailRoutingRuleRoom room, [GeneratedValue] MailRoutingRuleId id) =>
         (id, [new(id, new MailRoutingRuleDefined(WorkspaceId, this.NameOf(), Match, this.ItemIdsOf(), this.PlanIdOf(),
-            DestinationId, KeepOnSource, Priority))]);
+            DestinationId, KeepOnSource.Value, Priority.Value))]);
 }
 
 /// <summary>How many more rules the workspace may hold. Only provided when there is room for one.</summary>
@@ -62,6 +71,7 @@ public class DefineMailRoutingRuleValidator : CommandValidator<DefineMailRouting
 /// A player chose where matching items should be mailed. Whether the destination and the plan still exist is
 /// judged when the mail plan is read.
 /// </summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("mail-routing-rule-defined")]
 public record MailRoutingRuleDefined(
     WorkspaceId WorkspaceId,

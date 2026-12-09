@@ -2,12 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
-import { Button, Stack, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
 import { useState } from 'react';
-import { stackedFormSx } from '../../../Design/responsive';
 import { useAuctionLabels } from './useAuctionLabels';
 import { OwnAuction } from './Monitoring';
 import { relistUnitCopper } from './relistPrice';
+import '../AuctionsViews.css';
 
 const tsvCell = (value: string | number | undefined) => {
     const text = String(value ?? '').replace(/[\t\r\n]/g, ' ');
@@ -39,7 +39,7 @@ export const RelistExport = (props: RelistExportProps) => {
     const { text } = useAuctionLabels();
     const [status, setStatus] = useState<string>();
     if (!props.rows.some(row => relistUnitCopper(row, props.step) !== undefined)) {
-        return status ? <Typography variant='caption' role='status'>{status}</Typography> : null;
+        return status ? <span className='auctions-caption' role='status'>{status}</span> : null;
     }
 
     const currentTsv = () => {
@@ -76,14 +76,14 @@ export const RelistExport = (props: RelistExportProps) => {
     };
 
     return (
-        <Stack spacing={1} role='group' aria-label={text.relist.group}>
+        <div className='auctions-section' role='group' aria-label={text.relist.group}>
             <ExportNotice audience={ExportAudience.Private} />
-            <Stack direction='row' spacing={1} useFlexGap flexWrap='wrap' sx={stackedFormSx}>
-                <Button size='small' variant='outlined' onClick={copy}>{text.relist.copy}</Button>
-                <Button size='small' variant='outlined' onClick={download}>{text.relist.download}</Button>
-            </Stack>
-            <Typography variant='caption' color='text.secondary'>{text.relist.note}</Typography>
-            {status && <Typography variant='caption' role='status'>{status}</Typography>}
-        </Stack>
+            <div className='auctions-actions'>
+                <Button size='small' variant='outline' onClick={copy}>{text.relist.copy}</Button>
+                <Button size='small' variant='outline' onClick={download}>{text.relist.download}</Button>
+            </div>
+            <span className='auctions-caption auctions-caption--muted'>{text.relist.note}</span>
+            {status && <span className='auctions-caption' role='status'>{status}</span>}
+        </div>
     );
 };

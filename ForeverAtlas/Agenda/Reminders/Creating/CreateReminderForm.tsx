@@ -1,16 +1,21 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
-import { Alert, Box, Button, MenuItem, TextField } from '@mui/material';
-import { Guid } from '@cratis/fundamentals';
+import { useId, useState } from 'react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, NumberInput } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import '../../../Design/LabeledField.css';
 import { useTranslation } from '@cratis/arc.react';
 import { StickyPrimaryAction } from '../../../Design/StickyPrimaryAction';
 import { CreateReminder } from './Creating';
+import '../../agenda.css';
 import { CreateRecurringReminder } from '../Recurring/Recurring';
 import { AgendaText, agendaText } from '../../agendaText';
 import { CharacterNames } from '../../../Farming/useCharacterNames';
-import { useCommandRunner } from '../../../Farming/useCommandRunner';
+import { CreateReminderFormViewModel } from './CreateReminderFormViewModel';
 import { fromLocalInput } from '../../../Farming/money';
 
 type Repeat = 'none' | 'daily' | 'weekly' | 'everyDays';
@@ -18,7 +23,7 @@ type Repeat = 'none' | 'daily' | 'weekly' | 'everyDays';
 interface ScheduleInput {
     repeat: Repeat;
     dueText: string;
-    everyDays: string;
+    everyDays: number | null;
     timeZoneId: string;
 }
 
@@ -37,7 +42,7 @@ const readTiming = ({ repeat, dueText, timeZoneId, everyDays }: ScheduleInput) =
         const dueAt = fromLocalInput(dueText);
         return dueAt ? { type: 'once' as const, dueAt } : undefined;
     }
-    const days = repeat === 'daily' ? 1 : repeat === 'weekly' ? 7 : Number(everyDays);
+    const days = repeat === 'daily' ? 1 : repeat === 'weekly' ? 7 : everyDays ?? Number.NaN;
     const rule = readRecurrence(dueText, timeZoneId, days);
     return rule ? { type: 'repeat' as const, rule } : undefined;
 };
@@ -47,18 +52,21 @@ const ScheduleFields = ({ value, onChange, form }: {
     onChange: (value: ScheduleInput) => void;
     form: AgendaText['reminderForm'];
 }) => {
+    const fieldId = useId();
     const { repeat, dueText, timeZoneId, everyDays } = value;
     return (
         <>
-            <TextField select size='small' label={form.repeat} value={repeat} onChange={e => onChange({ ...value, repeat: e.target.value as Repeat })} sx={{ minWidth: 140 }}>
-                <MenuItem value='none'>{form.once}</MenuItem>
-                <MenuItem value='daily'>{form.daily}</MenuItem>
-                <MenuItem value='weekly'>{form.weekly}</MenuItem>
-                <MenuItem value='everyDays'>{form.everyDays}</MenuItem>
-            </TextField>
-            <TextField size='small' type='datetime-local' label={repeat === 'none' ? form.due : form.starts} value={dueText} onChange={e => onChange({ ...value, dueText: e.target.value })} slotProps={{ inputLabel: { shrink: true } }} />
-            {repeat === 'everyDays' && <TextField size='small' type='number' label={form.interval} value={everyDays} onChange={e => onChange({ ...value, everyDays: e.target.value })} slotProps={{ htmlInput: { min: 1, max: 365, step: 1 } }} />}
-            {repeat !== 'none' && <TextField size='small' label={form.zone} value={timeZoneId} onChange={e => onChange({ ...value, timeZoneId: e.target.value })} slotProps={{ htmlInput: { maxLength: 128 } }} />}
+            <LabeledDropdown<Repeat> label={form.repeat} value={repeat} onChange={next => onChange({ ...value, repeat: next })} width='140px'
+                options={[{ value: 'none', label: form.once }, { value: 'daily', label: form.daily }, { value: 'weekly', label: form.weekly }, { value: 'everyDays', label: form.everyDays }]} />
+            <div className='labeled-field'>
+                <label htmlFor={`${fieldId}-due`}>{repeat === 'none' ? form.due : form.starts}</label>
+                <input id={`${fieldId}-due`} type='datetime-local' value={dueText} onChange={e => onChange({ ...value, dueText: e.target.value })} />
+            </div>
+            {repeat === 'everyDays' && <div className='labeled-field'>
+                <label htmlFor={`${fieldId}-interval`}>{form.interval}</label>
+                <NumberInput id={`${fieldId}-interval`} value={everyDays} onChange={next => onChange({ ...value, everyDays: next })} maximumFractionDigits={20} useGrouping={false} />
+            </div>}
+            {repeat !== 'none' && <LabeledTextInput label={form.zone} value={timeZoneId} maxLength={128} onChange={next => onChange({ ...value, timeZoneId: next })} />}
         </>
     );
 };
@@ -71,33 +79,22 @@ interface CreateReminderFormProps {
     onSaved?: () => void;
 }
 
-export const CreateReminderForm = ({ workspaceId, characters, initialCharacterId = '', autoFocus, onSaved }: CreateReminderFormProps) => {
+export const CreateReminderForm = withViewModel<CreateReminderFormViewModel, CreateReminderFormProps>(CreateReminderFormViewModel, ({ viewModel: runner, props }) => {
+    const { workspaceId, characters, initialCharacterId = '', autoFocus, onSaved } = props;
     const [command] = CreateReminder.use();
     const [recurring] = CreateRecurringReminder.use();
-    const runner = useCommandRunner();
     const { reminderForm: form } = useTranslation(agendaText);
     const [characterId, setCharacterId] = useState(initialCharacterId);
     const [text, setText] = useState('');
     const [schedule, setSchedule] = useState<ScheduleInput>(() => ({
-        repeat: 'none', dueText: '', everyDays: '2', timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        repeat: 'none', dueText: '', everyDays: 2, timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     }));
     const timing = readTiming(schedule);
     const valid = !!text.trim() && !!timing;
 
     const create = async () => {
         if (!timing || !text.trim()) return;
-        const done = await runner.run(() => {
-            const target = timing.type === 'once' ? command : recurring;
-            target.workspaceId = Guid.parse(workspaceId) as never;
-            target.characterId = (characterId ? Guid.parse(characterId) : undefined) as never;
-            target.text = text.trim();
-            if (timing.type === 'once') {
-                command.dueAt = timing.dueAt;
-                return command.execute();
-            }
-            recurring.recurrence = timing.rule;
-            return recurring.execute();
-        }, form.failed);
+        const done = await runner.create(command, recurring, workspaceId, characterId, text, timing, form.failed);
         if (done) {
             setText('');
             onSaved?.();
@@ -105,15 +102,13 @@ export const CreateReminderForm = ({ workspaceId, characters, initialCharacterId
     };
 
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', '& > .MuiTextField-root, & > .MuiButton-root': { width: { xs: '100%', sm: 'auto' } } }}>
-            <TextField select size='small' label={form.character} value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 170 }}>
-                <MenuItem value=''>{form.account}</MenuItem>
-                {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
-            </TextField>
-            <TextField autoFocus={autoFocus} size='small' label={form.text} value={text} onChange={e => setText(e.target.value)} sx={{ flexGrow: 1, minWidth: 240 }} slotProps={{ htmlInput: { maxLength: 300 } }} />
+        <div className='agenda-fields'>
+            <LabeledDropdown label={form.character} value={characterId} onChange={setCharacterId} width='170px'
+                options={[{ value: '', label: form.account }, ...characters.options.map(option => ({ value: option.id, label: option.name }))]} />
+            <LabeledTextInput autoFocus={autoFocus} className='agenda-grow' label={form.text} value={text} onChange={setText} maxLength={300} />
             <ScheduleFields value={schedule} onChange={setSchedule} form={form} />
-            <StickyPrimaryAction><Button variant='contained' disabled={runner.busy || !valid} onClick={create}>{form.add}</Button></StickyPrimaryAction>
-            {runner.error && <Alert severity='error' sx={{ width: '100%' }}>{runner.error}</Alert>}
-        </Box>
+            <StickyPrimaryAction><Button variant='solid' disabled={runner.busy || !valid} onClick={create}>{form.add}</Button></StickyPrimaryAction>
+            {runner.error && <div role='alert'><Message severity='error' text={runner.error} live={false} /></div>}
+        </div>
     );
-};
+});

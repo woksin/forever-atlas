@@ -3,7 +3,6 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Typography } from '@mui/material';
 import { useState } from 'react';
 import { formatRelative } from '../../../Design/format';
 import { Panel } from '../../../Design/Planning';
@@ -26,12 +25,12 @@ export const GuildBankReference = ({ workspaceId, names, characters }: { workspa
             || left.id.toString().localeCompare(right.id.toString()) || left.tab.tabIndex - right.tab.tabIndex);
     const rows = useRowWindow(tabs);
     return <Panel title={text.title}>
-        <Typography variant='body2' color='text.secondary'>{text.notice}</Typography>
-        <QueryState {...result} isEmpty={tabs.length === 0} emptyMessage={text.noTabs}>
-            <Box sx={{ display: 'grid', gap: 0.5, overflowWrap: 'anywhere' }}>
+        <p className='text-[length:var(--cratis-font-size-sm)] text-[color:var(--cratis-text-color-secondary)]'>{text.notice}</p>
+        <QueryState {...result} hasData={result.hasData} isEmpty={tabs.length === 0} emptyMessage={text.noTabs}>
+            <div className='grid gap-[4px] [overflow-wrap:anywhere]'>
                 {rows.shown.map(({ id, tab, guild, viewer }) => <GuildBankTab key={`${id}:${guild}:${tab.tabIndex}`}
                     tab={tab} guild={guild} viewer={viewer} names={names} />)}
-            </Box>
+            </div>
             <RowWindowFooter rows={rows} />
         </QueryState>
     </Panel>;
@@ -41,14 +40,15 @@ const GuildBankTab = ({ tab, guild, viewer, names }: { tab: CharacterGuildBank['
     const text = useTranslation(guildBankText);
     const format = useMessageFormat();
     const [open, setOpen] = useState(false);
-    return <Box component='details' onToggle={event => setOpen(event.currentTarget.open)}>
+    return <details onToggle={event => setOpen(event.currentTarget.open)}>
         <summary>{format.fill(text.tab, { guild, tab: tab.name, viewer, age: formatRelative(tab.observedAt, undefined, format.locale) })}</summary>
-        {open && (tab.stacks.length === 0 ? <Typography variant='body2' color='text.secondary'>{text.emptyTab}</Typography> :
-            <Box component='ul' sx={{ my: 0.5 }}>
+        {open && (tab.stacks.length === 0 ?
+            <p className='text-[length:var(--cratis-font-size-sm)] text-[color:var(--cratis-text-color-secondary)]'>{text.emptyTab}</p> :
+            <ul className='my-[4px]' role='list'>
                 {tab.stacks.map(stack => <li key={stack.slot}>
                     {names.has(stack.itemId) ? <><ItemLabel itemId={stack.itemId} names={names} /> ({format.fill(text.itemId, { id: stack.itemId })})</>
                         : format.fill(text.itemId, { id: stack.itemId })} · {format.fill(text.quantity, { count: stack.quantity })}
                 </li>)}
-            </Box>)}
-    </Box>;
+            </ul>)}
+    </details>;
 };

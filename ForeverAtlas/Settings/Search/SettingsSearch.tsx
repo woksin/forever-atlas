@@ -3,11 +3,12 @@
 
 import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Stack, TextField, Typography } from '@mui/material';
+import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { settingsSearchText } from './settingsSearchText';
 import { SettingsSectionLink } from './SettingsSectionLink';
 import { useSettingsIndex } from './useSettingsIndex';
+import './SettingsSearch.css';
 
 export const SettingsSearch = () => {
     const text = useTranslation(settingsSearchText);
@@ -23,18 +24,17 @@ export const SettingsSearch = () => {
     }) : [];
 
     return (
-        <Stack component='section' aria-labelledby={headingId} spacing={1.5}>
-            <Typography id={headingId} variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.title}</Typography>
-            <TextField type='search' size='small' label={text.label} value={input} sx={{ maxWidth: 520 }}
-                onChange={event => setInput(event.target.value)} />
+        <section className='settings-search' aria-labelledby={headingId}>
+            <h2 id={headingId} className='settings-search__title'>{text.title}</h2>
+            <LabeledTextInput type='search' label={text.label} value={input} width='520px' onChange={setInput} />
             {!!terms.length && (matches.length === 0
-                ? <Typography role='status' color='text.secondary'>{text.noMatches}</Typography>
-                : <Box component='ul' sx={{ my: 0, pl: 3 }}>
-                    {matches.map(match => <Box component='li' key={match.id} sx={{ mb: 1 }}>
+                ? <p role='status' className='settings-search__status'>{text.noMatches}</p>
+                : <ul className='settings-search__results'>
+                    {matches.map(match => <li key={match.id} className='settings-search__result'>
                         <SettingsSectionLink path={match.path}>{match.name}</SettingsSectionLink>
-                        <Typography variant='body2' color='text.secondary'>{match.description}</Typography>
-                    </Box>)}
-                </Box>)}
-        </Stack>
+                        <p className='settings-search__description'>{match.description}</p>
+                    </li>)}
+                </ul>)}
+        </section>
     );
 };

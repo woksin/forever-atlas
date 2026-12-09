@@ -1,8 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Alert, Box, Button, Typography } from '@mui/material';
 import { useLocale, useTranslation } from '@cratis/arc.react';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
 import { FarmSessionSource } from '../../FarmSessionSource';
@@ -12,6 +13,7 @@ import type { AddonFarmSessionPreview, AddonFarmSessionPreviewRow } from '../Pre
 import type { Guid } from '@cratis/fundamentals';
 import { WhereToGetIt } from '../../LootLog/Listing/WhereToGetIt';
 import { sourceLabels, sourceYieldText } from '../Journal/sourceYieldText';
+import './AddonSessionReview.css';
 
 type ReviewProps = {
     workspaceId: Guid;
@@ -28,16 +30,18 @@ export const AddonSessionReview = ({ fileName, preview, journalSessionIds, accep
     const { addonReview: text } = useTranslation(farmingText);
     return (
     <>
-        <Typography variant='subtitle1'>{fillTemplate(text.preview, { file: fileName })}</Typography>
+        <h6 className='addon-session-review__heading'>{fillTemplate(text.preview, { file: fileName })}</h6>
         {preview.warnings.length > 0 && (
-            <Alert severity='warning'>
-                <Box component='ul' sx={{ m: 0, pl: 2 }}>
-                    {preview.warnings.map(warning => <li key={warning}>{warning}</li>)}
-                </Box>
-            </Alert>
+            <div role='alert'>
+                <Message severity='warn' live={false}>
+                    <ul className='addon-session-review__warnings'>
+                        {preview.warnings.map(warning => <li key={warning}>{warning}</li>)}
+                    </ul>
+                </Message>
+            </div>
         )}
-        {preview.sessions.length === 0 ? <Alert severity='info'>{text.none}</Alert> : (
-            <Box component='ul' aria-label={text.listLabel} sx={{ listStyle: 'none', display: 'grid', gap: 1.5, m: 0, p: 0 }}>
+        {preview.sessions.length === 0 ? <div role='alert'><Message severity='info' text={text.none} live={false} /></div> : (
+            <ul aria-label={text.listLabel} className='addon-session-review__sessions'>
                 {preview.sessions.map(row => {
                     const id = row.sessionId.toString();
                     return (
@@ -53,7 +57,7 @@ export const AddonSessionReview = ({ fileName, preview, journalSessionIds, accep
                         />
                     );
                 })}
-            </Box>
+            </ul>
         )}
     </>
     );
@@ -78,67 +82,67 @@ const SessionRow = (props: RowProps) => {
     const when = (value: Date | string | undefined) => formatInstant(value, common.unknown, locale);
     if (report.source === FarmSessionSource.lootAppraiserReloaded) {
         return (
-            <Box component='li' sx={{ display: 'grid', gap: 0.5, borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
-                <Typography variant='subtitle2' component='h3'>{fillTemplate(text.lootAppraiserTitle, { character: report.characterName })}</Typography>
-                <Typography variant='body2'>{fillTemplate(text.startedSaved, { started: when(report.startedAt), ended: when(report.endedAt) })}</Typography>
-                <Typography variant='body2'>{fillTemplate(text.reportedActive, { seconds: report.activeSeconds.toLocaleString(locale) })}</Typography>
-                <Typography variant='body2'>{report.observationNotes.join(' ')}</Typography>
+            <li className='addon-session-review__session'>
+                <h3 className='addon-session-review__title'>{fillTemplate(text.lootAppraiserTitle, { character: report.characterName })}</h3>
+                <p className='addon-session-review__text'>{fillTemplate(text.startedSaved, { started: when(report.startedAt), ended: when(report.endedAt) })}</p>
+                <p className='addon-session-review__text'>{fillTemplate(text.reportedActive, { seconds: report.activeSeconds.toLocaleString(locale) })}</p>
+                <p className='addon-session-review__text'>{report.observationNotes.join(' ')}</p>
                 <SessionImportAction {...props} />
-            </Box>
+            </li>
         );
     }
 
     const ended = when(report.endedAt);
 
     return (
-        <Box component='li' sx={{ display: 'grid', gap: 0.5, borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
-            <Typography variant='subtitle2' component='h3'>{fillTemplate(text.endedTitle, { character: report.characterName, ended })}</Typography>
-            <Typography variant='body2'>{fillTemplate(text.startedActive, { started: when(report.startedAt), seconds: report.activeSeconds.toLocaleString(locale) })}</Typography>
-            <Typography variant='body2'>{fillTemplate(text.purse, { value: formatOptionalCopper(report.purseDeltaCopper, common.unknown, locale) })}</Typography>
-            <Typography variant='body2'>{fillTemplate(text.manualCost, { value: formatOptionalCopper(report.manualCostCopper, common.unknown, locale) })}</Typography>
+        <li className='addon-session-review__session'>
+            <h3 className='addon-session-review__title'>{fillTemplate(text.endedTitle, { character: report.characterName, ended })}</h3>
+            <p className='addon-session-review__text'>{fillTemplate(text.startedActive, { started: when(report.startedAt), seconds: report.activeSeconds.toLocaleString(locale) })}</p>
+            <p className='addon-session-review__text'>{fillTemplate(text.purse, { value: formatOptionalCopper(report.purseDeltaCopper, common.unknown, locale) })}</p>
+            <p className='addon-session-review__text'>{fillTemplate(text.manualCost, { value: formatOptionalCopper(report.manualCostCopper, common.unknown, locale) })}</p>
             {report.loot.length > 0 ? (
                 <>
-                    {report.loot.some(line => !line.sourceKind) && <Typography variant='body2'>{text.bagGains}</Typography>}
-                    {report.loot.some(line => line.sourceKind) && <Typography variant='body2'>{receipts.receipt}</Typography>}
-                    <Box component='ul' sx={{ m: 0, pl: 3 }}>
+                    {report.loot.some(line => !line.sourceKind) && <p className='addon-session-review__text'>{text.bagGains}</p>}
+                    {report.loot.some(line => line.sourceKind) && <p className='addon-session-review__text'>{receipts.receipt}</p>}
+                    <ul className='addon-session-review__loot'>
                         {report.loot.map((line, index) => (
-                            <Box component='li' key={`${line.itemId}-${line.sourceKind ?? 'legacy'}-${index}`}>
-                                <Typography variant='body2'>
+                            <li key={`${line.itemId}-${line.sourceKind ?? 'legacy'}-${index}`}>
+                                <p className='addon-session-review__text'>
                                     <ItemLabel itemId={line.itemId} names={props.names} /> × {line.quantity.toLocaleString(locale)}
                                     {line.sourceKind && ` — ${kinds.get(line.sourceKind) ?? receipts.unknown}`}
-                                </Typography>
+                                </p>
                                 <WhereToGetIt workspaceId={props.workspaceId} itemId={line.itemId} />
-                            </Box>
+                            </li>
                         ))}
-                    </Box>
+                    </ul>
                 </>
-            ) : <Typography variant='body2'>{report.lootCapture ? receipts.none : text.noGains}</Typography>}
-            {report.lootCapture?.partial && <Typography variant='body2'>{receipts.partial}</Typography>}
-            {report.lootCapture?.unverified && <Typography variant='body2'>{receipts.unverified}</Typography>}
-            {report.note && <Typography variant='body2'>{fillTemplate(text.addonNote, { note: report.note })}</Typography>}
-            <Box component='details'>
-                <Typography component='summary' variant='body2'>{text.observationNotes}</Typography>
-                <Typography variant='body2'>{report.observationNotes.join(' ')}</Typography>
-            </Box>
+            ) : <p className='addon-session-review__text'>{report.lootCapture ? receipts.none : text.noGains}</p>}
+            {report.lootCapture?.partial && <p className='addon-session-review__text'>{receipts.partial}</p>}
+            {report.lootCapture?.unverified && <p className='addon-session-review__text'>{receipts.unverified}</p>}
+            {report.note && <p className='addon-session-review__text'>{fillTemplate(text.addonNote, { note: report.note })}</p>}
+            <details>
+                <summary>{text.observationNotes}</summary>
+                <p className='addon-session-review__text'>{report.observationNotes.join(' ')}</p>
+            </details>
             <SessionImportAction {...props} />
-        </Box>
+        </li>
     );
 };
 
 const SessionImportAction = ({ row, imported, awaitingJournal, busy, onImport }: RowProps) => {
     const { common, addonReview: text } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale;
-    if (imported) return <Typography variant='body2' color='text.secondary' role='status'>{text.alreadyImported}</Typography>;
+    if (imported) return <p role='status' className='addon-session-review__text addon-session-review__text--secondary'>{text.alreadyImported}</p>;
     if (row.report.source !== FarmSessionSource.lootAppraiserReloaded && !row.characterInWorkspace) {
-        return <Alert severity='warning'>{text.notInWorkspace}</Alert>;
+        return <div role='alert'><Message severity='warn' text={text.notInWorkspace} live={false} /></div>;
     }
-    if (awaitingJournal) return <Typography role='status' variant='body2'>{text.awaiting}</Typography>;
+    if (awaitingJournal) return <p role='status' className='addon-session-review__text'>{text.awaiting}</p>;
 
     return (
         <Button
-            variant='outlined'
+            variant='outline'
             size='small'
-            sx={{ justifySelf: 'start' }}
+            className='addon-session-review__import'
             aria-label={fillTemplate(text.importAria, { character: row.report.characterName, ended: formatInstant(row.report.endedAt, common.unknown, locale) })}
             disabled={busy}
             onClick={onImport}

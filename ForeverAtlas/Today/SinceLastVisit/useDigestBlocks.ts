@@ -32,7 +32,7 @@ export const useDigestBlocks = (workspaceId: Guid, visit: VisitWindow, text: Dig
     const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const formatAt = formatInZone(locale, timeZone, preferences.timeFormat);
     const status = (group: unknown): RecapBlock['status'] => readStatus(digest) ?? (group == null ? 'unavailable' : undefined);
-    const data = digest.data;
+    const data = digest.isReady && digest.hasData ? digest.data : undefined;
     const context = { text: recap, locale, notificationCategories };
 
     const fired = observedAlertsBlock(context, (data?.alerts ?? []).filter(row => !row.acknowledged).map(row => row.alert), formatAt);

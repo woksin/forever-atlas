@@ -1,10 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Link, useSearchParams } from 'react-router-dom';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Button, Chip, MenuItem, Paper, Stack, TextField, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Chip, Message, Tag } from '@cratis/components/Display';
+import { AtlasLinkButton } from '../../../Design/AtlasLink';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
 import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
@@ -13,6 +17,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { instanceCapText } from '../../Instances/instanceCapText';
 import { maximumBlockTitle } from '../../Week/weekPlan';
+import '../../agenda.css';
 import { dungeonPartyText } from './dungeonPartyText';
 import { DungeonPartyForCharacters } from './Planning';
 import { usePartyEvidence } from './usePartyEvidence';
@@ -59,41 +64,36 @@ const PartyResults = ({ workspaceId, ids }: { workspaceId: Guid; ids: string[] }
     const title = plainLine(`${heading}: ${rows.map(row => row.name).join(', ')}`);
     const blockTitle = title.length <= maximumBlockTitle ? title : `${title.slice(0, maximumBlockTitle - 1).trimEnd()}…`;
 
-    return <QueryState {...result} isEmpty={rows.length !== ids.length} emptyMessage={text.unavailable}>
-        <Stack spacing={1}>
-            <Stack direction={{ xs: 'column', sm: 'row' }} flexWrap='wrap' gap={1}>
-                <TextField size='small' label={text.dungeon} value={dungeonInput} onChange={event => update('dungeon', event.target.value)}
-                    slotProps={{ htmlInput: { maxLength: maximumDungeonLength } }} />
-                {names.length > 0 && <TextField size='small' select label={text.observedName} value=''
-                    onChange={event => update('dungeon', event.target.value)} sx={{ minWidth: { sm: 220 } }}>
-                    {names.map(name => <MenuItem key={name} value={name} sx={{ whiteSpace: 'normal' }}>{name}</MenuItem>)}
-                </TextField>}
-                <TextField size='small' label={text.min} value={minInput} onChange={event => update('minLevel', event.target.value)}
-                    slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }} />
-                <TextField size='small' label={text.max} value={maxInput} onChange={event => update('maxLevel', event.target.value)}
-                    slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 4 } }} />
-            </Stack>
-            {!valid && <Typography role='status' color='text.secondary'>{text.invalid}</Typography>}
-            <Typography variant='body2' color='text.secondary'>{note}</Typography>
-        </Stack>
-        <Stack gap={1.5} sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))' } }}>
-            {evidence.map(({ row, sections }) => <Paper component='section' key={row.id.toString()} variant='outlined' sx={{ p: 2, overflowWrap: 'anywhere' }}>
-                <Typography component='h2' variant='h2'>{row.name}</Typography>
-                {row.isDemo && <Chip size='small' label={text.demo} />}
-                <Stack component='dl' gap={1} sx={{ mb: 0 }}>
-                    {sections.map(({ label, lines }) => <Stack key={label}>
-                        <Typography component='dt' variant='subtitle2'>{label}</Typography>
-                        {lines.map((line, index) => <Typography key={index} component='dd' variant='body2' sx={{ m: 0 }}>{line}</Typography>)}
-                    </Stack>)}
-                </Stack>
-            </Paper>)}
-        </Stack>
+    return <QueryState {...result} hasData={result.hasData} isEmpty={rows.length !== ids.length} emptyMessage={text.unavailable}>
+        <div className='agenda-stack agenda-stack--tight'>
+            <div className='agenda-fields'>
+                <LabeledTextInput label={text.dungeon} value={dungeonInput} onChange={next => update('dungeon', next)} maxLength={maximumDungeonLength} />
+                {names.length > 0 && <LabeledDropdown label={text.observedName} value='' onChange={next => update('dungeon', next)}
+                    options={names.map(name => ({ value: name, label: name }))} width='220px' />}
+                <LabeledTextInput label={text.min} value={minInput} onChange={next => update('minLevel', next)} inputMode='numeric' maxLength={4} />
+                <LabeledTextInput label={text.max} value={maxInput} onChange={next => update('maxLevel', next)} inputMode='numeric' maxLength={4} />
+            </div>
+            {!valid && <p role='status' className='agenda-text agenda-secondary'>{text.invalid}</p>}
+            <p className='agenda-text agenda-text--small agenda-secondary'>{note}</p>
+        </div>
+        <div className='agenda-cards agenda-cards--roomy'>
+            {evidence.map(({ row, sections }) => <Surface as='section' key={row.id.toString()} className='agenda-panel agenda-panel--card agenda-wrap'>
+                <h2 className='agenda-heading'>{row.name}</h2>
+                {row.isDemo && <Tag severity='secondary' value={text.demo} />}
+                <dl className='agenda-definitions agenda-definitions--stacked'>
+                    {sections.map(({ label, lines }) => <div key={label}>
+                        <dt className='agenda-text agenda-strong'>{label}</dt>
+                        {lines.map((line, index) => <dd key={index} className='agenda-text agenda-text--small'>{line}</dd>)}
+                    </div>)}
+                </dl>
+            </Surface>)}
+        </div>
         <PrintActions audience={ExportAudience.Private} text={summary} print={false} />
-        {valid && <Stack alignItems='flex-start' spacing={0.5}>
-            <Button component={Link} variant='contained' to={`/agenda/week?workspace=${workspace}#week-block-editor`}
-                state={{ dungeonPartyBlock: { workspace, title: blockTitle } }}>{text.agenda}</Button>
-            <Typography variant='caption' color='text.secondary'>{text.agendaNote}</Typography>
-        </Stack>}
+        {valid && <div className='agenda-stack agenda-stack--tight agenda-start'>
+            <AtlasLinkButton variant='solid' to={`/agenda/week?workspace=${workspace}#week-block-editor`}
+                state={{ dungeonPartyBlock: { workspace, title: blockTitle } }}>{text.agenda}</AtlasLinkButton>
+            <span className='agenda-caption agenda-secondary'>{text.agendaNote}</span>
+        </div>}
     </QueryState>;
 };
 
@@ -115,22 +115,20 @@ const PartySelection = ({ workspaceId }: { workspaceId: Guid }) => {
         values.forEach(id => next.append('character', id));
         setParams(next);
     };
-    return <QueryState {...directory} isEmpty={options.length < 2} emptyMessage={text.tooFew}>
-        {requested.length !== ids.length && <Alert severity='warning'>{text.unavailable}</Alert>}
-        {ids.length < Math.min(options.length, maximumParty) && <TextField size='small' select label={text.add} value=''
-            onChange={event => select([...ids, event.target.value])} sx={{ width: { xs: '100%', sm: 320 } }}>
-            {options.filter(row => !ids.includes(row.id)).map(row => <MenuItem key={row.id} value={row.id} sx={{ whiteSpace: 'normal' }}>{row.label}</MenuItem>)}
-        </TextField>}
-        <Stack direction='row' flexWrap='wrap' gap={1} role='group' aria-label={text.selection}>
+    return <QueryState {...directory} hasData={directory.hasData} isEmpty={options.length < 2} emptyMessage={text.tooFew}>
+        {requested.length !== ids.length && <div role='alert'><Message severity='warn' text={text.unavailable} live={false} /></div>}
+        {ids.length < Math.min(options.length, maximumParty) && <LabeledDropdown label={text.add} value='' onChange={next => select([...ids, next])} width='320px'
+            options={options.filter(row => !ids.includes(row.id)).map(row => ({ value: row.id, label: row.label }))} />}
+        <div className='agenda-inline' role='group' aria-label={text.selection}>
             {ids.map(id => {
                 const label = options.find(row => row.id === id)?.label ?? id;
-                return <Chip key={id} label={label} aria-label={format.fill(text.remove, { name: label })} sx={{ maxWidth: '100%' }}
-                    onDelete={() => select(ids.filter(value => value !== id))} />;
+                return <Chip key={id} label={label} removable removeAriaLabel={format.fill(text.remove, { name: label })}
+                    onRemove={() => select(ids.filter(value => value !== id))} />;
             })}
-        </Stack>
-        {ids.length === maximumParty && <Typography role='status' color='text.secondary'>{text.limit}</Typography>}
+        </div>
+        {ids.length === maximumParty && <p role='status' className='agenda-text agenda-secondary'>{text.limit}</p>}
         {ids.length >= 2 ? <PartyResults key={ids.join(',')} workspaceId={workspaceId} ids={ids} />
-            : <Typography role='status' color='text.secondary'>{text.pick}</Typography>}
+            : <p role='status' className='agenda-text agenda-secondary'>{text.pick}</p>}
     </QueryState>;
 };
 
@@ -138,12 +136,12 @@ export const DungeonPartyPage = () => {
     const text = useTranslation(dungeonPartyText);
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const back = selected ? `/agenda?workspace=${selected.id.toString()}` : '/agenda';
-    return <Stack component='section' spacing={2} sx={{ minWidth: 0 }}>
-        <Button component={Link} to={back} sx={{ alignSelf: 'flex-start' }}>{text.back}</Button>
-        <Typography component='h1' variant='h1'>{text.title}</Typography>
-        <Typography color='text.secondary'>{text.intro}</Typography>
-        <QueryState isPerforming={isLoading} hasData={!!selected} isAuthorized isSuccess={!isFailed} isEmpty={!selected} emptyMessage={text.workspace}>
+    return <section className='agenda-stack agenda-stack--loose'>
+        <AtlasLinkButton to={back} variant='ghost' className='agenda-start'>{text.back}</AtlasLinkButton>
+        <h1 className='agenda-title'>{text.title}</h1>
+        <p className='agenda-text agenda-secondary'>{text.intro}</p>
+        <QueryState isReady isPerforming={isLoading} hasData={!!selected} isAuthorized isSuccess={!isFailed} isEmpty={!selected} emptyMessage={text.workspace}>
             {selected && <PartySelection key={selected.id.toString()} workspaceId={selected.id} />}
         </QueryState>
-    </Stack>;
+    </section>;
 };

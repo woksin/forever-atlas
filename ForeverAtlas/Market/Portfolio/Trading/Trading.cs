@@ -1,6 +1,8 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Market.Portfolio.Positions;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Market.Portfolio.Trading;
@@ -12,22 +14,22 @@ namespace ForeverAtlas.Market.Portfolio.Trading;
 public record RecordManualTrade(
     WorkspaceId WorkspaceId,
     MarketKey MarketKey,
-    int ItemId,
-    string ItemName,
+    ItemKey ItemId,
+    TradeItemName ItemName,
     TradeSide Side,
-    long Quantity,
-    long UnitPriceCopper,
-    long FeesCopper,
+    TradeQuantity Quantity,
+    Copper UnitPriceCopper,
+    Copper FeesCopper,
     DateTimeOffset? TradedAt,
-    string? Note) : ICanProvideEventSourceId
+    TradeNote? Note) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is not null && MarketKey is not null
-        ? PositionId.For(WorkspaceId, MarketKey, ItemId)
+        ? PositionId.For(WorkspaceId, MarketKey, ItemId?.Value ?? 0)
         : EventSourceId.Unspecified;
 
     public Result<ManualTradeRecorded, ValidationResult> Handle(Position? position, TimeProvider clock)
     {
-        if (Side == TradeSide.Sell && Quantity > (position?.Quantity ?? 0))
+        if (Side == TradeSide.Sell && Quantity.Value > (position?.Quantity ?? 0))
         {
             return ValidationResult.Error(
                 "You cannot record selling more than the position holds. Record the purchase first.", [nameof(Quantity)], state: "exceeds-holding");
@@ -35,9 +37,9 @@ public record RecordManualTrade(
 
         var now = clock.GetUtcNow();
         return new ManualTradeRecorded(
-            WorkspaceId, MarketKey, ItemId, ItemName.Trim(), Side, Quantity, UnitPriceCopper, FeesCopper,
+            WorkspaceId, MarketKey, ItemId?.Value ?? 0, ItemName.Value.Trim(), Side, Quantity.Value, UnitPriceCopper?.Value ?? 0L, FeesCopper?.Value ?? 0L,
             TradedAt is { } tradedAt && tradedAt <= now ? tradedAt.ToUniversalTime() : now,
-            string.IsNullOrWhiteSpace(Note) ? null : Note.Trim());
+            string.IsNullOrWhiteSpace(Note?.Value) ? null : Note!.Value.Trim());
     }
 }
 
@@ -51,12 +53,22 @@ public class RecordManualTradeValidator : CommandValidator<RecordManualTrade>
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.MarketKey).NotNull().NotEqual(MarketKey.NotSet);
-        RuleFor(command => command.ItemId).GreaterThan(0);
-        RuleFor(command => command.ItemName).NotEmpty().MaximumLength(120);
+        RuleFor(command => command.ItemId == null ? 0 : command.ItemId.Value)
+            .GreaterThan(0)
+            .OverridePropertyName(nameof(RecordManualTrade.ItemId));
+        RuleFor(command => command.ItemName == null ? null : command.ItemName.Value)
+            .NotEmpty().MaximumLength(120)
+            .OverridePropertyName(nameof(RecordManualTrade.ItemName));
         RuleFor(command => command.Side).IsInEnum();
-        RuleFor(command => command.Quantity).InclusiveBetween(1, MaxQuantity);
-        RuleFor(command => command.UnitPriceCopper).InclusiveBetween(1, MaxCopper);
-        RuleFor(command => command.FeesCopper).InclusiveBetween(0, MaxCopper);
-        RuleFor(command => command.Note).MaximumLength(500);
+        RuleFor(command => command.Quantity == null ? 0L : command.Quantity.Value).InclusiveBetween(1, MaxQuantity)
+            .OverridePropertyName(nameof(RecordManualTrade.Quantity));
+        RuleFor(command => command.UnitPriceCopper == null ? 0L : command.UnitPriceCopper.Value)
+            .InclusiveBetween(1, MaxCopper)
+            .OverridePropertyName(nameof(RecordManualTrade.UnitPriceCopper));
+        RuleFor(command => command.FeesCopper == null ? 0L : command.FeesCopper.Value)
+            .InclusiveBetween(0, MaxCopper)
+            .OverridePropertyName(nameof(RecordManualTrade.FeesCopper));
+        RuleFor(command => command.Note == null ? null : command.Note.Value).MaximumLength(500)
+            .OverridePropertyName(nameof(RecordManualTrade.Note));
     }
 }

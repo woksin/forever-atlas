@@ -1,0 +1,102 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.identity-review[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+    padding: 12px;
+}
+
+.identity-review__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.identity-review__group,
+.identity-review__manual {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-inline-size: 0;
+}
+
+.identity-review__manual {
+    gap: 8px;
+}
+
+.identity-review__heading {
+    margin: 0;
+    font-weight: 700;
+}
+
+.identity-review__text {
+    margin: 0;
+}
+
+.identity-review__text--strong {
+    font-weight: 700;
+}
+
+.identity-review__text--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+.identity-review__list {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.identity-review__row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.identity-review__row-body {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.identity-review__actions,
+.identity-review__tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.identity-review__tags {
+    gap: 4px;
+    margin-block-start: 4px;
+}
+
+.identity-review__confirm {
+    margin-block-start: 8px;
+}
+
+.identity-review__pickers {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: 8px;
+}
+
+.identity-review__picker {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-inline-size: 200px;
+}
+
+@media (min-width: 600px) {
+    .identity-review[data-cratis-part='root'] {
+        padding: 16px;
+    }
+}

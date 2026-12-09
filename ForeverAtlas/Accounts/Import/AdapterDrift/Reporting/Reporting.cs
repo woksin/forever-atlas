@@ -4,27 +4,33 @@ using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("adapter-layout-drift-detected")]
 public record AdapterLayoutDriftDetected(string AdapterId, LayoutDifference[] Differences);
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("pinned-adapter-import-accepted")]
 public record PinnedAdapterImportAccepted(string AdapterId);
 
-public record AdapterDriftFinding(string AdapterId, string Adapter, LayoutDifference[] Differences, DateTimeOffset? LastGoodImport);
+[ReadModel]
+public record AdapterDriftFinding(string AdapterId, string Adapter, LayoutDifference[] Differences, DateTimeOffset? LastGoodImport)
+{
+    public static ISubject<IEnumerable<AdapterDriftFinding>> AdapterDriftForWorkspace(WorkspaceId workspaceId, IReadModels models) =>
+        models.Observe<AdapterDriftReport>(report => report.Id == workspaceId)
+            .CombineLatest(ImportBatch.ImportHistory(workspaceId, models), (reports, batches) =>
+                AdapterDriftReport.Findings(reports.FirstOrDefault(), batches).AsEnumerable()).AsLiveQuery();
+}
+
 public record AdapterLayoutState(string AdapterId, LayoutDifference[] Differences, DateTimeOffset? DriftAt, DateTimeOffset? AcceptedAt);
 
 /// <summary>One workspace-local status per pinned adapter; neither raw input nor captured rows are retained.</summary>
 [ReadModel]
 public record AdapterDriftReport(WorkspaceId Id, AdapterLayoutState[] Adapters)
 {
-    public static ISubject<IEnumerable<AdapterDriftFinding>> AdapterDriftForWorkspace(WorkspaceId workspaceId, IReadModels models) =>
-        models.Observe<AdapterDriftReport>(report => report.Id == workspaceId)
-            .CombineLatest(ImportBatch.ImportHistory(workspaceId, models), (reports, batches) =>
-                Findings(reports.FirstOrDefault(), batches)).AsLiveQuery();
-
     public static AdapterDriftReport? Reduce(WorkspaceDeleted deleted, AdapterDriftReport? current) => null;
 
     public static AdapterDriftReport Reduce(AdapterLayoutDriftDetected detected, AdapterDriftReport? current, EventContext context) =>

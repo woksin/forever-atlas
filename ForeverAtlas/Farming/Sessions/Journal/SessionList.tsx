@@ -3,7 +3,9 @@
 
 import { Fragment, useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Chip, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography } from '@mui/material';
+import { Button, Surface } from '@cratis/components/Common';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Chip, Message } from '@cratis/components/Display';
 import { FarmLootView, FarmSessionView } from './Journal';
 import type { LootVendorMinimum, SessionVendorFloor } from '../../Pricing/VendorFloors/VendorFloors';
 import { LootVendorMinimumNote } from '../../Pricing/VendorFloors/LootVendorMinimumNote';
@@ -17,22 +19,25 @@ import { LootValueBasis } from '../LootValueBasis';
 import { RecordFarmLootSale } from '../RecordingSale/RecordingSale';
 import { RepriceFarmSessionLoot } from '../Repricing/Repricing';
 import { CharacterNames } from '../../useCharacterNames';
-import { useCommandRunner } from '../../useCommandRunner';
 import { formatDuration, formatInstant, formatOptionalCopper, formatRate, formatSignedCopper, parseGoldToCopper } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText, type FarmingText } from '../../farmingText';
 import { CoinMovementPanel } from './CoinMovementPanel';
 import { cashKindLabels, costCategoryLabels, saleChannelLabels, valueBasisLabels } from './labels';
-import { panelPadding, scrollTableSx } from '../../../Design/responsive';
+import { FarmingTable } from '../../FarmingTable';
 import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
 import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
 import { SessionDeathSummary } from './SessionDeathSummary';
 import { SourceYieldPanel } from './SourceYieldPanel';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { SellLootViewModel } from './SellLootViewModel';
+import { SessionDetailViewModel } from './SessionDetailViewModel';
+import './SessionList.css';
 
-const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootView }) => {
+const SellLoot = withViewModel<SellLootViewModel, { session: FarmSessionView; line: FarmLootView }>(SellLootViewModel, ({ viewModel: runner, props: { session, line } }) => {
     const [sale] = RecordFarmLootSale.use();
-    const runner = useCommandRunner();
-    const { sessionList: text, labels } = useTranslation(farmingText);
+    const { common, sessionList: text, labels } = useTranslation(farmingText);
     const unsold = line.quantity - line.soldQuantity;
     const [quantity, setQuantity] = useState(String(unsold));
     const [proceeds, setProceeds] = useState('');
@@ -43,127 +48,116 @@ const SellLoot = ({ session, line }: { session: FarmSessionView; line: FarmLootV
 
     const record = async () => {
         if (!valid) return;
-        const done = await runner.run(() => {
-            sale.sessionId = session.id as never;
-            sale.itemId = line.itemId;
-            sale.quantity = quantityValue;
-            sale.netProceeds = copper as never;
-            sale.channel = channel;
-            return sale.execute();
-        });
+        const done = await runner.recordSale(sale, session.id, line.itemId, quantityValue, copper!, channel, common.saveFailed);
         if (done) setProceeds('');
     };
 
-    if (unsold <= 0) return <Typography variant='body2' color='text.secondary'>{text.allSold}</Typography>;
+    if (unsold <= 0) return <p className='session-list__secondary'>{text.allSold}</p>;
     return (
-        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-            <TextField size='small' label={text.sold} value={quantity} onChange={e => setQuantity(e.target.value)} error={quantityValue < 1 || quantityValue > unsold} sx={{ width: 90 }} slotProps={{ htmlInput: { inputMode: 'numeric', 'aria-label': fillTemplate(text.soldAria, { item: line.itemName }) } }} />
-            <TextField size='small' label={text.proceeds} value={proceeds} onChange={e => setProceeds(e.target.value)} error={!!proceeds && copper === undefined} sx={{ width: 150 }} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
-            <TextField select size='small' label={text.soldVia} value={channel} onChange={e => setChannel(Number(e.target.value) as FarmSaleChannel)} sx={{ width: 120 }}>
-                {Object.entries(saleChannelLabels(labels)).map(([value, label]) => <MenuItem key={value} value={Number(value)}>{label}</MenuItem>)}
-            </TextField>
-            <Button size='small' variant='outlined' disabled={runner.busy || !valid} onClick={record}>{text.recordSale}</Button>
-            {runner.error && <Typography variant='caption' color='error'>{runner.error}</Typography>}
-        </Box>
+        <div className='session-list__row'>
+            <LabeledTextInput label={text.sold} value={quantity} onChange={setQuantity} invalid={quantityValue < 1 || quantityValue > unsold} width='90px'
+                inputMode='numeric' aria-label={fillTemplate(text.soldAria, { item: line.itemName })} />
+            <LabeledTextInput label={text.proceeds} value={proceeds} onChange={setProceeds} invalid={!!proceeds && copper === undefined} width='150px' inputMode='decimal' />
+            <LabeledDropdown label={text.soldVia} value={channel} onChange={setChannel} width='120px'
+                options={Object.entries(saleChannelLabels(labels)).map(([value, label]) => ({ value: Number(value) as FarmSaleChannel, label }))} />
+            <Button size='small' variant='outline' disabled={runner.busy || !valid} onClick={record}>{text.recordSale}</Button>
+            {runner.error && <span className='session-list__error'>{runner.error}</span>}
+        </div>
     );
-};
+});
 
 const importedValuationNotes = (text: FarmingText['sessionList']): Partial<Record<FarmSessionSource, string>> => ({
     [FarmSessionSource.addonTelemetry]: text.addonNote,
     [FarmSessionSource.lootAppraiserReloaded]: text.lootAppraiserNote,
 });
 
-const SessionDetail = ({ session, names, minimum }: { session: FarmSessionView; names?: ItemNames; minimum?: LootVendorMinimum }) => {
+const SessionDetail = withViewModel<SessionDetailViewModel, { session: FarmSessionView; names?: ItemNames; minimum?: LootVendorMinimum }>(SessionDetailViewModel, ({ viewModel: runner, props: { session, names, minimum } }) => {
     const [reprice] = RepriceFarmSessionLoot.use();
-    const runner = useCommandRunner();
     const { common, sessionList: text, labels } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale;
 
-    const repriceNow = () => runner.run(() => {
-        reprice.sessionId = session.id as never;
-        return reprice.execute();
-    }, text.repriceFailed);
+    const repriceNow = () => runner.reprice(reprice, session.id, text.repriceFailed);
 
     const valuationNote = importedValuationNotes(text)[session.source];
     return (
-        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1.5, py: 1 }}>
+        <div className='session-list__detail'>
             {!session.isSample && session.source !== FarmSessionSource.lootAppraiserReloaded && session.characterId && session.endedAt && (
                 <SessionDeathSummary workspaceId={session.workspaceId.toString()} characterId={session.characterId.toString()}
                     startedAt={session.startedAt} endedAt={session.endedAt} />
             )}
             {valuationNote ? (
-                <Typography variant='body2' color='text.secondary'>{valuationNote}</Typography>
+                <p className='session-list__secondary'>{valuationNote}</p>
             ) : (
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                    <Typography variant='body2' color='text.secondary'>
+                <div className='session-list__row'>
+                    <p className='session-list__secondary'>
                         {fillTemplate(text.valued, { when: formatInstant(session.latestValuedAt, common.unknown, locale), table: session.priceTableVersion ?? text.unknownTable })}
                         {' '}{fillTemplate(text.valueAtEnd, { value: formatOptionalCopper(session.valuedAtEndCopper, common.unknown, locale) })}
-                    </Typography>
-                    <Button size='small' variant='outlined' disabled={runner.busy} onClick={repriceNow}>{text.reprice}</Button>
-                </Box>
+                    </p>
+                    <Button size='small' variant='outline' disabled={runner.busy} onClick={repriceNow}>{text.reprice}</Button>
+                </div>
             )}
-            {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+            {runner.error && <Message severity='error' text={runner.error} />}
             {minimum && session.loot.some(line => line.quantity > line.soldQuantity) && (
-                <Typography variant='body2'>
+                <p className='session-list__text'>
                     {fillTemplate(text.vendorFloor, { value: formatOptionalCopper(minimum.totalCopper, common.unknown, locale) })} <LootVendorMinimumNote minimum={minimum} />
-                </Typography>
+                </p>
             )}
-            {session.loot.length === 0 ? <Typography variant='body2' color='text.secondary'>{text.noLoot}</Typography> : (
-                <TableContainer><Table size='small' aria-label={text.lootLabel} sx={scrollTableSx}>
-                    <TableHead>
-                        <TableRow>{text.lootColumns.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
-                    </TableHead>
-                    <TableBody>
+            {session.loot.length === 0 ? <p className='session-list__secondary'>{text.noLoot}</p> : (
+                <FarmingTable label={text.lootLabel}>
+                    <thead>
+                        <tr>{text.lootColumns.map(h => <th key={h} scope='col'>{h}</th>)}</tr>
+                    </thead>
+                    <tbody>
                         {session.loot.map(line => (
-                            <TableRow key={line.itemId}>
-                                <TableCell>
+                            <tr key={line.itemId}>
+                                <td>
                                     {session.source === FarmSessionSource.addonTelemetry ? <>
                                         <ItemLabel itemId={line.itemId} names={names} />
                                         <WhereToGetIt workspaceId={session.workspaceId} itemId={line.itemId} />
                                     </> : line.itemName}
-                                </TableCell>
-                                <TableCell>{line.quantity}</TableCell>
-                                <TableCell>{line.soldQuantity}</TableCell>
-                                <TableCell>{formatOptionalCopper(line.unitEstimateCopper, common.unknown, locale)}</TableCell>
-                                <TableCell>{formatOptionalCopper(line.unsoldEstimateCopper, common.unknown, locale)}</TableCell>
-                                <TableCell><Chip size='small' variant='outlined' color={line.basis === LootValueBasis.unknown ? 'warning' : 'default'} label={valueBasisLabels(labels)[line.basis]} /></TableCell>
-                                <TableCell><SellLoot session={session} line={line} /></TableCell>
-                            </TableRow>
+                                </td>
+                                <td>{line.quantity}</td>
+                                <td>{line.soldQuantity}</td>
+                                <td>{formatOptionalCopper(line.unitEstimateCopper, common.unknown, locale)}</td>
+                                <td>{formatOptionalCopper(line.unsoldEstimateCopper, common.unknown, locale)}</td>
+                                <td><Chip className={line.basis === LootValueBasis.unknown ? 'session-list__chip session-list__chip--warning' : 'session-list__chip'} label={valueBasisLabels(labels)[line.basis]} /></td>
+                                <td><SellLoot session={session} line={line} /></td>
+                            </tr>
                         ))}
-                    </TableBody>
-                </Table></TableContainer>
+                    </tbody>
+                </FarmingTable>
             )}
             {session.source === FarmSessionSource.addonTelemetry && <SourceYieldPanel session={session} />}
             {session.coinMovement && <CoinMovementPanel movement={session.coinMovement} />}
             {session.cash.length > 0 && (
-                <TableContainer><Table size='small' aria-label={text.cashLabel} sx={scrollTableSx}>
-                    <TableHead>
-                        <TableRow>{text.cashColumns.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
-                    </TableHead>
-                    <TableBody>
+                <FarmingTable label={text.cashLabel}>
+                    <thead>
+                        <tr>{text.cashColumns.map(h => <th key={h} scope='col'>{h}</th>)}</tr>
+                    </thead>
+                    <tbody>
                         {session.cash.map((cash, index) => (
-                            <TableRow key={index}>
-                                <TableCell>{formatInstant(cash.at, common.unknown, locale)}</TableCell>
-                                <TableCell>{cashKindLabels(labels)[cash.kind]}</TableCell>
-                                <TableCell>
+                            <tr key={index}>
+                                <td>{formatInstant(cash.at, common.unknown, locale)}</td>
+                                <td>{cashKindLabels(labels)[cash.kind]}</td>
+                                <td>
                                     {cash.kind === FarmCashKind.cost && cash.costCategory !== undefined && cash.costCategory !== null ? costCategoryLabels(labels)[cash.costCategory] : ''}
                                     {cash.kind === FarmCashKind.sale && cash.channel !== undefined && cash.channel !== null ? fillTemplate(text.saleDetail, { quantity: cash.quantity ?? '', item: session.loot.find(line => line.itemId === cash.itemId)?.itemName ?? text.itemFallback, channel: saleChannelLabels(labels)[cash.channel] }) : ''}
                                     {cash.description ? ` ${cash.description}` : ''}
-                                </TableCell>
-                                <TableCell>{formatSignedCopper(cash.kind === FarmCashKind.cost ? -cash.amount : cash.amount, true, locale)}</TableCell>
-                            </TableRow>
+                                </td>
+                                <td>{formatSignedCopper(cash.kind === FarmCashKind.cost ? -cash.amount : cash.amount, true, locale)}</td>
+                            </tr>
                         ))}
-                    </TableBody>
-                </Table></TableContainer>
+                    </tbody>
+                </FarmingTable>
             )}
             {session.notes.length > 0 && (
-                <Box component='ul' sx={{ m: 0, pl: 3 }}>
-                    {session.notes.map((note, index) => <Typography key={index} component='li' variant='body2'>{formatInstant(note.at, common.unknown, locale)}: {note.text}</Typography>)}
-                </Box>
+                <ul className='session-list__notes'>
+                    {session.notes.map((note, index) => <li key={index}>{formatInstant(note.at, common.unknown, locale)}: {note.text}</li>)}
+                </ul>
             )}
-        </Box>
+        </div>
     );
-};
+});
 
 type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterNames; names?: ItemNames; floors?: readonly SessionVendorFloor[]; markers?: readonly BuildMarker[] };
 
@@ -193,12 +187,12 @@ const SessionIdentityCells = ({ session, characters }: { session: FarmSessionVie
     const sourceLabel = importedSourceLabels(text)[session.source];
     const character = session.source === FarmSessionSource.lootAppraiserReloaded ? text.notLinked : characters.nameOf(session.characterId);
     return <>
-        <TableCell component='th' scope='row'>
+        <th scope='row'>
             {formatInstant(session.startedAt, common.unknown, locale)}
-            {session.isSample && <Chip size='small' variant='outlined' label={text.sampleChip} sx={{ ml: 1 }} />}
-            {sourceLabel && <Chip size='small' variant='outlined' label={sourceLabel} sx={{ ml: 1 }} />}
-        </TableCell>
-        <TableCell>{character}</TableCell>
+            {session.isSample && <Chip className='session-list__chip session-list__chip--inline' label={text.sampleChip} />}
+            {sourceLabel && <Chip className='session-list__chip session-list__chip--inline' label={sourceLabel} />}
+        </th>
+        <td>{character}</td>
     </>;
 };
 
@@ -219,51 +213,49 @@ const SessionTable = ({ sessions, characters, names, floors, markers, samples = 
     const titleId = samples ? 'sample-sessions-title' : 'sessions-title';
 
     return (
-        <Paper variant='outlined' component='section' aria-labelledby={titleId} sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1 }}>
-            <Typography id={titleId} variant='h2' component='h2'>{samples ? text.sampleTitle : text.title}</Typography>
-            {sessions.length === 0 ? <Typography color='text.secondary'>{text.noEnded}</Typography> : (
-                <TableContainer>
-                    <Table size='small' aria-label={samples ? text.sampleTable : text.table} sx={scrollTableSx}>
-                        <TableHead>
-                            <TableRow>{text.columns.map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
-                        </TableHead>
-                        <TableBody>
+        <Surface as='section' aria-labelledby={titleId} className='session-list'>
+            <h2 id={titleId} className='session-list__title'>{samples ? text.sampleTitle : text.title}</h2>
+            {sessions.length === 0 ? <p className='session-list__secondary'>{text.noEnded}</p> : (
+                <FarmingTable label={samples ? text.sampleTable : text.table}>
+                        <thead>
+                            <tr>{text.columns.map(h => <th key={h} scope='col'>{h}</th>)}</tr>
+                        </thead>
+                        <tbody>
                             {sessions.map(session => {
                                 const id = session.id.toString();
                                 const isOpen = expanded === id;
                                 return (
                                     <Fragment key={id}>
-                                        <TableRow>
+                                        <tr>
                                             <SessionIdentityCells session={session} characters={characters} />
-                                            <TableCell>{session.routeName ?? text.noRoute}</TableCell>
-                                            <TableCell>{formatDuration(session.activeSeconds, common.unknown)}</TableCell>
-                                            <TableCell>{realizedNetLabel(session, common.unknown, locale)}</TableCell>
-                                            <TableCell>
+                                            <td>{session.routeName ?? text.noRoute}</td>
+                                            <td>{formatDuration(session.activeSeconds, common.unknown)}</td>
+                                            <td>{realizedNetLabel(session, common.unknown, locale)}</td>
+                                            <td>
                                                 {formatOptionalCopper(session.provisionalLootCopper, common.unknown, locale)}
-                                                {session.unpricedLootLines > 0 && <Chip size='small' color='warning' variant='outlined' label={fillTemplate(text.unpriced, { count: session.unpricedLootLines })} sx={{ ml: 1 }} />}
-                                            </TableCell>
-                                            <TableCell>{formatRate(session.realizedCopperPerHour, common.unknown, locale)}</TableCell>
-                                            <TableCell>
+                                                {session.unpricedLootLines > 0 && <Chip className='session-list__chip session-list__chip--warning session-list__chip--inline' label={fillTemplate(text.unpriced, { count: session.unpricedLootLines })} />}
+                                            </td>
+                                            <td>{formatRate(session.realizedCopperPerHour, common.unknown, locale)}</td>
+                                            <td>
                                                 {formatRate(session.expectedCopperPerHour, common.unknown, locale)}
                                                 <SessionRateMarkers session={session} markers={markers} />
-                                            </TableCell>
-                                            <TableCell><Button size='small' aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? undefined : id)}>{isOpen ? text.hide : text.details}</Button></TableCell>
-                                        </TableRow>
+                                            </td>
+                                            <td><Button size='small' variant='ghost' aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? undefined : id)}>{isOpen ? text.hide : text.details}</Button></td>
+                                        </tr>
                                         {isOpen && (
-                                            <TableRow>
-                                                <TableCell colSpan={text.columns.length}><SessionDetail session={session} names={names} minimum={floors?.find(floor => floor.sessionId.toString() === id)?.minimum} /></TableCell>
-                                            </TableRow>
+                                            <tr>
+                                                <td colSpan={text.columns.length}><SessionDetail session={session} names={names} minimum={floors?.find(floor => floor.sessionId.toString() === id)?.minimum} /></td>
+                                            </tr>
                                         )}
                                     </Fragment>
                                 );
                             })}
-                        </TableBody>
-                    </Table>
-                </TableContainer>
+                        </tbody>
+                    </FarmingTable>
             )}
-            <Typography variant='caption' color='text.secondary'>
+            <span className='session-list__caption'>
                 {text.expectedNote}
-            </Typography>
-        </Paper>
+            </span>
+        </Surface>
     );
 };

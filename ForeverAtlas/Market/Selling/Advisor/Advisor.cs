@@ -115,7 +115,7 @@ public record SellAdvice(
         var quotes = await LoadPrices(stacks, models);
         var fees = await AuctionFeeEstimates.Load(workspaceId, preferences, models, snapshot.Now, catalog);
         var prices = new PriceBook(quotes, fees,
-            preferences.VendorPrices.ToDictionary(price => (price.Market, price.ItemId)));
+            preferences.VendorPrices.ToDictionary(price => (price.Market?.Value ?? string.Empty, price.ItemId?.Value ?? 0)));
         var threshold = preferences.Threshold with { IncludeFixture = allowFixture && preferences.Threshold.IncludeFixture };
 
         var rows = stacks.Select(stack =>

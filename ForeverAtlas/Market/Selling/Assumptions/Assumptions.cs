@@ -1,9 +1,11 @@
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Market.Selling.Assumptions;
 
@@ -39,12 +41,12 @@ public record AuctionFeeAssumptions(int CutBasisPoints, string DepositModel, int
 }
 
 [Command]
-public record SetAuctionFeeAssumptions(WorkspaceId WorkspaceId, int CutBasisPoints, string DepositModel, int DepositBasisPoints, long FlatDepositCopper)
+public record SetAuctionFeeAssumptions(WorkspaceId WorkspaceId, AuctionBasisPoints CutBasisPoints, AuctionDepositModel DepositModel, AuctionBasisPoints DepositBasisPoints, Copper FlatDepositCopper)
 {
     public Result<SellPreferencesId, ValidationResult> Provide(WorkspaceContents? workspace) => SellPreferencesId.Active(WorkspaceId, workspace);
 
     public EventForEventSourceId Handle(SellPreferencesId id) => new(id,
-        new AuctionFeeAssumptionsSet(new(CutBasisPoints, DepositModel, DepositBasisPoints, FlatDepositCopper)));
+        new AuctionFeeAssumptionsSet(new(CutBasisPoints?.Value ?? 0, DepositModel.Value, DepositBasisPoints?.Value ?? 0, FlatDepositCopper?.Value ?? 0L)));
 }
 
 public class SetAuctionFeeAssumptionsValidator : CommandValidator<SetAuctionFeeAssumptions>
@@ -52,16 +54,24 @@ public class SetAuctionFeeAssumptionsValidator : CommandValidator<SetAuctionFeeA
     public SetAuctionFeeAssumptionsValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.CutBasisPoints).InclusiveBetween(0, AuctionFeeAssumptions.BasisPointScale);
-        RuleFor(command => command.DepositModel).Must(model => model is AuctionFeeAssumptions.VendorValue or AuctionFeeAssumptions.Flat or AuctionFeeAssumptions.None);
-        RuleFor(command => command.DepositBasisPoints).InclusiveBetween(0, AuctionFeeAssumptions.BasisPointScale);
-        RuleFor(command => command.FlatDepositCopper).InclusiveBetween(0L, AuctionFeeAssumptions.MaximumFlatDeposit);
+        RuleFor(command => command.CutBasisPoints == null ? 0 : command.CutBasisPoints.Value)
+            .InclusiveBetween(0, AuctionFeeAssumptions.BasisPointScale)
+            .OverridePropertyName(nameof(SetAuctionFeeAssumptions.CutBasisPoints));
+        RuleFor<AuctionDepositModel>(command => command.DepositModel).Must(model => model?.Value is AuctionFeeAssumptions.VendorValue or AuctionFeeAssumptions.Flat or AuctionFeeAssumptions.None);
+        RuleFor(command => command.DepositBasisPoints == null ? 0 : command.DepositBasisPoints.Value)
+            .InclusiveBetween(0, AuctionFeeAssumptions.BasisPointScale)
+            .OverridePropertyName(nameof(SetAuctionFeeAssumptions.DepositBasisPoints));
+        RuleFor(command => command.FlatDepositCopper == null ? 0L : command.FlatDepositCopper.Value)
+            .InclusiveBetween(0L, AuctionFeeAssumptions.MaximumFlatDeposit)
+            .OverridePropertyName(nameof(SetAuctionFeeAssumptions.FlatDepositCopper));
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("auction-fee-assumptions-set")]
 public record AuctionFeeAssumptionsSet(AuctionFeeAssumptions Assumptions);
 
 /// <summary>Undo removed the workspace's first custom assumptions, leaving the defaults in effect.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("auction-fee-assumptions-cleared")]
 public record AuctionFeeAssumptionsCleared;

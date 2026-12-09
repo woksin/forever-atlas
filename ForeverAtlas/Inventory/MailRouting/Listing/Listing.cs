@@ -29,6 +29,9 @@ public record MailRoutingRule(
     public static ISubject<IEnumerable<MailRoutingRule>> MailRoutingRulesInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<MailRoutingRule>(rule => rule.WorkspaceId == workspaceId);
 
+    public static async Task<MailRoutingRule?> MailRoutingRuleByIdInWorkspace(MailRoutingRuleId id, WorkspaceId workspaceId, IReadModels rm) =>
+        await rm.GetInstanceById<MailRoutingRule>(id.Value) is { } rule && rule.WorkspaceId == workspaceId ? rule : null;
+
     public static MailRoutingRule Reduce(MailRoutingRuleDefined defined, MailRoutingRule? current, EventContext context) =>
         current ?? new(new MailRoutingRuleId(Guid.Parse(context.EventSourceId.Value)), defined.WorkspaceId, defined.Name, defined.Match,
             defined.ItemIds, defined.PlanId, defined.DestinationId, defined.KeepOnSource, defined.Priority, context.Occurred);

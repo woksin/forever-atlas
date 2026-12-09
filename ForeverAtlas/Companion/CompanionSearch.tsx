@@ -4,7 +4,8 @@
 import { useState } from 'react';
 import type { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Link, Stack, TextField } from '@mui/material';
+import { AtlasLink } from '../Design/AtlasLink';
+import { LabeledTextInput } from '../Design/LabeledTextInput';
 import { QueryState } from '../Design/QueryState';
 import { useDebounced } from '../Design/useDebounced';
 import { SearchScope } from '../Layout/Search/SearchScope';
@@ -12,6 +13,7 @@ import { minimumTermLength, searchInput } from '../Layout/Search/searchInput';
 import { SearchWorkspace, type SearchHit, type WorkspaceSearch } from '../Workspaces/Search/Finding/Finding';
 import { companionItemPath } from './companionRoutes';
 import { companionText } from './companionText';
+import './CompanionStrip.css';
 
 interface SearchScopeProps {
     workspaceId: Guid;
@@ -26,16 +28,16 @@ const hasItemId = (hit: SearchHit): hit is SearchHit & { itemId: number } => hit
 const SearchResults = ({ workspaceId, marketKey, term }: SearchScopeProps & { term: string }) => {
     const text = useTranslation(companionText);
     const [query] = SearchWorkspace.use({ workspaceId, term, scope: SearchScope.Item, offset: 0, limit: 5 });
-    const answer = query.data;
+    const answer = query.isReady && query.hasData ? query.data : undefined;
     const current = isCurrentItemSearch(answer, workspaceId, term);
     const hits = (current ? answer?.groups ?? [] : []).flatMap(group => group.hits).filter(hasItemId);
     return <QueryState {...query} hasData={current && query.hasData} isEmpty={hits.length === 0} emptyMessage={text.noMatches}>
-        <Box component='ul' sx={{ m: 0, pl: 3 }}>
+        <ul className='companion-strip__list'>
             {hits.map(hit => <li key={hit.key}>
-                <Link href={companionItemPath(hit.itemId, workspaceId.toString(), marketKey)} target='_blank' rel='noopener noreferrer'>{hit.name}</Link>
+                <AtlasLink href={companionItemPath(hit.itemId, workspaceId.toString(), marketKey)} target='_blank' rel='noopener noreferrer'>{hit.name}</AtlasLink>
                 {hit.isSample && ` · ${text.sample}`}
             </li>)}
-        </Box>
+        </ul>
     </QueryState>;
 };
 
@@ -44,9 +46,9 @@ export const CompanionSearch = ({ workspaceId, marketKey }: SearchScopeProps) =>
     const [input, setInput] = useState('');
     const term = searchInput(input).boundedTerm;
     const debounced = useDebounced(term, 250);
-    return <Stack component='search' spacing={1}>
-        <TextField id='strip-item-search' type='search' label={text.search} value={input} onChange={event => setInput(event.target.value)} fullWidth />
+    return <div role='search' className='companion-strip__search'>
+        <LabeledTextInput type='search' label={text.search} value={input} onChange={setInput} />
         {term === debounced && term.length >= minimumTermLength &&
             <SearchResults key={term} workspaceId={workspaceId} marketKey={marketKey} term={term} />}
-    </Stack>;
+    </div>;
 };

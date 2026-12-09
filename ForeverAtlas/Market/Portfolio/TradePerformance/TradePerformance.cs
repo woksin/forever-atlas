@@ -65,7 +65,7 @@ public record TradePerformance(string FromDate, string ThroughDate, IEnumerable<
         var characters = rm.Observe<CharacterDetail>(character => character.WorkspaceId == workspaceId && character.RetiredAt == null);
         return rm.Observe<Position>(position => position.WorkspaceId == workspaceId)
             .Publish(positions => Observable.CombineLatest(
-                positions, positions.Select(HeldMarkets).DistinctUntilChanged((left, right) => left.SequenceEqual(right))
+                positions, positions.Select(HeldMarkets).DistinctUntilChanged(EqualityComparer<MarketKey[]>.Create((left, right) => left.SequenceEqual(right)))
                     .Select(markets => ObservePrices(markets, rm)).Switch(),
                 characters, history, Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (holdings, prices, roster, cash, _) => TradingPerformanceMath.Build(days, zone, clock.GetUtcNow(), holdings, prices, roster, cash)))
@@ -149,7 +149,7 @@ internal static class TradingPerformanceMath
             MarketScope.Known(positions[line.PositionId].MarketKey), line.Trade.ItemId, line.Trade.ItemName.Trim(), line.Trade.Side,
             line.Trade.Quantity, Math.Abs((decimal)line.Trade.SignedCopper), line.Trade.At, line.PositionId.Value, line.Index))
         .Concat(history.Invoices.Select(invoice => new Movement(
-            MarketScope.Of(invoice.CharacterId, roster.GetValueOrDefault(invoice.CharacterId)), invoice.ItemId, invoice.ItemName?.Trim() ?? string.Empty,
+            MarketScope.Of(invoice.CharacterId, roster.GetValueOrDefault(invoice.CharacterId)), invoice.ItemId?.Value, invoice.ItemName?.Trim() ?? string.Empty,
             invoice.Kind == AuctionMailKind.Purchase ? TradeSide.Buy : TradeSide.Sell,
             invoice.Quantity, invoice.GrossCopper, invoice.ObservedAt, invoice.Id.Value, 0,
             new(invoice.GrossCopper, invoice.FeeCopper, invoice.DepositCopper, invoice.SignedCopper))))

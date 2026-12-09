@@ -1,0 +1,169 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.character-comparison {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+}
+
+.character-comparison__title {
+    margin: 0;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
+}
+
+.character-comparison__heading {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.character-comparison__subheading {
+    margin: 0;
+    font-weight: 600;
+}
+
+.character-comparison__note,
+.character-comparison__status {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.character-comparison__text {
+    margin: 0;
+}
+
+.character-comparison__selection {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.character-comparison__chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.character-comparison__chips > * {
+    max-inline-size: 100%;
+}
+
+.character-comparison__section {
+    display: flex;
+    flex-direction: column;
+}
+
+.character-comparison__preview {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.character-comparison__what-if[data-cratis-part='root'] {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 12px;
+}
+
+.character-comparison__pickers {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.character-comparison__evidence {
+    margin-block: 0;
+    padding-inline-start: 20px;
+    overflow-wrap: anywhere;
+}
+
+.observation-age {
+    font-size: var(--cratis-font-size-xs);
+    color: var(--cratis-text-color-secondary);
+}
+
+.character-comparison__caption {
+    font-size: var(--cratis-font-size-xs);
+}
+
+.character-comparison__caption--secondary {
+    color: var(--cratis-text-color-secondary);
+}
+
+@media (min-width: 600px) {
+    .character-comparison__what-if[data-cratis-part='root'] {
+        padding: 16px;
+    }
+}
+
+@media (min-width: 900px) {
+    .character-comparison__pickers {
+        flex-direction: row;
+    }
+}
+
+.character-comparison__add,
+.character-comparison__picker {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    inline-size: 100%;
+}
+
+.character-comparison__picker {
+    min-inline-size: 140px;
+}
+
+@media (min-width: 600px) {
+    .character-comparison__add {
+        inline-size: 320px;
+    }
+}
+
+.character-comparison-scroll {
+    max-inline-size: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 4px;
+}
+
+.character-comparison-table {
+    inline-size: 100%;
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: 0.929em;
+    line-height: 1.43;
+}
+
+.character-comparison-table :is(th, td) {
+    padding: 6px 16px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: left;
+    font-weight: normal;
+    vertical-align: top;
+    overflow-wrap: anywhere;
+}
+
+.character-comparison-table th[scope='col'] {
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.character-comparison-table tr > th:first-of-type {
+    inline-size: 128px;
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background-color: var(--cratis-surface-card, Canvas);
+}
+
+:root[data-density='compact'] .character-comparison-table :is(th, td) {
+    padding-block: 2px;
+}
+
+:root[data-density='relaxed'] .character-comparison-table :is(th, td) {
+    padding-block: 14px;
+}

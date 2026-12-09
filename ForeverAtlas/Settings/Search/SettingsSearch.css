@@ -1,0 +1,33 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.settings-search {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.settings-search__title {
+    margin: 0;
+    font-size: 1.285em;
+}
+
+.settings-search__status {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
+
+.settings-search__results {
+    margin: 0;
+    padding-inline-start: 24px;
+}
+
+.settings-search__result {
+    margin-block-end: 8px;
+}
+
+.settings-search__description {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}

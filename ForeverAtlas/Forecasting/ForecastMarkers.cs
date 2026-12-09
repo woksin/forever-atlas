@@ -11,10 +11,10 @@ namespace ForeverAtlas.Forecasting;
 /// </summary>
 public static class ForecastMarkers
 {
-    internal static async Task<IEnumerable<ContentTimelineEntry>> GetTimeline(MarketKey market, IReadModels readModels) =>
+    internal static async Task<IEnumerable<ContentTimelineEntry>> GetTimeline(ForecastSeriesKey market, IReadModels readModels) =>
         market == FixturePriceHistorySource.Market ? await readModels.GetInstances<ContentTimelineEntry>() : [];
 
-    internal static async Task<IEnumerable<ContentTimelineEntry>> GetForecastTimeline(MarketKey market, IReadModels readModels)
+    internal static async Task<IEnumerable<ContentTimelineEntry>> GetForecastTimeline(ForecastSeriesKey market, IReadModels readModels)
     {
         if (market == FixturePriceHistorySource.Market)
             return (await readModels.GetInstances<ContentTimelineEntry>()).Where(fact => fact.IsFixture);
@@ -28,7 +28,7 @@ public static class ForecastMarkers
             .Where(fact => !fact.IsFixture && announcements.ContainsKey(fact.AnnouncementId));
     }
 
-    internal static (string Region, string Ruleset)? ObservedScope(MarketKey market)
+    internal static (string Region, string Ruleset)? ObservedScope(ForecastSeriesKey market)
     {
         var parts = market?.Value?.Split(':', 4);
         if (parts is not { Length: 4 } || parts[0] != "market" || parts[1] != "observed") return null;

@@ -1,21 +1,18 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
 using ForeverAtlas.Agenda.Reminders;
 using ForeverAtlas.Agenda.Reminders.Advancing;
 using ForeverAtlas.Agenda.Reminders.Completing;
-using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Reminders.Snoozing;
 using ForeverAtlas.Agenda.Timers;
-using ForeverAtlas.Agenda.Timers.Listing;
 using ForeverAtlas.Agenda.Timers.Removing;
 using ForeverAtlas.Agenda.Timers.Setting;
 using ForeverAtlas.Characters.Roster.Detail;
-using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Changes.BulkEditing;
+using ForeverAtlas.Workspaces.Changes.UndoingGroup;
 using ForeverAtlas.Workspaces.Workspace;
 
 namespace ForeverAtlas.Today.WelcomeBack.Reconciling;
@@ -31,7 +28,7 @@ public record ReconcileAgenda(WorkspaceId WorkspaceId, ReturnReminderSelection[]
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
     public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(WorkspaceContents? workspace,
-        IDecisionReads reads, TimeProvider clock)
+        TimeProvider clock, ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         if (workspace is not { IsDeleted: false, IsDemo: false }) return Missing("Workspace");
         var events = new List<EventForEventSourceId>();
@@ -39,11 +36,12 @@ public record ReconcileAgenda(WorkspaceId WorkspaceId, ReturnReminderSelection[]
         var timers = Timers ?? [];
         var now = clock.GetUtcNow();
         if (reminders.Any(row => row is null) || timers.Any(row => row is null) ||
-            !ApplyBulkEdit.ValidIds([.. reminders.Select(row => row.Id), .. timers.Select(row => row.Id)]))
+            !ValidIds([.. reminders.Select(row => row.Id), .. timers.Select(row => row.Id)]))
             return ValidationResult.Error("Choose a valid bulk edit of up to 25 changes.", [nameof(Reminders), nameof(Timers)]);
         if (RedateTo is { } date && date <= now)
             return ValidationResult.Error("Choose a future date and time.", [nameof(RedateTo)]);
 
+        var reads = new ReconcileAgendaDependencies(pipeline, cancellationToken);
         foreach (var row in reminders)
         {
             var result = await ReconcileReminder(row, workspace, reads, now);
@@ -56,16 +54,35 @@ public record ReconcileAgenda(WorkspaceId WorkspaceId, ReturnReminderSelection[]
             if (result.TryGetError(out var problem)) return problem;
             if (result.TryGetResult(out var change)) events.Add(change);
         }
-        return ApplyBulkEdit.Record(WorkspaceId, events);
+        return Record(events);
     }
 
-    async Task<Result<EventForEventSourceId, ValidationResult>> ReconcileReminder(ReturnReminderSelection row,
-        WorkspaceContents workspace, IDecisionReads reads, DateTimeOffset now)
+    // The facts are on the reminders' and timers' own streams; the marker on the workspace stream names them.
+    Result<IEnumerable<EventForEventSourceId>, ValidationResult> Record(List<EventForEventSourceId> events)
     {
-        var reminder = (await reads.Get<Reminder>(row.Id)).Instance;
+        if (events.Count == 0) return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([]);
+        // Not reached while the selection is capped; worded and placed as the shared bulk edit always refused it.
+        if (events.Count > UndoChanges.MaximumChanges)
+            return ValidationResult.Error("Choose a valid bulk edit of up to 25 changes.", ["Action"]);
+
+        var group = Guid.NewGuid();
+        var streams = events.Select(entry => Guid.Parse(entry.EventSourceId.Value)).Where(id => id != WorkspaceId.Value).Distinct().ToArray();
+        return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(
+        [
+            .. events.Select(entry => entry with { Tags = [BulkEditRecorded.TagFor(group)] }),
+            new(WorkspaceId, new BulkEditRecorded(group, events.Count, streams))
+        ]);
+    }
+
+    static bool ValidIds(Guid[] ids) =>
+        ids.Length > 0 && ids.Length <= UndoChanges.MaximumChanges && !ids.Contains(Guid.Empty) && ids.Distinct().Count() == ids.Length;
+
+    async Task<Result<EventForEventSourceId, ValidationResult>> ReconcileReminder(ReturnReminderSelection row,
+        WorkspaceContents workspace, ReconcileAgendaDependencies reads, DateTimeOffset now)
+    {
+        var reminder = await reads.ReminderAt(row.Id);
         if (reminder is not { CompletedAt: null } || reminder.WorkspaceId != WorkspaceId) return Missing("Reminder");
-        var owner = reminder.CharacterId is { } character
-            ? (await reads.Get<CharacterDirectoryEntry>(character.Value)).Instance : null;
+        var owner = reminder.CharacterId is { } character ? await reads.ReminderOwnerAt(character) : null;
         if (!ReminderOwner.CanAct(reminder, workspace, owner)) return Missing("Reminder");
         var due = reminder.SnoozedUntil ?? reminder.DueAt;
         if (due > now || !SameInstant(row.ExpectedDueAt, due) ||
@@ -79,9 +96,9 @@ public record ReconcileAgenda(WorkspaceId WorkspaceId, ReturnReminderSelection[]
     }
 
     async Task<Result<EventForEventSourceId, ValidationResult>> ReconcileTimer(ReturnTimerSelection row,
-        WorkspaceContents workspace, IDecisionReads reads, DateTimeOffset now)
+        WorkspaceContents workspace, ReconcileAgendaDependencies reads, DateTimeOffset now)
     {
-        var timer = (await reads.Get<CharacterTimer>(row.Id)).Instance;
+        var timer = await reads.TimerAt(row.Id);
         if (timer is not { IsRemoved: false, Source: TimerSource.Manual, SharedGroup: null } || timer.WorkspaceId != WorkspaceId ||
             await Member(timer.CharacterId.Value, workspace, reads) is null) return Missing("Editable timer");
         if (timer.ReadyAt is not { } ready || ready > now || !SameInstant(row.ReadyAt, ready) ||
@@ -98,8 +115,8 @@ public record ReconcileAgenda(WorkspaceId WorkspaceId, ReturnReminderSelection[]
         return problem!;
     }
 
-    async Task<CharacterDetail?> Member(Guid id, WorkspaceContents workspace, IDecisionReads reads) =>
-        workspace.CharacterIds.Contains(id) && (await reads.Get<CharacterDetail>(id)).Instance is { RetiredAt: null } character &&
+    async Task<CharacterDetail?> Member(Guid id, WorkspaceContents workspace, ReconcileAgendaDependencies reads) =>
+        workspace.CharacterIds.Contains(id) && (await reads.TimerCharacterAt(id)) is { RetiredAt: null } character &&
         character.WorkspaceId == WorkspaceId ? character : null;
 
     static ValidationResult Missing(string type) => ValidationResult.Error($"{type} not found in this workspace.", [nameof(WorkspaceId)]);

@@ -1,4 +1,4 @@
-import { defineTranslations } from '@cratis/arc.react';
+import { defineTranslations } from '@cratis/arc/localization';
 
 export const gatheringNodeText = defineTranslations('en', {
     title: 'Own gathering log', empty: 'No confirmed gathering receipts observed yet.',

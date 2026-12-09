@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import type { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Chip, Stack, Typography } from '@mui/material';
+import { Tag } from '@cratis/components/Display';
 import { useNow } from '../Agenda/useNow';
 import { useSelectedMarket } from '../Market/useSelectedMarket';
 import { marketText } from '../Market/marketText';
@@ -17,12 +17,13 @@ import { CompanionFarmClock } from './CompanionFarmClock';
 import { CompanionPrices } from './CompanionPrices';
 import { CompanionSearch } from './CompanionSearch';
 import { companionText } from './companionText';
+import './CompanionStrip.css';
 
 const QuietHours = ({ workspaceId, now }: { workspaceId: Guid; now: Date }) => {
     const text = useTranslation(companionText);
     const [query] = NotificationDeliveryForWorkspace.use({ workspaceId });
     const policy = query.isAuthorized && query.isSuccess && query.data.find(row => row.id.toString() === workspaceId.toString());
-    return policy && isQuietTime(policy, now) ? <Typography color='text.secondary'>{text.quiet}</Typography> : null;
+    return policy && isQuietTime(policy, now) ? <p className='companion-strip__secondary'>{text.quiet}</p> : null;
 };
 
 const StripContent = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
@@ -31,18 +32,18 @@ const StripContent = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: bool
     const { selected: market, isLoading, isFailed } = useSelectedMarket();
     const now = useNow();
     return <>
-        {isDemo && <Chip label={text.demo} color='warning' sx={{ alignSelf: 'flex-start' }} />}
+        {isDemo && <Tag value={text.demo} severity='warn' className='companion-strip__demo' />}
         <QuietHours workspaceId={workspaceId} now={now} />
         <CompanionAgenda workspaceId={workspaceId} now={now} />
         <CompanionFarmClock workspaceId={workspaceId} />
         <CompanionSearch workspaceId={workspaceId} marketKey={market?.key} />
         {market ? <CompanionPrices key={market.key} workspaceId={workspaceId} market={market} now={now} isDemo={isDemo} /> : (
-            <Stack component='section' aria-labelledby='strip-prices' spacing={0.5}>
-                <Typography id='strip-prices' component='h2' variant='h6'>{text.prices}</Typography>
-                <Typography role='status' color='text.secondary'>
+            <section aria-labelledby='strip-prices' className='companion-strip__section'>
+                <h2 id='strip-prices' className='companion-strip__heading'>{text.prices}</h2>
+                <p role='status' className='companion-strip__secondary'>
                     {isFailed ? marketMessages.marketsFailed : isLoading ? text.loadingMarket : text.noMarket}
-                </Typography>
-            </Stack>
+                </p>
+            </section>
         )}
     </>;
 };
@@ -60,12 +61,12 @@ export const CompanionStripPage = () => {
         return () => { document.title = previousTitle; };
     }, [text.title]);
 
-    return <Stack component='main' aria-labelledby='strip-title' spacing={2} sx={{ maxWidth: '28rem', mx: 'auto', p: 2, overflowWrap: 'anywhere' }}>
-        <Typography component='h1' id='strip-title' variant='h5'>{text.title}</Typography>
+    return <main aria-labelledby='strip-title' className='companion-strip'>
+        <h1 id='strip-title' className='companion-strip__title'>{text.title}</h1>
         {workspace && !isFailed ? <StripContent key={workspace.id.toString()} workspaceId={workspace.id} isDemo={workspace.isDemo} /> : (
-            <Typography role='status' color='text.secondary'>
+            <p role='status' className='companion-strip__secondary'>
                 {isFailed ? text.workspaceFailed : isLoading ? text.loadingWorkspace : text.noWorkspace}
-            </Typography>
+            </p>
         )}
-    </Stack>;
+    </main>;
 };

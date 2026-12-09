@@ -1,3 +1,5 @@
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+
 namespace ForeverAtlas.Characters.Roster.Roles;
 
 /// <summary>A role the player assigns, never inferred from observations.</summary>
@@ -10,6 +12,7 @@ public enum CharacterRole
 }
 
 /// <summary>The player's complete role set, recorded on the character. An empty set clears the assignment.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("character-roles-set")]
 public record CharacterRolesSet(CharacterRole[] Roles)
 {

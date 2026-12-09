@@ -4,6 +4,7 @@ using Cratis.Monads;
 using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Characters.Journal.Deleting;
 
@@ -18,5 +19,6 @@ public record DeleteJournalNote(WorkspaceId WorkspaceId, JournalNoteId NoteId) :
             : ValidationResult.Error("That journal note is no longer in this workspace.", [nameof(NoteId)], reasonDetail: "missing");
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("character-journal-note-deleted")]
 public record JournalNoteDeleted(JournalNoteId Id);

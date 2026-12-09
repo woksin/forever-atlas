@@ -2,9 +2,11 @@ using System.Reactive.Linq;
 using Cratis.Arc.Chronicle.ReadModels;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import.LootAddons.Reading;
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("character-loot-addon-evidence-recorded")]
 public sealed record CharacterLootAddonEvidenceRecorded(WorkspaceId WorkspaceId, LootAddonEntry[] Entries);
 
@@ -19,12 +21,6 @@ public sealed record CharacterLootAddonHistory(CharacterId Id, WorkspaceId Works
     public static ISubject<IEnumerable<CharacterLootAddonHistory>> LootAddonHistoryForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         models.Observe<CharacterLootAddonHistory>(row => row.WorkspaceId == workspaceId && row.Id == characterId);
 
-    public static ISubject<IEnumerable<LootAddonItemLinks>> LootAddonItemsInWorkspace(WorkspaceId workspaceId, IReadModels models) =>
-        models.Observe<CharacterLootAddonHistory>(row => row.WorkspaceId == workspaceId)
-            .Select(rows => rows.Select(row => new LootAddonItemLinks(row.Id, row.WorkspaceId,
-                [.. row.Entries.Where(entry => !entry.IsSoftReserve).Select(entry => entry.ItemId).Distinct()])))
-            .AsLiveQuery();
-
     public static CharacterLootAddonHistory? Reduce(WorkspaceItemRemoved removed, CharacterLootAddonHistory? current) => null;
 
     public static CharacterLootAddonHistory Reduce(CharacterLootAddonEvidenceRecorded recorded, CharacterLootAddonHistory? current, EventContext context) =>
@@ -38,4 +34,12 @@ public sealed record CharacterLootAddonHistory(CharacterId Id, WorkspaceId Works
     }
 }
 
-public sealed record LootAddonItemLinks(CharacterId CharacterId, WorkspaceId WorkspaceId, int[] ItemIds);
+[ReadModel]
+public sealed record LootAddonItemLinks(CharacterId CharacterId, WorkspaceId WorkspaceId, int[] ItemIds)
+{
+    public static ISubject<IEnumerable<LootAddonItemLinks>> LootAddonItemsInWorkspace(WorkspaceId workspaceId, IReadModels models) =>
+        models.Observe<CharacterLootAddonHistory>(row => row.WorkspaceId == workspaceId)
+            .Select(rows => rows.Select(row => new LootAddonItemLinks(row.Id, row.WorkspaceId,
+                [.. row.Entries.Where(entry => !entry.IsSoftReserve).Select(entry => entry.ItemId).Distinct()])))
+            .AsLiveQuery();
+}

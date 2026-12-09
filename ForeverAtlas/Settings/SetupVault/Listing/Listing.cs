@@ -5,6 +5,7 @@ using ForeverAtlas.Settings.SetupVault.Removing;
 using ForeverAtlas.Settings.SetupVault.Saving;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Settings.SetupVault.Listing;
 
@@ -32,5 +33,6 @@ public record AddonSetupVault(WorkspaceId Id, AddonSetupEntry[] Entries)
 }
 
 /// <summary>Restore a portable entry, or reinstate an earlier authored revision during undo.</summary>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("addon-setup-restored")]
 public record AddonSetupRestored(WorkspaceId WorkspaceId, Guid EntryId, AddonSetupDetails Details, ulong? Revision = null, ulong? PreviousRevision = null);

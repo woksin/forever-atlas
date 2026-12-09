@@ -2,16 +2,17 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { fillTemplate } from '../../../Localization/fillTemplate';
-import { Alert, Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Surface } from '@cratis/components/Common';
+import { Message, ProgressSpinner, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
+import { fillTemplate } from '../../../Localization/fillTemplate';
+import { designText } from '../../../Design/designText';
 import { ImpactForFact, ImpactNode } from './Graph';
 import { ImpactRelationKind } from '../ImpactRelationKind';
 import { ContentSubjectKind } from '../../ContentSubjectKind';
 import { subjectKindLabels } from '../../labels';
 import { contentText, ContentText } from '../../contentText';
-import { QueryState } from '../../../Design/QueryState';
-import { panelPadding, scrollTableSx } from '../../../Design/responsive';
+import '../../ContentReadViews.css';
 
 const relationLabels = (text: ContentText['impact']['relations']): Record<ImpactRelationKind, string> => ({
     [ImpactRelationKind.inputOf]: text.inputOf,
@@ -36,73 +37,89 @@ const distanceLabel = (text: ContentText['impact'], distance: number) => (distan
 const NodeRow = ({ node }: { node: ImpactNode }) => {
     const { impact } = useTranslation(contentText);
     return (
-    <Box sx={{ display: 'flex', justifyContent: 'space-between', gap: 1, alignItems: 'baseline', py: 0.5 }}>
-        <Box>
-            <Typography variant='body2'>{node.name ?? impact.notInCatalog}</Typography>
-            <Typography variant='caption' color='text.secondary' sx={{ wordBreak: 'break-all' }}>{node.key}</Typography>
-        </Box>
-        <Chip size='small' variant={node.distance === 0 ? 'filled' : 'outlined'} color={node.distance === 0 ? 'primary' : 'default'} label={distanceLabel(impact, node.distance)} />
-    </Box>
+        <li className='content-impact-node'>
+            <div>
+                <p className='content-read-body'>{node.name ?? impact.notInCatalog}</p>
+                <span className='content-impact-key content-read-secondary'>{node.key}</span>
+            </div>
+            <Tag
+                className={node.distance === 0 ? 'content-read-tag content-read-tag--primary' : 'content-read-tag content-read-tag--outline'}
+                rounded
+                value={distanceLabel(impact, node.distance)}
+            />
+        </li>
     );
 };
 
 /** What a fact touches: the subjects it names and those reached through catalog relations, grouped by type. */
 export const ContentImpactView = ({ factId }: { factId: string }) => {
     const { labels, impact: text } = useTranslation(contentText);
+    const { query } = useTranslation(designText);
+    const [result] = ImpactForFact.use({ factId: Guid.parse(factId) });
+    const { data, isAuthorized, isPerforming, isSuccess } = result;
+    // Match the existing view: refuse first, and keep rendering cached data during a refresh.
+    if (!isAuthorized) return <div role='alert'><Message className='content-read-message' severity='warn' text={query.unauthorized} live={false} /></div>;
+    if (!isPerforming && !isSuccess) return <Message className='content-read-message' severity='error' text={query.failure} />;
+    // The singleton proxy starts with a truthy empty object, not a graph.
+    const impact = data?.factId ? data : undefined;
+    if (isPerforming && !impact) return <ProgressSpinner className='content-impact-loading' aria-label={query.loading} />;
+    if (!impact) return <p className='content-read-secondary' role='status'>{text.missing ?? query.empty}</p>;
+
     const subjectKinds = subjectKindLabels(labels.subjectKind);
     const relations = relationLabels(text.relations);
     const groups = groupsOf(text.groups);
-    const [result] = ImpactForFact.use({ factId: Guid.parse(factId) });
-    const impact = result.data;
-    const names = new Map((impact?.nodes ?? []).map(node => [`${node.kind}:${node.key}`, node.name ?? node.key]));
+    const names = new Map(impact.nodes.map(node => [`${node.kind}:${node.key}`, node.name ?? node.key]));
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!impact} emptyMessage={text.missing}>
-            {impact && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                    {impact.needsRecalculation
-                        ? <Alert severity='info'>{text.verified}</Alert>
-                        : <Alert severity='warning'>{text.notVerified}</Alert>}
-                    <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-                        <Typography variant='body2' color='text.secondary'>{fillTemplate(text.relationsFrom, { label: impact.catalogLabel })}</Typography>
-                        {impact.catalogIsFixture && <Chip size='small' variant='outlined' color='warning' label={text.fixture} />}
-                    </Box>
-                    {impact.unknownSubjects > 0 && (
-                        <Alert severity='warning'>{fillTemplate(text.unknownSubjects, { count: impact.unknownSubjects })}</Alert>
-                    )}
-                    <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-                        {groups.map(group => {
-                            const nodes = impact.nodes.filter(node => node.kind === group.kind);
-                            return (
-                                <Paper key={group.kind} variant='outlined' sx={{ p: panelPadding, flex: '1 1 220px' }}>
-                                    <Typography variant='overline' color='text.secondary'>{group.title} ({nodes.length})</Typography>
-                                    {nodes.length === 0
-                                        ? <Typography variant='body2' color='text.secondary'>{text.noneReached}</Typography>
-                                        : nodes.map(node => <NodeRow key={node.key} node={node} />)}
-                                </Paper>
-                            );
-                        })}
-                    </Box>
-                    {impact.edges.length > 0 && (
-                        <TableContainer component={Paper} variant='outlined'>
-                            <Table size='small' aria-label={text.relationsWalked} sx={scrollTableSx}>
-                                <TableHead>
-                                    <TableRow>{[text.from, text.relation, text.to].map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
-                                </TableHead>
-                                <TableBody>
-                                    {impact.edges.map(edge => (
-                                        <TableRow key={`${edge.from}>${edge.to}>${edge.relation}`}>
-                                            <TableCell component='th' scope='row'>{subjectKinds[edge.fromKind]}: {names.get(`${edge.fromKind}:${edge.from}`) ?? edge.from}</TableCell>
-                                            <TableCell>{relations[edge.relation] ?? text.relations.fallback}</TableCell>
-                                            <TableCell>{subjectKinds[edge.toKind]}: {names.get(`${edge.toKind}:${edge.to}`) ?? edge.to}</TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </TableContainer>
-                    )}
-                </Box>
+        <div className='content-read-stack'>
+            <div role='alert'>
+                <Message
+                    className='content-read-message'
+                    severity={impact.needsRecalculation ? 'info' : 'warn'}
+                    text={impact.needsRecalculation ? text.verified : text.notVerified}
+                    live={false}
+                />
+            </div>
+            <div className='content-read-summary'>
+                <p className='content-read-body content-read-secondary'>{fillTemplate(text.relationsFrom, { label: impact.catalogLabel })}</p>
+                {impact.catalogIsFixture && <Tag className='content-read-tag content-read-tag--outline' rounded severity='warn' value={text.fixture} />}
+            </div>
+            {impact.unknownSubjects > 0 && (
+                <div role='alert'>
+                    <Message className='content-read-message' severity='warn' text={fillTemplate(text.unknownSubjects, { count: impact.unknownSubjects })} live={false} />
+                </div>
             )}
-        </QueryState>
+            <div className='content-impact-groups'>
+                {groups.map(group => {
+                    const nodes = impact.nodes.filter(node => node.kind === group.kind);
+                    return (
+                        <Surface key={group.kind} className='content-read-surface content-read-padded content-impact-group'>
+                            <h4 className='content-read-overline'>{group.title} ({nodes.length})</h4>
+                            {nodes.length === 0
+                                ? <p className='content-read-body content-read-secondary'>{text.noneReached}</p>
+                                : <ul className='content-read-list' role='list'>{nodes.map(node => <NodeRow key={node.key} node={node} />)}</ul>}
+                        </Surface>
+                    );
+                })}
+            </div>
+            {impact.edges.length > 0 && (
+                <Surface className='content-read-surface content-impact-table-scroll' role='region' tabIndex={0} aria-label={text.relationsWalked}>
+                    <table className='content-impact-table' aria-label={text.relationsWalked}>
+                        <thead>
+                            <tr>{[text.from, text.relation, text.to].map(h => <th key={h} scope='col'>{h}</th>)}</tr>
+                        </thead>
+                        <tbody>
+                            {impact.edges.map(edge => (
+                                <tr key={`${edge.from}>${edge.to}>${edge.relation}`}>
+                                    <th scope='row'>{subjectKinds[edge.fromKind]}: {names.get(`${edge.fromKind}:${edge.from}`) ?? edge.from}</th>
+                                    <td>{relations[edge.relation] ?? text.relations.fallback}</td>
+                                    <td>{subjectKinds[edge.toKind]}: {names.get(`${edge.toKind}:${edge.to}`) ?? edge.to}</td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </Surface>
+            )}
+        </div>
     );
 };

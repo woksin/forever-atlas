@@ -2,8 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Box, Button, Typography } from '@mui/material';
-import { Link } from 'react-router-dom';
+import { AtlasLinkButton } from '../Design/AtlasLink';
 import { CharacterComparisonLink } from './Compare/Observing/CharacterComparisonPage';
 import { journalText } from './Journal/journalText';
 import { journalLink } from './Journal/Listing/journalView';
@@ -13,6 +12,7 @@ import { FlightMapsPanel } from './Travel/FlightMaps/FlightMapsPanel';
 import { CharacterDirectory } from './Roster/Directory/CharacterDirectoryPage';
 import { RosterPlanPanel } from './RosterPlan/Comparison/RosterPlanPanel';
 import { charactersText } from './charactersText';
+import './CharactersPage.css';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
 export const CharactersPage = () => {
@@ -20,17 +20,17 @@ export const CharactersPage = () => {
     const journal = useTranslation(journalText);
     const { selected, isLoading } = useSelectedWorkspace();
     return (
-        <Box component='section' sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <Typography variant='h1' component='h1'>{page.title}</Typography>
+        <section className='characters-page'>
+            <h1 className='characters-page__title'>{page.title}</h1>
             {selected ? <>
-                <Button component={Link} to={journalLink(selected.id)} sx={{ alignSelf: 'flex-start' }}>{journal.title}</Button>
+                <AtlasLinkButton to={journalLink(selected.id)} variant='ghost' style={{ alignSelf: 'flex-start' }}>{journal.title}</AtlasLinkButton>
                 <CharacterComparisonLink workspaceId={selected.id} />
                 <CharacterDirectory workspaceId={selected.id.toString()} />
                 <RosterPlanPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <AccountCurrencyTotals workspaceId={selected.id} />
                 <FlightMapsPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <IdentityReviewPanel workspaceId={selected.id} />
-            </> : <Typography color='text.secondary'>{isLoading ? page.loading : page.noWorkspace}</Typography>}
-        </Box>
+            </> : <p className='characters-page__note'>{isLoading ? page.loading : page.noWorkspace}</p>}
+        </section>
     );
 };

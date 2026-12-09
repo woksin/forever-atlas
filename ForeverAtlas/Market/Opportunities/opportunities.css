@@ -1,0 +1,228 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Shared by the screener, the plans and the lab. Text is sized relative to the app body size so the text scale preference applies. */
+
+.opportunities-section {
+    display: grid;
+    gap: 16px;
+    min-inline-size: 0;
+}
+
+.opportunities-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-inline-size: 0;
+}
+
+.opportunities-stack--loose {
+    gap: 16px;
+}
+
+.opportunities-stack--tight {
+    gap: 4px;
+}
+
+.opportunities-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.opportunities-row--between {
+    justify-content: space-between;
+}
+
+.opportunities-row--fields {
+    align-items: stretch;
+}
+
+.opportunities-row--fields > .labeled-field,
+.opportunities-row--fields > button {
+    flex: 1 1 auto;
+}
+
+@media (min-width: 600px) {
+    .opportunities-row--fields {
+        align-items: center;
+    }
+
+    .opportunities-row--fields > .labeled-field,
+    .opportunities-row--fields > button {
+        flex: 0 0 auto;
+    }
+}
+
+.opportunities-text {
+    margin: 0;
+}
+
+.opportunities-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.opportunities-caption {
+    display: block;
+    font-size: var(--cratis-font-size-xs);
+}
+
+.opportunities-strong {
+    font-weight: var(--cratis-type-weight-bold, 700);
+}
+
+.opportunities-heading {
+    margin: 0;
+}
+
+.opportunities-heading--1 {
+    font-size: 2em;
+}
+
+.opportunities-heading--2 {
+    font-size: 1.285em;
+}
+
+.opportunities-heading--3 {
+    font-size: 1.143em;
+}
+
+.opportunities-heading--4 {
+    font-size: 1em;
+}
+
+.opportunities-heading--6 {
+    font-size: 0.929em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+}
+
+.opportunities-card {
+    padding: 16px;
+}
+
+.opportunities-card--plan {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.opportunities-list {
+    margin: 0;
+    padding-inline-start: 24px;
+}
+
+.opportunities-list--tight {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding-inline-start: 16px;
+}
+
+.opportunities-list--plain {
+    list-style: none;
+    padding: 0;
+}
+
+.opportunities-number {
+    font-variant-numeric: tabular-nums;
+}
+
+.opportunities-align-end {
+    text-align: right;
+}
+
+.opportunities-details > summary {
+    cursor: pointer;
+    font-size: 0.929em;
+}
+
+.opportunities-details > ul {
+    overflow-wrap: anywhere;
+    font-size: 0.929em;
+}
+
+/* Term and value pairs: two columns in the evidence drawer. */
+.opportunities-pairs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 8px 16px;
+    margin: 0;
+}
+
+.opportunities-pairs > div {
+    display: contents;
+}
+
+.opportunities-pairs dt {
+    color: var(--cratis-text-color-secondary);
+    font-size: 0.929em;
+}
+
+.opportunities-pairs dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+    font-size: 0.929em;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Term and value pairs: label beside value in the lab. */
+.opportunities-facts {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.opportunities-facts > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-block-end: 4px;
+}
+
+.opportunities-facts dt {
+    font-size: 0.929em;
+    font-weight: var(--cratis-type-weight-bold, 700);
+}
+
+.opportunities-facts dd {
+    margin: 0;
+    font-size: 0.929em;
+}
+
+/* Table regions that keep a sticky header inside a bounded height. */
+.opportunities-region--bounded {
+    max-block-size: 640px;
+    overflow-y: auto;
+}
+
+.opportunities-region--bounded thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    background-color: var(--cratis-surface-card, Canvas);
+}
+
+.opportunities-controls {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+}
+
+@media (min-width: 600px) {
+    .opportunities-controls {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (min-width: 1200px) {
+    .opportunities-controls {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+/* Plan and ledger actions. */
+.opportunities-dialog-body {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}

@@ -5,18 +5,20 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Market;
 using ForeverAtlas.Workshop.Production.Previewing;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Workshop.Production.Saving;
 
 [Command]
 public record SaveProductionPlan(
-    WorkspaceId WorkspaceId, string Name, int RecipeId, int Quantity, string MarketKey,
+    WorkspaceId WorkspaceId, ProductionPlanName? Name, RecipeId? RecipeId, ProductionQuantity Quantity, MarketKey? MarketKey,
     CharacterId? CrafterId, string Fingerprint)
 {
-    [Unprotected("Holdings, professions and prices are advisory snapshot inputs checked against the preview; the injected workspace read guards the append.")]
+    [Unprotected("The multi-key evidence and prices are inputs to a point-in-time preview; the injected workspace guards active status and crafter ownership.")]
     public async Task<Result<PlanPreview, ValidationResult>> Provide(
         WorkspaceContents? workspace,
         IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> prices)
@@ -26,7 +28,8 @@ public record SaveProductionPlan(
             return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
         }
 
-        if (string.IsNullOrWhiteSpace(Name) || Name.Trim().Length > 120)
+        var name = Name?.Value;
+        if (string.IsNullOrWhiteSpace(name) || name.Trim().Length > 120)
         {
             return ValidationResult.Error("Give the plan a name of 1 to 120 characters.", [nameof(Name)]);
         }
@@ -36,7 +39,7 @@ public record SaveProductionPlan(
             return ValidationResult.Error("Crafter not found in this workspace.", [nameof(CrafterId)]);
         }
 
-        var inputs = new PlanInputs(RecipeId, Quantity, MarketKey, CrafterId);
+        var inputs = new PlanInputs(RecipeId?.Value ?? 0, Quantity?.Value ?? 0, MarketKey?.Value ?? string.Empty, CrafterId);
         if (!inputs.IsValid || Fingerprint is not { Length: 64 })
         {
             return ValidationResult.Error("Preview a production plan before saving.", [nameof(Fingerprint)]);
@@ -56,7 +59,7 @@ public record SaveProductionPlan(
         var revision = Guid.NewGuid();
         return (id,
             [
-                new(id, new PlanSaved(WorkspaceId, Name.Trim(), preview.Snapshot, revision, preview.Fingerprint)),
+                new(id, new PlanSaved(WorkspaceId, Name!.Value.Trim(), preview.Snapshot, revision, preview.Fingerprint)),
                 new(id, new ProductionPlanStepInputsRecorded(revision, preview.StepInputs)),
                 new(WorkspaceId, new WorkspaceProductionPlanIndexed(id.Value))
             ]);
@@ -67,6 +70,7 @@ public record SaveProductionPlan(
 /// Set only when the plan was restored from a workspace export (ADR 0200): when its snapshot was computed in the
 /// workspace it came from. The plan keeps that date and is marked as restored; its prices are as old as that.
 /// </param>
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("production-plan-saved")]
 public record PlanSaved(WorkspaceId WorkspaceId, string Name, PlanSnapshot Snapshot, Guid Revision, string Fingerprint,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DateTimeOffset? RestoredSnapshotAt = null);

@@ -3,6 +3,7 @@ using Cratis.Monads;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Ledger.Gdkp.Recording;
 
@@ -23,13 +24,14 @@ public class RecordGdkpCashValidator : CommandValidator<RecordGdkpCash>
     public RecordGdkpCashValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Raid).Must(GdkpCash.ValidRaid);
-        RuleFor(command => command.RaidDate).Must(GdkpRaidDate.IsValid);
+        RuleFor<GdkpRaidName>(command => command.Raid).Must(GdkpCash.ValidRaid);
+        RuleFor<GdkpRaidDate>(command => command.RaidDate).Must(GdkpRaidDate.IsValid);
         RuleFor(command => command.Direction).IsInEnum();
-        RuleFor(command => command.Amount).Must(GdkpCash.ValidAmount);
+        RuleFor<Copper>(command => command.Amount).Must(GdkpCash.ValidAmount);
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("gdkp-cash-recorded")]
 public record GdkpCashRecorded(WorkspaceId WorkspaceId, CharacterId? CharacterId, GdkpRaidName Raid, GdkpRaidDate RaidDate, CashDirection Direction, Copper Amount)
 {

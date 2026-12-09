@@ -8,6 +8,7 @@ using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Prices.History;
 using ForeverAtlas.Market.Selling.Outcomes;
+using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -88,16 +89,16 @@ public record ItemPriceBandHistory(
     static readonly string[] _bands = [Below, Near, Above];
 
     public static ISubject<ItemPriceBandHistory> PriceBandsForItem(
-        WorkspaceId workspaceId, int itemId, IReadModels models, TimeProvider clock, MarketAnalyticsStore analytics) =>
-        workspaceId is null || workspaceId == WorkspaceId.NotSet || itemId <= 0
+        WorkspaceId workspaceId, ItemKey itemId, IReadModels models, TimeProvider clock, MarketAnalyticsStore analytics) =>
+        workspaceId is null || workspaceId == WorkspaceId.NotSet || itemId is not { Value: > 0 }
             ? new BehaviorSubject<ItemPriceBandHistory>(Result(0, 0, 0, []))
             : Observable.CombineLatest(
                 AuctionOutcomeHistory.Evidence(workspaceId, models),
                 models.Observe<ObservedListingLog>(log => log.WorkspaceId == workspaceId && !log.IsSample),
                 LinkedObservations.Observe(workspaceId, models),
-                Histories(workspaceId, itemId, models, analytics),
+                Histories(workspaceId, itemId.Value, models, analytics),
                 (evidence, logs, characters, histories) =>
-                    Summarize(itemId, AuctionOutcomeHistory.Select(evidence, new(null, itemId), clock.GetUtcNow()),
+                    Summarize(itemId.Value, AuctionOutcomeHistory.Select(evidence, new(null, itemId.Value), clock.GetUtcNow()),
                         new(logs, characters, histories.Recent, histories.Aggregated)))
                 .Scan((previous, current) => previous.Bands.SequenceEqual(current.Bands) && previous.WarmingUpDepth == current.WarmingUpDepth &&
                     (previous.Outcomes, previous.PriceUnknown, previous.NoMarketValue) == (current.Outcomes, current.PriceUnknown, current.NoMarketValue)

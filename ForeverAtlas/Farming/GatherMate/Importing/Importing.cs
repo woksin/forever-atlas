@@ -7,6 +7,7 @@ using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Farming.GatherMate.Density;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.GatherMate.Importing;
 
@@ -42,6 +43,7 @@ public class ImportGatherMateNodesValidator : CommandValidator<ImportGatherMateN
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("gathermate-nodes-imported")]
 public record GatherMateNodesImported(string Fingerprint, GatherMateNode[] Nodes);
 

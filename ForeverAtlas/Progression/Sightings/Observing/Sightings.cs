@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.Sightings.Observing;
 
@@ -26,15 +27,16 @@ public record ExportedRareSightings(int Version, DateTimeOffset ObservedAt, Rare
         [.. Rows.Concat(prior.Rows).OrderByDescending(row => row.At).DistinctBy(row => row.Key).Take(MaximumRows)]);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("rare-sightings-observed")]
 public record RareSightingsObserved(ImportBatchId ImportBatchId, ExportedRareSightings Evidence);
 
 [ReadModel]
-public record CharacterRareSighting(CharacterId CharacterId, string CharacterName, RareSighting Sighting)
+public record CharacterRareSighting(CharacterId CharacterId, CharacterName CharacterName, RareSighting Sighting)
 {
     public static ISubject<IEnumerable<CharacterRareSighting>> RareSightingsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         LinkedObservations.Observe(workspaceId, rm)
             .Select(rows => rows.SelectMany(character => (character.RareSightings?.Rows ?? [])
-                .Select(sighting => new CharacterRareSighting(character.Id, character.Name.Value, sighting)))
-                .OrderByDescending(row => row.Sighting.At)).AsLiveQuery();
+                .Select(sighting => new CharacterRareSighting(character.Id, character.Name, sighting)))
+                .OrderByDescending(row => row.Sighting.At).AsEnumerable()).AsLiveQuery();
 }

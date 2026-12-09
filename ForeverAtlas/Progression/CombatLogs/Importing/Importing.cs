@@ -3,6 +3,7 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Progression.CombatLogs.Importing;
 
@@ -17,7 +18,7 @@ public record ImportCombatLog(WorkspaceId WorkspaceId, CombatLogCapture Capture)
             return ValidationResult.Error("Choose an existing non-demo workspace and a valid combat log.");
         var id = CombatLogId.For(WorkspaceId, Capture.Hash);
         var receipts = contents.CombatLogIds ?? [];
-        if (receipts.Contains(id.Value)) return Accepted([]);
+        if (receipts.Contains(id)) return Accepted([]);
         if (receipts.Length >= CombatLogCapture.MaximumFiles)
             return ValidationResult.Error("This workspace cannot retain another combat log.");
         if (Capture.Raids.SelectMany(raid => raid.CharacterIds).Concat(Capture.Deaths.Select(death => death.CharacterId))
@@ -30,6 +31,7 @@ public record ImportCombatLog(WorkspaceId WorkspaceId, CombatLogCapture Capture)
         Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success(events);
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("combat-log-imported")]
 public record CombatLogImported(WorkspaceId WorkspaceId, CombatLogCapture Capture)
 {
@@ -40,5 +42,6 @@ public record CombatLogImported(WorkspaceId WorkspaceId, CombatLogCapture Captur
     }
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-combat-log-indexed")]
 public record WorkspaceCombatLogIndexed(Guid ReceiptId);

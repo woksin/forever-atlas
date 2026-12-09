@@ -10,7 +10,7 @@ import { TimerSource } from '../../../Agenda/Timers/TimerSource';
 import { TimerStatus } from '../../../Agenda/Timers/TimerStatus';
 import { formatDurability, lowestDurability, observedDurability } from '../../../Characters/Equipment/Audit/equipmentAudit';
 import type { EquipmentAuditPreferences } from '../../../Characters/Equipment/Audit/equipmentPreferences';
-import type { EquipmentSection } from '../../../Characters/Roster/Detail/EquipmentQuery';
+import type { EquipmentSection } from '../../../Characters/Roster/Detail/Detail';
 import { formatRelative, isStale } from '../../../Design/format';
 import { assessEvidenceAge, evidenceAgeMarkers, type EvidenceAgeHours, type EvidenceSource } from '../../../Design/evidence';
 import { isItemIdLabel, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -20,7 +20,7 @@ import type { RaidPrepChecklist, RaidPrepItemReadiness } from '../Readiness/Read
 import type { groupRunPrepText } from './groupRunPrepText';
 
 type Text = ReturnType<typeof groupRunPrepText.forLocale>;
-export type PrepRead<T> = Pick<QueryResultWithState<T[]>, 'data' | 'isPerforming' | 'hasData' | 'isAuthorized' | 'isSuccess'>;
+export type PrepRead<T> = Pick<QueryResultWithState<T[]>, 'data' | 'isReady' | 'isPerforming' | 'hasData' | 'isAuthorized' | 'isSuccess'>;
 
 export const readIssue = (result: Omit<PrepRead<unknown>, 'data'>, text: Text): string | undefined => {
     if (!result.isAuthorized) return text.refused;

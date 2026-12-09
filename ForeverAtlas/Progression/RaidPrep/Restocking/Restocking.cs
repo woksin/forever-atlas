@@ -3,16 +3,10 @@ using ForeverAtlas.Inventory.Restock.Substitutions.Listing;
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
-using Cratis.Chronicle.ReadModels;
 using Cratis.Monads;
-using ForeverAtlas.Characters.Roster.Detail;
-using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Inventory.Restock;
-using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Inventory.Restock.Profile;
 using ForeverAtlas.Inventory.Restock.Templates;
-using ForeverAtlas.Inventory.Restock.Templates.Listing;
-using ForeverAtlas.Progression.Raids.Plans;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 
@@ -25,27 +19,29 @@ public record AddRaidPrepToRestock(WorkspaceId WorkspaceId, RaidPrepAssignmentId
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
     public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
-        WorkspaceContents? workspace, RaidPrepBook? book, IDecisionReads reads, ConsumableGroupBook? groups = null)
+        WorkspaceContents? workspace, RaidPrepBook? book, ICommandPipeline pipeline, CancellationToken cancellationToken, ConsumableGroupBook? groups = null)
     {
         if (workspace is not { IsDeleted: false } || FindAssignment(book) is not { } assignment)
         {
             return ValidationResult.Error("Choose an assigned checklist with item requirements in an active workspace.", [nameof(AssignmentId)]);
         }
-        if (!await HasActiveCharacter(assignment, reads))
+
+        var dependencies = new RestockingDependencies(pipeline, cancellationToken);
+        if (!await HasActiveCharacter(assignment, dependencies))
         {
             return ValidationResult.Error("The assigned character is no longer on this workspace roster.", [nameof(AssignmentId)]);
         }
-        if (!await AllowsCharacter(assignment, reads))
+        if (!await AllowsCharacter(assignment, dependencies))
         {
             return ValidationResult.Error("The linked raid plan no longer allows this character or has been cancelled.", [nameof(AssignmentId)]);
         }
 
         var id = RestockProfileId.For(WorkspaceId, assignment.CharacterId);
-        var profile = (await reads.Get<RestockProfile>(id.Value)).Instance;
-        var templates = (await reads.Get<RestockTemplateBook>(WorkspaceId.Value)).Instance?.Templates ?? [];
+        var profile = await dependencies.ProfileAt(id);
+        var templates = (await dependencies.TemplatesAt(WorkspaceId))?.Templates ?? [];
         // Copy unmet requirements only: a lower personal target must not replace a sufficient inherited target.
         var effective = templates.Length > 0 &&
-            (await reads.Get<CharacterDetail>(assignment.CharacterId.Value)).Instance is { } character
+            await dependencies.CharacterDetailAt(assignment.CharacterId) is { } character
             ? EffectiveRestock.ForCharacter(templates, character, profile)
             : profile;
         return CopyTargets(assignment, id, profile?.Items ?? [], effective?.Items ?? [], new GroupTargets(groups?.Groups ?? []));
@@ -55,16 +51,16 @@ public record AddRaidPrepToRestock(WorkspaceId WorkspaceId, RaidPrepAssignmentId
         ? book.Assignments.FirstOrDefault(candidate => candidate.Id == AssignmentId && candidate.Items.Length > 0)
         : null;
 
-    async Task<bool> HasActiveCharacter(RaidPrepAssignment assignment, IDecisionReads reads)
+    async Task<bool> HasActiveCharacter(RaidPrepAssignment assignment, RestockingDependencies dependencies)
     {
-        var character = (await reads.Get<CharacterDirectoryEntry>(assignment.CharacterId.Value)).Instance;
+        var character = await dependencies.DirectoryEntryAt(assignment.CharacterId);
         return character is { RetiredAt: null } && character.WorkspaceId == WorkspaceId;
     }
 
-    async Task<bool> AllowsCharacter(RaidPrepAssignment assignment, IDecisionReads reads)
+    async Task<bool> AllowsCharacter(RaidPrepAssignment assignment, RestockingDependencies dependencies)
     {
         if (assignment.RaidPlanId is not { } raidId) return true;
-        var plan = (await reads.Get<RaidPlan>(raidId.Value)).Instance;
+        var plan = await dependencies.RaidPlanAt(raidId);
         return plan is { Cancelled: false } && plan.WorkspaceId == WorkspaceId &&
             (!plan.Characters.Any() || plan.Characters.Contains(assignment.CharacterId));
     }
@@ -121,6 +117,6 @@ public class AddRaidPrepToRestockValidator : CommandValidator<AddRaidPrepToResto
     public AddRaidPrepToRestockValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.AssignmentId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
+        RuleFor<RaidPrepAssignmentId>(command => command.AssignmentId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
     }
 }

@@ -3,11 +3,12 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Agenda.Reminders.Recurring;
 
 [Command]
-public record CreateRecurringReminder(WorkspaceId WorkspaceId, CharacterId? CharacterId, string Text, ReminderRecurrence Recurrence)
+public record CreateRecurringReminder(WorkspaceId WorkspaceId, CharacterId? CharacterId, ReminderText Text, ReminderRecurrence Recurrence)
 {
     public Result<FirstOccurrence, ValidationResult> Provide(
         [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace,
@@ -29,7 +30,7 @@ public record CreateRecurringReminder(WorkspaceId WorkspaceId, CharacterId? Char
 
     internal IEnumerable<EventForEventSourceId> Events(ReminderId id, DateTimeOffset dueAt) =>
     [
-        new(id, new RecurringReminderCreated(WorkspaceId, CharacterId, Text.Trim(), Recurrence, dueAt.ToUniversalTime())),
+        new(id, new RecurringReminderCreated(WorkspaceId, CharacterId, Text.Value.Trim(), Recurrence, dueAt.ToUniversalTime())),
         new(WorkspaceId, new WorkspaceRecurringReminderIndexed(id.Value))
     ];
 
@@ -41,11 +42,14 @@ public class CreateRecurringReminderValidator : CommandValidator<CreateRecurring
     public CreateRecurringReminderValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Text).NotEmpty().MaximumLength(300);
+        RuleFor(command => command.Text == null ? null : command.Text.Value)
+            .NotEmpty().MaximumLength(300)
+            .OverridePropertyName(nameof(CreateRecurringReminder.Text));
         RuleFor(command => command.Recurrence).Must(rule => ReminderSchedule.Parse(rule) is not null)
             .WithMessage("Enter a start date and local time, an IANA time zone, and a repeat interval of 1 to 365 days.");
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("recurring-reminder-created")]
 public record RecurringReminderCreated(WorkspaceId WorkspaceId, CharacterId? CharacterId, string Text, ReminderRecurrence Recurrence, DateTimeOffset DueAt);

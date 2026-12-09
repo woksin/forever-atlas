@@ -5,9 +5,10 @@ import { useSearchParams } from 'react-router-dom';
 import { useRevealLinkedRow } from '../../Design/useRevealLinkedRow';
 import { useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Alert, Box, Button, Checkbox, Chip, Link, Paper, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
+import { Button, Checkbox } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { Link as RouterLink } from 'react-router-dom';
+import { AtlasLink } from '../../Design/AtlasLink';
 import { TargetsDownload } from '../../Addon/Targets/TargetsDownload';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { KnowledgeChip, Panel, observedLabel } from '../../Design/Planning';
@@ -27,11 +28,11 @@ import { RestockInWorkspace, RestockOverview } from './Shortfall/Shortfall';
 import { inventoryText } from '../inventoryText';
 import { storageText } from '../Storage/Advising/storageText';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { CardTable } from '../../Design/CardTable';
-import { panelPadding } from '../../Design/responsive';
+import { NativeCardTable } from '../../Design/NativeCardTable';
 import { formatRange } from '../../Design/evidence';
 import { combatLogText } from '../../Progression/CombatLogs/combatLogText';
 import { EntityCardTrigger } from '../../Layout/Cards/EntityCard';
+import '../inventory.css';
 
 type RestockCharacter = RestockOverview['characters'][number];
 type RestockLine = RestockCharacter['lines'][number];
@@ -48,11 +49,11 @@ const SectionState = ({ label, section }: { label: string; section: RestockSecti
     const { restock: text } = useTranslation(inventoryText);
     const format = useMessageFormat();
     return (
-    <Box sx={{ display: 'flex', gap: 0.5, alignItems: 'center', flexWrap: 'wrap' }}>
-        <Typography variant='body2'>{format.fill(text.sectionState, { label, observed: observedLabel(section.observedAt ?? undefined, format.locale) })}</Typography>
+    <div className='inventory-row inventory-row--tight'>
+        <p className='inventory-body'>{format.fill(text.sectionState, { label, observed: observedLabel(section.observedAt ?? undefined, format.locale) })}</p>
         <KnowledgeChip knowledge={section.knowledge} />
         <CompletenessChip completeness={section.completeness ?? undefined} />
-    </Box>
+    </div>
     );
 };
 
@@ -60,9 +61,9 @@ const StateChip = ({ line }: { line: RestockLine }) => {
     const { restock: text, common } = useTranslation(inventoryText);
     const format = useMessageFormat();
     const quantity = useQuantity();
-    return line.state === 'met' ? <Chip size='small' color='success' label={text.atTarget} />
-        : line.state === 'short' ? <Chip size='small' color='warning' label={format.fill(text.shortBy, { count: quantity(line.shortfall) })} />
-            : <Chip size='small' variant='outlined' label={common.unknown} />;
+    return line.state === 'met' ? <Tag severity='success' value={text.atTarget} />
+        : line.state === 'short' ? <Tag severity='warn' value={format.fill(text.shortBy, { count: quantity(line.shortfall) })} />
+            : <Tag severity='secondary' value={common.unknown} />;
 };
 
 const ConsumptionEstimate = ({ estimate }: { estimate: RestockLine['consumption'] }) => {
@@ -74,10 +75,10 @@ const ConsumptionEstimate = ({ estimate }: { estimate: RestockLine['consumption'
     return (
         <>
             {label}
-            <Typography variant='body2' color='text.secondary'>
+            <p className='inventory-body inventory-secondary'>
                 {format.fill(text.sampleCount, { count: estimate.sampleCount })}
                 {estimate.excludedCount > 0 && ` · ${format.fill(text.excludedCount, { count: estimate.excludedCount })}`}
-            </Typography>
+            </p>
         </>
     );
 };
@@ -89,9 +90,9 @@ const Consumption = ({ line }: { line: RestockLine }) => {
     return (
         <>
             <ConsumptionEstimate estimate={line.consumption} />
-            {sample && <Typography variant='body2' color='text.secondary'>
+            {sample && <p className='inventory-body inventory-secondary'>
                 {format.fill(text.measured, { count: sample.count, date: format.instant(sample.measuredAt), instance: sample.instance })}
-            </Typography>}
+            </p>}
         </>
     );
 };
@@ -105,7 +106,7 @@ const StockLifetime = ({ days, observed = false }: {
     if (!days) return null;
     const label = days.maximum > 0 && days.maximum < 1 ? (observed ? text.observedUnderOneDay : text.targetUnderOneDay)
         : format.fill(observed ? text.observedLifetime : text.targetLifetime, { range: formatRange(String(Math.floor(days.minimum)), String(Math.ceil(days.maximum)), format.locale) });
-    return <Typography variant='body2' color='text.secondary'>{label}</Typography>;
+    return <p className='inventory-body inventory-secondary'>{label}</p>;
 };
 
 const ShortfallTable = ({ character, names, selection }: { character: RestockCharacter; names: ItemNames; selection: BulkSelection }) => {
@@ -119,44 +120,42 @@ const ShortfallTable = ({ character, names, selection }: { character: RestockCha
     const lines = character.lines.filter(line => !grouped.has(line.itemId));
     if (lines.length === 0 && grouped.size > 0) return null;
     return (
-    <TableContainer component={Paper} variant='outlined'>
-        <CardTable size='small' aria-label={format.fill(text.aria, { name: character.characterName })}>
-            <TableHead>
-                <TableRow>
-                    <TableCell padding='checkbox' aria-label={bulk.selectColumn} />
-                    {text.headings.map(heading => <TableCell key={heading}>{heading}</TableCell>)}
-                </TableRow>
-            </TableHead>
-            <TableBody>
+        <NativeCardTable regionClassName='inventory-table-region' aria-label={format.fill(text.aria, { name: character.characterName })}>
+            <thead>
+                <tr>
+                    <th scope='col' aria-label={bulk.selectColumn} />
+                    {text.headings.map(heading => <th scope='col' key={heading}>{heading}</th>)}
+                </tr>
+            </thead>
+            <tbody>
                 {lines.map(line => {
                     const linked = String(line.itemId) === itemId;
-                    return <TableRow key={line.itemId} selected={linked} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
+                    return <tr key={line.itemId} className='inventory-table__selectable' data-selected={linked ? 'true' : undefined} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
                         {/* The tick selects the player's saved target; the observed quantities on the row are never edited. */}
-                        <TableCell padding='checkbox'>
-                            {isAuthoredRestockTarget(line) && <Checkbox size='small' checked={selection.has(restockRowKey(character.characterId, line.itemId))}
+                        <td>
+                            {isAuthoredRestockTarget(line) && <Checkbox checked={selection.has(restockRowKey(character.characterId, line.itemId))}
                                 onChange={() => selection.toggle(restockRowKey(character.characterId, line.itemId))}
-                                slotProps={{ input: { 'aria-label': format.fill(bulk.select, { item: itemName(line.itemId, names, line.itemName), name: character.characterName }) } }} />}
-                        </TableCell>
-                        <TableCell component='th' scope='row'><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /><EntityCardTrigger entity={{ kind: 'item', id: String(line.itemId) }} name={itemName(line.itemId, names, line.itemName)} /></TableCell>
-                        <TableCell>{line.itemId}</TableCell>
-                        <TableCell>
+                                aria-label={format.fill(bulk.select, { item: itemName(line.itemId, names, line.itemName), name: character.characterName })} />}
+                        </td>
+                        <th scope='row'><ItemLabel itemId={line.itemId} names={names} fallback={line.itemName} /><EntityCardTrigger entity={{ kind: 'item', id: String(line.itemId) }} name={itemName(line.itemId, names, line.itemName)} /></th>
+                        <td>{line.itemId}</td>
+                        <td>
                             {quantity(line.targetQuantity)}
                             <StockLifetime days={line.consumption?.targetDays} />
-                        </TableCell>
-                        <TableCell><Consumption line={line} /></TableCell>
-                        <TableCell>{quantity(line.bagQuantity)}</TableCell>
-                        <TableCell>{quantity(line.bankQuantity)}</TableCell>
-                        <TableCell>{quantity(line.observedQuantity)}</TableCell>
-                        <TableCell>
+                        </td>
+                        <td><Consumption line={line} /></td>
+                        <td>{quantity(line.bagQuantity)}</td>
+                        <td>{quantity(line.bankQuantity)}</td>
+                        <td>{quantity(line.observedQuantity)}</td>
+                        <td>
                             <StateChip line={line} />
                             <StockLifetime days={line.consumption?.observedDays} observed />
-                        </TableCell>
-                        <TableCell>{line.note || common.dash}</TableCell>
-                    </TableRow>;
+                        </td>
+                        <td>{line.note || common.dash}</td>
+                    </tr>;
                 })}
-            </TableBody>
-        </CardTable>
-    </TableContainer>
+            </tbody>
+        </NativeCardTable>
     );
 };
 
@@ -170,24 +169,22 @@ const CharacterShortfall = ({ workspaceId, character, names, selection, choices,
     const quantity = useQuantity();
     const room = character.bagRoom;
     return (
-    <Panel title={character.characterName} aside={character.isDemo ? <Chip size='small' color='warning' label={text.demoData} /> : undefined}>
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+    <Panel title={character.characterName} aside={character.isDemo ? <Tag severity='warn' value={text.demoData} /> : undefined}>
+        <div className='inventory-row inventory-row--wide'>
             <SectionState label={tabs.bags} section={character.bags} />
             <SectionState label={tabs.bank} section={character.bank} />
-        </Box>
-        {room && <Typography variant='caption' color='text.secondary'>
+        </div>
+        {room && <span className='inventory-caption inventory-caption--plain inventory-caption--block'>
             {format.fill(space.generalFree, { free: quantity(room.generalFree) })} · {format.fill(space.specialtyFree, { free: quantity(room.specialtyFree) })} · {observedLabel(room.observedAt, format.locale)}
-        </Typography>}
-        {character.isStale && <Alert severity='warning' variant='outlined'>{text.stale}</Alert>}
+        </span>}
+        {character.isStale && <div role='alert'><Message severity='warn' text={text.stale} live={false} /></div>}
         {character.unknownCount > 0 && (
-            <Alert severity='info' variant='outlined'>
-                {format.fill(character.unknownCount === 1 ? text.unknownOne : text.unknownOther, { count: character.unknownCount })}
-            </Alert>
+            <div role='alert'><Message severity='info' live={false}
+                text={format.fill(character.unknownCount === 1 ? text.unknownOne : text.unknownOther, { count: character.unknownCount })} /></div>
         )}
         {character.nextRaidAt && character.shortCount > 0 && (
-            <Alert severity='warning' variant='outlined'>
-                {format.fill(text.belowTarget, { raid: character.nextRaidName ?? text.nextRaid, time: format.dateTime(character.nextRaidAt) })}
-            </Alert>
+            <div role='alert'><Message severity='warn' live={false}
+                text={format.fill(text.belowTarget, { raid: character.nextRaidName ?? text.nextRaid, time: format.dateTime(character.nextRaidAt) })} /></div>
         )}
         <ShortfallTable character={character} names={names} selection={selection} />
         {!!character.substitutions?.length && <SubstitutionNeeds workspaceId={workspaceId} characterId={character.characterId}
@@ -264,29 +261,29 @@ const WorkspaceRestock = ({ workspaceId, names, observedItems, characters, chara
     }, [observedItems, names]);
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-            <Typography variant='body2' color='text.secondary'>
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+            <p className='inventory-body inventory-secondary'>
                 {text.intro}
-            </Typography>
-            <Typography variant='body2' color='text.secondary'>{text.consumptionHint}</Typography>
+            </p>
+            <p className='inventory-body inventory-secondary'>{text.consumptionHint}</p>
             <RestockProfileEditor workspaceId={workspaceId} characters={characters} options={options} names={names} initialCharacterId={characterId} />
             <RestockTemplatesPanel key={workspaceId.toString()} workspaceId={workspaceId} characters={characters} />
             <ConsumableGroupsPanel workspaceId={workspaceId} names={names} />
             <TargetsDownload workspaceId={workspaceId} initialCharacterId={characterId} />
             <RestockBulkEdit workspaceId={workspaceId} profiles={all} visibleProfiles={shown} names={names} characters={characters} selection={selection} />
             {shown.length === 0
-                ? <Typography color='text.secondary'>{all.length === 0 ? text.noneYet : text.noneForCharacter}</Typography>
+                ? <p className='inventory-body inventory-secondary'>{all.length === 0 ? text.noneYet : text.noneForCharacter}</p>
                 : shown.map(character => <CharacterShortfall key={character.characterId.toString()} workspaceId={workspaceId} character={character}
                     names={names} selection={selection} choices={choices[character.characterId.toString()] ?? {}}
                     onChoice={(key, item) => choose(character.characterId, key, item)} />)}
             {shown.length > 0 && (
-                <Panel title={text.shoppingTitle} aside={<Button size='small' variant='outlined' disabled={lines.length === 0} onClick={() => setShowShopping(value => !value)}>{showShopping ? text.hideShopping : text.addShopping}</Button>}>
-                    <Typography variant='body2' color='text.secondary'>
+                <Panel title={text.shoppingTitle} aside={<Button size='small' variant='outline' disabled={lines.length === 0} onClick={() => setShowShopping(value => !value)}>{showShopping ? text.hideShopping : text.addShopping}</Button>}>
+                    <p className='inventory-body inventory-secondary'>
                         {lines.length === 0 ? (pending ? null : text.noShortfall) : format.fill(lines.length === 1 ? text.shortfallItemsOne : text.shortfallItemsOther, { count: lines.length })}
                         {pending && ` ${substitutions.notIncluded}`}
                         {unknown > 0 ? format.fill(unknown === 1 ? text.leftOutOne : text.leftOutOther, { count: unknown }) : ''}
-                        {' '}{format.parts(text.sendHint, { workshop: <Link component={RouterLink} to={`/workshop?workspace=${workspaceId}`}>{text.workshop}</Link> })}
-                    </Typography>
+                        {' '}{format.parts(text.sendHint, { workshop: <AtlasLink to={`/workshop?workspace=${workspaceId}`}>{text.workshop}</AtlasLink> })}
+                    </p>
                     {showShopping && lines.length > 0 && (
                         <ShoppingListExport lines={lines} workspaceId={workspaceId} fileTag='restock'
                             caption={text.caption} />

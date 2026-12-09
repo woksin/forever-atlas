@@ -1,0 +1,59 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.weapon-skills[data-cratis-part='root'] {
+    padding: 16px;
+}
+
+.weapon-skills__stack,
+.weapon-skills__form {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.weapon-skills__field {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+.weapon-skills__title {
+    margin: 0;
+    font-size: 1.285em;
+    font-weight: 500;
+    line-height: 1.6;
+}
+
+.weapon-skills__text {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    line-height: 1.43;
+}
+
+.weapon-skills__text--secondary,
+.weapon-skills__caption {
+    color: var(--cratis-text-color-secondary);
+}
+
+.weapon-skills__caption {
+    margin: 0;
+    font-size: var(--cratis-font-size-xs);
+    line-height: 1.66;
+}
+
+.weapon-skills__caption--plain {
+    color: inherit;
+}
+
+.weapon-skills__lines {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin: 0;
+    padding-inline-start: 24px;
+}
+
+.weapon-skills__save {
+    align-self: start;
+}

@@ -1,0 +1,58 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.import-diff {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.import-diff__header {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.import-diff__title {
+    margin: 0;
+    font-size: 1.43em;
+    font-weight: 500;
+}
+
+.import-diff__heading {
+    margin: 0;
+    font-size: 1em;
+    font-weight: 500;
+}
+
+.import-diff__text {
+    margin: 0;
+    font-size: 0.929em;
+}
+
+.import-diff__text--muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.import-diff__list {
+    margin-block: 0;
+    padding-inline-start: 24px;
+}
+
+.import-diff__summary {
+    cursor: pointer;
+    font-weight: 700;
+}
+
+.import-diff__observation {
+    padding-inline-start: 16px;
+}
+
+.import-diff__batch {
+    align-self: flex-start;
+    max-inline-size: 100%;
+}
+
+.import-diff__link {
+    align-self: flex-start;
+}

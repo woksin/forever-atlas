@@ -51,7 +51,7 @@ public record OwnAuction(OwnListing Listing, RetainedAsk? Ask, AuctionComparison
             .Publish(listings => Observable.CombineLatest(
                 listings,
                 listings.Select(MarketsOf)
-                    .DistinctUntilChanged((previous, next) => previous.SequenceEqual(next))
+                    .DistinctUntilChanged(EqualityComparer<MarketKey[]>.Create((previous, next) => previous.SequenceEqual(next)))
                     .Select(markets => ObserveAsks(allowSharedMarket ? markets : [], rm)).Switch(),
                 Observable.Timer(TimeSpan.Zero, _reevaluateEvery),
                 (own, asks, _) =>

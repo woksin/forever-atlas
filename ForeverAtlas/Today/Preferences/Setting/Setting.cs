@@ -1,7 +1,9 @@
 using Cratis.Arc.Chronicle.Commands;
+using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Today.Preferences.Setting;
 
@@ -12,31 +14,31 @@ namespace ForeverAtlas.Today.Preferences.Setting;
 [Command]
 public record SetPlanningPreferences(
     WorkspaceId WorkspaceId,
-    string Objective,
-    int AvailableMinutes,
-    long ReserveCopper,
-    double MaxRisk,
-    IEnumerable<string> AvoidedKinds,
-    IEnumerable<string> PreferredKinds,
-    double GoldWeight,
-    double ProgressWeight,
-    double RiskWeight,
-    double PreferenceWeight,
+    PlanningObjective Objective,
+    PlanningMinutes AvailableMinutes,
+    Copper? ReserveCopper,
+    PlanningRiskLimit MaxRisk,
+    IEnumerable<PlanningActivityKind> AvoidedKinds,
+    IEnumerable<PlanningActivityKind> PreferredKinds,
+    PlanningWeight GoldWeight,
+    PlanningWeight ProgressWeight,
+    PlanningWeight RiskWeight,
+    PlanningWeight PreferenceWeight,
     bool DemoteContentAffected = false) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
     public PlanningPreferencesSet Handle() => new(
-        Objective,
-        AvailableMinutes,
-        ReserveCopper,
-        MaxRisk,
-        [.. (AvoidedKinds ?? []).Distinct().Order(StringComparer.Ordinal)],
-        [.. (PreferredKinds ?? []).Distinct().Order(StringComparer.Ordinal)],
-        GoldWeight,
-        ProgressWeight,
-        RiskWeight,
-        PreferenceWeight,
+        Objective.Value,
+        AvailableMinutes.Value,
+        ReserveCopper?.Value ?? 0,
+        MaxRisk?.Value ?? 0,
+        [.. (AvoidedKinds ?? []).Select(kind => kind.Value).Distinct().Order(StringComparer.Ordinal)],
+        [.. (PreferredKinds ?? []).Select(kind => kind.Value).Distinct().Order(StringComparer.Ordinal)],
+        GoldWeight?.Value ?? 0,
+        ProgressWeight?.Value ?? 0,
+        RiskWeight?.Value ?? 0,
+        PreferenceWeight?.Value ?? 0,
         Objectives.ModelVersion,
         DemoteContentAffected);
 }
@@ -46,19 +48,46 @@ public class SetPlanningPreferencesValidator : CommandValidator<SetPlanningPrefe
     public SetPlanningPreferencesValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Objective).Must(objective => Objectives.All.Contains(objective)).WithMessage("The objective is not one of the presets.");
-        RuleFor(command => command.AvailableMinutes).InclusiveBetween(PlanningPreferences.MinimumMinutes, PlanningPreferences.MaximumMinutes);
-        RuleFor(command => command.ReserveCopper).GreaterThanOrEqualTo(0);
-        RuleFor(command => command.MaxRisk).InclusiveBetween(0, 1);
-        RuleForEach(command => command.AvoidedKinds).Must(kind => ActivityKinds.All.Contains(kind)).WithMessage("Unknown activity kind.");
-        RuleForEach(command => command.PreferredKinds).Must(kind => ActivityKinds.All.Contains(kind)).WithMessage("Unknown activity kind.");
-        RuleFor(command => command.GoldWeight).InclusiveBetween(0, 10);
-        RuleFor(command => command.ProgressWeight).InclusiveBetween(0, 10);
-        RuleFor(command => command.RiskWeight).InclusiveBetween(0, 10);
-        RuleFor(command => command.PreferenceWeight).InclusiveBetween(0, 10);
+        RuleFor(command => ObjectiveText(command.Objective))
+            .Must(objective => Objectives.All.Contains(objective)).WithMessage("The objective is not one of the presets.")
+            .OverridePropertyName(nameof(SetPlanningPreferences.Objective));
+        RuleFor(command => MinutesOrZero(command.AvailableMinutes))
+            .InclusiveBetween(PlanningPreferences.MinimumMinutes, PlanningPreferences.MaximumMinutes)
+            .OverridePropertyName(nameof(SetPlanningPreferences.AvailableMinutes));
+        RuleFor(command => (command.ReserveCopper == null ? (long?)null : command.ReserveCopper.Value) ?? 0)
+            .GreaterThanOrEqualTo(0)
+            .OverridePropertyName(nameof(SetPlanningPreferences.ReserveCopper)).WithName("Reserve Copper");
+        RuleFor(command => DecimalOrZero(command.MaxRisk))
+            .InclusiveBetween(0, 1)
+            .OverridePropertyName(nameof(SetPlanningPreferences.MaxRisk));
+        RuleForEach(command => command.AvoidedKinds).Must(IsKnownKind).WithMessage("Unknown activity kind.");
+        RuleForEach(command => command.PreferredKinds).Must(IsKnownKind).WithMessage("Unknown activity kind.");
+        RuleFor(command => DecimalOrZero(command.GoldWeight))
+            .InclusiveBetween(0, 10)
+            .OverridePropertyName(nameof(SetPlanningPreferences.GoldWeight));
+        RuleFor(command => DecimalOrZero(command.ProgressWeight))
+            .InclusiveBetween(0, 10)
+            .OverridePropertyName(nameof(SetPlanningPreferences.ProgressWeight));
+        RuleFor(command => DecimalOrZero(command.RiskWeight))
+            .InclusiveBetween(0, 10)
+            .OverridePropertyName(nameof(SetPlanningPreferences.RiskWeight));
+        RuleFor(command => DecimalOrZero(command.PreferenceWeight))
+            .InclusiveBetween(0, 10)
+            .OverridePropertyName(nameof(SetPlanningPreferences.PreferenceWeight));
     }
+
+    static double DecimalOrZero(PlanningRiskLimit? limit) => limit?.Value ?? 0;
+
+    static double DecimalOrZero(PlanningWeight? weight) => weight?.Value ?? 0;
+
+    static int MinutesOrZero(PlanningMinutes? minutes) => minutes?.Value ?? 0;
+
+    static string? ObjectiveText(PlanningObjective? objective) => objective?.Value;
+
+    static bool IsKnownKind(PlanningActivityKind? kind) => ActivityKinds.All.Contains(kind?.Value);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("planning-preferences-set")]
 public record PlanningPreferencesSet(
     string Objective,
@@ -83,7 +112,7 @@ public record PlanningPreferences(
     WorkspaceId Id,
     string Objective,
     int AvailableMinutes,
-    long ReserveCopper,
+    Copper ReserveCopper,
     double MaxRisk,
     IEnumerable<string> AvoidedKinds,
     IEnumerable<string> PreferredKinds,

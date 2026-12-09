@@ -6,6 +6,7 @@ namespace ForeverAtlas.Accounts.Import;
 public static class DemoAccountFixture
 {
     internal const string Alias = "demo-account-01";
+    internal const string Batch = "demo:1";
     internal const string Aster = "demo-aster";
     internal const string Ember = "demo-ember";
     internal const int Vest = 9951001;
@@ -20,7 +21,7 @@ public static class DemoAccountFixture
         var emberAt = now.AddHours(-5);
         var quillAt = now.AddDays(-20);
         AccountExport export = new(
-            1, "demo:1", "demo-device", Alias, new("forever-atlas-demo", "1", 1),
+            1, Batch, "demo-device", Alias, new("forever-atlas-demo", "1", 1),
             new("Forever", GameRegion.Unknown, GameRuleset.Unknown, GameBuild.Unknown), now,
             [
                 new(Aster, "Demo Aster", "Mage", null, 35, "Horde", asterAt, new(

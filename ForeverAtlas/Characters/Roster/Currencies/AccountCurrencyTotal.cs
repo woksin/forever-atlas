@@ -1,10 +1,14 @@
+using System.Reactive.Linq;
+using Cratis.Arc.Queries.ModelBound;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Workspaces;
 using Account = ForeverAtlas.Accounts.Import.AccountAlias;
 
 namespace ForeverAtlas.Characters.Roster.Currencies;
 
 /// <summary>A sum of observed balances, not an assertion about characters without a row for that currency.</summary>
+[ReadModel]
 public record AccountCurrencyTotal(
     string AccountAlias,
     string Region,
@@ -18,6 +22,12 @@ public record AccountCurrencyTotal(
     DateTimeOffset? OldestObservedAt,
     bool HasUndatedBalances)
 {
+    [Path("/api/characters/roster/detail/currency-totals-in-workspace")]
+    public static ISubject<IEnumerable<AccountCurrencyTotal>> CurrencyTotalsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
+        LinkedObservations.Observe(workspaceId, rm)
+            .Select(FromCharacters)
+            .AsLiveQuery();
+
     internal static IEnumerable<AccountCurrencyTotal> FromCharacters(IEnumerable<CharacterDetail> characters) =>
         characters.Where(character => character.AccountAlias is not null && character.AccountAlias != Account.Unknown)
             .GroupBy(character => (Alias: character.AccountAlias!.Value, Region: character.Region.Value, Ruleset: character.Ruleset.Value, character.IsDemo))

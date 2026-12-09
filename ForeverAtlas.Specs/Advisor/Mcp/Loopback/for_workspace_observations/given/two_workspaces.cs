@@ -1,8 +1,4 @@
-using System.Linq.Expressions;
 using System.Net;
-using System.Reactive;
-using System.Reactive.Linq;
-using System.Reactive.Subjects;
 using System.Security.Cryptography;
 using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Accounts.Import;
@@ -43,7 +39,10 @@ using Microsoft.AspNetCore.Http.Features;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Time.Testing;
+using ForeverAtlas.Workspaces.Workspace;
 using WorkspaceEntry = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
+
+using ForeverAtlas.Specs.Infrastructure;
 
 namespace ForeverAtlas.Specs.Advisor.Mcp.Loopback.for_workspace_observations.given;
 
@@ -59,17 +58,16 @@ public abstract class two_workspaces : Specification
     protected readonly Guid _ownGoal = Guid.NewGuid();
     const string Token = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     readonly FakeTimeProvider _clock = new(_observedAt.AddHours(3));
-    IReadModels _models = null!;
-    protected IReadModels Models => _models;
+    readonly InMemoryReadModels _models = new();
 
     void Establish()
     {
-        _models = Substitute.For<IReadModels>();
         var own = new WorkspaceEntry(_granted, "Granted", false, _observedAt);
         var foreign = new WorkspaceEntry(_foreign, "Other", false, _observedAt);
         Rows(own, foreign);
-        _models.GetInstanceById<WorkspaceEntry>(_granted.Value).Returns(Task.FromResult<WorkspaceEntry?>(own));
-        _models.GetInstanceById<WorkspaceEntry>(_foreign.Value).Returns(Task.FromResult<WorkspaceEntry?>(foreign));
+        Rows(new WorkspaceContents(_granted, false, [_ownCharacter.Value], []), new WorkspaceContents(_foreign, false, [_foreignCharacter.Value], []));
+        Instance(_granted.Value, own);
+        Instance(_foreign.Value, foreign);
         RosterRows();
         MailRows();
         GoalAndSearchRows();
@@ -131,7 +129,7 @@ public abstract class two_workspaces : Specification
     {
         var registrations = new ServiceCollection()
             .AddLogging()
-            .AddSingleton(_models)
+            .AddSingleton<IReadModels>(_models)
             .AddSingleton<TimeProvider>(_clock)
             .AddScoped(_ => new WorkspaceReads(db!, _clock, _models, new ObservedVendorPriceLookup(_models), [], new FixtureContentImpactCatalog()));
         register?.Invoke(registrations);
@@ -156,17 +154,9 @@ public abstract class two_workspaces : Specification
     }
 
     protected void Instance<T>(Guid id, T row) where T : class =>
-        _models.GetInstanceById<T>(id).Returns(Task.FromResult<T?>(row));
+        _models.SetInstance(id, row);
 
-    protected void Rows<T>(params T[] rows) where T : class
-    {
-        _models.Observe<T>(Arg.Any<Expression<Func<T, bool>>?>()).Returns(call =>
-        {
-            var filter = call.ArgAt<Expression<Func<T, bool>>?>(0)?.Compile();
-            IEnumerable<T> matches = filter is null ? rows : rows.Where(filter).ToArray();
-            return Subject.Create<IEnumerable<T>>(Observer.Create<IEnumerable<T>>(_ => { }), Observable.Return(matches));
-        });
-    }
+    protected void Rows<T>(params T[] rows) where T : class => _models.SetRows(rows);
 
     static CharacterDetail Character(CharacterId id, WorkspaceId workspace, string name, long balance) =>
         new(id, workspace, name, null, null, 42, null, GameRegion.Unknown, GameRuleset.Unknown, _observedAt, false, [],

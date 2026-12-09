@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { defineTranslations } from '@cratis/arc/localization';
-import { Alert, Stack, Typography } from '@mui/material';
-import { Guid } from '@cratis/fundamentals';
+import { Message } from '@cratis/components/Display';
+import type { Guid } from '@cratis/fundamentals';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { CheckAdapterLayout } from './Checking/Checking';
+import { checkAdapterDrift } from './checkAdapterDrift';
 import type { AdapterDriftFinding } from './Reporting/Reporting';
+import './AdapterDriftNotice.css';
 
 export const adapterDriftText = defineTranslations('en', {
     title: '{adapter}: SavedVariables layout changed',
@@ -57,22 +59,18 @@ export const useAdapterDriftLabels = () => {
 export const AdapterDriftNotice = ({ finding }: { finding?: AdapterDriftFinding }) => {
     const labels = useAdapterDriftLabels();
     if (!finding) return null;
-    return <Alert severity='warning'>
-        <Stack spacing={1}>
-            <Typography component='strong'>{labels.heading(finding)}</Typography>
-            <ul>{labels.differences(finding).map((difference, index) => <li key={index}>{difference}</li>)}</ul>
-            <Typography>{labels.history(finding)} {labels.kept}</Typography>
-        </Stack>
-    </Alert>;
+    return <div role='alert'>
+        <Message severity='warn' live={false}>
+            <div className='adapter-drift-notice'>
+                <strong>{labels.heading(finding)}</strong>
+                <ul>{labels.differences(finding).map((difference, index) => <li key={index}>{difference}</li>)}</ul>
+                <p>{labels.history(finding)} {labels.kept}</p>
+            </div>
+        </Message>
+    </div>;
 };
 
-const byFileName = new Map([
-    ['foreveratlas.lua', 'forever-atlas-addon'], ['altsforever.lua', 'alts-forever'], ['altstable.lua', 'altstable'],
-    ['novainstancetracker.lua', 'nova-instance-tracker'], ['novaworldbuffs.lua', 'novaworldbuffs'],
-    ['itemrack.lua', 'itemrack'], ['outfitter.lua', 'outfitter'], ['questie.lua', 'questie'], ['rxpquesttracker.lua', 'restedxp'],
-    ['lootappraiserreloaded.lua', 'lootappraiser-reloaded'],
-]);
-
+/** Hook for importers outside the Accounts import flows; the Accounts panels run the same check from their view models. */
 export const useAdapterDriftCheck = () => {
     const [command] = CheckAdapterLayout.use();
     const [finding, setFinding] = useState<AdapterDriftFinding>();
@@ -81,13 +79,7 @@ export const useAdapterDriftCheck = () => {
         clear: () => setFinding(undefined),
         refuses: async (workspaceId: Guid | string, adapterId: string, files: string[], fileName?: string) => {
             setFinding(undefined);
-            command.workspaceId = typeof workspaceId === 'string' ? Guid.parse(workspaceId) : workspaceId;
-            command.adapterId = adapterId;
-            command.files = files;
-            command.report = true;
-            command.expectedAdapterId = fileName ? byFileName.get(fileName.toLowerCase()) : undefined;
-            const outcome = await command.execute();
-            const drift = outcome.isSuccess ? outcome.response?.drift : undefined;
+            const drift = await checkAdapterDrift(command, workspaceId, adapterId, files, fileName);
             if (drift) setFinding(drift);
             return !!drift;
         },

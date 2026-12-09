@@ -3,16 +3,19 @@ using Cratis.Monads;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Notifications.Delivery.Preferences;
 
+public record QuietHourMinute(int Value) : ConceptAs<int>(Value);
+
 [Command]
 public record SetNotificationDeliveryPreferences(
-    WorkspaceId WorkspaceId, bool QuietEnabled, int StartMinute, int EndMinute, int DaysMask, bool GroupingEnabled)
+    WorkspaceId WorkspaceId, bool QuietEnabled, QuietHourMinute StartMinute, QuietHourMinute EndMinute, int DaysMask, bool GroupingEnabled)
 {
     public Result<NotificationDeliveryPreferencesSet, ValidationResult> Handle(WorkspaceContents? workspace) =>
         workspace is { IsDeleted: false, IsDemo: false }
-            ? new NotificationDeliveryPreferencesSet(QuietEnabled, StartMinute, EndMinute, DaysMask, GroupingEnabled)
+            ? new NotificationDeliveryPreferencesSet(QuietEnabled, StartMinute?.Value ?? 0, EndMinute?.Value ?? 0, DaysMask, GroupingEnabled)
             : ValidationResult.Error("Choose an active non-demo workspace.", [nameof(WorkspaceId)]);
 }
 
@@ -21,18 +24,25 @@ public class SetNotificationDeliveryPreferencesValidator : CommandValidator<SetN
     public SetNotificationDeliveryPreferencesValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.StartMinute).InclusiveBetween(0, 1439);
-        RuleFor(command => command.EndMinute).InclusiveBetween(0, 1439);
+        RuleFor(command => command.StartMinute == null ? 0 : command.StartMinute.Value)
+            .InclusiveBetween(0, 1439)
+            .OverridePropertyName(nameof(SetNotificationDeliveryPreferences.StartMinute));
+        RuleFor(command => command.EndMinute == null ? 0 : command.EndMinute.Value)
+            .InclusiveBetween(0, 1439)
+            .OverridePropertyName(nameof(SetNotificationDeliveryPreferences.EndMinute));
         RuleFor(command => command.DaysMask).InclusiveBetween(0, 127);
         When(command => command.QuietEnabled, () =>
         {
             RuleFor(command => command.DaysMask).NotEqual(0);
-            RuleFor(command => command.EndMinute).NotEqual(command => command.StartMinute);
+            RuleFor(command => command.EndMinute == null ? 0 : command.EndMinute.Value)
+                .NotEqual(command => command.StartMinute == null ? 0 : command.StartMinute.Value)
+                .OverridePropertyName(nameof(SetNotificationDeliveryPreferences.EndMinute));
         });
     }
 }
 
 /// <summary>Quiet hours use local minutes after midnight and a weekday mask with Sunday in bit 0.</summary>
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("notification-delivery-preferences-set")]
 public record NotificationDeliveryPreferencesSet(bool QuietEnabled, int StartMinute, int EndMinute, int DaysMask, bool GroupingEnabled);
 

@@ -2,48 +2,59 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message, Tag } from '@cratis/components/Display';
 import { useState } from 'react';
 import { QueryState } from '../../../../Design/QueryState';
 import { useCharacterNames } from '../../../../Farming/useCharacterNames';
 import { useLedgerLabels } from '../../../../Ledger/useLedgerLabels';
 import { opportunitiesText } from '../../opportunitiesText';
 import { useOpportunityFormat } from '../../Screener/useOpportunityFormat';
+import '../../opportunities.css';
 import { OutcomeForPlan, type OpportunityLedgerRow } from './Outcomes';
-import { useOpportunityLedgerActions } from './useOpportunityLedgerActions';
+import { LinkOpportunityLedgerEntry } from '../Linking/Linking';
+import { UnlinkOpportunityLedgerEntry } from '../Unlinking/Unlinking';
+import { PlanLedgerViewModel } from './PlanLedgerViewModel';
 
 interface PlanLedgerProps { workspaceId: Guid; planId: Guid; }
 
 export const PlanLedgerDetails = (props: PlanLedgerProps) => {
     const { outcomes: text } = useTranslation(opportunitiesText);
     const [open, setOpen] = useState(false);
-    return <Box>
+    return <div>
         <Button size='small' aria-expanded={open} onClick={() => setOpen(value => !value)}>{text.title}</Button>
         {open && <PlanLedger {...props} />}
-    </Box>;
+    </div>;
 };
 
-const PlanLedger = ({ workspaceId, planId }: PlanLedgerProps) => {
+const PlanLedger = withViewModel<PlanLedgerViewModel, PlanLedgerProps>(PlanLedgerViewModel, ({ viewModel, props: { workspaceId, planId } }) => {
     const { outcomes: text } = useTranslation(opportunitiesText);
     const { copper, format } = useOpportunityFormat();
     const [result] = OutcomeForPlan.use({ workspaceId, planId });
-    const actions = useOpportunityLedgerActions(workspaceId, planId, text.failed);
+    const [link] = LinkOpportunityLedgerEntry.use({ workspaceId, planId });
+    const [unlink] = UnlinkOpportunityLedgerEntry.use({ workspaceId, planId });
+    const actions = {
+        error: viewModel.error, busy: viewModel.busy,
+        link: (id: string) => viewModel.submit(link, id, text.failed),
+        unlink: (id: string) => viewModel.submit(unlink, id, text.failed),
+    };
     const outcome = result.data?.[0];
-    return <QueryState {...result} isEmpty={result.hasData && !outcome} emptyMessage={text.noLinks}>
-        {outcome && <Stack gap={1}>
-            <Typography variant='body2'>{format.fill(text.realized, { amount: copper(outcome.realizedCopper) })}</Typography>
-            <Typography variant='body2'>{format.fill(text.proceeds, { amount: copper(outcome.proceedsCopper) })}</Typography>
-            <Typography variant='body2'>{format.fill(text.costs, { amount: copper(outcome.costsCopper) })}</Typography>
-            {actions.error && <Alert severity='error'>{actions.error}</Alert>}
-            <Typography variant='subtitle2'>{text.linked}</Typography>
+    return <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !outcome} emptyMessage={text.noLinks}>
+        {outcome && <div className='opportunities-stack'>
+            <p className='opportunities-text'>{format.fill(text.realized, { amount: copper(outcome.realizedCopper) })}</p>
+            <p className='opportunities-text'>{format.fill(text.proceeds, { amount: copper(outcome.proceedsCopper) })}</p>
+            <p className='opportunities-text'>{format.fill(text.costs, { amount: copper(outcome.costsCopper) })}</p>
+            {actions.error && <Message severity='error' text={actions.error} />}
+            <h5 className='opportunities-heading opportunities-heading--6'>{text.linked}</h5>
             <CashRows workspaceId={workspaceId} rows={outcome.linked} empty={text.noLinks} action={text.unlink} busy={actions.busy} submit={actions.unlink} />
-            <Typography variant='subtitle2'>{text.candidates}</Typography>
-            <Typography variant='body2'>{text.intro}</Typography>
+            <h5 className='opportunities-heading opportunities-heading--6'>{text.candidates}</h5>
+            <p className='opportunities-text'>{text.intro}</p>
             <CashRows workspaceId={workspaceId} rows={outcome.candidates} empty={text.none} action={text.link} busy={actions.busy} submit={actions.link} />
-        </Stack>}
+        </div>}
     </QueryState>;
-};
+});
 
 interface CashRowsProps {
     workspaceId: Guid;
@@ -59,16 +70,16 @@ const CashRows = ({ workspaceId, rows, empty, action, busy, submit }: CashRowsPr
     const { copper, format } = useOpportunityFormat();
     const { originLabels } = useLedgerLabels();
     const { nameOf } = useCharacterNames(String(workspaceId));
-    if (!rows.length) return <Typography variant='body2'>{empty}</Typography>;
-    return <Stack component='ul' gap={0.5} sx={{ pl: 2, my: 0 }}>
+    if (!rows.length) return <p className='opportunities-text'>{empty}</p>;
+    return <ul className='opportunities-list opportunities-list--tight'>
         {rows.map(row => <li key={row.ledgerEntryId}>
-            <Stack direction='row' alignItems='center' flexWrap='wrap' gap={1}>
-                <Typography variant='body2'>{row.origin == null ? row.ledgerEntryId : [originLabels[row.origin],
-                    row.description, nameOf(row.characterId), row.at && format.instant(row.at)].filter(Boolean).join(' · ')}</Typography>
-                <Typography variant='body2'>{row.copper == null ? text.missing : copper(row.copper)}</Typography>
-                {row.suggested && <Chip size='small' label={text.suggested} />}
+            <div className='opportunities-row'>
+                <span>{row.origin == null ? row.ledgerEntryId : [originLabels[row.origin],
+                    row.description, nameOf(row.characterId), row.at && format.instant(row.at)].filter(Boolean).join(' · ')}</span>
+                <span>{row.copper == null ? text.missing : copper(row.copper)}</span>
+                {row.suggested && <Tag severity='secondary' value={text.suggested} />}
                 <Button size='small' disabled={busy} onClick={() => void submit(row.ledgerEntryId)}>{action}</Button>
-            </Stack>
+            </div>
         </li>)}
-    </Stack>;
+    </ul>;
 };

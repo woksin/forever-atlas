@@ -4,6 +4,7 @@ using ForeverAtlas.Advisor.Providers.Privacy;
 using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Advisor.Providers.Configuration;
 
@@ -15,6 +16,7 @@ public record ConfigureAiProvider(WorkspaceId WorkspaceId, AiProviderConfigured 
     public AiProviderConfigured Handle() => Configuration;
 }
 
+[OwnedBy(EventOwnership.Global)]
 [EventType("ai-provider-configured")]
 public record AiProviderConfigured(AiProviderKind Kind, ProviderHost Host, int Port, ProviderModel Model, ProviderCredentialId? CredentialId, Guid Revision);
 

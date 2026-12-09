@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import 'reflect-metadata';
-import { CratisComponentsProvider } from '@cratis/components';
+import { ArcComponentsProvider } from '@cratis/components/Localization';
 import { muiUiLibrary } from '@cratis/components.mui';
 import ReactDOM from 'react-dom/client';
 import './index.css';
@@ -19,11 +19,11 @@ void initializeLocalSession().then(needsPairing => {
         <React.StrictMode>
             <AtlasLocaleProvider>
                 <AtlasThemeProvider>
-                    <CratisComponentsProvider value={{ locale: 'en-US' }} library={muiUiLibrary} toaster>
+                    <ArcComponentsProvider library={muiUiLibrary} toaster>
                         {needsPairing ? <PairDeviceScreen /> : <CrashCapture>
                             <App />
                         </CrashCapture>}
-                    </CratisComponentsProvider>
+                    </ArcComponentsProvider>
                 </AtlasThemeProvider>
             </AtlasLocaleProvider>
         </React.StrictMode>

@@ -2,8 +2,9 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import type { ReactNode } from 'react';
-import { Box, Chip, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Surface } from '@cratis/components/Common';
+import { Tag } from '@cratis/components/Display';
 import type { Guid } from '@cratis/fundamentals';
 import { Link as RouterLink } from 'react-router-dom';
 import { freshnessOf } from '../../../Characters/Hub/freshness';
@@ -12,7 +13,7 @@ import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { foreverText } from '../foreverText';
 import { CharacterForeverProgression, ForeverProgressionForCharacter } from './Observing';
-import { panelPadding, scrollTableSx } from '../../../Design/responsive';
+import './ForeverProgressionPanel.css';
 
 type Evidence = CharacterForeverProgression['evidence'];
 type Origins = CharacterForeverProgression['origins'];
@@ -28,39 +29,39 @@ const Reading = ({ title, origin, reading, children }: ReadingProps) => {
     const { reading: text } = useTranslation(foreverText);
     const observedAt = reading?.observedAt;
     return (
-        <Box sx={{ minWidth: 0 }}>
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'center' }}>
-                <Typography component='h3' variant='subtitle1'>{title}</Typography>
-                {freshnessOf(observedAt) === 'stale' && <Chip size='small' color='warning' label={text.stale} />}
-            </Box>
+        <div className='forever-reading'>
+            <div className='forever-reading__header'>
+                <h3 className='forever-reading__title'>{title}</h3>
+                {freshnessOf(observedAt) === 'stale' && <Tag value={text.stale} severity='warn' />}
+            </div>
             {reading ? <>
                 {children}
-                <Typography color='text.secondary' variant='caption'>{fillTemplate(text.line, { source: origin?.source?.toString() ?? text.unknownSource, when: observedAt ? formatRelative(observedAt) : text.captureUnknown, partial: text.partial })}</Typography>
-            </> : <Typography color='text.secondary' variant='body2'>{text.notObserved}</Typography>}
-        </Box>
+                <span className='forever-reading__caption'>{fillTemplate(text.line, { source: origin?.source?.toString() ?? text.unknownSource, when: observedAt ? formatRelative(observedAt) : text.captureUnknown, partial: text.partial })}</span>
+            </> : <p className='forever-reading__text forever-reading__muted'>{text.notObserved}</p>}
+        </div>
     );
 };
 
 const ChallengeTable = ({ rows }: { rows: NonNullable<Evidence['challenges']>['rows'] }) => {
     const { challenges: text } = useTranslation(foreverText);
     return (
-    <TableContainer sx={{ maxHeight: 320 }} tabIndex={0} aria-label={text.tableLabel}>
-        <Table stickyHeader size='small' aria-label={text.table} sx={scrollTableSx}>
-            <TableHead><TableRow><TableCell>{text.challenge}</TableCell><TableCell>{text.completion}</TableCell><TableCell align='right'>{text.rewardPoints}</TableCell></TableRow></TableHead>
-            <TableBody>{rows.map(row => <TableRow key={row.achievementId}>
-                <TableCell component='th' scope='row'>{row.title ?? fillTemplate(text.achievement, { id: row.achievementId })}</TableCell>
-                <TableCell>{row.completed == null ? text.unknown : row.completed ? text.complete : text.notComplete}</TableCell>
-                <TableCell align='right'>{row.rewardPoints}</TableCell>
-            </TableRow>)}</TableBody>
-        </Table>
-    </TableContainer>
+    <div className='forever-scroll' role='region' tabIndex={0} aria-label={text.tableLabel}>
+        <table className='forever-table' aria-label={text.table}>
+            <thead><tr><th scope='col'>{text.challenge}</th><th scope='col'>{text.completion}</th><th scope='col' className='forever-table__end'>{text.rewardPoints}</th></tr></thead>
+            <tbody>{rows.map(row => <tr key={row.achievementId}>
+                <th scope='row'>{row.title ?? fillTemplate(text.achievement, { id: row.achievementId })}</th>
+                <td>{row.completed == null ? text.unknown : row.completed ? text.complete : text.notComplete}</td>
+                <td className='forever-table__end'>{row.rewardPoints}</td>
+            </tr>)}</tbody>
+        </table>
+    </div>
     );
 };
 
 const Challenges = ({ challenges, detailed }: { challenges: Evidence['challenges']; detailed: boolean }) => {
     const { challenges: text } = useTranslation(foreverText);
     return challenges && <>
-        <Typography variant='body2'>{fillTemplate(text.summary, { records: challenges.rows.length, complete: challenges.rows.filter(row => row.completed).length })}</Typography>
+        <p className='forever-reading__text'>{fillTemplate(text.summary, { records: challenges.rows.length, complete: challenges.rows.filter(row => row.completed).length })}</p>
         {detailed && <ChallengeTable rows={challenges.rows} />}
     </>;
 };
@@ -68,20 +69,20 @@ const Challenges = ({ challenges, detailed }: { challenges: Evidence['challenges
 const LibraryBooks = ({ books, detailed }: { books: Evidence['libraryBooks']; detailed: boolean }) => {
     const { books: text } = useTranslation(foreverText);
     return books && <>
-        <Typography variant='body2'>{fillTemplate(text.summary, { count: books.rows.length })}</Typography>
-        {detailed && <Typography variant='body2'>{fillTemplate(text.questIds, { ids: books.rows.map(row => row.questId).join(', ') })}</Typography>}
+        <p className='forever-reading__text'>{fillTemplate(text.summary, { count: books.rows.length })}</p>
+        {detailed && <p className='forever-reading__text'>{fillTemplate(text.questIds, { ids: books.rows.map(row => row.questId).join(', ') })}</p>}
     </>;
 };
 
 const Readings = ({ evidence, origins, detailed, characterId }: { evidence: Evidence; origins: Origins; detailed: boolean; characterId: Guid }) => {
     const { readings: text } = useTranslation(foreverText);
     return (
-    <Box sx={{ display: 'grid', gap: 2, mt: 1, gridTemplateColumns: detailed ? '1fr' : { xs: '1fr', sm: 'repeat(2, minmax(0, 1fr))' } }}>
+    <div className={detailed ? 'forever-readings forever-readings--detailed' : 'forever-readings'}>
         <Reading title={text.legacyPoints} origin={origins.legacyPoints} reading={evidence.legacyPoints}>
-            <Typography variant='body2'>{fillTemplate(text.pool, { pool: evidence.legacyPoints?.pool ?? text.unknown, spent: evidence.legacyPoints?.spent ?? text.unknown })}</Typography>
+            <p className='forever-reading__text'>{fillTemplate(text.pool, { pool: evidence.legacyPoints?.pool ?? text.unknown, spent: evidence.legacyPoints?.spent ?? text.unknown })}</p>
         </Reading>
         <Reading title={text.wellRested} origin={origins.wellRested} reading={evidence.wellRested}>
-            <Typography variant='body2'>{fillTemplate(text.rank, { rank: evidence.wellRested?.rank ?? '' })}</Typography>
+            <p className='forever-reading__text'>{fillTemplate(text.rank, { rank: evidence.wellRested?.rank ?? '' })}</p>
         </Reading>
         <Reading title={text.legacyChallenges} origin={origins.challenges} reading={evidence.challenges}>
             <Challenges challenges={evidence.challenges} detailed={detailed} />
@@ -89,8 +90,8 @@ const Readings = ({ evidence, origins, detailed, characterId }: { evidence: Evid
         <Reading title={text.libraryBooks} origin={origins.libraryBooks} reading={evidence.libraryBooks}>
             <LibraryBooks books={evidence.libraryBooks} detailed={detailed} />
         </Reading>
-        {!detailed && <Typography component={RouterLink} to={`/progression?tab=forever&character=${characterId}`} variant='body2'>{text.viewEvidence}</Typography>}
-    </Box>
+        {!detailed && <RouterLink className='forever-reading__text' to={`/progression?tab=forever&character=${characterId}`}>{text.viewEvidence}</RouterLink>}
+    </div>
     );
 };
 
@@ -99,12 +100,12 @@ export const ForeverProgressionPanel = ({ characterId, detailed = false }: { cha
     const [result] = ForeverProgressionForCharacter.use({ characterId });
     const progress = result.data?.[0];
     return (
-        <Paper variant='outlined' sx={{ p: panelPadding }}>
-            <Typography component='h2' variant='h6'>{text.title}</Typography>
-            <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
+        <Surface as='section' className='forever-panel'>
+            <h2 className='forever-panel__title'>{text.title}</h2>
+            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={!progress} emptyMessage={text.empty}>
                 {progress && <Readings evidence={progress.evidence} origins={progress.origins} detailed={detailed} characterId={characterId} />}
             </QueryState>
-        </Paper>
+        </Surface>
     );
 };

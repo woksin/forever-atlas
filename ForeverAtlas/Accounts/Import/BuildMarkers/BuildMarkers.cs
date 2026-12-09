@@ -40,7 +40,7 @@ public record WorkspaceBuildMarkers(WorkspaceId WorkspaceId, BuildMarker[] Marke
 
 /// <summary>The newest dated client probe from the active observers, not an installed or live client version.</summary>
 [ReadModel]
-public record LatestClientProbe(WorkspaceId WorkspaceId, DateTimeOffset? ObservedAt, string? Build, int? InterfaceVersion)
+public record LatestClientProbe(WorkspaceId WorkspaceId, DateTimeOffset? ObservedAt, GameBuild? Build, int? InterfaceVersion)
 {
     public static ISubject<LatestClientProbe> LatestClientProbeForWorkspace(
         WorkspaceId workspaceId, IReadModels models, IEventLog log, IEventTypes eventTypes, TimeProvider clock)
@@ -79,7 +79,7 @@ internal sealed class BuildProbeHistory(IEventLog log, IEventTypes eventTypes, T
         var latest = probes.Max(probe => (DateTimeOffset?)probe.At);
         if (latest is null) return new(workspaceId, null, null, null);
         var values = BuildProbeValues.Agreed([.. probes.Where(probe => probe.At == latest).Select(probe => probe.Values)]);
-        return new(workspaceId, latest, values.Build, values.InterfaceVersion);
+        return new(workspaceId, latest, values.Build is { } build ? new GameBuild(build) : null, values.InterfaceVersion);
     }
 
     async Task<List<BuildProbe>> ReadProbes(WorkspaceId workspaceId, CharacterId[] ids, DateTimeOffset asOf, CancellationToken cancellationToken)

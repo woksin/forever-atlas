@@ -6,15 +6,16 @@ using ForeverAtlas.Accounts.Import.AdapterDrift.Reporting;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Accounts.Import.AllTheThings.Importing;
 
 [Command]
-public record ImportAllTheThings(WorkspaceId WorkspaceId, string Account, [property: NotAudited] string Content) : ICanProvideEventSourceId
+public record ImportAllTheThings(WorkspaceId WorkspaceId, AccountAlias Account, [property: NotAudited] string Content) : ICanProvideEventSourceId
 {
     public EventSourceId GetEventSourceId() =>
-        WorkspaceId is not null && AllTheThingsFile.ValidAlias(Account) && AllTheThingsFile.CanHash(Content)
-            ? AllTheThingsFile.BatchId(WorkspaceId, Account, Content)
+        WorkspaceId is not null && AllTheThingsFile.ValidAlias(Account?.Value) && AllTheThingsFile.CanHash(Content)
+            ? AllTheThingsFile.BatchId(WorkspaceId, Account!.Value, Content)
             : EventSourceId.Unspecified;
 
     public Result<AttImportPlan, ValidationResult> Provide([LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace)
@@ -27,8 +28,8 @@ public record ImportAllTheThings(WorkspaceId WorkspaceId, string Account, [prope
         var parsed = AllTheThingsFile.Parse(Content);
         if (!parsed.TryGetResult(out var file)) return parsed.GetError();
 
-        var accountId = AttAccountId.For(WorkspaceId, Account);
-        return new AttImportPlan(AllTheThingsFile.BatchId(WorkspaceId, Account, Content), accountId,
+        var accountId = AttAccountId.For(WorkspaceId, Account.Value);
+        return new AttImportPlan(AllTheThingsFile.BatchId(WorkspaceId, Account.Value, Content), accountId,
             workspace.BatchIds.Contains(accountId.Value), file);
     }
 
@@ -38,7 +39,7 @@ public record ImportAllTheThings(WorkspaceId WorkspaceId, string Account, [prope
 
         yield return new(plan.BatchId, new AttFileAccepted(WorkspaceId));
         yield return new(WorkspaceId, new PinnedAdapterImportAccepted("allthethings"));
-        yield return new(plan.AccountId, new AttCollectionObserved(WorkspaceId, new(Account.Trim()), AllTheThingsFile.Source,
+        yield return new(plan.AccountId, new AttCollectionObserved(WorkspaceId, new(Account.Value.Trim()), AllTheThingsFile.Source,
             new(AllTheThingsFile.Revision), plan.File.Account, plan.File.Characters));
         yield return new(WorkspaceId, new WorkspaceImportIndexed(plan.BatchId, []));
         if (!plan.AccountIndexed)
@@ -55,15 +56,19 @@ public class ImportAllTheThingsValidator : CommandValidator<ImportAllTheThings>
     public ImportAllTheThingsValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.Account).Must(AllTheThingsFile.ValidAlias)
-            .WithMessage("Enter an account alias of 1 to 80 characters without control characters.");
+        RuleFor(command => command.Account == null ? null : command.Account.Value)
+            .Must(AllTheThingsFile.ValidAlias)
+            .WithMessage("Enter an account alias of 1 to 80 characters without control characters.")
+            .OverridePropertyName(nameof(ImportAllTheThings.Account));
         RuleFor(command => command.Content).NotEmpty().MaximumLength(AllTheThingsFile.MaxBytes);
     }
 }
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("att-file-accepted")]
 public record AttFileAccepted(WorkspaceId WorkspaceId);
 
+[OwnedBy(EventOwnership.CarriesWorkspace)]
 [EventType("att-collection-observed")]
 public record AttCollectionObserved(WorkspaceId WorkspaceId, AccountAlias Account, SourceName Source,
     SourceVersion SourceRevision, AttCollectionCategory[] AccountCategories, AttCharacterCollection[] Characters);

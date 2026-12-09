@@ -1,21 +1,24 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
+import { ReactNode, useEffect, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Button, Snackbar } from '@mui/material';
+import { toast } from '@cratis/components/Notifications';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { changesText, undoRefusalText } from './changesText';
 import { RecentChangeKind } from './RecentChangeKind';
 import { UndoAvailability } from './UndoAvailability';
 import { RecentChangeRow, RecentChangesInWorkspace } from './Listing/Listing';
+import { useUndoToast as useToastOffer } from '../../Design/useUndoToast';
 import { UndoChanges } from './UndoingGroup/UndoingGroup';
+import { GroupUndoToastViewModel } from './GroupUndoToastViewModel';
 
 const offerMs = 15000;
 // How long the entries get to show up before the step is left to Recent changes.
 const settleMs = 5000;
 const emptyCorrelation = /^[0-]*$/;
+const viewModel = new GroupUndoToastViewModel();
 const normalized = (id: { toString(): string } | undefined | null) => id?.toString().toLowerCase() ?? '';
 
 /**
@@ -52,7 +55,6 @@ export const useGroupUndoToast = (workspaceId?: Guid) => {
     const [result] = RecentChangesInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId } : undefined);
     const [command] = UndoChanges.use();
     const [expected, setExpected] = useState<string[]>();
-    const [busy, setBusy] = useState(false);
     const [notice, setNotice] = useState<string>();
     const rows = result.data.filter(row => row.workspaceId.toString() === workspaceId?.toString());
     const changes = expected && changesOf(rows, expected);
@@ -70,40 +72,41 @@ export const useGroupUndoToast = (workspaceId?: Guid) => {
         return () => clearTimeout(timer);
     }, [expected, known, text.toast.groupNoUndo]);
 
-    const close = () => {
-        setExpected(undefined);
-        setNotice(undefined);
-    };
-    const undo = async () => {
-        if (!workspaceId || !ids || !changes || busy) return;
-        setBusy(true);
-        try {
-            command.workspaceId = workspaceId;
-            command.changeIds = ids;
-            command.streamIds = changes.flatMap(row => row.streamId ? [row.streamId] : []);
-            const outcome = await command.execute();
-            setNotice(outcome.isSuccess
-                ? fill(text.toast.groupUndone, { count })
-                : undoRefusalText(outcome.validationResults, text.refusals, problem => fill(text.undoGroupRefused, { problem })) || text.undoFailed);
-        } catch {
-            setNotice(text.undoFailed);
-        } finally {
-            setExpected(undefined);
-            setBusy(false);
-        }
-    };
+    const toastOffer = useToastOffer();
+    const idsKey = ids?.join(',');
 
-    const element = (
-        <Snackbar
-            open={known || !!notice}
-            autoHideDuration={offerMs}
-            onClose={(_, reason) => { if (reason !== 'clickaway') close(); }}
-            message={notice ?? fill(text.toast.group, { count })}
-            action={ids && !notice
-                ? <Button color='inherit' size='small' disabled={busy} onClick={() => { void undo(); }}>{text.undoAll}</Button>
-                : undefined}
-        />
-    );
+    // The group is offered once its entries are all listed; refusals and the outcome are said in the same toast.
+    useEffect(() => {
+        if (!workspaceId || !ids || !changes) return;
+        const offered = { workspaceId, ids, streamIds: changes.flatMap(row => row.streamId ? [row.streamId] : []), count };
+        toastOffer.offer({
+            message: fill(text.toast.group, { count }),
+            actionLabel: text.undoAll,
+            failedMessage: text.undoFailed,
+            durationMs: offerMs,
+            undo: async () => {
+                try {
+                    const refusals = await viewModel.undo(command, offered);
+                    if (refusals) {
+                        return undoRefusalText(refusals, text.refusals, problem => fill(text.undoGroupRefused, { problem })) || text.undoFailed;
+                    }
+                    setExpected(undefined);
+                    toast.success({ title: fill(text.toast.groupUndone, { count: offered.count }) });
+                    return undefined;
+                } catch {
+                    return text.undoFailed;
+                }
+            },
+            onClosed: () => setExpected(undefined),
+        });
+    }, [idsKey]); // offered once per set of entries, not on every render
+
+    // The "see Recent changes" pointer for a step that could not be matched in time.
+    useEffect(() => {
+        if (!notice) return;
+        toast.info({ title: notice, duration: offerMs });
+        setNotice(undefined);
+    }, [notice]);
 
     return {
         /** The correlation IDs of the commands of the step that went through, in the order they ran. */
@@ -111,6 +114,6 @@ export const useGroupUndoToast = (workspaceId?: Guid) => {
             setNotice(undefined);
             setExpected(correlationIds.length > 0 ? [...correlationIds] : undefined);
         },
-        element,
+        element: null as ReactNode,
     };
 };

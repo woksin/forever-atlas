@@ -1,5 +1,6 @@
 using Cratis.Monads;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Farming.Sessions.Pausing;
 
@@ -12,5 +13,6 @@ public record PauseFarmSession(FarmSessionId SessionId)
             : ValidationResult.Error("Only a running session can be paused.", [nameof(SessionId)]);
 }
 
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-session-paused")]
 public record FarmSessionPaused;

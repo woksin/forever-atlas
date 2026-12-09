@@ -1,0 +1,130 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Text is sized relative to the app body size so the text scale preference applies. */
+
+.deals-section {
+    display: grid;
+    gap: 16px;
+    min-inline-size: 0;
+}
+
+.deals-section--tight {
+    gap: 8px;
+}
+
+.deals-section--loose {
+    gap: 24px;
+}
+
+.deals-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.deals-row--form {
+    gap: 12px;
+    align-items: flex-end;
+}
+
+.deals-row--form > .labeled-field,
+.deals-row--form > button {
+    flex: 1 1 100%;
+}
+
+@media (min-width: 600px) {
+    .deals-row--form > .labeled-field,
+    .deals-row--form > button {
+        flex: 0 0 auto;
+    }
+}
+
+.deals-row--end {
+    justify-content: flex-end;
+}
+
+.deals-grow {
+    flex: 1;
+}
+
+.deals-text {
+    margin: 0;
+}
+
+.deals-muted {
+    color: var(--cratis-text-color-secondary);
+}
+
+.deals-caption {
+    display: block;
+    font-size: 0.929em;
+}
+
+.deals-strong {
+    font-weight: var(--cratis-type-weight-semibold, 600);
+}
+
+.deals-heading {
+    margin: 0;
+}
+
+.deals-heading--2 {
+    font-size: 1.285em;
+}
+
+.deals-heading--3 {
+    font-size: 1.143em;
+}
+
+.deals-card {
+    padding: 8px 16px;
+    list-style: none;
+}
+
+.deals-card > .deals-section {
+    gap: 4px;
+}
+
+.deals-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    gap: 8px;
+}
+
+.deals-bullets {
+    margin: 0;
+    padding-inline-start: 20px;
+}
+
+.deals-align-end {
+    text-align: right;
+}
+
+.deals-details {
+    padding: 8px 16px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+}
+
+.deals-details > summary {
+    cursor: pointer;
+}
+
+.deals-details > .deals-section {
+    margin-block-start: 16px;
+}
+
+.deals-table-details {
+    padding-block: 8px;
+}
+
+.deals-reagents {
+    max-inline-size: 720px;
+}
+
+.deals-subrow > td {
+    padding-block: 0;
+}

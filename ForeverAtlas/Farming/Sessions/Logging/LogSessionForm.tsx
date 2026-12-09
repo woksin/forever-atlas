@@ -1,28 +1,36 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
-import { Alert, Box, Button, MenuItem, Paper, TextField, Typography } from '@mui/material';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { LogFarmSession, LoggedCost, LoggedFarmSession, LoggedLoot } from './Logging';
-import { FarmCostCategory } from '../FarmCostCategory';
+import { withViewModel } from '@cratis/arc.react.mvvm';
+import { Button, Surface } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
+import { LogFarmSession } from './Logging';
 import { AllReferencePrices } from '../../Pricing/Reference/Reference';
 import { RankingForWorkspace } from '../../Routes/Ranking/Ranking';
 import { CharacterNames } from '../../useCharacterNames';
-import { useCommandRunner } from '../../useCommandRunner';
 import { fromLocalInput, parseGoldToCopper } from '../../money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
-import { panelPadding, stackedFormSx } from '../../../Design/responsive';
+import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { LogSessionFormViewModel } from './LogSessionFormViewModel';
+import './LogSessionForm.css';
+
+const DateTimeField = ({ label, value, onChange, invalid }: { label: string; value: string; onChange: (value: string) => void; invalid?: boolean }) => {
+    const id = useId();
+    return <div className='log-session-form__field'>
+        <label htmlFor={id}>{label}</label>
+        <input id={id} type='datetime-local' value={value} aria-invalid={invalid || undefined} onChange={event => onChange(event.target.value)} />
+    </div>;
+};
 
 interface LootDraft {
     itemId: number;
     itemName: string;
     quantity: number;
 }
-
-const row = { display: 'flex', flexWrap: 'wrap', gap: 1, alignItems: 'flex-start', ...stackedFormSx } as const;
 
 interface LogSessionFormProps {
     workspaceId: string;
@@ -33,11 +41,10 @@ interface LogSessionFormProps {
 }
 
 /** Logs a finished session after the fact. Logging the same character and times again changes nothing. */
-export const LogSessionForm = ({ workspaceId, characters, initialCharacterId = '', formOnly = false, onSaved }: LogSessionFormProps) => {
+export const LogSessionForm = withViewModel<LogSessionFormViewModel, LogSessionFormProps>(LogSessionFormViewModel, ({ viewModel: runner, props: { workspaceId, characters, initialCharacterId = '', formOnly = false, onSaved } }) => {
     const [log] = LogFarmSession.use();
     const [prices] = AllReferencePrices.use();
     const [routes] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
-    const runner = useCommandRunner();
     const { logSession: text } = useTranslation(farmingText);
     const [open, setOpen] = useState(false);
     const [saved, setSaved] = useState(false);
@@ -76,20 +83,15 @@ export const LogSessionForm = ({ workspaceId, characters, initialCharacterId = '
     const submit = async () => {
         if (!valid) return;
         setSaved(false);
-        const done = await runner.run(() => {
-            const session = new LoggedFarmSession();
-            session.characterId = (characterId ? Guid.parse(characterId) : undefined) as never;
-            session.routeId = (routeId || undefined) as never;
-            session.startedAt = startedAt!;
-            session.endedAt = endedAt!;
-            session.inactiveSeconds = inactive! * 60;
-            session.rawGold = (gold || undefined) as never;
-            session.loot = loot.map(line => Object.assign(new LoggedLoot(), line));
-            session.costs = repairs ? [Object.assign(new LoggedCost(), { category: FarmCostCategory.repairs, amount: repairs })] : [];
-            session.note = (noteText.trim() || undefined) as never;
-            log.workspaceId = Guid.parse(workspaceId) as never;
-            log.session = session;
-            return log.execute();
+        const done = await runner.log(log, {
+            workspaceId, characterId, routeId,
+            startedAt: startedAt!,
+            endedAt: endedAt!,
+            inactiveMinutes: inactive!,
+            rawGold: gold!,
+            repairs: repairs!,
+            note: noteText,
+            loot,
         }, text.failed);
         if (done) {
             setSaved(true);
@@ -102,59 +104,54 @@ export const LogSessionForm = ({ workspaceId, characters, initialCharacterId = '
     };
 
     return (
-        <Paper variant='outlined' component={formOnly ? 'div' : 'section'} aria-labelledby={formOnly ? undefined : 'log-session-title'} sx={{ p: panelPadding, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+        <Surface as={formOnly ? 'div' : 'section'} aria-labelledby={formOnly ? undefined : 'log-session-title'} className='log-session-form'>
             {!formOnly && (
-                <Box sx={{ ...row, alignItems: 'center' }}>
-                    <Typography id='log-session-title' variant='h2' component='h2'>{text.title}</Typography>
-                    <Button size='small' aria-expanded={open} onClick={() => setOpen(!open)}>{open ? text.hide : text.open}</Button>
-                </Box>
+                <div className='log-session-form__row log-session-form__row--center'>
+                    <h2 id='log-session-title' className='log-session-form__title'>{text.title}</h2>
+                    <Button size='small' variant='ghost' aria-expanded={open} onClick={() => setOpen(!open)}>{open ? text.hide : text.open}</Button>
+                </div>
             )}
             {(formOnly || open) && (
                 <>
-                    <Box sx={row}>
-                        <TextField autoFocus={formOnly} select size='small' label={text.character} value={characterId} onChange={e => setCharacterId(e.target.value)} sx={{ minWidth: 180 }}>
-                            <MenuItem value=''>{text.notSet}</MenuItem>
-                            {characters.options.map(option => <MenuItem key={option.id} value={option.id}>{option.name}</MenuItem>)}
-                        </TextField>
-                        <TextField select size='small' label={text.route} value={routeId} onChange={e => setRouteId(e.target.value)} sx={{ minWidth: 240 }}>
-                            <MenuItem value=''>{text.noRoute}</MenuItem>
-                            {routes.data.map(route => <MenuItem key={route.routeId.toString()} value={route.routeId.toString()}>{route.name}</MenuItem>)}
-                        </TextField>
-                    </Box>
-                    <Box sx={row}>
-                        <TextField size='small' type='datetime-local' label={text.started} value={startText} onChange={e => setStartText(e.target.value)} slotProps={{ inputLabel: { shrink: true } }} />
-                        <TextField size='small' type='datetime-local' label={text.ended} value={endText} onChange={e => setEndText(e.target.value)} error={!!startedAt && !!endedAt && endedAt <= startedAt} slotProps={{ inputLabel: { shrink: true } }} />
-                        <TextField size='small' label={text.inactive} value={inactiveMinutes} onChange={e => setInactiveMinutes(e.target.value)} error={inactive === undefined} sx={{ width: 150 }} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
-                    </Box>
-                    <Box sx={row}>
-                        <TextField size='small' label={text.rawGold} value={goldText} onChange={e => setGoldText(e.target.value)} error={gold === undefined} sx={{ width: 150 }} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
-                        <TextField size='small' label={text.repairs} value={repairText} onChange={e => setRepairText(e.target.value)} error={repairs === undefined} sx={{ width: 150 }} slotProps={{ htmlInput: { inputMode: 'decimal' } }} />
-                        <TextField size='small' label={text.note} value={noteText} onChange={e => setNoteText(e.target.value)} sx={{ flexGrow: 1, minWidth: 220 }} slotProps={{ htmlInput: { maxLength: 500 } }} />
-                    </Box>
-                    <Box sx={row}>
-                        <TextField select size='small' label={text.lootItem} value={itemId} onChange={e => setItemId(e.target.value)} sx={{ minWidth: 220 }} helperText={text.lootItemHint}>
-                            {prices.data.map(price => <MenuItem key={price.itemId} value={String(price.itemId)}>{price.itemName}</MenuItem>)}
-                        </TextField>
-                        <TextField size='small' label={text.quantity} value={quantity} onChange={e => setQuantity(e.target.value)} error={quantityValue < 1} sx={{ width: 110 }} slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
-                        <Button variant='outlined' disabled={!item || quantityValue < 1} onClick={addLoot}>{text.addLine}</Button>
-                    </Box>
+                    <div className='log-session-form__row'>
+                        <LabeledDropdown autoFocus={formOnly} label={text.character} value={characterId} onChange={setCharacterId} width='180px'
+                            options={[{ value: '', label: text.notSet }, ...characters.options.map(option => ({ value: option.id, label: option.name }))]} />
+                        <LabeledDropdown label={text.route} value={routeId} onChange={setRouteId} width='240px'
+                            options={[{ value: '', label: text.noRoute }, ...routes.data.map(route => ({ value: route.routeId.toString(), label: route.name }))]} />
+                    </div>
+                    <div className='log-session-form__row'>
+                        <DateTimeField label={text.started} value={startText} onChange={setStartText} />
+                        <DateTimeField label={text.ended} value={endText} onChange={setEndText} invalid={!!startedAt && !!endedAt && endedAt <= startedAt} />
+                        <LabeledTextInput label={text.inactive} value={inactiveMinutes} onChange={setInactiveMinutes} invalid={inactive === undefined} width='150px' inputMode='numeric' />
+                    </div>
+                    <div className='log-session-form__row'>
+                        <LabeledTextInput label={text.rawGold} value={goldText} onChange={setGoldText} invalid={gold === undefined} width='150px' inputMode='decimal' />
+                        <LabeledTextInput label={text.repairs} value={repairText} onChange={setRepairText} invalid={repairs === undefined} width='150px' inputMode='decimal' />
+                        <LabeledTextInput label={text.note} value={noteText} onChange={setNoteText} className='log-session-form__note' maxLength={500} />
+                    </div>
+                    <div className='log-session-form__row'>
+                        <LabeledDropdown label={text.lootItem} value={itemId} onChange={setItemId} width='220px' help={text.lootItemHint}
+                            options={prices.data.map(price => ({ value: String(price.itemId), label: price.itemName }))} />
+                        <LabeledTextInput label={text.quantity} value={quantity} onChange={setQuantity} invalid={quantityValue < 1} width='110px' inputMode='numeric' />
+                        <Button variant='outline' disabled={!item || quantityValue < 1} onClick={addLoot}>{text.addLine}</Button>
+                    </div>
                     {loot.length > 0 && (
-                        <Box component='ul' sx={{ m: 0, pl: 3 }}>
+                        <ul className='log-session-form__loot'>
                             {loot.map(line => (
-                                <Typography key={line.itemId} component='li' variant='body2'>
+                                <li key={line.itemId}>
                                     {line.quantity} × {line.itemName}
-                                    <Button size='small' onClick={() => setLoot(current => current.filter(other => other.itemId !== line.itemId))} aria-label={fillTemplate(text.removeAria, { item: line.itemName })}>{text.remove}</Button>
-                                </Typography>
+                                    <Button size='small' variant='ghost' onClick={() => setLoot(current => current.filter(other => other.itemId !== line.itemId))} aria-label={fillTemplate(text.removeAria, { item: line.itemName })}>{text.remove}</Button>
+                                </li>
                             ))}
-                        </Box>
+                        </ul>
                     )}
-                    <Box sx={row}>
-                        <Button variant='contained' disabled={runner.busy || !valid} onClick={submit}>{text.submit}</Button>
-                    </Box>
-                    {saved && <Alert severity='success'>{text.saved}</Alert>}
-                    {runner.error && <Alert severity='error'>{runner.error}</Alert>}
+                    <div className='log-session-form__row'>
+                        <Button disabled={runner.busy || !valid} onClick={submit}>{text.submit}</Button>
+                    </div>
+                    {saved && <div role='alert'><Message severity='success' text={text.saved} live={false} /></div>}
+                    {runner.error && <Message severity='error' text={runner.error} />}
                 </>
             )}
-        </Paper>
+        </Surface>
     );
-};
+});

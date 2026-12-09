@@ -1,8 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Box, Chip, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, Typography } from '@mui/material';
 import { useTranslation } from '@cratis/arc.react';
+import { Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { TrainingNeedsForCharacter } from './Needs';
 import { QueryState } from '../../../Design/QueryState';
@@ -11,7 +11,9 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { CatalogNotice, Notes, Panel, copperOrUnknown, label, stateColor, useProgressionLabels } from '../../progressionShared';
 import { progressionText } from '../../progressionText';
 import { trainingText } from '../trainingText';
-import { scrollTableSx } from '../../../Design/responsive';
+import '../Training.css';
+
+const severities = { success: 'success', error: 'danger', warning: 'warn', info: 'info', default: 'secondary' } as const;
 
 /** Trainer and riding needs of one character. */
 export const TrainingTab = ({ characterId }: { characterId: Guid }) => {
@@ -19,54 +21,54 @@ export const TrainingTab = ({ characterId }: { characterId: Guid }) => {
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
     const [result] = TrainingNeedsForCharacter.use({ characterId });
-    const data = result.data;
+    const data = result.isReady && result.hasData ? result.data : undefined;
     const needs = data?.needs ?? [];
 
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={text.notFound}>
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={text.notFound}>
             {data && (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                <div className='training-stack'>
                     <CatalogNotice catalog={data.catalog} />
                     <Notes title={text.blocking} items={data.blocking} severity='warning' />
                     <Panel title={text.title}>
-                        <Typography variant='body2' color='text.secondary'>
+                        <p className='training-body training-muted'>
                             {fillTemplate(text.money, {
                                 money: copperOrUnknown(data.observedCopper, text.notObservedMoney),
                                 when: data.copperObservedAt ? fillTemplate(text.moneyWhen, { when: formatRelative(data.copperObservedAt) }) : '',
                                 cost: copperOrUnknown(data.availableKnownCostCopper, shared.unknown),
                                 unknownCost: data.availableWithUnknownCost > 0 ? fillTemplate(text.unknownCost, { count: data.availableWithUnknownCost }) : '',
                             })}
-                        </Typography>
-                        {needs.length === 0 ? <Typography color='text.secondary'>{text.empty}</Typography> : (
-                            <TableContainer>
-                                <Table size='small' aria-label={text.tableLabel} sx={scrollTableSx}>
-                                    <TableHead>
-                                        <TableRow>{Object.values(text.columns).map(h => <TableCell key={h}>{h}</TableCell>)}</TableRow>
-                                    </TableHead>
-                                    <TableBody>
+                        </p>
+                        {needs.length === 0 ? <p className='training-text training-muted'>{text.empty}</p> : (
+                            <div className='training-scroll'>
+                                <table className='training-table' aria-label={text.tableLabel}>
+                                    <thead>
+                                        <tr>{Object.values(text.columns).map(h => <th scope='col' key={h}>{h}</th>)}</tr>
+                                    </thead>
+                                    <tbody>
                                         {needs.map(need => (
-                                            <TableRow key={need.key}>
-                                                <TableCell component='th' scope='row'>{need.name}{need.provenance.isFixture && <Chip size='small' variant='outlined' label={text.fixture} sx={{ ml: 1 }} />}</TableCell>
-                                                <TableCell>{label(labels.trainingKinds, need.kind, shared.unknown)}</TableCell>
-                                                <TableCell>{need.requiredLevel}{need.levelsAway != null ? fillTemplate(text.levelsAway, { count: need.levelsAway }) : ''}</TableCell>
-                                                <TableCell>
+                                            <tr key={need.key}>
+                                                <th scope='row'>{need.name}{need.provenance.isFixture && <Tag className='training-tag-gap' severity='secondary' value={text.fixture} />}</th>
+                                                <td>{label(labels.trainingKinds, need.kind, shared.unknown)}</td>
+                                                <td>{need.requiredLevel}{need.levelsAway != null ? fillTemplate(text.levelsAway, { count: need.levelsAway }) : ''}</td>
+                                                <td>
                                                     {copperOrUnknown(need.costCopper, text.costUnknown)}
-                                                    {need.affordable === false && <Typography variant='caption' color='error' component='div'>{fillTemplate(text.shortBy, { amount: copperOrUnknown(need.shortfallCopper, shared.unknown) })}</Typography>}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Chip size='small' color={stateColor(need.state, 1, -1)} variant={Number(need.state) === 0 ? 'outlined' : 'filled'} label={label(labels.trainingStates, need.state, shared.unknown)} />
-                                                    <Typography variant='caption' color='text.secondary' component='div'>{need.reason}</Typography>
-                                                </TableCell>
-                                                <TableCell>{need.benefit}</TableCell>
-                                            </TableRow>
+                                                    {need.affordable === false && <div className='training-caption training-error'>{fillTemplate(text.shortBy, { amount: copperOrUnknown(need.shortfallCopper, shared.unknown) })}</div>}
+                                                </td>
+                                                <td>
+                                                    <Tag severity={severities[stateColor(need.state, 1, -1)]} value={label(labels.trainingStates, need.state, shared.unknown)} />
+                                                    <div className='training-caption training-muted'>{need.reason}</div>
+                                                </td>
+                                                <td>{need.benefit}</td>
+                                            </tr>
                                         ))}
-                                    </TableBody>
-                                </Table>
-                            </TableContainer>
+                                    </tbody>
+                                </table>
+                            </div>
                         )}
                     </Panel>
                     <Notes title={text.notModeled} items={data.notModeled} />
-                </Box>
+                </div>
             )}
         </QueryState>
     );

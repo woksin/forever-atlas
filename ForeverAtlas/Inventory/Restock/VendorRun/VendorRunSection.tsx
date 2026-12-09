@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Box, Button, Checkbox, FormControlLabel, Stack, Typography } from '@mui/material';
+import { Button, Checkbox } from '@cratis/components/Common';
 import { Money, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
@@ -11,6 +11,7 @@ import type { ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { SubstitutionNeeds, confirmedReplacement, needKey, type ReplacementChoices } from '../Substitutions/SubstitutionNeeds';
 import { VendorRunForCharacter, type VendorRun } from './VendorRun';
 import { vendorRunText } from './vendorRunText';
+import '../../inventory.css';
 
 type Stop = VendorRun['stops'][number];
 
@@ -27,7 +28,7 @@ const RouteExport = ({ workspaceId, stops }: { workspaceId: Guid; stops: Stop[] 
     }] : []);
     if (waypoints.length === 0) return null;
     if (waypoints.length > addonWaypointLimit) {
-        return <Typography color='text.secondary'>{format.fill(text.exportLimit, { limit: addonWaypointLimit })}</Typography>;
+        return <p className='inventory-secondary'>{format.fill(text.exportLimit, { limit: addonWaypointLimit })}</p>;
     }
 
     const download = () => {
@@ -46,11 +47,11 @@ const RouteExport = ({ workspaceId, stops }: { workspaceId: Guid; stops: Stop[] 
         }
     };
 
-    return <Stack spacing={0.5} alignItems='start'>
+    return <div className='inventory-stack inventory-stack--tight inventory-stack--start'>
         <ExportNotice audience={ExportAudience.Private} />
-        <Button variant='outlined' onClick={download}>{text.export}</Button>
-        <Typography variant='caption' color='text.secondary'>{text.exportHelp}</Typography>
-    </Stack>;
+        <Button variant='outline' onClick={download}>{text.export}</Button>
+        <span className='inventory-caption'>{text.exportHelp}</span>
+    </div>;
 };
 
 const stopKey = (stop: Stop) => JSON.stringify([stop.vendor, stop.zone]);
@@ -58,27 +59,27 @@ const stopKey = (stop: Stop) => JSON.stringify([stop.vendor, stop.zone]);
 const CheckableStop = ({ stop, index, checked, toggle }: { stop: Stop; index: number; checked: Set<string>; toggle: (key: string) => void }) => {
     const text = useTranslation(vendorRunText);
     const format = useMessageFormat();
-    return <Box component='li' sx={{ pb: 1.5 }}>
-        <Typography variant='subtitle1' component='h3'>{format.fill(text.stop, { number: index + 1, vendor: stop.vendor })}</Typography>
-        <Typography variant='body2' color='text.secondary'>
+    return <li className='inventory-stop'>
+        <h3 className='inventory-subtitle'>{format.fill(text.stop, { number: index + 1, vendor: stop.vendor })}</h3>
+        <p className='inventory-body inventory-secondary'>
             {stop.zone}{!stop.position && ` · ${text.locationUnknown}`} · {format.fill(text.seenAt, { time: format.dateTime(stop.observedAt) })}
-        </Typography>
-        <Stack>
+        </p>
+        <div className='inventory-stack'>
             {stop.items.map(item => {
                 const key = JSON.stringify([stopKey(stop), item.itemId, item.restockQuantity, item.workshopQuantity, item.purchaseQuantity]);
                 const name = item.name || format.fill(text.itemFallback, { id: item.itemId });
-                return <FormControlLabel key={key} disableTypography control={<Checkbox checked={checked.has(key)} onChange={() => toggle(key)} />} label={
-                    <Box>
-                        <Typography component='span'>{format.fill(text.line, { quantity: format.number(item.purchaseQuantity), name })} · </Typography>
+                return <Checkbox key={key} checked={checked.has(key)} onChange={() => toggle(key)} label={
+                    <span>
+                        <span>{format.fill(text.line, { quantity: format.number(item.purchaseQuantity), name })} · </span>
                         <Money copper={item.costCopper} unknown={text.costUnknown} />
-                        <Typography variant='body2' color='text.secondary'>{format.fill(text.needed, {
+                        <span className='inventory-body inventory-secondary inventory-caption--block'>{format.fill(text.needed, {
                             restock: format.number(item.restockQuantity), workshop: format.number(item.workshopQuantity),
-                        })}</Typography>
-                    </Box>
+                        })}</span>
+                    </span>
                 } />;
             })}
-        </Stack>
-    </Box>;
+        </div>
+    </li>;
 };
 
 const Checklist = ({ workspaceId, run }: { workspaceId: Guid; run: VendorRun }) => {
@@ -92,14 +93,14 @@ const Checklist = ({ workspaceId, run }: { workspaceId: Guid; run: VendorRun }) 
     });
 
     return <>
-        {run.unroutedItemCount > 0 && <Typography color='text.secondary'>
+        {run.unroutedItemCount > 0 && <p className='inventory-secondary'>
             {format.fill(text.skipped, { count: format.number(run.unroutedItemCount) })}
-        </Typography>}
-        {run.stops.length === 0 ? (run.substitutions?.length ? null : <Typography role='status' color='text.secondary'>{text.empty}</Typography>) : <>
-            <Typography component='div'>{text.total}: <Money copper={run.totalCopper} unknown={text.costUnknown} /></Typography>
-            <Box component='ol' sx={{ m: 0, p: 0, listStyle: 'none' }}>
+        </p>}
+        {run.stops.length === 0 ? (run.substitutions?.length ? null : <p role='status' className='inventory-secondary'>{text.empty}</p>) : <>
+            <div>{text.total}: <Money copper={run.totalCopper} unknown={text.costUnknown} /></div>
+            <ol className='inventory-list inventory-list--plain'>
                 {run.stops.map((stop, index) => <CheckableStop key={stopKey(stop)} stop={stop} index={index} checked={checked} toggle={toggle} />)}
-            </Box>
+            </ol>
             {!run.isDemo && <RouteExport workspaceId={workspaceId} stops={run.stops} />}
         </>}
     </>;
@@ -128,12 +129,12 @@ const WorkspaceVendorRun = ({ workspaceId, characterId, names }: VendorRunProps)
         }).join(','));
     };
     return <Panel title={text.title}>
-        <Typography color='text.secondary'>{text.basis}</Typography>
-        <Typography variant='body2' color='text.secondary'>{text.heuristic}</Typography>
-        {characterId ? <QueryState {...result} isEmpty={result.hasData && !run} emptyMessage={text.empty}>
+        <p className='inventory-secondary'>{text.basis}</p>
+        <p className='inventory-body inventory-secondary'>{text.heuristic}</p>
+        {characterId ? <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !run} emptyMessage={text.empty}>
             {options.length > 0 && <SubstitutionNeeds workspaceId={workspaceId} characterId={characterId} needs={options.map(option => option.need)} names={names}
                 routable={new Map(options.map(option => [needKey(option.need), option.routableItems]))} choices={choices} onChoice={choose} />}
             {run && <Checklist key={run.characterId.toString()} workspaceId={workspaceId} run={run} />}
-        </QueryState> : <Typography role='status' color='text.secondary'>{text.pickCharacter}</Typography>}
+        </QueryState> : <p role='status' className='inventory-secondary'>{text.pickCharacter}</p>}
     </Panel>;
 };

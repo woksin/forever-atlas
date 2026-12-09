@@ -3,81 +3,46 @@
 
 import { useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
 import { ImportDriftNotices } from '../../../Accounts/Import/ImportDriftNotices';
-import { useId, useState } from 'react';
-import { Alert, Box, Button, Typography } from '@mui/material';
+import { useId } from 'react';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
+import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
 import { Panel } from '../../../Design/Planning';
+import { GatherMateImportViewModel } from './GatherMateImportViewModel';
 import { ImportGatherMateNodes } from './Importing';
 import { farmingText } from '../../farmingText';
+import './GatherMateImport.css';
 
-const maxBytes = 16 * 1024 * 1024;
-
-export const GatherMateImport = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
+const GatherMateImportView = ({ viewModel, props: { workspaceId, isDemo } }:
+    IViewContext<GatherMateImportViewModel, { workspaceId: string; isDemo: boolean }>) => {
     const drift = useAdapterDriftCheck();
     const [command, , clearCommand] = ImportGatherMateNodes.use();
-    const [file, setFile] = useState<File>();
-    const [pending, setPending] = useState(false);
-    const [message, setMessage] = useState<string>();
-    const [error, setError] = useState<string>();
     const inputId = useId();
     const { gatherImport } = useTranslation(farmingText);
-
-    const importFile = async () => {
-        if (!file || pending) return;
-        setMessage(undefined);
-        setError(undefined);
-        drift.clear();
-        if (file.size > maxBytes) {
-            setError(gatherImport.tooLarge);
-            return;
-        }
-
-        setPending(true);
-        try {
-            command.workspaceId = Guid.parse(workspaceId);
-            const content = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
-            if (await drift.refuses(workspaceId, 'gathermate2', [content])) return;
-            command.content = content;
-            const outcome = await command.execute();
-            if (!outcome.isSuccess) {
-                setError(!outcome.isAuthorized
-                    ? gatherImport.unauthorized
-                    : outcome.validationResults.map(result => result.message).filter(Boolean).join(' ') || gatherImport.failed);
-                return;
-            }
-            setMessage(gatherImport.accepted);
-        } catch {
-            setError(gatherImport.unreadable);
-        } finally {
-            clearCommand();
-            setPending(false);
-        }
-    };
+    const { file, pending, message, error } = viewModel;
 
     return (
-        <Box id='import-gathermate2'>
+        <div id='import-gathermate2'>
             <Panel title={gatherImport.title}>
                 <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
-                <Typography variant='body2' color='text.secondary'>
+                <p className='gather-mate-import__intro'>
                     {gatherImport.intro}
-                </Typography>
+                </p>
                 {isDemo
-                    ? <Alert severity='info'>{gatherImport.demo}</Alert>
-                    : <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap' }}>
+                    ? <div role='alert'><Message severity='info' text={gatherImport.demo} live={false} /></div>
+                    : <div className='gather-mate-import__file'>
                         <label htmlFor={inputId}>{gatherImport.fileLabel}</label>
-                        <input id={inputId} type='file' accept='.lua' disabled={pending} onChange={event => {
-                            setFile(event.currentTarget.files?.[0]);
-                            setMessage(undefined);
-                            setError(undefined);
-                        }} />
-                        <Button variant='outlined' disabled={!file || pending} onClick={() => { void importFile(); }}>
+                        <input id={inputId} type='file' accept='.lua' disabled={pending} onChange={event => viewModel.choose(event.currentTarget.files?.[0])} />
+                        <Button variant='outline' disabled={!file || pending} onClick={() => { void viewModel.importFile(workspaceId, command, drift, gatherImport, clearCommand); }}>
                             {pending ? gatherImport.importing : gatherImport.importAction}
                         </Button>
-                    </Box>}
-                {message && <Alert severity='success'>{message}</Alert>}
-                {error && <Alert severity='error'>{error}</Alert>}
+                    </div>}
+                {message && <div role='alert'><Message severity='success' text={message} live={false} /></div>}
+                {error && <Message severity='error' text={error} />}
             </Panel>
-        </Box>
+        </div>
     );
 };
+
+export const GatherMateImport = withViewModel(GatherMateImportViewModel, GatherMateImportView);

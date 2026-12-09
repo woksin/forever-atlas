@@ -25,9 +25,19 @@ public sealed class PlayersMetStore(IConfiguration configuration) : IDisposable
     // All state/consent checks for this store run inside the same gate as local writes and deletes.
     internal async Task<T> Locked<T>(Func<Task<T>> operation, CancellationToken token)
     {
+        using var lease = await Lock(token);
+        return await operation();
+    }
+
+    internal async Task<IDisposable> Lock(CancellationToken token)
+    {
         await _gate.WaitAsync(token);
-        try { return await operation(); }
-        finally { _gate.Release(); }
+        return new Lease(_gate);
+    }
+
+    sealed class Lease(SemaphoreSlim gate) : IDisposable
+    {
+        public void Dispose() => gate.Release();
     }
 
     internal IEnumerable<Guid> Workspaces() => Directory.Exists(_root)
@@ -37,7 +47,7 @@ public sealed class PlayersMetStore(IConfiguration configuration) : IDisposable
 
     internal PlayersMetRow[] Read(Guid workspace, long cutoff, int page)
     {
-        using var db = Open(workspace);
+        using var db = Open(workspace, SqliteOpenMode.ReadOnly);
         if (db is null) return [];
         using var command = db.CreateCommand();
         command.CommandText = """
@@ -60,7 +70,7 @@ public sealed class PlayersMetStore(IConfiguration configuration) : IDisposable
         var cutoff = Cutoff(now);
         var eligible = encounters.Where(row => row.JoinedAt > after && row.JoinedAt >= cutoff && row.JoinedAt <= latest &&
             (row.LeftAt is null || row.LeftAt <= latest)).ToArray();
-        using var db = Open(workspace, create: eligible.Length > 0);
+        using var db = Open(workspace, eligible.Length > 0 ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadWrite);
         if (db is null) return 0;
         if (eligible.Length > 0) Write(db, eligible);
         return Remove(db, "DELETE FROM Encounters WHERE Joined < $cutoff", ("$cutoff", cutoff));
@@ -117,23 +127,31 @@ public sealed class PlayersMetStore(IConfiguration configuration) : IDisposable
         }
     }
 
-    SqliteConnection? Open(Guid workspace, bool create = false)
+    DirectoryInfo EnsureDirectory() => OperatingSystem.IsWindows()
+        ? Directory.CreateDirectory(_root) : Directory.CreateDirectory(_root, DirectoryMode);
+
+    void CheckLocation(string path, bool readOnly)
     {
-        var path = FileFor(workspace);
-        if (!create && !File.Exists(path)) return null;
-        var directory = OperatingSystem.IsWindows() ? Directory.CreateDirectory(_root) : Directory.CreateDirectory(_root, DirectoryMode);
+        var directory = readOnly ? new DirectoryInfo(_root) : EnsureDirectory();
         if (directory.Attributes.HasFlag(FileAttributes.ReparsePoint) ||
             new FileInfo(path).LinkTarget is not null) throw new IOException("The private history store must not be a link.");
-        if (!OperatingSystem.IsWindows()) File.SetUnixFileMode(_root, DirectoryMode);
+        if (!readOnly && !OperatingSystem.IsWindows()) File.SetUnixFileMode(_root, DirectoryMode);
+    }
+
+    SqliteConnection? Open(Guid workspace, SqliteOpenMode mode = SqliteOpenMode.ReadWrite)
+    {
+        var path = FileFor(workspace);
+        if (mode != SqliteOpenMode.ReadWriteCreate && !File.Exists(path)) return null;
+        CheckLocation(path, mode == SqliteOpenMode.ReadOnly);
         var db = new SqliteConnection(new SqliteConnectionStringBuilder
         {
-            DataSource = path, Pooling = false, Mode = create ? SqliteOpenMode.ReadWriteCreate : SqliteOpenMode.ReadWrite
+            DataSource = path, Pooling = false, Mode = mode
         }.ToString());
         try
         {
             db.Open();
-            Execute(db, "PRAGMA secure_delete = ON; PRAGMA journal_mode = DELETE;");
-            if (create) Execute(db, """
+            if (mode != SqliteOpenMode.ReadOnly) Execute(db, "PRAGMA secure_delete = ON; PRAGMA journal_mode = DELETE;");
+            if (mode == SqliteOpenMode.ReadWriteCreate) Execute(db, """
                 CREATE TABLE IF NOT EXISTS Encounters (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT, Person TEXT NOT NULL, Name TEXT NOT NULL, Realm TEXT NOT NULL,
                     Class TEXT, Level INTEGER, Place TEXT, Joined INTEGER NOT NULL, LeftAt INTEGER, UNIQUE(Person, Joined));

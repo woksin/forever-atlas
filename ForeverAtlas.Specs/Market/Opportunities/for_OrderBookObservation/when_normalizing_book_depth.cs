@@ -11,7 +11,7 @@ public class when_normalizing_book_depth : Specification
     [InlineData(1, 0)]
     [InlineData(1, -1)]
     public void should_refuse_non_positive_levels(long price, long units) =>
-        Catch.Exception(() => Divisible(new(price, units)).Normalize()).ShouldBeOfExactType<ArgumentException>();
+        Catch.Exception(() => Divisible(new PriceLevel(price, units)).Normalize()).ShouldBeOfExactType<ArgumentException>();
 
     [Theory]
     [InlineData(100_000_000_001L, null)]
@@ -37,7 +37,7 @@ public class when_normalizing_book_depth : Specification
 
     [Fact]
     public void should_refuse_overflowed_depth_totals() =>
-        Catch.Exception(() => Divisible(new(long.MaxValue, 2)).Normalize()).ShouldBeOfExactType<OverflowException>();
+        Catch.Exception(() => Divisible(new PriceLevel(long.MaxValue, 2)).Normalize()).ShouldBeOfExactType<OverflowException>();
 
     [Fact]
     public void should_refuse_duplicate_lots() =>

@@ -21,8 +21,9 @@ public class DiagnosticsBundleController(ICommandPipeline commands, CrashReportS
 {
     [HttpPost]
     [ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
-    public async Task<IActionResult> Create(CancellationToken cancellationToken, [FromQuery] Guid[]? crashReport)
+    public async Task<IActionResult> Create([FromQuery] Guid[]? crashReport)
     {
+        var cancellationToken = HttpContext.RequestAborted;
         // The app-wide boundary already requires the local transport, origin and CSRF credential.
         if (!LocalRequest.IsSameOrigin(Request)) return StatusCode(StatusCodes.Status403Forbidden);
         if (crashReport is { Length: > CrashReportStore.MaxReports }) return BadRequest();
@@ -54,7 +55,7 @@ public class DiagnosticsBundleController(ICommandPipeline commands, CrashReportS
     {
         try
         {
-            var result = await commands.Execute(new RecordDiagnosticsBundle(size, DiagnosticsRedaction.RulesetVersion),
+            var result = await commands.Execute(new RecordDiagnosticsBundle(new(size), new(DiagnosticsRedaction.RulesetVersion)),
                 HttpContext.RequestServices, cancellationToken);
             return result.IsSuccess;
         }

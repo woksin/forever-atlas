@@ -1,14 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Link as RouterLink } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Link, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import type { EquipmentAuditPreferences } from '../../Equipment/Audit/equipmentPreferences';
 import type { CharacterComparison } from './Observing';
 import { CooldownEvidence, GoldEvidence, ItemLevelEvidence, LevelEvidence, LockoutEvidence, ReadinessEvidence, SkillEvidence } from './ComparisonFacts';
 import { ObservationAge } from './ObservationAge';
 import { characterComparisonText } from './characterComparisonText';
+import './CharacterComparison.css';
 
 interface ComparisonTableProps {
     characters: CharacterComparison[];
@@ -30,22 +30,18 @@ export const ComparisonTable = ({ characters, policy, labelOf }: ComparisonTable
         { label: text.lastSeen, cell: (c: CharacterComparison) => <ObservationAge observedAt={c.lastObservedAt} /> },
     ];
 
-    return <TableContainer component={Paper} variant='outlined' role='region' aria-label={text.title} tabIndex={0} sx={{ maxWidth: '100%' }}>
-        <Table size='small' aria-label={text.title} sx={{
-            tableLayout: 'fixed', minWidth: 128 + characters.length * 200,
-            '& th, & td': { verticalAlign: 'top', overflowWrap: 'anywhere' },
-            '& tr > th:first-of-type': { width: 128, position: 'sticky', left: 0, zIndex: 1, bgcolor: 'background.paper' },
-        }}>
-            <TableHead><TableRow>
-                <TableCell scope='col'>{text.measure}</TableCell>
-                {characters.map(character => <TableCell key={character.id.toString()} scope='col'>
-                    <Link component={RouterLink} to={`/characters/${character.id.toString()}?workspace=${character.workspaceId.toString()}`}>{labelOf(character)}</Link>
-                </TableCell>)}
-            </TableRow></TableHead>
-            <TableBody>{rows.map(row => <TableRow key={row.label}>
-                <TableCell component='th' scope='row'>{row.label}</TableCell>
-                {characters.map(character => <TableCell key={character.id.toString()}>{row.cell(character)}</TableCell>)}
-            </TableRow>)}</TableBody>
-        </Table>
-    </TableContainer>;
+    return <div className='character-comparison-scroll' role='region' aria-label={text.title} tabIndex={0}>
+        <table className='character-comparison-table' aria-label={text.title} style={{ minInlineSize: 128 + characters.length * 200 }}>
+            <thead><tr>
+                <th scope='col'>{text.measure}</th>
+                {characters.map(character => <th key={character.id.toString()} scope='col'>
+                    <Link to={`/characters/${character.id.toString()}?workspace=${character.workspaceId.toString()}`}>{labelOf(character)}</Link>
+                </th>)}
+            </tr></thead>
+            <tbody>{rows.map(row => <tr key={row.label}>
+                <th scope='row'>{row.label}</th>
+                {characters.map(character => <td key={character.id.toString()}>{row.cell(character)}</td>)}
+            </tr>)}</tbody>
+        </table>
+    </div>;
 };

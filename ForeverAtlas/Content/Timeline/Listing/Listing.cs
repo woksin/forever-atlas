@@ -11,7 +11,7 @@ namespace ForeverAtlas.Content.Timeline.Listing;
 public record ContentAnnouncement(
     AnnouncementId Id,
     string SourceUrl,
-    string HeadlineKey,
+    HeadlineKey HeadlineKey,
     DateTimeOffset? PublishedAt,
     DateTimeOffset ObservedAt,
     GameRegion Region,
@@ -22,8 +22,9 @@ public record ContentAnnouncement(
     public static ISubject<IEnumerable<ContentAnnouncement>> AllAnnouncements(IReadModels readModels) =>
         readModels.Observe<ContentAnnouncement>(null);
 
+    // The first observation owns the whole row. Per-field SetOnce would let a duplicate fill in a null date or hash.
     public static ContentAnnouncement Reduce(ContentAnnouncementObserved observed, ContentAnnouncement? current, EventContext context) =>
-        current ?? new(new AnnouncementId(Guid.Parse(context.EventSourceId.Value)), observed.SourceUrl, observed.HeadlineKey, observed.PublishedAt,
+        current ?? new(new AnnouncementId(Guid.Parse(context.EventSourceId.Value)), observed.SourceUrl, new(observed.HeadlineKey), observed.PublishedAt,
             observed.ObservedAt, observed.Region, observed.Ruleset, observed.ContentHash, observed.IsFixture);
 }
 
@@ -70,55 +71,17 @@ public record ContentTimelineEntry(
         await readModels.GetInstanceById<ContentTimelineEntry>(id.Value);
 
     public static ContentTimelineEntry Reduce(ContentFactProposed proposed, ContentTimelineEntry? current, EventContext context) =>
-        current ?? new(
-            new FactId(Guid.Parse(context.EventSourceId.Value)),
-            proposed.AnnouncementId,
-            proposed.Kind,
-            proposed.Assertion,
-            proposed.Subjects,
-            proposed.Proposer,
-            proposed.Confidence,
-            ContentFactStatus.Tentative,
-            proposed.ProposedEffectiveAt,
-            null,
-            null,
-            null,
-            null,
-            null,
-            proposed.IsFixture,
-            [new(FactAuditAction.Proposed, proposed.Proposer.ToString(), context.Occurred, null)]);
+        ContentTimelineEntryFold.Propose(proposed, current, context);
 
     public static ContentTimelineEntry? Reduce(ContentFactVerified verified, ContentTimelineEntry? current, EventContext context) =>
-        current is not { Status: ContentFactStatus.Tentative } ? current : current with
-        {
-            Status = ContentFactStatus.Confirmed,
-            EffectiveAt = verified.EffectiveAt,
-            VerifiedAt = verified.VerifiedAt,
-            Audit = [.. current.Audit, new(FactAuditAction.Verified, verified.Verifier, context.Occurred, null)]
-        };
+        ContentTimelineEntryFold.Verify(verified, current, context);
 
     public static ContentTimelineEntry? Reduce(ContentFactRejected rejected, ContentTimelineEntry? current, EventContext context) =>
-        current is not { Status: ContentFactStatus.Tentative } ? current : current with
-        {
-            Status = ContentFactStatus.Rejected,
-            RejectionReason = rejected.Reason,
-            Audit = [.. current.Audit, new(FactAuditAction.Rejected, rejected.Reviewer, context.Occurred, rejected.Reason.ToString())]
-        };
+        ContentTimelineEntryFold.Reject(rejected, current, context);
 
     public static ContentTimelineEntry? Reduce(ContentReleaseRescheduled rescheduled, ContentTimelineEntry? current, EventContext context) =>
-        current is null || !current.Status.DrivesPlans() ? current : current with
-        {
-            Status = ContentFactStatus.Rescheduled,
-            PreviousEffectiveAt = rescheduled.PreviousEffectiveAt,
-            EffectiveAt = rescheduled.NewEffectiveAt,
-            RegionalRule = rescheduled.RegionalRule,
-            Audit = [.. current.Audit, new(FactAuditAction.Rescheduled, rescheduled.Reviewer, context.Occurred, rescheduled.Reason ?? rescheduled.RegionalRule)]
-        };
+        ContentTimelineEntryFold.Reschedule(rescheduled, current, context);
 
     public static ContentTimelineEntry? Reduce(ContentReleaseCancelled cancelled, ContentTimelineEntry? current, EventContext context) =>
-        current is null || !current.Status.DrivesPlans() ? current : current with
-        {
-            Status = ContentFactStatus.Cancelled,
-            Audit = [.. current.Audit, new(FactAuditAction.Cancelled, cancelled.Reviewer, context.Occurred, cancelled.Reason)]
-        };
+        ContentTimelineEntryFold.Cancel(cancelled, current, context);
 }

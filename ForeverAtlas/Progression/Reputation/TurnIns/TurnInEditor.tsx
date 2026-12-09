@@ -1,22 +1,27 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Box, Button, Checkbox, FormControlLabel, MenuItem, TextField, Typography } from '@mui/material';
+import { Button, Checkbox, TextInput } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { QueryState } from '../../../Design/QueryState';
 import { fillTemplate } from '../../../Localization/fillTemplate';
-import { formatInstant, RunError, useRun } from '../../progressionShared';
+import { formatInstant, RunError, useRunner } from '../../progressionShared';
+import { CommandRunViewModel } from '../../CommandRunViewModel';
 import type { TurnInRecipe } from './TurnInRecipe';
 import { TurnInSamplesForFaction } from './Planning/TurnInSamples';
 import { SaveReputationTurnIn } from './Saving/Saving';
 import { turnInText } from './turnInText';
+import '../Reputation.css';
 
 type Props = { workspaceId: Guid; characterId: Guid; factionId: number; recipe?: TurnInRecipe; close: () => void };
 const positiveInteger = (value: string, max: number) => /^\d+$/.test(value) && Number(value) > 0 && Number(value) <= max;
 
-export const TurnInEditor = ({ workspaceId, characterId, factionId, recipe, close }: Props) => {
+export const TurnInEditor = withViewModel<CommandRunViewModel, Props>(CommandRunViewModel, ({ viewModel, props: { workspaceId, characterId, factionId, recipe, close } }) => {
     const text = useTranslation(turnInText);
+    const id = useId();
     const [command] = SaveReputationTurnIn.use();
-    const { busy, error, run } = useRun(close);
+    const { busy, error, run } = useRunner(viewModel, close);
     const [itemKind, setItemKind] = useState(recipe?.itemName ? 'name' : 'id');
     const [item, setItem] = useState(recipe?.itemName ?? (recipe?.itemId != null ? String(recipe.itemId) : ''));
     const [count, setCount] = useState(String(recipe?.itemsPerHandIn ?? 1));
@@ -28,7 +33,7 @@ export const TurnInEditor = ({ workspaceId, characterId, factionId, recipe, clos
     const canSave = !busy && validItem && validMethod && positiveInteger(count, 100000);
 
     return (
-        <Box component='form' sx={{ display: 'flex', flexDirection: 'column', gap: 1 }} onSubmit={event => {
+        <form className='reputation-stack reputation-stack--small' onSubmit={event => {
             event.preventDefault();
             if (!canSave) return;
             command.workspaceId = workspaceId as never;
@@ -42,34 +47,42 @@ export const TurnInEditor = ({ workspaceId, characterId, factionId, recipe, clos
             void run(command);
         }}>
             <RunError error={error} />
-            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                <TextField select size='small' label={text.itemKind} value={itemKind} onChange={event => { setItemKind(event.target.value); setItem(''); }}>
-                    <MenuItem value='id'>{text.itemId}</MenuItem>
-                    <MenuItem value='name'>{text.itemName}</MenuItem>
-                </TextField>
-                <TextField size='small' label={itemKind === 'id' ? text.itemId : text.itemName} value={item} required
-                    slotProps={{ htmlInput: { maxLength: itemKind === 'id' ? 10 : 120, inputMode: itemKind === 'id' ? 'numeric' : 'text' } }}
-                    onChange={event => setItem(event.target.value)} />
-                <TextField size='small' label={text.count} value={count} required slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 6 } }}
-                    onChange={event => setCount(event.target.value)} />
-                <TextField select size='small' label={text.method} value={method} onChange={event => { setMethod(event.target.value); setSampleId(undefined); }}>
-                    <MenuItem value='typed'>{text.typed}</MenuItem>
-                    <MenuItem value='learned'>{text.learned}</MenuItem>
-                </TextField>
-                {method === 'typed' && <TextField size='small' label={text.gain} value={gain} required
-                    slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 6 } }} onChange={event => setGain(event.target.value)} />}
-            </Box>
+            <div className='reputation-row reputation-row--start'>
+                <div className='reputation-field'>
+                    <label id={`${id}-kind-label`} htmlFor={`${id}-kind`}>{text.itemKind}</label>
+                    <Dropdown id={`${id}-kind`} aria-labelledby={`${id}-kind-label`} value={itemKind} onChange={next => { setItemKind(next ?? 'id'); setItem(''); }}
+                        options={[{ value: 'id', label: text.itemId }, { value: 'name', label: text.itemName }]} />
+                </div>
+                <div className='reputation-field'>
+                    <label htmlFor={`${id}-item`}>{itemKind === 'id' ? text.itemId : text.itemName}</label>
+                    <TextInput id={`${id}-item`} value={item} required maxLength={itemKind === 'id' ? 10 : 120} inputMode={itemKind === 'id' ? 'numeric' : 'text'} onChange={setItem} />
+                </div>
+                <div className='reputation-field'>
+                    <label htmlFor={`${id}-count`}>{text.count}</label>
+                    <TextInput id={`${id}-count`} value={count} required inputMode='numeric' maxLength={6} onChange={setCount} />
+                </div>
+                <div className='reputation-field'>
+                    <label id={`${id}-method-label`} htmlFor={`${id}-method`}>{text.method}</label>
+                    <Dropdown id={`${id}-method`} aria-labelledby={`${id}-method-label`} value={method} onChange={next => { setMethod(next ?? 'typed'); setSampleId(undefined); }}
+                        options={[{ value: 'typed', label: text.typed }, { value: 'learned', label: text.learned }]} />
+                </div>
+                {method === 'typed' && <div className='reputation-field'>
+                    <label htmlFor={`${id}-gain`}>{text.gain}</label>
+                    <TextInput id={`${id}-gain`} value={gain} required inputMode='numeric' maxLength={6} onChange={setGain} />
+                </div>}
+            </div>
             {method === 'learned' && <ObservationPicker {...{ workspaceId, characterId, factionId }} onConfirm={setSampleId} />}
-            <Box sx={{ display: 'flex', gap: 1 }}>
-                <Button size='small' type='submit' disabled={!canSave}>{text.save}</Button>
-                <Button size='small' onClick={close} disabled={busy}>{text.cancel}</Button>
-            </Box>
-        </Box>
+            <div className='reputation-row'>
+                <Button size='small' variant='ghost' type='submit' disabled={!canSave}>{text.save}</Button>
+                <Button size='small' variant='ghost' onClick={close} disabled={busy}>{text.cancel}</Button>
+            </div>
+        </form>
     );
-};
+});
 
 const ObservationPicker = ({ workspaceId, characterId, factionId, onConfirm }: Omit<Props, 'recipe' | 'close'> & { onConfirm: (value?: string) => void }) => {
     const text = useTranslation(turnInText);
+    const id = useId();
     const locale = useLocale()?.formatLocale;
     const [result] = TurnInSamplesForFaction.use({ workspaceId, characterId, factionId });
     const [sampleKey, setSampleKey] = useState('');
@@ -77,19 +90,20 @@ const ObservationPicker = ({ workspaceId, characterId, factionId, onConfirm }: O
     const samples = result.data ?? [];
     const sample = samples.find(row => row.id === sampleKey);
     return (
-        <QueryState isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-            {samples.length === 0 ? <Typography variant='body2'>{text.noSamples}</Typography> : (
-                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, alignItems: 'flex-start' }}>
-                    <TextField select size='small' label={text.choose} value={sample ? sampleKey : ''}
-                        onChange={event => { setSampleKey(event.target.value); setConfirmed(false); onConfirm(); }}>
-                        <MenuItem value=''>{text.choosePair}</MenuItem>
-                        {samples.map(({ id, observation, gain }) => <MenuItem key={id} value={id}>{fillTemplate(text.observations, {
-                            before: formatInstant(observation.before, undefined, locale), after: formatInstant(observation.after, undefined, locale), gain,
-                        })}</MenuItem>)}
-                    </TextField>
-                    <FormControlLabel label={text.confirm} control={<Checkbox disabled={!sample} checked={!!sample && confirmed}
-                        onChange={event => { setConfirmed(event.target.checked); onConfirm(event.target.checked ? sample?.id : undefined); }} />} />
-                </Box>
+        <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+            {samples.length === 0 ? <p className='reputation-body'>{text.noSamples}</p> : (
+                <div className='reputation-stack reputation-stack--small reputation-row--column'>
+                    <div className='reputation-field'>
+                        <label id={`${id}-sample-label`} htmlFor={`${id}-sample`}>{text.choose}</label>
+                        <Dropdown id={`${id}-sample`} aria-labelledby={`${id}-sample-label`} value={sample ? sampleKey : ''}
+                            onChange={next => { setSampleKey(next ?? ''); setConfirmed(false); onConfirm(); }}
+                            options={[{ value: '', label: text.choosePair }, ...samples.map(({ id: sampleId, observation, gain }) => ({ value: sampleId, label: fillTemplate(text.observations, {
+                                before: formatInstant(observation.before, undefined, locale), after: formatInstant(observation.after, undefined, locale), gain,
+                            }) }))]} />
+                    </div>
+                    <Checkbox label={text.confirm} disabled={!sample} checked={!!sample && confirmed}
+                        onChange={checked => { setConfirmed(checked); onConfirm(checked ? sample?.id : undefined); }} />
+                </div>
             )}
         </QueryState>
     );

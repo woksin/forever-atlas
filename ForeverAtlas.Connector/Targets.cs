@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json.Serialization;
 using static ForeverAtlas.Connector.GeneratedAddonFile;
 

@@ -8,7 +8,7 @@ namespace ForeverAtlas.Agenda.Mailbox.Waiting;
 
 /// <summary>Observed claimable inbox money, not a balance or a ledger entry.</summary>
 [ReadModel]
-public record MailboxGold(CharacterId CharacterId, long Copper, DateTimeOffset ObservedAt, DateTimeOffset? SoonestExpiry, bool Partial)
+public record MailboxGold(CharacterId CharacterId, Copper Copper, DateTimeOffset ObservedAt, DateTimeOffset? SoonestExpiry, bool Partial)
 {
     public static ISubject<IEnumerable<MailboxGold>> GoldForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels models, TimeProvider clock) =>
         LinkedObservations.ObserveFor(characterId, models,

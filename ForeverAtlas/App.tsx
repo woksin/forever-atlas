@@ -3,6 +3,7 @@
 
 import { DiagnosticsPage } from './Diagnostics/DiagnosticsPage';
 import { BrowserRouter, Navigate, Route, Routes, useParams } from 'react-router-dom';
+import { MVVM } from '@cratis/arc.react.mvvm';
 import { DialogComponents } from '@cratis/arc.react/dialogs';
 import { BusyIndicatorDialog, ConfirmationDialog } from '@cratis/components/Dialogs';
 import { AppShell } from './Layout/AppShell';
@@ -64,7 +65,7 @@ const OpportunityEvidenceRoute = () => <MarketPage opportunityId={useParams().op
 function App() {
     return (
         <DialogComponents confirmation={ConfirmationDialog} busyIndicator={BusyIndicatorDialog}>
-            <BrowserRouter>
+            <MVVM><BrowserRouter>
                 <AccessibilitySync />
                 <Routes>
                     <Route path={companionPath} element={<CompanionStripPage />} />
@@ -127,7 +128,7 @@ function App() {
                         ))}
                     </Route>
                 </Routes>
-            </BrowserRouter>
+            </BrowserRouter></MVVM>
         </DialogComponents>
     );
 }

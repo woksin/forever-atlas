@@ -83,6 +83,22 @@
     outline-width: 3px;
 }
 
+/*
+ * Text scale for Cratis Components. AtlasThemeProvider writes the user's accessibility text scale
+ * (1.0-2.0) to --atlas-text-scale; the MUI theme scales its own typography, but plain elements and
+ * Components styles read --cratis-font-size-*, which tokens.css fixes at 0.75/0.875/1rem.
+ * The base is the 14px body the app uses at scale 1 (theme.ts body, index.css), so md is 0.875rem,
+ * not the Components 1rem; xs/sm keep a one-step hierarchy below it (12px, 13px). rem keeps the
+ * browser's own font-size setting in play. Outside forced-colors on purpose: size is not colour.
+ * :root:root outranks the plain :root of tokens.css whatever the import order.
+ */
+:root:root {
+    --atlas-text-scale: 1;
+    --cratis-font-size-xs: calc(0.75rem * var(--atlas-text-scale, 1));
+    --cratis-font-size-sm: calc(0.8125rem * var(--atlas-text-scale, 1));
+    --cratis-font-size-md: calc(0.875rem * var(--atlas-text-scale, 1));
+}
+
 @media (forced-colors: none) {
     :root,
     :root[data-theme='dark'],

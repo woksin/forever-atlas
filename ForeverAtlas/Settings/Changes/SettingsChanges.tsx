@@ -1,10 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId } from 'react';
+import { useEffect, useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { withViewModel } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
-import { Alert, Box, Button, Stack, Typography } from '@mui/material';
+import { Button } from '@cratis/components/Common';
+import { Message } from '@cratis/components/Display';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { SettingsSectionLink } from '../Search/SettingsSectionLink';
@@ -13,8 +15,9 @@ import { settingsChangesText } from './settingsChangesText';
 import { useBrowserSettingChanges } from './useBrowserSettingChanges';
 import { useNotificationChanges } from './useNotificationChanges';
 import { useRetentionChanges } from './useRetentionChanges';
-import { useSettingReset } from './useSettingReset';
+import { SettingsChangesViewModel } from './SettingsChangesViewModel';
 import { useWorkspaceChanges } from './useWorkspaceChanges';
+import './SettingsChanges.css';
 
 interface ChangeRowProps {
     row: SettingChange;
@@ -27,17 +30,14 @@ const ChangeRow = ({ row, scope, busy, onReset }: ChangeRowProps) => {
     const text = useTranslation(settingsChangesText);
     const { fill } = useMessageFormat();
     return (
-        <Box component='li' sx={{
-            display: 'flex', flexWrap: 'wrap', gap: 1, justifyContent: 'space-between', alignItems: 'center',
-            borderBottom: '1px solid var(--atlas-border)', pb: 1,
-        }}>
-            <Box>
+        <li className='settings-changes__row'>
+            <div>
                 <SettingsSectionLink path={row.path}>{row.name}</SettingsSectionLink>
-                <Typography variant='body2' color='text.secondary'>{text.scope[scope]}</Typography>
-            </Box>
-            <Button size='small' variant='outlined' disabled={busy} sx={{ minHeight: { xs: 44, sm: 32 } }}
-                aria-label={fill(text.resetName, { name: row.name })} onClick={onReset}>{text.reset}</Button>
-        </Box>
+                <p className='settings-changes__secondary'>{text.scope[scope]}</p>
+            </div>
+            <Button size='small' variant='outline' disabled={busy} className='settings-changes__reset'
+                aria-label={fill(text.resetName, { name: row.name })} onClick={onReset} label={text.reset} />
+        </li>
     );
 };
 
@@ -49,34 +49,36 @@ const useChangeGroups = (workspaceId?: Guid, isDemo?: boolean): SettingChangeGro
     return [browser, ...workspace, ...notifications, retention];
 };
 
-const ChangesForSelection = ({ workspaceId, isDemo }: { workspaceId?: Guid; isDemo?: boolean }) => {
+const ChangesForSelection = withViewModel<SettingsChangesViewModel, { workspaceId?: Guid; isDemo?: boolean }>(SettingsChangesViewModel, ({ viewModel: changes, props: { workspaceId, isDemo } }) => {
     const groups = useChangeGroups(workspaceId, isDemo);
-    const { reset, busy, restore } = useSettingReset(groups);
+    const { reset, busy } = changes;
+    const confirmed = changes.isConfirmed(groups);
+    useEffect(() => changes.observe(confirmed), [changes, reset, confirmed]);
     const text = useTranslation(settingsChangesText);
     const { fill } = useMessageFormat();
     const headingId = useId();
     const loading = groups.some(group => group.status === 'loading');
     const unavailable = groups.some(group => group.status === 'unavailable');
     const rows = groups.flatMap(group => group.rows.map(row => (
-        <ChangeRow key={`${group.id}:${row.id}`} row={row} scope={group.scope} busy={busy} onReset={() => void restore(group.id, row)} />
+        <ChangeRow key={`${group.id}:${row.id}`} row={row} scope={group.scope} busy={busy} onReset={() => void changes.restore(group.id, row)} />
     )));
 
     return (
-        <Stack component='section' aria-labelledby={headingId} spacing={1.5}>
-            <Typography id={headingId} variant='h2' component='h2' sx={{ fontSize: 18 }}>{text.title}</Typography>
-            {unavailable && <Alert severity='warning'>{text.unavailable}</Alert>}
-            {loading && <Typography role='status' color='text.secondary'>{text.loading}</Typography>}
+        <section aria-labelledby={headingId} className='settings-changes'>
+            <h2 id={headingId} className='settings-changes__title'>{text.title}</h2>
+            {unavailable && <div role='alert'><Message severity='warn' text={text.unavailable} live={false} /></div>}
+            {loading && <p role='status' className='settings-changes__secondary settings-changes__text'>{text.loading}</p>}
             {rows.length > 0
-                ? <Stack component='ul' spacing={1} sx={{ listStyle: 'none', my: 0, pl: 0, maxWidth: 720 }}>{rows}</Stack>
-                : !loading && !unavailable && <Typography color='text.secondary'>{text.empty}</Typography>}
-            <Box role='status'>
+                ? <ul className='settings-changes__list'>{rows}</ul>
+                : !loading && !unavailable && <p className='settings-changes__secondary settings-changes__text'>{text.empty}</p>}
+            <div role='status'>
                 {reset && busy && fill(text.resetting, { name: reset.name })}
                 {reset?.phase === 'done' && fill(text.resetDone, { name: reset.name })}
-            </Box>
-            {reset?.phase === 'failed' && <Alert severity='error'>{fill(text.resetFailed, { name: reset.name })}</Alert>}
-        </Stack>
+            </div>
+            {reset?.phase === 'failed' && <Message severity='error' text={fill(text.resetFailed, { name: reset.name })} />}
+        </section>
     );
-};
+});
 
 export const SettingsChanges = () => {
     const { selected } = useSelectedWorkspace();

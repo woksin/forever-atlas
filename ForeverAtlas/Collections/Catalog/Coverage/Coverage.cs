@@ -12,7 +12,7 @@ public interface ICollectibleCatalogProvider
 }
 
 [ReadModel]
-public record CollectibleSource(CollectionKind Kind, CollectibleId CollectibleId, string Name, string SourceLabel,
+public record CollectibleSource(CollectionKind Kind, CollectibleId CollectibleId, CollectibleName Name, string SourceLabel,
     string Version, CatalogProvenance Provenance)
 {
     public static ISubject<IEnumerable<CollectibleSource>> CollectionSourcesInWorkspace(WorkspaceId workspaceId, IReadModels rm, ICollectibleCatalogProvider catalog) =>
