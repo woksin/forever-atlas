@@ -1,5 +1,7 @@
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Providers;
@@ -65,16 +67,27 @@ public record SetMarketRetention(bool UseDefault, MarketRetentionRule[] Sources)
         if (UseDefault) return MarketRetentionId.Installation;
 
         var known = registry.Descriptors.Select(source => source.Id).ToHashSet();
-        var valid = Sources is { Length: > 0 } && Sources.Length <= known.Count &&
-            Sources.All(rule => rule is not null && rule.IsValid() && known.Remove(rule.ProviderId));
+        var valid = Sources.All(rule => known.Contains(rule.ProviderId));
         return valid
             ? MarketRetentionId.Installation
-            : ValidationResult.Error(
-                $"Give each known source once: raw {MarketRetentionRule.MinimumRawDays} to {MarketRetentionRule.MaximumDays} days, hourly at least as long as raw, and daily at least as long as hourly or kept.",
-                [nameof(Sources)]);
+            : ValidationResult.Error(InvalidSources, [nameof(Sources)]);
     }
 
     public EventForEventSourceId Handle(MarketRetentionId id) => new(id, new MarketRetentionChanged(UseDefault, UseDefault ? [] : Sources));
+
+    internal static string InvalidSources =>
+        $"Give each known source once: raw {MarketRetentionRule.MinimumRawDays} to {MarketRetentionRule.MaximumDays} days, hourly at least as long as raw, and daily at least as long as hourly or kept.";
+}
+
+public class SetMarketRetentionValidator : CommandValidator<SetMarketRetention>
+{
+    public SetMarketRetentionValidator()
+    {
+        RuleFor(command => command.Sources).Must(sources => sources is { Length: > 0 } &&
+            sources.All(rule => rule is not null && rule.IsValid()) && sources.DistinctBy(rule => rule.ProviderId).Count() == sources.Length)
+            .WithMessage(SetMarketRetention.InvalidSources)
+            .When(command => !command.UseDefault);
+    }
 }
 
 [OwnedBy(EventOwnership.Global)]

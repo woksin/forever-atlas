@@ -2,8 +2,10 @@ using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Cratis.Arc.Chronicle.ReadModels;
+using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Monads;
+using FluentValidation;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Providers;
@@ -127,19 +129,9 @@ public record PruneMarketAnalytics(string Confirmation, string PreviewToken)
     public async Task<Result<EventForEventSourceId, ValidationResult>> Handle(
         MarketAnalyticsStore store, IReadModels rm, TimeProvider clock, CancellationToken cancellationToken)
     {
-        if (Confirmation != RequiredConfirmation)
-        {
-            return ValidationResult.Error("The exact confirmation PRUNE is required.", [nameof(Confirmation)]);
-        }
-
         if (!store.IsAvailable)
         {
             return ValidationResult.Error("The analytical market store is not available in this deployment. Nothing was pruned.");
-        }
-
-        if (string.IsNullOrWhiteSpace(PreviewToken))
-        {
-            return ValidationResult.Error("Preview the prune first. There is nothing to prune.", [nameof(PreviewToken)]);
         }
 
         var now = clock.GetUtcNow();
@@ -163,6 +155,18 @@ public record PruneMarketAnalytics(string Confirmation, string PreviewToken)
             ? ValidationResult.Error("The stored data or the retention changed since the preview. Preview again. Nothing was removed.", [nameof(PreviewToken)])
             : new EventForEventSourceId(MarketRetentionId.Installation, new MarketAnalyticsPruned(now, [.. pruned.Select(source =>
                 new PrunedSource(source.ProviderId, source.RawRemoved, source.HourlyCreated, source.DailyCreated, source.HourlyRemoved, source.DailyRemoved))]));
+    }
+}
+
+public class PruneMarketAnalyticsValidator : CommandValidator<PruneMarketAnalytics>
+{
+    public PruneMarketAnalyticsValidator()
+    {
+        ClassLevelCascadeMode = CascadeMode.Stop;
+        RuleFor(command => command.Confirmation).Equal(PruneMarketAnalytics.RequiredConfirmation)
+            .WithMessage("The exact confirmation PRUNE is required.");
+        RuleFor(command => command.PreviewToken).NotEmpty()
+            .WithMessage("Preview the prune first. There is nothing to prune.");
     }
 }
 
