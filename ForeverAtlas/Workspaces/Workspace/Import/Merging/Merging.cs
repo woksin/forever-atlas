@@ -84,12 +84,7 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 
-        var choices = new Dictionary<string, WorkspaceMergeChoice>(StringComparer.Ordinal);
-        foreach (var choice in Choices ?? [])
-        {
-            if (!choices.TryAdd(choice.Section, choice.Choice))
-                return ValidationResult.Error("A section was given two choices. Nothing was merged.", [nameof(Choices)]);
-        }
+        var choices = (Choices ?? []).ToDictionary(choice => choice.Section, choice => choice.Choice, StringComparer.Ordinal);
 
         if (merge.Plan(choices, providers, out refusal) is not { } plan)
             return ValidationResult.Error(refusal!, [nameof(Choices)]);
@@ -172,7 +167,9 @@ public class MergeWorkspaceExportValidator : CommandValidator<MergeWorkspaceExpo
         RuleFor(command => command.Choices).NotNull()
             .Must(choices => choices is not null && choices.Take(MaxChoices + 1).Count() <= MaxChoices &&
                 choices.All(choice => choice is { Section.Length: > 0 and <= 64 } && Enum.IsDefined(choice.Choice)))
-            .WithMessage("Choose what to do with each section of the file.");
+            .WithMessage("Choose what to do with each section of the file.")
+            .Must(choices => choices is not null && choices.DistinctBy(choice => choice.Section, StringComparer.Ordinal).Count() == choices.Count())
+            .WithMessage("A section was given two choices. Nothing was merged.");
     }
 }
 
