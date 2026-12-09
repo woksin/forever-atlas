@@ -114,7 +114,12 @@ jobs:
             exit 1
           fi
           printf '[extend]\nuseDefault = true\n' > "$scanner/config.toml"
-          touch "$scanner/.gitleaksignore"
+          # Exact fingerprints of reviewed findings in commits that are already published and cannot be
+          # rewritten. A fingerprint names one commit, file, rule and line, so it never matches a new commit.
+          # 68b8ca90: spec-only loopback MCP test token (not a credential), replaced by a random value later.
+          cat > "$scanner/.gitleaksignore" <<'IGNORES'
+          68b8ca90237bee7df15a71d695f387c8d6ed5b35:ForeverAtlas.Specs/Advisor/Mcp/Loopback/for_workspace_observations/given/two_workspaces.cs:generic-api-key:57
+          IGNORES
           range=HEAD
           if [[ -n "$BASE_SHA" && "$BASE_SHA" != 0000000000000000000000000000000000000000 ]]; then
             range="$BASE_SHA..HEAD"
