@@ -28,14 +28,15 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Cratis" Version="25.20.1" />
-        <PackageReference Include="Cratis.Chronicle.Contracts" Version="19.208.0" IncludeAssets="compile" />
+        <PackageReference Include="Cratis" Version="25.29.1" />
+        <PackageReference Include="Cratis.Chronicle.AspNetCore" Version="19.224.3" />
+        <PackageReference Include="Cratis.Chronicle.Contracts" Version="19.224.3" IncludeAssets="compile" />
         <PackageReference Include="ModelContextProtocol.AspNetCore" Version="2.4.0" />
     </ItemGroup>
 
 
     <ItemGroup>
-        <PackageReference Include="Cratis.Arc.EntityFrameworkCore" Version="25.20.1" />
+        <PackageReference Include="Cratis.Arc.EntityFrameworkCore" Version="25.29.1" />
     </ItemGroup>
 
     <ItemGroup>

@@ -121,8 +121,9 @@ Agenda compares two to five of the workspace's own alts against a named dungeon 
 
 | Tool or dependency | Version |
 | --- | --- |
-| Cratis / Arc EF integration | 25.20.1 |
-| Chronicle Aspire / testing packages | 19.210.0 / 19.208.0 |
+| Cratis / Arc EF integration | 25.29.1 |
+| Chronicle client / testing packages | 19.224.3 |
+| Chronicle Aspire hosting package | 19.210.0 |
 | Chronicle kernel | 19.224.3 |
 | Cratis CLI / templates | 3.167.0 / 1.9.2 |
 | Target framework / local SDK | `net11.0` / `11.0.100` |
