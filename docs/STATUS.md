@@ -316,7 +316,7 @@ Settings → Browser notifications adds workspace-level quiet hours and grouping
 
 ## Track C: Farming, Agenda and Ledger (M4)
 
-**Addon import follow-up not run.** The Farming panel uses the Arc command contracts. The normal backend build still needs to generate the `PreviewingAddon.ts` and `ImportingAddon.ts` proxies before the frontend build; neither proxy was written by hand.
+**Addon import follow-up.** The Farming panel uses the Arc command contracts through the generated `PreviewingAddon.ts` and `ImportingAddon.ts` proxies; neither proxy was written by hand. Browser behavior is unverified.
 
 What is implemented:
 
