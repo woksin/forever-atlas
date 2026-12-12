@@ -53,6 +53,11 @@ export const layoutText = defineTranslations('en', {
         milestone: 'Planned — milestone {milestone}',
         notice: 'This screen is not built yet. Nothing here is real data.',
     },
+    notFound: {
+        title: 'Page not found',
+        description: 'There is no screen at {path}. The link may be old or mistyped.',
+        backToToday: 'Go to Today',
+    },
     plannedDescription: {
         inventory: 'Item holdings across characters and banks, with reservation and transfer planning.',
         workshop: 'Craft, buy, vendor and disenchant comparisons with a shopping and transfer plan.',
@@ -242,6 +247,11 @@ export const layoutText = defineTranslations('en', {
         planned: {
             milestone: 'Planlagt – milepæl {milestone}',
             notice: 'Denne siden er ikke klar ennå. Den viser ingen faktiske data.',
+        },
+        notFound: {
+            title: 'Fant ikke siden',
+            description: 'Det finnes ingen side på {path}. Lenken kan være gammel eller feilskrevet.',
+            backToToday: 'Gå til I dag',
         },
         plannedDescription: {
             inventory: 'Gjenstander på tvers av karakterer og banker, med reservasjoner og planlegging av overføringer.',
