@@ -13,7 +13,7 @@ const string chronicleDatabaseName = "chronicle.db";
 var chronicle = builder
     .AddCratisChronicle(configure: chronicleBuilder => chronicleBuilder.WithSqlite($"Data Source=/data/{chronicleDatabaseName}"))
     // Pin the development kernel instead of using the floating development tag.
-    .WithImageTag("19.224.3-development")
+    .WithImageTag("19.237.3-development")
     .WithBindMount(dataFolder, "/data");
 
 // The Chronicle client reads Cratis:Chronicle:ConnectionString rather than Aspire's ConnectionStrings,
