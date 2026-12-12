@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using Cratis.Arc.Commands;
+using Microsoft.Data.Sqlite;
 using ForeverAtlas.Advisor.Mcp.Proposals.Deciding;
 using ForeverAtlas.Advisor.Mcp.Proposals.Setting;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
@@ -35,13 +36,7 @@ internal sealed class ProposalInboxApi(IReadModels models, ForeverAtlasDbContext
         if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(workspace, models) is null) return Results.NotFound();
 
         var settings = await models.GetInstanceById<McpWriteProposalSettings>(workspace.Value);
-        var now = clock.GetUtcNow().ToUnixTimeMilliseconds();
-        var scoped = db.McpWriteProposals.Where(proposal => proposal.WorkspaceId == workspace);
-        var filtered = decided
-            ? scoped.Where(proposal => proposal.DecidedAt != null || proposal.ExpiresAt <= now)
-            : scoped.Where(proposal => proposal.DecidedAt == null && proposal.ExpiresAt > now);
-        var rows = await filtered.OrderByDescending(proposal => proposal.ProposedAt).ThenBy(proposal => proposal.Id)
-            .Skip(page * PageSize).Take(PageSize + 1).ToArrayAsync(token);
+        var rows = await Page(db, workspace, decided, page, clock.GetUtcNow().ToUnixTimeMilliseconds(), token);
         var proposals = rows.Take(PageSize).Select(proposal => new
         {
             id = proposal.Id.Value,
@@ -57,6 +52,43 @@ internal sealed class ProposalInboxApi(IReadModels models, ForeverAtlasDbContext
         return Results.Ok(new { enabled = settings is { Enabled: true } && settings.Id == workspace, proposals, hasMore = rows.Length > PageSize });
     }
 
+    /// <summary>
+    /// One page of a workspace's proposals plus one look-ahead row. The reducer's SQL sink creates the table on its
+    /// first write, so a workspace that never received a proposal has no table yet: that is an empty inbox.
+    /// </summary>
+    internal static async Task<McpWriteProposal[]> Page(ForeverAtlasDbContext db, WorkspaceId workspace, bool decided, int page, long now, CancellationToken token)
+    {
+        var scoped = db.McpWriteProposals.Where(proposal => proposal.WorkspaceId == workspace);
+        var filtered = decided
+            ? scoped.Where(proposal => proposal.DecidedAt != null || proposal.ExpiresAt <= now)
+            : scoped.Where(proposal => proposal.DecidedAt == null && proposal.ExpiresAt > now);
+        try
+        {
+            return await filtered.OrderByDescending(proposal => proposal.ProposedAt).ThenBy(proposal => proposal.Id)
+                .Skip(page * PageSize).Take(PageSize + 1).ToArrayAsync(token);
+        }
+        catch (SqliteException error) when (IsMissingTable(error))
+        {
+            return [];
+        }
+    }
+
+    static async Task<bool> Exists(ForeverAtlasDbContext db, WorkspaceId workspace, ProposalId id, CancellationToken token)
+    {
+        try
+        {
+            return await db.McpWriteProposals.AnyAsync(proposal => proposal.WorkspaceId == workspace && proposal.Id == id, token);
+        }
+        catch (SqliteException error) when (IsMissingTable(error))
+        {
+            return false;
+        }
+    }
+
+    // SQLITE_ERROR (1) for exactly this table; locked, corrupt or other failures still surface.
+    static bool IsMissingTable(SqliteException error) =>
+        error.SqliteErrorCode == 1 && error.Message.Contains("no such table: McpWriteProposals", StringComparison.Ordinal);
+
     async Task<IResult> Execute(WorkspaceId workspace, object command, CancellationToken token)
     {
         if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(workspace, models) is null) return Results.NotFound();
@@ -66,8 +98,7 @@ internal sealed class ProposalInboxApi(IReadModels models, ForeverAtlasDbContext
 
     async Task<IResult> Decide(WorkspaceId workspace, ProposalId id, Decision request, bool approve, CancellationToken token)
     {
-        if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(workspace, models) is null ||
-            !await db.McpWriteProposals.AnyAsync(proposal => proposal.WorkspaceId == workspace && proposal.Id == id, token))
+        if (await WorkspaceToolAccess.AuthorizeLocalWorkspace(workspace, models) is null || !await Exists(db, workspace, id, token))
             return Results.NotFound();
         if (request.Revision is not { Length: 64 }) return Results.BadRequest();
 

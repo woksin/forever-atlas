@@ -10,6 +10,7 @@ import { AppShell } from './Layout/AppShell';
 import { CompanionStripPage } from './Companion/CompanionStripPage';
 import { companionPath } from './Companion/companionRoutes';
 import { PlannedPage } from './Layout/PlannedPage';
+import { NotFoundPage } from './Layout/NotFoundPage';
 import { plannedNavigationItems } from './Layout/navigation';
 import { AdvisorPage } from './Advisor/AdvisorPage';
 import { PlanHistoryPage, RecordedEvidencePage } from './Today/Sessions/Generate/PlanHistoryPage';
@@ -126,6 +127,7 @@ function App() {
                         {plannedNavigationItems.map(item => (
                             <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} path={item.path} />} />
                         ))}
+                        <Route path='*' element={<NotFoundPage />} />
                     </Route>
                 </Routes>
             </BrowserRouter></MVVM>
