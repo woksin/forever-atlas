@@ -141,10 +141,10 @@ Agenda compares two to five of the workspace's own alts against a named dungeon 
 
 | Tool or dependency | Version |
 | --- | --- |
-| Cratis / Arc EF integration | 25.29.1 |
-| Chronicle client / testing packages | 19.224.3 |
+| Cratis / Arc EF integration | 25.55.0 |
+| Chronicle client / testing packages | 19.237.3 |
 | Chronicle Aspire hosting package | 19.210.0 |
-| Chronicle kernel | 19.224.3 |
+| Chronicle kernel | 19.237.3 |
 | Cratis CLI / templates | 3.167.0 / 1.9.2 |
 | Target framework / local SDK | `net11.0` / `11.0.100` |
 | CI Node.js | 24 with the Yarn version in `ForeverAtlas/package.json` |
@@ -155,7 +155,7 @@ CI verifies the combined integration on every change (see Verification above). T
 
 - Aspire startup with Docker. Prove demo load, manual fixture preview and confirm, duplicate import without new events, and persistence across a restart.
 - Verify observed/unknown section behavior, live Chronicle-backed queries and the SQLite read-model layout during the manual run.
-- B-022 is implemented, unverified. `node scripts/local.mjs package` publishes the app for `win-x64`, `osx-arm64` and `linux-x64`; Compose builds the production images with the Chronicle kernel pinned to `19.224.3`, named SQLite storage and a loopback-only host port by default. Clean-machine startup, Compose health and the [manual restart and duplicate-import check](operations/self-host.md#manual-restart-check) are pending. See the [self-hosting guide](user/self-hosting.md).
+- B-022 is implemented, unverified. `node scripts/local.mjs package` publishes the app for `win-x64`, `osx-arm64` and `linux-x64`; Compose builds the production images with the Chronicle kernel pinned to `19.237.3`, named SQLite storage and a loopback-only host port by default. Clean-machine startup, Compose health and the [manual restart and duplicate-import check](operations/self-host.md#manual-restart-check) are pending. See the [self-hosting guide](user/self-hosting.md).
 
 ## Blockers and next slice
 

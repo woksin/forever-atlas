@@ -44,7 +44,7 @@ curl -fsS http://localhost:8080/health
 docker compose ps
 ```
 
-Adjust the port in the URLs if you changed `FA_PORT`. `start` loads the versioned images and waits for the health checks. The Chronicle image in this bundle is built from the digest-pinned `cratis/chronicle:19.224.3`, matching the Chronicle kernel version used for local development. The Compose image tag is the bundle version, not the Chronicle version.
+Adjust the port in the URLs if you changed `FA_PORT`. `start` loads the versioned images and waits for the health checks. The Chronicle image in this bundle is built from the digest-pinned `cratis/chronicle:19.237.3`, matching the Chronicle kernel version used for local development. The Compose image tag is the bundle version, not the Chronicle version.
 
 `docker compose stop app` followed by `docker compose stop chronicle` stops the writers without deleting data. Use `docker compose up -d --no-build --wait` after stopping; use the script again if the images are not loaded. Never use `down -v` to stop the system. The named `atlas-data` volume keeps the Chronicle event databases, the SQLite read-model sink that the app reads, and `market.db` together for [offline backup and restore](backup-restore.md). Keep this shared layout; Chronicle writes the sink next to its event store. These are not game files; the bundle does not mount the game directory.
 

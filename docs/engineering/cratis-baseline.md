@@ -6,7 +6,7 @@ The baseline is the Cratis Aspire C# template with SQLite and .NET 11. The equiv
 dotnet new cratis-aspire -n ForeverAtlas --Database SQLite --Framework net11.0
 ```
 
-Forever Atlas uses Cratis/Arc `25.29.1` and Chronicle client `19.224.3`, with the kernel pinned to `19.224.3`. The scaffold uses CLI `3.167.0` and templates `1.9.2`. `.cratis/ai.json` selects `cratis/application/csharp` and `cratis/documentation` with C#, TypeScript and React. `cratis ai status` reports installed guidance; `cratis ai update` refreshes the managed files. These commands are not required to run the app.
+Forever Atlas uses Cratis/Arc `25.55.0` and Chronicle client `19.237.3`, with the kernel pinned to `19.237.3`. The scaffold uses CLI `3.167.0` and templates `1.9.2`. `.cratis/ai.json` selects `cratis/application/csharp` and `cratis/documentation` with C#, TypeScript and React. `cratis ai status` reports installed guidance; `cratis ai update` refreshes the managed files. These commands are not required to run the app.
 
 ## Conventions and framework behavior
 
