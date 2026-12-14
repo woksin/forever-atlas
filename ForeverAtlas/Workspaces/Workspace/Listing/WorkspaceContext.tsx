@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workspacesText } from '../../workspacesText';
 import { CharactersInWorkspace } from '../../../Characters/Roster/Directory/Directory';
+import { AtlasLink } from '../../../Design/AtlasLink';
 import { useSelectedWorkspace } from './useSelectedWorkspace';
 
 /** Region/ruleset summary of the selected workspace, derived from its observed characters. */
@@ -22,5 +23,9 @@ export const WorkspaceContext = () => {
 export const DemoBadge = () => {
     const { context: text } = useTranslation(workspacesText);
     const { selected } = useSelectedWorkspace();
-    return selected?.isDemo ? <Tag severity='warn' value={text.demoData} /> : null;
+    if (!selected?.isDemo) return null;
+    return <>
+        <Tag severity='warn' value={text.demoData} />
+        <span className='topbar__demo-note'>{text.demoNote}<AtlasLink to='/welcome'>{text.demoSetup}</AtlasLink></span>
+    </>;
 };
