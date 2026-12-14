@@ -8,6 +8,7 @@ using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Agenda.Lockouts.BossAttempts;
 using ForeverAtlas.Characters.Performance;
 using ForeverAtlas.Infrastructure.Http;
+using ForeverAtlas.Settings.Addons.ErrorDigest;
 
 namespace ForeverAtlas.Connector;
 
@@ -151,6 +152,9 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 
     internal async Task ReportAddons(AddonReport report, CancellationToken cancellationToken) =>
         await Send("/api/settings/addons/report", new { settings.WorkspaceId, Report = report }, cancellationToken);
+
+    internal async Task ReportAddonErrors(AddonErrorReport report, CancellationToken cancellationToken) =>
+        await Send("/api/settings/addons/error-digest", new { settings.WorkspaceId, Report = report }, cancellationToken);
 
     internal async Task<bool> HasNonDemoWorkspace(CancellationToken cancellationToken)
     {

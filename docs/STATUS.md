@@ -35,6 +35,10 @@ CI does not verify, so the notes below mark as unverified:
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Browser behavior is not verified.
 
+## Add-on error digest (B-556)
+
+After logging out of WoW, run the paired Connector with `addons --send-errors`, then open Settings → Add-ons in an active local, non-demo workspace. The Connector reads only `WTF/Account/<ACCOUNT>/SavedVariables/!BugGrabber.lua` from the approved install. It sends the most recent 100 records grouped by add-on, with first/last recorded times, summed counters, available installed TOC versions, and bounded masked samples. Locals are excluded; the store is never written or cleared. Missing, empty, and unreadable stores are shown separately. Version-update correlation is deferred because B-441 does not record observed version transitions. Browser behavior is unverified.
+
 ## Welcome-back reconciliation (B-546)
 
 Today offers a one-time, skippable checklist for stale workspace evidence (14 days by default); selected reminder and manual timer edits can be undone as a group. Recorded expiries and market age are advisory, and re-dating opens the existing goal editor. Undo/replay and browser behavior are unverified. [ADR 0343](decisions/0343-welcome-back-reconciliation.md).

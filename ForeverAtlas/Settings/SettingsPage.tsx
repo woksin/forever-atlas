@@ -23,6 +23,7 @@ import { LoadDemoButton } from '../Accounts/Import/Demo/LoadDemoButton';
 import { LoadWorkshopDemoButton } from '../Workshop/Demo/Load/LoadWorkshopDemoButton';
 import { ImportHistoryList } from '../Accounts/Import/History/ImportHistoryList';
 import { AddonCompatibilityPanel } from './Addons/AddonCompatibilityPanel';
+import { AddonErrorDigestPanel } from './Addons/ErrorDigest/AddonErrorDigestPanel';
 import { SavedPriceImportPanel } from '../Market/Sources/SavedPriceImporting/SavedPriceImportPanel';
 import { AtlasLinkButton } from '../Design/AtlasLink';
 import { ThemeMode } from '../Design/ThemeMode';
@@ -187,6 +188,7 @@ export const SettingsPage = () => {
                 <p className='settings-page__text settings-page__text--secondary'>{page.addonsIntro}</p>
                 <div><AtlasLinkButton variant='ghost' to='/settings/coverage'>{page.viewClientFacts}</AtlasLinkButton></div>
                 <AddonCompatibilityPanel workspaceId={workspaceId} />
+                {hasDirectLoopbackSession() && workspaceId && !selected?.isDemo && <AddonErrorDigestPanel key={workspaceId} workspaceId={workspaceId} />}
             </Section>
             <Section title={setupVault.title} id='addon-setup-vault'>
                 <SetupVaultPanel key={workspaceId} workspaceId={hasDirectLoopbackSession() && !selected?.isDemo ? workspaceId : undefined} />
