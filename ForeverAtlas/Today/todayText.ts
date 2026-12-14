@@ -551,7 +551,7 @@ export const todayText = defineTranslations('en', {
             valueUnknown: 'Verdi ukjent',
             basisExample: 'Eksempeldata',
             basisScan: 'Beregnet fra AH-skanning {time}',
-            basisNoScan: 'Bruker butikkpriser: ingen skanning',
+            basisNoScan: 'Bruker selgerpriser: ingen skanning',
             alternatives: 'Andre valg',
             makeHeadline: 'Vis {title}',
             emptyMessage: 'Ingenting er rangert ennå.',
