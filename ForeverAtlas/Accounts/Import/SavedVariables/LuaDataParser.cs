@@ -12,6 +12,10 @@ public static class LuaDataParser
     internal static LuaParseResult ParsePackedAssignments(string content, LuaParseLimits limits) =>
         ParseAssignments(content, limits.Bounded(maxStringBytes: 2 * 1024 * 1024));
 
+    // Some stores write arbitrary diagnostics into one literal. Keep the caller's file budget as the ceiling.
+    internal static LuaParseResult ParseWithInputBoundedStrings(string content, LuaParseLimits limits) =>
+        ParseAssignments(content, limits.Bounded(maxStringBytes: Math.Clamp(limits.MaxInputBytes, 0, LuaParseLimits.Default.MaxInputBytes)));
+
     internal static LuaTable? ParseReturnedTable(string content, LuaParseLimits limits)
     {
         try

@@ -1,0 +1,11 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.addon-error-digest__sample {
+    min-width: 12rem;
+    overflow-wrap: anywhere;
+}
+
+.addon-error-digest__sample pre {
+    white-space: pre-wrap;
+}
