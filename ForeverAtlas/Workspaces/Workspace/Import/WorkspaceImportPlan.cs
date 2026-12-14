@@ -340,6 +340,7 @@ public sealed partial record WorkspaceImportPlan(
         readonly Dictionary<Guid, WorkspaceItemInfoEntry> _itemInfo = [];
         readonly HashSet<Guid> _lootWindows = [];
         SpecSnapshotIndexEntry[]? _specSnapshots;
+        AuctionPostWatermark[]? _auctionPosts;
         readonly HashSet<CharacterId> _present = [];
         // Links the player confirmed in the existing workspace (ADR 0160). A new workspace has none yet.
         readonly Func<CharacterId, CharacterId> _route = IdentityRoutes.Resolver(seed?.IdentityRoutes);
@@ -405,6 +406,7 @@ public sealed partial record WorkspaceImportPlan(
             foreach (var entry in merge.ItemInfo) _itemInfo[entry.Id] = entry;
             _lootWindows.UnionWith(merge.LootWindowIds);
             _specSnapshots = merge.SpecSnapshots;
+            _auctionPosts = merge.AuctionPosts;
         }
 
         // An existing workspace keeps the id it gave a character; a new one derives the id as the account importer
@@ -473,7 +475,7 @@ public sealed partial record WorkspaceImportPlan(
             // The decision the importer would read from the workspace: what earlier snapshots in this file already indexed.
             // A merge also hands it the confirmed links, so observations of a linked alias are recorded on the kept character.
             var decision = new ImportAccountExport.ImportWorkspaceDecision(true, [.. _itemInfo.Values], [.. _lootWindows],
-                seed?.IdentityRoutes, _observations, seed is not null, _specSnapshots);
+                seed?.IdentityRoutes, _observations, seed is not null, _specSnapshots, _auctionPosts);
             foreach (var @event in command.Translate(decision))
             {
                 Events.Add(@event);
@@ -502,6 +504,7 @@ public sealed partial record WorkspaceImportPlan(
             {
                 case WorkspaceImportIndexed indexed:
                     _specSnapshots = SpecSnapshotChanges.Apply(_specSnapshots, indexed.SpecSnapshots);
+                    _auctionPosts = AuctionPostWatermarks.Apply(_auctionPosts, indexed.AuctionPosts);
                     break;
                 case WorkspaceItemInfoIndexed indexed:
                     foreach (var entry in indexed.Items) _itemInfo[entry.Id] = entry;

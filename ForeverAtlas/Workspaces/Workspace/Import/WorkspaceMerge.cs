@@ -132,6 +132,7 @@ public static class WorkspaceMergeWarnings
 /// <param name="CombatLogIds">Receipt streams the workspace has indexed, including those not yet projected.</param>
 /// <param name="FarmSessions">Portable and native farm session stream IDs already held by the workspace.</param>
 /// <param name="CharacterScopes">The existing characters' rulesets and observation times before restoring links.</param>
+/// <param name="AuctionPosts">The protected high-water mark for each character's imported auction posts.</param>
 internal sealed record WorkspaceMergeSeed(
     WorkspaceId Workspace,
     string Salt,
@@ -147,7 +148,8 @@ internal sealed record WorkspaceMergeSeed(
     Guid[]? CombatLogIds = null,
     FarmSessionBackupKeys? FarmSessions = null,
     IReadOnlyDictionary<CharacterId, (GameRuleset Ruleset, DateTimeOffset ObservedAt)>? CharacterScopes = null,
-    OpportunityLinkTargets? OpportunityLinks = null);
+    OpportunityLinkTargets? OpportunityLinks = null,
+    AuctionPostWatermark[]? AuctionPosts = null);
 
 /// <summary>
 /// What the merge reads of the workspace through the command pipeline. In the merge command these are injected, so
@@ -528,7 +530,8 @@ internal sealed class WorkspaceMerge
             [.. _archivedHere], _contents.GdkpCashIds, _contents.ClientObservations, _contents.SpecSnapshots, CombatLogIds: _contents.CombatLogIds?.Select(id => id.Value).ToArray(),
             FarmSessions: _farmSessions,
             CharacterScopes: export.CharacterIdentityDecisions?.Links is { Length: > 0 } ? LiveCharacterScopes() : null,
-            OpportunityLinks: _opportunityLinks);
+            OpportunityLinks: _opportunityLinks,
+            AuctionPosts: _contents.AuctionPosts);
         var view = new BackupMergeView
         {
             File = name => _file.FeatureSections.TryGetValue(name, out var value) ? value : null,

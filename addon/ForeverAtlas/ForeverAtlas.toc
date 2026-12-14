@@ -42,6 +42,7 @@ Observers/OutgoingMail.lua
 Observers/OwnMailReceipt.lua
 Observers/AuctionMail.lua
 Observers/Auctions.lua
+Observers/AuctionPostCapture.lua
 Observers/Professions.lua
 Observers/Reputation.lua
 Observers/Lockouts.lua

@@ -19,7 +19,7 @@ namespace ForeverAtlas.Workspaces.Workspace;
 
 // This workspace-scoped index makes deletion and imports contend on the same decision source.
 [ReadModel]
-public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, PlanId[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, LootWindowId[]? LootWindowIds = null, WeekBlockId[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, ReminderId[]? RecurringReminderIds = null, LedgerEntryId[]? GdkpCashIds = null, WorkspaceClientObservations? ClientObservations = null, SpecSnapshotIndexEntry[]? SpecSnapshots = null, CombatLogId[]? CombatLogIds = null, PlayersMetConsent? PlayersMet = null)
+public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, PlanId[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, LootWindowId[]? LootWindowIds = null, WeekBlockId[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, ReminderId[]? RecurringReminderIds = null, LedgerEntryId[]? GdkpCashIds = null, WorkspaceClientObservations? ClientObservations = null, SpecSnapshotIndexEntry[]? SpecSnapshots = null, CombatLogId[]? CombatLogIds = null, PlayersMetConsent? PlayersMet = null, AuctionPostWatermark[]? AuctionPosts = null)
 {
     internal static bool OwnsCharacter(WorkspaceContents? workspace, CharacterId? character) =>
         workspace is { IsDeleted: false } && character is not null && workspace.CharacterIds.Contains(character.Value);
@@ -34,7 +34,8 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
         {
             CharacterIds = current.CharacterIds.Union(indexed.CharacterIds).ToArray(),
             BatchIds = [.. current.BatchIds, indexed.BatchId.Value],
-            SpecSnapshots = SpecSnapshotChanges.Apply(current.SpecSnapshots, indexed.SpecSnapshots)
+            SpecSnapshots = SpecSnapshotChanges.Apply(current.SpecSnapshots, indexed.SpecSnapshots),
+            AuctionPosts = AuctionPostWatermarks.Apply(current.AuctionPosts, indexed.AuctionPosts)
         };
     }
 
@@ -112,20 +113,21 @@ public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] Character
         current is { IsDeleted: false, PlayersMet.Enabled: true } ? current with { PlayersMet = new(true, forgotten.At) } : current;
 
     public static WorkspaceContents? Reduce(WorkspaceDeleted deleted, WorkspaceContents? current) =>
-        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [], WeekBlockIds = [], IdentityRoutes = [], RecurringReminderIds = [], GdkpCashIds = [], ClientObservations = null, SpecSnapshots = [], CombatLogIds = [], PlayersMet = null };
+        current is null ? null : current with { IsDeleted = true, CharacterIds = [], BatchIds = [], ProductionPlanIds = [], ItemInfo = [], LootWindowIds = [], WeekBlockIds = [], IdentityRoutes = [], RecurringReminderIds = [], GdkpCashIds = [], ClientObservations = null, SpecSnapshots = [], CombatLogIds = [], PlayersMet = null, AuctionPosts = [] };
 }
 
 [OwnedBy(EventOwnership.ViaSource)]
 [EventType("workspace-import-indexed")]
 public record WorkspaceImportIndexed(ImportBatchId BatchId, Guid[] CharacterIds,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpecSnapshotIndexEntry[]? SpecSnapshots = null)
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SpecSnapshotIndexEntry[]? SpecSnapshots = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AuctionPostWatermark[]? AuctionPosts = null)
 {
     // The index names the streams the batch was recorded on, so a linked alias is indexed as its kept character.
     internal static EventForEventSourceId For(WorkspaceId workspace, AccountExport export, Func<CharacterId, CharacterId>? route = null,
-        SpecSnapshotIndexEntry[]? specs = null) => new(workspace,
+        SpecSnapshotIndexEntry[]? specs = null, AuctionPostWatermark[]? auctionPosts = null) => new(workspace,
         new WorkspaceImportIndexed(ImportBatchId.For(workspace, export.BatchId), export.Characters
             .Select(character => (route ?? IdentityRoutes.None)(CharacterId.For(workspace, export.AccountAlias, character.SourceCharacterKey)).Value)
-            .Distinct().ToArray(), specs));
+            .Distinct().ToArray(), specs, auctionPosts));
 }
 
 [OwnedBy(EventOwnership.ViaSource)]

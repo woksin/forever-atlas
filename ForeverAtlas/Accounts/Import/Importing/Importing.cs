@@ -37,7 +37,7 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             return ValidationResult.Error("Pair the connector with an existing workspace.", [nameof(WorkspaceId)]);
         if (ViaConnector is true && workspace?.IsDemo is true)
             return ValidationResult.Error("Choose a real workspace for connector imports.", [nameof(WorkspaceId)]);
-        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds?.Select(id => id.Value).ToArray() ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations, SpecSnapshots: workspace?.SpecSnapshots);
+        return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds?.Select(id => id.Value).ToArray() ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations, SpecSnapshots: workspace?.SpecSnapshots, AuctionPosts: workspace?.AuctionPosts);
     }
 
     public async Task<IEnumerable<EventForEventSourceId>> Handle(
@@ -66,8 +66,12 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
             translated = translated.Concat(specs.Select(entry => new EventForEventSourceId(entry.CharacterId,
                 new CharacterSpecObserved(WorkspaceId, batchId, entry.Snapshot))));
         }
-        if (workspace.ShouldIndex || updates.Length + loot.Length + clientObservations.Length + specs.Length > 0)
-            translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export, route, specs.Length > 0 ? specs : null));
+        var (accepted, auctionPosts) = AuctionPostWatermarks.Accept(translated, Export, workspace.AuctionPosts);
+        translated = accepted;
+        if (workspace.ShouldIndex || updates.Length + loot.Length + clientObservations.Length + specs.Length + auctionPosts.Length > 0)
+            translated = translated.Append(WorkspaceImportIndexed.For(WorkspaceId, Export, route, specs.Length > 0 ? specs : null,
+                auctionPosts.Length > 0 ? auctionPosts : null));
+
         if (updates.Length > 0)
         {
             translated = translated.Concat(updates.Select(update => new EventForEventSourceId(update.Id, new ItemInfoObserved(WorkspaceId, update.Item))))
@@ -130,7 +134,7 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
     public sealed record ImportWorkspaceDecision(
         bool ShouldIndex, WorkspaceItemInfoEntry[] ItemInfo, Guid[] LootWindowIds, CharacterIdentityRoute[]? IdentityRoutes = null,
         WorkspaceClientObservations? ClientObservations = null, bool IsMerge = false,
-        SpecSnapshotIndexEntry[]? SpecSnapshots = null);
+        SpecSnapshotIndexEntry[]? SpecSnapshots = null, AuctionPostWatermark[]? AuctionPosts = null);
 }
 
 [Command, ProtocolOnly]
@@ -216,6 +220,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                         sections.RuleFor(value => value.Mail).Must(ValidMailExpiries)
                             .Must(section => section?.HasValidBagBindings(InventoryContainer.Mail) ?? true);
                         sections.RuleFor(value => value.Auctions).Must(ValidAuctions);
+                        sections.RuleFor(value => value.AuctionPosts).Must(ValidAuctionPosts);
                         sections.RuleFor(value => value.AuctionMail).Must(ValidAuctionMail);
                         sections.RuleFor(value => value.Equipment).Must(ValidEquipment);
                         sections.RuleFor(value => value.RepairQuote).Must(quote => quote is null || quote.IsValid());
@@ -347,6 +352,8 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
 
     static bool ValidObservedText(string? value, int maximum) => value is null ||
         (value.Length <= maximum && !string.IsNullOrWhiteSpace(value));
+
+    static bool ValidAuctionPosts(ExportedAuctionPosts? section) => section is null || section.IsValid();
 
     static bool ValidAuctionMail(ExportedAuctionMail? section)
     {

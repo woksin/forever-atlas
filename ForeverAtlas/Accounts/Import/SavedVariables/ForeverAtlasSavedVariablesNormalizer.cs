@@ -238,6 +238,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
             RealmClock: fields.Section("realmClock", RealmClockFields.Read));
         sections = sections with
         {
+            AuctionPosts = fields.Section("auctionPosts", AuctionPosts),
             OwnMailTransfers = fields.Section("ownMailTransfers", OwnMailTransferFields.Read),
             RepeatableQuests = fields.Section("repeatableQuests", RepeatableQuestFields.Read),
             RecipeBands = fields.Section("recipeBands", RecipeBandFields.Read),
@@ -339,6 +340,25 @@ public static class ForeverAtlasSavedVariablesNormalizer
 
     static ObservedTalent Talent(SavedVariablesFields fields) => new(fields.Int32("index"), fields.Text("name"),
         fields.Int32("tier"), fields.Int32("column"), fields.Int32("rank"), fields.Int32("maxRank"));
+
+    static ExportedAuctionPosts AuctionPosts(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
+    {
+        var posts = fields.Array("posts", AuctionPost, ExportedAuctionPosts.MaximumPosts) ?? [];
+        var log = new ExportedAuctionPosts(completeness, observedAt, posts);
+        return log.IsValid() ? log : throw fields.Invalid("posts", "must contain valid confirmed auction posts in a dated partial log");
+    }
+
+    static ObservedAuctionPost AuctionPost(SavedVariablesFields row) => new()
+    {
+        ItemId = row.PositiveInt32("itemId"),
+        Quantity = row.PositiveInt32("quantity"),
+        DurationHours = row.PositiveInt32("durationHours"),
+        StartCopper = row.OptionalInteger("startCopper"),
+        BuyoutCopper = row.OptionalInteger("buyoutCopper"),
+        DepositCopper = row.OptionalInteger("depositCopper"),
+        PostedAt = row.Timestamp("postedAt"),
+        LowestAskCopper = row.OptionalInteger("lowestAskCopper")
+    };
 
     static ExportedCollectionIds CollectionIds(SavedVariablesFields fields, SectionCompleteness completeness, DateTimeOffset? observedAt)
     {

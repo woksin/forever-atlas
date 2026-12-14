@@ -121,6 +121,7 @@ ns.L.dataBroker = {
     open = "Klikk for å åpne Forever Atlas.",
 }
 
+ns.L.storage.sections.auctionPosts = "Publiserte auksjoner"
 ns.L.storage.sections.realmClock = "Servertid (ubekreftet)"
 ns.L.storage.sections.hearth = "Bindested og hjemstein"
 ns.L.storage.sections.flightMaps = "Flyrutekart"
@@ -359,7 +360,7 @@ local collectionTitles = {
     questRewardOffers = "Tilbudte oppdragsbelønninger",
     reputation = "Omdømme", lockouts = "Instans-lockouts", rareSightings = "Observasjoner av sjeldne og elitefiender", hunterPets = "Jegerkjæledyr", disenchantYields = "Utbytte fra disenchant", instanceEntries = "Instansinnganger", instanceRecaps = "Instansrunder",
     activeBuffs = "Aktive forsterkninger og egne mottatte verdensforsterkninger",
-    worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer",
+    worldBuffs = "Verdensforsterkninger på karakteren ved inn- og utlogging", auctions = "Egne auksjonsoppføringer og bekreftede publiseringer",
     items = "Gjenstandsdetaljer for observerte gjenstands-ID-er", foreverProgression = "Forever-progresjon",
     eventCalendar = "Kalenderobservasjoner ved innlogging (ubekreftet)", apiCapabilities = "Sjekk av klient-API-er (ubekreftet)",
     pvpProgress = "PvP-rang og ære (ubekreftet)",
