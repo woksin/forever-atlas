@@ -68,7 +68,7 @@ end
 
 local sectionOrder = {
     "bags", "bank", "guildBank", "equipment", "itemSetProgress", "repairQuote", "money", "currencies", "stats", "talents", "specSnapshot", "professions", "professionSkillLines", "weaponSkillLines", "recipes", "recipeBands", "recipeVendorSightings", "mail", "outgoingMail", "ownMailTransfers",
-    "auctionMail", "auctions", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "playSessions", "quests", "watchedQuests", "repeatableQuests", "trainerVisits", "ownLoot", "reputation",
+    "auctionMail", "auctions", "auctionPosts", "lockouts", "worldBuffs", "activeBuffs", "personalWorldBuffs", "questItemNeeds", "gatheringNodes", "questRewardOffers", "rareSightings", "hunterPets", "disenchantYields", "instanceEntries", "instanceRecaps", "playedTime", "xpGains", "deaths", "playSessions", "quests", "watchedQuests", "repeatableQuests", "trainerVisits", "ownLoot", "reputation",
     "foreverProgression", "pvpProgress", "mounts", "companions", "titles", "toys", "clientBuild", "realmClock", "hearth", "flightMaps", "addonCost", "observerErrors",
 }
 local countsBySection = {
@@ -79,7 +79,7 @@ local countsBySection = {
     -- Attached copper is a scalar in each capped inbox summary; the section byte budget also covers it.
     recipes = nested("books", "recipes", "reagents"), recipeBands = nested("scans", "readings"), mail = fields("items", "mails"), auctionMail = fields("records", "returns"),
     outgoingMail = nested("records", "items"), ownMailTransfers = nested("records", "items"),
-    auctions = fields("listings"), lockouts = fields("instances"), worldBuffs = fields("buffs"),
+    auctions = fields("listings"), auctionPosts = fields("posts"), lockouts = fields("instances"), worldBuffs = fields("buffs"),
     activeBuffs = fields("buffs"), personalWorldBuffs = fields("rows"),
     questItemNeeds = fields("rows"),
     gatheringNodes = fields("rows"),
@@ -136,6 +136,7 @@ local function copy(section)
 end
 
 local logFields = {
+    auctionPosts = { "posts", "postedAt" },
     playSessions = { "receipts", "endedAt" }, personalWorldBuffs = { "rows", "at" }, questRewardOffers = { "rows", "at" }, gatheringNodes = { "rows", "at" }, disenchantYields = { "rows", "at" }, rareSightings = { "rows", "at" }, instanceRecaps = { "rows", "exitedAt", "enteredAt" }, instanceEntries = { "entries", "enteredAtServer", "enteredAtUtc" },
     playedTime = { "snapshots", "at" }, xpGains = { "spans", "endedAt", "startedAt" }, recipes = { "books", "observedAt" }, recipeBands = { "scans", "observedAt" },
     ownLoot = { "rows", "at" }, trainerVisits = { "visits", "at" }, watchedQuests = { "rows", "at" },

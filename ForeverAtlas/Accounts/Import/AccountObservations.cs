@@ -56,6 +56,10 @@ public record AuctionListingsObserved(
     string? Source = null);
 
 [OwnedBy(EventOwnership.ViaSource)]
+[EventType("auction-posts-observed")]
+public record AuctionPostsObserved(ImportBatchId ImportBatchId, DateTimeOffset ObservedAt, ObservedAuctionPost[] Posts, SourceName Source);
+
+[OwnedBy(EventOwnership.ViaSource)]
 [EventType("equipment-observed")]
 public record EquipmentObserved(
     ImportBatchId ImportBatchId,

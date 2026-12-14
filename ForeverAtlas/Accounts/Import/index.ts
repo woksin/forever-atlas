@@ -2,6 +2,7 @@ export * from './AccountExport';
 export * from './AttunementState';
 export * from './AuctionMail';
 export * from './AuctionMailKind';
+export * from './AuctionPosts';
 export * from './ClientBuildObservations';
 export * from './CollectionObservations';
 export * from './DeathObservations';

@@ -129,6 +129,9 @@ public record ExportedSections(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedRecipeBands? RecipeBands { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExportedAuctionPosts? AuctionPosts { get; init; }
 }
 
 public record ExportedInventory(
