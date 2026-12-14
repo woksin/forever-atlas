@@ -12,9 +12,11 @@ import './LoadDemoButton.css';
 
 export interface LoadDemoButtonProps {
     onLoaded: (workspaceId: string) => void;
+    /** Replaces the default button label. */
+    label?: string;
 }
 
-export const LoadDemoButton = withViewModel<LoadDemoViewModel, LoadDemoButtonProps>(LoadDemoViewModel, ({ viewModel, props: { onLoaded } }) => {
+export const LoadDemoButton = withViewModel<LoadDemoViewModel, LoadDemoButtonProps>(LoadDemoViewModel, ({ viewModel, props: { onLoaded, label } }) => {
     const { demo: text } = useTranslation(accountsText);
     const [command] = LoadDemoWorkspace.use();
     const { busy, failed } = viewModel;
@@ -22,7 +24,7 @@ export const LoadDemoButton = withViewModel<LoadDemoViewModel, LoadDemoButtonPro
 
     return (
         <>
-            <Button onClick={load} disabled={busy}>{busy ? text.loading : text.load}</Button>
+            <Button onClick={load} disabled={busy}>{busy ? text.loading : label ?? text.load}</Button>
             {failed && <div role='alert' className='load-demo-button__failure'><Message severity='error' text={text.failure} live={false} /></div>}
         </>
     );

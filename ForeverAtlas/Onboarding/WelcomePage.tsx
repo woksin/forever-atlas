@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useId, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../Localization/useMessageFormat';
 import { onboardingText } from './onboardingText';
@@ -42,7 +42,10 @@ export const WelcomePage = () => {
     const [step, setStep] = useState(0);
     const [consent, setConsent] = useState(false);
     const [source, setSource] = useState<Source>(params.get('source') === 'demo' ? 'demo' : 'atlas');
-    const { selected, select } = useSelectedWorkspace();
+    const { selected, select, workspaces } = useSelectedWorkspace();
+    const navigate = useNavigate();
+    const exampleWorkspace = workspaces.find(w => w.isDemo);
+    const openExample = (id: string) => { select(id); navigate(`/today?workspace=${encodeURIComponent(id)}`); };
     const workspace = selected?.id.toString();
     const { back, next, withoutConsent, completed } = getWelcomeWizardControls(step, consent, source);
 
@@ -62,6 +65,13 @@ export const WelcomePage = () => {
                         <p>{text.localWorkspace}</p>
                         <Button variant='ghost' disabled className='welcome-page__start'>{text.connectRemote}</Button>
                         <p className='welcome-page__secondary'>{text.remotePlanned}</p>
+                        <div className='welcome-page__choices'>
+                            <Button onClick={() => setStep(1)}>{text.connectFolder}</Button>
+                            {exampleWorkspace
+                                ? <Button variant='outline' onClick={() => openExample(exampleWorkspace.id.toString())}>{text.tryExample}</Button>
+                                : <LoadDemoButton onLoaded={openExample} label={text.tryExample} />}
+                        </div>
+                        <p className='welcome-page__secondary'>{text.tryExampleHelp}</p>
                     </>}
                     {step === 1 && <>
                         <p>{text.privacy}</p>

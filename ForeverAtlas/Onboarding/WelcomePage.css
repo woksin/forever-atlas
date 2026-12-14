@@ -157,3 +157,9 @@
     flex-wrap: wrap;
     gap: 8px;
 }
+
+.welcome-page__choices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
