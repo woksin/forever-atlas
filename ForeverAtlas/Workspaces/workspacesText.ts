@@ -8,6 +8,8 @@ export const workspacesText = defineTranslations('en', {
         set: 'Context: {labels}',
         notSet: 'Context: not set',
         demoData: 'DEMO DATA',
+        demoNote: 'Example data: ',
+        demoSetup: 'connect your game to see yours',
     },
     selector: {
         unavailable: 'Workspaces unavailable',
@@ -251,6 +253,8 @@ export const workspacesText = defineTranslations('en', {
             set: 'Kontekst: {labels}',
             notSet: 'Kontekst: ikke angitt',
             demoData: 'DEMODATA',
+            demoNote: 'Eksempeldata: ',
+            demoSetup: 'koble til spillet ditt for å se dine egne',
         },
         selector: {
             unavailable: 'Arbeidsområder er utilgjengelige',
