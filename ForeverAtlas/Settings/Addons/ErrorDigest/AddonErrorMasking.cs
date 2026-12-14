@@ -20,15 +20,28 @@ internal sealed partial class AddonErrorMasking(IEnumerable<string> privateNames
         // Drop the rest of path-bearing lines to cover unquoted directories containing spaces.
         var text = LocalPath().Replace(decoded, DiagnosticsRedaction.Redacted);
         text = PlayerIdentifier().Replace(text, DiagnosticsRedaction.Redacted);
-        text = CharacterRealm().Replace(text, DiagnosticsRedaction.Redacted);
+        text = MaskCharacterRealms(text);
         return Head(DiagnosticsRedaction.RedactText(text, _names), length);
     }
 
     internal string? Version(string? value) => value is { Length: > 0 and <= AddonErrorReport.MaximumVersion } &&
         VersionShape().IsMatch(value) && Apply(value, AddonErrorReport.MaximumVersion) == value ? value : null;
 
-    internal bool IsAddonFolder(string value) => AddonErrorReport.FolderName().IsMatch(value) &&
-        !PlayerIdentifier().IsMatch(value) && !MentionsPrivateName(value);
+    internal string? AddonFolder(string? value) => value is not null && AddonErrorReport.FolderName().IsMatch(value) &&
+        !PlayerIdentifier().IsMatch(value) && !MentionsPrivateName(value) ? value : null;
+
+    static string MaskCharacterRealms(string text)
+    {
+        var frame = AddonFrame().Match(text);
+        return CharacterRealm().Replace(text, candidate =>
+        {
+            while (frame.Success && frame.Index + frame.Length <= candidate.Index) frame = frame.NextMatch();
+            var folder = frame.Groups[1];
+            // Only the folder segment is exempt from the heuristic; known names were already checked in the whole sample.
+            var inAddonFolder = folder.Success && candidate.Index >= folder.Index && candidate.Index + candidate.Length <= folder.Index + folder.Length;
+            return inAddonFolder ? candidate.Value : DiagnosticsRedaction.Redacted;
+        });
+    }
 
     bool MentionsPrivateName(string text)
     {
@@ -41,8 +54,11 @@ internal sealed partial class AddonErrorMasking(IEnumerable<string> privateNames
     [GeneratedRegex(@"(?:[a-z]:[/\\]|\\\\|\\Users\\|/(?:Users|home|Volumes)/|(?:\A|[\s'""(@\[=:,<|{])/)[^\r\n]*", Linear | RegexOptions.IgnoreCase)]
     private static partial Regex LocalPath();
 
-    [GeneratedRegex(@"\b\p{L}[\p{L}\p{M}]{0,23}-\p{L}[\p{L}\p{M}'’]{0,31}\b", Linear)]
-    internal static partial Regex CharacterRealm();
+    [GeneratedRegex(@"(?:\A|[^\p{L}\p{N}_])Interface[/\\]AddOns[/\\]([^/\\\r\n]+)[/\\]", Linear | RegexOptions.IgnoreCase)]
+    internal static partial Regex AddonFrame();
+
+    [GeneratedRegex(@"\b[\p{Lu}\p{Lo}][\p{L}\p{M}]{0,23}-\p{L}[\p{L}\p{M}'’]{0,31}\b", Linear)]
+    private static partial Regex CharacterRealm();
 
     [GeneratedRegex(@"\b(?:Player-[0-9]+-[0-9a-f]+|[\p{L}\p{M}\p{N}_]{1,24}#[0-9]{4,10})\b", Linear | RegexOptions.IgnoreCase)]
     private static partial Regex PlayerIdentifier();

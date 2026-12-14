@@ -26,7 +26,9 @@ public class when_a_posted_digest_contains_unmasked_text : Specification
         var now = DateTimeOffset.UnixEpoch.AddDays(1);
         var report = new AddonErrorReport(ErrorCaptureState.Recorded, false, [
             new("Example", NonVersion, now, now, 1, $"Interface/AddOns/Example/main.lua:1: </Volumes/External/{PrivatePath}/file.lua", $"Called for {Player.ToLowerInvariant()}"),
-            new("Helper", "v2.1.0", now, now, 1, $"Account {Alias.ToUpperInvariant()}", "safe stack excerpt")
+            new("DBM-Core", "v2.1.0", now, now, 1, $"Account {Alias.ToUpperInvariant()}", "Interface/AddOns/DBM-Core/DBM-Core.lua:123"),
+            new("DBM-StatusBarTimers", "4.5", now, now, 1, "attempt to index a nil value (non-nil)", @"Interface\AddOns\DBM-StatusBarTimers\main.lua:9"),
+            new($"{Player}-Tools", "v9.9", now, now, 1, $"Interface/AddOns/{Player}-Tools/main.lua:7", null)
         ]);
 
         var result = await new ReportAddonErrors(owner, report).Handle(workspace, null, models, CancellationToken.None);
@@ -42,6 +44,16 @@ public class when_a_posted_digest_contains_unmasked_text : Specification
         .SelectMany(group => new[] { group.Addon, group.Version, group.SampleMessage, group.SampleStack })
         .Any(value => value?.Contains(forbidden, StringComparison.OrdinalIgnoreCase) == true).ShouldBeFalse();
 
+    [Theory]
+    [InlineData("DBM-Core", "v2.1.0", "Interface/AddOns/DBM-Core/")]
+    [InlineData("DBM-StatusBarTimers", "4.5", @"Interface\AddOns\DBM-StatusBarTimers\")]
+    public void should_keep_the_addon_folder_and_version(string folder, string version, string framePrefix)
+    {
+        var group = _recorded.Groups.Single(group => group.Addon == folder);
+        (group.Version == version && group.SampleStack!.StartsWith(framePrefix, StringComparison.Ordinal)).ShouldBeTrue();
+    }
+
     [Fact]
-    public void should_keep_a_valid_version() => _recorded.Groups.Single(group => group.Addon == "Helper").Version.ShouldEqual("v2.1.0");
+    public void should_not_attribute_an_error_to_a_folder_containing_a_private_name() =>
+        _recorded.Groups.Single(group => group.Addon is null).Version.ShouldBeNull();
 }

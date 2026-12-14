@@ -33,7 +33,7 @@ internal static class AddonErrorReportSanitizer
 
     static AddonErrorGroup CleanGroup(AddonErrorGroup group, AddonErrorMasking masking)
     {
-        var addon = group.Addon is { } name && masking.IsAddonFolder(name) && !AddonErrorMasking.CharacterRealm().IsMatch(name) ? name : null;
+        var addon = masking.AddonFolder(group.Addon);
         return group with
         {
             Addon = addon,

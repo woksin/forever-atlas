@@ -1,12 +1,11 @@
 using System.Globalization;
-using System.Text.RegularExpressions;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Settings.Addons.ErrorDigest;
 
 namespace ForeverAtlas.Connector;
 
 /// <summary>Parses only BugGrabberDB.errors. Raw records are local to the scan and are never serialized.</summary>
-internal static partial class BugGrabberFile
+internal static class BugGrabberFile
 {
     internal const int MaximumFileBytes = 4 * 1024 * 1024;
     // BugGrabber caps its own store at 500 errors. Allow headroom for larger variants within the same byte budget.
@@ -39,7 +38,7 @@ internal static partial class BugGrabberFile
         var masking = new AddonErrorMasking(privateNames);
         var latest = entries.OrderByDescending(entry => entry.Time).Take(AddonErrorReport.MaximumErrors + 1).ToArray();
         var groups = latest.Take(AddonErrorReport.MaximumErrors)
-            .GroupBy(entry => Attribute(entry, versions, masking), StringComparer.OrdinalIgnoreCase)
+            .GroupBy(entry => Attribute(entry, masking), StringComparer.OrdinalIgnoreCase)
             .Select(group => SummarizeGroup(group, versions, masking))
             .OrderByDescending(group => group.Occurrences).ThenBy(group => group.Addon, StringComparer.OrdinalIgnoreCase).ToArray();
         return new(ErrorCaptureState.Recorded, latest.Length > AddonErrorReport.MaximumErrors, groups);
@@ -54,14 +53,11 @@ internal static partial class BugGrabberFile
             sample.Stack is { Length: > 0 } stack ? masking.Apply(stack, AddonErrorReport.MaximumStack) : null);
     }
 
-    static string? Attribute(Entry entry, IReadOnlyDictionary<string, string?> versions, AddonErrorMasking masking)
+    static string? Attribute(Entry entry, AddonErrorMasking masking)
     {
-        var match = AddonFrame().Match(entry.Message);
-        if (!match.Success && entry.Stack is { } stack) match = AddonFrame().Match(stack);
-        if (!match.Success) return null;
-        var addon = match.Groups[1].Value;
-        if (!masking.IsAddonFolder(addon)) return null;
-        return versions.ContainsKey(addon) || !AddonErrorMasking.CharacterRealm().IsMatch(addon) ? addon : null;
+        var match = AddonErrorMasking.AddonFrame().Match(entry.Message);
+        if (!match.Success && entry.Stack is { } stack) match = AddonErrorMasking.AddonFrame().Match(stack);
+        return match.Success ? masking.AddonFolder(match.Groups[1].Value) : null;
     }
 
     static string? Text(LuaTable error, string name) => error.TryGetField(name, out var value) && value is LuaString text ? text.Value : null;
@@ -87,7 +83,4 @@ internal static partial class BugGrabberFile
         return value is LuaString text && DateTimeOffset.TryParseExact(text.Value, "yyyy/MM/dd HH:mm:ss", CultureInfo.InvariantCulture,
             DateTimeStyles.AssumeLocal, out time) && time >= DateTimeOffset.UnixEpoch;
     }
-
-    [GeneratedRegex(@"(?:\A|[^\p{L}\p{N}_])Interface[/\\]AddOns[/\\]([^/\\\r\n]+)[/\\]", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.NonBacktracking)]
-    private static partial Regex AddonFrame();
 }

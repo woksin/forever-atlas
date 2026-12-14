@@ -14,7 +14,9 @@ public class when_a_buggrabber_sample_contains_a_private_identifier : Specificat
     [InlineData("|/Volumes/External/PrivateDir/file.lua", "PrivateDir")]
     [InlineData("{/Volumes/External/PrivateDir/file.lua", "PrivateDir")]
     [InlineData(@"'e:\Private Quoted Drive\file.lua'", "Private Quoted Drive")]
-    [InlineData("naïve-артас", "naïve-артас")]
+    [InlineData("Thrall-Draenor", "Thrall-Draenor")]
+    [InlineData("Naïve-артас", "Naïve-артас")]
+    [InlineData("薩爾-德拉諾", "薩爾-德拉諾")]
     [InlineData("pLaYeR-123-a1B2c3d4", "pLaYeR-123-a1B2c3d4")]
     [InlineData("SampleTag#1234", "SampleTag#1234")]
     public void should_mask_the_identifier_in_the_outgoing_sample(string original, string privateText)
