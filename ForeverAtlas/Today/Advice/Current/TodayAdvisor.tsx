@@ -9,6 +9,7 @@ import { CharactersInWorkspace } from '../../../Characters/Roster/Directory/Dire
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
 import { ActivityYieldPanel } from '../../ActivityYield/ActivityYieldPanel';
 import { LoginRoute } from '../../LoginRoute/LoginRoute';
+import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { GenerateSessionPlan, PlansInMarket } from '../../Sessions/Generate/Generate';
 import { withViewModel } from '@cratis/arc.react.mvvm';
@@ -20,8 +21,9 @@ import { Guid } from '@cratis/fundamentals';
 import { AdviceForWorkspace } from './Current';
 import { Activity, Advice, Hidden } from './adviceTypes';
 import { TodayAdvisorViewModel } from './TodayAdvisorViewModel';
-import { ActivityTable, EvidenceDrawer, HeroAction, RowEntityCards, SessionPlanPanel } from './ActivityViews';
+import { ActivityTable, EvidenceDrawer, HeadlineEmpty, HeroAction, RowEntityCards, SessionPlanPanel } from './ActivityViews';
 import { useMailCollectionText } from './useMailCollectionText';
+import { chooseHeadline, headlineAlternatives, headlineBasis } from './headline';
 import { RestoreButton } from '../../Actions/ActivityActions';
 import { ActivityStatesInWorkspace } from '../../Actions/Listing/Listing';
 import { GoalsPanel } from '../../Preferences/Setting/GoalsPanel';
@@ -191,7 +193,9 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
     const data = advice.isReady && advice.hasData ? advice.data : undefined;
     const activities = data?.activities ?? [];
     const { character, options: characters, value: characterFilter, matches: matchesCharacter } = todayCharacter(roster.data, params.get('character'), activities, format.locale);
-    const hero = activities.find(activity => activity.key === data?.heroKey);
+    const [chosenKey, setChosenKey] = useState<string>();
+    const hero = chooseHeadline(activities, data?.heroKey, chosenKey);
+    const alternatives = hero ? headlineAlternatives(activities, hero.key) : [];
     const selected = activities.find(activity => activity.key === selectedKey);
     const kinds = [...new Set(activities.map(activity => activity.kind))].sort();
     const filtered = activities.filter(activity =>
@@ -210,11 +214,11 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
                         time: formatRelative(latest.evaluatedAt, undefined, format.locale),
                     })}</p>}
                     {markets.length > 1 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
-                    {!data.hasCharacters && (
-                        <div role='status'><Message severity='info' text={text.noCharacters} live={false} /></div>
-                    )}
+                    {hero
+                        ? <HeroAction activity={hero} comparison={hero.key === data.heroKey ? data.heroComparison : []} basis={headlineBasis(data.strip, data.isDemo)}
+                            alternatives={alternatives} onChoose={setChosenKey} onEvidence={() => setSelectedKey(hero.key)} />
+                        : !data.hasCharacters && <HeadlineEmpty />}
                     {data.hasCharacters && <AdviceMetrics advice={data} />}
-                    {hero && <HeroAction activity={hero} comparison={data.heroComparison} onEvidence={() => setSelectedKey(hero.key)} />}
                     {data.hasCharacters && !hero && (
                         <div role='status'><Message severity='info' text={text.noHero} live={false} /></div>
                     )}

@@ -66,6 +66,52 @@
     overflow-wrap: anywhere;
 }
 
+.activity-views__headline-value {
+    margin: 0;
+    font-size: 2.5em;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.activity-views__basis {
+    margin: 4px 0 12px;
+    color: var(--cratis-text-color-secondary, inherit);
+    font-size: var(--cratis-font-size-sm, 0.9em);
+}
+
+.activity-views__alternatives {
+    margin-block-start: 16px;
+}
+
+.activity-views__alternative-list {
+    list-style: none;
+    margin: 4px 0 0;
+    padding: 0;
+}
+
+.activity-views__alternative {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    width: 100%;
+    padding: 8px;
+    border: 0;
+    border-block-end: 1px solid var(--cratis-surface-border);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+}
+
+.activity-views__alternative:hover {
+    background-color: var(--cratis-surface-hover);
+}
+
+.activity-views__alternative-title {
+    overflow-wrap: anywhere;
+}
+
 .activity-views__actions {
     display: flex;
     flex-wrap: wrap;

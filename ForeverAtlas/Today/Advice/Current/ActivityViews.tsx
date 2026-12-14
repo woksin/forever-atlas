@@ -7,6 +7,7 @@ import { Button, Surface } from '@cratis/components/Common';
 import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
 import { Tag, type TagProps } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
+import { HeadlineBasis } from './headline';
 import { Activity, Gold, Plan, eligibilityColors, riskClass } from './adviceTypes';
 import { ActivityActions } from '../../Actions/ActivityActions';
 import { AtlasLinkButton } from '../../../Design/AtlasLink';
@@ -84,18 +85,39 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
 export interface HeroProps {
     activity: Activity;
     comparison: string[];
+    basis: HeadlineBasis;
+    /** The next ranked actions; choosing one makes it the headline. */
+    alternatives: Activity[];
+    onChoose: (key: string) => void;
     onEvidence: () => void;
 }
 
+const BasisLine = ({ basis }: { basis: HeadlineBasis }) => {
+    const { hero: text } = useTranslation(todayText);
+    const format = useMessageFormat();
+    return (
+        <p className='activity-views__basis'>
+            {basis.kind === 'example' ? text.basisExample
+                : basis.kind === 'scan' ? format.fill(text.basisScan, { time: formatRelative(basis.at, undefined, format.locale) })
+                    : text.basisNoScan}
+        </p>
+    );
+};
+
 /** The next action: what to do, the outcome range, the time, the risk and why it ranks first. */
-export const HeroAction = ({ activity, comparison, onEvidence }: HeroProps) => {
+export const HeroAction = ({ activity, comparison, basis, alternatives, onChoose, onEvidence }: HeroProps) => {
     const { hero: text, risk } = useTranslation(todayText);
     const format = useMessageFormat();
     const display = useActivityText().forActivity(activity);
+    const { forActivity: displayFor } = useActivityText();
     return (
         <Surface as='section' className='activity-views__hero' aria-label={text.ariaLabel}>
             <span className='activity-views__hero-label'>{text.title}</span>
             <h2 className='activity-views__hero-title'>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></h2>
+            <p className='activity-views__headline-value' title={activity.gold ? activity.gold.basis : display.goldUnknownReason}>
+                {activity.gold ? formatSignedCopper(activity.gold.midCopper, format.locale) : text.valueUnknown}
+            </p>
+            <BasisLine basis={basis} />
             <ActivityChips activity={activity} />
             <div className='activity-views__facts'>
                 <Fact label={text.expectedOutcome}><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></Fact>
@@ -111,6 +133,35 @@ export const HeroAction = ({ activity, comparison, onEvidence }: HeroProps) => {
                 {activity.link && <AtlasLinkButton variant='solid' size='small' to={activity.link}>{format.fill(text.openIn, { module: activity.module })}</AtlasLinkButton>}
                 <Button variant='outline' size='small' label={text.evidence} onClick={onEvidence} />
             </div>
+            {alternatives.length > 0 && (
+                <div className='activity-views__alternatives'>
+                    <span className='activity-views__hero-label'>{text.alternatives}</span>
+                    <ul className='activity-views__alternative-list'>
+                        {alternatives.map(alternative => {
+                            const title = displayFor(alternative).title;
+                            return (
+                                <li key={alternative.key}>
+                                    <button type='button' className='activity-views__alternative' aria-label={format.fill(text.makeHeadline, { title })} onClick={() => onChoose(alternative.key)}>
+                                        <span className='activity-views__alternative-title'>{title}</span>
+                                        <span>{alternative.gold ? formatSignedCopper(alternative.gold.midCopper, format.locale) : text.valueUnknown}</span>
+                                    </button>
+                                </li>
+                            );
+                        })}
+                    </ul>
+                </div>
+            )}
+        </Surface>
+    );
+};
+
+/** Nothing is ranked: one plain line and the one thing to do about it. */
+export const HeadlineEmpty = () => {
+    const { hero: text } = useTranslation(todayText);
+    return (
+        <Surface as='section' className='activity-views__hero' aria-label={text.ariaLabel}>
+            <p className='activity-views__text'>{text.emptyMessage}</p>
+            <AtlasLinkButton variant='solid' size='small' to='/welcome'>{text.emptyAction}</AtlasLinkButton>
         </Surface>
     );
 };
