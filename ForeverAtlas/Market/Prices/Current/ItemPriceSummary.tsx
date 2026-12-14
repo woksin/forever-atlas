@@ -12,6 +12,9 @@ import { ConfidenceChip, FixtureChip, FreshnessChip } from '../../MarketChips';
 import { WatchedItem } from '../../WatchedItem';
 import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { usePricesLabels } from '../usePricesLabels';
+import { HeadlineCard } from '../../../Design/HeadlineCard';
+import { formatRelative } from '../../../Design/format';
+import { priceBasis, priceHeadline } from './priceHeadline';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 import '../PricesViews.css';
 
@@ -34,6 +37,23 @@ const Metric = ({ label, value, hint }: { label: string; value: ReactNode; hint:
     </div>
 );
 
+/** The one answer first: the market middle (or the current price when there is no middle) and what it rests on. */
+const PriceHeadline = ({ price }: { price: ItemPrice }) => {
+    const { text, format, price: formatPrice } = usePricesLabels();
+    const headline = priceHeadline(price);
+    const basis = priceBasis(price);
+    const copy = text.summary.headline;
+    return (
+        <HeadlineCard
+            ariaLabel={copy.ariaLabel}
+            label={copy[headline.kind]}
+            value={headline.kind === 'none' ? '—' : formatPrice(headline.copper)}
+            basis={basis.kind === 'example' ? copy.basisExample
+                : basis.kind === 'scan' ? format.fill(copy.basisScan, { time: formatRelative(basis.at, undefined, format.locale) })
+                    : format.fill(copy.basisOther, { provider: price.providerId, factType: price.factType, time: formatRelative(basis.at, undefined, format.locale) })} />
+    );
+};
+
 /** Live current price of one item in one market scope, with the method and evidence behind each number. */
 export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children, itemWorkspaceId }: ItemPriceSummaryProps) => {
     const { text, format, price: formatPrice, quantity: formatQuantity, percent: formatPercent, dateTime: formatDateTime, categoryLabel, plainPercent } = usePricesLabels();
@@ -55,6 +75,7 @@ export const ItemPriceSummary = ({ marketKey, itemId, watched, actions, children
                         <AlertChip askCopper={price.askCopper} watched={watched} />
                         {actions}
                     </div>
+                    <PriceHeadline price={price} />
                     <p className='prices-text prices-muted'>
                         {format.fill(text.summary.details, {
                             category: categoryLabel(price.category), id: price.itemId, market: price.marketKey, provider: price.providerId, factType: price.factType,

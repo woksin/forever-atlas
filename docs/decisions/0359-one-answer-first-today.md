@@ -1,6 +1,6 @@
 # ADR 0359: One answer first on Today
 
-**Status:** Accepted, partly delivered (B-577 part 1, Today; the farm ranking and the market item view follow).
+**Status:** Accepted, delivered (B-577: Today, the farm ranking and the market item view).
 
 ## Context
 
@@ -14,6 +14,8 @@ Today already ranks actions (B-018) and explains each one in an evidence drawer,
 - With no characters, the card is one plain line and one action to import data. All other Today content stays below, unchanged.
 - The card is the first content under the page title, above the metric cards, signals and the rest of the advisor. The advisor renders it first and takes the other Today content as children, so there is no second advice query and the rest of the page shows while the advice loads. The reason lines sit behind a "More reasons" disclosure.
 - English and Norwegian text lives in the Today catalog.
+- The Farming page opens on a best-route card (the top of the existing per-workspace ranking, gold per hour in large type, basis "From N recorded sessions", "Community benchmark only" or "Example data" from the ranking's session counts and fixture flag, up to four alternatives chosen in local state). With nothing ranked it shows one line and a "Log a farming session" action. The ranking table stays below.
+- The market item page leads with the reference price (market middle) in large type, or the lowest listed price labelled as the current price when there is no reference, plus a basis line ("From AH scan {time}", "Example data", or the source and age for a non-scan quote). The read model has no suggested price, so none is invented. Both cards use `Design/HeadlineCard.tsx` with the Today card's styling.
 
 ## Consequences
 

@@ -18,6 +18,7 @@ import { LogSessionForm } from './Sessions/Logging/LogSessionForm';
 import { LoadSampleSessions } from './Sessions/Sampling/LoadSampleSessions';
 import { GatheringNodePanel } from './Gathering/Observing/GatheringNodePanel';
 import { AuthoredFarmRoutesPanel } from './Routes/ListingAuthored/AuthoredFarmRoutesPanel';
+import { RouteHeadline } from './Routes/Ranking/RouteHeadline';
 import { RouteRanking } from './Routes/Ranking/RouteRanking';
 import { GatherMateImport } from './GatherMate/Importing/GatherMateImport';
 import { GatherMateRanking } from './GatherMate/Density/GatherMateRanking';
@@ -44,6 +45,7 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
 
     return (
         <>
+            <RouteHeadline workspaceId={workspaceId} isDemo={isDemo} />
             <div role='alert'><Message severity='info' text={page.caveat} live={false} /></div>
             <QueryState {...floors} hasData={floors.hasData}>
                 {minimum && <div>
