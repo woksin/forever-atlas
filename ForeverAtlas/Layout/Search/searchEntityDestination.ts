@@ -3,8 +3,24 @@
 
 const guid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
+type Destination = { path: string; params?: Record<string, string>; itemId?: number; hash?: string };
+
+const noteDestination = (kind: string, rest: string[], id: string): Destination | undefined => {
+    switch (kind) {
+        case 'journal':
+            return rest.length === 2 && guid.test(rest[0]) && guid.test(id) ? { path: '/characters/journal', params: { character: rest[0] } } : undefined;
+        case 'reminder':
+            return rest.length === 1 && guid.test(id) ? { path: '/agenda' } : undefined;
+        case 'wanted':
+            return rest.length === 2 && guid.test(rest[0]) && /^[1-9][0-9]{0,9}$/.test(id) ? { path: '/market', params: { tab: 'wanted' } } : undefined;
+        case 'setup-vault':
+            return rest.length === 1 && guid.test(id) ? { path: '/settings', hash: '#addon-setup-vault' } : undefined;
+        default: return undefined;
+    }
+};
+
 /** Rebuild same-app destinations from known key formats. Nothing from storage can supply a path or workspace. */
-export const searchEntityDestination = (key: string): { path: string; params?: Record<string, string>; itemId?: number } | undefined => {
+export const searchEntityDestination = (key: string): Destination | undefined => {
     const [kind, ...rest] = key.split(':');
     const id = rest[rest.length - 1] ?? '';
     switch (kind) {
@@ -32,6 +48,6 @@ export const searchEntityDestination = (key: string): { path: string; params?: R
         case 'timeline':
             return rest.length === 1 && guid.test(id) ? { path: '/content' } : undefined;
         default:
-            return undefined;
+            return noteDestination(kind, rest, id);
     }
 };

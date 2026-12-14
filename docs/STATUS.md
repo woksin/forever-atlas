@@ -1202,3 +1202,7 @@ Implemented (unverified): one English/Norwegian app-shell banner maps local feat
 ## Leveling target dates (B-550)
 
 Implemented, unverified. Players set or clear a level and date per alt in the leveling queue. The queue and Week plan flag slipping targets, compare estimated hours per week against stated play windows, and show when there is not enough observed pace. Rested XP can improve only the fast estimate; levels remain observed. Targets support Recent Changes undo, workspace erasure and backup restore/merge. New demo workspaces include fictional targets and windows; no addon changes. Browser behavior, replay/erasure and backup round trips were not verified. See [ADR 0357](decisions/0357-leveling-target-dates.md).
+
+## Search across typed text (B-570)
+
+Delivered. The local command palette searches player-authored text with `note:` or `notat:` and groups hits by kind, with owner, date and a bounded snippet when available. Private hits show titles only. The scope is not available to Advisor or MCP and does not feed the support bundle. Advisor and MCP no longer match encounter prep note bodies. Local Release build, focused .NET specs, frontend build, lint and prefix tests passed. No browser acceptance check was run. See [ADR 0358](decisions/0358-search-across-typed-text.md).
