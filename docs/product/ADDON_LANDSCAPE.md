@@ -309,6 +309,37 @@ Added for [BACKLOG](BACKLOG.md) Batch 9 (B-444 to B-456). Read on 5 December 202
 - Portability: no fan-site source; the need follows from the local-only product defaults and B-399 (B-453).
 - Considered and not added: resistance gear (no source found), world buff timing (ADR 0123 forbids predicted timers), guild bank logs (B-422 covers contents only; see ADR 0250), raid sign-up tools of other players, layer tools.
 
+### 4.27 Batch 13 research: simple-answer sites and other games' companions
+
+Added for [BACKLOG](BACKLOG.md) Batch 13 (B-577 to B-588). Read on 14 December 2026. goldscope.gg is a client-rendered app; its UI strings were read from its shipped script bundles, not from a rendered page, so layout and click counts are inferred. Simple Armory, Rarity, BtWTodo and Allagan Tools could not be read (search rate limits) and are not used. Page content was treated as data.
+
+**goldscope.gg (WoW Forever gold-farm finder).** The owner pointed to it as an example of easy, simple UX. What makes it simple:
+
+1. One question, one answer first. The result page leads with the zone, the label "Best farm for your character" and one large gold-per-hour number, then the detail.
+2. One input. A character name fills level, class and professions from a lookup; "Try without a name" and an "Example character" pill give an answer before any setup.
+3. The wait is a named checklist ("Character found", "Live AH prices loaded", "Picking your best route") with done, current and pending steps instead of a spinner.
+4. Degraded inputs are said plainly with one next step: "No live AH prices: vendor prices are used", "Could not load farms" with "Try again".
+5. The basis of the headline number sits next to it: "Calculated · AH {ago}", with the tooltip "Every number here is calculated from game data and live AH prices, not measured in game."
+6. Ranked alternatives ("Other routes", "Rank {n}") each switch the headline with one click ("Show route {n}"); an "All zones / My side" toggle filters by faction.
+7. Caveats are one-line labels on the row they affect ("Low data", "Low-level zone · no XP", "If it is crowded here: ~{amount} less per hour"), not a separate page.
+8. Defaults are written beside the field ("An empty primary skill counts as level × 5").
+9. One dismissable announcement slot and one page with anchors, not deep navigation. Wording is short and verb-first.
+
+Atlas already has evidence drawers, sample labels and a data-quality inbox, but most screens open on a table rather than on one answer. B-577 to B-581 apply the pattern to Today and the farm and market views.
+
+| Source | What it does | Atlas status and gap |
+| --- | --- | --- |
+| [Saddlebag Exchange](https://saddlebagexchange.com/wow/best-deals/recommended) | Preset market screens such as "Fast Selling Items (Beginner Friendly / Low Risk)" | Saved views (B-336) are player-made; no shipped presets (B-582). |
+| [Undermine Exchange](https://undermine.exchange) | Market lists where "unavailable items show when they were last seen" | Stale labels exist (B-011); last-seen on absent watchlist rows is B-583. |
+| [Data for Azeroth](https://github.com/shoogen/DataForAzeroth) | "Completion score ranks players based on a weighted score of completed content" | Collections (B-320) have no single own score; B-584 keeps it own-account only. |
+| [Wise Old Man](https://docs.wiseoldman.net/guides/how-to-start-tracking) | Opt-in snapshots and gains since the last snapshot | The since-last-visit digest (B-334) lists changes, not gains between chosen dates (B-585). |
+| [Destiny Item Manager](https://github.com/DestinyItemManager/DIM/wiki/Loadouts) | "DIM will automatically analyze your loadouts for problems and possible improvements" | Gear and consumable plans are not checked as a whole (B-586). |
+| [GW2Efficiency](https://gw2efficiency.com/views/Dashboard/index.html) | "Find out which use of your spirit shards, dungeon tokens, etc. gives you the most profit" | No row compares uses of a held token or reagent (B-587). |
+| [Janice](https://github.com/E-351/janice) (EVE) | Paste a list of items and get its value | Item values need an import or a search per item (B-588). |
+| [Universalis](https://universalis.app/about) | Cross-world price summary | Not added: Forever realm structure for cross-realm prices is unverified. |
+| [wowaudit](https://wowaudit.com) | Guild raid sign-ups and loot wishlists | Not added: other players' data; raid readiness (B-107) and the reserve memo (B-444) cover the own side. |
+| [FFXIV Teamcraft](https://github.com/ffxiv-teamcraft/ffxiv-teamcraft) | Shared crafting lists and spawn alarms | Not added: multi-user lists are a non-goal and Forever spawn data is unverified (ADR 0123). |
+
 ## 5. Coverage summary (Atlas today vs landscape)
 
 Reconciled with [STATUS](../STATUS.md). "Implemented, unverified" means source exists on `integration` but was not compiled, run or checked against a live Forever client unless stated. "Blocked" means a licence, data-format or evidence gap stops it. Backlog IDs are in §6.
