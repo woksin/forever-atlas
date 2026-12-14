@@ -29,6 +29,7 @@ internal static class ImportUploadBoundary
             "/api/agenda/lockouts/boss-attempts/importing" => Read(http, next, BossStatsBodyBytes, wrapsFiles: false),
             "/api/characters/performance/importing" => Read(http, next, PerformanceLimits.MaxBodyBytes, wrapsFiles: false),
             "/api/settings/addons/report" => Read(http, next, AddonReportBodyBytes, wrapsFiles: false),
+            "/api/settings/addons/error-digest" => Read(http, next, 1024 * 1024, wrapsFiles: false),
             _ when FileBytes(path) is { } fileBytes => Read(http, next, WrappedBodyBytes(fileBytes), wrapsFiles: true),
             _ => next(http)
         };
