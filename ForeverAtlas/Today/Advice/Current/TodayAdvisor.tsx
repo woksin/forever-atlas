@@ -9,7 +9,7 @@ import { CharactersInWorkspace } from '../../../Characters/Roster/Directory/Dire
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
 import { ActivityYieldPanel } from '../../ActivityYield/ActivityYieldPanel';
 import { LoginRoute } from '../../LoginRoute/LoginRoute';
-import { useState } from 'react';
+import { ReactNode, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { GenerateSessionPlan, PlansInMarket } from '../../Sessions/Generate/Generate';
 import { withViewModel } from '@cratis/arc.react.mvvm';
@@ -149,7 +149,7 @@ const todayCharacter = (roster: readonly CharacterDirectoryEntry[], requested: s
 };
 
 /** The advisor of the Today page: context strip, metrics, next action, session plan, ranked list and goals. */
-export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: Guid }>(TodayAdvisorViewModel, ({ viewModel: advisor, props: { workspaceId } }) => {
+export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: Guid; children?: ReactNode }>(TodayAdvisorViewModel, ({ viewModel: advisor, props: { workspaceId, children } }) => {
     const { advisor: text, kind: kindLabels, objective: objectiveLabels, eligibility: eligibilityText } = useTranslation(todayText);
     const format = useMessageFormat();
     const { markets, selected: market, select } = useSelectedMarket();
@@ -203,21 +203,28 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
         (eligibility === 'all' || activity.eligibility === eligibility) && matchesCharacter(activity));
 
     return <>
+        {/* The headline answer comes first. While the advice has not arrived its loading or error state stands in for it, and the page content passed as children still shows. */}
+        {data ? (
+            <>
+                {markets.length > 1 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
+                {hero
+                    ? <HeroAction activity={hero} comparison={hero.key === data.heroKey ? data.heroComparison : []} basis={headlineBasis(data.strip, data.isDemo)}
+                        alternatives={alternatives} onChoose={setChosenKey} onEvidence={() => setSelectedKey(hero.key)} />
+                    : !data.hasCharacters && <HeadlineEmpty />}
+            </>
+        ) : (
+            <QueryState isReady={advice.isReady} isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess}>{null}</QueryState>
+        )}
+        {children}
         <LoginRoute key={workspaceId.toString()} workspaceId={workspaceId} marketKey={marketKey} />
-        <QueryState isReady={advice.isReady} isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess}>
-            {data && (
-                <>
+        {data && (
+            <>
                     <TopStrip advice={data} onRegenerate={() => advisor.generate(generate, workspaceId, marketKey, text.recordFailure, regenerate)} busy={advice.isPerforming || advisor.busy} />
                     {advisor.generating.errors.map(error => <div role='alert' key={error}><Message severity='error' text={error} live={false} /></div>)}
                     {latest && <p className='today-advisor__text'><AtlasLink to={`/today/plan/${latest.id}`}>{text.lastPlan}</AtlasLink>{format.fill(text.planStatus, {
                         status: time(latest.validUntil) <= Date.now() ? text.planExpired : latest.inputStamp !== data.inputStamp ? text.planInputsChanged : text.planFresh,
                         time: formatRelative(latest.evaluatedAt, undefined, format.locale),
                     })}</p>}
-                    {markets.length > 1 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
-                    {hero
-                        ? <HeroAction activity={hero} comparison={hero.key === data.heroKey ? data.heroComparison : []} basis={headlineBasis(data.strip, data.isDemo)}
-                            alternatives={alternatives} onChoose={setChosenKey} onEvidence={() => setSelectedKey(hero.key)} />
-                        : !data.hasCharacters && <HeadlineEmpty />}
                     {data.hasCharacters && <AdviceMetrics advice={data} />}
                     {data.hasCharacters && !hero && (
                         <div role='status'><Message severity='info' text={text.noHero} live={false} /></div>
@@ -255,7 +262,6 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
                         onClose={() => setSelectedKey(undefined)} onChanged={() => { setSelectedKey(undefined); regenerate(); }}
                     />
                 </>
-            )}
-        </QueryState>
+        )}
     </>;
 });

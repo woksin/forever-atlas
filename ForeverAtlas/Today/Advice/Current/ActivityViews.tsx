@@ -125,14 +125,17 @@ export const HeroAction = ({ activity, comparison, basis, alternatives, onChoose
                 <Fact label={text.risk}><span title={display.riskReason}>{risk[riskClass(activity.risk)]}</span></Fact>
                 {activity.costCopper > 0 && <Fact label={text.cashFirst}><Money copper={activity.costCopper} /></Fact>}
             </div>
-            <p className='activity-views__text'><strong>{text.why}</strong> {display.why}</p>
-            <p className='activity-views__muted'>{activity.gold ? activity.gold.basis : display.goldUnknownReason}</p>
-            <p className='activity-views__muted'>{format.fill(text.riskReason, { reason: display.riskReason })}</p>
-            {comparison.map(line => <p key={line} className='activity-views__muted'>{line}</p>)}
             <div className='activity-views__actions'>
                 {activity.link && <AtlasLinkButton variant='solid' size='small' to={activity.link}>{format.fill(text.openIn, { module: activity.module })}</AtlasLinkButton>}
                 <Button variant='outline' size='small' label={text.evidence} onClick={onEvidence} />
             </div>
+            <details className='activity-views__reasons'>
+                <summary>{text.moreReasons}</summary>
+                <p className='activity-views__text'><strong>{text.why}</strong> {display.why}</p>
+                <p className='activity-views__muted'>{activity.gold ? activity.gold.basis : display.goldUnknownReason}</p>
+                <p className='activity-views__muted'>{format.fill(text.riskReason, { reason: display.riskReason })}</p>
+                {comparison.map(line => <p key={line} className='activity-views__muted'>{line}</p>)}
+            </details>
             {alternatives.length > 0 && (
                 <div className='activity-views__alternatives'>
                     <span className='activity-views__hero-label'>{text.alternatives}</span>

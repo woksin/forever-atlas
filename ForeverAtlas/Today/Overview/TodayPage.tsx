@@ -59,13 +59,9 @@ export const TodayPage = () => {
     const [summary] = SummaryForWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
     const data = summary.data;
 
-    return (
-        <section className='today-page'>
-            <h1 className='today-page__title'>{page.title}</h1>
-            {selected && <>
-                <CompanionStripLink workspaceId={selected.id.toString()} />
-                <HtmlSnapshotDownload key={selected.id.toString()} workspaceId={selected.id} />
-            </>}
+    // Everything under the headline answer. It is passed into the advisor so the headline renders first without a second advice query.
+    const content = (
+        <>
             {selected && !selected.isDemo && <WelcomeBack key={`return:${selected.id}`} workspaceId={selected.id} />}
             {selected && <SinceLastVisitCard workspaceId={selected.id} />}
             {!selected ? (isLoading ? <p role='status' className='today-page__muted'>{page.loading}</p> : <EmptyState />) : (
@@ -101,7 +97,17 @@ export const TodayPage = () => {
             {selected && <GoalTreeTodaySignal key={`goals:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && !selected.isDemo && <IdleCooldownTodayHint key={String(selected.id)} workspaceId={selected.id} />}
             {selected && <ProfessionSkillLinesPanel key={`professions:${selected.id}`} workspaceId={selected.id} />}
-            {selected && <TodayAdvisor workspaceId={selected.id} />}
+        </>
+    );
+
+    return (
+        <section className='today-page'>
+            <h1 className='today-page__title'>{page.title}</h1>
+            {selected && <>
+                <CompanionStripLink workspaceId={selected.id.toString()} />
+                <HtmlSnapshotDownload key={selected.id.toString()} workspaceId={selected.id} />
+            </>}
+            {selected ? <TodayAdvisor workspaceId={selected.id}>{content}</TodayAdvisor> : content}
         </section>
     );
 };

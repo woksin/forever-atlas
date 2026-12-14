@@ -176,3 +176,11 @@
 .activity-views__link {
     color: var(--cratis-primary-color);
 }
+
+.activity-views__reasons {
+    margin-block: 8px;
+}
+
+.activity-views__reasons > summary {
+    cursor: pointer;
+}

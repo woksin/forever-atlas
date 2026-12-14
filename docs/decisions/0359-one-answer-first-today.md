@@ -12,6 +12,7 @@ Today already ranks actions (B-018) and explains each one in an evidence drawer,
 - "Why this?" opens the existing evidence drawer.
 - The next ranked actions that can be done or verified (blocked and superseded rows excluded, at most four) follow as compact rows. Choosing one makes it the headline in local state only: no navigation and no URL change. The server-computed ranking and its hero are unchanged, and the comparison lines are shown only for the server's hero.
 - With no characters, the card is one plain line and one action to import data. All other Today content stays below, unchanged.
+- The card is the first content under the page title, above the metric cards, signals and the rest of the advisor. The advisor renders it first and takes the other Today content as children, so there is no second advice query and the rest of the page shows while the advice loads. The reason lines sit behind a "More reasons" disclosure.
 - English and Norwegian text lives in the Today catalog.
 
 ## Consequences
