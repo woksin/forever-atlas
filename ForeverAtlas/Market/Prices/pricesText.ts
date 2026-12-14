@@ -51,6 +51,15 @@ export const pricesText = defineTranslations('en', {
         fixtureSource: '{provider} (fixture)',
     },
     summary: {
+        headline: {
+            ariaLabel: 'Price',
+            reference: 'Market middle',
+            ask: 'Current price (lowest listed)',
+            none: 'No price',
+            basisScan: 'From AH scan {time}',
+            basisOther: 'Not an AH scan: from {provider} ({factType}), observed {time}',
+            basisExample: 'Example data',
+        },
         neverObserved: 'This item was never observed in this market.',
         details: '{category} · item #{id} · market {market} · source {provider} ({factType}) · observed {observed} · retrieved {retrieved}',
         ask: 'Ask',
@@ -192,6 +201,15 @@ export const pricesText = defineTranslations('en', {
             fixtureSource: '{provider} (testdata)',
         },
         summary: {
+            headline: {
+                ariaLabel: 'Pris',
+                reference: 'Markedsmidten',
+                ask: 'Gjeldende pris (laveste til salgs)',
+                none: 'Ingen pris',
+                basisScan: 'Fra AH-skanning {time}',
+                basisOther: 'Ikke en AH-skanning: fra {provider} ({factType}), observert {time}',
+                basisExample: 'Eksempeldata',
+            },
             neverObserved: 'Denne varen er aldri observert i dette markedet.',
             details: '{category} · vare #{id} · marked {market} · kilde {provider} ({factType}) · observert {observed} · hentet {retrieved}',
             ask: 'Salgspris',
