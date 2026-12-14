@@ -62,7 +62,7 @@ public static class ImportTranslation
                 yield return new(id, new RepeatableQuestsObserved(batchId, repeatables));
             if (!isDemo && exactAddonSource)
             {
-                foreach (var fact in OwnCharacterEvidenceOf(workspaceId, batchId, character.Sections))
+                foreach (var fact in OwnCharacterEvidenceOf(workspaceId, batchId, character.Sections).Concat(AuctionPostsOf(batchId, export.Source.Id, character.Sections.AuctionPosts)))
                     yield return new(id, fact);
                 if (character.Sections.ActiveBuffs is { } snapshot && snapshot.IsValid())
                     yield return new(id, new ActiveBuffsObserved(workspaceId, batchId, snapshot));
@@ -135,6 +135,12 @@ public static class ImportTranslation
         (source.Value is "forever-atlas-addon" or AccountExport.WorkspaceSnapshotSource) && cost is not null && cost.IsValid()
             ? [new(workspaceId, batchId, cost)]
             : [];
+
+    static IEnumerable<AuctionPostsObserved> AuctionPostsOf(ImportBatchId batchId, SourceName source, ExportedAuctionPosts? posts)
+    {
+        if (posts is { ObservedAt: { } observedAt, Posts.Length: > 0 } && posts.IsValid())
+            yield return new(batchId, observedAt, posts.Posts, source);
+    }
 
     static IEnumerable<object> OwnCharacterEvidenceOf(WorkspaceId workspaceId, ImportBatchId batchId, ExportedSections sections)
     {
