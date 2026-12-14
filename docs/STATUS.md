@@ -1206,3 +1206,7 @@ Implemented, unverified. Players set or clear a level and date per alt in the le
 ## Search across typed text (B-570)
 
 Delivered. The local command palette searches player-authored text with `note:` or `notat:` and groups hits by kind, with owner, date and a bounded snippet when available. Private hits show titles only. The scope is not available to Advisor or MCP and does not feed the support bundle. Advisor and MCP no longer match encounter prep note bodies. Local Release build, focused .NET specs, frontend build, lint and prefix tests passed. No browser acceptance check was run. See [ADR 0358](decisions/0358-search-across-typed-text.md).
+
+## One answer first on Today (B-577, Today part)
+
+Implemented, unverified. The Today next-action card leads with the top-ranked action, its expected value in large type and one basis line (example data, scan age, or vendor prices with no scan). "Why this?" opens the evidence drawer; the next ranked actions follow as compact rows and choosing one makes it the headline without leaving the page. With nothing ranked and no characters the card is one line and an import action. English and Norwegian. The farm ranking and the market item view are not yet changed.
