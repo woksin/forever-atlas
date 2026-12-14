@@ -99,17 +99,18 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const requestedTab = opportunityId ? MarketTab.Opportunities : params.get('tab');
     const [selectedTab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
     const linkedScreener = !opportunityId && requestedTab === MarketTab.Screener;
-    const tab = linkedScreener ? MarketTab.Screener : selectedTab;
+    const linkedWanted = !opportunityId && requestedTab === MarketTab.Wanted;
+    const tab = linkedScreener ? MarketTab.Screener : linkedWanted ? MarketTab.Wanted : selectedTab;
     const selectTab = (next: MarketTab) => {
         if (next === MarketTab.Index) {
             navigate('/market/index');
             return;
         }
         setTab(next);
-        if (linkedScreener && next !== MarketTab.Screener) setParams(previous => {
+        if ((linkedScreener && next !== MarketTab.Screener) || (linkedWanted && next !== MarketTab.Wanted)) setParams(previous => {
             const query = new URLSearchParams(previous);
             query.delete('tab');
-            query.delete(tableViewParam);
+            if (linkedScreener) query.delete(tableViewParam);
             return query;
         });
     };
