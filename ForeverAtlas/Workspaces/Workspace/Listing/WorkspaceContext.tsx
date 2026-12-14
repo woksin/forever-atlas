@@ -26,6 +26,6 @@ export const DemoBadge = () => {
     if (!selected?.isDemo) return null;
     return <>
         <Tag severity='warn' value={text.demoData} />
-        <span className='topbar__demo-note'>{text.demoNote}<AtlasLink to='/welcome'>{text.demoSetup}</AtlasLink></span>
+        <span className='topbar__demo-note'><span className='topbar__demo-prefix'>{text.demoNote}</span><AtlasLink to='/welcome'>{text.demoSetup}</AtlasLink></span>
     </>;
 };

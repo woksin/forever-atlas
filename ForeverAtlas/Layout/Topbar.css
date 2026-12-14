@@ -28,7 +28,7 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-shrink: 0;
+    flex-shrink: 1;
 }
 
 .topbar__workspace-label,
@@ -88,7 +88,36 @@
     }
 }
 
-.topbar__demo-note {
+.topbar__start > :not(.topbar__workspace-context) {
+    flex-shrink: 0;
+}
+
+.topbar__end {
+    min-inline-size: 0;
+}
+
+.topbar__end > * {
+    flex-shrink: 0;
+}
+
+/* The demo note gives way first: it shortens with an ellipsis rather than squeezing the workspace selector. */
+.topbar__end > .topbar__demo-note {
+    flex-shrink: 1;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: 0.8125rem;
     line-height: 1.2;
+}
+
+/* The DEMO DATA tag already says "example data"; the prefix returns when there is room. */
+.topbar__demo-prefix {
+    display: none;
+}
+
+@media (min-width: 1440px) {
+    .topbar__demo-prefix {
+        display: inline;
+    }
 }
