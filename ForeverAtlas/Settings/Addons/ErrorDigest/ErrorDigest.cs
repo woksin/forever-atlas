@@ -20,14 +20,18 @@ public record ReportAddonErrors(WorkspaceId WorkspaceId, [property: NotAudited] 
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public Result<IEnumerable<AddonErrorsReported>, ValidationResult> Handle(
-        [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace, [LookUpBy(nameof(WorkspaceId))] AddonErrorDigest? current)
+    public async Task<Result<IEnumerable<AddonErrorsReported>, ValidationResult>> Handle(
+        [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace, [LookUpBy(nameof(WorkspaceId))] AddonErrorDigest? current,
+        IReadModels models, CancellationToken cancellationToken)
     {
-        if (workspace is not { IsDeleted: false, IsDemo: false })
+        if (workspace is not { IsDeleted: false, IsDemo: false } || workspace.Id != WorkspaceId)
             return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
-        var unchanged = current is not null && current.Report.State == Report.State && current.Report.Truncated == Report.Truncated &&
-            current.Report.Groups.SequenceEqual(Report.Groups);
-        return Result<IEnumerable<AddonErrorsReported>, ValidationResult>.Success(unchanged ? [] : [new(WorkspaceId, Report)]);
+        if (await AddonErrorReportSanitizer.Clean(Report, workspace, models, cancellationToken) is not { } clean)
+            return ValidationResult.Error("The workspace's character names could not be checked before saving the digest.", [nameof(Report)]);
+
+        var unchanged = current is not null && current.Report.State == clean.State && current.Report.Truncated == clean.Truncated &&
+            current.Report.Groups.SequenceEqual(clean.Groups);
+        return Result<IEnumerable<AddonErrorsReported>, ValidationResult>.Success(unchanged ? [] : [new(WorkspaceId, clean)]);
     }
 }
 

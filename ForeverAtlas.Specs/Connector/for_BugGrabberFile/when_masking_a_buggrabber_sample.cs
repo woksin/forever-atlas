@@ -23,8 +23,8 @@ public class when_masking_a_buggrabber_sample : Specification
             BugGrabberDB = {
                 ["errors"] = {
                     { ["time"] = 1748700000, ["message"] = [[Interface/AddOns/Example/main.lua:3:
-            {{Account}}]], ["stack"] = [[Interface/AddOns/Example/main.lua:3:
-            {{Character}}]], ["locals"] = "{{SecretLocal}}" },
+            {{Account.ToLowerInvariant()}}]], ["stack"] = [[Interface/AddOns/Example/main.lua:3:
+            {{Character.ToUpperInvariant()}}]], ["locals"] = "{{SecretLocal}}" },
                     { ["time"] = 1748800000, ["message"] = [[Interface/AddOns/Core/main.lua:3:
             C:\Program Files\PrivateGamedir\game.txt
             /Users/Someone/PrivateMacDir/game.txt

@@ -17,6 +17,7 @@
         <Compile Include="../ForeverAtlas/Diagnostics/Logging/ProcessFailure.cs" Link="Diagnostics/ProcessFailure.cs" />
         <Compile Include="../ForeverAtlas/Diagnostics/Redaction/Redaction.cs" Link="Diagnostics/Redaction.cs" />
         <Compile Include="../ForeverAtlas/Settings/Addons/Report/OwnInstallIssue.cs" Link="OwnInstallIssue.cs" />
+        <Compile Include="../ForeverAtlas/Settings/Addons/ErrorDigest/AddonErrorMasking.cs" Link="AddonErrorMasking.cs" />
         <Compile Include="../ForeverAtlas/Settings/Addons/ErrorDigest/AddonErrorReport.cs" Link="AddonErrorReport.cs" />
         <Compile Include="../ForeverAtlas/Settings/SetupVault/AddonSetupDetails.cs" Link="Settings/SetupVault/AddonSetupDetails.cs" />
     </ItemGroup>

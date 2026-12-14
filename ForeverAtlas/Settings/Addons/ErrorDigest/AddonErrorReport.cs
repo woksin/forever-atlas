@@ -2,7 +2,8 @@ using System.Text.RegularExpressions;
 
 namespace ForeverAtlas.Settings.Addons.ErrorDigest;
 
-public enum ErrorCaptureState { Unscanned, Missing, Recorded, Unavailable }
+// Persisted in addon-errors-reported; never renumber.
+public enum ErrorCaptureState { Unscanned = 0, Missing = 1, Recorded = 2, Unavailable = 3 }
 
 public sealed record AddonErrorGroup(string? Addon, string? Version, DateTimeOffset FirstSeen, DateTimeOffset LastSeen,
     int Occurrences, string SampleMessage, string? SampleStack);
@@ -18,6 +19,7 @@ public sealed partial record AddonErrorReport(ErrorCaptureState State, bool Trun
     internal bool IsValid() => Groups is { Length: <= MaximumErrors } && State switch
     {
         ErrorCaptureState.Recorded => (!Truncated || Groups.Length > 0) && Groups.All(ValidGroup) &&
+            Groups.Sum(group => (long)group.Occurrences) <= MaximumCounter * MaximumErrors &&
             Groups.DistinctBy(group => group.Addon, StringComparer.OrdinalIgnoreCase).Count() == Groups.Length,
         ErrorCaptureState.Missing or ErrorCaptureState.Unavailable => !Truncated && Groups.Length == 0,
         _ => false
