@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { SearchScope } from './SearchScope';
+import { SearchScope } from './SearchScope.ts';
 
 /** Mirrors the bounds of SearchWorkspace; the server also enforces them. */
 export const minimumTermLength = 2;
@@ -13,6 +13,7 @@ const prefixes = new Map<string, SearchScope>([
     ['goal', SearchScope.Goal], ['mål', SearchScope.Goal],
     ['place', SearchScope.Place], ['sted', SearchScope.Place],
     ['encounter', SearchScope.Encounter], ['boss', SearchScope.Encounter],
+    ['note', SearchScope.Note], ['notat', SearchScope.Note],
 ]);
 
 export const searchInput = (value: string) => {

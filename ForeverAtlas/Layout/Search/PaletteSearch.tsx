@@ -8,10 +8,11 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { hasDirectLoopbackSession } from '../../Security/localSession';
 import { useVisitDigest } from '../../Today/SinceLastVisit/visitContext';
 import { RowPageControls, usePageOffset, useViewportRows } from '../../Design/RowWindow';
 import { useDebounced } from '../../Design/useDebounced';
-import { SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
+import { SearchHit, SearchWorkspace } from '../../Workspaces/Search/Finding/Finding';
 import { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
 import { ShortcutDisclosure } from '../Shortcuts/ShortcutList';
 import { layoutText } from '../layoutText';
@@ -37,6 +38,7 @@ interface NavigationResult {
     entity?: SearchEntity;
     path: string;
     params?: Record<string, string>;
+    hash?: string;
     label: string;
     detail: string;
     disabledReason?: string;
@@ -86,6 +88,15 @@ type Described = Pick<NavigationResult, 'path' | 'params' | 'detail'>;
 type Describe = (hit: Hit, who: string | undefined, text: SearchText['detail'], fill: Fill) => Described;
 
 const join = (...parts: (string | undefined | null | false)[]) => parts.filter(Boolean).join(' · ');
+
+const noteKinds = ['noteJournal', 'noteGoal', 'noteReminder', 'noteEncounter', 'notePlace', 'noteWanted', 'noteVault'] as const;
+
+const noteResults = (hits: SearchHit[], untitled: string, date: (at: Date) => string): NavigationResult[] =>
+    hits.flatMap((hit): NavigationResult[] => {
+        const destination = searchEntityDestination(hit.key);
+        return destination ? [{ ...destination, key: hit.key, label: hit.name || untitled, isSample: hit.isSample,
+            detail: join(hit.context, hit.noteOwner, hit.noteAt && date(hit.noteAt)) }] : [];
+    });
 
 const marketItemPath = (hit: Hit) => `/market/items/${hit.itemId}`;
 
@@ -157,7 +168,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const term = parsed.term.toLowerCase();
     const serverTerm = debounced.boundedTerm;
     const matchesRequest = scope === debounced.scope && parsed.boundedTerm === serverTerm;
-    const searchServer = !!selected && scope !== SearchScope.Character;
+    const notesUnavailable = scope === SearchScope.Note && !hasDirectLoopbackSession();
+    const searchServer = !!selected && scope !== SearchScope.Character && !notesUnavailable;
     const isSearchable = searchServer && matchesRequest && serverTerm.length >= minimumTermLength;
     const pageScope = JSON.stringify([workspaceId, scope, serverTerm, managingPins]);
     const limit = 50;
@@ -174,6 +186,11 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const isCurrentAnswer = isSearchable && found.isAuthorized && found.isSuccess && !!found.data?.isSearched &&
         found.data.workspaceId?.toString() === workspaceId && (found.data.scope ?? undefined) === scope && found.data.term === serverTerm && found.data.offset === offset;
     const serverGroups: PaletteGroup[] = (isCurrentAnswer ? found.data.groups ?? [] : []).flatMap(group => {
+        if (scope === SearchScope.Note) {
+            const category = noteKinds.find(kind => kind === group.category);
+            return category ? [{ category, total: group.total,
+                results: noteResults(group.hits, search.untitledJournalNote, at => new Date(at).toLocaleDateString(format.locale)) }] : [];
+        }
         const category = group.category as Category;
         const describe = describeHit[category];
         if (!describe || (scope && category !== scope)) return [];
@@ -194,7 +211,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
         .filter(view => view.name.toLowerCase().includes(term))
         .map((view): NavigationResult => ({
             key: `saved-view:${view.id}`, path: view.path, params: view.params, label: view.name,
-            detail: view.unavailable ?? pages.find(page => page.path === view.path)?.label ?? '', disabledReason: view.unavailable,
+            detail: scope === SearchScope.Note ? '' : view.unavailable ?? pages.find(page => page.path === view.path)?.label ?? '',
+            disabledReason: view.unavailable,
         }));
 
     const hasDigest = !!visit && visit.workspaceId === workspaceId;
@@ -224,6 +242,9 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const unscoped = !scope;
     const showCharacters = unscoped || scope === SearchScope.Character;
     const localGroups: PaletteGroup[] = [
+        ...(scope === SearchScope.Note && !notesUnavailable && term.length >= minimumTermLength ? [
+            { category: 'savedView' as const, results: savedViewResults, total: savedViewResults.length },
+        ] : []),
         ...(unscoped && !query.trim() ? [
             { category: 'pinned' as const, results: pinned, total: pinned.length },
             { category: 'recentSearch' as const, results: recentSearches, total: recentSearches.length },
@@ -266,7 +287,9 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
         else if (row.bottom > bounds.bottom) list.scrollTop += row.bottom - bounds.bottom;
     }, [activeId, activeResult?.key]);
 
-    const remember = (entity?: SearchEntity) => shortcuts.record(parsed.term ? parsed.recent : undefined, entity);
+    const remember = (entity?: SearchEntity) => {
+        if (scope !== SearchScope.Note) shortcuts.record(parsed.term ? parsed.recent : undefined, entity);
+    };
 
     const changeQuery = (value: string) => {
         setQuery(value);
@@ -280,7 +303,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
         const workspace = workspaceId ?? searchParams.get('workspace');
         const params = new URLSearchParams({ ...(workspace && { workspace }), ...result.params });
         const query = params.toString();
-        navigate({ pathname: result.path, search: query ? `?${query}` : '' });
+        navigate({ pathname: result.path, search: query ? `?${query}` : '', hash: result.hash });
         onNavigate();
     };
 
@@ -337,7 +360,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
 
     const rosterStatus = showCharacters ? characterStatus : '';
     let workspaceStatus = '';
-    if (scope && !selected && !showCharacters) workspaceStatus = search.selectWorkspace;
+    if (notesUnavailable) workspaceStatus = search.scopes.notesLocalOnly;
+    else if (scope && !selected && !showCharacters) workspaceStatus = search.selectWorkspace;
     else if (searchServer && term.length < minimumTermLength) {
         workspaceStatus = format.fill(scope ? search.scopes.minimum : search.hint, { count: minimumTermLength });
     } else if (searchServer && !isCurrentAnswer) {

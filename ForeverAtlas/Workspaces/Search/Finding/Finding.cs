@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Directory;
@@ -15,6 +16,8 @@ using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.EncounterPrep.Listing;
 using ForeverAtlas.Progression.Quests.Journal;
 using ForeverAtlas.Progression.Reputation.Progress;
+using ForeverAtlas.Security;
+using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 using WorkspaceEntry = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
 
 namespace ForeverAtlas.Workspaces.Search.Finding;
@@ -33,6 +36,7 @@ public static class SearchCategories
     public const string Reputation = "reputation";
     public const string Timeline = "timeline";
     public const string Watchlist = "watchlist";
+    public const string Note = "note";
 }
 
 /// <summary>
@@ -60,15 +64,40 @@ public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSear
     public int Offset { get; init; }
     public int TotalHits { get; init; }
 
-    public static async Task<WorkspaceSearch> SearchWorkspace(
+    public static Task<WorkspaceSearch> SearchWorkspace(
         WorkspaceId workspaceId, string? term, IReadModels rm, TimeProvider clock, AccountSnapshots? snapshots = null, string? scope = null,
-        int? offset = null, int? limit = null, string? sortBy = null, bool? descending = null)
+        int? offset = null, int? limit = null, string? sortBy = null, bool? descending = null, IHttpContextAccessor? requests = null)
     {
         var search = new SearchPage(Math.Max(0, offset ?? 0), limit is { } size ? Math.Clamp(size, 1, 200) : null,
             sortBy == "name", descending == true);
-        var text = (term ?? string.Empty).Trim();
-        if (text.Length > LongestTerm) text = text[..LongestTerm];
-        var empty = new WorkspaceSearch(new(text), false, false, ShortestTerm, []) { WorkspaceId = workspaceId, Scope = scope, Offset = search.Offset };
+        return scope == SearchCategories.Note
+            ? FindTypedText(workspaceId, term, search, rm, requests?.HttpContext)
+            : Find(workspaceId, term, rm, clock, snapshots, scope, search, includeEncounterBody: true);
+    }
+
+    internal static Task<WorkspaceSearch> SearchForAdvisor(
+        WorkspaceId workspaceId, string term, IReadModels rm, TimeProvider clock, AccountSnapshots snapshots) =>
+        Find(workspaceId, term, rm, clock, snapshots, null, new(0, null, false, false), includeEncounterBody: false);
+
+    static async Task<WorkspaceSearch> FindTypedText(WorkspaceId workspaceId, string? term, SearchPage page, IReadModels rm, HttpContext? http)
+    {
+        var empty = EmptyAnswer(workspaceId, term, SearchCategories.Note, page.Offset);
+        var text = empty.Term.Value;
+        if (!AllowsTypedText(http) || text.Length < ShortestTerm) return empty;
+
+        var workspace = (await rm.Current<WorkspaceEntry>(candidate => candidate.Id == workspaceId)).FirstOrDefault();
+        if (workspace is null) return empty;
+
+        var hits = await new TypedTextSearch(workspace, rm).Find(text, http.RequestServices.GetRequiredService<RetiredSources>());
+        var groups = hits.GroupBy(hit => hit.Kind).Select(group => page.Group(group.Key, text, group.Select(hit => hit.Hit), alreadyMatched: true));
+        return page.Answer(empty, workspace.IsDemo, [.. groups]);
+    }
+
+    static async Task<WorkspaceSearch> Find(WorkspaceId workspaceId, string? term, IReadModels rm, TimeProvider clock,
+        AccountSnapshots? snapshots, string? scope, SearchPage search, bool includeEncounterBody)
+    {
+        var empty = EmptyAnswer(workspaceId, term, scope, search.Offset);
+        var text = empty.Term.Value;
         if (text.Length < ShortestTerm || scope is not (null or SearchCategories.Item or SearchCategories.Goal or SearchCategories.Place or SearchCategories.Encounter)) return empty;
 
         var workspace = (await rm.Current<WorkspaceEntry>(candidate => candidate.Id == workspaceId)).FirstOrDefault();
@@ -81,7 +110,7 @@ public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSear
             return search.Answer(empty, workspace.IsDemo, [search.Group(scope, text, PlaceHits(notes, workspace.IsDemo))]);
         }
         if (scope == SearchCategories.Encounter)
-            return search.Answer(empty, workspace.IsDemo, [await EncounterGroup(workspaceId, text, rm, workspace.IsDemo, search)]);
+            return search.Answer(empty, workspace.IsDemo, [await EncounterGroup(workspaceId, text, rm, workspace.IsDemo, search, includeEncounterBody)]);
         if (scope == SearchCategories.Goal)
         {
             var roster = await rm.Current<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null);
@@ -98,10 +127,25 @@ public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSear
         var items = search.Group(SearchCategories.Item, text, ItemHits(text, snapshot, itemNames, isDemo));
         if (scope == SearchCategories.Item) return search.Answer(empty, isDemo, [items]);
 
-        return search.Answer(empty, isDemo, await AllGroups(workspaceId, text, rm, snapshot, isDemo, itemNames, items, search));
+        return search.Answer(empty, isDemo, await AllGroups(workspaceId, text, rm, snapshot, isDemo, itemNames, items, search, includeEncounterBody));
     }
 
-    static async Task<Dictionary<int, string>> ItemNames(WorkspaceId workspaceId, IReadModels rm) =>
+    static WorkspaceSearch EmptyAnswer(WorkspaceId workspaceId, string? term, string? scope, int offset)
+    {
+        var text = (term ?? string.Empty).Trim();
+        if (text.Length > LongestTerm) text = text[..LongestTerm];
+        return new(new(text), false, false, ShortestTerm, []) { WorkspaceId = workspaceId, Scope = scope, Offset = offset };
+    }
+
+    static bool AllowsTypedText([NotNullWhen(true)] HttpContext? http)
+    {
+        if (http is not { Response.HasStarted: false }) return false;
+        http.Response.Headers.CacheControl = "no-store";
+        return http.Features.Get<LoopbackListenerRequest>() is not null && http.Features.Get<OwnerBrowserRequest>() is not null &&
+            LocalRequest.IsDirectLoopback(http) && LoopbackBoundary.HasPrivateExportOrigin(http.Request);
+    }
+
+    internal static async Task<Dictionary<int, string>> ItemNames(WorkspaceId workspaceId, IReadModels rm) =>
         (await rm.Current<ItemInfo>(item => item.WorkspaceId == workspaceId))
             .Where(item => !string.IsNullOrWhiteSpace(item.Observation.Name))
             .GroupBy(item => item.Observation.ItemId)
@@ -109,7 +153,7 @@ public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSear
 
     static async Task<SearchGroup[]> AllGroups(
         WorkspaceId workspaceId, string text, IReadModels rm, AccountSnapshot snapshot, bool isDemo,
-        Dictionary<int, string> itemNames, SearchGroup items, SearchPage search)
+        Dictionary<int, string> itemNames, SearchGroup items, SearchPage search, bool includeEncounterBody)
     {
         var characters = snapshot.Characters.ToDictionary(character => character.Id, character => character.Name.Value);
         return
@@ -119,7 +163,7 @@ public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSear
                 await rm.Current<KnownRecipeObservation>(recipe => recipe.WorkspaceId == workspaceId), characters, isDemo)),
             search.Group(SearchCategories.Goal, text, GoalHits(
                 await rm.Current<GoldGoalBook>(book => book.Id == workspaceId), characters, isDemo)),
-            await EncounterGroup(workspaceId, text, rm, isDemo, search),
+            await EncounterGroup(workspaceId, text, rm, isDemo, search, includeEncounterBody),
             search.Group(SearchCategories.Quest, text, QuestHits(text, await rm.Current<QuestJournal>(), characters, isDemo)),
             search.Group(SearchCategories.Reputation, text, ReputationHits(await rm.Current<ReputationState>(), characters, isDemo)),
             search.Group(SearchCategories.Timeline, text, TimelineHits(await rm.Current<ContentTimelineEntry>())),
@@ -128,13 +172,12 @@ public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSear
         ];
     }
 
-    static async Task<SearchGroup> EncounterGroup(WorkspaceId workspaceId, string text, IReadModels models, bool isDemo, SearchPage page)
+    static async Task<SearchGroup> EncounterGroup(WorkspaceId workspaceId, string text, IReadModels models, bool isDemo, SearchPage page, bool includeBody)
     {
         if (isDemo) return page.Group(SearchCategories.Encounter, text, []);
-        bool MatchesTerm(string field) => field.Contains(text, StringComparison.OrdinalIgnoreCase);
         var books = await models.Current<EncounterPrepBook>(book => book.Id == workspaceId);
         var hits = books.SelectMany(book => book.Entries)
-            .Where(note => MatchesTerm(note.Key.Boss) || MatchesTerm(note.Key.Instance) || MatchesTerm(note.Key.Build) || MatchesTerm(note.Text))
+            .Where(note => TypedTextMatch.EncounterMatches(note, text, includeBody))
             .Select(note => new SearchHit($"encounter:{note.Key.Id()}", note.Key.Boss, $"{note.Key.Instance} · {note.Key.Build}", [], 0, false));
         return page.Group(SearchCategories.Encounter, text, hits, alreadyMatched: true);
     }
@@ -211,7 +254,7 @@ public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSear
             });
     }
 
-    static (string Name, bool IsPlaceholder) ItemName(int itemId, Dictionary<int, string> itemNames) =>
+    internal static (string Name, bool IsPlaceholder) ItemName(int itemId, Dictionary<int, string> itemNames) =>
         itemNames.TryGetValue(itemId, out var observed) ? (observed, false) :
         SyntheticCatalog.ItemName(itemId) is { } synthetic ? (synthetic, true) :
         (SyntheticCatalog.ItemLabel(itemId), false);
@@ -335,4 +378,6 @@ public record SearchHit(
     int CharacterCount,
     bool IsSample,
     int? ItemId = null,
-    long? Quantity = null);
+    long? Quantity = null,
+    string? NoteOwner = null,
+    DateTimeOffset? NoteAt = null);
