@@ -36,6 +36,7 @@ import { containsInstant, formatInZone, recapPeriod, recapPreviousRange, RecapPe
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
+import { GainsPanel } from './Gains/GainsPanel';
 import { ScorecardPanel } from './Scorecard/ScorecardPanel';
 import { formatRange } from '../Design/evidence';
 import { WeeklyReviewPanel } from './WeeklyReview/WeeklyReviewPanel';
@@ -175,6 +176,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
                 : blocks.map(block => <RecapSection key={block.title} block={block} />)}
             {!copyOnly && <PinnedJournalNote workspaceId={workspaceId} characterName={id => names.get(id)} recap />}
             {!copyOnly && <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />}
+            {!copyOnly && <GainsPanel workspaceId={workspaceId} timeZone={period.timeZone} now={now} />}
         </>
     );
 };
