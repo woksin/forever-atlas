@@ -92,21 +92,28 @@ public record SkillPathPlan(
             [.. CandidatesOf(profession, costing, goal, recipes, Recovery, bands)],
             [.. AssumptionsOf(profession, prices, route), .. VendorEvidence(floors, snapshot.Now), .. prices.SourceEvidence()],
             [.. GapsOf(profession, route, targetSkill, catalog, costing, bands.Count > 0)],
-            [.. StatedDefaultsOf(prices, segments, bands.Count > 0)]);
+            [.. StatedDefaultsOf(prices, UnquotedOutputInRoute(segments, recipes, floors), bands.Count > 0)]);
+    }
+
+    // True only when an output of the route has no quoted NPC price; a quoted price of 0 is a real value, not a default.
+    static bool UnquotedOutputInRoute(IEnumerable<SkillPathSegment> segments, IEnumerable<CatalogRecipe> recipes, IReadOnlyDictionary<int, VendorFloorQuote> floors)
+    {
+        var onRoute = segments.Select(segment => segment.RecipeId).ToHashSet();
+        return recipes.Any(recipe => onRoute.Contains(recipe.RecipeId) && !floors.ContainsKey(recipe.Output.ItemId));
     }
 
     /// <summary>
     /// One sentence for each default that replaced an empty input in this plan, shown beside the figures it changes.
     /// The wording is the same rule the computation applies, so the client never restates it.
     /// </summary>
-    static IEnumerable<string> StatedDefaultsOf(PriceBook prices, IEnumerable<SkillPathSegment> segments, bool hasObservedBands)
+    static IEnumerable<string> StatedDefaultsOf(PriceBook prices, bool outputWithoutNpcPrice, bool hasObservedBands)
     {
         if (!prices.HasMarketPrices)
         {
             yield return "With no auction prices, reagents count at their vendor price or the vendor value of owned stock.";
         }
 
-        if (segments.Any(segment => segment.RecoveryCopper == 0))
+        if (outputWithoutNpcPrice)
         {
             yield return "A crafted item with no quoted NPC price counts as recovering nothing.";
         }

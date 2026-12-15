@@ -105,7 +105,8 @@ public record TodayAdvice(
     IEnumerable<HiddenActivity> Hidden,
     IEnumerable<CollectionStep> CollectionSteps,
     IEnumerable<string> KnownKinds,
-    IEnumerable<string> KnownObjectives)
+    IEnumerable<string> KnownObjectives,
+    IEnumerable<string> StatedDefaults)
 {
     public string InputStamp => GenerateSessionPlan.Stamp(this);
 
@@ -256,7 +257,24 @@ public record TodayAdvice(
             result.Hidden,
             steps,
             ActivityKinds.All,
-            Objectives.All);
+            Objectives.All,
+            [.. StatedDefaultsOf(market.HasData, applied.IsSaved)]);
+    }
+
+    /// <summary>
+    /// One sentence for each default that replaced an empty input in the headline, shown beside it.
+    /// </summary>
+    internal static IEnumerable<string> StatedDefaultsOf(bool hasMarketData, bool preferencesSaved)
+    {
+        if (!hasMarketData)
+        {
+            yield return "With no auction scan, crafts are valued at vendor prices.";
+        }
+
+        if (!preferencesSaved)
+        {
+            yield return "With no saved planning preferences, the default goals and limits rank the actions.";
+        }
     }
 
     static MarketState MarketOf(string key, IEnumerable<SourceHealth> health, DateTimeOffset now)
