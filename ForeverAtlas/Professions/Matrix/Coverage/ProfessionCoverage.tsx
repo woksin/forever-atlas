@@ -19,6 +19,7 @@ import type { Coverage } from './Coverage';
 import { CoverageSummary } from './CoverageSummary';
 import { CoverageTable } from './CoverageTable';
 import { coverageText } from './coverageText';
+import { PlannedAltProfessions } from './PlannedAltProfessions';
 import { readCoverage } from './readCoverage';
 
 const useCoverageQueries = (workspaceId: Guid) => {
@@ -67,8 +68,11 @@ export const ProfessionCoverage = ({ workspaceId }: { workspaceId: Guid }) => {
     const coverage = input && buildCoverage(input.columns, input.characters, now);
     const isEmpty = !status.hasData || coverage?.rows.length === 0;
     return (
-        <QueryState {...status} isEmpty={isEmpty} emptyMessage={text.empty}>
-            {coverage && <CoverageContent workspaceId={workspaceId} coverage={coverage} now={now} isDemo={isDemo} />}
-        </QueryState>
+        <>
+            <PlannedAltProfessions workspaceId={workspaceId} />
+            <QueryState {...status} isEmpty={isEmpty} emptyMessage={text.empty}>
+                {coverage && <CoverageContent workspaceId={workspaceId} coverage={coverage} now={now} isDemo={isDemo} />}
+            </QueryState>
+        </>
     );
 };

@@ -1,0 +1,26 @@
+.planned-alts__list {
+    display: grid;
+    gap: 12px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.planned-alts__row {
+    display: grid;
+    gap: 8px;
+    border-block-start: 1px solid var(--cratis-surface-border);
+    padding-block-start: 12px;
+    overflow-wrap: anywhere;
+}
+
+.planned-alts__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.planned-alts__note {
+    white-space: pre-wrap;
+}
