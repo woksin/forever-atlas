@@ -14,7 +14,7 @@ import './WorkspaceSelector.css';
 /** Workspace picker; creates "Local workspace" once when none exists. */
 export const WorkspaceSelector = withViewModel<WorkspaceSelectorViewModel>(WorkspaceSelectorViewModel, ({ viewModel: selector }) => {
     const { selector: text } = useTranslation(workspacesText);
-    const { workspaces, selected, select, isLoading, isFailed } = useSelectedWorkspace();
+    const { workspaces, selected, isLost, select, isLoading, isFailed } = useSelectedWorkspace();
     const [createWorkspace] = CreateWorkspace.use();
 
     useEffect(() => {
@@ -25,7 +25,10 @@ export const WorkspaceSelector = withViewModel<WorkspaceSelectorViewModel>(Works
     if (!selected) return <span className='workspace-selector__status'>{isLoading ? text.loading : text.creating}</span>;
 
     return (
-        <Dropdown<string> className='workspace-selector' value={selected.id.toString()} onChange={select} aria-label={text.ariaLabel}
-            options={workspaces.map(workspace => ({ value: workspace.id.toString(), label: workspace.name }))} optionLabel='label' optionValue='value' />
+        <>
+            <Dropdown<string> className='workspace-selector' value={selected.id.toString()} onChange={select} aria-label={text.ariaLabel}
+                options={workspaces.map(workspace => ({ value: workspace.id.toString(), label: workspace.name }))} optionLabel='label' optionValue='value' />
+            {isLost && <span role='status' className='workspace-selector__status'>{text.linkedGone}</span>}
+        </>
     );
 });

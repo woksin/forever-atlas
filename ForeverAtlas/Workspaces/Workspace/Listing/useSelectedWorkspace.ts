@@ -3,6 +3,7 @@
 
 import { useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { keptChoice } from '../../../Design/keptChoice';
 import { AllWorkspaces, Workspace } from './Listing';
 
 const storageKey = 'forever-atlas.workspace';
@@ -12,6 +13,8 @@ export interface SelectedWorkspace {
     isLoading: boolean;
     isFailed: boolean;
     selected?: Workspace;
+    /** Set when the requested workspace is not in the list and `selected` is the fallback. */
+    isLost: boolean;
     select: (id: string) => void;
 }
 
@@ -20,13 +23,18 @@ export const useSelectedWorkspace = (): SelectedWorkspace => {
     const [result] = AllWorkspaces.use();
     const [params, setParams] = useSearchParams();
     const workspaces = result.data;
-    const wanted = params.get('workspace') ?? localStorage.getItem(storageKey);
+    const linked = params.get('workspace');
+    const wanted = linked ?? localStorage.getItem(storageKey);
     const selected = workspaces.find(w => w.id.toString() === wanted) ?? workspaces[0];
     const selectedId = selected?.id.toString();
+    const isLoading = result.isPerforming && !result.hasData;
+    // Only a workspace named in the link counts as lost; a saved workspace that no longer exists was erased, so the fallback replaces it.
+    const isLost = !!keptChoice(linked, workspaces.map(w => w.id.toString()), selectedId ?? '', !isLoading && workspaces.length > 0).lost;
 
+    // An unknown workspace in a link does not overwrite the saved workspace.
     useEffect(() => {
-        if (selectedId) localStorage.setItem(storageKey, selectedId);
-    }, [selectedId]);
+        if (selectedId && (!linked || selectedId === linked)) localStorage.setItem(storageKey, selectedId);
+    }, [selectedId, linked]);
 
     const select = useCallback((id: string) => {
         localStorage.setItem(storageKey, id);
@@ -35,9 +43,10 @@ export const useSelectedWorkspace = (): SelectedWorkspace => {
 
     return {
         workspaces,
-        isLoading: result.isPerforming && !result.hasData,
+        isLoading,
         isFailed: !result.isSuccess && !result.isPerforming,
         selected,
+        isLost,
         select,
     };
 };
