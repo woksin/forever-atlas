@@ -3,6 +3,7 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
+import { CollectionScorePanel } from '../Score/CollectionScorePanel';
 import { WhoStillNeedsIt } from './WhoStillNeedsIt';
 import { QueryState } from '../../../Design/QueryState';
 import { useMarketFormat } from '../../../Market/useMarketFormat';
@@ -65,6 +66,7 @@ export const CollectionProgressPanel = ({ workspaceId }: { workspaceId: Guid }) 
     return <section className='collection-progress-panel' aria-labelledby='collection-progress-title'>
         <h2 id='collection-progress-title'>{text.title}</h2>
         <p className='collection-progress-panel__secondary'>{text.notice}</p>
+        <CollectionScorePanel key={`score-${workspaceId.toString()}`} workspaceId={workspaceId} />
         <QueryState {...result} hasData={result.hasData} isEmpty={result.data.length === 0} emptyMessage={text.empty}>
             {result.data.length > 0 && <WhoStillNeedsIt key={workspaceId.toString()} rows={result.data} />}
             {result.data.map(row => <Scope key={row.characterId?.toString() ?? 'alts'} row={row} />)}
