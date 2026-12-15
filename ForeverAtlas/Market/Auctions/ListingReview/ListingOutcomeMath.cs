@@ -6,13 +6,15 @@ internal static class ListingOutcomeMath
 {
     const int MinimumSettledListings = 5;
     static readonly TimeSpan _returnGrace = TimeSpan.FromDays(30);
+    static readonly TimeSpan _retention = TimeSpan.FromDays(120);
 
     internal sealed record Posting(CharacterId CharacterId, CharacterName Character, ObservedAuctionPost Post);
 
     internal sealed record Mail(CharacterId CharacterId, AuctionMailKind Kind, int? ItemId, int? Quantity, DateTimeOffset FirstSeenAt);
 
-    internal static IEnumerable<ObservedAuctionPost> DistinctPosts(CharacterId characterId, IEnumerable<ObservedAuctionPost> posts) =>
-        posts.DistinctBy(post => FullPostKey(characterId, post));
+    /// <summary>Distinct posts within the review window, so the per-character log stays bounded.</summary>
+    internal static IEnumerable<ObservedAuctionPost> DistinctPosts(CharacterId characterId, IEnumerable<ObservedAuctionPost> posts, DateTimeOffset observedAt) =>
+        posts.Where(post => post.PostedAt >= observedAt - _retention).DistinctBy(post => FullPostKey(characterId, post));
 
     internal static ListingReviewRow[] Summarize(IEnumerable<Posting> posts, IEnumerable<Mail> mail, DateTimeOffset now)
     {
@@ -53,8 +55,10 @@ internal static class ListingOutcomeMath
         // First seen is an upper bound on when the outcome happened, not a sale timestamp.
         var sale = FirstSeenAfter(sales, postedAt);
         var returned = FirstSeenAfter(returns, postedAt);
-        if (returned is not null && returned.FirstSeenAt - postedAt <= duration + _returnGrace &&
-            (sale is null || returned.FirstSeenAt < sale.FirstSeenAt)) return returns.Dequeue().Kind;
+        var window = duration + _returnGrace;
+        if (sale is not null && sale.FirstSeenAt - postedAt > window) sale = null;
+        if (returned is not null && returned.FirstSeenAt - postedAt > window) returned = null;
+        if (returned is not null && (sale is null || returned.FirstSeenAt < sale.FirstSeenAt)) return returns.Dequeue().Kind;
         return sale is not null ? sales.Dequeue().Kind : null;
     }
 

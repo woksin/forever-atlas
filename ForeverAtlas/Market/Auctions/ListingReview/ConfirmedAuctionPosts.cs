@@ -19,6 +19,6 @@ public record ConfirmedAuctionPosts(CharacterId Id, WorkspaceId WorkspaceId, Cha
     public static ConfirmedAuctionPosts? Reduce(AuctionPostsObserved observed, ConfirmedAuctionPosts? current) =>
         current is null ? null : current with
         {
-            Posts = [.. ListingOutcomeMath.DistinctPosts(current.Id, current.Posts.Concat(observed.Posts))]
+            Posts = [.. ListingOutcomeMath.DistinctPosts(current.Id, current.Posts.Concat(observed.Posts), observed.ObservedAt)]
         };
 }

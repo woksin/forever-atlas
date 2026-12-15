@@ -17,7 +17,8 @@ public class when_matching_confirmed_posts : Specification
         _posts = [
             Post(1, 24, _postedAt.AddHours(1)), Post(1, 12, _postedAt),
             Post(2, 24, _postedAt), Post(3, 24, _postedAt), Post(4, 24, _postedAt),
-            Post(5, 48, _postedAt.AddDays(39))
+            Post(5, 48, _postedAt.AddDays(39)),
+            Post(6, 24, _postedAt), Post(6, 12, _postedAt.AddDays(34))
         ];
         _mail = [
             new(_owner, AuctionMailKind.Sale, 1, 10, _postedAt.AddHours(2)),
@@ -28,7 +29,8 @@ public class when_matching_confirmed_posts : Specification
             new(_owner, AuctionMailKind.Sale, 4, null, _postedAt.AddHours(1)),
             new(_owner, AuctionMailKind.Sale, null, 10, _postedAt.AddHours(1)),
             new(_owner, AuctionMailKind.Sale, 4, 9, _postedAt.AddHours(1)),
-            new(_alt, AuctionMailKind.Sale, 4, 10, _postedAt.AddHours(1))
+            new(_alt, AuctionMailKind.Sale, 4, 10, _postedAt.AddHours(1)),
+            new(_owner, AuctionMailKind.Sale, 6, 10, _postedAt.AddDays(34).AddHours(5))
         ];
     }
 
@@ -44,6 +46,9 @@ public class when_matching_confirmed_posts : Specification
     [Fact] void should_leave_an_ended_listing_without_eligible_mail_unknown() => Duration(4, 24).Unknown.ShouldEqual(1);
 
     [Fact] void should_leave_an_unmatched_listing_with_time_remaining_active() => Duration(5, 48).Active.ShouldEqual(1);
+
+    [Fact] void should_not_give_a_sale_seen_after_the_window_to_an_earlier_post() =>
+        (Duration(6, 24).Unknown, Duration(6, 24).Sold, Duration(6, 12).Sold).ShouldEqual((1, 0, 1));
 
     ListingReviewRow Duration(int itemId, int hours) => _rows.Single(row => row.ItemId == itemId && row.DurationHours == hours);
 
