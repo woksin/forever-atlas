@@ -13,6 +13,7 @@ import { completenessLabel, formatRelative } from '../../../Design/format';
 import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { toPlainText } from '../../../Workshop/Production/Plan/shoppingListFormats';
 import { SetRaidPrepManualItem } from '../Checking/Checking';
+import { RaidPrepPlanCheckView } from '../PlanChecking/RaidPrepPlanCheckView';
 import { RaidPrepRestock } from '../Restocking/RaidPrepRestock';
 import { RaidPrepChecklistViewModel } from './RaidPrepChecklistViewModel';
 import { fillTemplate } from '../../../Localization/fillTemplate';
@@ -138,6 +139,7 @@ export const RaidPrepChecklistView = withViewModel<RaidPrepChecklistViewModel, C
             <div className='raid-prep-form'>
                 <h3 className='raid-prep-subheading' id={titleId}>{fillTemplate(msg.heading, { character, template: assignment.templateName })}</h3>
                 <p className='raid-prep-body'>{fillTemplate(msg.summary, { ready: readyCount, total: totalCount, role: assignment.role ? fillTemplate(msg.role, { role: assignment.role }) : '', raid: raid ? ` · ${raid}` : msg.noRaid })}</p>
+                {canRestock && assignment.items.length > 0 && <RaidPrepPlanCheckView workspaceId={workspaceId} assignmentId={assignment.id} />}
                 {items.length > 0 && <ul className='raid-prep-list'>
                     {items.map(item => <ChecklistItem workspaceId={workspaceId} item={item} key={item.itemId} now={now} names={names} />)}
                 </ul>}
