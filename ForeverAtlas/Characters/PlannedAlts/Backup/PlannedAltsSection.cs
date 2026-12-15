@@ -61,6 +61,7 @@ public sealed class PlannedAltsSection(IReadModels models) : IWorkspaceBackupSec
         var ids = new HashSet<PlannedAltId>();
         var linkedCharacters = new HashSet<Guid>();
         var events = new List<EventForEventSourceId>();
+        var unresolvedLinks = 0;
         foreach (var plan in plans)
         {
             if (plan is null || !AcceptPlan(plan, ids))
@@ -68,26 +69,27 @@ public sealed class PlannedAltsSection(IReadModels models) : IWorkspaceBackupSec
 
             events.Add(new(context.Workspace, new AltPlanned(context.Workspace, plan.Id, plan.Intent)));
             if (plan.CharacterId is null) continue;
-            if (ResolveLink(plan.CharacterId, context, linkedCharacters) is not { } character)
-                return Refused("The file contains invalid or duplicate alt plan links.");
+            if (plan.CharacterId.Value == Guid.Empty || context.Entered(plan.CharacterId.Value) is not { } character)
+            {
+                // Keep the plan without its link rather than refusing the whole import.
+                unresolvedLinks++;
+                continue;
+            }
+
+            // Preserve the alias rather than routing the link to the kept character, so it still appears stale.
+            if (!linkedCharacters.Add(character.Value))
+                return Refused("The file contains duplicate alt plan links.");
 
             events.Add(new(context.Workspace, new PlannedAltLinkedToCharacter(context.Workspace, plan.Id, character)));
         }
 
         return context.CheckEventBudget(events.Count) is { } refusal
             ? Refused(refusal)
-            : new(events, 0, string.Empty) { Summaries = [new(Name, plans.Length, 0)] };
+            : new(events, 0, string.Empty) { Summaries = [new(Name, plans.Length, unresolvedLinks)] };
     }
 
     static bool AcceptPlan(PlannedAltEntry plan, HashSet<PlannedAltId> ids) =>
         plan.Id is { Value: var id } && id != Guid.Empty && ids.Add(plan.Id) && AltPlanRules.ValidIntent(plan.Intent);
-
-    // Preserve the alias rather than routing the link to the kept character, so it still appears stale.
-    static CharacterId? ResolveLink(CharacterId link, BackupRestoreContext context, HashSet<Guid> linkedCharacters)
-    {
-        if (link.Value == Guid.Empty || context.Entered(link.Value) is not { } character) return null;
-        return linkedCharacters.Add(character.Value) ? character : null;
-    }
 
     static BackupSectionPlan Refused(string refusal) => new([], 0, string.Empty) { Refusal = refusal };
 }
