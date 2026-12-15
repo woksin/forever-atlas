@@ -16,6 +16,7 @@ export const workspacesText = defineTranslations('en', {
         loading: 'Loading…',
         creating: 'Creating workspace…',
         ariaLabel: 'Workspace',
+        linkedGone: 'The workspace in this link was not found',
     },
     erasure: {
         open: 'Erase workspace history',
@@ -261,6 +262,7 @@ export const workspacesText = defineTranslations('en', {
             loading: 'Laster …',
             creating: 'Oppretter arbeidsområde …',
             ariaLabel: 'Arbeidsområde',
+            linkedGone: 'Fant ikke arbeidsområdet i denne lenken',
         },
         erasure: {
             open: 'Slett arbeidsområdets historikk',
