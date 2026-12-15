@@ -14,18 +14,18 @@ namespace ForeverAtlas.Market.Selling.Outcomes;
 [ReadModel]
 public record ReturnedAuctionMail(
     AuctionMailRecordId Id, WorkspaceId WorkspaceId, CharacterId CharacterId, AuctionMailKind Kind,
-    string? ItemName, int? ItemId, DateTimeOffset ObservedAt, bool IsSample)
+    string? ItemName, int? ItemId, DateTimeOffset ObservedAt, bool IsSample, int? Quantity = null)
 {
     public static ReturnedAuctionMail? Reduce(WorkspaceItemRemoved removed, ReturnedAuctionMail? current) => null;
     public static ReturnedAuctionMail? Reduce(AuctionMailRecordRemovedWithWorkspace removed, ReturnedAuctionMail? current) => null;
 
     public static ReturnedAuctionMail Reduce(PersonalAuctionExpiryObserved observed, ReturnedAuctionMail? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.CharacterId,
-            AuctionMailKind.Expired, observed.ItemName, observed.ItemId, observed.ObservedAt, observed.IsDemo);
+            AuctionMailKind.Expired, observed.ItemName, observed.ItemId, observed.ObservedAt, observed.IsDemo, observed.Quantity);
 
     public static ReturnedAuctionMail Reduce(PersonalAuctionCancellationObserved observed, ReturnedAuctionMail? current, EventContext context) =>
         current ?? new(new(Guid.Parse(context.EventSourceId.Value)), observed.WorkspaceId, observed.CharacterId,
-            AuctionMailKind.Cancelled, observed.ItemName, observed.ItemId, observed.ObservedAt, observed.IsDemo);
+            AuctionMailKind.Cancelled, observed.ItemName, observed.ItemId, observed.ObservedAt, observed.IsDemo, observed.Quantity);
 }
 
 public record ObservedItemOutcomes(
