@@ -145,6 +145,24 @@ function ns.GateScan(name, ready, ...)
     for _, event in ipairs({ ... }) do ns.ObserveEvent(name, event, close) end
 end
 
+-- Runs queued scans now for explicit boundaries (export, session changes, logout), which are
+-- not combat-sensitive. Without force, nothing runs while combat-locked; jobs stay queued.
+function ns.FlushScans(force)
+    if #queue == 0 or (not force and combatLocked()) then return end
+    while #queue > 0 do
+        local observer = nextScan()
+        if not ready(observer.name) then
+            dropped = dropped + 1
+        elseif ns.Enabled(observer.category) then
+            run = run + 1
+            ns.RunObserver(observer.name, observer.capture)
+        end
+    end
+    pcall(ns.FlushObserverErrors)
+    refreshPending = true
+    finish()
+end
+
 function ns.ClearScanQueue()
     dropped = dropped + #queue
     queue, pending, refreshPending = {}, {}, false
@@ -162,7 +180,6 @@ ns.On("PLAYER_LEAVING_WORLD", function() inWorld = false end)
 ns.On("PLAYER_ENTERING_WORLD", function() inWorld, settleUntil = true, clock() + settleSeconds end)
 ns.On("PLAYER_REGEN_DISABLED", function() combat = true end)
 ns.On("PLAYER_REGEN_ENABLED", function() combat = false end)
-ns.On("PLAYER_LOGOUT", ns.ClearScanQueue)
 
 if frame then
     frame:Hide()

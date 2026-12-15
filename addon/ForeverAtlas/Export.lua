@@ -9,7 +9,8 @@ function ns.Export()
     ns.QueueCategory("pvpProgress")
     ns.QueueCategory("watchedQuests")
     ns.QueueCategory("repeatableQuests")
-    -- Seal the available observations; queued refreshes can still complete before logout.
+    -- An explicit export runs queued scans now unless combat-locked; then they complete before logout.
+    ns.FlushScans(false)
     if not ns.SealExport(true) then
         ns.Report(ns.L.chat.noExport)
         return
@@ -38,6 +39,8 @@ function ns.Status()
 end
 
 ns.On("PLAYER_LOGOUT", function()
+    -- Logout cannot cause in-game stutter; run what is still queued so the last snapshots are kept.
+    ns.FlushScans(true)
     if ns.SuspendSession then ns.SuspendSession() end
     ns.CaptureAddonCost()
     ns.SealExport(false)
