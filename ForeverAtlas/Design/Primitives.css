@@ -279,3 +279,23 @@
         border: 1px solid #000;
     }
 }
+
+.atlas-progress-steps__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.atlas-progress-steps__step {
+    display: flex;
+    gap: 0.5rem;
+    align-items: baseline;
+}
+
+.atlas-progress-steps__step--pending { color: var(--atlas-secondary); }
+.atlas-progress-steps__step--current { font-weight: 600; }
+.atlas-progress-steps__step--fallback { color: var(--atlas-primary); }
+.atlas-progress-steps__state { color: var(--atlas-secondary); font-size: 0.875em; }

@@ -99,6 +99,15 @@ export const todayText = defineTranslations('en', {
         moderate: 'Moderate',
         elevated: 'Elevated',
     },
+    steps: {
+        title: 'Working out your day',
+        characters: 'Characters loaded ({count})',
+        charactersLoading: 'Loading characters',
+        prices: 'Prices from scan of {time}',
+        pricesLoading: 'Checking the latest price scan',
+        noScan: 'No scan: prices will be unknown',
+        ranking: 'Ranking actions',
+    },
     strip: {
         ariaLabel: 'Advice context',
         market: 'Market: {market}',
@@ -461,6 +470,15 @@ export const todayText = defineTranslations('en', {
             low: 'Lav',
             moderate: 'Moderat',
             elevated: 'Forhøyet',
+        },
+        steps: {
+            title: 'Regner ut dagen din',
+            characters: 'Karakterer lastet ({count})',
+            charactersLoading: 'Laster karakterer',
+            prices: 'Priser fra skanning {time}',
+            pricesLoading: 'Sjekker siste prisskanning',
+            noScan: 'Ingen skanning: priser blir ukjente',
+            ranking: 'Rangerer handlinger',
         },
         strip: {
             ariaLabel: 'Rådkontekst',
