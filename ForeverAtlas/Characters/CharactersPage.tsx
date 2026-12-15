@@ -7,6 +7,7 @@ import { CharacterComparisonLink } from './Compare/Observing/CharacterComparison
 import { journalText } from './Journal/journalText';
 import { journalLink } from './Journal/Listing/journalView';
 import { IdentityReviewPanel } from './Identity/Review/IdentityReviewPanel';
+import { PlannedAltsPanel } from './PlannedAlts/PlannedAltsPanel';
 import { AccountCurrencyTotals } from './Roster/Currencies/AccountCurrencyTotals';
 import { FlightMapsPanel } from './Travel/FlightMaps/FlightMapsPanel';
 import { CharacterDirectory } from './Roster/Directory/CharacterDirectoryPage';
@@ -26,6 +27,7 @@ export const CharactersPage = () => {
                 <AtlasLinkButton to={journalLink(selected.id)} variant='ghost' style={{ alignSelf: 'flex-start' }}>{journal.title}</AtlasLinkButton>
                 <CharacterComparisonLink workspaceId={selected.id} />
                 <CharacterDirectory workspaceId={selected.id.toString()} />
+                <PlannedAltsPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <RosterPlanPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <AccountCurrencyTotals workspaceId={selected.id} />
                 <FlightMapsPanel key={selected.id.toString()} workspaceId={selected.id} />
