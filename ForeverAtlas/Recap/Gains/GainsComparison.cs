@@ -18,6 +18,20 @@ public record FactionGain(
 /// <summary>Reputation as of each date. Factions that did not change between two observations are left out.</summary>
 public record ReputationGains(DateTimeOffset? FromAt, DateTimeOffset? ToAt, FactionGain[] Factions);
 
+/// <summary>Skill for one profession as observed on each date.</summary>
+public record ProfessionGain(string Name, ObservedChange Skill);
+
+public enum ObservedCollectionKind
+{
+    Mounts,
+    Companions,
+    Titles,
+    Toys
+}
+
+/// <summary>The number of IDs reported by the observing character, not an ownership total.</summary>
+public record CollectionGain(ObservedCollectionKind Kind, ObservedChange Count);
+
 /// <summary>The "as observed on or before the date" comparison. Pure: the caller chooses the two instants.</summary>
 internal static class GainsComparison
 {
@@ -28,6 +42,31 @@ internal static class GainsComparison
         var to = LatestAtOrBefore(observations, point => point.At, toEnd);
         return new(from?.At, from?.Value, to?.At, to?.Value, from is not null && to is not null ? to.Value - from.Value : null);
     }
+
+    internal static ProfessionGain[] CompareProfessions(ProfessionObservationHistory[] histories, DateTimeOffset fromEnd, DateTimeOffset toEnd)
+    {
+        // Prefer a direct skill-line reading to a skill-window report at the same instant.
+        var snapshots = histories.SelectMany(history => history.SkillLines).Concat(histories.SelectMany(history => history.Skills));
+        return [.. snapshots.Where(snapshot => snapshot.At <= toEnd)
+            .SelectMany(snapshot => snapshot.Skills.Select(skill => (snapshot.At, Skill: skill)))
+            .GroupBy(point => point.Skill.Key).OrderBy(group => group.Key, StringComparer.Ordinal)
+            .Select(group => new ProfessionGain(group.OrderByDescending(point => point.At).First().Skill.Name,
+                Compare(group.Select(point => new DatedFigure(point.At, point.Skill.Skill)), fromEnd, toEnd)))];
+    }
+
+    internal static CollectionGain[] CompareCollections(CollectionObservationHistory[] histories, DateTimeOffset fromEnd, DateTimeOffset toEnd) =>
+    [
+        .. new[]
+        {
+            Collection(ObservedCollectionKind.Mounts, histories.SelectMany(history => history.Mounts), fromEnd, toEnd),
+            Collection(ObservedCollectionKind.Companions, histories.SelectMany(history => history.Companions), fromEnd, toEnd),
+            Collection(ObservedCollectionKind.Titles, histories.SelectMany(history => history.Titles), fromEnd, toEnd),
+            Collection(ObservedCollectionKind.Toys, histories.SelectMany(history => history.Toys), fromEnd, toEnd),
+        }.Where(row => row.Count.ToAt is not null)
+    ];
+
+    static CollectionGain Collection(ObservedCollectionKind kind, IEnumerable<CollectionCountSnapshot> snapshots, DateTimeOffset fromEnd, DateTimeOffset toEnd) =>
+        new(kind, Compare(snapshots.Where(snapshot => snapshot.Count is not null).Select(snapshot => new DatedFigure(snapshot.At, snapshot.Count!.Value)), fromEnd, toEnd));
 
     internal static ReputationGains CompareReputation(IEnumerable<ReputationSnapshot> snapshots, DateTimeOffset fromEnd, DateTimeOffset toEnd)
     {

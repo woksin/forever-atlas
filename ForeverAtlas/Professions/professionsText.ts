@@ -24,6 +24,9 @@ export const professionsText = defineTranslations('en', {
     },
     page: {
         title: 'Professions',
+        sections: 'Profession views',
+        skillsTab: 'Skills and recipes',
+        coverageTab: 'Coverage',
         loading: 'Loading…',
         noWorkspace: 'No workspace yet.',
         unknownNote: 'A profession that was neither imported nor recorded is unknown, not absent.',
@@ -234,6 +237,9 @@ export const professionsText = defineTranslations('en', {
         },
         page: {
             title: 'Yrker',
+            sections: 'Yrkesvisninger',
+            skillsTab: 'Ferdigheter og oppskrifter',
+            coverageTab: 'Dekning',
             loading: 'Laster …',
             noWorkspace: 'Ingen arbeidsområde ennå.',
             unknownNote: 'Et yrke som verken er importert eller registrert er ukjent, ikke fraværende.',
