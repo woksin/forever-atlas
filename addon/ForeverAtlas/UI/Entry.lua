@@ -225,7 +225,7 @@ end
 ns.On("PLAYER_LOGIN", register)
 
 local function reportRaidPrepAtLogin()
-    if ns.db.settings.raidPrepLoginNotice ~= true then return end
+    if ns.Setting("raidPrepLoginNotice") ~= true then return end
     local prep, now = ns.CachedRaidPrep()
     if not prep then return end
     local count = 0
@@ -240,7 +240,7 @@ local enteredWorld = false
 ns.On("PLAYER_ENTERING_WORLD", function()
     if enteredWorld then return end
     enteredWorld = true
-    if ns.db.settings.raidPrepLoginNotice ~= true then return end
+    if ns.Setting("raidPrepLoginNotice") ~= true then return end
     -- Identity capture is normally queued on the same event; wait for it before matching the cache.
     if not ns.Call(ns.Api(C_Timer, "After"), 1, reportRaidPrepAtLogin) then reportRaidPrepAtLogin() end
 end)

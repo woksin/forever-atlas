@@ -5,7 +5,7 @@
 ## Version: 0.2.27
 ## Author: Forever Atlas contributors
 ## SavedVariables: ForeverAtlasDB, ForeverAtlasPlayersMet
-## SavedVariablesPerCharacter: ForeverAtlasCharacterToken
+## SavedVariablesPerCharacter: ForeverAtlasCharacterToken, ForeverAtlasCharacterSettings
 
 Core.lua
 Schema.lua

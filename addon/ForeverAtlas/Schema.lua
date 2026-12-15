@@ -5,6 +5,11 @@ local journalLimit = 120
 local sectionBytes, characterCount, dirty = 0, 0, false
 local sizes = {}
 local inventorySections = { bags = true, bank = true, mail = true, equipment = true, recipes = true }
+local characterToggles = {
+    "hideLauncher", "agendaLoginPanel", "raidPrepLoginNotice", "requestPlayedOnLogin", "diagnostics",
+    "vendorHelper", "auctionPostHelper", "mailHelper", "mailSummary", "vendorJunk", "vendorRepair",
+    "tooltipItemLevel", "questRewards",
+}
 
 function ns.RandomToken(prefix, now)
     return string.format("fa-%s-%x%06x%06x", prefix, now, math.random(0, 0xffffff), math.random(0, 0xffffff))
@@ -53,6 +58,54 @@ local function newDatabase(now)
     }
 end
 
+local function normalizeCharacterSettings()
+    local saved = ns.Value(ForeverAtlasCharacterSettings, "table") or {}
+    local settings = { enabled = ns.Value(saved.enabled, "boolean") == true or nil, tooltips = {} }
+    for _, key in ipairs(characterToggles) do settings[key] = ns.Value(saved[key], "boolean") end
+    local scale = ns.Value(saved.scale, "number")
+    if scale and scale >= 0.65 and scale <= 1.25 then settings.scale = scale end
+    settings.vendorRepairLimitGold = ns.Integer(saved.vendorRepairLimitGold, 0, 100)
+    local tooltips = ns.Value(saved.tooltips, "table") or {}
+    for _, module in ipairs(ns.tooltipOrder) do
+        settings.tooltips[module[1]] = ns.Value(tooltips[module[1]], "boolean")
+    end
+    ForeverAtlasCharacterSettings = settings
+end
+
+function ns.CharacterSettingsEnabled()
+    return ForeverAtlasCharacterSettings.enabled == true
+end
+
+function ns.SetCharacterSettingsEnabled(enabled)
+    ForeverAtlasCharacterSettings.enabled = enabled or nil
+end
+
+local function setting(source, key, module)
+    if module then return source[key][module] end
+    return source[key]
+end
+
+function ns.Setting(key, module)
+    if ns.CharacterSettingsEnabled() then
+        local override = setting(ForeverAtlasCharacterSettings, key, module)
+        if override ~= nil then return override end
+    end
+    return setting(ns.db.settings, key, module)
+end
+
+function ns.SetSetting(key, value, module)
+    local characterOnly = ns.CharacterSettingsEnabled()
+    local target = characterOnly and ForeverAtlasCharacterSettings or ns.db.settings
+    -- Keep explicit booleans for character overrides; preserve the sparse account defaults.
+    if module then
+        if not characterOnly and value == true then value = nil end
+        target[key][module] = value
+    else
+        if not characterOnly and value == false then value = nil end
+        target[key] = value
+    end
+end
+
 function ns.Initialize()
     local now = ns.Now()
     if not now then return false end
@@ -70,6 +123,7 @@ function ns.Initialize()
     db.settings = type(db.settings) == "table" and db.settings or {}
     db.settings.disabled = type(db.settings.disabled) == "table" and db.settings.disabled or {}
     db.settings.tooltips = type(db.settings.tooltips) == "table" and db.settings.tooltips or {}
+    normalizeCharacterSettings()
     db.journal = type(db.journal) == "table" and db.journal or {}
     db.sessions = type(db.sessions) == "table" and db.sessions or {}
     sectionBytes, characterCount, sizes = 0, 0, {}

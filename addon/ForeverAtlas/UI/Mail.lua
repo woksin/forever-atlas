@@ -7,7 +7,7 @@ local page = 1
 local highlighted
 
 local function enabled()
-    return mailboxOpen and ns.db and ns.db.settings.mailHelper == true
+    return mailboxOpen and ns.db and ns.Setting("mailHelper") == true
 end
 
 local function activeCache()

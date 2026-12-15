@@ -58,7 +58,7 @@ function ns.QolDeferral(feature)
 end
 
 function ns.QolEnabled(feature)
-    return ns.db and ns.db.settings[feature] == true and not ns.QolDeferral(feature)
+    return ns.db and ns.Setting(feature) == true and not ns.QolDeferral(feature)
 end
 
 ns.On("ADDON_LOADED", refresh)

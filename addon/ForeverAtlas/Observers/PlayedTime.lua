@@ -100,7 +100,7 @@ ns.ObserveEvent("playedTime", "PLAYER_ENTERING_WORLD", function(isInitialLogin, 
     if sessionSeen then return end
     sessionSeen = true
     if ns.Value(isReload, "boolean") == true then return end
-    if ns.db.settings.requestPlayedOnLogin == true and ns.Enabled("playedTime") then
+    if ns.Setting("requestPlayedOnLogin") == true and ns.Enabled("playedTime") then
         ns.Call(RequestTimePlayed)
     end
 end)

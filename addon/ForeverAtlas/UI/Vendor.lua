@@ -7,7 +7,7 @@ local rows, page, renderedCache = {}, 1, nil
 local highlighted
 
 local function currentCache()
-    if ns.db and ns.db.settings.vendorHelper == true and ns.Enabled("bags") then return ns.CachedSell() end
+    if ns.db and ns.Setting("vendorHelper") == true and ns.Enabled("bags") then return ns.CachedSell() end
 end
 
 local function matchingSlots(cache)
@@ -122,7 +122,7 @@ function ns.RefreshVendor()
     bagsChanged = false
     clearHighlight()
     local merchant = merchantOpen and ns.Value(MerchantFrame, "table")
-    if not merchant or not ns.db or ns.db.settings.vendorHelper ~= true then
+    if not merchant or not ns.db or ns.Setting("vendorHelper") ~= true then
         call(panel, "Hide")
         page, renderedCache = 1, nil
         for _, row in ipairs(rows) do row.item = nil end

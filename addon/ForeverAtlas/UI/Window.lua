@@ -106,7 +106,7 @@ end
 
 function ns.ApplyScale()
     if not window then return end
-    local preferred = ns.Value(ns.db.settings.scale, "number") or 1
+    local preferred = ns.Value(ns.Setting("scale"), "number") or 1
     local scale = math.min(preferred, (UIParent:GetWidth() - 30) / width, (UIParent:GetHeight() - 30) / height)
     window:SetScale(math.max(0.35, scale))
 end
