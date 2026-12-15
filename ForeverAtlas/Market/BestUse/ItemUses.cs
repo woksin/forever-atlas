@@ -62,7 +62,7 @@ internal static class ItemUses
 
             var net = checked(outputUnit * output.Quantity - others);
             var unit = net / perCraft;
-            var basis = $"Craft {recipe.Name}: {output.Quantity} × {outputName} sells at {outputUnit} each (auction reference, {quote.Source}{Observed(quote.ObservedAt)})" +
+            var basis = $"Craft {recipe.Name}: {output.Quantity} × {outputName} sells at {outputUnit} copper each (auction reference, {quote.Source}{Observed(quote.ObservedAt)})" +
                 $"{(others > 0 ? $", less {others} copper of other reagents at their cheapest known cost" : "")}; uses {perCraft} per craft";
             return Valued(ItemUseKinds.Craft, unit, held, basis, quote.IsFixture) with
             {
