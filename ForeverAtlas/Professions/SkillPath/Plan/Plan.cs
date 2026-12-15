@@ -32,7 +32,8 @@ public record SkillPathPlan(
     IEnumerable<SkillPathMaterial> Materials,
     IEnumerable<SkillPathCandidate> Candidates,
     IEnumerable<string> Assumptions,
-    IEnumerable<string> Gaps)
+    IEnumerable<string> Gaps,
+    IEnumerable<string> StatedDefaults)
 {
     public const string Planned = "planned";
     public const string Partial = "partial";
@@ -90,7 +91,30 @@ public record SkillPathPlan(
             [.. MaterialsOf(route, costing)],
             [.. CandidatesOf(profession, costing, goal, recipes, Recovery, bands)],
             [.. AssumptionsOf(profession, prices, route), .. VendorEvidence(floors, snapshot.Now), .. prices.SourceEvidence()],
-            [.. GapsOf(profession, route, targetSkill, catalog, costing, bands.Count > 0)]);
+            [.. GapsOf(profession, route, targetSkill, catalog, costing, bands.Count > 0)],
+            [.. StatedDefaultsOf(prices, segments, bands.Count > 0)]);
+    }
+
+    /// <summary>
+    /// One sentence for each default that replaced an empty input in this plan, shown beside the figures it changes.
+    /// The wording is the same rule the computation applies, so the client never restates it.
+    /// </summary>
+    static IEnumerable<string> StatedDefaultsOf(PriceBook prices, IEnumerable<SkillPathSegment> segments, bool hasObservedBands)
+    {
+        if (!prices.HasMarketPrices)
+        {
+            yield return "With no auction prices, reagents count at their vendor price or the vendor value of owned stock.";
+        }
+
+        if (segments.Any(segment => segment.RecoveryCopper == 0))
+        {
+            yield return "A crafted item with no quoted NPC price counts as recovering nothing.";
+        }
+
+        if (!hasObservedBands)
+        {
+            yield return "A recipe with no observed colour uses the estimated skill-up chance.";
+        }
     }
 
     static IEnumerable<CatalogRecipe> WithCatalogEstimates(
@@ -118,7 +142,7 @@ public record SkillPathPlan(
     }
 
     static SkillPathPlan Empty(string professionKey, string objective, int targetSkill, string gap) => new(
-        Unavailable, string.Empty, professionKey, objective, 0, targetSkill, 0, 0m, 0, 0, 0, 0, false, [], [], [], [], [gap]);
+        Unavailable, string.Empty, professionKey, objective, 0, targetSkill, 0, 0m, 0, 0, 0, 0, false, [], [], [], [], [gap], []);
 
     static IEnumerable<SkillPathSegment> SegmentsOf(SkillPathRoute route, EffectiveProfession profession)
     {
