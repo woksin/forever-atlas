@@ -35,6 +35,7 @@ import { CalmTodaySetting } from '../Today/Calm/CalmTodaySetting';
 import { LocaleSetting } from './Display/LocaleSetting';
 import { displayText } from './Display/displayText';
 import { WorkspaceExportDownload } from '../Workspaces/Workspace/Exporting/WorkspaceExportDownload';
+import { MarkdownExportDownload } from './MarkdownExport/MarkdownExportDownload';
 import { settingsText } from './settingsText';
 import { workspaceSettingsText } from './workspaceSettingsText';
 import { EquipmentWarningsPanel } from './EquipmentWarnings/Preferences/EquipmentWarningsPanel';
@@ -178,6 +179,7 @@ export const SettingsPage = () => {
                 <p className='settings-page__text settings-page__text--secondary'>{multiComputer}</p>
                 {selected && <>
                     <div><WorkspaceExportDownload workspaceId={selected.id.toString()}>{page.downloadJson}</WorkspaceExportDownload></div>
+                    {!selected.isDemo && <MarkdownExportDownload key={workspaceId} workspaceId={selected.id} />}
                     {!selected.isDemo && <ConnectorCredentialSettings key={selected.id.toString()} workspace={selected.id.toString()} />}
                     <WorkspaceDeletion key={workspaceId} id={selected.id} name={selected.name} />
                 </>}
