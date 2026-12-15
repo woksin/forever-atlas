@@ -11,4 +11,7 @@ export interface ReferenceMark {
     historyDepth?: HistoryDepth;
     observedAt?: Date;
     isFixture: boolean;
+    /** The current ask in the latest scan; absent when the item was missing from it. */
+    askCopper?: number | null;
+    latestAsk?: { copper: number; observedAt: Date } | null;
 }

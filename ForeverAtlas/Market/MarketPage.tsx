@@ -53,6 +53,7 @@ import { WorkspaceWantedPanel } from './Watchlist/WantedPanel';
 import { useScreenerWatchlist } from './Watchlist/ListingWantedItems/useWantedItems';
 import { wantedText } from './Watchlist/wantedText';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { fillTemplate } from '../Localization/fillTemplate';
 import './MarketPage.css';
 
 const fixtureProviderId = 'fixture';
@@ -96,7 +97,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const wanted = useTranslation(wantedText);
     const review = useTranslation(listingReviewText);
     const { selected: workspace } = useSelectedWorkspace();
-    const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
+    const { markets, selected: market, lost: lostMarket, select, isLoading, isFailed } = useSelectedMarket();
     const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
     const tradeChat = useTranslation(tradeChatText);
@@ -130,6 +131,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const screenerWatchlist = useScreenerWatchlist(watchlist, workspace, tab === MarketTab.Screener ? market : undefined);
     const marks = usePrices(workspace?.id, market?.key).map(price => ({
         itemId: price.itemId, itemName: price.itemName, referenceCopper: price.referenceCopper, historyDepth: price.referenceHistoryDepth ?? undefined, observedAt: price.observedAt, isFixture: price.isFixture,
+        askCopper: price.askCopper, latestAsk: price.latestAsk,
     }));
 
     return (
@@ -147,6 +149,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                 )}
             </div>
 
+            {usesSelectedMarket && lostMarket && <div role='status'><Message severity='info' text={fillTemplate(text.marketGone, lostMarket)} live={false} /></div>}
             {usesSelectedMarket && market?.isFixture && <div role='alert'><Message severity='warn' text={marketLabels.fixture.marketWarning} live={false} /></div>}
 
             {workspaceId && <MarketChangeFeed key={workspaceId} workspaceId={workspaceId} marketKey={market?.key} marketLoading={isLoading} />}

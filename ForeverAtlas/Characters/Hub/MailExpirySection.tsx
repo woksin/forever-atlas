@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { RuleHelp } from '../../RuleHelp/RuleHelp';
 import { useTranslation } from '@cratis/arc.react';
 import { Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
@@ -35,6 +36,7 @@ export const MailExpirySection = ({ characterId, workspaceId }: HubProps) => {
                 <>
                     <p className='hub-section__text'>
                         {format.fill(text.summary, { count: mine.mailCount, time: mine.earliestExpiresAt ? format.instant(mine.earliestExpiresAt) : unknownTime })}
+                        <RuleHelp rule='mail-return-time' />
                     </p>
                     {mine.hasCashOnDelivery && <Tag severity='warn' value={text.cashOnDelivery} className='hub-section__tag' />}
                     {(mailboxAge.stale || (mine.earliestExpiresAt && new Date(mine.earliestExpiresAt) <= now)) && <span className='hub-section__caption'>{text.old}</span>}

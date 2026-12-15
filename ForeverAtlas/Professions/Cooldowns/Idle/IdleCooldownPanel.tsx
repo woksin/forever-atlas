@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { RuleHelp } from '../../../RuleHelp/RuleHelp';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
@@ -95,7 +96,7 @@ const IdleCooldownView = ({ workspaceId, market, revision }: IdleCooldownPanelPr
             <QueryState {...result} hasData={result.hasData}>
                 {data && <>
                     {data.rows.length === 0 ? <p className='professions-text professions-text--secondary'>{text.empty}</p> : <>
-                        <p className='professions-text professions-text--body professions-text--secondary'>{text.explanation}</p>
+                        <p className='professions-text professions-text--body professions-text--secondary'>{text.explanation}<RuleHelp rule='cooldown-types' /></p>
                         <IdleCooldownTable rows={data.rows} now={now} />
                         <span className='professions-text professions-text--caption professions-text--secondary'>
                             {text.valueNote}{market && ` ${format.fill(text.marketNote, { market: market.label })}`}
