@@ -14,6 +14,7 @@ import { recapActivity } from './recapActivity';
 import { RecapBlock, RecapContext } from './recapBlocks';
 import { RecapPeriod } from './recapPeriod';
 import { RecapText } from './recapText';
+import { showBestBesideThin, thinStartThreshold } from './thinStart';
 
 type Source<T> = { data: T; status: RecapBlock['status'] };
 
@@ -65,8 +66,15 @@ const comparison = (context: RecapContext, metric: Metric, hasPreviousRange: boo
         current: current ? sampleText(current, metric, context) : highlights.noCurrent,
         previous: previous ? sampleText(previous, metric, context) : hasPreviousRange ? highlights.noPrevious : highlights.noPreviousRange,
     });
-    return difference == null || !Number.isSafeInteger(difference) ? values
+    const row = difference == null || !Number.isSafeInteger(difference) ? values
         : fillTemplate(highlights.withDelta, { values, delta: metric.format(difference, true) });
+    const { best } = metric;
+    return best && showBestBesideThin(current, best.sample)
+        ? fillTemplate(highlights.thinBest, {
+            row, threshold: thinStartThreshold.toLocaleString(context.locale),
+            best: fillTemplate(highlights.best, { range: formatRange(best.start, best.end, context.locale), value: sampleText(best.sample, metric, context) }),
+        })
+        : row;
 });
 
 const record = (context: RecapContext, metric: Metric): string => metricRow(context, metric, () => {
