@@ -26,12 +26,16 @@ export const AppraisalPanel = ({ workspaceId, marketKey, isDemo }: { workspaceId
         const idByName = new Map<string, number>();
         const ambiguous = new Set<string>();
         const nameById = new Map<number, string>();
-        for (const [itemId, { name }] of names) {
+        const addName = (itemId: number, name: string | undefined) => {
+            if (!name || nameById.has(itemId)) return;
             nameById.set(itemId, name);
             const key = name.trim().toLowerCase();
             if (idByName.has(key) && idByName.get(key) !== itemId) ambiguous.add(key);
             idByName.set(key, itemId);
-        }
+        };
+        for (const [itemId, { name }] of names) addName(itemId, name);
+        // Items seen in this market but not in the workspace catalog (for example fixture or provider prices) are still pasteable by name.
+        for (const [itemId, row] of prices) addName(itemId, row.itemName);
         ambiguous.forEach(key => idByName.delete(key));
         return { idByName, nameById, askById: new Map([...prices].map(([id, row]) => [id, row.askCopper])) };
     }, [names, prices]);
