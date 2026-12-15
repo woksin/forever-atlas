@@ -93,9 +93,8 @@ end
 
 function ns.UpdateLauncher()
     if not ns.db or ns.InCombat() or not Minimap then return end
-    local settings = ns.db.settings
-    local hidden = not not settings.hideLauncher
-    local saved = positionSettings(settings)
+    local hidden = not not ns.Setting("hideLauncher")
+    local saved = positionSettings(ns.db.settings)
     icon = icon or registerBroker(saved, hidden)
     if icon then
         if fallback then fallback:Hide() end
