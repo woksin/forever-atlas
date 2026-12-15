@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Queues observer scans outside combat and loading screens (B-547), with a per-frame budget. Scans that time out or lose their open window leave the previous observation unchanged. `/fatlas stale` and `/fatlas cost` show deferred, dropped and run counts for the current session. Live Forever behavior is unverified.
+
 - Records confirmed manual auction posts (B-562), including the chosen terms and, when available, the deposit and a cached competing ask. The addon does not post, cancel or search. Live Forever posting APIs are unverified.
 
 - 0.2.27 records automatic play-session receipts at logout or UI reload (B-544). The close uses cached client readings; missing readings stay unknown. Live Forever behavior is unverified.

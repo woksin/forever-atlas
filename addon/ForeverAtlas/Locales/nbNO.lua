@@ -29,6 +29,7 @@ ns.L.addonCost = {
     notSaved = "Ingen måling av tilleggets ressursbruk ble lagret.", unknown = "ukjent",
     row = "Delvis, ubekreftet måling: mellomlagret minnebruk %s, samlet CPU-tid %s, anslått størrelse på SavedVariables %s.",
     verdict = "Gjør Atlas spillet tregere? Ukjent. Tallene alene gir ikke svar.",
+    scans = "Skanninger denne økten: %d utsatt, %d forkastet (ikke observert), %d kjørt.",
 }
 ns.L.repeatableQuests = {
     help = "Ubekreftede antakelser: /fatlas repeatable ID daily|weekly KOBBER|- RYKTE|- flag|noflag. Bruk flag bare hvis du tror fullføringsflagget nullstilles. Fjern: /fatlas repeatable remove ID.",

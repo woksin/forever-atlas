@@ -125,9 +125,9 @@ end)
 ns.ObserveEvent(category, "MERCHANT_SHOW", function()
     openVendor = ns.Enabled(category) and npcName() or nil
     openPosition = openVendor and merchantPosition() or nil
-    capture()
 end)
-ns.ObserveEvent(category, "MERCHANT_UPDATE", capture)
 local function close() openVendor, openPosition = nil, nil end
 ns.On("MERCHANT_CLOSED", close)
 ns.On("PLAYER_ENTERING_WORLD", close)
+ns.Observe(category, capture, "MERCHANT_SHOW", "MERCHANT_UPDATE")
+ns.GateScan(category, function() return openVendor ~= nil end, "MERCHANT_CLOSED", "PLAYER_ENTERING_WORLD")

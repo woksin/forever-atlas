@@ -51,6 +51,7 @@ local function canObserve(row)
 end
 
 local function reportStale()
+    ns.ReportScanCounts()
     local text = ns.L.stale
     if not ns.Enabled("identity") then ns.Report(text.disabled); return end
     local key = ns.LiveCharacterKey()

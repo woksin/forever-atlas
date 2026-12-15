@@ -80,5 +80,5 @@ ns.Capability(category, function()
         or (ns.Value(UnitPVPRank, "function") and ns.Value(GetPVPRankInfo, "function"))
         or ns.HasNamedCurrencies()
 end)
-ns.Observe(category, capture, "PLAYER_ENTERING_WORLD", "PLAYER_LOGOUT", "CURRENCY_DISPLAY_UPDATE",
+ns.Observe(category, capture, "PLAYER_ENTERING_WORLD", "CURRENCY_DISPLAY_UPDATE",
     "HONOR_XP_UPDATE", "PLAYER_PVP_RANK_CHANGED", "UPDATE_BATTLEFIELD_STATUS")

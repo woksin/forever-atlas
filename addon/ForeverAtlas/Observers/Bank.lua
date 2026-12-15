@@ -17,3 +17,4 @@ local function capture()
 end
 
 ns.Observe("bank", capture, "BANKFRAME_OPENED", "PLAYERBANKSLOTS_CHANGED", "PLAYERBANKBAGSLOTS_CHANGED", "BAG_UPDATE_DELAYED")
+ns.GateScan("bank", function() return open end, "BANKFRAME_CLOSED", "PLAYER_ENTERING_WORLD")
