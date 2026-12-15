@@ -12,6 +12,7 @@ import { fillTemplate } from '../../Localization/fillTemplate';
 import { recapText } from '../recapText';
 import { AdviceWeek, LootWeek, ScorecardForWorkspace } from './Scorecard';
 import { formatRange } from '../../Design/evidence';
+import { DismissedSuggestions } from '../../Today/Actions/Listing/DismissedSuggestions';
 import './ScorecardPanel.css';
 
 type Format = (copper: number | undefined | null) => string;
@@ -118,6 +119,7 @@ export const ScorecardPanel = ({ workspaceId, timeZone }: { workspaceId: Guid; t
                         </WeekTable>}
                 </>}
             </QueryState>
+            <DismissedSuggestions key={workspaceId.toString()} workspaceId={workspaceId} />
         </Panel>
     );
 };
