@@ -218,7 +218,7 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
     const { character, options: characters, value: characterFilter, matches: matchesCharacter } = todayCharacter(roster.data, params.get('character'), activities, format.locale);
     const [chosenKey, setChosenKey] = useState<string>();
     const hero = chooseHeadline(activities, data?.heroKey, chosenKey);
-    const alternatives = hero ? headlineAlternatives(activities, hero.key) : [];
+    const alternatives = hero ? headlineAlternatives(activities, hero) : [];
     const selected = activities.find(activity => activity.key === selectedKey);
     const kinds = [...new Set(activities.map(activity => activity.kind))].sort();
     const filtered = activities.filter(activity =>

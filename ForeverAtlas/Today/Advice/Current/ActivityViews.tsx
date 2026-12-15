@@ -13,6 +13,7 @@ import { ActivityActions } from '../../Actions/ActivityActions';
 import { AtlasLinkButton } from '../../../Design/AtlasLink';
 import { StatedDefaults } from '../../../Design/HeadlineCard';
 import { Money, NoteList, Panel, formatSignedCopper } from '../../../Design/Planning';
+import { minimumAlternativeGainPercent } from '../../../Design/clearAlternatives';
 import { formatRange } from '../../../Design/evidence';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -166,6 +167,7 @@ export const HeroAction = ({ activity, comparison, basis, statedDefaults, altern
                     </ul>
                 </div>
             )}
+            {alternatives.length === 0 && activity.gold && <p className='activity-views__muted'>{format.fill(text.noClearAlternative, { threshold: minimumAlternativeGainPercent })}</p>}
         </Surface>
     );
 };
