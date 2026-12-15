@@ -24,7 +24,8 @@ public record WorkshopComparison(
     IEnumerable<RecipeComparison> Recipes,
     IEnumerable<CooldownChoice> CooldownGroups,
     IEnumerable<DisposalComparison> Disposals,
-    IEnumerable<string> Assumptions)
+    IEnumerable<string> Assumptions,
+    IEnumerable<string> StatedDefaults)
 {
     public const string CraftCheaper = "craft";
     public const string BuyCheaper = "buy";
@@ -90,7 +91,8 @@ public record WorkshopComparison(
             recipes,
             [.. CooldownChoices(recipes)],
             [.. disposalItems.Select(item => DisposalFrom(item, state, prices, floors.GetValueOrDefault(item.ItemId), useLegacyAuctionValues))],
-            [.. AssumptionsOf(prices), .. prices.SourceEvidence()]);
+            [.. AssumptionsOf(prices), .. prices.SourceEvidence()],
+            [.. StatedDefaultsOf(recipes)]);
     }
 
     static RecipeComparison RecipeFrom(
@@ -282,6 +284,14 @@ public record WorkshopComparison(
                 $"Expected value from fixture rates, but no character is known to have enchanting {table.RequiredEnchantingSkill}.")
             : (DisenchantValued, expected,
                 $"Expected value over many disenchants, from fixture rates; a single result varies. Eligible: {string.Join(", ", eligible)}.");
+    }
+
+    internal static IEnumerable<string> StatedDefaultsOf(IEnumerable<RecipeComparison> recipes)
+    {
+        if (recipes.Any(recipe => recipe.Reagents.Any(reagent => reagent.Basis == PriceBasis.OwnedFloor)))
+        {
+            yield return "A reagent with no purchase price counts at the vendor sale value of the stock you own.";
+        }
     }
 
     static IEnumerable<string> AssumptionsOf(PriceBook prices)

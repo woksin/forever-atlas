@@ -68,6 +68,9 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
                     <p className='professions-text professions-text--body professions-text--secondary'>
                         {format.fill(text.optimizedFor, { objective: plan.objective === 'gross' ? text.optimizedGross : text.optimizedNet })} {plan.usesMarketPrices ? text.usesMarket : text.noMarket}
                     </p>
+                    {plan.statedDefaults.map(sentence => (
+                        <span key={sentence} className='professions-text professions-text--caption professions-text--secondary'>{sentence}</span>
+                    ))}
                     <ProfessionsTable label={text.segmentsLabel}>
                             <thead>
                                 <tr>

@@ -10,6 +10,13 @@ export const designText = defineTranslations('en', {
         loading: 'Loading',
         empty: 'Nothing here yet.',
     },
+    progress: {
+        title: 'Working on it',
+        done: 'done',
+        current: 'in progress',
+        pending: 'waiting',
+        fallback: 'fallback used',
+    },
     emptyState: {
         noImport: 'Nothing has been imported into this workspace yet.',
         noImportAction: 'Import data',
@@ -72,6 +79,13 @@ export const designText = defineTranslations('en', {
             failure: 'Dette kunne ikke lastes inn. Prøv igjen om litt.',
             loading: 'Laster inn',
             empty: 'Ingenting her ennå.',
+        },
+        progress: {
+            title: 'Jobber med det',
+            done: 'ferdig',
+            current: 'pågår',
+            pending: 'venter',
+            fallback: 'reserveløsning brukt',
         },
         emptyState: {
             noImport: 'Ingenting er importert til dette arbeidsområdet ennå.',
