@@ -18,6 +18,7 @@ import { VendorCapturePanel } from '../Market/Selling/VendorCaptures/VendorCaptu
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
 import { ItemLabel, type ItemNames, itemName, useItemNames } from './ItemCatalog/Listing/ItemLabel';
 import { ItemMerchantEvidence } from './ItemCatalog/MerchantSightings/ItemMerchantEvidence';
+import { UnnamedItems } from './ItemCatalog/UnnamedItems/UnnamedItems';
 import { ItemTimelineTrigger } from './ItemTimeline/Reviewing/ItemTimelineTrigger';
 import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
 import { useAccountRevision } from './Holdings/useAccountRevision';
@@ -425,6 +426,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
         </QueryState>
     );
     return <>
+        <UnnamedItems inventory={data} workspaceId={workspaceId} revision={revision} characters={characters} />
         {holdings}
         <GuildBankReference workspaceId={workspaceId} names={names} characters={characters} />
     </>;
