@@ -36,6 +36,7 @@ import { useSelectedMarket } from '../../../Market/useSelectedMarket';
 import { MarketSelector } from '../../../Market/MarketSelector';
 import { DemoChip, Metric, Money, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
+import { stepsFromProgress } from '../../../Design/ProgressSteps';
 import { useDebounced } from '../../../Design/useDebounced';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { formatRelative } from '../../../Design/format';
@@ -150,7 +151,7 @@ const todayCharacter = (roster: readonly CharacterDirectoryEntry[], requested: s
 
 /** The advisor of the Today page: context strip, metrics, next action, session plan, ranked list and goals. */
 export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: Guid; children?: ReactNode }>(TodayAdvisorViewModel, ({ viewModel: advisor, props: { workspaceId, children } }) => {
-    const { advisor: text, kind: kindLabels, objective: objectiveLabels, eligibility: eligibilityText } = useTranslation(todayText);
+    const { advisor: text, steps: stepText, kind: kindLabels, objective: objectiveLabels, eligibility: eligibilityText } = useTranslation(todayText);
     const format = useMessageFormat();
     const { markets, selected: market, select } = useSelectedMarket();
     // Without a delivered market the default price book is read; it has no prices, so they stay unknown.
@@ -202,6 +203,16 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
         (!frontier || activity.onFrontier) && (kind === 'all' || activity.kind === kind) &&
         (eligibility === 'all' || activity.eligibility === eligibility) && matchesCharacter(activity));
 
+    // Steps mirror what has really resolved; the last one stays current until the advice itself arrives.
+    const scanAt = health.data
+        .filter(row => row.marketKey === marketKey && row.lastSuccessAt && !row.isFixture)
+        .reduce((latest, row) => Math.max(latest, time(row.lastSuccessAt)), 0);
+    const progressSteps = stepsFromProgress([
+        { key: 'characters', label: roster.isReady ? format.fill(stepText.characters, { count: roster.data.length }) : stepText.charactersLoading, finished: roster.isReady },
+        { key: 'prices', label: !health.isReady ? stepText.pricesLoading : scanAt ? format.fill(stepText.prices, { time: format.dateTime(new Date(scanAt)) }) : stepText.noScan, finished: health.isReady, fallback: health.isReady && !scanAt },
+        { key: 'ranking', label: stepText.ranking, finished: false },
+    ]);
+
     return <>
         {/* The headline answer comes first. While the advice has not arrived its loading or error state stands in for it, and the page content passed as children still shows. */}
         {data ? (
@@ -213,7 +224,7 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
                     : !data.hasCharacters && <HeadlineEmpty />}
             </>
         ) : (
-            <QueryState isReady={advice.isReady} isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess}>{null}</QueryState>
+            <QueryState isReady={advice.isReady} isPerforming={advice.isPerforming} hasData={advice.hasData} isAuthorized={advice.isAuthorized} isSuccess={advice.isSuccess} steps={progressSteps}>{null}</QueryState>
         )}
         {children}
         <LoginRoute key={workspaceId.toString()} workspaceId={workspaceId} marketKey={marketKey} />
