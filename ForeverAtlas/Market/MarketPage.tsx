@@ -43,6 +43,8 @@ import { SourcePolicyList } from './Sources/Registry/SourcePolicyList';
 import { VendorFloorSource } from './Sources/VendorFloor/VendorFloorSource';
 import { WatchlistGroupsPanel } from './Watchlist/Groups/WatchlistGroupsPanel';
 import { AddWatchlistEntry } from './Watchlist/Adding/AddWatchlistEntry';
+import { AppraisalPanel } from './Appraisal/AppraisalPanel';
+import { appraisalText } from './Appraisal/appraisalText';
 import { AlertInbox } from './Watchlist/AlertInbox/AlertInbox';
 import { useWatchlist } from './Watchlist/Listing/useWatchlist';
 import { WatchToggle } from './Watchlist/WatchToggle';
@@ -65,6 +67,7 @@ enum MarketTab {
     ScanCoach = 'scan-coach',
     Alerts = 'alerts',
     Wanted = 'wanted',
+    Appraise = 'appraise',
     TradeChat = 'trade-chat',
     Portfolio = 'portfolio',
     Sources = 'sources',
@@ -97,6 +100,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const [params, setParams] = useSearchParams();
     const navigate = useNavigate();
     const tradeChat = useTranslation(tradeChatText);
+    const appraisal = useTranslation(appraisalText);
     const opportunity = useTranslation(opportunitiesText);
     const scanCoach = useTranslation(scanCoachText);
     const [scanCadenceHours, setScanCadenceHours] = useState(24);
@@ -212,6 +216,10 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                         <WorkspaceWantedPanel workspace={workspace} />
                         {workspace && !workspace.isDemo && <ShoppingListImportPanel key={workspaceId} workspaceId={workspace.id} markets={markets} />}
                     </div> },
+                { id: MarketTab.Appraise, label: appraisal.title, content:
+                    tab === MarketTab.Appraise && (market && workspace
+                        ? <AppraisalPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} isDemo={workspace.isDemo} />
+                        : <EmptyState reason='noImport' section='market' message={appraisal.selectScope} />) },
                 { id: MarketTab.TradeChat, label: tradeChat.title, content:
                     tab === MarketTab.TradeChat && (workspace && !workspace.isDemo
                         ? <TradeChatPanel key={workspaceId} workspaceId={workspace.id} />
