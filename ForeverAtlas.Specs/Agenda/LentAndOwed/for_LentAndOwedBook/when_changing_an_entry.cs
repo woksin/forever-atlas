@@ -10,6 +10,7 @@ using ForeverAtlas.Agenda.LentAndOwed.Revising;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Creation;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace ForeverAtlas.Specs.Agenda.LentAndOwed.for_LentAndOwedBook;
 
@@ -111,7 +112,8 @@ public class when_changing_an_entry
     static CommandScenario<T> Scenario<T>() where T : class
     {
         var scenario = new CommandScenario<T>();
-        scenario.Services.AddSingleton(TimeProvider.System);
+        // Scenario events occur at the Chronicle testing clock's start (2026-01-01 UTC); decide a day later so closed entries are still retained.
+        scenario.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(new DateTimeOffset(2026, 1, 2, 0, 0, 0, TimeSpan.Zero)));
         return scenario;
     }
 
