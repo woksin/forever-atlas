@@ -11,6 +11,7 @@ using ForeverAtlas.Characters.PlannedAlts.Unlinking;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Creation;
+using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Specs.Characters.PlannedAlts;
 
@@ -107,6 +108,49 @@ public class when_changing_the_planned_alts_shelf
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task should_refuse_to_plan_in_a_missing_or_deleted_workspace(bool deleted)
+    {
+        await using var scenario = new CommandScenario<PlanAlt>();
+        if (deleted) scenario.Given.ForEventSource(_workspace).Events(new WorkspaceCreated(new("Home"), false), new WorkspaceDeleted());
+
+        await ShouldRefuse(scenario, NewPlan(), nameof(PlanAlt.WorkspaceId));
+    }
+
+    [Fact]
+    public async Task should_refuse_to_unlink_an_unlinked_plan()
+    {
+        await using var scenario = new CommandScenario<UnlinkPlannedAlt>();
+        Shelf(scenario);
+
+        await ShouldRefuse(scenario, new(_workspace, _plan), nameof(UnlinkPlannedAlt.PlanId));
+    }
+
+    [Fact]
+    public async Task should_refuse_to_remove_a_missing_plan()
+    {
+        await using var scenario = new CommandScenario<RemovePlannedAlt>();
+        Shelf(scenario);
+
+        await ShouldRefuse(scenario, new(_workspace, new(Guid.NewGuid())), nameof(RemovePlannedAlt.PlanId));
+    }
+
+    [Fact]
+    public async Task should_refuse_to_link_an_already_linked_plan()
+    {
+        await using var scenario = new CommandScenario<LinkPlannedAlt>();
+        var batch = ImportBatchId.New();
+        var replacement = CharacterId.New();
+        Shelf(scenario, new WorkspaceImportIndexed(batch, [_character.Value, replacement.Value]),
+            new PlannedAltLinkedToCharacter(_workspace, _plan, _character));
+        scenario.Given.ForEventSource(replacement).Events(new CharacterObserved(_workspace, batch, "fixture", "mage", "Quill",
+            "Mage", "Human", 5, "Alliance", GameRegion.Unknown, GameRuleset.Unknown, DateTimeOffset.UnixEpoch, false));
+
+        await ShouldRefuse(scenario, new(_workspace, _plan, replacement), nameof(LinkPlannedAlt.PlanId));
+    }
+
+    [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
     [InlineData(false, true)]
@@ -152,6 +196,14 @@ public class when_changing_the_planned_alts_shelf
         var result = await scenario.Execute(new(_workspace, _plan, _character), TestContext.Current.CancellationToken);
 
         result.ValidationResults.ShouldContain(rule => rule.Reason == ValidationResultReason.ConcurrencyViolation);
+        await scenario.ShouldNotHaveAppendedEvents();
+    }
+
+    static async Task ShouldRefuse<T>(CommandScenario<T> scenario, T command, string member) where T : class
+    {
+        var result = await scenario.Execute(command, TestContext.Current.CancellationToken);
+        result.ValidationResults.ShouldContain(rule => rule.Reason == ValidationResultReason.Rule &&
+            rule.Members.Contains(member, StringComparer.OrdinalIgnoreCase));
         await scenario.ShouldNotHaveAppendedEvents();
     }
 

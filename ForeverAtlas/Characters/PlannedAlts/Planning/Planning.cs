@@ -1,5 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using FluentValidation;
 using ForeverAtlas.Onboarding.Setup.Mapping;
 using ForeverAtlas.Professions;
@@ -18,14 +20,17 @@ public record PlanAlt(
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public AltPlanned Handle() => new(WorkspaceId, new(Guid.NewGuid()), this.Intent());
+    public Result<AltPlanned, ValidationResult> Handle(WorkspaceContents? workspace) =>
+        !AltPlanRules.Active(workspace, WorkspaceId)
+            ? ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)])
+            : new AltPlanned(WorkspaceId, new(Guid.NewGuid()), this.Intent());
 }
 
 public class PlanAltValidator : CommandValidator<PlanAlt>
 {
-    public PlanAltValidator(WorkspaceContents? workspace)
+    public PlanAltValidator()
     {
-        RuleFor<WorkspaceId?>(c => c.WorkspaceId).Must(id => AltPlanRules.Active(workspace, id)).WithMessage("Choose an active workspace.");
+        RuleFor<WorkspaceId?>(c => c.WorkspaceId).Must(id => id is { Value: var value } && value != Guid.Empty).WithMessage("Choose an active workspace.");
         this.RequireIntent();
     }
 }
