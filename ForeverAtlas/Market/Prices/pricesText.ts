@@ -28,10 +28,9 @@ export const pricesText = defineTranslations('en', {
             clear: 'Clear preset',
             saveAsView: 'Copy into a saved view',
             rule: 'Rule: {rule}',
-            filteredNote: 'Only the {count} items with the widest spread are checked.',
             belowUsual: {
                 name: 'Below usual price',
-                rule: 'The lowest ask is at least 10% under the reference, from items with a reference price. Biggest discount first.',
+                rule: 'The lowest ask is at least 10% under the reference, from items with a reference price. Biggest discount first, across all pages.',
             },
             movedThisWeek: {
                 name: 'Moved most this week',
@@ -194,10 +193,9 @@ export const pricesText = defineTranslations('en', {
                 clear: 'Fjern forvalg',
                 saveAsView: 'Kopier til en lagret visning',
                 rule: 'Regel: {rule}',
-                filteredNote: 'Bare de {count} varene med størst spenn sjekkes.',
                 belowUsual: {
                     name: 'Under vanlig pris',
-                    rule: 'Laveste salgspris er minst 10 % under referansen, fra varer med referansepris. Største rabatt først.',
+                    rule: 'Laveste salgspris er minst 10 % under referansen, fra varer med referansepris. Største rabatt først, på tvers av alle sider.',
                 },
                 movedThisWeek: {
                     name: 'Mest endret denne uken',

@@ -14,7 +14,7 @@ import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
 import { MarketPresets } from './MarketPresets';
-import { applyPreset, filteredPresetRows, type MarketPreset } from './marketPresets';
+import type { MarketPreset } from './marketPresets';
 import { QueryState } from '../../../Design/QueryState';
 import { RowPageControls, usePageOffset, VirtualTableBody } from '../../../Design/RowWindow';
 import type { Guid } from '@cratis/fundamentals';
@@ -64,27 +64,30 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     const [hideStale, setHideStale] = useState(false);
     const [preset, setPreset] = useState<MarketPreset>();
     const { preferences } = table;
-    const sortKey = marketSortKeys.find(key => key === (preset?.sortBy ?? preferences.sortBy)) ?? 'itemName';
+    const presetSort = preset?.sortBy;
+    const sortKey = marketSortKeys.find(key => key === (presetSort ?? preferences.sortBy)) ?? (presetSort ? undefined : 'itemName');
     const descending = (preset?.direction ?? preferences.direction) === 'desc';
 
     const ageLimits = useEvidenceAgeLimits();
     const watched = useMemo(() => new Map(watchlist.map(item => [item.itemId, item])), [watchlist]);
 
-    const limit = preset?.keep ? filteredPresetRows : preferences.rowLimit;
+    const limit = preferences.rowLimit;
+    const minDiscountPercent = preset?.minDiscountPercent;
     const listedOnly = onlyListed || !!preset?.onlyListed;
     const term = useDebounced(search.trim().slice(0, 128), 100);
     const staleHours = hideStale ? (ageLimits ? clampAgeHours('marketStale', ageLimits.marketStale) : defaultAgeHours.marketStale) : undefined;
-    const scope = JSON.stringify([table.scope, marketKey, itemWorkspaceId?.toString(), view, term, listedOnly, staleHours, sortKey, descending, limit, format.locale]);
+    const scope = JSON.stringify([table.scope, marketKey, itemWorkspaceId?.toString(), view, term, listedOnly, staleHours, minDiscountPercent, presetSort, sortKey, descending, limit, format.locale]);
     const [offset, setOffset] = usePageOffset(scope);
     const viewport = useRef<HTMLDivElement>(null);
+    const serverSort = presetSort ?? sortKey ?? 'itemName';
     const sorting = useMemo(() => descending
-        ? ScreenerPricesInWorkspace.sortBy[sortKey].descending
-        : ScreenerPricesInWorkspace.sortBy[sortKey].ascending, [sortKey, descending]);
+        ? ScreenerPricesInWorkspace.sortBy[serverSort].descending
+        : ScreenerPricesInWorkspace.sortBy[serverSort].ascending, [serverSort, descending]);
     const [result, setSorting] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey, offset, limit,
-        category: view, term, onlyListed: listedOnly, staleHours, useCatalogNames: !!itemWorkspaceId, locale: format.locale }, sorting);
+        category: view, term, onlyListed: listedOnly, staleHours, minDiscountPercent, useCatalogNames: !!itemWorkspaceId, locale: format.locale }, sorting);
     useEffect(() => { void setSorting(sorting); }, [setSorting, sorting]);
     const ready = result.isAuthorized && result.isSuccess && result.isReady;
-    const rows = applyPreset(preset, ready ? result.data : []);
+    const rows = ready ? result.data : [];
     const names: ItemNames = new Map(rows.filter(price => price.usesCatalogName)
         .map(price => [price.itemId, { name: price.itemName, quality: price.catalogQuality }]));
 
@@ -166,7 +169,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                         </NativeCardTable>
                 )}
             </QueryState>
-            <RowPageControls offset={offset} limit={limit} count={rows.length} hasNext={!preset?.keep && !!rows[0]?.pageHasNext}
+            <RowPageControls offset={offset} limit={limit} count={rows.length} hasNext={!!rows[0]?.pageHasNext}
                 ready={ready} setOffset={setOffset} />
         </div>
     );
