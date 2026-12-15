@@ -9,6 +9,7 @@ import { PositionsInMarket } from './Positions';
 import { ReferenceMark } from '../ReferenceMark';
 import { QueryState } from '../../../Design/QueryState';
 import { FreshnessChip } from '../../MarketChips';
+import { absenceEvidence } from '../../Watchlist/lastSeen';
 import { usePortfolioLabels } from '../usePortfolioLabels';
 import '../Portfolio.css';
 
@@ -32,10 +33,19 @@ const Signed = ({ copper }: { copper?: number }) => {
  * against a reference price and is kept in separate columns and a separate total.
  */
 export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTableProps) => {
-    const { text, format, price: formatPrice, quantity: formatQuantity } = usePortfolioLabels();
+    const { text, format, price: formatPrice, quantity: formatQuantity, dateTime } = usePortfolioLabels();
     const labels = text.positions;
     const [result] = PositionsInMarket.use({ workspaceId: Guid.parse(workspaceId), marketKey });
     const markOf = new Map(marks.map(mark => [mark.itemId, mark]));
+    /** The sentence for a held item the latest scan did not list; undefined when it is listed. */
+    const absenceOf = (mark?: ReferenceMark) => {
+        const evidence = absenceEvidence(mark?.observedAt ? { askCopper: mark.askCopper, observedAt: mark.observedAt, latestAsk: mark.latestAsk } : undefined);
+        if (evidence.kind === 'never') return labels.neverSeen;
+        if (evidence.kind === 'listed') return undefined;
+        return evidence.lastSeen
+            ? format.fill(labels.notListedLastSeen, { time: dateTime(evidence.scannedAt), date: dateTime(evidence.lastSeen.at), price: formatPrice(evidence.lastSeen.copper) })
+            : format.fill(labels.notListed, { time: dateTime(evidence.scannedAt) });
+    };
     const rows = [...result.data].sort((a, b) => a.itemName.localeCompare(b.itemName)).map(position => {
         const mark = markOf.get(position.itemId);
         const held = position.quantity > 0;
@@ -101,7 +111,7 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
                                 <td className='portfolio-table__end portfolio-table__numeric'>{held ? formatPrice(Math.round(position.costBasisCopper / position.quantity)) : '—'}</td>
                                 <td className='portfolio-table__end portfolio-table__numeric'>{held ? formatPrice(position.costBasisCopper) : '—'}</td>
                                 <td className='portfolio-table__end'><Signed copper={position.realizedProfitCopper} /></td>
-                                <td className='portfolio-table__end portfolio-table__numeric'>{held ? <>{mark?.referenceCopper != null ? formatPrice(mark.referenceCopper) : text.common.unknown}<PriceHistoryLabel depth={mark?.historyDepth} /></> : '—'}</td>
+                                <td className='portfolio-table__end portfolio-table__numeric'>{held ? <>{mark?.referenceCopper != null ? formatPrice(mark.referenceCopper) : absenceOf(mark) ?? text.common.unknown}<PriceHistoryLabel depth={mark?.historyDepth} />{mark?.referenceCopper != null && absenceOf(mark) && <span className='portfolio-caption'>{absenceOf(mark)}</span>}</> : '—'}</td>
                                 <td className='portfolio-table__end'>{held ? <Signed copper={unrealized} /> : '—'}</td>
                                 <td>{held && mark?.referenceCopper != null ? <FreshnessChip observedAt={mark.observedAt} /> : '—'}</td>
                                 <td className='portfolio-table__end portfolio-table__numeric'>{format.fill(labels.boughtSoldValue, { bought: formatQuantity(position.boughtQuantity), sold: formatQuantity(position.soldQuantity) })}</td>
