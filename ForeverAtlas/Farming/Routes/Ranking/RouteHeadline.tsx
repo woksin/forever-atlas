@@ -43,6 +43,7 @@ export const RouteHeadline = ({ workspaceId, isDemo }: { workspaceId: string; is
             basis={basis.kind === 'example' ? text.basisExample
                 : basis.kind === 'sessions' ? fillTemplate(text.basisSessions, { count: basis.count })
                     : text.basisBenchmark}
+            statedDefaults={headline.statedDefaults}
             alternativesLabel={text.alternatives}
             alternatives={routeAlternatives(result.data, headline.routeId.toString()).map(route => ({
                 key: route.routeId.toString(),

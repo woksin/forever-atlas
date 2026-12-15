@@ -11,6 +11,7 @@ import { HeadlineBasis } from './headline';
 import { Activity, Gold, Plan, eligibilityColors, riskClass } from './adviceTypes';
 import { ActivityActions } from '../../Actions/ActivityActions';
 import { AtlasLinkButton } from '../../../Design/AtlasLink';
+import { StatedDefaults } from '../../../Design/HeadlineCard';
 import { Money, NoteList, Panel, formatSignedCopper } from '../../../Design/Planning';
 import { formatRange } from '../../../Design/evidence';
 import { formatRelative } from '../../../Design/format';
@@ -86,6 +87,8 @@ export interface HeroProps {
     activity: Activity;
     comparison: string[];
     basis: HeadlineBasis;
+    /** The server's one-sentence rule for each default that replaced an empty input. */
+    statedDefaults?: readonly string[];
     /** The next ranked actions; choosing one makes it the headline. */
     alternatives: Activity[];
     onChoose: (key: string) => void;
@@ -105,7 +108,7 @@ const BasisLine = ({ basis }: { basis: HeadlineBasis }) => {
 };
 
 /** The next action: what to do, the outcome range, the time, the risk and why it ranks first. */
-export const HeroAction = ({ activity, comparison, basis, alternatives, onChoose, onEvidence }: HeroProps) => {
+export const HeroAction = ({ activity, comparison, basis, statedDefaults, alternatives, onChoose, onEvidence }: HeroProps) => {
     const { hero: text, risk } = useTranslation(todayText);
     const format = useMessageFormat();
     const display = useActivityText().forActivity(activity);
@@ -118,6 +121,7 @@ export const HeroAction = ({ activity, comparison, basis, alternatives, onChoose
                 {activity.gold ? formatSignedCopper(activity.gold.midCopper, format.locale) : text.valueUnknown}
             </p>
             <BasisLine basis={basis} />
+            <StatedDefaults sentences={statedDefaults} />
             <ActivityChips activity={activity} />
             <div className='activity-views__facts'>
                 <Fact label={text.expectedOutcome}><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></Fact>

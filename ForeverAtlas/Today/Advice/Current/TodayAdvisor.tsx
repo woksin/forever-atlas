@@ -219,7 +219,7 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
             <>
                 {markets.length > 1 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
                 {hero
-                    ? <HeroAction activity={hero} comparison={hero.key === data.heroKey ? data.heroComparison : []} basis={headlineBasis(data.strip, data.isDemo)}
+                    ? <HeroAction activity={hero} comparison={hero.key === data.heroKey ? data.heroComparison : []} basis={headlineBasis(data.strip, data.isDemo)} statedDefaults={data.statedDefaults}
                         alternatives={alternatives} onChoose={setChosenKey} onEvidence={() => setSelectedKey(hero.key)} />
                     : !data.hasCharacters && <HeadlineEmpty />}
             </>

@@ -316,6 +316,9 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                     {!data.hasMarketPrices && (
                         <div role='alert'><Message severity='warn' text={text.noMarket} live={false} /></div>
                     )}
+                    {data.statedDefaults.map(sentence => (
+                        <span key={sentence} className='workshop-text workshop-text--caption workshop-text--secondary'>{sentence}</span>
+                    ))}
                     <IdleCooldownPanel workspaceId={workspaceId} isDemo={data.isDemo} market={listingMarket.selected} revision={valuationRevision} />
                     <Panel title={text.craftOrBuy} aside={<Tag severity='secondary' value={format.fill(text.market, { market: data.marketKey })} />}>
                         <WorkshopListingMarket {...listingMarket} isDemo={data.isDemo} />
