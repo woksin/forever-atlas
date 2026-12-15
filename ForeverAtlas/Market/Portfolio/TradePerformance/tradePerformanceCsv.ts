@@ -1,12 +1,5 @@
+import { csvCell } from '../../../Exporting/csvCell';
 import type { CurrentManualHolding, RealizedAuctionSales, TradePerformance } from './TradePerformance';
-
-const csvCell = (value: string | number | null | undefined): string => {
-    if (value == null) return '';
-    if (typeof value === 'number') return String(value);
-    // Imported item names are untrusted. Quoting alone does not stop spreadsheet formulas.
-    const safe = /^\s*[=+\-@＝＋－＠\t\r\n]/.test(value) ? `'${value}` : value;
-    return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-};
 
 const salesCells = (sales?: RealizedAuctionSales) => [
     sales?.unitsSold, sales?.invoices, sales?.grossCopper, sales?.feesCopper, sales?.returnedDepositCopper,

@@ -21,5 +21,5 @@ function ns.QolPanel(anchor, parent, x, width, height, text)
 end
 
 function ns.RepairLimitGold()
-    return ns.Integer(ns.db.settings.vendorRepairLimitGold, 0, 100) or 1
+    return ns.Integer(ns.Setting("vendorRepairLimitGold"), 0, 100) or 1
 end

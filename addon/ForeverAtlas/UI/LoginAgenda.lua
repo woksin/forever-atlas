@@ -89,8 +89,8 @@ local function display(age, dates, checklist)
 end
 
 local function show()
+    if ns.Setting("agendaLoginPanel") ~= true then return end
     local settings = ns.db.settings
-    if settings.agendaLoginPanel ~= true then return end
     local status, generated = ns.CacheSummary("agenda")
     if status ~= "ready" and status ~= "expired" then return end
     local now = ns.Now()
@@ -114,7 +114,7 @@ end
 ns.On("PLAYER_ENTERING_WORLD", function()
     if enteredWorld then return end
     enteredWorld = true
-    if ns.db.settings.agendaLoginPanel ~= true then return end
+    if ns.Setting("agendaLoginPanel") ~= true then return end
     -- Wait for identity observers; the same gate also prevents zoning from reopening a dismissed panel.
     if not ns.Call(ns.Api(C_Timer, "After"), 1, show) then show() end
 end)

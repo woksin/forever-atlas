@@ -1,0 +1,20 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.markdown-export__private {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    max-height: 25vh;
+    overflow: auto;
+    overflow-wrap: anywhere;
+    margin-block-end: 12px;
+}
+
+.markdown-export__preview {
+    max-height: 35vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

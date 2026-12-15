@@ -31,14 +31,32 @@ local function toggle(category)
 end
 
 local function setScale(amount)
-    local config = ns.db.settings
-    config.scale = math.max(0.65, math.min(1.25, (config.scale or 1) + amount))
+    ns.SetSetting("scale", math.max(0.65, math.min(1.25, (ns.Setting("scale") or 1) + amount)))
     ns.ApplyScale()
     refresh()
 end
 
+local function refreshQualityOfLife()
+    ns.RefreshMailSummary()
+    ns.RefreshVendorJunk()
+    ns.RefreshVendorRepair()
+    ns.RefreshQuestRewards()
+end
+
+local function toggleCharacterScope()
+    if ns.InCombat() then return end
+    ns.SetCharacterSettingsEnabled(not ns.CharacterSettingsEnabled())
+    ns.ApplyScale()
+    ns.UpdateLauncher()
+    ns.RefreshVendor()
+    ns.RefreshAuctionPost()
+    ns.RefreshMail()
+    refreshQualityOfLife()
+    refresh()
+end
+
 local function qualityOfLife(view)
-    local L, settings = ns.L, ns.db.settings
+    local L = ns.L
     view.Title(L.qolTitle)
     for _, entry in ipairs(L.qolOptions) do
         local key, name = entry[1], entry[2]
@@ -46,13 +64,10 @@ local function qualityOfLife(view)
         if overlap then
             view.Secondary(string.format(L.qolDeferred, name, overlap))
         else
-            view.Action(string.format(settings[key] == true and L.qolDisable or L.qolEnable, name), function()
+            view.Action(string.format(ns.Setting(key) == true and L.qolDisable or L.qolEnable, name), function()
                 if ns.InCombat() or ns.QolDeferral(key) then return end
-                settings[key] = settings[key] ~= true or nil
-                ns.RefreshMailSummary()
-                ns.RefreshVendorJunk()
-                ns.RefreshVendorRepair()
-                ns.RefreshQuestRewards()
+                ns.SetSetting(key, ns.Setting(key) ~= true)
+                refreshQualityOfLife()
                 refresh()
             end)
         end
@@ -62,7 +77,7 @@ local function qualityOfLife(view)
         view.Text(string.format(L.qolRepairLimit, limit))
         local function change(delta)
             if ns.InCombat() then return end
-            settings.vendorRepairLimitGold = math.max(0, math.min(100, ns.RepairLimitGold() + delta))
+            ns.SetSetting("vendorRepairLimitGold", math.max(0, math.min(100, ns.RepairLimitGold() + delta)))
             ns.RefreshVendorRepair()
             refresh()
         end
@@ -98,43 +113,47 @@ function ns.Panels.settings(view)
     if ns.limitReached then view.Secondary(text.limitReached) end
     if ns.captureFailed then view.Secondary(text.captureFailed) end
     view.Title(text.windowTitle)
+    local characterOnly = ns.CharacterSettingsEnabled()
+    view.Action((characterOnly and "[x] " or "[ ] ") .. text.characterOnly, toggleCharacterScope)
+    view.Secondary(characterOnly and text.characterScope or text.accountScope)
+    view.Secondary(text.scopeNote)
     view.Secondary(ns.L.launcherControls)
-    view.Text(string.format(text.scale, (settings.scale or 1) * 100))
+    view.Text(string.format(text.scale, (ns.Setting("scale") or 1) * 100))
     view.Action(text.decrease, function() setScale(-0.1) end)
     view.Action(text.increase, function() setScale(0.1) end)
-    view.Action(settings.hideLauncher and text.showLauncher or text.hideLauncher, function()
-        settings.hideLauncher = not settings.hideLauncher or nil
+    view.Action(ns.Setting("hideLauncher") and text.showLauncher or text.hideLauncher, function()
+        ns.SetSetting("hideLauncher", not ns.Setting("hideLauncher"))
         ns.UpdateLauncher()
         refresh()
     end)
-    view.Action(settings.agendaLoginPanel == true and ns.L.loginAgenda.disable or ns.L.loginAgenda.enable, function()
-        settings.agendaLoginPanel = settings.agendaLoginPanel ~= true or nil
+    view.Action(ns.Setting("agendaLoginPanel") == true and ns.L.loginAgenda.disable or ns.L.loginAgenda.enable, function()
+        ns.SetSetting("agendaLoginPanel", ns.Setting("agendaLoginPanel") ~= true)
         refresh()
     end)
-    view.Action(settings.raidPrepLoginNotice == true and ns.L.raidPrepLoginDisable or ns.L.raidPrepLoginEnable, function()
-        settings.raidPrepLoginNotice = settings.raidPrepLoginNotice ~= true or nil
+    view.Action(ns.Setting("raidPrepLoginNotice") == true and ns.L.raidPrepLoginDisable or ns.L.raidPrepLoginEnable, function()
+        ns.SetSetting("raidPrepLoginNotice", ns.Setting("raidPrepLoginNotice") ~= true)
         ns.Touch()
         ns.RefreshUI()
     end)
-    view.Action(settings.requestPlayedOnLogin == true and ns.L.playedRequestDisable or ns.L.playedRequestEnable, function()
-        settings.requestPlayedOnLogin = settings.requestPlayedOnLogin ~= true or nil
+    view.Action(ns.Setting("requestPlayedOnLogin") == true and ns.L.playedRequestDisable or ns.L.playedRequestEnable, function()
+        ns.SetSetting("requestPlayedOnLogin", ns.Setting("requestPlayedOnLogin") ~= true)
         refresh()
     end)
-    view.Action(settings.vendorHelper == true and ns.L.vendorDisable or ns.L.vendorEnable, function()
+    view.Action(ns.Setting("vendorHelper") == true and ns.L.vendorDisable or ns.L.vendorEnable, function()
         if ns.InCombat() then return end
-        settings.vendorHelper = settings.vendorHelper ~= true or nil
+        ns.SetSetting("vendorHelper", ns.Setting("vendorHelper") ~= true)
         ns.RefreshVendor()
         refresh()
     end)
-    view.Action(settings.auctionPostHelper == true and ns.L.auctionPostDisable or ns.L.auctionPostEnable, function()
+    view.Action(ns.Setting("auctionPostHelper") == true and ns.L.auctionPostDisable or ns.L.auctionPostEnable, function()
         if ns.InCombat() then return end
-        settings.auctionPostHelper = settings.auctionPostHelper ~= true or nil
+        ns.SetSetting("auctionPostHelper", ns.Setting("auctionPostHelper") ~= true)
         ns.RefreshAuctionPost()
         refresh()
     end)
-    view.Action(settings.mailHelper == true and ns.L.mailDisable or ns.L.mailEnable, function()
+    view.Action(ns.Setting("mailHelper") == true and ns.L.mailDisable or ns.L.mailEnable, function()
         if ns.InCombat() then return end
-        settings.mailHelper = settings.mailHelper ~= true or nil
+        ns.SetSetting("mailHelper", ns.Setting("mailHelper") ~= true)
         ns.RefreshMail()
         refresh()
     end)
@@ -153,18 +172,18 @@ function ns.Panels.settings(view)
     for _, module in ipairs(ns.tooltipOrder) do
         local key = module[1]
         local addon = ns.TooltipDeferral(key)
-        local state = settings.tooltips[key] == false and text.off or (addon and string.format(text.deferred, addon) or text.on)
+        local state = ns.Setting("tooltips", key) == false and text.off or (addon and string.format(text.deferred, addon) or text.on)
         view.Action(string.format(text.state, state, module[2]), function()
-            if settings.tooltips[key] == false then settings.tooltips[key] = nil else settings.tooltips[key] = false end
+            ns.SetSetting("tooltips", ns.Setting("tooltips", key) == false, key)
             refresh()
         end)
     end
     view.Title(text.diagnostics)
-    view.Action(settings.diagnostics and text.hideDiagnostics or text.showDiagnostics, function()
-        settings.diagnostics = not settings.diagnostics or nil
+    view.Action(ns.Setting("diagnostics") and text.hideDiagnostics or text.showDiagnostics, function()
+        ns.SetSetting("diagnostics", not ns.Setting("diagnostics"))
         refresh()
     end)
-    if settings.diagnostics then
+    if ns.Setting("diagnostics") then
         local keys = {}
         for key in pairs(ns.capabilities) do keys[#keys + 1] = key end
         table.sort(keys)

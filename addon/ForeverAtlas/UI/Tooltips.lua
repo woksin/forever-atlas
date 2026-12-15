@@ -4,7 +4,7 @@ local hooked = false
 local legacy = setmetatable({}, { __mode = "k" })
 
 local function allowed(module)
-    return ns.db.settings.tooltips[module] ~= false and not ns.TooltipDeferral(module)
+    return ns.Setting("tooltips", module) ~= false and not ns.TooltipDeferral(module)
 end
 
 local function appendStock(lines, item)

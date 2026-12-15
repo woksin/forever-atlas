@@ -6,7 +6,7 @@ local panel, auctionOpen, bagsChanged, renderedCache, highlighted
 local page = 1
 
 local function enabled()
-    return ns.db and ns.db.settings.auctionPostHelper == true
+    return ns.db and ns.Setting("auctionPostHelper") == true
 end
 
 local function currentCache()
