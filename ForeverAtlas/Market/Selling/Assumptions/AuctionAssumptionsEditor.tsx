@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { RuleHelp } from '../../../RuleHelp/RuleHelp';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
@@ -35,7 +36,7 @@ export const AuctionAssumptionsEditor = withViewModel<AuctionAssumptionsEditorVi
         depositBasisPoints: model === 'vendor-value' ? basisPoints(rate) : 0, flatDepositCopper: model === 'flat' ? Number(flat) : 0,
     }, text.failure);
     return <div className='sell-stack'>
-        <h3 className='sell-heading'>{text.title}</h3>
+        <h3 className='sell-heading'>{text.title}<RuleHelp rule='auction-duration-deposit' /></h3>
         <p className='sell-text'>{text.label}. {text.help}</p>
         <div className='sell-form sell-form--row'>
             <LabeledTextInput label={text.cut} value={cut} onChange={setCut} />

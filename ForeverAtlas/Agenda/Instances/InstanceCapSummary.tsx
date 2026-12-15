@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { RuleHelp } from '../../RuleHelp/RuleHelp';
 import { AtlasLink } from '../../Design/AtlasLink';
 import { type CapEstimate, useInstanceCapText } from './useInstanceCapText';
 import '../agenda.css';
@@ -9,7 +10,7 @@ import '../agenda.css';
 export const InstanceCapSummary = ({ estimate }: { estimate?: CapEstimate | null }) => {
     const cap = useInstanceCapText();
     return <>
-        <p className='agenda-text agenda-text--small'>{cap.range(estimate)}</p>
+        <p className='agenda-text agenda-text--small'>{cap.range(estimate)}<RuleHelp rule='instance-entry-cap' /></p>
         {estimate && <>
             <p className='agenda-text agenda-text--small agenda-secondary'>{cap.counts(estimate)}</p>
             {estimate.scenarios.map(scenario => {
