@@ -4,11 +4,14 @@
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button } from '@cratis/components/Common';
+import { Dropdown } from '@cratis/components/Dropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { Guid } from '@cratis/fundamentals';
 import { SetActivityDuration } from './Adjusting/Adjusting';
 import { SetActivityBookmark } from './Bookmarking/Bookmarking';
 import { DismissActivity } from './Dismissing/Dismissing';
+import type { ActivityDismissalReason } from './Dismissing/ActivityDismissalReason';
+import { dismissalReasonOptions } from './Dismissing/dismissalReasonOptions';
 import { SnoozeActivity } from './Snoozing/Snoozing';
 import { CompleteActivity } from './Completing/Completing';
 import { RestoreActivity } from './Restoring/Restoring';
@@ -20,6 +23,7 @@ import './ActivityActions.css';
 export interface ActivityActionsProps {
     workspaceId: Guid;
     activityKey: string;
+    suggestionTitle: string;
     occurrenceKey: string;
     isBookmarked: boolean;
     /** Called after an action was recorded, so the computed advice is asked for again. */
@@ -28,7 +32,7 @@ export interface ActivityActionsProps {
 
 /** Bookmark, snooze, dismiss and complete for one suggested activity. */
 export const ActivityActions = withViewModel<ActivityActionsViewModel, ActivityActionsProps>(ActivityActionsViewModel, ({ viewModel: actions, props }) => {
-    const { workspaceId, activityKey, occurrenceKey, isBookmarked, onChanged } = props;
+    const { workspaceId, activityKey, suggestionTitle, occurrenceKey, isBookmarked, onChanged } = props;
     const { actions: text } = useTranslation(todayText);
     const [duration] = SetActivityDuration.use();
     const [bookmark] = SetActivityBookmark.use();
@@ -44,7 +48,9 @@ export const ActivityActions = withViewModel<ActivityActionsViewModel, ActivityA
                     onClick={() => actions.toggleBookmark(bookmark, target, isBookmarked)} />
                 <Button size='small' variant='ghost' disabled={actions.busy} label={text.snoozeHour} onClick={() => actions.snooze(snooze, target, 1)} />
                 <Button size='small' variant='ghost' disabled={actions.busy} label={text.snoozeDay} onClick={() => actions.snooze(snooze, target, 24)} />
-                <Button size='small' variant='ghost' disabled={actions.busy} label={text.dismiss} onClick={() => actions.dismiss(dismiss, target)} />
+                <Dropdown<ActivityDismissalReason | null> aria-label={text.notForMe} placeholder={text.notForMe} disabled={actions.busy} value={null}
+                    options={dismissalReasonOptions(text.dismissalReasons)}
+                    onChange={reason => { if (reason != null) actions.dismiss(dismiss, target, reason, suggestionTitle); }} />
             </div>
             <div className='activity-actions__row'>
                 <LabeledTextInput label={text.outcomeLabel} value={actions.outcomeGold} onChange={value => actions.setOutcomeGold(value)} width='240px'

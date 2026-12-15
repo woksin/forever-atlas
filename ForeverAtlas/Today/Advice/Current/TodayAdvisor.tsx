@@ -207,7 +207,7 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
         Math.floor(now.getTime() / 60000),
         revision,
         ...health.data.map(row => `${row.id}:${time(row.lastAttemptAt)}:${row.consecutiveFailures}`).sort(),
-        ...states.data.map(state => `${state.activityKey}:${state.durationMinutes}:${state.isBookmarked}:${state.isDismissed}:${time(state.snoozedUntil)}:${state.completedOccurrence ?? ''}`),
+        ...states.data.map(state => `${state.activityKey}:${state.durationMinutes}:${state.isBookmarked}:${state.isDismissed}:${state.dismissalReason ?? ''}:${time(state.snoozedUntil)}:${state.completedOccurrence ?? ''}`),
         ...preferences.data.map(entry => `p:${time(entry.setAt)}`),
     ].join('|');
     const regenerate = () => { refresh(args); };

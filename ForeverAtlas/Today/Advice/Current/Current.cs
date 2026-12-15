@@ -197,7 +197,7 @@ public record TodayAdvice(
             applied.MaxRisk, [.. applied.AvoidedKinds], [.. applied.PreferredKinds],
             states.GroupBy(state => state.ActivityKey?.Value ?? string.Empty, StringComparer.Ordinal).ToDictionary(
                 group => group.Key,
-                group => new ActivityMark(group.First().IsBookmarked, group.First().IsDismissed, group.First().SnoozedUntil, group.First().CompletedOccurrence?.Value),
+                group => MarkFor(group.First()),
                 StringComparer.Ordinal),
             applied.DemoteContentAffected)
         {
@@ -260,6 +260,9 @@ public record TodayAdvice(
             Objectives.All,
             [.. StatedDefaultsOf(market.HasData, applied.IsSaved)]);
     }
+
+    static ActivityMark MarkFor(ActivityState state) =>
+        new(state.IsBookmarked, state.IsDismissed, state.SnoozedUntil, state.CompletedOccurrence?.Value, state.DismissalReason is not null);
 
     /// <summary>
     /// One sentence for each default that replaced an empty input in the headline, shown beside it.

@@ -13,6 +13,7 @@ import { GoalsPanelViewModel, type GoalValues } from './GoalsPanelViewModel';
 import { Panel } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
+import { DismissedSuggestions } from '../../Actions/Listing/DismissedSuggestions';
 import './GoalsPanel.css';
 
 /** A visible label above a Components number input; blank input reads as 0, like the field it replaces. */
@@ -106,6 +107,7 @@ export const GoalsPanel = withViewModel<GoalsPanelViewModel, GoalsPanelProps>(Go
                 {goals.saving.succeeded && <span role='status' className='goals-panel__caption'>{text.savedNotice}</span>}
                 {goals.saving.errors.map(error => <span key={error} role='alert' className='goals-panel__error'>{error}</span>)}
             </div>
+            <DismissedSuggestions key={workspaceId.toString()} workspaceId={workspaceId} onRestored={onSaved} />
         </Panel>
     );
 });

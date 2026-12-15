@@ -7,6 +7,7 @@ import type { SetActivityDuration } from './Adjusting/Adjusting';
 import type { SetActivityBookmark } from './Bookmarking/Bookmarking';
 import type { CompleteActivity } from './Completing/Completing';
 import type { DismissActivity } from './Dismissing/Dismissing';
+import type { ActivityDismissalReason } from './Dismissing/ActivityDismissalReason';
 import type { SnoozeActivity } from './Snoozing/Snoozing';
 
 const shortestAssumption = 1;
@@ -63,8 +64,12 @@ export class ActivityActionsViewModel {
         });
     }
 
-    dismiss(command: DismissActivity, target: ActivityActionTarget) {
-        return this.run(target, () => this.aim(command, target).execute());
+    dismiss(command: DismissActivity, target: ActivityActionTarget, reason: ActivityDismissalReason, suggestionTitle: string) {
+        return this.run(target, () => {
+            this.aim(command, target).reason = reason;
+            command.suggestionTitle = suggestionTitle;
+            return command.execute();
+        });
     }
 
     complete(command: CompleteActivity, target: ActivityActionTarget, occurrenceKey: string) {
