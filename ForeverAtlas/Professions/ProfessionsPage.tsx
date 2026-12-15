@@ -2,6 +2,8 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { Tabs } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
@@ -9,6 +11,7 @@ import { useMessageFormat } from '../Localization/useMessageFormat';
 import { professionsText } from './professionsText';
 import { MatrixCharacter, MatrixForWorkspace, MatrixProfession, ProfessionMatrix } from './Matrix/Overview/Overview';
 import { ManualProfessionForm } from './Matrix/ManualEntry/ManualProfessionForm';
+import { ProfessionCoverage } from './Matrix/Coverage';
 import { SpecializationNote } from './Specializations/Recording/SpecializationNote';
 import { UnlearnReview } from './Specializations/UnlearnReview/UnlearnReview';
 import { RecipeTable } from './Recipes/MarkKnown/RecipeTable';
@@ -170,10 +173,22 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
 export const ProfessionsPage = () => {
     const { page: text } = useTranslation(professionsText);
     const { selected, isLoading } = useSelectedWorkspace();
+    const [params, setParams] = useSearchParams();
+    const tab = params.get('tab') === 'coverage' ? 'coverage' : 'skills';
+    const open = (value: string) => setParams(previous => {
+        const next = new URLSearchParams(previous);
+        next.set('tab', value);
+        return next;
+    });
     return (
         <section className='professions-section'>
             <h1 className='professions-title'>{text.title}</h1>
-            {selected ? <ProfessionsView key={selected.id.toString()} workspaceId={selected.id} /> : <p className='professions-text professions-text--secondary'>{isLoading ? text.loading : text.noWorkspace}</p>}
+            {selected ? (
+                <Tabs value={tab} onChange={open} aria-label={text.sections} tabs={[
+                    { id: 'skills', label: text.skillsTab, content: tab === 'skills' ? <ProfessionsView key={selected.id.toString()} workspaceId={selected.id} /> : null },
+                    { id: 'coverage', label: text.coverageTab, content: tab === 'coverage' ? <ProfessionCoverage key={selected.id.toString()} workspaceId={selected.id} /> : null },
+                ]} />
+            ) : <p className='professions-text professions-text--secondary'>{isLoading ? text.loading : text.noWorkspace}</p>}
         </section>
     );
 };
