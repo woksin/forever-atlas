@@ -39,6 +39,16 @@ export const dataQualityText = defineTranslations('en', {
     possibleSame: 'Possibly the same character: {earlier} and {later}',
     possibleSameDetails: '{earlier} was last observed before {later} first appeared, on the same account with the same class. Nothing is linked until you confirm it. Link them so history, goals and pins follow the character, or dismiss the suggestion.',
     openIdentity: 'Review character links',
+    caveat: {
+        unmapped: 'Not mapped',
+        unmappedWhy: 'Region, ruleset or faction is missing for this character, so its data may not be grouped correctly. Set it in Settings.',
+        missingSection: 'Missing data',
+        missingSectionWhy: 'At least one section has no usable observation, so numbers here may be incomplete. See the data-quality inbox.',
+        staleSection: 'Stale data',
+        staleSectionWhy: 'At least one section is older than the freshness limit, so numbers here may be out of date. See the data-quality inbox.',
+        unknownIds: 'Unknown IDs',
+        unknownIdsWhy: 'Some item, quest or faction IDs for this character are not in the local catalog, so some names may be missing. See the data-quality inbox.',
+    },
 }, {
     nb: {
         title: 'Innboks for datakvalitet',
@@ -76,5 +86,15 @@ export const dataQualityText = defineTranslations('en', {
         possibleSame: 'Muligens samme figur: {earlier} og {later}',
         possibleSameDetails: '{earlier} ble sist observert før {later} dukket opp, på samme konto og med samme klasse. Ingenting kobles før du bekrefter det. Koble dem, slik at historikk, mål og festinger følger figuren, eller avvis forslaget.',
         openIdentity: 'Se gjennom figurkoblinger',
+        caveat: {
+            unmapped: 'Ikke tilordnet',
+            unmappedWhy: 'Region, regelsett eller fraksjon mangler for denne figuren, så dataene kan bli feil gruppert. Sett det i Innstillinger.',
+            missingSection: 'Manglende data',
+            missingSectionWhy: 'Minst én seksjon har ingen brukbar observasjon, så tallene her kan være ufullstendige. Se innboksen for datakvalitet.',
+            staleSection: 'Utdaterte data',
+            staleSectionWhy: 'Minst én seksjon er eldre enn ferskhetsgrensen, så tallene her kan være utdaterte. Se innboksen for datakvalitet.',
+            unknownIds: 'Ukjente ID-er',
+            unknownIdsWhy: 'Noen gjenstands-, oppdrags- eller fraksjons-ID-er for denne figuren finnes ikke i den lokale katalogen, så noen navn kan mangle. Se innboksen for datakvalitet.',
+        },
     },
 });
