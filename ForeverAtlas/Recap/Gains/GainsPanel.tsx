@@ -12,6 +12,7 @@ import { fillTemplate } from '../../Localization/fillTemplate';
 import { GainsBetweenDates } from './Gains';
 import type { CharacterGains } from './Gains';
 import type { ObservedChange } from './GainsComparison';
+import { ObservedCollectionKind } from './ObservedCollectionKind';
 import { gainsText } from './gainsText';
 import '../Scorecard/ScorecardPanel.css';
 
@@ -45,6 +46,15 @@ export const GainsPanel = ({ workspaceId, timeZone, now }: { workspaceId: Guid; 
                 <td>{change(value, change => (format === formatCopper ? formatSignedCopper(change, true, locale) : signed(change)))}</td>
             </tr>
         );
+        const section = (label: string, rows: { label: string; value: ObservedChange }[]) => rows.length === 0
+            ? <tr><th scope='row'>{label}</th><td colSpan={3}>{text.notObserved}</td></tr>
+            : rows.map(entry => row(entry.label, entry.value, value => value.toLocaleString(locale)));
+        const collectionLabels: Record<ObservedCollectionKind, string> = {
+            [ObservedCollectionKind.mounts]: text.mounts,
+            [ObservedCollectionKind.companions]: text.companions,
+            [ObservedCollectionKind.titles]: text.titles,
+            [ObservedCollectionKind.toys]: text.toys,
+        };
         const reputation = character.reputation;
         return (
             <div className='scorecard-scroll' key={character.id.toString()}>
@@ -71,6 +81,12 @@ export const GainsPanel = ({ workspaceId, timeZone, now }: { workspaceId: Guid; 
                                             ? text.notObserved
                                             : faction.change === undefined || faction.change === null ? text.noChange : signed(faction.change)}</td>
                                     </tr>))}
+                        {section(text.professions, character.professions.map(profession => ({
+                            label: fillTemplate(text.professionSkill, { name: profession.name }), value: profession.skill,
+                        })))}
+                        {section(text.collections, character.collections.map(collection => ({
+                            label: collectionLabels[collection.kind], value: collection.count,
+                        })))}
                     </tbody>
                 </table>
             </div>
