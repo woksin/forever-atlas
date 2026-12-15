@@ -208,3 +208,5 @@ ns.Capability("recipeCooldowns", function()
     return ns.Api(C_TradeSkillUI, "GetRecipeCooldown", GetTradeSkillCooldown) or type(GetCraftCooldown) == "function"
 end)
 ns.Observe("professions", capture, "TRADE_SKILL_SHOW", "TRADE_SKILL_UPDATE", "TRADE_SKILL_LIST_UPDATE", "CRAFT_SHOW", "CRAFT_UPDATE", "SKILL_LINES_CHANGED")
+ns.GateScan("professions", function() return tradeOpen or craftOpen end,
+    "TRADE_SKILL_CLOSE", "CRAFT_CLOSE", "PLAYER_ENTERING_WORLD")

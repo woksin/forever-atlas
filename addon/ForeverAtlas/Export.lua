@@ -9,7 +9,7 @@ function ns.Export()
     ns.QueueCategory("pvpProgress")
     ns.QueueCategory("watchedQuests")
     ns.QueueCategory("repeatableQuests")
-    ns.Flush()
+    -- Seal the available observations; queued refreshes can still complete before logout.
     if not ns.SealExport(true) then
         ns.Report(ns.L.chat.noExport)
         return
@@ -38,7 +38,6 @@ function ns.Status()
 end
 
 ns.On("PLAYER_LOGOUT", function()
-    ns.Flush()
     if ns.SuspendSession then ns.SuspendSession() end
     ns.CaptureAddonCost()
     ns.SealExport(false)

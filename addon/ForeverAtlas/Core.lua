@@ -1,6 +1,5 @@
 local addonName, ns = ...
-local handlers, observers, pending = {}, {}, {}
-local scheduled = false
+local handlers = {}
 
 function ns.IsSecret(value)
     if type(issecretvalue) == "function" then
@@ -90,46 +89,6 @@ end
 
 function ns.ObserveEvent(name, event, handle)
     ns.On(event, function(...) ns.RunObserver(name, handle, ...) end)
-end
-
-function ns.Flush()
-    local queued = pending
-    pending, scheduled = {}, false
-    if not ns.db then return end
-    for _, observer in ipairs(observers) do
-        if queued[observer.capture] and ns.Enabled(observer.category) then
-            ns.RunObserver(observer.name, observer.capture)
-        end
-    end
-    pcall(ns.FlushObserverErrors)
-    if ns.RefreshUI then ns.RefreshUI() end
-end
-
-local function queue(capture)
-    pending[capture] = true
-    if scheduled then return end
-    local queued = pending
-    scheduled = ns.Call(ns.Api(C_Timer, "After"), 0.35, function()
-        if queued == pending then ns.Flush() end
-    end)
-    if not scheduled then ns.Flush() end
-end
-
-function ns.ObserveAs(name, category, capture, ...)
-    table.insert(observers, { name = name, category = category, capture = capture })
-    for _, event in ipairs({ ... }) do
-        ns.ObserveEvent(name, event, function() queue(capture) end)
-    end
-end
-
-function ns.Observe(category, capture, ...)
-    ns.ObserveAs(category, category, capture, ...)
-end
-
-function ns.QueueCategory(category)
-    for _, observer in ipairs(observers) do
-        if observer.category == category then queue(observer.capture) end
-    end
 end
 
 local capabilities = {}

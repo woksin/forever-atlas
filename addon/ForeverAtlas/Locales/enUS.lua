@@ -28,6 +28,7 @@ ns.L = {
         notSaved = "No addon cost reading was saved.", unknown = "unknown",
         row = "Partial, unverified reading: cached memory %s; cached total CPU %s; SavedVariables estimate %s.",
         verdict = "Is Atlas slowing the game down? Unknown. These numbers alone cannot tell.",
+        scans = "Scans this session: %d deferred, %d dropped (not observed), %d run.",
     },
     repeatableQuests = {
         help = "Unverified assumptions: /fatlas repeatable ID daily|weekly COPPER|- REP|- flag|noflag. Use flag only if you expect the completion flag to reset. Remove: /fatlas repeatable remove ID.",
