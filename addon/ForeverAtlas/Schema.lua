@@ -192,6 +192,7 @@ end
 function ns.Reset()
     local now = ns.Now()
     if not now then return end
+    ns.ClearScanQueue()
     local settings = ns.db.settings
     settings.clearedAuctionInvoices = nil
     ForeverAtlasDB = newDatabase(now)
@@ -208,5 +209,5 @@ function ns.Reset()
     for _, category in ipairs({ "bags", "equipment", "itemSetProgress", "money", "hearth", "currencies", "stats", "quests", "mounts", "companions", "titles", "toys", "talents", "specSnapshot", "reputation", "lockouts", "worldBuffs", "activeBuffs", "clientBuild", "realmClock", "foreverProgression" }) do
         ns.QueueCategory(category)
     end
-    ns.Flush()
+    if ns.RefreshUI then ns.RefreshUI() end
 end

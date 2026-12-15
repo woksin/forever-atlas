@@ -40,12 +40,12 @@ end
 function ns.PauseSession()
     local session = ns.ActiveSession()
     if not session or not session.runningSince then return end
-    ns.Flush()
+    ns.FlushScans(false)
     ns.SuspendSession()
 end
 
 local function begin(session, now)
-    ns.Flush()
+    ns.FlushScans(false)
     ns.ResetSession()
     session.lootCapture = session.lootCapture or { partial = session.elapsedSeconds > 0 or #session.loot > 0, unverified = true }
     session.runningSince = now
@@ -70,7 +70,7 @@ end
 function ns.EndSession()
     local session, now = ns.ActiveSession(), ns.Now()
     if not session or not now then return end
-    ns.Flush()
+    ns.FlushScans(false)
     ns.SuspendSession()
     session.endedAt = now
     local sessions = ns.db.sessions

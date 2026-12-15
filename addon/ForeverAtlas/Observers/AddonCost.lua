@@ -27,9 +27,14 @@ end
 function ns.ReportAddonCost()
     local text = ns.L.addonCost
     local reading = ns.CaptureAddonCost()
-    if not reading then ns.Report(text.notSaved); return end
+    if not reading then
+        ns.Report(text.notSaved)
+        ns.ReportScanCounts()
+        return
+    end
     local function display(value, format) return value and string.format(format, value) or text.unknown end
     ns.Report(string.format(text.row, display(reading.memoryKiB, "%.2f KiB"),
         display(reading.cpuMilliseconds, "%.2f ms"), display(reading.savedVariablesEstimatedBytes, "%.0f B")))
     ns.Report(text.verdict)
+    ns.ReportScanCounts()
 end

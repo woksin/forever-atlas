@@ -96,9 +96,10 @@ local function read(capture)
     return answered and "answered" or "empty"
 end
 
-ns.ObserveEvent("eventCalendar", "PLAYER_LOGIN", function()
+-- The diagnostics can sample availability even when calendar collection is off.
+ns.ObserveAs(category, "identity", function()
     local capture = ns.Enabled(category)
     if capture or ns.Enabled("apiCapabilities") then
         ns.NoteApiCapability("calendar", read(capture))
     end
-end)
+end, "PLAYER_LOGIN")

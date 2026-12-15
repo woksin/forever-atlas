@@ -62,3 +62,4 @@ end
 
 ns.Capability("mail", function() return type(GetInboxNumItems) == "function" and type(GetInboxItem) == "function" end)
 ns.Observe("mail", capture, "MAIL_INBOX_UPDATE")
+ns.GateScan("mail", function() return open and ready end, "MAIL_CLOSED", "PLAYER_ENTERING_WORLD")

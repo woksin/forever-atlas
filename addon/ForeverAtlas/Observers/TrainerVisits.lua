@@ -43,10 +43,10 @@ ns.Capability(category, function()
     return ns.Value(GetNumTrainerServices, "function") and ns.Value(GetTrainerServiceInfo, "function")
 end)
 -- Read while the client's trainer indices still refer to the opened trainer. Never change the filters.
-ns.On("TRAINER_SHOW", function()
+ns.ObserveEvent(category, "TRAINER_SHOW", function()
     openTrainer = ns.Enabled(category) and ns.Plain(ns.Read(UnitName, "string", "npc"), 128) or nil
-    capture()
 end)
 ns.On("TRAINER_CLOSED", function() openTrainer = nil end)
 ns.On("PLAYER_ENTERING_WORLD", function() openTrainer = nil end)
-ns.Observe(category, capture, "TRAINER_UPDATE")
+ns.Observe(category, capture, "TRAINER_SHOW", "TRAINER_UPDATE")
+ns.GateScan(category, function() return openTrainer ~= nil end, "TRAINER_CLOSED", "PLAYER_ENTERING_WORLD")
