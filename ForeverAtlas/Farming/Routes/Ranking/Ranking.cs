@@ -34,7 +34,8 @@ public record FarmRouteRanking(
     string CatalogVersion,
     bool IsSyntheticFixture,
     DateTimeOffset? RateWindowStart = null,
-    DateTimeOffset? RateWindowEnd = null)
+    DateTimeOffset? RateWindowEnd = null,
+    IEnumerable<string>? StatedDefaults = null)
 {
     public static ISubject<IEnumerable<FarmRouteRanking>> RankingForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId)
@@ -68,6 +69,20 @@ public static class FarmRouteLearning
             .Select(route => Estimate(route, [.. measured[route.Id]]))
             .OrderByDescending(ranking => ranking.EstimateCopperPerHour)
             .Select((ranking, index) => ranking with { Rank = index + 1 })];
+    }
+
+    // One sentence for each default that replaced an empty input in this route's estimate.
+    internal static IEnumerable<string> StatedDefaultsOf(int ratedSessions, bool anyRealizedFallback)
+    {
+        if (ratedSessions == 0)
+        {
+            yield return "With no measured session for this route, its catalog benchmark rate counts.";
+        }
+
+        if (anyRealizedFallback)
+        {
+            yield return "A session whose loot could not all be valued counts at its realized rate, which is a lower bound.";
+        }
     }
 
     static FarmRouteRanking Estimate(FarmRoute route, FarmSessionView[] sessions)
@@ -104,7 +119,8 @@ public static class FarmRouteLearning
             FarmRouteCatalog.Version,
             true,
             rated.Min(session => (DateTimeOffset?)session.StartedAt),
-            rated.Max(session => session.EndedAt));
+            rated.Max(session => session.EndedAt),
+            [.. StatedDefaultsOf(rates.Length, rated.Any(session => session.ExpectedCopperPerHour is null))]);
     }
 
     static FarmRankingConfidence ConfidenceFor(int samples) => samples switch
