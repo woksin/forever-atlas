@@ -268,7 +268,7 @@ public record TodayAdvice(
     {
         if (!hasMarketData)
         {
-            yield return "With no auction scan, crafts are valued at vendor prices.";
+            yield return "With no auction scan, auction prices stay unknown and crafts are compared against vendor prices only.";
         }
 
         if (!preferencesSaved)
