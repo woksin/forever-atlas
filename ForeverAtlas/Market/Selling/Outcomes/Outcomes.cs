@@ -148,14 +148,14 @@ public record AuctionOutcomeHistory(int WindowDays, int MinimumOutcomes, Observe
             .Concat(invoices.Select(row => (row.ItemName, row.ItemId?.Value)))
             .Concat(returns.Select(row => (row.ItemName, row.ItemId))));
 
-    static Dictionary<string, int> IdsByName(IEnumerable<(string? ItemName, int? ItemId)> rows) => rows
+    internal static Dictionary<string, int> IdsByName(IEnumerable<(string? ItemName, int? ItemId)> rows) => rows
         .Where(row => row.ItemId is not null && !string.IsNullOrWhiteSpace(row.ItemName))
         .GroupBy(row => NameKey(row.ItemName))
         .Select(group => (group.Key, Ids: group.Select(row => row.ItemId!.Value).Distinct().Take(2).ToArray()))
         .Where(group => group.Ids.Length == 1)
         .ToDictionary(group => group.Key, group => group.Ids[0]);
 
-    static string NameKey(string? name) => name?.Trim().ToUpperInvariant() ?? string.Empty;
+    internal static string NameKey(string? name) => name?.Trim().ToUpperInvariant() ?? string.Empty;
 
     static ItemIdentity Identify(Observation row, IReadOnlyDictionary<string, int> names)
     {

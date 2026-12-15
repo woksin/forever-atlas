@@ -1,0 +1,37 @@
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const listingReviewText = defineTranslations('en', {
+    title: 'Listing outcome review',
+    note: 'Confirmed posts matched to observed auction mail, not proof of individual outcomes or a forecast. Duration and ask rows are separate views of the same listings.',
+    empty: 'No confirmed auction posts to review yet.',
+    listing: 'Item and character',
+    group: 'Posting setup',
+    outcomes: 'Observed outcomes',
+    pattern: 'Observed pattern',
+    duration: '{hours}h duration',
+    below: 'Below competing ask',
+    at: 'Within 2% of competing ask',
+    above: 'Above competing ask',
+    noMarket: 'No market seen',
+    counts: '{sold} sold · {expired} expired · {cancelled} cancelled · {unknown} unknown · {active} still active',
+    tooFew: 'Too few listings',
+    soldOf: '{sold} of {settled} settled listings sold',
+}, {
+    nb: {
+        title: 'Utfall for auksjoner',
+        note: 'Bekreftede auksjoner kobles til observert auksjonspost. Koblingen bekrefter ikke enkeltutfall og er ingen prognose. Varighet og pris viser de samme auksjonene på to måter.',
+        empty: 'Ingen bekreftede auksjoner å gjennomgå ennå.',
+        listing: 'Gjenstand og karakter',
+        group: 'Auksjonsvilkår',
+        outcomes: 'Observerte utfall',
+        pattern: 'Observert mønster',
+        duration: '{hours} t varighet',
+        below: 'Under konkurrerende pris',
+        at: 'Innenfor 2 % av konkurrerende pris',
+        above: 'Over konkurrerende pris',
+        noMarket: 'Ingen markedspris observert',
+        counts: '{sold} solgt · {expired} utløpt · {cancelled} avbrutt · {unknown} ukjent · {active} fortsatt aktive',
+        tooFew: 'For få auksjoner',
+        soldOf: '{sold} av {settled} avsluttede auksjoner ble solgt',
+    },
+});
