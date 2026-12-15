@@ -3,6 +3,7 @@
 
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import { Message } from '@cratis/components/Display';
+import { BestUsePanel } from './BestUse/BestUsePanel';
 import { useSelectedMarket } from './useSelectedMarket';
 import { useMarketFormat } from './useMarketFormat';
 import { CrossMarketPanel } from './Prices/CrossMarket/CrossMarketPanel';
@@ -48,6 +49,8 @@ export const MarketItemPage = () => {
                     <ItemPriceBands key={`price-bands:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
                 </>
             )}
+            {itemId > 0 && itemId <= 2147483647 && workspace && market && <BestUsePanel
+                key={`best-use:${workspace.id}:${market.key}:${itemId}`} workspaceId={workspace.id} marketKey={market.key} itemId={itemId} />}
             {itemId > 0 && itemId <= 2147483647 && workspace && <CrossMarketPanel
                 key={`cross-market:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />}
             {itemId > 0 && market && (
