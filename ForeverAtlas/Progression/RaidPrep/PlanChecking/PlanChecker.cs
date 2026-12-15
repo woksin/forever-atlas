@@ -30,12 +30,13 @@ internal static class PlanChecker
         var complete = evidence.All(stock => stock?.IsComplete == true);
         long? held = fresh > 0 || complete ? fresh : null;
         var market = ActionForItem(requirement.ItemId);
+        // A fresh positive count is a lower bound, so it can cover a need even in a partial snapshot.
+        if (fresh >= needed) return null;
+        // Held stock proves coverage on its own; an unobserved catalog item only blocks a shortage verdict.
         var unobservedItem = requirement.StockItemIds.FirstOrDefault(id => !catalog.ContainsKey(id));
         if (unobservedItem > 0)
             return new(PlanCheckKind.CannotCheck, requirement.ItemId, requirement.ItemName, needed, held,
                 ActionForItem(unobservedItem), PlanCheckReason.ItemNotObserved);
-        // A fresh positive count is a lower bound, so it can cover a need even in a partial snapshot.
-        if (fresh >= needed) return null;
         if (!complete)
             return new(PlanCheckKind.CannotCheck, requirement.ItemId, requirement.ItemName, needed, held,
                 new(PlanCheckActionCode.ReviewInventory, characterId.Value.ToString()), PlanCheckReason.StockNotConfirmed);
