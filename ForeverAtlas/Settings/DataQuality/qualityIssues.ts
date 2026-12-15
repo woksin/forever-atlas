@@ -22,6 +22,7 @@ export const mappingIssues = (gaps: MappingGap[], { text, fill }: IssueFormat): 
         description: text.mapCharacter,
         action: text.openMapping,
         path: '/settings#sources',
+        subject: { characterId: character.characterId.toString(), caveat: 'unmapped' as const },
     }));
 
 /** Suggested identity links (ADR 0160). The inbox only points at the review; a link is confirmed there, never here. */
@@ -51,6 +52,7 @@ export const coverageIssues = (gaps: CoverageGap[], coverage: CoverageText, { te
             ].join(' '),
             action: text.openCoverage,
             path: '/settings/coverage',
+            subject: { characterId: gap.characterId.toString(), caveat: gap.missing ? 'missingSection' as const : 'staleSection' as const },
         };
     });
 
@@ -58,7 +60,7 @@ export const catalogIssues = (gaps: CatalogGap[], { text, fill }: IssueFormat): 
     gaps.map(({ kind, characterId, name, ids: { count, sample } }) => {
         const summary = fill(count > sample.length ? text.sampleIds : text.ids, { ids: sample.join(', '), count });
         const label = kind === 'itemIds' ? text.itemIds : kind === 'questIds' ? text.questIds : text.factionIds;
-        const base = { id: `${kind}:${characterId}`, title: fill(label, { character: name }) };
+        const base = { id: `${kind}:${characterId}`, title: fill(label, { character: name }), subject: { characterId: characterId.toString(), caveat: 'unknownIds' as const } };
         return kind === 'itemIds'
             ? { ...base, description: fill(text.withGuidance, { summary, guidance: text.refreshItems }), action: text.openImport, path: '/settings#import-atlas' }
             : { ...base, description: fill(text.withGuidance, { summary, guidance: text.reviewCatalog }), action: text.openCharacter, path: `/characters/${characterId}` };

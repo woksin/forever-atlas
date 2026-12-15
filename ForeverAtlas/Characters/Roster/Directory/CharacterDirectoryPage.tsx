@@ -17,6 +17,7 @@ import { CharacterRolesEditor } from '../Roles/CharacterRolesEditor';
 import { characterRolesText } from '../Roles/characterRolesText';
 import { roleOptions } from '../Roles/roleOptions';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
+import { CharacterCaveats } from '../../../Design/CaveatChip';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRelative, isStale } from '../../../Design/format';
@@ -50,6 +51,7 @@ const DirectoryRows = ({ rows, selection }: { rows: readonly CharacterDirectoryE
                     <div className='directory-card__header'>
                         <span className='directory-card__name'>{c.name}</span>
                         {isStale(c.lastObservedAt) && <Tag severity='warn' value={text.stale} />}
+                        <CharacterCaveats characterId={c.id.toString()} />
                     </div>
                     <span className='directory-card__text directory-card__text--secondary'>{c.level ?? text.unknown} · {c.class ?? text.unknown} · {c.faction ?? text.unknown}</span>
                     <span className='directory-card__caption'>{c.region} · {c.ruleset} · {formatRelative(c.lastObservedAt, undefined, format.locale)}</span>
@@ -70,7 +72,7 @@ const DirectoryRows = ({ rows, selection }: { rows: readonly CharacterDirectoryE
                 {rows.map(c => (
                     <tr key={c.id.toString()} className='directory-row' tabIndex={0} onClick={() => navigate(`/characters/${c.id}`)} onKeyDown={e => { if ((e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget) { e.preventDefault(); navigate(`/characters/${c.id}`); } }}>
                         <td className='directory-table__select'>{checkbox(c)}</td>
-                        <th scope='row'>{c.name}</th>
+                        <th scope='row'>{c.name} <CharacterCaveats characterId={c.id.toString()} /></th>
                         <td>{labels(c.roles) || '—'}</td>
                         <td>{c.class ?? text.unknown}</td>
                         <td>{c.level ?? text.unknown}</td>
