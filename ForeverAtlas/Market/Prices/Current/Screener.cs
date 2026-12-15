@@ -24,10 +24,14 @@ public record ScreenerPrice(
     public int? CatalogQuality { get; init; }
     public bool PageHasNext { get; init; }
 
+    /// <summary>How far the ask is under the reference, in percent of the reference. Absent without a listed ask or a settled reference.</summary>
+    public double? DiscountPercent => AskCopper is > 0 && ReferenceCopper is > 0
+        ? (double)(ReferenceCopper.Value - AskCopper.Value) / ReferenceCopper.Value * 100 : null;
+
     public static ISubject<IEnumerable<ScreenerPrice>> ScreenerPricesInWorkspace(
         WorkspaceId workspaceId, MarketKey marketKey, IReadModels models, ScreenerPriceView view,
         int? offset = null, int? limit = null, string? category = null,
-        string? term = null, bool? onlyListed = null, double? staleHours = null, bool? useCatalogNames = null, string? locale = null,
+        string? term = null, bool? onlyListed = null, double? staleHours = null, bool? useCatalogNames = null, string? locale = null, double? minDiscountPercent = null,
         TimeProvider? clock = null, IQueryContextManager? context = null)
     {
         var sorting = context?.Current?.Sorting ?? Sorting.None;
@@ -52,7 +56,8 @@ public record ScreenerPrice(
                 var search = (term ?? string.Empty).Trim();
                 if (search.Length > 128) search = search[..128];
                 var page = new ScreenerPage(Math.Max(offset ?? 0, 0), Math.Clamp(size, 1, 200), sorting,
-                    category, search, onlyListed == true, staleHours, locale is "nb" or "nb-NO", clock ?? TimeProvider.System);
+                    category, search, onlyListed == true, staleHours, locale is "nb" or "nb-NO", clock ?? TimeProvider.System,
+                    minDiscountPercent is { } minimum && double.IsFinite(minimum) ? minimum : null);
                 return prices.CombineLatest(watched, names, (rows, watchlist, catalog) => page.Read(rows, watchlist, catalog));
             })
             .Switch().AsLiveQuery();
@@ -86,7 +91,7 @@ public record ScreenerAsk(long Copper, DateTimeOffset ObservedAt);
 
 // Look one row ahead to signal another page without changing the existing collection response.
 internal sealed record ScreenerPage(int Offset, int Limit, Sorting Sorting, string? Category,
-    string Term, bool OnlyListed, double? StaleHours, bool IsNorwegian, TimeProvider Clock)
+    string Term, bool OnlyListed, double? StaleHours, bool IsNorwegian, TimeProvider Clock, double? MinDiscountPercent = null)
 {
     bool Descending => Sorting.Direction == SortDirection.Descending;
 
@@ -94,7 +99,8 @@ internal sealed record ScreenerPage(int Offset, int Limit, Sorting Sorting, stri
     {
         var cutoff = StaleHours is { } hours && double.IsFinite(hours)
             ? Clock.GetUtcNow().AddHours(-Math.Clamp(Math.Truncate(hours), 0, 2 * StalenessLimits.MarketStale.TotalHours)) : DateTimeOffset.MinValue;
-        var matches = rows.Where(price => MatchesCategory(price, watched) && (!OnlyListed || price.AskCopper is not null) && price.ObservedAt >= cutoff)
+        var matches = rows.Where(price => MatchesCategory(price, watched) && (!OnlyListed || price.AskCopper is not null) && price.ObservedAt >= cutoff &&
+                (MinDiscountPercent is not { } minimum || price.DiscountPercent >= minimum))
             .Select(price => WithCatalogName(price, names))
             .Where(price => Term.Length == 0 || price.ItemName.Contains(Term, StringComparison.OrdinalIgnoreCase) ||
                 Term == price.ItemId.ToString(CultureInfo.InvariantCulture));
@@ -108,6 +114,7 @@ internal sealed record ScreenerPage(int Offset, int Limit, Sorting Sorting, stri
             nameof(ScreenerPrice.SpreadCopper) => Sort(matches, price => price.SpreadCopper),
             nameof(ScreenerPrice.Change24hPercent) => Sort(matches, price => price.Change24hPercent),
             nameof(ScreenerPrice.Change7dPercent) => Sort(matches, price => price.Change7dPercent),
+            nameof(ScreenerPrice.DiscountPercent) => Sort(matches, price => price.DiscountPercent),
             nameof(ScreenerPrice.VolatilityPercent) => Sort(matches, price => price.VolatilityPercent),
             nameof(ScreenerPrice.ObservedAt) => Descending ? matches.OrderByDescending(price => price.ObservedAt) : matches.OrderBy(price => price.ObservedAt),
             _ => Descending ? matches.OrderByDescending(price => price.ItemName, nameOrder) : matches.OrderBy(price => price.ItemName, nameOrder)

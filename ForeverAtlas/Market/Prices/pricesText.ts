@@ -22,6 +22,21 @@ export const pricesText = defineTranslations('en', {
             recipe: 'Recipes',
         },
         viewsLabel: 'Screener views',
+        presets: {
+            label: 'Market presets',
+            active: 'Preset: {name}',
+            clear: 'Clear preset',
+            saveAsView: 'Copy into a saved view',
+            rule: 'Rule: {rule}',
+            belowUsual: {
+                name: 'Below usual price',
+                rule: 'The lowest ask is at least 10% under the reference, from items with a reference price. Biggest discount first, across all pages.',
+            },
+            movedThisWeek: {
+                name: 'Moved most this week',
+                rule: 'Sorted by the 7-day change in the median price, rises first. Says nothing about how fast items sell.',
+            },
+        },
         watchlistTab: '{label} ({count})',
         search: 'Search by name or item id',
         onlyListed: 'Only items with an ask',
@@ -172,6 +187,21 @@ export const pricesText = defineTranslations('en', {
                 recipe: 'Oppskrifter',
             },
             viewsLabel: 'Visninger i oversikten',
+            presets: {
+                label: 'Markedsforvalg',
+                active: 'Forvalg: {name}',
+                clear: 'Fjern forvalg',
+                saveAsView: 'Kopier til en lagret visning',
+                rule: 'Regel: {rule}',
+                belowUsual: {
+                    name: 'Under vanlig pris',
+                    rule: 'Laveste salgspris er minst 10 % under referansen, fra varer med referansepris. Største rabatt først, på tvers av alle sider.',
+                },
+                movedThisWeek: {
+                    name: 'Mest endret denne uken',
+                    rule: 'Sortert etter 7-dagers endring i medianprisen, økninger først. Sier ingenting om hvor raskt varer selges.',
+                },
+            },
             watchlistTab: '{label} ({count})',
             search: 'Søk etter navn eller vare-ID',
             onlyListed: 'Bare varer med salgspris',
