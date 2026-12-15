@@ -12,6 +12,7 @@ import { ScreenerPrice, ScreenerPricesInWorkspace } from '../../Prices/Current/S
 import { LootHistoryLink } from '../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
 import { useMarketFormat } from '../../useMarketFormat';
 import { wantedText } from '../wantedText';
+import { absenceEvidence } from '../lastSeen';
 import '../Watchlist.css';
 import { WantedItemStatus } from './ListingWantedItems';
 
@@ -29,12 +30,18 @@ interface WantedMarketRowsProps {
     selection: { has: (id: string) => boolean; toggle: (id: string) => void };
 }
 
-const ObservedAsk = ({ observation, targetCopper }: { observation?: ScreenerPrice; targetCopper?: number }) => {
+const ObservedAsk = ({ observation, targetCopper, marketKnown = true }: { observation?: ScreenerPrice; targetCopper?: number; marketKnown?: boolean }) => {
     const text = useTranslation(wantedText);
-    const { format, price } = useMarketFormat();
+    const { format, price, dateTime } = useMarketFormat();
     const ask = observation?.askCopper;
+    const evidence = marketKnown ? absenceEvidence(observation) : { kind: 'listed' as const };
+    const absence = evidence.kind === 'never' ? text.neverSeen
+        : evidence.kind === 'absent' ? (evidence.lastSeen
+            ? format.fill(text.notListedLastSeen, { time: dateTime(evidence.scannedAt), date: dateTime(evidence.lastSeen.at), price: price(evidence.lastSeen.copper) })
+            : format.fill(text.notListed, { time: dateTime(evidence.scannedAt) }))
+            : undefined;
     return <div className='watchlist-inline'>
-        <span>{ask == null ? text.unknownAsk : format.fill(text.ask, { price: price(ask) })}</span>
+        <span>{absence ?? (ask == null ? text.unknownAsk : format.fill(text.ask, { price: price(ask) }))}</span>
         {observation && <>
             <small>{format.fill(text.source, { provider: observation.providerId })}</small>
             <FreshnessChip observedAt={observation.observedAt} factType={observation.factType} />
@@ -70,7 +77,7 @@ export const WantedMarketRows = ({ workspaceId, marketKey, rows, names, isDemo, 
                     </div>
                     {marketKey ? <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                         <ObservedAsk observation={prices.get(itemId)} targetCopper={targetCopper} />
-                    </QueryState> : <ObservedAsk />}
+                    </QueryState> : <ObservedAsk marketKnown={false} />}
                     {note && <span className='watchlist-card__note'>{note}</span>}
                 </div>
                 <div className='watchlist-card__actions'>
