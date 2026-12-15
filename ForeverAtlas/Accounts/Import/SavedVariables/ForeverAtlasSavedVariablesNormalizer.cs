@@ -501,7 +501,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
                 _ => throw record.Invalid("kind", "must be expired or cancelled")
             },
             record.OptionalText("itemName"), record.OptionalInt32("itemId"),
-            record.Timestamp("firstSeenAt"), record.Timestamp("expiresAt"));
+            record.Timestamp("firstSeenAt"), record.Timestamp("expiresAt"), record.OptionalInt32("quantity"));
         return observed.IsValid() ? observed : throw record.Invalid("id", "is not a valid auction return");
     }
 

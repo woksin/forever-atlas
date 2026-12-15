@@ -44,6 +44,7 @@ using ForeverAtlas.Workshop.Crafting.VendorSightings;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.OwnTransfers;
+using ForeverAtlas.Market.Auctions.ListingReview;
 using ForeverAtlas.Market.Deals.Preferences;
 using ForeverAtlas.Market.Opportunities.Plans.Linking;
 using ForeverAtlas.Market.Opportunities.Plans;
@@ -144,6 +145,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterWatchedQuests>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         // Currency balances, roles and gold reserves are part of CharacterDetail; include rows missing a directory entry.
         .. await Ids<CharacterDetail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
+        .. await Ids<ConfirmedAuctionPosts>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<CharacterPreparation>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<CharacterAddonCost>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<RestockHistory>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),

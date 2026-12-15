@@ -58,10 +58,12 @@ local function readReturn(mail, subject, canReply, expired, cancelled)
     local isExpired = expired ~= nil and subject:match(expired) ~= nil
     local isCancelled = cancelled ~= nil and subject:match(cancelled) ~= nil
     if isExpired == isCancelled then return end
-    local name = ns.Plain(ns.Read(ns.Api(_G, "GetInboxItem"), "string", mail, 1), 128)
+    local read, name, _, _, count = ns.Call(ns.Api(_G, "GetInboxItem"), mail, 1)
+    name = read and ns.Plain(name, 128)
     if not name then return end
     local link = ns.Read(ns.Api(_G, "GetInboxItemLink"), "string", mail, 1)
-    return { kind = isExpired and "expired" or "cancelled", itemName = name, itemId = ns.LinkID(link, "item") }
+    return { kind = isExpired and "expired" or "cancelled", itemName = name, itemId = ns.LinkID(link, "item"),
+        quantity = ns.Integer(count, 1) }
 end
 
 local function readMail(mail, now, expired, cancelled)

@@ -10,6 +10,8 @@ import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { tableViewParam } from '../Layout/SavedViews/tableForSavedView';
+import { ListingReview } from './Auctions/ListingReview/ListingReview';
+import { listingReviewText } from './Auctions/ListingReview/listingReviewText';
 import { MyAuctions } from './Auctions/Monitoring/MyAuctions';
 import { RelistWorklistPanel } from './Auctions/RelistWorklist/RelistWorklistPanel';
 import { MarketChangeFeed } from './ChangeFeed/MarketChangeFeed';
@@ -57,6 +59,7 @@ const auctionatorScanProviderId = 'auctionator-scan';
 enum MarketTab {
     Screener = 'screener',
     MyAuctions = 'my-auctions',
+    ListingReview = 'listing-review',
     Sell = 'sell',
     Deals = 'deals',
     ScanCoach = 'scan-coach',
@@ -69,7 +72,7 @@ enum MarketTab {
     Opportunities = 'opportunities',
 }
 
-const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.ScanCoach, MarketTab.MyAuctions, MarketTab.Wanted, MarketTab.TradeChat, MarketTab.Opportunities];
+const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.ScanCoach, MarketTab.MyAuctions, MarketTab.ListingReview, MarketTab.Wanted, MarketTab.TradeChat, MarketTab.Opportunities];
 
 const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
@@ -88,6 +91,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const { text: marketLabels } = useMarketFormat();
     const text = marketLabels.page;
     const wanted = useTranslation(wantedText);
+    const review = useTranslation(listingReviewText);
     const { selected: workspace } = useSelectedWorkspace();
     const { markets, selected: market, select, isLoading, isFailed } = useSelectedMarket();
     const [params, setParams] = useSearchParams();
@@ -114,8 +118,9 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
             return query;
         });
     };
-    const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.Sell && tab !== MarketTab.Wanted && tab !== MarketTab.TradeChat;
+    const usesSelectedMarket = tab !== MarketTab.MyAuctions && tab !== MarketTab.ListingReview && tab !== MarketTab.Sell && tab !== MarketTab.Wanted && tab !== MarketTab.TradeChat;
     const workspaceId = workspace?.id.toString();
+    const reviewNames = useItemNames(tab === MarketTab.ListingReview ? workspace?.id : undefined);
     const watchlist = useWatchlist(workspaceId, market?.key);
     const watchedIds = new Set(watchlist.map(item => item.itemId));
     const screenerWatchlist = useScreenerWatchlist(watchlist, workspace, tab === MarketTab.Screener ? market : undefined);
@@ -174,6 +179,10 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                     ) },
                 { id: MarketTab.MyAuctions, label: text.tabs.myAuctions, content:
                     tab === MarketTab.MyAuctions && <WorkspaceAuctions workspaceId={workspaceId} /> },
+                { id: MarketTab.ListingReview, label: review.title, content:
+                    tab === MarketTab.ListingReview && (workspace
+                        ? <ListingReview key={workspaceId} workspaceId={workspace.id} names={reviewNames} />
+                        : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceListings} />) },
                 { id: MarketTab.Sell, label: text.tabs.sell, content:
                     tab === MarketTab.Sell && (workspace
                         ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} isDemo={workspace.isDemo} />
