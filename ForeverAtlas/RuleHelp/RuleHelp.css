@@ -1,10 +1,16 @@
 /* Copyright (c) Cratis. All rights reserved. */
 /* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
 
-.rule-help__trigger {
+/* Doubled class beats the button library's own min-width and padding, so the trigger stays a small round "?". */
+.rule-help__trigger.rule-help__trigger {
     margin-inline-start: 6px;
-    min-width: 24px;
-    padding-inline: 6px;
+    min-width: 0;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    line-height: 1;
+    vertical-align: middle;
 }
 
 .rule-help__panel {
