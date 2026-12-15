@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { RuleHelp } from '../../../RuleHelp/RuleHelp';
 import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { useId } from 'react';
@@ -112,7 +113,7 @@ export const LockoutMatrixPanel = ({ workspaceId, now }: { workspaceId: Guid; no
     const [query] = WeeklyLockoutsInWorkspace.use({ workspaceId });
     const matrix = query.isReady && query.hasData ? query.data : undefined;
     return <Surface as='section' aria-labelledby={heading} className='agenda-panel'>
-        <h2 id={heading} className='agenda-heading'>{text.title}</h2>
+        <h2 id={heading} className='agenda-heading'>{text.title}<RuleHelp rule='resets' /></h2>
         <p className='agenda-text agenda-secondary'>{text.note}</p>
         <QueryState {...query} hasData={query.hasData}>
             {matrix && <>

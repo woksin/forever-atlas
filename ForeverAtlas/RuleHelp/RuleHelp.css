@@ -1,0 +1,30 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.rule-help__trigger {
+    margin-inline-start: 6px;
+    min-width: 24px;
+    padding-inline: 6px;
+}
+
+.rule-help__panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 320px;
+    padding: 12px;
+}
+
+.rule-help__name {
+    margin: 0;
+    font-size: 1em;
+}
+
+.rule-help__text {
+    margin: 0;
+}
+
+.rule-help__status {
+    margin: 0;
+    color: var(--cratis-text-color-secondary);
+}
