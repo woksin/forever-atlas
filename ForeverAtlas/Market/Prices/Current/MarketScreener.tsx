@@ -13,6 +13,8 @@ import { ScreenerPricesInWorkspace } from './Screener';
 import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
+import { MarketPresets } from './MarketPresets';
+import { applyPreset, filteredPresetRows, type MarketPreset } from './marketPresets';
 import { QueryState } from '../../../Design/QueryState';
 import { RowPageControls, usePageOffset, VirtualTableBody } from '../../../Design/RowWindow';
 import type { Guid } from '@cratis/fundamentals';
@@ -60,33 +62,35 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     const [search, setSearch] = useState('');
     const [onlyListed, setOnlyListed] = useState(false);
     const [hideStale, setHideStale] = useState(false);
+    const [preset, setPreset] = useState<MarketPreset>();
     const { preferences } = table;
-    const sortKey = marketSortKeys.find(key => key === preferences.sortBy) ?? 'itemName';
-    const descending = preferences.direction === 'desc';
+    const sortKey = marketSortKeys.find(key => key === (preset?.sortBy ?? preferences.sortBy)) ?? 'itemName';
+    const descending = (preset?.direction ?? preferences.direction) === 'desc';
 
     const ageLimits = useEvidenceAgeLimits();
     const watched = useMemo(() => new Map(watchlist.map(item => [item.itemId, item])), [watchlist]);
 
-    const limit = preferences.rowLimit;
+    const limit = preset?.keep ? filteredPresetRows : preferences.rowLimit;
+    const listedOnly = onlyListed || !!preset?.onlyListed;
     const term = useDebounced(search.trim().slice(0, 128), 100);
     const staleHours = hideStale ? (ageLimits ? clampAgeHours('marketStale', ageLimits.marketStale) : defaultAgeHours.marketStale) : undefined;
-    const scope = JSON.stringify([table.scope, marketKey, itemWorkspaceId?.toString(), view, term, onlyListed, staleHours, sortKey, descending, limit, format.locale]);
+    const scope = JSON.stringify([table.scope, marketKey, itemWorkspaceId?.toString(), view, term, listedOnly, staleHours, sortKey, descending, limit, format.locale]);
     const [offset, setOffset] = usePageOffset(scope);
     const viewport = useRef<HTMLDivElement>(null);
     const sorting = useMemo(() => descending
         ? ScreenerPricesInWorkspace.sortBy[sortKey].descending
         : ScreenerPricesInWorkspace.sortBy[sortKey].ascending, [sortKey, descending]);
     const [result, setSorting] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey, offset, limit,
-        category: view, term, onlyListed, staleHours, useCatalogNames: !!itemWorkspaceId, locale: format.locale }, sorting);
+        category: view, term, onlyListed: listedOnly, staleHours, useCatalogNames: !!itemWorkspaceId, locale: format.locale }, sorting);
     useEffect(() => { void setSorting(sorting); }, [setSorting, sorting]);
     const ready = result.isAuthorized && result.isSuccess && result.isReady;
-    const rows = ready ? result.data : [];
+    const rows = applyPreset(preset, ready ? result.data : []);
     const names: ItemNames = new Map(rows.filter(price => price.usesCatalogName)
         .map(price => [price.itemId, { name: price.itemName, quality: price.catalogQuality }]));
 
-    const sortBy = (key: SortKey) => table.change({ ...preferences,
+    const sortBy = (key: SortKey) => { setPreset(undefined); table.change({ ...preferences,
         sortBy: key, direction: (key === sortKey ? !descending : key !== 'itemName') ? 'desc' : 'asc',
-    });
+    }); };
 
     const open = (itemId: number) => {
         const next = new URLSearchParams(params);
@@ -95,12 +99,13 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     };
 
     const emptyMessage = view === ScreenerView.Watchlist && watchlist.length === 0 ? text.screener.emptyWatchlist
-        : offset === 0 && view === ScreenerView.All && !term && !onlyListed && !hideStale ? text.screener.noPrices
+        : offset === 0 && view === ScreenerView.All && !term && !listedOnly && !hideStale ? text.screener.noPrices
         : text.screener.emptyFilter;
 
     return (
         <div className='prices-screener'>
             <SaveCurrentView marketKey={marketKey} />
+            <MarketPresets marketKey={marketKey} active={preset} preferences={preferences} onChange={setPreset} />
             <ToggleGroup value={view} onChange={next => setView(next as ScreenerView)} aria-label={text.screener.viewsLabel} className='prices-screener__views'
                 options={views.map(option => {
                     const label = text.screener.views[option];
@@ -161,7 +166,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                         </NativeCardTable>
                 )}
             </QueryState>
-            <RowPageControls offset={offset} limit={limit} count={rows.length} hasNext={!!rows[0]?.pageHasNext}
+            <RowPageControls offset={offset} limit={limit} count={rows.length} hasNext={!preset?.keep && !!rows[0]?.pageHasNext}
                 ready={ready} setOffset={setOffset} />
         </div>
     );
