@@ -31,6 +31,7 @@ import { useThemeMode } from '../Design/useThemeMode';
 import { ShortcutSetting } from '../Layout/Shortcuts/ShortcutSetting';
 import { BrowserNotificationSettings } from '../Notifications/BrowserNotificationSettings';
 import { GoalSetup } from '../Onboarding/Presets/GoalSetup';
+import { CalmTodaySetting } from '../Today/Calm/CalmTodaySetting';
 import { LocaleSetting } from './Display/LocaleSetting';
 import { displayText } from './Display/displayText';
 import { WorkspaceExportDownload } from '../Workspaces/Workspace/Exporting/WorkspaceExportDownload';
@@ -209,6 +210,7 @@ export const SettingsPage = () => {
             <Section title={display.heading} id='display'>
                 <LocaleSetting />
                 <ShortcutSetting />
+                <CalmTodaySetting />
             </Section>
             {hasDirectLoopbackSession() && <Section title={blizzard.title} id='blizzard'>
                 <BlizzardSettings key={workspaceId} workspace={selected?.isDemo ? undefined : workspaceId} />

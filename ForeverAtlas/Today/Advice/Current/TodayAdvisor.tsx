@@ -22,6 +22,10 @@ import { AdviceForWorkspace } from './Current';
 import { Activity, Advice, Hidden } from './adviceTypes';
 import { TodayAdvisorViewModel } from './TodayAdvisorViewModel';
 import { ActivityTable, EvidenceDrawer, HeadlineEmpty, HeroAction, RowEntityCards, SessionPlanPanel } from './ActivityViews';
+import { useActivityText } from './useActivityText';
+import { calmText } from '../../Calm/calmText';
+import { selectCalmToday, type CalmSelection } from '../../Calm/calmToday';
+import { useCalmPreference } from '../../Calm/calmTodayPreferences';
 import { useMailCollectionText } from './useMailCollectionText';
 import { chooseHeadline, headlineAlternatives, headlineBasis } from './headline';
 import { RestoreButton } from '../../Actions/ActivityActions';
@@ -131,6 +135,24 @@ const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hid
     );
 };
 
+const CalmHiddenList = ({ hidden, limit, onSelect }: { hidden: CalmSelection<Activity>['hidden']; limit: number; onSelect: (key: string) => void }) => {
+    const text = useTranslation(calmText);
+    const format = useMessageFormat();
+    const { forActivity: displayFor } = useActivityText();
+    return (
+        <details className='today-advisor__calm-hidden'>
+            <summary>{format.fill(text.moreHidden, { count: hidden.length })}</summary>
+            {hidden.map(({ activity, reason }) => (
+                <div key={activity.key} className='today-advisor__hidden-row'>
+                    <span>{displayFor(activity).title}</span>
+                    <Tag severity='secondary' value={format.fill(text.reason[reason], { limit })} />
+                    <Button size='small' variant='ghost' label={text.evidenceLabel} onClick={() => onSelect(activity.key)} />
+                </div>
+            ))}
+        </details>
+    );
+};
+
 const eligibilityFilters = ['all', 'eligible', 'verify-first', 'blocked'];
 
 const todayCharacter = (roster: readonly CharacterDirectoryEntry[], requested: string | null, activities: readonly Activity[], locale?: string) => {
@@ -203,6 +225,11 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
         (!frontier || activity.onFrontier) && (kind === 'all' || activity.kind === kind) &&
         (eligibility === 'all' || activity.eligibility === eligibility) && matchesCharacter(activity));
 
+    // Calm Today mode shows a few rows in a fixed order; the rest stay listed with the reason they are hidden. Nothing is removed from the advice.
+    const calm = useCalmPreference();
+    const calmSelection = calm.enabled ? selectCalmToday(filtered, calm.limit, now) : undefined;
+    const shown = calmSelection?.visible ?? filtered;
+
     // Steps mirror what has really resolved; the last one stays current until the advice itself arrives.
     const scanAt = health.data
         .filter(row => row.marketKey === marketKey && row.lastSuccessAt && !row.isFixture)
@@ -259,7 +286,8 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
                             {character && <LoginChecklist compact key={`${workspaceId}:${character.id}`} characterId={character.id} characterName={character.name} workspaceId={workspaceId} advice={data} />}
                             {filtered.length === 0
                                 ? <p className='today-advisor__muted'>{text.noMatch}</p>
-                                : <ActivityTable activities={filtered} onSelect={setSelectedKey} />}
+                                : <ActivityTable activities={shown} onSelect={setSelectedKey} />}
+                            {calmSelection && calmSelection.hidden.length > 0 && <CalmHiddenList hidden={calmSelection.hidden} limit={calm.limit} onSelect={setSelectedKey} />}
                         </Panel>
                     )}
                     <ActivityYieldPanel key={workspaceId.toString()} workspaceId={workspaceId} />
