@@ -99,11 +99,12 @@ public record ObservedAuctionReturn(
     string? ItemName,
     int? ItemId,
     DateTimeOffset FirstSeenAt,
-    DateTimeOffset ExpiresAt)
+    DateTimeOffset ExpiresAt,
+    int? Quantity = null)
 {
     public bool IsValid() => !string.IsNullOrWhiteSpace(RecordId) && RecordId.Length <= AuctionMailRecordKey.MaxLength &&
         Kind is AuctionMailKind.Expired or AuctionMailKind.Cancelled &&
-        ItemId is null or > 0 && (ItemId is not null || !string.IsNullOrWhiteSpace(ItemName)) &&
+        Quantity is null or > 0 && ItemId is null or > 0 && (ItemId is not null || !string.IsNullOrWhiteSpace(ItemName)) &&
         (ItemName is null || (ItemName.Length <= 128 && !ItemName.Any(character => char.IsControl(character) || character == '|'))) &&
         FirstSeenAt > DateTimeOffset.UnixEpoch && ExpiresAt >= FirstSeenAt;
 }
@@ -161,7 +162,8 @@ public record PersonalAuctionExpiryObserved(
     int? ItemId,
     DateTimeOffset ObservedAt,
     DateTimeOffset MailExpiresAt,
-    bool IsDemo);
+    bool IsDemo,
+    int? Quantity = null);
 
 /// <summary>A cancelled auction seen as returned mail, without a cash flow or a confirmed listing ID.</summary>
 [OwnedBy(EventOwnership.CarriesWorkspace)]
@@ -175,4 +177,5 @@ public record PersonalAuctionCancellationObserved(
     int? ItemId,
     DateTimeOffset ObservedAt,
     DateTimeOffset MailExpiresAt,
-    bool IsDemo);
+    bool IsDemo,
+    int? Quantity = null);

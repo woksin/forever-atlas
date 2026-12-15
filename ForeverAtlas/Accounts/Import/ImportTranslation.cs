@@ -270,10 +270,10 @@ public static class ImportTranslation
             yield return record.Kind == AuctionMailKind.Expired
                 ? new EventForEventSourceId(id, new PersonalAuctionExpiryObserved(
                     workspaceId, batchId, characterId, record.RecordId, record.ItemName, record.ItemId,
-                    record.FirstSeenAt, record.ExpiresAt, isDemo))
+                    record.FirstSeenAt, record.ExpiresAt, isDemo, record.Quantity))
                 : new EventForEventSourceId(id, new PersonalAuctionCancellationObserved(
                     workspaceId, batchId, characterId, record.RecordId, record.ItemName, record.ItemId,
-                    record.FirstSeenAt, record.ExpiresAt, isDemo));
+                    record.FirstSeenAt, record.ExpiresAt, isDemo, record.Quantity));
         }
     }
 
