@@ -5,6 +5,8 @@ import { Guid } from '@cratis/fundamentals';
 import { DeliveryText, showCategoryGroup, showDesktopNotification, showQuietSummary } from './Delivery/deliveryMessages';
 import { isQuietTime } from './Delivery/isQuietTime';
 import { DeliveryPolicy, groupingThreshold } from './Delivery/Preferences/DeliveryPolicy';
+import { calmAlertAllowance } from '../Today/Calm/calmToday';
+import { calmSentToday, readCalmPreference, recordCalmSent } from '../Today/Calm/calmTodayPreferences';
 import { NotificationCandidate } from './NotificationCandidate';
 import { NotificationCategory } from './NotificationCategory';
 import { browserPermission, isCategoryEnabled, isOptedIn } from './browserNotificationPreferences';
@@ -93,6 +95,7 @@ export const createDispatcher = (workspaceId: Guid, settings: {
         for (const [category, batch] of queued) {
             if (!policyFor(category)) continue;
             for (const key of batch.keys()) attempted.add(key);
+            if (readCalmPreference().enabled) recordCalmSent(batch.size);
             void dispatch(category, batch);
         }
         queued.clear();
@@ -103,7 +106,13 @@ export const createDispatcher = (workspaceId: Guid, settings: {
         const batch = queued.get(category) ?? new Map<string, QueuedNotification>();
         dropQueueScope(batch, queueScope);
         if (!policyFor(category)) return;
+        const pending = [...queued.values()].reduce((total, other) => total + other.size, 0);
+        const calmAllowed = readCalmPreference().enabled
+            ? new Set(calmAlertAllowance(candidates.filter(candidate => !attempted.has(JSON.stringify([id, category, candidate.key]))).map(candidate => candidate.key), calmSentToday() + pending))
+            : undefined;
         for (const candidate of candidates) {
+            // Calm Today mode: only the player's own reminders notify, up to the day's cap. Everything else stays visible in the app.
+            if (calmAllowed && !calmAllowed.has(candidate.key)) continue;
             if (category === NotificationCategory.Agenda && legacyAgendaHistory.has(candidate.key)) continue;
             const key = JSON.stringify([id, category, candidate.key]);
             if (!attempted.has(key) && isCurrent(candidate)) batch.set(key, { ...candidate, queueScope });

@@ -18,6 +18,8 @@ import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
 import { InstanceCapSummary, useInstanceCapText } from '../../../Agenda/Instances';
+import { useCalmPreference } from '../../Calm/calmTodayPreferences';
+import { calmText } from '../../Calm/calmText';
 import { useActivityText } from './useActivityText';
 import { useMailCollectionText } from './useMailCollectionText';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
@@ -53,10 +55,16 @@ export const GoldRangeText = ({ gold, unknownReason }: { gold: Gold | undefined;
         : <span title={unknownReason}>{text.unknown}</span>;
 };
 
+/** Calm Today mode drops urgency colours: every chip is neutral. */
+const ChipTag = (props: TagProps) => {
+    const { enabled } = useCalmPreference();
+    return <Tag {...props} severity={enabled ? 'secondary' : props.severity} />;
+};
+
 export const EligibilityChip = ({ eligibility }: { eligibility: string }) => {
     const { eligibility: labels } = useTranslation(todayText);
     const token = Object.prototype.hasOwnProperty.call(eligibilityColors, eligibility) ? eligibility : 'blocked';
-    return <Tag severity={tagSeverities[eligibilityColors[token]]} value={labelOf(labels, token)} />;
+    return <ChipTag severity={tagSeverities[eligibilityColors[token]]} value={labelOf(labels, token)} />;
 };
 
 export const ActivityChips = ({ activity }: { activity: Activity }) => {
@@ -64,14 +72,14 @@ export const ActivityChips = ({ activity }: { activity: Activity }) => {
     return (
         <div className='activity-views__chips'>
             <EligibilityChip eligibility={activity.eligibility} />
-            <Tag severity='secondary' value={labelOf(confidence, activity.confidence)} />
-            {activity.contentAffectedBy.length > 0 && <span title={text.affectedByContentHint}><Tag severity='warn' value={text.affectedByContent} /></span>}
-            {activity.hasStaleInputs && <Tag severity='warn' value={text.staleInput} />}
-            {activity.evidence.some(evidence => evidence.isFixture) && <Tag severity='warn' value={text.fixtureData} />}
-            {activity.onFrontier && <span title={text.bestTradeOffHint}><Tag severity='info' value={text.bestTradeOff} /></span>}
-            {activity.isBookmarked && <Tag severity='contrast' value={text.bookmarked} />}
-            {activity.inPlan && <Tag severity='contrast' value={text.inPlan} />}
-            {activity.supersededByKey && <Tag severity='secondary' value={text.superseded} />}
+            <ChipTag severity='secondary' value={labelOf(confidence, activity.confidence)} />
+            {activity.contentAffectedBy.length > 0 && <span title={text.affectedByContentHint}><ChipTag severity='warn' value={text.affectedByContent} /></span>}
+            {activity.hasStaleInputs && <ChipTag severity='warn' value={text.staleInput} />}
+            {activity.evidence.some(evidence => evidence.isFixture) && <ChipTag severity='warn' value={text.fixtureData} />}
+            {activity.onFrontier && <span title={text.bestTradeOffHint}><ChipTag severity='info' value={text.bestTradeOff} /></span>}
+            {activity.isBookmarked && <ChipTag severity='contrast' value={text.bookmarked} />}
+            {activity.inPlan && <ChipTag severity='contrast' value={text.inPlan} />}
+            {activity.supersededByKey && <ChipTag severity='secondary' value={text.superseded} />}
         </div>
     );
 };
@@ -179,6 +187,11 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
     const format = useMessageFormat();
     const { forActivity: displayFor } = useActivityText();
     const cap = useInstanceCapText();
+    const calm = useCalmPreference().enabled;
+    const { due, overdue } = useTranslation(calmText);
+    // Calm mode words a deadline coarsely (date and minutes only), never as a ticking countdown.
+    const calmDeadline = (deadline: Date | string) => new Date(deadline).getTime() <= Date.now() ? overdue
+        : format.fill(due, { time: new Date(deadline).toLocaleString(format.locale, { dateStyle: 'short', timeStyle: 'short' }) });
     return (
         <NativeCardTable aria-label={text.ariaLabel} regionClassName='activity-views__table-region'>
             <thead>
@@ -203,6 +216,7 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
                                 <p className='activity-views__row-title'>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></p>
                                 {activity.kind === 'instance-cap' && <p className='activity-views__row-note'>{cap.range(activity.instanceCap)}</p>}
                                 {activity.mailCollection && <p className='activity-views__row-note'>{display.why}</p>}
+                                {calm && activity.deadline && <p className='activity-views__row-note'>{calmDeadline(activity.deadline)}</p>}
                                 <ActivityChips activity={activity} />
                             </td>
                             <td>{labelOf(kindLabels, activity.kind)}</td>
