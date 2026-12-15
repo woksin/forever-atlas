@@ -24,6 +24,7 @@ import { SellDownload } from './Export/SellDownload';
 import { SellHintsDownload } from './SellHints/SellHintsDownload';
 import { SellOrKeep } from './Advisor/Advisor';
 import { SellResults } from './Advisor/SellResults';
+import { SellWalkthrough } from './Advisor/SellWalkthrough';
 import { SellDecision } from './Advisor/SellDecision';
 import { AuctionOutcomePanel } from './Outcomes/AuctionOutcomePanel';
 import { AuctionOutcomesInWorkspace, type AuctionOutcomeHistory } from './Outcomes/Outcomes';
@@ -104,6 +105,7 @@ export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; i
             <Button variant='outline' disabled={advice.isPerforming} onClick={() => refresh(request)}>{text.panel.refresh}</Button>
         </div>
         <QueryState {...advice} hasData={advice.hasData} isEmpty={advice.hasData && visible.length === 0} emptyMessage={text.panel.empty}>
+            <SellWalkthrough rows={visible} />
             <SellResults workspaceId={workspaceId} rows={visible} observedEvidence={observedEvidence} />
         </QueryState>
         <AuctionOutcomePanel result={outcomes} isDemo={isDemo} term={term} />
