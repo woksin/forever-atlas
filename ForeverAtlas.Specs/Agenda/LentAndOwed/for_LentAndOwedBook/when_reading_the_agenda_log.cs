@@ -1,3 +1,4 @@
+using System.Globalization;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Agenda.LentAndOwed;
@@ -20,22 +21,38 @@ public class when_reading_the_agenda_log
 
     [Theory]
     [InlineData(null, LoanReminder.None)]
-    [InlineData("2030-05-11", LoanReminder.None)]
-    [InlineData("2030-05-10", LoanReminder.DueSoon)]
-    [InlineData("2030-05-07", LoanReminder.DueSoon)]
-    [InlineData("2030-05-06", LoanReminder.Overdue)]
-    public void should_age_the_entry_and_distinguish_due_dates(string? due, LoanReminder expected)
+    [InlineData(11, LoanReminder.None)]
+    [InlineData(10, LoanReminder.DueSoon)]
+    [InlineData(7, LoanReminder.DueSoon)]
+    [InlineData(6, LoanReminder.Overdue)]
+    public void should_age_the_entry_and_distinguish_due_dates(int? dueDay, LoanReminder expected)
     {
         var book = LentAndOwedBook.Reduce(new LentAndOwedRecorded(_workspace, _entry,
-            Terms with { ReturnBy = due is null ? null : new(due) }), null, At(Now.AddDays(-5)));
+            Terms with { ReturnBy = dueDay is { } day ? new(2030, 5, day) : null }), null, At(Now.AddDays(-5)));
 
-        var log = LentAndOwedLog.Present(book, Now);
+        var log = LentAndOwedLog.Present(book, Now, TimeZoneInfo.Utc);
 
         var row = log.Open.Single();
         row.Entry.Id.ShouldEqual(_entry);
         row.AgeDays.ShouldEqual(5);
         row.Reminder.ShouldEqual(expected);
         log.Closed.ShouldBeEmpty();
+    }
+
+    [Theory]
+    [InlineData("Etc/GMT-2", "2030-05-08T00:30:00+02:00", 2, LoanReminder.Overdue)]
+    [InlineData("Etc/GMT+8", "2030-05-07T23:30:00-08:00", 1, LoanReminder.DueSoon)]
+    public void should_age_and_mark_the_entry_due_by_the_players_calendar(string zoneId, string localNow, int ageDays, LoanReminder reminder)
+    {
+        var now = DateTimeOffset.Parse(localNow, CultureInfo.InvariantCulture);
+        var recorded = new DateTimeOffset(2030, 5, 6, 23, 45, 0, now.Offset);
+        var terms = Terms with { ReturnBy = new(2030, 5, 7) };
+        var book = LentAndOwedBook.Reduce(new LentAndOwedRecorded(_workspace, _entry, terms), null, At(recorded.ToUniversalTime()));
+
+        var row = LentAndOwedLog.Present(book, now.ToUniversalTime(), TimeZoneInfo.FindSystemTimeZoneById(zoneId)).Open.Single();
+
+        row.AgeDays.ShouldEqual(ageDays);
+        row.Reminder.ShouldEqual(reminder);
     }
 
     [Fact]
@@ -46,8 +63,8 @@ public class when_reading_the_agenda_log
         var closed = LentAndOwedBook.Reduce(new LentAndOwedClosed(_workspace, _entry, LoanResolution.Forgiven), recorded, At(closedAt));
         var reopened = LentAndOwedBook.Reduce(new LentAndOwedReopened(_workspace, _entry), closed, At(Now));
 
-        var stillRetained = LentAndOwedLog.Present(closed, Now.AddTicks(-1));
-        var expired = LentAndOwedLog.Present(closed, Now);
+        var stillRetained = LentAndOwedLog.Present(closed, Now.AddTicks(-1), TimeZoneInfo.Utc);
+        var expired = LentAndOwedLog.Present(closed, Now, TimeZoneInfo.Utc);
 
         stillRetained.Open.ShouldBeEmpty();
         stillRetained.Closed.Single().Resolution.ShouldEqual(LoanResolution.Forgiven);
@@ -65,7 +82,7 @@ public class when_reading_the_agenda_log
         models.GetInstanceById<WorkspaceContents>(_workspace.Value).Returns(Task.FromResult<WorkspaceContents?>(new(_workspace, false, [], [])));
         models.GetInstanceById<LentAndOwedBook>(_workspace.Value).Returns(Task.FromResult<LentAndOwedBook?>(otherBook));
 
-        var log = await LentAndOwedLog.LentAndOwedInWorkspace(_workspace, models, TimeProvider.System);
+        var log = await LentAndOwedLog.LentAndOwedInWorkspace(_workspace, "UTC", models, TimeProvider.System);
 
         log.Open.ShouldBeEmpty();
         log.Closed.ShouldBeEmpty();

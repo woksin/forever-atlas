@@ -1,12 +1,12 @@
+using ForeverAtlas.Progression.Catalog;
+
 namespace ForeverAtlas.Agenda.LentAndOwed;
 
 public record LentAndOwedId(Guid Value) : ConceptAs<Guid>(Value);
 public record CounterpartyName(string Value) : ConceptAs<string>(Value);
 public record LoanCopper(long Value) : ConceptAs<long>(Value);
-public record LoanItemId(int Value) : ConceptAs<int>(Value);
 public record LoanItemName(string Value) : ConceptAs<string>(Value);
 public record LoanFavour(string Value) : ConceptAs<string>(Value);
-public record LoanReturnDate(string Value) : ConceptAs<string>(Value);
 public record LoanNote(string Value) : ConceptAs<string>(Value);
 
 public enum LoanDirection
@@ -34,9 +34,9 @@ public record LentAndOwedTerms(
     CounterpartyName Counterparty,
     LoanKind Kind,
     LoanCopper? Copper,
-    LoanItemId? ItemId,
+    ItemKey? ItemId,
     LoanItemName? ItemName,
     int? Quantity,
     LoanFavour? Favour,
-    LoanReturnDate? ReturnBy,
+    DateOnly? ReturnBy,
     LoanNote? Note);

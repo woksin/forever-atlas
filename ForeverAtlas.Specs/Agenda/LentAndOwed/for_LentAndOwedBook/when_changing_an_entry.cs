@@ -26,7 +26,7 @@ public class when_changing_an_entry
     {
         await using var scenario = Scenario<ReviseLentAndOwed>();
         Seed(scenario);
-        var terms = Terms with { Direction = LoanDirection.Borrowed, Copper = new(450), ReturnBy = new("2030-05-09") };
+        var terms = Terms with { Direction = LoanDirection.Borrowed, Copper = new(450), ReturnBy = new(2030, 5, 9) };
 
         var result = await scenario.Execute(new(_workspace, _entry, terms), Token);
 

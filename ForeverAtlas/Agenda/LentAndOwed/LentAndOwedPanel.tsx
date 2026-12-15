@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
-import type { Guid } from '@cratis/fundamentals';
+import { DateOnly, type Guid } from '@cratis/fundamentals';
 import { Button, Surface } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { refusalMessages, type CommandOutcome } from '../../Design/Commands/commandFeedback';
@@ -26,7 +26,8 @@ const elapsedDays = (now: Date, then: Date) => Math.floor((now.getTime() - new D
 
 export const LentAndOwedPanel = ({ workspaceId, now }: { workspaceId: Guid; now: Date }) => {
     const text = useTranslation(lentAndOwedText);
-    const [result, refresh] = LentAndOwedInWorkspace.use({ workspaceId });
+    const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const [result, refresh] = LentAndOwedInWorkspace.use({ workspaceId, timeZoneId });
     const [record, setRecord] = RecordLentAndOwed.use();
     const [revise, setRevise] = ReviseLentAndOwed.use();
     const [close, setClose] = CloseLentAndOwed.use();
@@ -40,10 +41,9 @@ export const LentAndOwedPanel = ({ workspaceId, now }: { workspaceId: Guid; now:
     const [errors, setErrors] = useState<string[]>([]);
     const open = result.data?.open ?? [];
     const closed = result.data?.closed ?? [];
-    const day = now.toISOString().slice(0, 10);
-    const ages = open.map(({ entry }) => elapsedDays(now, entry.recordedAt)).join(',');
+    const day = DateOnly.fromDate(now).toString();
     const expired = closed.some(entry => entry.closedAt != null && elapsedDays(now, entry.closedAt) >= 90);
-    useRefreshOn(`${day}:${ages}:${expired}`, () => { if (result.isReady && result.isSuccess) void refresh(); });
+    useRefreshOn(`${day}:${expired}`, () => { if (result.isReady && result.isSuccess) void refresh(); });
 
     const run = async (execute: () => Promise<CommandOutcome>) => {
         if (busy) return;

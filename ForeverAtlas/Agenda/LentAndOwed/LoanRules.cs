@@ -1,4 +1,3 @@
-using System.Globalization;
 using Cratis.Arc.Validation;
 using FluentValidation;
 using ForeverAtlas.Agenda.LentAndOwed.Listing;
@@ -30,7 +29,6 @@ internal static class LoanRules
         .Must(terms => Enum.IsDefined(terms.Direction)).WithMessage("Choose lent or borrowed.")
         .Must(terms => RequiredText(terms.Counterparty?.Value, 96)).WithMessage("Enter a counterparty name of up to 96 characters.")
         .Must(ValidSubject).WithMessage("Enter positive whole copper, an item ID or name and positive quantity, or a favour of up to 240 characters.")
-        .Must(terms => terms.ReturnBy is null || ReturnDay(terms.ReturnBy) is not null).WithMessage("Enter a return-by date or leave it empty.")
         .Must(terms => terms.Note is null || terms.Note.Value is { Length: <= 1000 } note &&
             !note.Any(character => char.IsControl(character) && character is not '\r' and not '\n' and not '\t'))
         .WithMessage("Keep the note to 1000 characters.");
@@ -42,9 +40,6 @@ internal static class LoanRules
         Favour = terms.Favour is { } favour ? new(favour.Value.Trim()) : null,
         Note = string.IsNullOrWhiteSpace(terms.Note?.Value) ? null : new(terms.Note.Value.Trim())
     };
-
-    internal static DateOnly? ReturnDay(LoanReturnDate? date) =>
-        DateOnly.TryParseExact(date?.Value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null;
 
     static bool ValidSubject(LentAndOwedTerms terms) => terms.Kind switch
     {

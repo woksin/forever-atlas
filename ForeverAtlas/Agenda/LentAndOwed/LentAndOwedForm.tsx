@@ -28,7 +28,7 @@ export const LentAndOwedForm = ({ initial, busy, onSave, onCancel }: Props) => {
     const [itemName, setItemName] = useState(initial?.itemName ?? '');
     const [quantity, setQuantity] = useState(initial?.quantity?.toString() ?? '1');
     const [favour, setFavour] = useState(initial?.favour ?? '');
-    const [returnBy, setReturnBy] = useState(initial?.returnBy ? DateOnly.parse(initial.returnBy).toDate() : null);
+    const [returnBy, setReturnBy] = useState(initial?.returnBy ? initial.returnBy.toDate() : null);
     const [note, setNote] = useState(initial?.note ?? '');
 
     const save = (event: FormEvent<HTMLFormElement>) => {
@@ -42,7 +42,7 @@ export const LentAndOwedForm = ({ initial, busy, onSave, onCancel }: Props) => {
             itemName: item && byId === 'name' ? itemName : undefined,
             quantity: item ? Number(quantity) : undefined,
             favour: kind === LoanKind.favour ? favour : undefined,
-            returnBy: returnBy ? DateOnly.fromDate(returnBy).toString() : undefined,
+            returnBy: returnBy ? DateOnly.fromDate(returnBy) : undefined,
             note: note || undefined,
         });
     };

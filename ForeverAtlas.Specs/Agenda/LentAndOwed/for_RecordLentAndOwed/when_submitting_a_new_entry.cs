@@ -16,7 +16,7 @@ public class when_submitting_a_new_entry
 {
     readonly WorkspaceId _workspace = WorkspaceId.New();
     static readonly LentAndOwedTerms Gold = new(LoanDirection.Lent, new("  Quill  "), LoanKind.Gold,
-        new(300), null, null, null, null, new("2030-05-07"), new("  For repairs  "));
+        new(300), null, null, null, null, new(2030, 5, 7), new("  For repairs  "));
 
     [Theory]
     [InlineData(LoanKind.Gold, false)]
@@ -47,7 +47,6 @@ public class when_submitting_a_new_entry
     [InlineData("long name")]
     [InlineData("wrong payload")]
     [InlineData("nonpositive copper")]
-    [InlineData("bad date")]
     [InlineData("long note")]
     public async Task should_refuse_invalid_terms(string invalid)
     {
@@ -59,7 +58,6 @@ public class when_submitting_a_new_entry
             "long name" => Gold with { Counterparty = new(new string('x', 97)) },
             "wrong payload" => Gold with { ItemId = new(123) },
             "nonpositive copper" => Gold with { Copper = new(0) },
-            "bad date" => Gold with { ReturnBy = new("2030-02-29") },
             _ => Gold with { Note = new(new string('x', 1001)) }
         };
 
