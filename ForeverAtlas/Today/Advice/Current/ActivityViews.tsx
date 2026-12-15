@@ -376,7 +376,8 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
 
                     <hr className='activity-views__rule' />
                     <h6 className='activity-views__heading'>{text.actions}</h6>
-                    <ActivityActions workspaceId={workspaceId} activityKey={activity.key} occurrenceKey={activity.occurrenceKey} isBookmarked={activity.isBookmarked} onChanged={onChanged} />
+                    <ActivityActions workspaceId={workspaceId} activityKey={activity.key} suggestionTitle={display.title}
+                        occurrenceKey={activity.occurrenceKey} isBookmarked={activity.isBookmarked} onChanged={onChanged} />
                     {activity.link && <AtlasLinkButton size='small' variant='outline' to={activity.link} className='activity-views__open'>{format.fill(hero.openIn, { module: activity.module })}</AtlasLinkButton>}
                     <div className='activity-views__open'><Button variant='ghost' label={text.close} onClick={onClose} /></div>
                 </div>

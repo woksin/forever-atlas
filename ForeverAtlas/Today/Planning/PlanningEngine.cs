@@ -44,27 +44,13 @@ public static class PlanningEngine
 
     public static PlanningResult Plan(IEnumerable<ActivityCandidate> candidates, PlanningContext context)
     {
-        var hidden = new List<HiddenActivity>();
-        var visible = new List<ActivityCandidate>();
-        foreach (var candidate in candidates.GroupBy(candidate => candidate.Key, StringComparer.Ordinal).Select(group => group.First()).OrderBy(candidate => candidate.Key, StringComparer.Ordinal))
-        {
-            var (reason, until) = HiddenReason(candidate, context);
-            if (reason is null)
-            {
-                visible.Add(WithBudgetPrerequisite(candidate, context));
-            }
-            else
-            {
-                hidden.Add(new(candidate.Key, candidate.Title, reason, until)
-                {
-                    MailRecipientName = candidate.MailCollection is null ? null : candidate.CharacterName,
-                    CharacterId = candidate.CharacterId,
-                    ItemId = candidate.ItemId
-                });
-            }
-        }
-
-        var scored = visible.Select(candidate => Rate(candidate)).ToArray();
+        var rows = candidates.GroupBy(candidate => candidate.Key, StringComparer.Ordinal)
+            .Select(group => group.First()).OrderBy(candidate => candidate.Key, StringComparer.Ordinal)
+            .Select(candidate => (Candidate: candidate, Visibility: GetVisibility(candidate, context))).ToArray();
+        var hidden = rows.Select(row => row.Visibility.Hidden).OfType<HiddenActivity>().ToArray();
+        var hiddenKeys = hidden.Select(row => row.Key).ToHashSet(StringComparer.Ordinal);
+        var scored = rows.Where(row => row.Visibility.IsRankable)
+            .Select(row => Rate(WithBudgetPrerequisite(row.Candidate, context))).ToArray();
         Score(scored, context);
         var ordered = scored
             .OrderBy(entry => entry.Eligibility == Eligibilities.Eligible ? 0 : entry.Eligibility == Eligibilities.VerifyFirst ? 1 : 2)
@@ -74,12 +60,21 @@ public static class PlanningEngine
             .ThenBy(entry => entry.Candidate.Minutes)
             .ThenBy(entry => entry.Candidate.Key, StringComparer.Ordinal)
             .ToArray();
-        ResolveClaims(ordered);
-        MarkFrontier(ordered);
-        var plan = Schedule(ordered, context);
+        // Keep scores and rank positions stable; dismissed suggestions cannot make claims or enter the plan.
+        var visible = ordered.Select((entry, index) => (Entry: entry, Rank: index + 1))
+            .Where(row => !hiddenKeys.Contains(row.Entry.Candidate.Key)).ToArray();
+        var visibleEntries = visible.Select(row => row.Entry).ToArray();
+        ResolveClaims(visibleEntries);
+        MarkFrontier(visibleEntries);
+        var plan = Schedule(visibleEntries, context);
         var planned = plan.Steps.Select(step => step.Key).ToHashSet(StringComparer.Ordinal);
-        var activities = ordered.Select((entry, index) => new RankedActivity(
-            index + 1, entry.Candidate.Key, entry.Candidate.Kind, entry.Candidate.Module, entry.Candidate.Title, entry.Candidate.ReasonCode,
+        var activities = visible.Select(row => ToRankedActivity(row.Entry, row.Rank, context, planned)).ToArray();
+        return new(activities, plan, hidden);
+    }
+
+    static RankedActivity ToRankedActivity(Scored entry, int rank, PlanningContext context, HashSet<string> planned) =>
+        new(
+            rank, entry.Candidate.Key, entry.Candidate.Kind, entry.Candidate.Module, entry.Candidate.Title, entry.Candidate.ReasonCode,
             entry.Candidate.Why, entry.Candidate.OccurrenceKey, entry.Candidate.CharacterId, entry.Candidate.CharacterName, entry.Eligibility,
             entry.Candidate.Prerequisites, entry.Candidate.Gold, entry.Candidate.Gold is null ? entry.Candidate.GoldUnknownReason ?? "The return is unknown." : null,
             entry.Candidate.CostCopper, entry.Candidate.Minutes, entry.Candidate.Risk, entry.Candidate.RiskReason, entry.Candidate.Confidence, entry.Stale,
@@ -90,15 +85,32 @@ public static class PlanningEngine
         {
             MailCollection = entry.Candidate.MailCollection,
             InstanceCap = entry.Candidate.InstanceCap
-        }).ToArray();
-        return new(activities, plan, hidden);
+        };
+
+    static (bool IsRankable, HiddenActivity? Hidden) GetVisibility(ActivityCandidate candidate, PlanningContext context)
+    {
+        context.Marks.TryGetValue(candidate.Key, out var mark);
+        var (reason, until) = HiddenReason(candidate, context, mark);
+        var rankable = reason is null;
+        if (mark is { IsDismissed: true, HasDismissalReason: true })
+        {
+            reason = HiddenDismissed;
+            until = null;
+        }
+
+        return (rankable, reason is null ? null : new HiddenActivity(candidate.Key, candidate.Title, reason, until)
+        {
+            MailRecipientName = candidate.MailCollection is null ? null : candidate.CharacterName,
+            CharacterId = candidate.CharacterId,
+            ItemId = candidate.ItemId
+        });
     }
 
-    static (string? Reason, DateTimeOffset? Until) HiddenReason(ActivityCandidate candidate, PlanningContext context)
+    static (string? Reason, DateTimeOffset? Until) HiddenReason(ActivityCandidate candidate, PlanningContext context, ActivityMark? mark)
     {
-        if (context.Marks.TryGetValue(candidate.Key, out var mark))
+        if (mark is not null)
         {
-            if (mark.IsDismissed)
+            if (mark is { IsDismissed: true, HasDismissalReason: false })
             {
                 return (HiddenDismissed, null);
             }

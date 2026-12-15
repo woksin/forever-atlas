@@ -209,7 +209,7 @@ public static class Objectives
 /// <summary>
 /// What the player did with an activity earlier: bookmarked, dismissed, snoozed or completed.
 /// </summary>
-public record ActivityMark(bool IsBookmarked, bool IsDismissed, DateTimeOffset? SnoozedUntil, string? CompletedOccurrence);
+public record ActivityMark(bool IsBookmarked, bool IsDismissed, DateTimeOffset? SnoozedUntil, string? CompletedOccurrence, bool HasDismissalReason = false);
 
 /// <summary>
 /// Everything a ranking depends on besides the candidates. The clock is part of it, so the same context and

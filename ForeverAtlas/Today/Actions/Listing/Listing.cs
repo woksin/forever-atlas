@@ -27,6 +27,10 @@ public record ActivityState(
     Copper? EnteredOutcomeCopper = null,
     int? DurationMinutes = null)
 {
+    public ActivityDismissalReason? DismissalReason { get; init; }
+
+    public string? DismissedSuggestionTitle { get; init; }
+
     public static ActivityState? Reduce(WorkspaceItemRemoved removed, ActivityState? current) => null;
     public static ActivityState? Reduce(ActivityStateRemovedWithWorkspace removed, ActivityState? current) => null;
 
@@ -37,7 +41,12 @@ public record ActivityState(
         Start(current, context, set.WorkspaceId, set.ActivityKey) with { IsBookmarked = set.IsBookmarked };
 
     public static ActivityState Reduce(ActivityDismissed dismissed, ActivityState? current, EventContext context) =>
-        Start(current, context, dismissed.WorkspaceId, dismissed.ActivityKey) with { IsDismissed = true };
+        Start(current, context, dismissed.WorkspaceId, dismissed.ActivityKey) with
+        {
+            IsDismissed = true,
+            DismissalReason = dismissed.Reason,
+            DismissedSuggestionTitle = dismissed.SuggestionTitle
+        };
 
     public static ActivityState Reduce(ActivitySnoozed snoozed, ActivityState? current, EventContext context) =>
         Start(current, context, snoozed.WorkspaceId, snoozed.ActivityKey) with { SnoozedUntil = snoozed.Until };
@@ -54,6 +63,8 @@ public record ActivityState(
         Start(current, context, restored.WorkspaceId, restored.ActivityKey) with
         {
             IsDismissed = false,
+            DismissalReason = null,
+            DismissedSuggestionTitle = null,
             SnoozedUntil = null,
             CompletedOccurrence = null,
             CompletedAt = null,
