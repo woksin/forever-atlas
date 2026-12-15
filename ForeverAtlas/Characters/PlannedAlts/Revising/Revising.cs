@@ -1,5 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using FluentValidation;
 using ForeverAtlas.Characters.PlannedAlts.Shelf;
 using ForeverAtlas.Onboarding.Setup.Mapping;
@@ -19,15 +21,23 @@ public record RevisePlannedAlt(
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public PlannedAltRevised Handle() => new(WorkspaceId, PlanId, this.Intent());
+    public Result<PlannedAltRevised, ValidationResult> Handle(WorkspaceContents? workspace, PlannedAltBook? plans)
+    {
+        if (!AltPlanRules.Active(workspace, WorkspaceId))
+            return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
+        if (plans?.Find(PlanId) is null)
+            return ValidationResult.Error("Choose an existing alt plan.", [nameof(PlanId)]);
+
+        return new PlannedAltRevised(WorkspaceId, PlanId, this.Intent());
+    }
 }
 
 public class RevisePlannedAltValidator : CommandValidator<RevisePlannedAlt>
 {
-    public RevisePlannedAltValidator(WorkspaceContents? workspace, PlannedAltBook? plans)
+    public RevisePlannedAltValidator()
     {
-        RuleFor<WorkspaceId?>(c => c.WorkspaceId).Must(id => AltPlanRules.Active(workspace, id)).WithMessage("Choose an active workspace.");
-        RuleFor<PlannedAltId?>(c => c.PlanId).Must(id => AltPlanRules.Exists(plans, id)).WithMessage("Choose an existing alt plan.");
+        RuleFor<WorkspaceId?>(c => c.WorkspaceId).Must(id => id is { Value: var value } && value != Guid.Empty).WithMessage("Choose an active workspace.");
+        RuleFor<PlannedAltId?>(c => c.PlanId).Must(id => id is { Value: var value } && value != Guid.Empty).WithMessage("Choose an existing alt plan.");
         this.RequireIntent();
     }
 }

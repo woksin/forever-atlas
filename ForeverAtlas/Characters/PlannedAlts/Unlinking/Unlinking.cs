@@ -1,5 +1,7 @@
 using Cratis.Arc.Chronicle.Commands;
 using Cratis.Arc.Commands;
+using Cratis.Arc.Validation;
+using Cratis.Monads;
 using FluentValidation;
 using ForeverAtlas.Characters.PlannedAlts.Shelf;
 using ForeverAtlas.Workspaces;
@@ -13,15 +15,23 @@ public record UnlinkPlannedAlt(WorkspaceId WorkspaceId, PlannedAltId PlanId) : I
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public PlannedAltUnlinked Handle() => new(WorkspaceId, PlanId);
+    public Result<PlannedAltUnlinked, ValidationResult> Handle(WorkspaceContents? workspace, PlannedAltBook? plans)
+    {
+        if (!AltPlanRules.Active(workspace, WorkspaceId))
+            return ValidationResult.Error("Choose an active workspace.", [nameof(WorkspaceId)]);
+        if (plans?.Find(PlanId)?.CharacterId is null)
+            return ValidationResult.Error("Choose a linked alt plan.", [nameof(PlanId)]);
+
+        return new PlannedAltUnlinked(WorkspaceId, PlanId);
+    }
 }
 
 public class UnlinkPlannedAltValidator : CommandValidator<UnlinkPlannedAlt>
 {
-    public UnlinkPlannedAltValidator(WorkspaceContents? workspace, PlannedAltBook? plans)
+    public UnlinkPlannedAltValidator()
     {
-        RuleFor<WorkspaceId?>(c => c.WorkspaceId).Must(id => AltPlanRules.Active(workspace, id)).WithMessage("Choose an active workspace.");
-        RuleFor<PlannedAltId?>(c => c.PlanId).Must(id => plans?.Find(id)?.CharacterId is not null).WithMessage("Choose a linked alt plan.");
+        RuleFor<WorkspaceId?>(c => c.WorkspaceId).Must(id => id is { Value: var value } && value != Guid.Empty).WithMessage("Choose an active workspace.");
+        RuleFor<PlannedAltId?>(c => c.PlanId).Must(id => id is { Value: var value } && value != Guid.Empty).WithMessage("Choose a linked alt plan.");
     }
 }
 

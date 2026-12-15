@@ -19,10 +19,18 @@ import { UnlinkPlannedAlt } from './Unlinking/Unlinking';
 import { plannedAltsText } from './plannedAltsText';
 import './plannedAlts.css';
 
+const PlannedAltLinkStatus = ({ plan }: { plan: PlannedAlt }) => {
+    const text = useTranslation(plannedAltsText);
+    const format = useMessageFormat();
+    if (plan.isLinkStale) return <Chip label={text.staleLink} />;
+    if (!plan.characterId) return <Chip label={text.notCreated} />;
+    return <Chip label={plan.characterName ? format.fill(text.linkedTo, { character: plan.characterName }) : text.linked} />;
+};
+
 const PlannedAltRow = ({ plan, workspaceId, edit }: { plan: PlannedAlt; workspaceId: Guid; edit: () => void }) => {
     const text = useTranslation(plannedAltsText);
     const format = useMessageFormat();
-    const { intent, id: planId, characterId, characterName } = plan;
+    const { intent, id: planId, characterId } = plan;
     const [link, setLink] = LinkPlannedAlt.use({ workspaceId, planId });
     const [unlink] = UnlinkPlannedAlt.use({ workspaceId, planId });
     const [busy, setBusy] = useState(false);
@@ -30,7 +38,6 @@ const PlannedAltRow = ({ plan, workspaceId, edit }: { plan: PlannedAlt; workspac
     const [confirmingRemoval, setConfirmingRemoval] = useState(false);
     const closeRemoval = () => setConfirmingRemoval(false);
     const professions = [intent.firstProfession, intent.secondProfession].filter(Boolean).join(', ');
-    const linkedLabel = characterName ? format.fill(text.linkedTo, { character: characterName }) : text.linked;
 
     const update = async (action: () => Promise<{ isSuccess: boolean }>) => {
         setBusy(true);
@@ -43,7 +50,7 @@ const PlannedAltRow = ({ plan, workspaceId, edit }: { plan: PlannedAlt; workspac
     return <li className='planned-alts__row'>
         <div className='planned-alts__actions'>
             <h3 className='atlas-text-body'>{intent.nameIdea || intent.class}</h3>
-            <Chip label={characterId ? linkedLabel : text.notCreated} />
+            <PlannedAltLinkStatus plan={plan} />
         </div>
         <p className='atlas-text-body atlas-text-secondary'>
             {[intent.class, intent.race, intent.faction === 'Horde' ? text.horde : text.alliance, intent.realm, text[altPurposes[intent.purpose]], professions]

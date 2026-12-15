@@ -1,4 +1,6 @@
+using Cratis.Chronicle.Events;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Characters.PlannedAlts;
 using ForeverAtlas.Characters.PlannedAlts.Linking;
 using ForeverAtlas.Characters.PlannedAlts.Planning;
@@ -8,6 +10,7 @@ using ForeverAtlas.Characters.PlannedAlts.Shelf;
 using ForeverAtlas.Characters.PlannedAlts.Unlinking;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Specs.Characters.PlannedAlts;
@@ -49,14 +52,39 @@ public class when_replaying_the_planned_alts_shelf
             10, faction, GameRegion.Unknown, GameRuleset.Unknown, DateTimeOffset.UnixEpoch, false, [],
             ClientBuild: new(default, null, null, null, null, null, realm, null));
 
-        var shelf = PlannedAltMatches.Compose([linked, unlinked], [Character(claimed, "Mage", "Alliance"), Character(match, "MAGE", null),
+        CharacterDetail[] roster = [Character(claimed, "Mage", "Alliance"), Character(match, "MAGE", null),
             Character(CharacterId.New(), "Warrior", "Alliance"), Character(CharacterId.New(), "Mage", "Horde"),
-            Character(CharacterId.New(), "Mage", "Alliance", "Tel'Abim")]).ToArray();
+            Character(CharacterId.New(), "Mage", "Alliance", "Tel'Abim")];
+        var shelf = PlannedAltMatches.Compose([linked, unlinked], roster, new(workspace, false, [.. roster.Select(character => character.Id.Value)], [])).ToArray();
 
         shelf[0].CharacterId.ShouldEqual(claimed);
+        shelf[0].IsLinkStale.ShouldBeFalse();
         shelf[0].SuggestedMatches.ShouldBeEmpty();
         shelf[1].CharacterId.ShouldBeNull();
+        shelf[1].IsLinkStale.ShouldBeFalse();
         shelf[1].SuggestedMatches.Single().Id.ShouldEqual(match);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void should_keep_a_stale_link_to_a_character_that_was_archived_or_merged(bool merged)
+    {
+        var workspace = WorkspaceId.New();
+        var character = CharacterId.New();
+        var plan = new PlannedAltEntry(new(Guid.NewGuid()), Intent(), character);
+        var roster = new WorkspaceContents(workspace, false, [character.Value], []);
+        var active = new CharacterDetail(character, workspace, new("Quill"), "Mage", "Human", 10, "Alliance", GameRegion.Unknown,
+            GameRuleset.Unknown, DateTimeOffset.UnixEpoch, false, []);
+        var context = EventContext.EmptyWithEventSourceId(character) with { Occurred = DateTimeOffset.UnixEpoch };
+        var retired = merged
+            ? CharacterDetail.Reduce(new CharacterIdentityAbsorbed(workspace, CharacterId.New()), active, context)
+            : CharacterDetail.Reduce(new CharacterArchived(workspace), active, context);
+
+        var shelf = PlannedAltMatches.Compose([plan], [retired!], roster).Single();
+
+        shelf.IsLinkStale.ShouldBeTrue();
+        shelf.CharacterId.ShouldEqual(character);
     }
 
     static PlannedAltIntent Intent() => new(new("Mage"), new("Human"), new("Alliance"), new("Nordanaar"),
