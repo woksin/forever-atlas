@@ -4,6 +4,7 @@
 import { useCallback, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { AllSourceHealth } from './Sources/Health/Health';
+import { keptChoice } from '../Design/keptChoice';
 import { MarketOption } from './MarketOption';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 
@@ -12,6 +13,8 @@ const storageKey = 'forever-atlas.market';
 export interface SelectedMarket {
     markets: MarketOption[];
     selected?: MarketOption;
+    /** Set when the chosen market is no longer in the data and `selected` is the fallback. */
+    lost?: { name: string; fallback: string };
     select: (key: string) => void;
     isLoading: boolean;
     isFailed: boolean;
@@ -44,10 +47,13 @@ export const useSelectedMarket = (): SelectedMarket => {
     const wanted = params.get('market') ?? localStorage.getItem(storageKey);
     const selected = markets.find(market => market.key === wanted) ?? markets[0];
     const selectedKey = selected?.key;
+    const isLoading = (result.isPerforming && !result.hasData) || workspaceLoading;
+    const lostKey = keptChoice(wanted, markets.map(market => market.key), selectedKey ?? '', !isLoading && markets.length > 0).lost;
 
+    // A saved market that is missing for now is not overwritten by the fallback, so it returns when its data does.
     useEffect(() => {
-        if (selectedKey) localStorage.setItem(storageKey, selectedKey);
-    }, [selectedKey]);
+        if (selectedKey && (!wanted || selectedKey === wanted)) localStorage.setItem(storageKey, selectedKey);
+    }, [selectedKey, wanted]);
 
     const select = useCallback((key: string) => {
         localStorage.setItem(storageKey, key);
@@ -57,8 +63,9 @@ export const useSelectedMarket = (): SelectedMarket => {
     return {
         markets,
         selected,
+        lost: lostKey ? { name: lostKey, fallback: selected?.label ?? '' } : undefined,
         select,
-        isLoading: (result.isPerforming && !result.hasData) || workspaceLoading,
+        isLoading,
         isFailed: !result.isSuccess && !result.isPerforming,
     };
 };

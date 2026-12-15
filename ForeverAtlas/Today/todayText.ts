@@ -132,7 +132,7 @@ export const todayText = defineTranslations('en', {
         sessionPlanValue: '{planned} of {available} min',
         sessionPlanHint: '{count} steps',
         realizedNet: 'Realized net',
-        realizedNetHint: 'Recorded cash flows only',
+        realizedNetHint: 'Recorded cash flows only · all recorded entries, never reset',
         unsoldLoot: 'Unsold farm loot',
         unsoldLootHint: 'Estimate; not part of the realized net',
     },
@@ -164,6 +164,7 @@ export const todayText = defineTranslations('en', {
         allStates: 'All states',
         character: 'Character',
         allCharacters: 'All characters',
+        characterGone: 'The character in this link is no longer in the data; showing all characters.',
         noMatch: 'No action matches these filters.',
     },
     activity: {
@@ -505,7 +506,7 @@ export const todayText = defineTranslations('en', {
             sessionPlanValue: '{planned} av {available} min',
             sessionPlanHint: '{count} steg',
             realizedNet: 'Realisert netto',
-            realizedNetHint: 'Kun registrerte kontantstrømmer',
+            realizedNetHint: 'Kun registrerte kontantstrømmer · alle registrerte oppføringer, nullstilles aldri',
             unsoldLoot: 'Usolgt farmingloot',
             unsoldLootHint: 'Anslag; ikke en del av realisert netto',
         },
@@ -537,6 +538,7 @@ export const todayText = defineTranslations('en', {
             allStates: 'Alle tilstander',
             character: 'Karakter',
             allCharacters: 'Alle karakterer',
+            characterGone: 'Karakteren i denne lenken finnes ikke lenger i dataene; viser alle karakterer.',
             noMatch: 'Ingen handlinger passer med disse filtrene.',
         },
         activity: {

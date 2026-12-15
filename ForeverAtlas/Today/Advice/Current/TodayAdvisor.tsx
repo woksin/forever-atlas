@@ -27,6 +27,7 @@ import { calmText } from '../../Calm/calmText';
 import { selectCalmToday, type CalmSelection } from '../../Calm/calmToday';
 import { useCalmPreference } from '../../Calm/calmTodayPreferences';
 import { useMailCollectionText } from './useMailCollectionText';
+import { keptChoice } from '../../../Design/keptChoice';
 import { chooseHeadline, headlineAlternatives, headlineBasis } from './headline';
 import { RestoreButton } from '../../Actions/ActivityActions';
 import { ActivityStatesInWorkspace } from '../../Actions/Listing/Listing';
@@ -216,6 +217,8 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
     const data = advice.isReady && advice.hasData ? advice.data : undefined;
     const activities = data?.activities ?? [];
     const { character, options: characters, value: characterFilter, matches: matchesCharacter } = todayCharacter(roster.data, params.get('character'), activities, format.locale);
+    // The chosen character stays in the link across refreshes; it is only replaced, with a note, when the loaded data no longer has it.
+    const lostCharacter = keptChoice(params.get('character'), characters.flatMap(option => [option.id, option.name]), 'all', roster.isReady && !!data).lost;
     const [chosenKey, setChosenKey] = useState<string>();
     const hero = chooseHeadline(activities, data?.heroKey, chosenKey);
     const alternatives = hero ? headlineAlternatives(activities, hero) : [];
@@ -282,6 +285,7 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
                                 <LabeledDropdown label={text.character} value={characterFilter} width='180px' onChange={value => setParam('character', value === 'all' ? undefined : value)}
                                     options={[{ value: 'all', label: text.allCharacters }, ...characters.map(option => ({ value: option.id, label: option.name }))]} />
                             </div>
+                            {lostCharacter && <div role='status'><Message severity='info' text={text.characterGone} live={false} /></div>}
                             {character && <EntityCardTrigger entity={{ kind: 'character', id: character.id }} name={character.name} />}
                             {character && <LoginChecklist compact key={`${workspaceId}:${character.id}`} characterId={character.id} characterName={character.name} workspaceId={workspaceId} advice={data} />}
                             {filtered.length === 0
