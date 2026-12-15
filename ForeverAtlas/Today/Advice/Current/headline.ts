@@ -1,8 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { clearAlternatives } from '../../../Design/clearAlternatives.ts';
+
 interface Ranked {
     key: string;
+    gold?: { midCopper: number } | null;
     rank: number;
     eligibility: string;
     supersededByKey?: string | null;
@@ -21,11 +24,19 @@ export const alternativeCount = 4;
 export const chooseHeadline = <T extends Ranked>(activities: readonly T[], heroKey: string | undefined, chosenKey: string | undefined): T | undefined =>
     activities.find(activity => activity.key === chosenKey) ?? activities.find(activity => activity.key === heroKey);
 
-/** The next ranked actions that can be done or verified; blocked and superseded rows stay in the full list only. */
-export const headlineAlternatives = <T extends Ranked>(activities: readonly T[], headlineKey: string): T[] =>
-    activities
-        .filter(activity => activity.key !== headlineKey && activity.eligibility !== 'blocked' && !activity.supersededByKey)
-        .sort((left, right) => left.rank - right.rank)
+/**
+ * The next ranked actions that can be done or verified and that clearly beat the headline's expected gold; blocked and
+ * superseded rows, rows without a known value and rows within the minimum gain stay in the full list only. Empty when the
+ * headline has no known value, because no gain can then be stated.
+ */
+export const headlineAlternatives = <T extends Ranked>(activities: readonly T[], headline: T): T[] =>
+    clearAlternatives(
+        headline.gold?.midCopper,
+        activities
+            .filter(activity => activity.key !== headline.key && activity.eligibility !== 'blocked' && !activity.supersededByKey)
+            .map(activity => ({ activity, value: activity.gold?.midCopper }))
+            .sort((left, right) => left.activity.rank - right.activity.rank))
+        .map(candidate => candidate.activity)
         .slice(0, alternativeCount);
 
 export type HeadlineBasis =
