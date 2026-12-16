@@ -85,8 +85,8 @@ local function setting(source, key, module)
     return source[key]
 end
 
-function ns.Setting(key, module)
-    if ns.CharacterSettingsEnabled() then
+function ns.Setting(key, module, accountOnly)
+    if not accountOnly and ns.CharacterSettingsEnabled() then
         local override = setting(ForeverAtlasCharacterSettings, key, module)
         if override ~= nil then return override end
     end
@@ -97,14 +97,14 @@ local function tooltipDefault(module)
     return module ~= "lastTrade"
 end
 
-function ns.TooltipEnabled(module)
-    local value = ns.Value(ns.Setting("tooltips", module), "boolean")
+function ns.TooltipEnabled(module, accountOnly)
+    local value = ns.Value(ns.Setting("tooltips", module, accountOnly), "boolean")
     if value == nil then return tooltipDefault(module) end
     return value
 end
 
-function ns.SetSetting(key, value, module)
-    local characterOnly = ns.CharacterSettingsEnabled()
+function ns.SetSetting(key, value, module, accountOnly)
+    local characterOnly = not accountOnly and ns.CharacterSettingsEnabled()
     local target = characterOnly and ForeverAtlasCharacterSettings or ns.db.settings
     -- Keep explicit booleans for character overrides; preserve the sparse account defaults.
     if module then
@@ -128,8 +128,8 @@ function ns.Initialize()
     end
     local version = ns.Read(ns.Api(C_AddOns, "GetAddOnMetadata", GetAddOnMetadata), "string", addonName, "Version")
     local build = ns.LiveGameBuild() or "Unknown"
-    dirty = db.addonVersion ~= (version or "0.2.27") or db.gameBuild ~= build
-    db.addonVersion, db.gameBuild = version or "0.2.27", build
+    dirty = db.addonVersion ~= (version or "0.2.28") or db.gameBuild ~= build
+    db.addonVersion, db.gameBuild = version or "0.2.28", build
     db.settings = type(db.settings) == "table" and db.settings or {}
     db.settings.disabled = type(db.settings.disabled) == "table" and db.settings.disabled or {}
     db.settings.tooltips = type(db.settings.tooltips) == "table" and db.settings.tooltips or {}
