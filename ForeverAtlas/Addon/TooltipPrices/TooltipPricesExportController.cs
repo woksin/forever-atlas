@@ -33,7 +33,7 @@ public class TooltipPricesExportController(IReadModels models, TimeProvider cloc
     {
         var cancellationToken = HttpContext.RequestAborted;
         if (!LocalRequest.IsDirectLoopback(HttpContext) || !LocalRequest.IsSameOrigin(Request)) return StatusCode(StatusCodes.Status403Forbidden);
-        if (!await OnRoster(request)) return UnprocessableEntity();
+        if (await RosterFor(request) is not { } roster) return UnprocessableEntity();
         WorkspaceId workspace = request.WorkspaceId;
         var (identity, build, _) = await AddonExportScope.Resolve(models, workspace, request.CharacterId, request.CharacterKey);
         if (identity is not { IsDemo: false } || build is null) return UnprocessableEntity();
@@ -51,16 +51,21 @@ public class TooltipPricesExportController(IReadModels models, TimeProvider cloc
         var prices = await new TooltipPriceRows(models, workspace, market).Load(snapshot, now, cancellationToken);
         var limits = await models.GetInstanceById<EvidenceAgeLimits>(workspace.Value);
         var freshForSeconds = (limits?.Limits.Clamped() ?? EvidenceAgeLimitsSet.Defaults).MarketFresh * 3600;
-        if (!await OnRoster(request)) return UnprocessableEntity();
+        var ownCharacters = LastTradeRows.OwnCharacters(snapshot.Characters, workspace, identity.AccountToken, roster.CharacterIds);
+        var lastTrades = await new LastTradeRows(workspace, ownCharacters, now).Load(models, cancellationToken);
+        if (await RosterFor(request) is not { } current || ownCharacters.Any(alt => !current.CharacterIds.Contains(alt.Value)))
+            return UnprocessableEntity();
 
-        var document = new TooltipPricesDocument(1, generatedAt, generatedAt + LifetimeSeconds, scope, freshForSeconds, prices);
+        var document = new TooltipPricesDocument(1, generatedAt, generatedAt + LifetimeSeconds, scope, freshForSeconds, prices, lastTrades);
         return File(JsonSerializer.SerializeToUtf8Bytes(document, _wire), "application/json", "tooltip-prices.json");
     }
 
-    async Task<bool> OnRoster(TooltipPricesExportRequest request) =>
-        request.WorkspaceId != Guid.Empty && request.CharacterId != Guid.Empty &&
-        await models.GetInstanceById<WorkspaceContents>(request.WorkspaceId) is { IsDeleted: false, IsDemo: false } contents &&
-        contents.CharacterIds.Contains(request.CharacterId);
+    async Task<WorkspaceContents?> RosterFor(TooltipPricesExportRequest request)
+    {
+        if (request.WorkspaceId == Guid.Empty || request.CharacterId == Guid.Empty) return null;
+        var contents = await models.GetInstanceById<WorkspaceContents>(request.WorkspaceId);
+        return contents is { IsDeleted: false, IsDemo: false } && contents.CharacterIds.Contains(request.CharacterId) ? contents : null;
+    }
 
     static bool ValidScope(RecommendationScope scope)
     {
@@ -73,5 +78,5 @@ public class TooltipPricesExportController(IReadModels models, TimeProvider cloc
     }
 
     sealed record TooltipPricesDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope,
-        int FreshForSeconds, TooltipPriceRow[] Items);
+        int FreshForSeconds, TooltipPriceRow[] Items, LastTradeRow[] LastTrades);
 }

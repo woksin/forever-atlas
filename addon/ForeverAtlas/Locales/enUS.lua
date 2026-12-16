@@ -567,6 +567,11 @@ ns.L = {
         scan = "%d scan", scans = "%d scans", day = "%d day", days = "%d days",
         depth = "%s over %s", warming = "warming up · %s",
     },
+    tooltipLastTrade = {
+        option = "You last sold or bought",
+        sold = "You last sold: %s each · %s (%s)", bought = "You last bought: %s each · %s (%s)",
+        none = "You last sold or bought: none recorded", dateFormat = "%Y-%m-%d",
+    },
     tooltipText = {
         observedTotal = "Observed total: %s (snapshots, may be incomplete)", owner = "%s: %s (%s)",
         moreLocations = "More locations in Inventory search", crafters = "Observed crafters: %s%s",
@@ -603,7 +608,7 @@ ns.tooltipOrder = {
     { "transfer", "Cached transfer and reservation" }, { "upgrade", "Cached upgrade hint" },
     { "raidPrepNeeds", ns.L.tooltipRaidPrep }, { "shoppingNeeds", ns.L.tooltipShopping }, { "sellAdvice", ns.L.tooltipSell },
     { "targets", ns.L.tooltipTargets }, { "itemNeeds", ns.L.tooltipItemNeeds },
-    { "tooltipPrices", ns.L.tooltipPrices.option },
+    { "tooltipPrices", ns.L.tooltipPrices.option }, { "lastTrade", ns.L.tooltipLastTrade.option },
 }
 
 ns.L.compactPanel = {

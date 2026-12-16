@@ -19,8 +19,8 @@ internal sealed record TooltipPriceRow(int ItemId, long Copper, long ObservedAt,
 
 internal sealed class TooltipPriceRows(IReadModels models, WorkspaceId workspace, MarketKey market)
 {
-    // Also keeps the worst-case JSON and Lua below the Connector's 256 KiB read and erasure limits.
-    const int MaximumItems = 1000;
+    // The same per-section budget keeps the combined JSON and Lua below the Connector's 256 KiB limits.
+    internal const int MaximumItems = 1000;
     const long MaximumExactInteger = 9007199254740991;
 
     internal async Task<TooltipPriceRow[]> Load(AccountSnapshot snapshot, DateTimeOffset now, CancellationToken cancellationToken)

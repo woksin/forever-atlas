@@ -93,12 +93,22 @@ function ns.Setting(key, module)
     return setting(ns.db.settings, key, module)
 end
 
+local function tooltipDefault(module)
+    return module ~= "lastTrade"
+end
+
+function ns.TooltipEnabled(module)
+    local value = ns.Value(ns.Setting("tooltips", module), "boolean")
+    if value == nil then return tooltipDefault(module) end
+    return value
+end
+
 function ns.SetSetting(key, value, module)
     local characterOnly = ns.CharacterSettingsEnabled()
     local target = characterOnly and ForeverAtlasCharacterSettings or ns.db.settings
     -- Keep explicit booleans for character overrides; preserve the sparse account defaults.
     if module then
-        if not characterOnly and value == true then value = nil end
+        if not characterOnly and value == tooltipDefault(module) then value = nil end
         target[key][module] = value
     else
         if not characterOnly and value == false then value = nil end

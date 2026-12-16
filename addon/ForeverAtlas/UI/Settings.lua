@@ -172,9 +172,9 @@ function ns.Panels.settings(view)
     for _, module in ipairs(ns.tooltipOrder) do
         local key = module[1]
         local addon = ns.TooltipDeferral(key)
-        local state = ns.Setting("tooltips", key) == false and text.off or (addon and string.format(text.deferred, addon) or text.on)
+        local state = not ns.TooltipEnabled(key) and text.off or (addon and string.format(text.deferred, addon) or text.on)
         view.Action(string.format(text.state, state, module[2]), function()
-            ns.SetSetting("tooltips", ns.Setting("tooltips", key) == false, key)
+            ns.SetSetting("tooltips", not ns.TooltipEnabled(key), key)
             refresh()
         end)
     end
