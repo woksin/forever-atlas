@@ -15,6 +15,7 @@ internal sealed record ConnectorSettings
     public BossStatsSource[] BossStatsSources { get; init; } = [];
     public DetailsSource[] DetailsSources { get; init; } = [];
     public ApprovedFolder? AddonsInstall { get; init; }
+    public AddonLoadoutSource[] AddonLoadoutSources { get; init; } = [];
     public string? AddonDirectory { get; init; }
     public string? RecommendationsInputRoot { get; init; }
     public RecommendationScope? RecommendationsScope { get; init; }
