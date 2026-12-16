@@ -1,10 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { ListingCapEditor, type useListingCaps } from '../../ListingCaps';
 import { PostingRuleAdvice } from '../../Selling/PostingRules/PostingRuleAdvice';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
 import { useTranslation } from '@cratis/arc.react';
-import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
+import { itemName, type ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { OwnListingBuyout, OwnListingIdentity, RetainedAskEvidence } from '../AuctionEvidence';
 import { useAuctionLabels } from '../Monitoring/useAuctionLabels';
 import type { RelistEntry } from './RelistWorklist';
@@ -44,13 +45,17 @@ const Band = ({ row }: { row: RelistEntry }) => {
     </>;
 };
 
-export const RelistWorklistRow = ({ row, names }: { row: RelistEntry; names: ItemNames }) => {
+export const RelistWorklistRow = ({ row, names, caps }: { row: RelistEntry; names: ItemNames; caps: ReturnType<typeof useListingCaps> }) => {
     const text = useTranslation(worklistText);
     const { text: auctions, price } = useAuctionLabels();
     const { listing, ask, valueAtRiskCopper } = row;
     return <tr>
         <th scope='row'><OwnListingIdentity listing={listing} itemName={ask?.itemName} names={names} /></th>
-        <td><ReviewReason row={row} />{row.posting && <PostingRuleAdvice rule={row.posting} />}</td>
+        <td>
+            <ReviewReason row={row} />
+            {row.posting && <PostingRuleAdvice rule={row.posting} />}
+            <ListingCapEditor itemId={listing.itemId} itemName={itemName(listing.itemId, names, ask?.itemName)} caps={caps} />
+        </td>
         <td className='auctions-number'><OwnListingBuyout listing={listing} /></td>
         <td>
             <RetainedAskEvidence ask={ask} />

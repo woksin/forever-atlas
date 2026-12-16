@@ -106,7 +106,7 @@ export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; i
             <Button variant='outline' disabled={advice.isPerforming} onClick={() => refresh(request)}>{text.panel.refresh}</Button>
         </div>
         <QueryState {...advice} hasData={advice.hasData} isEmpty={advice.hasData && visible.length === 0} emptyMessage={text.panel.empty}>
-            <SellWalkthrough rows={visible} />
+            <SellWalkthrough rows={visible} workspaceId={workspaceId} />
             <SellResults workspaceId={workspaceId} rows={visible} observedEvidence={observedEvidence} />
         </QueryState>
         <AuctionOutcomePanel result={outcomes} isDemo={isDemo} term={term} />
