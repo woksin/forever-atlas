@@ -13,6 +13,7 @@ import { SetInstanceEntryDailyCap } from './DailyCapping/DailyCapping';
 import '../../Design/LabeledField.css';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
+import { InstanceExitWindows } from './Exits/InstanceExitWindows';
 import { InstanceCapSummary } from './InstanceCapSummary';
 import { InstanceTrackerViewModel } from './InstanceTrackerViewModel';
 import { LogInstanceEntry } from './Logging/Logging';
@@ -80,6 +81,7 @@ export const InstanceTracker = withViewModel<InstanceTrackerViewModel, { workspa
                     {account.observedAt && <span className='agenda-caption agenda-secondary'>{fillTemplate(text.observed, { when: when(account.observedAt) })}</span>}
                 </div>
             ))}
+            <InstanceExitWindows workspaceId={workspaceId} />
             {cap && (
                 <div>
                     <p className='agenda-text'>{text.manualLog}</p>

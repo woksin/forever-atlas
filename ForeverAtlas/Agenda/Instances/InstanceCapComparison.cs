@@ -5,10 +5,11 @@ namespace ForeverAtlas.Agenda.Instances;
 static class InstanceCapComparison
 {
     static readonly TimeSpan _day = TimeSpan.FromDays(1);
-    static readonly InstanceCapScenario _alts = new("Alts Forever README",
-        "https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/README.md", InstanceCapRules.DefaultEntriesPerHour, null);
     static readonly InstanceCapScenario _nova = new("Nova Instance Tracker fan-site description",
         "https://wowforeveraddons.com/category/utility", 5, 30);
+
+    internal static InstanceCapScenario ReportedHourlyDefault { get; } = new("Alts Forever README",
+        "https://github.com/KadmaiDev/AltsForever/blob/21735c9fa6f7463d38864c19f980a8fa17f1706e/README.md", InstanceCapRules.DefaultEntriesPerHour, null);
 
     internal static InstanceCapEstimate Evaluate(IEnumerable<DateTimeOffset> entries, InstanceEntryLog? settings, DateTimeOffset now, DateTimeOffset? observedAt)
     {
@@ -17,8 +18,8 @@ static class InstanceCapComparison
         var hourlyLimit = settings?.CapPerHour;
         var dailyLimit = settings?.CapPerDay;
         InstanceCapScenario[] scenarios = hourlyLimit.HasValue || dailyLimit.HasValue
-            ? [_alts, _nova, new("Player settings", null, hourlyLimit, dailyLimit)]
-            : [_alts, _nova];
+            ? [ReportedHourlyDefault, _nova, new("Player settings", null, hourlyLimit, dailyLimit)]
+            : [ReportedHourlyDefault, _nova];
 
         if (!HasRecentEvidence(now, observedAt))
             return new(hour.Length, day.Length, scenarios, now, null, null);
