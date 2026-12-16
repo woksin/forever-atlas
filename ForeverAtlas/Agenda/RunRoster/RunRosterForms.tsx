@@ -39,7 +39,7 @@ export const RunDetailsForm = ({ initial, today, busy, onSave, onCancel }: FormP
         <div className='labeled-field'>
             <label htmlFor={`${fieldId}-retention`}>{text.retention}</label>
             <NumberInput id={`${fieldId}-retention`} value={retention} onChange={setRetention} description={text.retentionHelp}
-                required min={1} max={2147483647} maximumFractionDigits={0} useGrouping={false} disabled={busy} />
+                required min={1} max={365} maximumFractionDigits={0} useGrouping={false} disabled={busy} />
         </div>
         <FormButtons save={text.saveRun} cancel={text.cancel} busy={busy} invalid={!details} onCancel={onCancel} />
     </form>;

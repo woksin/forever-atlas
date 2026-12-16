@@ -75,6 +75,18 @@ public class when_changing_a_run_roster
     }
 
     [Fact]
+    public async Task should_refuse_a_retention_longer_than_a_year()
+    {
+        await using var scenario = Scenario<PlanRun>();
+        scenario.Given.ForEventSource(_workspace).Events(new WorkspaceCreated(new("Home"), false));
+
+        var result = await scenario.Execute(new(_workspace, Details with { RetentionDays = RunRosterRules.MaximumRetentionDays + 1 }), Token);
+
+        result.IsSuccess.ShouldBeFalse();
+        await scenario.ShouldNotHaveAppendedEvents();
+    }
+
+    [Fact]
     public async Task should_refuse_removing_a_slot_not_on_that_sheet()
     {
         await using var scenario = Scenario<RemoveRunSlot>();

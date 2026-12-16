@@ -11,6 +11,7 @@ internal static class RunRosterRules
     // Bound the total notes and slots in the workspace's single roster read model.
     internal const int MaximumSheets = 100;
     internal const int MaximumSlots = 60;
+    internal const int MaximumRetentionDays = 365;
 
     internal static bool Active(WorkspaceContents? workspace, WorkspaceId? id) =>
         id is not null && id != WorkspaceId.NotSet && workspace is { IsDeleted: false, IsDemo: false } && workspace.Id == id;
@@ -22,6 +23,13 @@ internal static class RunRosterRules
 
     internal static DateOnly CalendarDay(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);
 
+    internal static DateOnly LocalDay(DateTimeOffset at, string timeZoneId) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(at, PlayerZone(timeZoneId)).DateTime);
+
+    static TimeZoneInfo PlayerZone(string timeZoneId) =>
+        timeZoneId is { Length: > 0 and <= 128 }
+        && TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var zone)
+        && (zone.HasIanaId || timeZoneId == "UTC") ? zone : TimeZoneInfo.Utc;
+
     internal static bool Retained(this RunDetails details, DateOnly day) => day.DayNumber - details.Date.DayNumber < details.RetentionDays;
 
     internal static RunSheet? Find(this RunRosterBook? book, WorkspaceId workspace, RunSheetId sheet, DateOnly day) =>
@@ -32,7 +40,7 @@ internal static class RunRosterRules
         .NotNull()
         .Must(details => details.Date != default).WithMessage("Choose a run date.")
         .Must(details => RequiredText(details.Instance?.Value, 120)).WithMessage("Enter an instance name of up to 120 characters.")
-        .Must(details => details.RetentionDays > 0).WithMessage("Enter a positive number of retention days.")
+        .Must(details => details.RetentionDays is > 0 and <= MaximumRetentionDays).WithMessage($"Enter between 1 and {MaximumRetentionDays} retention days.")
         .Must(details => OptionalNote(details.Note?.Value, 1000)).WithMessage("Keep the run note to 1000 characters.");
 
     internal static void RequireSlotDetails<T>(this IRuleBuilderInitial<T, SlotDetails> rule) => rule
