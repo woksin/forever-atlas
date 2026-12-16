@@ -11,7 +11,7 @@ using ForeverAtlas.Workspaces.Workspace.Backup;
 
 namespace ForeverAtlas.Characters.Journal.Backup;
 
-/// <summary>Private, workspace-wide receipt history, including notes already deleted from the journal.</summary>
+/// <summary>Only private full backups include this workspace-wide receipt history, which retains keys for deleted notes and notes from unselected characters.</summary>
 [Scoped]
 public sealed class QuickNoteReceiptsSection(IEventLog eventLog, IEventTypes eventTypes) : IWorkspaceBackupSection
 {
