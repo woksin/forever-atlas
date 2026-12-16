@@ -90,6 +90,10 @@ export const farmingText = defineTranslations('en', {
         detail: '{activity} · {area} · about {minutes} min{level}',
         level: ' · level {level}+',
         needsSessions: 'Needs 3 sessions',
+        pace: {
+            range: 'Calm {calm} · Normal {normal} · Fast {fast}',
+            tooFew: 'One pace only: too few sessions (4 needed)',
+        },
         confidence: {
             priorOnly: 'Untested benchmark',
             experimental: 'Experimental',
@@ -502,6 +506,10 @@ export const farmingText = defineTranslations('en', {
             detail: '{activity} · {area} · ca. {minutes} min{level}',
             level: ' · nivå {level}+',
             needsSessions: 'Trenger 3 økter',
+            pace: {
+                range: 'Rolig {calm} · Normal {normal} · Rask {fast}',
+                tooFew: 'Bare ett tempo: for få økter (trenger 4)',
+            },
             confidence: {
                 priorOnly: 'Ikke testet referanseverdi',
                 experimental: 'Eksperimentell',
