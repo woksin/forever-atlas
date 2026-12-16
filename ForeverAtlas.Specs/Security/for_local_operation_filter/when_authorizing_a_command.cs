@@ -8,6 +8,13 @@ using ForeverAtlas.Agenda.LentAndOwed.Recording;
 using ForeverAtlas.Agenda.LentAndOwed.Removing;
 using ForeverAtlas.Agenda.LentAndOwed.Reopening;
 using ForeverAtlas.Agenda.LentAndOwed.Revising;
+using ForeverAtlas.Agenda.RunRoster;
+using ForeverAtlas.Agenda.RunRoster.AddingSlot;
+using ForeverAtlas.Agenda.RunRoster.Planning;
+using ForeverAtlas.Agenda.RunRoster.Removing;
+using ForeverAtlas.Agenda.RunRoster.RemovingSlot;
+using ForeverAtlas.Agenda.RunRoster.Revising;
+using ForeverAtlas.Agenda.RunRoster.RevisingSlot;
 using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces;
 using Microsoft.AspNetCore.Http;
@@ -54,6 +61,38 @@ public class when_authorizing_a_command : Specification
             "close" => new CloseLentAndOwed(workspace, id, LoanResolution.Returned),
             "reopen" => new ReopenLentAndOwed(workspace, id),
             _ => new RemoveLentAndOwed(workspace, id),
+        };
+        var http = MutationRequest("http://localhost:5000");
+        http.Features.Set(new LoopbackListenerRequest());
+        http.Features.Set(new AuthorizedBrowserMutation());
+
+        var result = await Authorize(command, http);
+
+        result.IsAuthorized.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("plan")]
+    [InlineData("revise run")]
+    [InlineData("add slot")]
+    [InlineData("revise slot")]
+    [InlineData("remove slot")]
+    [InlineData("remove run")]
+    public async Task should_refuse_run_roster_mutations_without_owner_session_proof(string action)
+    {
+        var workspace = WorkspaceId.New();
+        var sheet = new RunSheetId(Guid.NewGuid());
+        var slot = new RunSlotId(Guid.NewGuid());
+        var details = new RunDetails(new(2026, 2, 1), new("Deadmines"), null);
+        var participant = new SlotDetails(RunRole.Tank, new("Quill"), RunSlotStatus.Asked, null);
+        object command = action switch
+        {
+            "plan" => new PlanRun(workspace, details),
+            "revise run" => new ReviseRun(workspace, sheet, details),
+            "add slot" => new AddRunSlot(workspace, sheet, participant),
+            "revise slot" => new ReviseRunSlot(workspace, sheet, slot, participant),
+            "remove slot" => new RemoveRunSlot(workspace, sheet, slot),
+            _ => new RemoveRun(workspace, sheet),
         };
         var http = MutationRequest("http://localhost:5000");
         http.Features.Set(new LoopbackListenerRequest());
