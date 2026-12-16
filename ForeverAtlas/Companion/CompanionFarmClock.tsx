@@ -5,20 +5,37 @@ import type { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { useNow } from '../Agenda/useNow';
 import { QueryState } from '../Design/QueryState';
+import { formatOptionalCopper } from '../Farming/money';
 import { FarmSessionState } from '../Farming/Sessions/FarmSessionState';
 import { SessionsInWorkspace, type FarmSessionView } from '../Farming/Sessions/Journal/Journal';
 import { useCharacterNames } from '../Farming/useCharacterNames';
+import { useMessageFormat } from '../Localization/useMessageFormat';
+import { CompanionSessionTarget } from './CompanionSessionTarget';
+import { activeSessionSeconds, sessionCopperPerHour } from './companionSessionRate';
 import { companionText } from './companionText';
 import './CompanionStrip.css';
 
-const SessionTime = ({ session }: { session: FarmSessionView }) => {
+const SessionClockAndYield = ({ session }: { session: FarmSessionView }) => {
     const now = useNow(1000);
     const locale = useLocale()?.formatLocale;
-    const until = session.pausedAt ? new Date(session.pausedAt) : now;
-    const seconds = Math.max(0, Math.floor((until.getTime() - new Date(session.startedAt).getTime()) / 1000) - session.inactiveSeconds);
+    const text = useTranslation(companionText);
+    const format = useMessageFormat();
+    const seconds = activeSessionSeconds(session.startedAt, session.pausedAt, session.inactiveSeconds, now);
     const digits = new Intl.NumberFormat(locale, { minimumIntegerDigits: 2, useGrouping: false });
     const clock = [Math.floor(seconds / 3600), Math.floor(seconds / 60) % 60, seconds % 60].map(value => digits.format(value)).join(':');
-    return <p role='timer' aria-labelledby='strip-session' className='companion-strip__clock'>{clock}</p>;
+    const estimate = session.runningYield;
+    const rate = estimate ? sessionCopperPerHour(estimate.gainedCopper, seconds, estimate.minimumRateSeconds) : undefined;
+
+    return <>
+        <p role='timer' aria-labelledby='strip-session' className='companion-strip__clock'>{clock}</p>
+        {estimate && <>
+            <p className='companion-strip__text'>{format.fill(text.sessionGained, { amount: formatOptionalCopper(estimate.gainedCopper, '—', locale) })}</p>
+            <p className='companion-strip__text'>{format.fill(text.sessionRate, { amount: formatOptionalCopper(rate, '—', locale) })}</p>
+            {rate === undefined && <p className='companion-strip__detail'>{text.sessionNotEnoughData}</p>}
+            {estimate.includesSamplePrices && <p className='companion-strip__detail'>{text.sessionSamplePrices}</p>}
+            {estimate.excludesUnpricedLoot && <p className='companion-strip__detail'>{text.sessionUnpricedLoot}</p>}
+        </>}
+    </>;
 };
 
 export const CompanionFarmClock = ({ workspaceId }: { workspaceId: Guid }) => {
@@ -33,10 +50,15 @@ export const CompanionFarmClock = ({ workspaceId }: { workspaceId: Guid }) => {
         <h2 id='strip-session' className='companion-strip__heading'>{text.clock}</h2>
         <QueryState {...sessions} hasData={sessions.hasData} isEmpty={!session} emptyMessage={text.noSession}>
             {session && <>
-                <SessionTime session={session} />
+                <SessionClockAndYield session={session} />
                 <p className='companion-strip__detail'>
                     {characters.nameOf(session.characterId)}{session.state === FarmSessionState.paused && ` · ${text.paused}`}
                 </p>
+                {session.runningYield && <CompanionSessionTarget
+                    key={`${workspaceId}:${session.id}`}
+                    storageKey={`forever-atlas.strip-target.${workspaceId}.${session.id}`}
+                    gainedCopper={session.runningYield.gainedCopper}
+                />}
             </>}
         </QueryState>
     </section>;
