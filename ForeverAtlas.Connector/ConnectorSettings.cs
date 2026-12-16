@@ -17,6 +17,8 @@ internal sealed record ConnectorSettings
     public ApprovedFolder? AddonsInstall { get; init; }
     public AddonLoadoutSource[] AddonLoadoutSources { get; init; } = [];
     public CharacterSettingSource[] CharacterSettingSources { get; init; } = [];
+    public MacroAccountSource[] MacroAccountSources { get; init; } = [];
+    public CharacterSettingSource[] MacroCharacterSources { get; init; } = [];
     public string? AddonDirectory { get; init; }
     public string? RecommendationsInputRoot { get; init; }
     public RecommendationScope? RecommendationsScope { get; init; }

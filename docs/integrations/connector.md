@@ -141,6 +141,25 @@ Under the approved `addonsInstall`, put one entry in `characterSettingSources` p
 
 Only `bindings-cache.wtf` and `config-cache.wtf` from those character directories are read. Account-level files, symbolic links, reparse points and multiply linked files are not read. Each file is limited to 32 KiB and 1,024 lines; a missing, unreadable or over-limit file is unavailable, not empty. Binding lines must be `bind` followed by a supported key (including modifiers, up to 32 characters) and an action identifier (ASCII uppercase letters, digits and underscores, up to 64 characters). The complete Classic cvar allow-list is `cameraDistanceMaxZoomFactor`, `cameraYawMoveSpeed`, `cameraPitchMoveSpeed`, `uiScale`, `useUiScale`, `chatStyle`, `showTimestamps`, `nameplateShowFriends`, `nameplateShowEnemies`, and `nameplateMotion`. Values must also match the cvar's bounded numeric, toggle, chat style or timestamp format. Unrecognised or malformed lines contribute only to a skipped count. The report sends no paths, account folder names or raw lines, and the Connector never writes to the game. Forever file names and contents unverified.
 
+## Back up your macro library
+
+Use the approved `addonsInstall` and map each source explicitly in the private `connector.json`. Under `macroAccountSources`, use a unique, randomly generated `sourceId` for each account and keep it stable between scans. Under `macroCharacterSources`, use the character ID from Atlas in the configured workspace:
+
+```json
+{
+  "macroAccountSources": [
+    { "path": "WTF/Account/EXAMPLE", "sourceId": "4cfef7a2-8ba3-4065-9962-b0400f6cbcb0" }
+  ],
+  "macroCharacterSources": [
+    { "path": "WTF/Account/EXAMPLE/Realm/Character", "characterId": "00000000-0000-4000-8000-000000000001" }
+  ]
+}
+```
+
+Log out so the game can save, then run `Connector macros --send-library` and open **Settings → Data coverage → Macro library**. The Connector only reads `macros-cache.txt` in those directories, not other account files or SavedVariables. It refuses links and accepts no more than 16 sources per workspace. Each cache is limited to 64 KiB, 1,024 lines and 128 macros, with at most 8,192 characters of parsed text in total. It accepts UTF-8 `MACRO <id> "<name>" <icon>` blocks with an `END` line, strips control characters from fields and keeps the body as text. **Forever's macro cache format is unverified.** A missing, unsupported or over-limit cache is **unreadable**, not an empty library.
+
+Only the mapped source IDs, status, parsed macros and available file metadata (last modified time and SHA-256) are sent. Private workspace exports and backups keep the last ten readings per source, recording a new reading only when the hash changes or becomes available or unavailable. The underlying workspace event log keeps the observations until workspace data is erased. New-workspace import restores them; merging does not. The library compares the two latest versions only when both are readable. Select a macro to read or copy it as plain text. Macro text can contain anything you typed in the game, so keep the workspace and its backups private. Atlas never runs or edits macros or writes them back to the client.
+
 ## Index screenshots for Recap
 
 Use the approved `addonsInstall` client folder. `Connector screenshots --send` lists its direct `Screenshots` directory and replaces the previous listing for the configured workspace. It sends up to 2,000 of the newest `.jpg`, `.jpeg`, `.tga`, and `.png` names (at most 255 characters), their last-modified times, and the count of entries skipped. It does not follow symlinks or reparse points, open images, copy files, or send full paths. If the directory is missing or unsafe, the scan fails without replacing the listing. Forever folder and naming unverified.
