@@ -40,6 +40,7 @@ import { RegionalResets } from './Resets/Upcoming/RegionalResets';
 import { PvpProgressPanel } from '../Progression/Pvp/Overview/PvpProgressPanel';
 import { PrepWindowsPanel } from './EventPrep/PrepWindowsPanel';
 import { LentAndOwedPanel } from './LentAndOwed/LentAndOwedPanel';
+import { RunRosterPanel } from './RunRoster/RunRosterPanel';
 import { hasDirectLoopbackSession, hasHostCodeSession } from '../Security/localSession';
 import { PvpBonusWeekNotePanel } from './Pvp/NoteSetting/PvpBonusWeekNotePanel';
 import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, reminderDueAt } from './agendaItems';
@@ -251,7 +252,10 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
             </Surface>
             {!isDemo && <PrepWindowsPanel workspaceId={id} now={now} />}
-            {!isDemo && (hasDirectLoopbackSession() || hasHostCodeSession()) && <LentAndOwedPanel workspaceId={id} now={now} />}
+            {!isDemo && (hasDirectLoopbackSession() || hasHostCodeSession()) && <>
+                <LentAndOwedPanel workspaceId={id} now={now} />
+                <RunRosterPanel key={String(id)} workspaceId={id} now={now} />
+            </>}
             <AgendaDownload workspaceId={workspaceId} />
             <RaidPrepDownload workspaceId={workspaceId} />
             <AtlasLink to='/settings#browser-notifications' className='agenda-start'>{page.notificationSettings}</AtlasLink>

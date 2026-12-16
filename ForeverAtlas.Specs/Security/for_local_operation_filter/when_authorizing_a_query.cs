@@ -11,6 +11,7 @@ using ForeverAtlas.Workspaces.Workspace.Exporting.Limits;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using RunRoster = ForeverAtlas.Agenda.RunRoster.Listing.RunRoster;
 
 namespace ForeverAtlas.Specs.Security.for_local_operation_filter;
 
@@ -23,6 +24,7 @@ public class when_authorizing_a_query : Specification
     [InlineData(typeof(PrivateRead))]
     [InlineData(typeof(OwnerRead))]
     [InlineData(typeof(LentAndOwedLog))]
+    [InlineData(typeof(RunRoster))]
     public async Task should_refuse_without_proof_of_admission_on_the_non_lan_listener(Type model)
     {
         // Give even the owner query its own proof, but not the proof absent on the LAN listener.
@@ -39,6 +41,7 @@ public class when_authorizing_a_query : Specification
     [InlineData(typeof(OwnerRead))]
     [InlineData(typeof(PrivateOwnerRead))]
     [InlineData(typeof(LentAndOwedLog))]
+    [InlineData(typeof(RunRoster))]
     public async Task should_refuse_without_owner_session_proof_even_on_the_non_lan_listener(Type model)
     {
         var http = ReadRequest();
