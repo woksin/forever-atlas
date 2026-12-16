@@ -2,6 +2,8 @@ using System.Text;
 using Cratis.Chronicle.Events;
 using Cratis.Chronicle.EventSequences;
 using Cratis.Chronicle.ReadModels;
+using Cratis.Chronicle.Testing;
+using Cratis.Chronicle.Testing.EventSequences;
 using Cratis.Types;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Advisor.Mcp.Proposals;
@@ -44,8 +46,10 @@ public class when_exporting_a_workspace_with_a_private_log
         await connection.OpenAsync(token);
         await using var db = new ExportRoster(connection);
         await db.Database.EnsureCreatedAsync(token);
+        // Backup sections page the event log through a default interface method, which a substitute cannot serve.
+        using var events = new EventScenario();
         await using var services = new ServiceCollection().AddSingleton(models)
-            .AddSingleton(Substitute.For<IEventLog>()).AddSingleton(Substitute.For<IEventTypes>()).BuildServiceProvider();
+            .AddSingleton(events.EventLog).AddSingleton(Defaults.Instance.EventTypes).BuildServiceProvider();
         var sections = new KnownInstancesOf<IWorkspaceBackupSection>(BackupOwnerCatalog.Owners(services));
         var reader = new WorkspaceExportReader(db, models, TimeProvider.System, BackupJson.Options, sections);
 
