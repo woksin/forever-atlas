@@ -25,6 +25,7 @@ import type { WeekBlockDraft } from './WeekPlanner';
 import { GoalSchedulePanelViewModel } from './GoalSchedulePanelViewModel';
 import type { Candidate } from './useSavedCandidates';
 import { useAgendaCandidates } from './useAgendaCandidates';
+import type { usePrepWindows } from '../EventPrep/Listing/usePrepWindows';
 import type { AgendaItem } from '../agendaItems';
 import type { RaidPlan } from '../../Progression/Raids/Plans/Plans';
 import type { AgendaTimer } from '../Timers/Listing/Listing';
@@ -90,6 +91,7 @@ interface GoalSchedulePanelProps {
     goldGoals: readonly GoldGoalProgress[];
     timers: readonly AgendaTimer[];
     resets: readonly RegionalReset[];
+    prep: ReturnType<typeof usePrepWindows>;
     /** The region of each character, for the reset that applies to it. */
     regions: ReadonlyMap<string, string>;
 }
@@ -134,9 +136,9 @@ const blockTitle = (name: string, part: number, parts: number, text: ScheduleTex
  * what Atlas already holds, explains its order, and places nothing: the player adds a proposed block to the week,
  * where it is an ordinary planned block.
  */
-export const GoalSchedulePanel = withViewModel<GoalSchedulePanelViewModel, GoalSchedulePanelProps>(GoalSchedulePanelViewModel, ({ viewModel: runner, props: { onEdit, saved, items, raids, workspaceId, dates, timeZone, now, blocks, blocksLoaded, quiet, characters, goals, goldGoals, timers, resets, regions } }) => {
+export const GoalSchedulePanel = withViewModel<GoalSchedulePanelViewModel, GoalSchedulePanelProps>(GoalSchedulePanelViewModel, ({ viewModel: runner, props: { onEdit, saved, items, raids, workspaceId, dates, timeZone, now, blocks, blocksLoaded, quiet, characters, goals, goldGoals, timers, resets, regions, prep } }) => {
     const { week: { schedule: text, plan } } = useTranslation(agendaText);
-    const agenda = useAgendaCandidates(workspaceId, items, raids, now, regions, resets, text.activities);
+    const agenda = useAgendaCandidates(workspaceId, items, raids, now, regions, resets, text.activities, prep);
     const activities = [...saved.filter(row => !row.deadline || row.deadline > now), ...agenda.rows];
     const locale = useLocale()?.formatLocale ?? 'en';
     const [availability] = PlayWindowsInWorkspace.use({ workspaceId });

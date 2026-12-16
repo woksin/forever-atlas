@@ -21,6 +21,8 @@ import { goalTreeText } from '../../Goals/Tree/goalTreeText';
 import { UpcomingResets } from '../Resets/Upcoming/Upcoming';
 import { useAgendaItems } from '../useAgendaItems';
 import { useNow } from '../useNow';
+import { usePrepWindows } from '../EventPrep/Listing/usePrepWindows';
+import { AgendaCalendarExport } from '../Export/Calendar/AgendaCalendarExport';
 import { useCharacterNames } from '../../Farming/useCharacterNames';
 import { useCharacterFilter } from '../../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../../Characters/Filter/CharacterFilterSelect';
@@ -80,7 +82,7 @@ const WeekRow = ({ item, timeZone, showDate, prep }: { item: WeekItem; timeZone:
     );
 };
 
-const Week = ({ workspaceId }: { workspaceId: Guid }) => {
+const Week = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
     const text = useTranslation(agendaText);
     const startDateId = useId();
     const locale = useLocale()?.formatLocale ?? 'en';
@@ -114,6 +116,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     }, [partyDraftKey]);
     const [exportFailed, setExportFailed] = useState(false);
     const [blockQuery] = WeekBlocksInWorkspace.use(args);
+    const prepWindows = usePrepWindows(workspaceId);
     const [delivery] = NotificationDeliveryForWorkspace.use(args);
     const quiet = delivery.data.find(row => row.id.toString() === workspaceId.toString());
     // Planned blocks are the player's own local day and clock time (ADR 0158); they are not instants and stay put when the zone changes.
@@ -131,6 +134,8 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     const shownBlocks = allBlocks.filter(block => !filter.characterId || block.characterId === filter.characterId);
 
     const regions = useMemo(() => new Map(directory.data.map(character => [character.id.toString(), character.region.toString()])), [directory.data]);
+    const ownRegions = useMemo(() => new Map(directory.data.filter(character => !character.isDemo && String(character.workspaceId) === String(workspaceId))
+        .map(character => [String(character.id), String(character.region)])), [directory.data, workspaceId]);
     const scheduleDates = useMemo(() => /^\d{4}-\d{2}-\d{2}$/.test(startDate) ? weekDates(startDate) : [], [startDate]);
 
     const zoneOk = isValidZone(timeZone);
@@ -191,6 +196,11 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
     return (
         <>
             <div role='alert'><Message severity='info' text={text.week.note} live={false} /></div>
+            {!isDemo && <AgendaCalendarExport snapshot={{ workspaceId: String(workspaceId), regions: ownRegions,
+                resets: resets.isAuthorized && resets.isSuccess ? resets.data : [], items: agendaItems,
+                blocks: blockQuery.data, windows: prepWindows.windows, now }}
+                sources={{ reminder: [reminders, directory], cooldown: [timers, directory], lockout: [timers, directory, resets],
+                    mail: [mail, directory], block: [blockQuery, directory], prep: [prepWindows.result] }} />}
             <Surface as='section' aria-labelledby='week-title' className='agenda-panel'>
                 <h2 id='week-title' className='agenda-heading'>{text.week.sevenDays}</h2>
                 <CharacterFilterSelect characters={characters} filter={filter} />
@@ -223,7 +233,7 @@ const Week = ({ workspaceId }: { workspaceId: Guid }) => {
                 {zoneOk && dateOk && (
                     <GoalSchedulePanel onEdit={editProposal} saved={saved.candidates} items={agendaItems} raids={raids.data} workspaceId={workspaceId} dates={scheduleDates} timeZone={timeZone} now={now}
                         blocks={allBlocks} blocksLoaded={saved.loaded && [timers, mail, trees, goldGoals, raids, directory, resets, delivery, blockQuery].every(query => query.isSuccess && query.isAuthorized && !query.isPerforming)} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}
-                        timers={timers.data} resets={resets.data} regions={regions} />
+                        timers={timers.data} resets={resets.data} regions={regions} prep={prepWindows} />
                 )}
                 <WeekLevelingTargets workspaceId={workspaceId} characterId={filter.characterId} now={now} zone={zoneOk ? timeZone : undefined} />
                 {week && (
@@ -287,7 +297,7 @@ export const WeekPage = () => {
             <h1 className='agenda-title'>{text.week.title}</h1>
             <RouterLink to='/agenda' className='agenda-link agenda-start'>{text.week.back}</RouterLink>
             {selected
-                ? <Week key={selected.id.toString()} workspaceId={selected.id} />
+                ? <Week key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
                 : <p className='agenda-text agenda-secondary'>{isLoading ? text.page.loading : text.page.noWorkspace}</p>}
         </section>
     );
