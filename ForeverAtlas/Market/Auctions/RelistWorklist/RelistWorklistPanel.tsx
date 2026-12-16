@@ -7,6 +7,7 @@ import type { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import type { ItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
+import { useListingCaps } from '../../ListingCaps';
 import { useAuctionLabels } from '../Monitoring/useAuctionLabels';
 import { RelistWorklistInWorkspace } from './RelistWorklist';
 import { RelistWorklistRow } from './RelistWorklistRow';
@@ -18,6 +19,7 @@ export const RelistWorklistPanel = ({ workspaceId, names }: { workspaceId: Guid;
     const text = useTranslation(worklistText);
     const { text: auctions, format } = useAuctionLabels();
     const [result] = RelistWorklistInWorkspace.use({ workspaceId });
+    const caps = useListingCaps(workspaceId);
     const data = result.isReady && result.hasData ? result.data : undefined;
     const rows = data?.rows ?? [];
     const headings = auctions.page.headings;
@@ -42,7 +44,7 @@ export const RelistWorklistPanel = ({ workspaceId, names }: { workspaceId: Guid;
                         <th scope='col' className='auctions-number'>{text.value}</th>
                         <th scope='col'>{text.sellThrough}</th>
                     </tr></thead>
-                    <tbody>{rows.map(row => <RelistWorklistRow key={row.listing.key} row={row} names={names} />)}</tbody>
+                    <tbody>{rows.map(row => <RelistWorklistRow key={row.listing.key} row={row} names={names} caps={caps} />)}</tbody>
                 </NativeCardTable>
             </>}
         </QueryState>

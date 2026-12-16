@@ -4,6 +4,8 @@
 import { useMemo, useState } from 'react';
 import { Button } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
+import type { Guid } from '@cratis/fundamentals';
+import { ListingCapEditor, useListingCaps } from '../../ListingCaps';
 import { useSellLabels } from '../useSellLabels';
 import { SellAdvice } from './Advisor';
 import { SellDecision } from './SellDecision';
@@ -20,11 +22,34 @@ const stepOf = (row: SellAdvice): WalkthroughStep | undefined => {
     return { key: keyOf(row), action: 'post', plannedUnitCopper: planned, usualUnitCopper: row.auction?.referenceCopper };
 };
 
+interface SellStepAdviceProps {
+    row: SellAdvice;
+    step: WalkthroughStep;
+    lowPrice: boolean;
+    caps: ReturnType<typeof useListingCaps>;
+}
+
+const SellStepAdvice = ({ row, step, lowPrice, caps }: SellStepAdviceProps) => {
+    const { text: { walkthrough: copy }, format, copper } = useSellLabels();
+    const posting = step.action === 'post';
+    const holdBack = posting && caps.review(row.itemId)?.holdBack;
+    return <>
+        {!holdBack && <p className='sell-text'><strong>{posting
+            ? format.fill(copy.post, { price: copper(step.plannedUnitCopper) })
+            : format.fill(copy.vendor, { price: copper(row.vendor?.unitCopper) })}</strong></p>}
+        {posting && <ListingCapEditor key={row.itemId} itemId={row.itemId} itemName={row.itemName} caps={caps} />}
+        {row.reasons.length > 0 && <p className='sell-text'>{row.reasons.join(' ')}</p>}
+        {lowPrice && !holdBack && <div role='alert'><Message severity='warn' live={false}
+            text={format.fill(copy.lowPrice, { planned: copper(step.plannedUnitCopper), usual: copper(step.usualUnitCopper), percent: Math.round(lowPriceShare * 100) })} /></div>}
+    </>;
+};
+
 /** One card at a time over the advised post or vendor stacks, in the order the advisor lists them. Progress lives in this view only. */
-export const SellWalkthrough = ({ rows }: { rows: SellAdvice[] }) => {
-    const { text, format, copper, locationLabel } = useSellLabels();
+export const SellWalkthrough = ({ rows, workspaceId }: { rows: SellAdvice[]; workspaceId: Guid }) => {
+    const { text, format, locationLabel } = useSellLabels();
     const copy = text.walkthrough;
     const [open, setOpen] = useState(false);
+    const caps = useListingCaps(workspaceId, open);
     const [done, setDone] = useState<ReadonlySet<string>>(new Set());
     const [skipped, setSkipped] = useState<string[]>([]);
     const byKey = useMemo(() => new Map(rows.map(row => [keyOf(row), row])), [rows]);
@@ -47,12 +72,7 @@ export const SellWalkthrough = ({ rows }: { rows: SellAdvice[] }) => {
             {walk.current && row && <article className='sell-section'>
                 <h4 className='sell-title'>{label(walk.current)}</h4>
                 <span className='sell-caption'>{row.characterName} · {locationLabel(row.location)}</span>
-                <p className='sell-text'><strong>{walk.current.action === 'vendor'
-                    ? format.fill(copy.vendor, { price: copper(row.vendor?.unitCopper) })
-                    : format.fill(copy.post, { price: copper(walk.current.plannedUnitCopper) })}</strong></p>
-                {row.reasons.length > 0 && <p className='sell-text'>{row.reasons.join(' ')}</p>}
-                {walk.lowPrice && <div role='alert'><Message severity='warn' live={false}
-                    text={format.fill(copy.lowPrice, { planned: copper(walk.current.plannedUnitCopper), usual: copper(walk.current.usualUnitCopper), percent: Math.round(lowPriceShare * 100) })} /></div>}
+                <SellStepAdvice row={row} step={walk.current} lowPrice={walk.lowPrice} caps={caps} />
                 <div className='sell-form sell-form--row'>
                     <Button onClick={() => finish(walk.current!.key)}>{copy.done}</Button>
                     <Button variant='outline' disabled={walk.upcoming.length === 0} onClick={() => setSkipped(previous => skip(previous, walk.current!.key))}>{copy.skip}</Button>
