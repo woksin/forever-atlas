@@ -24,7 +24,7 @@ Settings offers a portable workspace download (`WorkspaceExport`, schema 2): acc
 
 Each entry is checked by the validator of the command the screen uses and becomes the event that command records. Import adds no event types and no second definition of what is valid.
 
-**What is not restored**, because the export does not hold it: character sections the export leaves out (mail, auctions, recipes, lockouts, reputation, talents, quests, attunements, instance entries), the loot log, farm sessions, goals, saved production plans (restored since [ADR 0200](0200-export-saved-plans-and-currency-history.md), except archived ones), reservations, ledger entries, corrections, notes, import history, alert history, the watchlist, advisor state, connector pairing and browser-local settings. The preview says so and points to re-importing SavedVariables. Adding one of these is a change to the export first; import then needs the section added to `WorkspaceImportFile.HandledSections` and to the plan.
+**What is not restored**, because the export does not hold it: character sections the export leaves out (mail, auctions, recipes, lockouts, reputation, talents, quests, attunements, instance entries), the loot log, farm sessions, goals, saved production plans (restored since [ADR 0200](0200-export-saved-plans-and-currency-history.md), except archived ones), reservations, ledger entries, corrections, notes, import history, alert history, the watchlist, advisor state, connector pairing and browser-local settings. The preview says so and points to re-importing SavedVariables. Adding one of these is a change to the export first; the section owner also needs to validate it and add it to the import plan.
 
 **Ids are remapped.** Character ids derive from workspace, account alias and source key, so they differ in the new workspace. Sections that name a character by id (restock profiles, mail routing destinations, drop attempts) could not be mapped from a schema 2 file as it was. The export now writes `characterIdentities` (old character id, account alias, source key), an optional trailing section; the schema version stays 2. Drop targets and mail routing rules get new ids derived from the new workspace and their old id.
 
@@ -83,6 +83,8 @@ Nothing was added to the export or the plan. No new section, cap or event type; 
 | Deal thresholds and exclusions | Yes. |
 | Outgoing mail, currency balances, played time, mounts, world buffs | Yes, inside the account snapshots. |
 | Storage capacity and free-slot observations ([ADR 0144](0144-storage-advisor.md)) | No. The next SavedVariables import restores them if the source reports them. |
+| Add-ons marked as not wanted | Yes (`addonNotWanted`): current add-on names only, up to 600, restored in a new-workspace import. Not merged. |
+| Connector add-on load-out readings | No, by design. Re-run the Connector scan to read the installed versions and per-character states again. |
 | Saved production plans and their step inputs (`PlanSaved`, `ProductionPlanStepInputsRecorded`) | Yes since [ADR 0200](0200-export-saved-plans-and-currency-history.md) (`productionPlans`): the plans that are not archived, as last computed, with their step inputs, ticked steps and the snapshot time. Rename and recompute history is not kept. |
 | Retained currency snapshots (`CharacterCurrencyHistory`) | Yes since ADR 0200 (`currencyHistory`), in a new-workspace import. Not merged. |
 | Gold goals, collection, reputation and gear upgrade goals | Yes, the open goals (see "Goals" below). |
@@ -91,7 +93,7 @@ Nothing was added to the export or the plan. No new section, cap or event type; 
 | AI privacy settings and advisor credentials | No, by design. They are app-scoped and security-sensitive; a credential never leaves the machine in a file, and a file never changes consent. |
 | Crash report consent and reports | No, by design. They are app-scoped, not part of the workspace (ADR 0135). |
 
-Adding any of these follows the rule above: export first, then the section in `WorkspaceImportFile.HandledSections`, a cap in `WorkspaceImportLimits`, the plan, and the preview text in English and Norwegian Bokmål.
+New feature sections declare a discovered `IWorkspaceBackupSection` owner for export, the import cap, validation and restore. `WorkspaceImportFile.HandledSections` still lists the built-in envelope; the reader also recognizes each discovered owner's name. Add preview text in English and Norwegian Bokmål.
 
 ## Goals
 
@@ -113,7 +115,7 @@ Five trailing sections, all optional and absent when empty: `goldGoals`, `collec
 
 ## Player settings
 
-Seven more trailing sections, all optional and written only when non-empty: `reminders`, `sellPreferences`, `watchlist`, `priceSourcePreferences`, `planningPreferences`, `levelingPreferences`, `accessibilityPreferences`. Current state only: open reminders (a completed one is done; its snooze is kept), sell thresholds when they differ from the defaults plus the keep items (fee and vendor evidence are observed and not exported), each watched item with its alert band (alert history and dismissals are not), the ranked price sources (absent on the default ranking), the planning preferences as last set, each character's chosen leveling preferences (skipped and deferred steps are not) and the accessibility display preferences. Schema version stays 2; no event type changes; all seven are in `HandledSections`. AI privacy settings, advisor credentials and crash report consent are not exported (app-scoped and security-sensitive).
+Seven more trailing sections, all optional and written only when non-empty: `reminders`, `sellPreferences`, `watchlist`, `priceSourcePreferences`, `planningPreferences`, `levelingPreferences`, `accessibilityPreferences`. Current state only: open reminders (a completed one is done; its snooze is kept), sell thresholds when they differ from the defaults plus the keep items (fee and vendor evidence are observed and not exported), each watched item with its alert band (alert history and dismissals are not), the ranked price sources (absent on the default ranking), the planning preferences as last set, each character's chosen leveling preferences (skipped and deferred steps are not) and the accessibility display preferences. Schema version stays 2; no event type changes; all seven have backup section owners. AI privacy settings, advisor credentials and crash report consent are not exported (app-scoped and security-sensitive).
 
 **Caps** (on the parsed JSON before deserialization): 5000 reminders, 5000 keep items, 5000 watchlist entries, 32 price sources, the number of activity kinds for each planning kind list, and 5000 characters of leveling preferences. The 100 000 event cap applies.
 
