@@ -20,6 +20,7 @@
         <Compile Include="../ForeverAtlas/Settings/Addons/ErrorDigest/AddonErrorMasking.cs" Link="AddonErrorMasking.cs" />
         <Compile Include="../ForeverAtlas/Settings/Addons/ErrorDigest/AddonErrorReport.cs" Link="AddonErrorReport.cs" />
         <Compile Include="../ForeverAtlas/Settings/Addons/Loadout/AddonLoadoutReport.cs" Link="AddonLoadoutReport.cs" />
+        <Compile Include="../ForeverAtlas/Settings/MacroLibrary/MacroLibraryReport.cs" Link="MacroLibraryReport.cs" />
         <Compile Include="../ForeverAtlas/Settings/SettingDrift/CharacterSettingRules.cs" Link="CharacterSettingRules.cs" />
         <Compile Include="../ForeverAtlas/Settings/SettingDrift/SettingDriftReport.cs" Link="SettingDriftReport.cs" />
         <Compile Include="../ForeverAtlas/Recap/Screenshots/Indexing/ScreenshotListingReport.cs" Link="ScreenshotListingReport.cs" />

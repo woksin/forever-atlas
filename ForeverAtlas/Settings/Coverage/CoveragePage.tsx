@@ -37,6 +37,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { settingsText } from '../settingsText';
 import { OwnAddonInstallCheck } from '../Addons/Report/OwnAddonInstallCheck';
 import { AddonLoadoutSection } from '../Addons/Loadout/AddonLoadoutPanel';
+import { MacroLibrarySection } from '../MacroLibrary/Viewing/MacroLibraryPanel';
 import { SettingDriftSection } from '../SettingDrift/SettingDriftPanel';
 import { ObserverErrorLedger, ObserverGapHint, useObserverErrors } from './ObserverErrors/ObserverErrorLedger';
 import './Coverage.css';
@@ -299,6 +300,7 @@ export const CoveragePage = () => {
             <AddonCostReport characters={list} />
             <AddonLoadoutSection workspaceId={selectedId} roster={list} />
             <SettingDriftSection workspaceId={selectedId} roster={list} />
+            <MacroLibrarySection workspaceId={selectedId} roster={list} />
             <ThirdPartySources workspaceId={workspaceId} />
         </div>
     );
