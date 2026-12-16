@@ -97,7 +97,7 @@ public sealed class JournalNotesSection(IReadModels models, IEventLog eventLog, 
             if (note is null || !note.IsValid() || !seen.Add(note.Id) || context.Entered(note.CharacterId) is not { } owner)
                 return Refused($"A character journal note {Invalid}");
             var details = note.Details.Normalized() with { SessionId = RestoredSession(note, sessions) };
-            events.Add(new(context.Workspace, new JournalNoteRestored(new(new(note.Id), owner, details, note.CreatedAt, note.EditedAt, note.PinnedAt), FromBackup: true)));
+            events.Add(new(context.Workspace, new JournalNoteRestored(new(new(note.Id), owner, details, note.CreatedAt, note.EditedAt, note.PinnedAt, note.InGame), FromBackup: true)));
         }
         return new(events, 0, string.Empty) { Summaries = [new(Name, notes.Length, 0)] };
     }

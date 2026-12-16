@@ -132,6 +132,9 @@ public record ExportedSections(
 
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public ExportedAuctionPosts? AuctionPosts { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public ExportedQuickNote[]? QuickNotes { get; init; }
 }
 
 public record ExportedInventory(

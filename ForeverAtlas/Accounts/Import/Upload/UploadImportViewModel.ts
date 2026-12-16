@@ -8,6 +8,7 @@ import type { AdapterDriftFinding } from '../AdapterDrift/Reporting/Reporting';
 import type { AccountExport } from '../AccountExport';
 import { maxImportFileBytes, readUtf8, type ImportOutcome } from '../importOutcome';
 import { withinPortableJsonLimits } from '../Portable/withinPortableJsonLimits';
+import type { ImportAccountExportOutcome } from '../Importing/Importing';
 import type { ImportPreview } from './Upload';
 
 export type Phase = 'idle' | 'previewing' | 'previewed' | 'importing' | 'done' | 'failed';
@@ -46,7 +47,7 @@ export interface PortablePreviewCommand {
 export interface AccountImportCommand {
     export: AccountExport;
     workspaceId: Guid;
-    execute(): Promise<ImportOutcome>;
+    execute(): Promise<ImportOutcome<ImportAccountExportOutcome>>;
 }
 
 export interface UploadMessages {
@@ -66,6 +67,7 @@ const adapterFor = (source: ImportSource) => source === 'atlas' ? 'forever-atlas
 /** Preview → confirm flow of the account-export upload (SavedVariables or portable JSON, one or many snapshots). */
 export class UploadImportViewModel {
     phase: Phase = 'idle';
+    skippedQuickNotes = 0;
     result: ImportPreview | undefined = undefined;
     remaining: AccountExport[] = [];
     message: string | undefined = undefined;
@@ -102,6 +104,7 @@ export class UploadImportViewModel {
             return;
         }
         this.phase = 'previewing';
+        this.skippedQuickNotes = 0;
         this.message = undefined;
         this.remaining = [];
         const isPortable = source === 'portable';
@@ -153,6 +156,7 @@ export class UploadImportViewModel {
                 this.fail(messages.importFailed);
                 return;
             }
+            this.skippedQuickNotes += outcome.response?.skippedQuickNotes ?? 0;
             if (this.playersMetSource) {
                 const history = await fetch(`/api/workspaces/${encodeURIComponent(workspaceId)}/players-met/import`, {
                     method: 'POST', redirect: 'error', cache: 'no-store',

@@ -118,4 +118,5 @@ UI/Launcher.lua
 UI/LoginAgenda.lua
 UI/CompactPanelData.lua
 UI/CompactPanel.lua
+UI/QuickNote.lua
 UI/Entry.lua

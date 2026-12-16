@@ -84,7 +84,7 @@ export const UploadImport = withViewModel<UploadImportViewModel, { workspaceId?:
     const [preview] = PreviewSavedVariables.use();
     const [previewPortable] = PreviewPortableExport.use();
     const [importExport] = ImportAccountExport.use();
-    const { phase, result, remaining, message, accountToken, finding, busy, itemCount } = viewModel;
+    const { phase, result, remaining, message, accountToken, finding, busy, itemCount, skippedQuickNotes } = viewModel;
     const isPortable = source === 'portable';
     const messages = {
         previewFailed: text.previewFailed, tooLarge: text.tooLarge, portableLimit: text.portableLimit, fileNotPreviewed: text.fileNotPreviewed,
@@ -116,6 +116,7 @@ export const UploadImport = withViewModel<UploadImportViewModel, { workspaceId?:
             {phase === 'previewing' && <p className='import-form__text import-form__text--muted'>{text.reading}</p>}
             {phase === 'failed' && message && <ImportNotice severity='error' text={message} />}
             {phase === 'done' && <ImportNotice severity='success' text={text.recorded} />}
+            {phase === 'done' && skippedQuickNotes > 0 && <ImportNotice severity='warn' text={format.fill(text.skippedQuickNotes, { count: skippedQuickNotes })} />}
             {phase === 'done' && !isPortable && workspaceId && result && (
                 <>
                     <ImportDiffPanel key={result.export.batchId} workspaceId={workspaceId} batchKey={result.export.batchId} warnings={result.warnings} />
