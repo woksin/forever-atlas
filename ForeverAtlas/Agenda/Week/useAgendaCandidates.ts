@@ -5,7 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { opportunitiesText } from '../../Market/Opportunities/opportunitiesText';
 import { useOpportunityFormat } from '../../Market/Opportunities/Screener/useOpportunityFormat';
 import type { RegionalReset } from '../Resets/Upcoming/Upcoming';
-import { ResetCadence } from '../Resets/ResetCadence';
+import { weeklyResetForCharacter } from '../Resets/weeklyResetForCharacter';
 import { TimerSource } from '../Timers/TimerSource';
 import type { Guid } from '@cratis/fundamentals';
 import type { RaidPlan } from '../../Progression/Raids/Plans/Plans';
@@ -13,16 +13,17 @@ import { OpportunityPlanState } from '../../Market/Opportunities/Plans/Opportuni
 import { PlansInWorkspace } from '../../Market/Opportunities/Plans/Plans';
 import type { AgendaItem } from '../agendaItems';
 import type { AgendaText } from '../agendaText';
-import { prepDueAt, usePrepWindows } from '../EventPrep/Listing/usePrepWindows';
+import { prepDueAt } from '../EventPrep/Listing/prepWindowDates';
+import type { usePrepWindows } from '../EventPrep/Listing/usePrepWindows';
 import { TimerKind } from '../Timers/TimerKind';
 import type { Candidate } from './useSavedCandidates';
 
 /** Only actionable dated evidence; a cancelled raid, stale mailbox or expired adoption is not work. */
 export const useAgendaCandidates = (workspaceId: Guid, items: readonly AgendaItem[], raids: readonly RaidPlan[], now: Date,
-    regions: ReadonlyMap<string, string>, resets: readonly RegionalReset[], labels: AgendaText['week']['schedule']['activities']) => {
+    regions: ReadonlyMap<string, string>, resets: readonly RegionalReset[], labels: AgendaText['week']['schedule']['activities'],
+    { windows, result }: ReturnType<typeof usePrepWindows>) => {
     const market = useTranslation(opportunitiesText);
     const { label } = useOpportunityFormat();
-    const { windows, result } = usePrepWindows(workspaceId);
     const [plans] = PlansInWorkspace.use({ workspaceId });
     const rows: Candidate[] = [];
     const append = (type: string, sourceId: string, title: string, reason: string, minutes: number, deadline?: Date,
@@ -36,8 +37,7 @@ export const useAgendaCandidates = (workspaceId: Guid, items: readonly AgendaIte
         if (item.state === 'unknown') {
             const timer = item.timer;
             if (timer?.kind === TimerKind.raidLockout && timer.source === TimerSource.observed && !timer.supersededByObserved) {
-                const region = regions.get(String(timer.characterId));
-                const reset = resets.find(row => row.cadence === ResetCadence.weekly && String(row.region) === region);
+                const reset = weeklyResetForCharacter(String(timer.characterId), regions, resets);
                 if (reset?.nextAt) append('timer', String(timer.id), item.title, labels.reset, 30, undefined, new Date(reset.nextAt), item.characterId);
             }
             continue;

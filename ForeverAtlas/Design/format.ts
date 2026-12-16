@@ -1,9 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { SectionCompleteness } from '../Accounts/Import/SectionCompleteness';
-import { designText } from './designText';
-import { isOlderThanLimit } from './evidence';
+import { SectionCompleteness } from '../Accounts/Import/SectionCompleteness.ts';
+import { designText } from './designText.ts';
+import { isOlderThanLimit } from './evidence.ts';
 
 /** Presentation only: formats a copper amount as gold/silver/copper. Summation happens server-side. */
 export const formatCopper = (copper: number, locale = 'en-US'): string => {

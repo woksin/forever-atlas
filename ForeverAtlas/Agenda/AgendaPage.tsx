@@ -18,6 +18,8 @@ import { GoalTreeInWorkspace } from '../Goals/Tree/Overview/Overview';
 import { goalTreeText } from '../Goals/Tree/goalTreeText';
 import { useAgendaItems } from './useAgendaItems';
 import { AgendaDownload } from './Export/Upcoming/AgendaDownload';
+import { agendaCalendarAnchor } from './Export/Calendar/AgendaCalendarExport';
+import { agendaCalendarText } from './Export/Calendar/agendaCalendarText';
 import { RaidPrepDownload } from '../Progression/RaidPrep/Export/RaidPrepDownload';
 import { RemoveCharacterTimer } from './Timers/Removing/Removing';
 import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
@@ -177,6 +179,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
     const [directory] = CharactersInWorkspace.use({ workspaceId: id });
     const [trees] = GoalTreeInWorkspace.use({ workspaceId: id });
     const { state: goalStates } = useTranslation(goalTreeText);
+    const calendarText = useTranslation(agendaCalendarText);
     const text = useTranslation(agendaText);
     const { page } = text;
     const repeatables = useTranslation(repeatablesText);
@@ -207,6 +210,7 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
         <>
             <div role='alert'><Message severity='info' text={page.timersNote} live={false} /></div>
             <AtlasLink to='/agenda/week' className='agenda-start'>{page.weekLink}</AtlasLink>
+            {!isDemo && <AtlasLink to={`/agenda/week#${agendaCalendarAnchor}`} className='agenda-start'>{calendarText.title}</AtlasLink>}
             <AtlasLink to={`${dungeonPartyPath}?workspace=${workspaceId}`} className='agenda-start'>{dungeonPartyTitle}</AtlasLink>
             <AtlasLink to={`/agenda/repeatables?workspace=${workspaceId}`} className='agenda-start'>{repeatables.title}</AtlasLink>
             <Surface as='section' aria-labelledby='agenda-list-title' className='agenda-panel agenda-stack agenda-stack--tight'>
