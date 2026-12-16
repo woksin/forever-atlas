@@ -19,8 +19,9 @@ sealed class QuickNoteImport(QuickNoteReceiptHistory history)
         {
             if (character.Sections.QuickNotes is not { Length: > 0 } notes || !Valid(command.Export, character)) continue;
             var source = CharacterId.For(command.WorkspaceId, command.Export.AccountAlias, character.SourceCharacterKey);
-            foreach (var note in notes)
+            foreach (var exported in notes)
             {
+                var note = exported with { Text = new(ExportedQuickNote.NormalizeText(exported.Text.Value)) };
                 var key = QuickNoteSourceKey.For(command.Export.AccountAlias, character.SourceCharacterKey, note);
                 candidates.TryAdd(key, new(key.InWorkspace(command.WorkspaceId), route(source), note.Text, note.Zone, note.NotedAt, key));
             }

@@ -475,9 +475,25 @@ function ns.AgendaForDue(characterKey)
     if status == "ready" or status == "expired" then return characterAgenda(matched, characterKey), now end
 end
 
-local tooltipPriceHeader = { schema = true, scope = true, generatedAt = true, expiresAt = true, freshForSeconds = true, items = true }
+local tooltipPriceHeader = { schema = true, scope = true, generatedAt = true, expiresAt = true, freshForSeconds = true, items = true, lastTrades = true }
 local tooltipPriceKeys = { itemId = true, copper = true, observedAt = true, source = true, scans = true, days = true, warmingUp = true }
-local tooltipPricesById
+local lastTradeKeys = { itemId = true, unitCopper = true, kind = true, recordedAt = true }
+local tooltipPricesById, lastTradesById
+
+local function indexLastTrades(rows, generatedAt)
+    local index = {}
+    if ns.IsSecret(rows) then return end
+    if rows == nil then return index end
+    if not array(rows, 1000, function(row)
+        if not shape(row, lastTradeKeys) then return end
+        local id, kind = ns.Integer(row.itemId, 1), code(row.kind, 6)
+        if not id or index[id] or (kind ~= "sold" and kind ~= "bought")
+            or not ns.Integer(row.unitCopper, 1, 9007199254740991) or not ns.Integer(row.recordedAt, 1, generatedAt) then return end
+        index[id] = row
+        return true
+    end) then return end
+    return index
+end
 
 local function validateTooltipPrices(raw)
     local data = shape(raw, tooltipPriceHeader)
@@ -496,7 +512,9 @@ local function validateTooltipPrices(raw)
         index[id] = row
         return true
     end) then return end
-    tooltipPricesById = index
+    local lastTrades = indexLastTrades(data.lastTrades, data.generatedAt)
+    if not lastTrades then return end
+    tooltipPricesById, lastTradesById = index, lastTrades
     return data
 end
 
@@ -506,6 +524,11 @@ rawTooltipPrices = nil
 function ns.CachedTooltipPrice(itemId)
     local data = readTooltipPrices()
     if data and tooltipPricesById then return tooltipPricesById[itemId], data.freshForSeconds end
+end
+
+function ns.CachedLastTrade(itemId)
+    local data, now = readTooltipPrices()
+    if data then return lastTradesById[itemId], now end
 end
 
 local shoppingKeys = { itemId = true, name = true, quantity = true, observedQuantity = true, observedBagQuantity = true,

@@ -343,6 +343,11 @@ ns.L.tooltipPrices = {
     scan = "%d skanning", scans = "%d skanninger", day = "%d dag", days = "%d dager",
     depth = "%s over %s", warming = "varmer opp · %s",
 }
+ns.L.tooltipLastTrade = {
+    option = "Du solgte eller kjøpte sist",
+    sold = "Du solgte sist: %s per stk. · %s (%s)", bought = "Du kjøpte sist: %s per stk. · %s (%s)",
+    none = "Du solgte eller kjøpte sist: ingen registrering", dateFormat = "%d.%m.%Y",
+}
 ns.L.tooltipText = {
     observedTotal = "Observert totalt: %s (øyeblikksbilder, kan være ufullstendig)", owner = "%s: %s (%s)",
     moreLocations = "Flere plasseringer i Beholdningssøk", crafters = "Observerte produsenter: %s%s",
@@ -392,7 +397,7 @@ ns.L.tooltipNeedQuest = "oppdrag: %s"
 ns.L.tooltipRestockTarget = "lagerpåfylling til %.0f"
 ns.L.tooltipRestockBags = "lagerpåfylling til %.0f (%.0f i poser)"
 local tooltipTitles = {
-    tooltipPrices = ns.L.tooltipPrices.option,
+    tooltipPrices = ns.L.tooltipPrices.option, lastTrade = ns.L.tooltipLastTrade.option,
     itemNeeds = "Lagrede mål, produksjonsplaner, behold-regler og observerte oppdragsbehov",
     stock = "Observerte egne gjenstander etter karakter og plassering", vendor = "Lagret selgerverdi",
     market = "Lagret netto markedsestimat", de = "Lagret disenchant-estimat", crafters = "Observerte produsenter",

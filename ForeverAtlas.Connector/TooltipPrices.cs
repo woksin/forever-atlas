@@ -25,24 +25,39 @@ internal static class TooltipPrices
         Plain(document.Scope.AccountAlias, 120) && Plain(document.Scope.CharacterKey, 120) &&
         Plain(document.Scope.Market, 120) && Plain(document.Scope.Build, 40) &&
         document.Items.All(row => IsValidRow(row, document.GeneratedAt)) &&
-        document.Items.DistinctBy(row => row.ItemId).Count() == document.Items.Length;
+        document.Items.DistinctBy(row => row.ItemId).Count() == document.Items.Length &&
+        ValidLastTrades(document.LastTrades, document.GeneratedAt);
 
     static bool IsValidRow(TooltipPriceRow? row, long generatedAt) =>
         row is { ItemId: > 0, Copper: > 0 and <= MaximumExactInteger, Source: "own-scan", ObservedAt: > 0, Scans: >= 0, Days: >= 0 } &&
         row.ObservedAt <= generatedAt && (row.Scans == 0) == (row.Days == 0) && (row.WarmingUp || (row.Scans >= 3 && row.Days >= 3));
 
+    static bool ValidLastTrades(LastTradeRow[]? rows, long generatedAt) => rows is null ||
+        (rows.Length <= MaximumItems && rows.All(row => row is
+            { ItemId: > 0, UnitCopper: > 0 and <= MaximumExactInteger, Kind: "sold" or "bought", RecordedAt: > 0 } && row.RecordedAt <= generatedAt) &&
+            rows.DistinctBy(row => row.ItemId).Count() == rows.Length);
+
     static string Render(TooltipPricesDocument document)
     {
-        var lua = _file.OpenTable(document.GeneratedAt, document.ExpiresAt, document.Scope);
+        var lua = AppendScope(_file.OpenTable(document.GeneratedAt, document.ExpiresAt), document.Scope);
         lua.Append(FormattableString.Invariant($"freshForSeconds = {document.FreshForSeconds}, items = {{\n"));
         foreach (var row in document.Items.OrderBy(row => row.ItemId))
         {
             lua.AppendLine(FormattableString.Invariant($"    {{ itemId = {row.ItemId}, copper = {row.Copper}, observedAt = {row.ObservedAt}, source = {Literal(row.Source)}, scans = {row.Scans}, days = {row.Days}, warmingUp = {(row.WarmingUp ? "true" : "false")} }},"));
         }
-        return lua.Append("  }\n}\n").ToString();
+        lua.Append("  }");
+        if (document.LastTrades is { } lastTrades)
+        {
+            lua.Append(", lastTrades = {\n");
+            foreach (var row in lastTrades.OrderBy(row => row.ItemId))
+                lua.AppendLine(FormattableString.Invariant($"    {{ itemId = {row.ItemId}, unitCopper = {row.UnitCopper}, kind = {Literal(row.Kind)}, recordedAt = {row.RecordedAt} }},"));
+            lua.Append("  }");
+        }
+        return lua.Append("\n}\n").ToString();
     }
 
     sealed record TooltipPricesDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope,
-        int FreshForSeconds, TooltipPriceRow[] Items);
+        int FreshForSeconds, TooltipPriceRow[] Items, LastTradeRow[]? LastTrades = null);
     sealed record TooltipPriceRow(int ItemId, long Copper, long ObservedAt, string Source, int Scans, int Days, bool WarmingUp);
+    sealed record LastTradeRow(int ItemId, long UnitCopper, string Kind, long RecordedAt);
 }

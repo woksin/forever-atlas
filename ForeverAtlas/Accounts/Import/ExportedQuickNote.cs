@@ -9,6 +9,8 @@ public record ExportedQuickNote(JournalNoteText Text, DateTimeOffset NotedAt, Qu
     internal const int MaximumTextLength = 500;
     internal const int MaximumNotes = 25;
 
-    internal bool IsValid() => Text?.Value is { Length: <= MaximumTextLength } text && !string.IsNullOrWhiteSpace(text) &&
-        !text.Any(char.IsControl) && NotedAt.ToUnixTimeSeconds() > 0 && NotedAt.Ticks % TimeSpan.TicksPerSecond == 0 && QuickNoteZone.IsValid(Zone);
+    internal static string NormalizeText(string text) => string.Concat(text.Where(value => !char.IsControl(value))).Trim();
+
+    internal bool IsValid() => Text?.Value is { Length: <= MaximumTextLength } text && NormalizeText(text).Length > 0 &&
+        NotedAt.ToUnixTimeSeconds() > 0 && NotedAt.Ticks % TimeSpan.TicksPerSecond == 0 && QuickNoteZone.IsValid(Zone);
 }

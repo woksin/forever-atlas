@@ -4,7 +4,7 @@ local hooked = false
 local legacy = setmetatable({}, { __mode = "k" })
 
 local function allowed(module)
-    return ns.Setting("tooltips", module) ~= false and not ns.TooltipDeferral(module)
+    return ns.TooltipEnabled(module) and not ns.TooltipDeferral(module)
 end
 
 local function appendStock(lines, item)
@@ -272,6 +272,18 @@ local function appendTooltipPrice(tooltip, itemId)
     end
 end
 
+local function appendLastTrade(lines, itemId)
+    if not allowed("lastTrade") then return end
+    local row, now = ns.CachedLastTrade(itemId)
+    local text = L.tooltipLastTrade
+    if not row then
+        lines[#lines + 1] = text.none
+        return
+    end
+    local day = ns.Read(date, "string", text.dateFormat, row.recordedAt) or L.ageUnknown
+    lines[#lines + 1] = string.format(text[row.kind], ns.Copper(row.unitCopper), day, ns.RelativeAge(now - row.recordedAt))
+end
+
 local function annotate(tooltip, itemId)
     if not ns.db or not itemId or ns.InCombat() or not ns.Enabled("identity") then return end
     if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
@@ -293,6 +305,7 @@ local function annotate(tooltip, itemId)
     appendCacheNeeds(lines, itemId)
     if allowed("targets") then appendTargets(lines, itemId) end
     if allowed("itemNeeds") then appendItemNeeds(lines, itemId) end
+    appendLastTrade(lines, itemId)
     if #lines > 0 then
         ns.Call(tooltip.AddLine, tooltip, "Forever Atlas", 0.89, 0.72, 0.43)
         for _, line in ipairs(lines) do ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true) end
