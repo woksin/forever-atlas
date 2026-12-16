@@ -85,6 +85,7 @@ Nothing was added to the export or the plan. No new section, cap or event type; 
 | Storage capacity and free-slot observations ([ADR 0144](0144-storage-advisor.md)) | No. The next SavedVariables import restores them if the source reports them. |
 | Add-ons marked as not wanted | Yes (`addonNotWanted`): current add-on names only, up to 600, restored in a new-workspace import. Not merged. |
 | Connector add-on load-out readings | No, by design. Re-run the Connector scan to read the installed versions and per-character states again. |
+| Connector screenshot listing (`ScreenshotListingReported`) | No, by design. Re-run the Connector scan to read names and last-modified times again. The match window is a browser preference, not workspace data. |
 | Saved production plans and their step inputs (`PlanSaved`, `ProductionPlanStepInputsRecorded`) | Yes since [ADR 0200](0200-export-saved-plans-and-currency-history.md) (`productionPlans`): the plans that are not archived, as last computed, with their step inputs, ticked steps and the snapshot time. Rename and recompute history is not kept. |
 | Retained currency snapshots (`CharacterCurrencyHistory`) | Yes since ADR 0200 (`currencyHistory`), in a new-workspace import. Not merged. |
 | Gold goals, collection, reputation and gear upgrade goals | Yes, the open goals (see "Goals" below). |

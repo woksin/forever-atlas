@@ -135,6 +135,12 @@ Use the same approved `addonsInstall` as the compatibility scan. Map each file i
 
 After the game saves its settings, run `Connector addons --send-loadout` and open Settings → Data coverage. Each submission replaces the last scan for that workspace, so include all the characters you want to compare (up to 16). The scan sends the mapped IDs, add-on names, states, TOC versions, file times and skipped-line counts, not paths or source text. It does not change any game files. A missing, unreadable or over-limit character list is shown as unavailable. The Forever add-on list format is unverified.
 
+## Index screenshots for Recap
+
+Use the approved `addonsInstall` client folder. `Connector screenshots --send` lists its direct `Screenshots` directory and replaces the previous listing for the configured workspace. It sends up to 2,000 of the newest `.jpg`, `.jpeg`, `.tga`, and `.png` names (at most 255 characters), their last-modified times, and the count of entries skipped. It does not follow symlinks or reparse points, open images, copy files, or send full paths. If the directory is missing or unsafe, the scan fails without replacing the listing. Forever folder and naming unverified.
+
+On the local app's Recap page, the index displays these times in the selected time zone. It suggests the nearest play session, instance run, timestamped boss encounter observation, or journal entry. The window defaults to 30 minutes and is adjustable on that browser. Untimed DBM/BigWigs aggregate statistics aren't used for matching. The listing is not in workspace exports or backups; run the scan again to restore it.
+
 ## Refresh generated caches during sync
 
 Cache refresh is off by default. Export JSON from the app as usual, then save each export to a trusted local directory. Set `addonDirectory` and each cache's usual input root and scope (where required). Add the relative export path under that cache's input root to `cacheRefreshInputs` in `connector.json`:
