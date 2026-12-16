@@ -36,6 +36,7 @@ import { containsInstant, formatInZone, recapPeriod, recapPreviousRange, RecapPe
 import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
+import { ChapterPanel } from './Chapter/ChapterPanel';
 import { GainsPanel } from './Gains/GainsPanel';
 import { ScorecardPanel } from './Scorecard/ScorecardPanel';
 import { formatRange } from '../Design/evidence';
@@ -174,9 +175,12 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
             {copyOnly
                 ? blocks.some(block => block.status === 'loading') && <p role='status' className='recap-text recap-muted'>{text.section.loading}</p>
                 : blocks.map(block => <RecapSection key={block.title} block={block} />)}
-            {!copyOnly && <PinnedJournalNote workspaceId={workspaceId} characterName={id => names.get(id)} recap />}
-            {!copyOnly && <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />}
-            {!copyOnly && <GainsPanel workspaceId={workspaceId} timeZone={period.timeZone} now={now} />}
+            {!copyOnly && <>
+                <PinnedJournalNote workspaceId={workspaceId} characterName={id => names.get(id)} recap />
+                <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />
+                <GainsPanel workspaceId={workspaceId} timeZone={period.timeZone} now={now} />
+                <ChapterPanel workspaceId={workspaceId} timeZoneId={period.timeZone} today={dateInZone(now, period.timeZone)} isDemo={isDemo} />
+            </>}
         </>
     );
 };
