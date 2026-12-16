@@ -10,6 +10,7 @@ import { FarmSessionState } from '../Farming/Sessions/FarmSessionState';
 import { SessionsInWorkspace, type FarmSessionView } from '../Farming/Sessions/Journal/Journal';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useMessageFormat } from '../Localization/useMessageFormat';
+import { CompanionBagForecast } from './CompanionBagForecast';
 import { CompanionSessionTarget } from './CompanionSessionTarget';
 import { activeSessionSeconds, sessionCopperPerHour } from './companionSessionRate';
 import { companionText } from './companionText';
@@ -35,6 +36,7 @@ const SessionClockAndYield = ({ session }: { session: FarmSessionView }) => {
             {estimate.includesSamplePrices && <p className='companion-strip__detail'>{text.sessionSamplePrices}</p>}
             {estimate.excludesUnpricedLoot && <p className='companion-strip__detail'>{text.sessionUnpricedLoot}</p>}
         </>}
+        <CompanionBagForecast session={session} activeSeconds={seconds} now={now} />
     </>;
 };
 
