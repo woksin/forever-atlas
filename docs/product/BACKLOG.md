@@ -561,6 +561,18 @@ Source: scout research 15 December 2026 (Looting Glass desktop, Auctionator guid
 
 B-589, B-590, B-591, B-592, then B-593, B-594, B-595.
 
+## Batch 15 (goldscope.gg follow-up: costs in farm time, ranges, buy or make)
+
+Source: goldscope.gg result and raid prep pages, rendered and read 16 December 2026 at the owner's request. The headline answer, named loading steps, demo entry, row caveats and stated defaults are already covered by B-577 to B-581 and the scan-age basis label by B-577, so they are not repeated here.
+
+| ID | Item | Milestone | Spec | Blocked by |
+| --- | --- | --- | --- | --- |
+| B-598 | [P2, S] Cost in farm time: a raid prep shortfall, a gold goal gap or an appraised list total also shows as a range of hours of the selected character's best farm ("about 5 to 6 h farming Ashenvale"), using the same farm rate and evidence as the farm ranking, and says "no farm rate yet" instead of inventing one. Value: goldscope states raid prep cost in farm hours, which a player can act on more easily than a gold total. | M4 | §11.2, §22 | B-577, B-586 |
+| B-599 | [P2, S] Pace range around the headline rate: the farm ranking's gold per hour shows Calm, Normal and Fast values taken from the spread of the player's own observed sessions for that farm, and shows the single estimate with "one pace only: too few sessions" below a stated session count. Value: goldscope shows a pace range so the number matches how the player plays; ours comes from observed sessions, not an assumed pace. | M4 | §11.2 | B-577, B-387 |
+| B-600 | [P2, M] Buy or make for consumables: for each raid prep consumable, show the latest labelled ask beside the cost of making it from labelled reagent asks (reagents already held counted at zero, with that rule stated), mark the cheaper option, and let the player change the count per item. Show only characters that know the recipe (B-446) and show "cannot price" where a reagent has no ask. Value: goldscope's consumable list compares buying with making in one table. | M4 | §11.6, §22 | B-446, B-586 |
+| B-601 | [P3, S] How long the best farm stays best: on the farm ranking headline, state up to which character level the current best farm stays first from the ranked data ("stays your best farm up to level 58"), and add a line when the ranking did not change in the last 24 h ("no meaningful change in the last 24 h"). Value: goldscope tells the player whether to re-check, not just what is best now. | M4 | §11.2 | B-577 |
+| B-602 | [P3, M] Market absorption limit on farm rates: loot from a farm that would take more than about 24 h to sell at observed market volume is left out of gold per hour, and the row states how much was left out and why. Show "volume unknown" rather than counting it when the market has no volume signal. Value: goldscope does not count loot the market cannot absorb, so the headline rate is one the player can actually realize. | M4 | §11.2, §11.6 | B-577, B-582 |
+
 ## Security review follow-ups (B-026)
 
 | ID | Item | Milestone | Spec | Depends on |
