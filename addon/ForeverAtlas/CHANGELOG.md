@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.28 adds **AddOns → Atlas** with account-wide observer, login, minimap launcher and tooltip settings in English and Norwegian Bokmål (B-548). Reset restores the defaults for the controls shown and leaves character overrides alone. Forever client unverified.
+
 - Lets each character override the addon's login notices (including the Agenda panel's timers and resets), launcher, tooltips, helpers, window scale and diagnostics (B-593). Turning character settings off restores the account defaults without deleting the overrides. Live Forever behavior is unverified.
 
 - Queues observer scans outside combat and loading screens (B-547), with a per-frame budget. Scans that time out or lose their open window leave the previous observation unchanged. `/fatlas stale` and `/fatlas cost` show deferred, dropped and run counts for the current session. Live Forever behavior is unverified.

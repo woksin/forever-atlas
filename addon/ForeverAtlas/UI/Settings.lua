@@ -4,14 +4,19 @@ local confirmingReset = false
 local function refresh()
     ns.Touch()
     ns.RefreshUI()
+    if ns.RefreshOptions then ns.RefreshOptions() end
 end
 
-local function toggle(category)
-    if ns.InCombat() then return end
+function ns.CollectionEnabled(category)
+    return not ns.db.settings.disabled[category]
+end
+
+function ns.SetCollectionEnabled(category, enabled)
+    if ns.InCombat() or enabled == ns.CollectionEnabled(category) then return end
     local disabled = ns.db.settings.disabled
     if category == "identity" or category == "xpGains" then ns.ResetExperienceObservation() end
     if category == "identity" or category == "activeBuffs" then ns.ResetActiveBuffBaseline() end
-    if disabled[category] then
+    if enabled then
         disabled[category] = nil
         ns.QueueCategory(category)
         if category == "identity" then
@@ -27,7 +32,7 @@ local function toggle(category)
         ns.RefreshMail()
         ns.RefreshVendorJunk()
     end
-    refresh()
+    return true
 end
 
 local function setScale(amount)
@@ -132,8 +137,7 @@ function ns.Panels.settings(view)
     end)
     view.Action(ns.Setting("raidPrepLoginNotice") == true and ns.L.raidPrepLoginDisable or ns.L.raidPrepLoginEnable, function()
         ns.SetSetting("raidPrepLoginNotice", ns.Setting("raidPrepLoginNotice") ~= true)
-        ns.Touch()
-        ns.RefreshUI()
+        refresh()
     end)
     view.Action(ns.Setting("requestPlayedOnLogin") == true and ns.L.playedRequestDisable or ns.L.playedRequestEnable, function()
         ns.SetSetting("requestPlayedOnLogin", ns.Setting("requestPlayedOnLogin") ~= true)
@@ -163,8 +167,10 @@ function ns.Panels.settings(view)
     view.Secondary(text.categoriesNote)
     for _, category in ipairs(ns.collectionOrder) do
         local key, title = category[1], category[2]
-        local state = settings.disabled[key] and text.off or (ns.Enabled(key) and text.on or text.suspended)
-        view.Action(string.format(text.state, state, title), function() toggle(key) end)
+        local state = not ns.CollectionEnabled(key) and text.off or (ns.Enabled(key) and text.on or text.suspended)
+        view.Action(string.format(text.state, state, title), function()
+            if ns.SetCollectionEnabled(key, not ns.CollectionEnabled(key)) then refresh() end
+        end)
     end
     view.Title(text.tooltips)
     if not ns.TooltipAvailable() then view.Secondary(text.noHook) end
