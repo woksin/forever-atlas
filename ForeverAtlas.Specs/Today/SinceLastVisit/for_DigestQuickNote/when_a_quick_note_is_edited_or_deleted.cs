@@ -21,14 +21,15 @@ public class when_a_quick_note_is_edited_or_deleted
         var importedAt = new DateTimeOffset(2026, 1, 1, 12, 0, 0, TimeSpan.Zero);
         var notedAt = importedAt.AddDays(-2);
         var zone = new QuickNoteZone("Ironforge");
+        var key = new QuickNoteSourceKey(Guid.NewGuid());
         var context = EventContext.EmptyWithEventSourceId(workspace) with { Occurred = importedAt };
         var owner = new CharacterDirectoryEntry(character, workspace, new("Fixture Main"), null, null, null, null,
             GameRegion.Unknown, GameRuleset.Unknown, importedAt, false);
-        var book = JournalNoteBook.Reduce(new QuickNoteNotedInGame(id, character, new("Buy food"), zone, notedAt), null, context);
+        var book = JournalNoteBook.Reduce(new QuickNoteNotedInGame(id, character, new("Buy food"), zone, notedAt, key), null, context);
         var edited = JournalNoteBook.Reduce(new JournalNoteEdited(id, new(new("Buy water"), [], null, null)), book,
             context with { Occurred = importedAt.AddMinutes(1) })!;
 
-        Assert.Equal(new(notedAt, zone), Assert.Single(edited.Notes).InGame);
+        Assert.Equal(new(notedAt, zone, key), Assert.Single(edited.Notes).InGame);
         var row = Assert.Single(DigestQuickNote.Changes(edited.Notes, [owner], at => at == importedAt));
         Assert.Equal(new(character, "Fixture Main", new("Buy water"), notedAt), row);
         Assert.Empty(DigestQuickNote.Changes(edited.Notes, [owner], at => at > importedAt));

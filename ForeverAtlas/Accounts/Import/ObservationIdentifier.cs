@@ -7,10 +7,14 @@ namespace ForeverAtlas.Accounts.Import;
 
 static class ObservationIdentifier
 {
-    internal static Guid For(string kind, WorkspaceId workspaceId, params string[] parts)
+    internal static Guid For(string kind, WorkspaceId workspaceId, params string[] parts) => Hash(kind, workspaceId, parts);
+
+    internal static Guid ForSource(string kind, params string[] parts) => Hash(kind, null, parts);
+
+    static Guid Hash(string kind, WorkspaceId? workspaceId, string[] parts)
     {
         using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-        hash.AppendData(workspaceId.Value.ToByteArray(bigEndian: true));
+        if (workspaceId is not null) hash.AppendData(workspaceId.Value.ToByteArray(bigEndian: true));
         Append(hash, kind);
         foreach (var part in parts)
         {

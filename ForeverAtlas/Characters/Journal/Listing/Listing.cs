@@ -30,7 +30,7 @@ public record JournalNoteBook(WorkspaceId Id, JournalNote[] Notes)
         Put(new(added.Id, added.CharacterId, added.Details, context.Occurred), current, context);
 
     public static JournalNoteBook Reduce(QuickNoteNotedInGame noted, JournalNoteBook? current, EventContext context) =>
-        Put(new(noted.Id, noted.CharacterId, new(noted.Text, [], null, null), context.Occurred, InGame: new(noted.NotedAt, noted.Zone)), current, context);
+        Put(new(noted.Id, noted.CharacterId, new(noted.Text, [], null, null), context.Occurred, InGame: new(noted.NotedAt, noted.Zone, noted.SourceKey)), current, context);
 
     public static JournalNoteBook? Reduce(JournalNoteEdited edited, JournalNoteBook? current, EventContext context) =>
         current?.Find(edited.Id) is { } note ? Put(note with { Details = edited.Details, EditedAt = context.Occurred }, current, context) : current;

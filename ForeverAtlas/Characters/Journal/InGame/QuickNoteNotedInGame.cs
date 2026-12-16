@@ -9,4 +9,4 @@ namespace ForeverAtlas.Characters.Journal.InGame;
 [EventType("quick-note-noted-in-game")]
 public record QuickNoteNotedInGame(
     [property: Unique("quick-note-imported-once", Mode = UniqueConstraintMode.PerValue)] JournalNoteId Id,
-    CharacterId CharacterId, JournalNoteText Text, QuickNoteZone? Zone, DateTimeOffset NotedAt);
+    CharacterId CharacterId, JournalNoteText Text, QuickNoteZone? Zone, DateTimeOffset NotedAt, QuickNoteSourceKey SourceKey);
