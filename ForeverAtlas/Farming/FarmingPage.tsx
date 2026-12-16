@@ -45,7 +45,7 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
 
     return (
         <>
-            <RouteHeadline workspaceId={workspaceId} isDemo={isDemo} />
+            <RouteHeadline workspaceId={workspaceId} isDemo={isDemo} characters={characters.options} />
             <div role='alert'><Message severity='info' text={page.caveat} live={false} /></div>
             <QueryState {...floors} hasData={floors.hasData}>
                 {minimum && <div>

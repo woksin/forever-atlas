@@ -1,24 +1,48 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Button, Surface } from '@cratis/components/Common';
+import { Guid } from '@cratis/fundamentals';
 import { HeadlineCard } from '../../../Design/HeadlineCard';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { QueryState } from '../../../Design/QueryState';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
 import { formatRate } from '../../money';
-import { RankingForWorkspace } from './Ranking';
+import type { CharacterOption } from '../../useCharacterNames';
+import { RouteHeadlineForCharacter } from './CharacterRanking';
+import { RankingForWorkspace, type FarmRouteRanking } from './Ranking';
 import { chooseRouteHeadline, routeAlternatives, routeBasis } from './routeHeadline';
 import '../../../Today/Advice/Current/ActivityViews.css';
 
-/** The best route first: its gold per hour in large type, what it rests on, and a few ranked alternatives. */
-export const RouteHeadline = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean }) => {
-    const [result] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
+type WorkspaceHeadlineProps = { workspaceId: string; isDemo: boolean };
+
+/** The best route first: its gold per hour in large type and what it rests on. */
+export const RouteHeadline = ({ workspaceId, isDemo, characters }: WorkspaceHeadlineProps & { characters: readonly CharacterOption[] }) => {
+    const [characterId, setCharacterId] = useState('');
     const [chosen, setChosen] = useState<string>();
-    const { common, routes } = useTranslation(farmingText);
-    const text = routes.headline;
-    const locale = useLocale()?.formatLocale;
+    const { routes: { headline: text } } = useTranslation(farmingText);
+    const character = characters.find(option => option.id === characterId);
+
+    return (
+        <>
+            {characters.length > 0 && <LabeledDropdown label={text.character} value={character?.id ?? ''} width='180px' onChange={setCharacterId}
+                options={[{ value: '', label: text.allCharacters }, ...characters.map(option => ({ value: option.id, label: option.name }))]} />}
+            {character
+                ? <CharacterRouteHeadline key={character.id} workspaceId={workspaceId} isDemo={isDemo} characterId={character.id} />
+                : <WorkspaceRouteHeadline workspaceId={workspaceId} isDemo={isDemo} chosen={chosen} onChoose={setChosen} />}
+        </>
+    );
+};
+
+const WorkspaceRouteHeadline = ({ workspaceId, isDemo, chosen, onChoose }: WorkspaceHeadlineProps & {
+    chosen?: string;
+    onChoose: (key: string) => void;
+}) => {
+    const [result] = RankingForWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    const { routes: { headline: text } } = useTranslation(farmingText);
     if (!result.isSuccess) return null;
 
     const headline = chooseRouteHeadline(result.data, chosen);
@@ -32,25 +56,66 @@ export const RouteHeadline = ({ workspaceId, isDemo }: { workspaceId: string; is
         );
     }
 
-    const basis = routeBasis(headline, isDemo);
+    return <RankedRouteHeadline route={headline} isDemo={isDemo} label={text.label} ariaLabel={text.ariaLabel}
+        alternatives={routeAlternatives(result.data, headline.routeId.toString())} onChoose={onChoose} />;
+};
+
+const CharacterRouteHeadline = ({ workspaceId, isDemo, characterId }: WorkspaceHeadlineProps & { characterId: string }) => {
+    const [result] = RouteHeadlineForCharacter.use({ workspaceId: Guid.parse(workspaceId), characterId: Guid.parse(characterId) });
+    const { routes: { headline: text } } = useTranslation(farmingText);
+    const { bestRoute, bestThroughLevel, observedLevel } = result.data ?? {};
+
+    return (
+        <QueryState {...result} hasData={result.hasData}>
+            {bestRoute ? (
+                <RankedRouteHeadline route={bestRoute} isDemo={isDemo} label={text.bestForCharacter} ariaLabel={text.bestForCharacter}>
+                    <p className='activity-views__basis'>{bestThroughLevel == null
+                        ? text.bestAtEveryLevel
+                        : fillTemplate(text.bestThroughLevel, { level: bestThroughLevel })}</p>
+                    <p className='activity-views__basis'>{text.levelRule}</p>
+                </RankedRouteHeadline>
+            ) : (
+                <Surface as='section' className='activity-views__hero' aria-label={text.bestForCharacter}>
+                    <p className='activity-views__text'>{observedLevel == null ? text.levelNotObserved : text.noEligibleRoutes}</p>
+                    <p className='activity-views__basis'>{text.levelRule}</p>
+                </Surface>
+            )}
+        </QueryState>
+    );
+};
+
+const RankedRouteHeadline = ({ route, isDemo, label, ariaLabel, alternatives = [], onChoose, children }: {
+    route: FarmRouteRanking;
+    isDemo: boolean;
+    label: string;
+    ariaLabel: string;
+    alternatives?: readonly FarmRouteRanking[];
+    onChoose?: (key: string) => void;
+    children?: ReactNode;
+}) => {
+    const { common, routes: { headline: text } } = useTranslation(farmingText);
+    const locale = useLocale()?.formatLocale;
+    const basis = routeBasis(route, isDemo);
     return (
         <HeadlineCard
-            ariaLabel={text.ariaLabel}
-            label={text.label}
-            title={headline.name}
-            value={formatRate(headline.estimateCopperPerHour, common.unknown, locale)}
+            ariaLabel={ariaLabel}
+            label={label}
+            title={route.name}
+            value={formatRate(route.estimateCopperPerHour, common.unknown, locale)}
             valueTitle={text.valueTitle}
             basis={basis.kind === 'example' ? text.basisExample
                 : basis.kind === 'sessions' ? fillTemplate(text.basisSessions, { count: basis.count })
                     : text.basisBenchmark}
-            statedDefaults={headline.statedDefaults}
+            statedDefaults={route.statedDefaults}
             alternativesLabel={text.alternatives}
-            alternatives={routeAlternatives(result.data, headline.routeId.toString()).map(route => ({
-                key: route.routeId.toString(),
-                title: route.name,
-                value: formatRate(route.estimateCopperPerHour, common.unknown, locale),
-                ariaLabel: fillTemplate(text.makeHeadline, { title: route.name }),
+            alternatives={alternatives.map(alternative => ({
+                key: alternative.routeId.toString(),
+                title: alternative.name,
+                value: formatRate(alternative.estimateCopperPerHour, common.unknown, locale),
+                ariaLabel: fillTemplate(text.makeHeadline, { title: alternative.name }),
             }))}
-            onChoose={setChosen} />
+            onChoose={onChoose}>
+            {children}
+        </HeadlineCard>
     );
 };
