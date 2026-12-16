@@ -15,6 +15,7 @@ import type { CharacterOption } from '../../useCharacterNames';
 import { RouteHeadlineForCharacter } from './CharacterRanking';
 import { RankingForWorkspace, type FarmRouteRanking } from './Ranking';
 import { chooseRouteHeadline, routeAlternatives, routeBasis } from './routeHeadline';
+import { formatRoutePace } from './routePace';
 import '../../../Today/Advice/Current/ActivityViews.css';
 
 type WorkspaceHeadlineProps = { workspaceId: string; isDemo: boolean };
@@ -93,7 +94,8 @@ const RankedRouteHeadline = ({ route, isDemo, label, ariaLabel, alternatives = [
     onChoose?: (key: string) => void;
     children?: ReactNode;
 }) => {
-    const { common, routes: { headline: text } } = useTranslation(farmingText);
+    const messages = useTranslation(farmingText);
+    const { common, routes: { headline: text } } = messages;
     const locale = useLocale()?.formatLocale;
     const basis = routeBasis(route, isDemo);
     return (
@@ -115,6 +117,7 @@ const RankedRouteHeadline = ({ route, isDemo, label, ariaLabel, alternatives = [
                 ariaLabel: fillTemplate(text.makeHeadline, { title: alternative.name }),
             }))}
             onChoose={onChoose}>
+            <p className='activity-views__basis'>{formatRoutePace(route.paceRange, messages, locale)}</p>
             {children}
         </HeadlineCard>
     );

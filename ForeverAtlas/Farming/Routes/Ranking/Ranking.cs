@@ -37,6 +37,9 @@ public record FarmRouteRanking(
     DateTimeOffset? RateWindowEnd = null,
     IEnumerable<string>? StatedDefaults = null)
 {
+    /// <summary>The observed paces when enough sessions qualify for a range.</summary>
+    public FarmRoutePaceRange? PaceRange { get; init; }
+
     public static ISubject<IEnumerable<FarmRouteRanking>> RankingForWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId)
             .CombineLatest(
@@ -48,6 +51,11 @@ public record FarmRouteRanking(
 }
 
 /// <summary>
+/// The lower quartile, median and upper quartile of the route's measured copper per hour.
+/// </summary>
+public record FarmRoutePaceRange(long CalmCopperPerHour, long NormalCopperPerHour, long FastCopperPerHour);
+
+/// <summary>
 /// Ranks catalog routes from a prior and the measured sessions (spec 12.4).
 /// </summary>
 public static class FarmRouteLearning
@@ -57,6 +65,8 @@ public static class FarmRouteLearning
 
     // Sessions shorter than this do not count as a measurement.
     const long ShortestMeasuredSeconds = 600;
+
+    const int MinimumPaceRangeSessions = 4;
 
     public static IEnumerable<FarmRouteRanking> Rank(IEnumerable<FarmSessionView> sessions, bool isDemoWorkspace = false)
     {
@@ -92,6 +102,10 @@ public static class FarmRouteLearning
         long[] rates = [.. rated.Select(session => (session.ExpectedCopperPerHour ?? session.RealizedCopperPerHour)!.Value).Order()];
         long[] realized = [.. sessions.Select(session => session.RealizedCopperPerHour).OfType<long>().Order()];
         var median = Quantile(rates, 0.5);
+        var low = rates.Length >= 3 ? Quantile(rates, 0.25) : null;
+        var paceRange = rates.Length >= MinimumPaceRangeSessions
+            ? new FarmRoutePaceRange(low!.Value, median!.Value, Quantile(rates, 0.75)!.Value)
+            : null;
         var estimate = median is null
             ? route.PriorCopperPerHour
             : (long)Math.Round(((PriorWeight * (decimal)route.PriorCopperPerHour) + (rates.Length * (decimal)median.Value)) / (PriorWeight + rates.Length));
@@ -111,7 +125,7 @@ public static class FarmRouteLearning
             ConfidenceFor(rates.Length),
             rates.Length,
             median,
-            rates.Length >= 3 ? Quantile(rates, 0.25) : null,
+            low,
             rates.Length == 0 ? null : rates[^1],
             Quantile(realized, 0.5),
             sessions.Count(session => session.UnpricedLootLines > 0),
@@ -120,7 +134,10 @@ public static class FarmRouteLearning
             true,
             rated.Min(session => (DateTimeOffset?)session.StartedAt),
             rated.Max(session => session.EndedAt),
-            [.. StatedDefaultsOf(rates.Length, rated.Any(session => session.ExpectedCopperPerHour is null))]);
+            [.. StatedDefaultsOf(rates.Length, rated.Any(session => session.ExpectedCopperPerHour is null))])
+        {
+            PaceRange = paceRange
+        };
     }
 
     static FarmRankingConfidence ConfidenceFor(int samples) => samples switch
@@ -131,7 +148,7 @@ public static class FarmRouteLearning
         _ => FarmRankingConfidence.Moderate
     };
 
-    // Linear interpolation between the closest ranks of an ascending sample.
+    // Linear interpolation at zero-based position (sample count - 1) × quantile, rounded to whole copper.
     static long? Quantile(long[] ascending, double quantile)
     {
         if (ascending.Length == 0)
