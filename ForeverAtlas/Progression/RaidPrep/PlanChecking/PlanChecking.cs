@@ -49,8 +49,8 @@ public record RaidPrepPlanCheck(WorkspaceId WorkspaceId, RaidPrepAssignmentId As
         int plannedRuns, IReadModels models, TimeProvider clock)
     {
         if (plannedRuns is < 1 or > MaximumRuns) return null;
-        var assignment = await FindAssignment(workspaceId, assignmentId, models);
-        if (assignment is null) return null;
+        if (await FindAssignment(workspaceId, assignmentId, models) is not { } selection) return null;
+        var (_, assignment) = selection;
 
         var snapshot = await AccountSnapshot.Load(workspaceId, models, clock);
         if (snapshot.Characters.FirstOrDefault(character => character.Id == assignment.CharacterId) is not { } character) return null;
@@ -66,13 +66,14 @@ public record RaidPrepPlanCheck(WorkspaceId WorkspaceId, RaidPrepAssignmentId As
         return new(workspaceId, assignmentId, plannedRuns, PlanCheckSummary.Of(problems), problems);
     }
 
-    static async Task<RaidPrepAssignment?> FindAssignment(WorkspaceId workspaceId, RaidPrepAssignmentId assignmentId, IReadModels models)
+    internal static async Task<(WorkspaceContents Workspace, RaidPrepAssignment Assignment)?> FindAssignment(
+        WorkspaceId workspaceId, RaidPrepAssignmentId assignmentId, IReadModels models)
     {
-        if (await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false }) return null;
+        if (await models.GetInstanceById<WorkspaceContents>(workspaceId.Value) is not { IsDeleted: false } workspace) return null;
         if (await models.GetInstanceById<RaidPrepBook>(workspaceId.Value) is not { IsDeleted: false } book) return null;
         var assignment = book.Assignments.FirstOrDefault(assignment => assignment.Id == assignmentId);
         if (assignment is not { Items.Length: > 0 }) return null;
-        return await AllowsAssignment(workspaceId, assignment, models) ? assignment : null;
+        return await AllowsAssignment(workspaceId, assignment, models) ? (workspace, assignment) : null;
     }
 
     static async Task<bool> AllowsAssignment(WorkspaceId workspaceId, RaidPrepAssignment assignment, IReadModels models) =>
@@ -81,7 +82,7 @@ public record RaidPrepPlanCheck(WorkspaceId WorkspaceId, RaidPrepAssignmentId As
             (!raid.Characters.Any() || raid.Characters.Contains(assignment.CharacterId)));
 
     // Raid prep treats members of a substitution group as one requirement with the highest member target.
-    static PlanRequirement[] Requirements(RaidPrepRequirement[] items, GroupTargets groups) =>
+    internal static PlanRequirement[] Requirements(RaidPrepRequirement[] items, GroupTargets groups) =>
         [.. items.Where(item => !groups.Includes(item.ItemId))
             .Select(item => new PlanRequirement(item.ItemId, item.ItemName, item.RequiredQuantity, [item.ItemId])),
          .. groups.Grouped(items, item => item.ItemId).Select(group =>

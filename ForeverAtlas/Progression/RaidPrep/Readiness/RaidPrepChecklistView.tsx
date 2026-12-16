@@ -12,6 +12,7 @@ import { isItemIdLabel, ItemLabel, itemName, type ItemNames } from '../../../Inv
 import { completenessLabel, formatRelative } from '../../../Design/format';
 import { WhereToGetIt } from '../../../Farming/LootLog/Listing/WhereToGetIt';
 import { toPlainText } from '../../../Workshop/Production/Plan/shoppingListFormats';
+import { RaidPrepBuyOrMake } from '../BuyOrMake/RaidPrepBuyOrMake';
 import { SetRaidPrepManualItem } from '../Checking/Checking';
 import { RaidPrepPlanCheckView } from '../PlanChecking/RaidPrepPlanCheckView';
 import { RaidPrepRestock } from '../Restocking/RaidPrepRestock';
@@ -145,6 +146,8 @@ export const RaidPrepChecklistView = withViewModel<RaidPrepChecklistViewModel, C
                 </ul>}
                 {!!checklist.substitutions?.length && <SubstitutionNeeds workspaceId={workspaceId} characterId={assignment.characterId}
                     needs={checklist.substitutions} names={names} choices={choices} onChoice={choose} />}
+                {canRestock && assignment.items.length > 0 && <RaidPrepBuyOrMake key={assignment.id.toString()}
+                    workspaceId={workspaceId} assignmentId={assignment.id} />}
                 {manualChecks.length > 0 && (
                     <fieldset className='raid-prep-fieldset'>
                         <legend className='raid-prep-legend'>{msg.manualChecks}</legend>
