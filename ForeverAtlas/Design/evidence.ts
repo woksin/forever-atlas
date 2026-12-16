@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { designText } from './designText';
+import { designText } from './designText.ts';
 
 /**
  * The evidence vocabulary (B-391, ADR 0190): one age formatter (`formatRelative` in format.ts), one range formatter
