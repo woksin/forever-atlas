@@ -13,6 +13,8 @@ import { Button, NumberInput, Surface } from '@cratis/components/Common';
 import { Message, ProgressBar, Tag, type TagSeverity } from '@cratis/components/Display';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
+import { FarmTimeCostLabel } from '../../Farming/Routes/Ranking/FarmTimeCostLabel';
+import { useFarmTimeCost } from '../../Farming/Routes/Ranking/useFarmTimeCost';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { formatInstant, formatOptionalCopper, formatRate, formatSignedCopper, parseGoldToCopper } from '../../Farming/money';
 import { CloseGoldGoal } from './Closing/Closing';
@@ -130,7 +132,9 @@ const MeasuredFarmPace = ({ farmEstimate, paceWindowDays }: Pick<GoldGoalProgres
     );
 };
 
-const GoalRow = ({ goal, feasibility, characters, busy, onEdit, onClose }: { goal: GoldGoalProgress; feasibility?: GoldGoalFeasibility; characters: CharacterNames; busy: boolean; onEdit: () => void; onClose: () => void }) => {
+const GoalRow = ({ goal, farmTime, feasibility, characters, busy, onEdit, onClose }: {
+    goal: GoldGoalProgress; farmTime?: string; feasibility?: GoldGoalFeasibility; characters: CharacterNames; busy: boolean; onEdit: () => void; onClose: () => void;
+}) => {
     const { gold: text, status } = useTranslation(goalsText);
     const { evidence } = useTranslation(designText);
     const format = useMessageFormat();
@@ -150,6 +154,7 @@ const GoalRow = ({ goal, feasibility, characters, busy, onEdit, onClose }: { goa
                 {percent !== undefined && format.fill(text.percentSuffix, { percent })}
                 {goal.remainingCopper !== undefined && goal.remainingCopper !== null && goal.remainingCopper > 0 && format.fill(text.toGo, { amount: formatSignedCopper(goal.remainingCopper, false, locale) })}
             </p>
+            <FarmTimeCostLabel className='goals-body2' label={farmTime} />
             {percent !== undefined && <ProgressBar className='goals-progress' mode='determinate' showValue={false} value={percent} aria-label={format.fill(text.progressLabel, { name: goal.name, percent })} />}
             {goal.characterMissing && <span className='goals-caption goals-secondary'>{text.characterMissing}</span>}
             {goal.unobservedCharacters > 0 && !goal.characterMissing && (
@@ -197,6 +202,7 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListP
     const [closeGoal] = CloseGoldGoal.use();
     const overview = result.data?.[0];
     const goals = overview?.goals ?? [];
+    const farmTimeFor = useFarmTimeCost(Guid.parse(workspaceId), goals.some(goal => (goal.remainingCopper ?? 0) > 0));
     // Asked again when a goal, its observed gold or its counted cash flows change, and on the overview's re-evaluation.
     const feasibility = useGoldFeasibility(workspaceId, JSON.stringify([overview?.evaluatedAt, goals.map(goal => [goal.goalId.toString(), goal.targetCopper, goal.characterId?.toString(), goal.deadline, goal.observedCopper, goal.paceCashFlows, goal.paceCopperPerDay, goal.farmEstimate?.sessionCount])]));
 
@@ -221,7 +227,8 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListP
                         ? <p className='goals-body goals-secondary'>{ruleset ? text.noRulesetGoals : text.noGoals}</p>
                         : (
                             <ul className='goals-list goals-list--stacked'>
-                                {goals.map(goal => <GoalRow key={goal.goalId.toString()} goal={goal} feasibility={feasibility.get(goal.goalId.toString())} characters={characters} busy={runner.busy} onEdit={() => onEdit(goal)} onClose={() => close(goal)} />)}
+                                {goals.map(goal => <GoalRow key={goal.goalId.toString()} goal={goal} farmTime={farmTimeFor(goal.remainingCopper)}
+                                    feasibility={feasibility.get(goal.goalId.toString())} characters={characters} busy={runner.busy} onEdit={() => onEdit(goal)} onClose={() => close(goal)} />)}
                             </ul>
                         )}
                 </>

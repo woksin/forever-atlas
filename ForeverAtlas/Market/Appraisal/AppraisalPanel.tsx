@@ -5,6 +5,8 @@ import { useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Surface, TextArea } from '@cratis/components/Common';
 import type { Guid } from '@cratis/fundamentals';
+import { FarmTimeCostLabel } from '../../Farming/Routes/Ranking/FarmTimeCostLabel';
+import { useFarmTimeCost } from '../../Farming/Routes/Ranking/useFarmTimeCost';
 import { ItemLabel, useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { FixtureChip, FreshnessChip } from '../MarketChips';
 import { ScreenerPricesInWorkspace } from '../Prices/Current/Screener';
@@ -40,6 +42,7 @@ export const AppraisalPanel = ({ workspaceId, marketKey, isDemo }: { workspaceId
         return { idByName, nameById, askById: new Map([...prices].map(([id, row]) => [id, row.askCopper])) };
     }, [names, prices]);
     const appraisal = useMemo(() => appraise(pasted, catalog), [pasted, catalog]);
+    const farmTimeFor = useFarmTimeCost(workspaceId, appraisal.totalCopper > 0);
     const id = 'appraisal-paste';
 
     return <Surface as='section' aria-labelledby='appraisal-title' className='shopping-lists__panel'>
@@ -57,6 +60,7 @@ export const AppraisalPanel = ({ workspaceId, marketKey, isDemo }: { workspaceId
                     <div>{appraisal.withoutValue > 0
                         ? format.fill(text.partial, { count: appraisal.withoutValue, rows: appraisal.rows.length })
                         : text.complete}</div>
+                    <FarmTimeCostLabel label={farmTimeFor(appraisal.totalCopper)} />
                 </div>
                 <table>
                     <thead><tr>
