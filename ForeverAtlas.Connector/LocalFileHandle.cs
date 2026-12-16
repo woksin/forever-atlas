@@ -136,8 +136,8 @@ internal static class LocalFileHandle
     }
 
     static bool SameWindowsFile(SafeFileHandle expected, SafeFileHandle actual) => // FileIdInfo
-        GetFileInformationByHandleEx(expected, 18, out var left, 24) &&
-        GetFileInformationByHandleEx(actual, 18, out var right, 24) &&
+        GetFileInformationByHandleEx(expected, 18, out WindowsFileId left, 24) &&
+        GetFileInformationByHandleEx(actual, 18, out WindowsFileId right, 24) &&
         (left.IdLow != 0 || left.IdHigh != 0) &&
         left.Volume == right.Volume && left.IdLow == right.IdLow && left.IdHigh == right.IdHigh;
 
@@ -195,6 +195,15 @@ internal static class LocalFileHandle
         throw new IOException("Could not verify local ownership.");
     }
 
+    internal static bool HasSingleLink(SafeFileHandle handle)
+    {
+        const uint linkCount = 4; // STATX_NLINK
+        if (OperatingSystem.IsLinux())
+            return Statx(handle, "", 0x1000, linkCount, out var linux) == 0 && (linux.Mask & linkCount) != 0 && linux.Links == 1;
+        if (OperatingSystem.IsMacOS()) return ReadMacStatus(handle, out var mac) == 0 && mac.Links == 1;
+        return OperatingSystem.IsWindows() && GetFileInformationByHandleEx(handle, 1, out WindowsStandardInfo windows, 24) && windows.Links == 1;
+    }
+
     static bool IsRegular(SafeFileHandle handle)
     {
         if (OperatingSystem.IsWindows())
@@ -213,6 +222,7 @@ internal static class LocalFileHandle
     struct LinuxStatus
     {
         [FieldOffset(0)] public uint Mask;
+        [FieldOffset(16)] public uint Links;
         [FieldOffset(20)] public uint Uid;
         [FieldOffset(28)] public ushort Mode;
     }
@@ -222,8 +232,15 @@ internal static class LocalFileHandle
     {
         [FieldOffset(0)] public int Device;
         [FieldOffset(4)] public ushort Mode;
+        [FieldOffset(6)] public ushort Links;
         [FieldOffset(8)] public ulong Inode;
         [FieldOffset(16)] public uint Uid;
+    }
+
+    [StructLayout(LayoutKind.Explicit, Size = 24)]
+    struct WindowsStandardInfo
+    {
+        [FieldOffset(16)] public uint Links;
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -262,6 +279,10 @@ internal static class LocalFileHandle
     [DllImport("kernel32.dll")]
     [return: MarshalAs(UnmanagedType.Bool)]
     static extern bool GetFileInformationByHandleEx(SafeFileHandle handle, int informationClass, out WindowsFileId information, uint size);
+
+    [DllImport("kernel32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    static extern bool GetFileInformationByHandleEx(SafeFileHandle handle, int informationClass, out WindowsStandardInfo information, uint size);
 
     [DllImport("kernel32.dll", EntryPoint = "GetFinalPathNameByHandleW", CharSet = CharSet.Unicode, ExactSpelling = true)]
     static extern uint GetFinalPathNameByHandle(SafeFileHandle handle, [Out] char[] path, uint length, uint flags);

@@ -3,6 +3,7 @@ using ForeverAtlas.Agenda.Lockouts.BossAttempts;
 using ForeverAtlas.Connector;
 using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Diagnostics.Redaction;
+using ForeverAtlas.Settings.SettingDrift;
 
 try
 {
@@ -34,11 +35,11 @@ static async Task<int> RunConnector(string[] commandLine)
         return await WtfBackupCommand.Run(command, config, cancellationToken);
 
     // Keep argument validation independent of file access.
-    if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["watch"] or ["pause"] or ["resume"] or ["login", "enable" or "disable"] or ["finish-erasure-cleanup", _] or ["addons"] or ["addons", "--send" or "--send-errors" or "--send-loadout"] or ["screenshots", "--send"] or ["doctor"] or ["backup-card"] or
+    if (command is not (["status"] or ["discover"] or ["import", "--dry-run"] or ["import", "--dry-run", _] or ["sync"] or ["watch"] or ["pause"] or ["resume"] or ["login", "enable" or "disable"] or ["finish-erasure-cleanup", _] or ["addons"] or ["addons", "--send" or "--send-errors" or "--send-loadout"] or ["screenshots", "--send"] or ["settings", "--send-drift"] or ["doctor"] or ["backup-card"] or
         ["open-strip"] or ["export-diagnostics"] or ["write-recommendations", "--from", _] or ["write-agenda", "--from", _] or ["write-shopping", "--from", _] or ["write-raidprep", "--from", _] or ["write-sell", "--from", _] or
         ["write-sell-hints", "--from", _] or ["write-opportunity-checklist", "--from", _] or ["write-craft-queue", "--from", _] or ["write-also-on", "--from", _] or ["write-tooltip-prices", "--from", _] or ["auctionator", "--dry-run" or "--shopping-lists", _] or ["write-route", "--from", _] or ["write-targets", "--from", _] or ["write-mail", "--from", _] or ["write-goals", "--from", _]))
     {
-        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send | --send-errors | --send-loadout] | screenshots --send | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | auctionator --shopping-lists <mapping-name> | sync | watch | pause | resume | login enable/disable (default config only) | finish-erasure-cleanup <recorded-erasure-id> | doctor | backup-card | open-strip | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-craft-queue --from <relative-json> | write-also-on --from <relative-json> | write-tooltip-prices --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
+        ConnectorLog.Error("Usage: Connector [--config <file>] status | discover | addons [--send | --send-errors | --send-loadout] | screenshots --send | settings --send-drift | import --dry-run [source-number] | auctionator --dry-run <mapping-name> | auctionator --shopping-lists <mapping-name> | sync | watch | pause | resume | login enable/disable (default config only) | finish-erasure-cleanup <recorded-erasure-id> | doctor | backup-card | open-strip | export-diagnostics | write-recommendations --from <relative-json> | write-agenda --from <relative-json> | write-shopping --from <relative-json> | write-raidprep --from <relative-json> | write-sell --from <relative-json> | write-sell-hints --from <relative-json> | write-opportunity-checklist --from <relative-json> | write-craft-queue --from <relative-json> | write-also-on --from <relative-json> | write-tooltip-prices --from <relative-json> | write-route --from <relative-json> | write-mail --from <relative-json> | write-targets --from <relative-json> | write-goals --from <relative-json>");
         return 2;
     }
 
@@ -110,6 +111,15 @@ static async Task<int> RunConnector(string[] commandLine)
                     var loadout = await AddonLoadoutScan.Read(settings, cancellationToken);
                     await loadoutApp.ReportAddonLoadout(loadout, cancellationToken);
                     ConnectorLog.Write($"Add-on load-out sent: {loadout.Installed.Length} folders, {loadout.Characters.Count(list => list.ModifiedAt.HasValue)} readable character lists, {loadout.Characters.Sum(list => list.MalformedLines)} skipped lines.");
+                }
+                break;
+            case ["settings", "--send-drift"]:
+                using (var settingsApp = new AppClient(settings))
+                {
+                    var drift = await CharacterSettingScan.Read(settings, cancellationToken);
+                    await settingsApp.ReportSettingDrift(drift, cancellationToken);
+                    var cachesRead = drift.Characters.SelectMany(reading => new[] { reading.Bindings, reading.Settings }).OfType<CharacterSettingCache>().ToArray();
+                    ConnectorLog.Write($"Character settings sent: {cachesRead.Length} readable caches, {cachesRead.Sum(cache => cache.SkippedLines)} skipped lines.");
                 }
                 break;
             case ["screenshots", "--send"]:

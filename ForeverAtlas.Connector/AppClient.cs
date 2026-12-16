@@ -11,6 +11,7 @@ using ForeverAtlas.Infrastructure.Http;
 using ForeverAtlas.Recap.Screenshots.Indexing;
 using ForeverAtlas.Settings.Addons.ErrorDigest;
 using ForeverAtlas.Settings.Addons.Loadout;
+using ForeverAtlas.Settings.SettingDrift;
 
 namespace ForeverAtlas.Connector;
 
@@ -160,6 +161,9 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 
     internal async Task ReportAddonLoadout(AddonLoadoutReport report, CancellationToken cancellationToken) =>
         await Send("/api/settings/addons/loadout", new { settings.WorkspaceId, Report = report }, cancellationToken);
+
+    internal async Task ReportSettingDrift(SettingDriftReport report, CancellationToken cancellationToken) =>
+        await Send("/api/settings/setting-drift", new { settings.WorkspaceId, Report = report }, cancellationToken);
 
     internal async Task ReportScreenshotListing(ScreenshotListingReport report, CancellationToken cancellationToken) =>
         await Send("/api/recap/screenshots/indexing", new { settings.WorkspaceId, Report = report }, cancellationToken);
