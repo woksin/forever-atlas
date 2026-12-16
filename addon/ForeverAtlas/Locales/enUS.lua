@@ -14,6 +14,13 @@ ns.L = {
         session = "Open manual farm session controls.", export = "Prepare a local SavedVariables export.",
         watch = "Manage watched quests; omit arguments for syntax.",
         repeatable = "Manage repeatable quest assumptions; omit arguments for syntax.",
+        note = "Save a private journal note or open the note box.", noteArgument = "[text]",
+    },
+    quickNote = {
+        title = "Private journal note", save = "Save", cancel = "Cancel",
+        saved = "Note saved locally. Import it in the app after logging out or reloading.",
+        savedAtLimit = "Note saved locally, replacing the oldest local note for this character.",
+        invalid = "Enter plain note text (up to 500 bytes).", unavailable = "Could not save or open a note right now.",
     },
     craftQueue = "Craft Queue",
     craftQueueText = {

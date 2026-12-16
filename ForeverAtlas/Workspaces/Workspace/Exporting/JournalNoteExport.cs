@@ -1,4 +1,6 @@
+using System.Text.Json.Serialization;
 using ForeverAtlas.Characters.Journal;
+using ForeverAtlas.Characters.Journal.InGame;
 using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Farming;
 using ForeverAtlas.Farming.Sessions.Journal;
@@ -8,10 +10,11 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 
 /// <summary>Private backup of a current note. A session reference uses the session's portable backup id.</summary>
 public record JournalNoteExport(Guid Id, Guid CharacterId, JournalNoteDetails Details,
-    DateTimeOffset CreatedAt, DateTimeOffset? EditedAt, DateTimeOffset? PinnedAt)
+    DateTimeOffset CreatedAt, DateTimeOffset? EditedAt, DateTimeOffset? PinnedAt,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] InGameJournalNote? InGame = null)
 {
     internal bool IsValid() => Id != Guid.Empty && CharacterId != Guid.Empty && CreatedAt != default &&
-        JournalNoteDetails.IsValid(Details);
+        JournalNoteDetails.IsValid(Details) && (InGame?.IsValid() ?? true);
 
     internal static JournalNoteExport[]? From(JournalNoteBook? book, FarmSession[] sessions, FarmSessionBackupIndex? index, FarmSessionExport[]? backups)
     {
@@ -23,6 +26,6 @@ public record JournalNoteExport(Guid Id, Guid CharacterId, JournalNoteDetails De
         FarmSessionId? Reference(JournalNote note) => note.Details.SessionId is { } stream && portable.TryGetValue(stream, out var session) &&
             session.Owner == note.CharacterId.Value && backedUp.Contains((session.Id, session.Owner)) ? new(session.Id) : null;
         return [.. notes.OrderBy(note => note.Id.Value).Select(note => new JournalNoteExport(note.Id.Value, note.CharacterId.Value,
-            note.Details with { SessionId = Reference(note) }, note.CreatedAt, note.EditedAt, note.PinnedAt))];
+            note.Details with { SessionId = Reference(note) }, note.CreatedAt, note.EditedAt, note.PinnedAt, note.InGame))];
     }
 }

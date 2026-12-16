@@ -15,7 +15,7 @@ namespace ForeverAtlas.Today.SinceLastVisit;
 
 /// <summary>The observed changes in a fixed visit window. Null sections are unavailable, not empty.</summary>
 [ReadModel]
-public record VisitDigest(ImportBatch[]? Imports, DigestAlert[]? Alerts, DigestGoal[]? Goals, DigestAuctions? Auctions, DigestAgenda? Agenda)
+public record VisitDigest(ImportBatch[]? Imports, DigestAlert[]? Alerts, DigestGoal[]? Goals, DigestAuctions? Auctions, DigestAgenda? Agenda, DigestQuickNote[]? QuickNotes = null)
 {
     public static ISubject<VisitDigest> DigestForVisit(
         WorkspaceId workspaceId, VisitTimestamp? previousVisit, VisitTimestamp? currentVisit, IReadModels models, TimeProvider clock)
@@ -40,7 +40,8 @@ public record VisitDigest(ImportBatch[]? Imports, DigestAlert[]? Alerts, DigestG
             GoalMilestone.GoalMilestonesInWorkspace(workspaceId, models).Select(rows => GoalChanges(rows, InVisit)).OrUnavailable(),
             DigestAuctions.Observe(workspaceId, from, to, models, clock).OrUnavailable(),
             DigestAgenda.Observe(workspaceId, models, clock, to, InVisit),
-            (imports, alerts, goals, auctions, agenda) => new VisitDigest(imports, alerts, goals, auctions, agenda));
+            DigestQuickNote.Observe(workspaceId, models, InVisit),
+            (imports, alerts, goals, auctions, agenda, quickNotes) => new VisitDigest(imports, alerts, goals, auctions, agenda, quickNotes));
     }
 
     static DigestAlert[] AlertChanges(IEnumerable<FiredAlert> rows, Func<DateTimeOffset?, bool> inVisit)

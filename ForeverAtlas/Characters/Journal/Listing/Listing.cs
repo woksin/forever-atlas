@@ -3,6 +3,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Journal.Adding;
 using ForeverAtlas.Characters.Journal.Deleting;
 using ForeverAtlas.Characters.Journal.Editing;
+using ForeverAtlas.Characters.Journal.InGame;
 using ForeverAtlas.Characters.Journal.Pinning;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -11,12 +12,12 @@ using ForeverAtlas.Workspaces.Workspace.Deletion;
 namespace ForeverAtlas.Characters.Journal.Listing;
 
 public record JournalNote(JournalNoteId Id, CharacterId CharacterId, JournalNoteDetails Details,
-    DateTimeOffset CreatedAt, DateTimeOffset? EditedAt = null, DateTimeOffset? PinnedAt = null)
+    DateTimeOffset CreatedAt, DateTimeOffset? EditedAt = null, DateTimeOffset? PinnedAt = null, InGameJournalNote? InGame = null)
 {
     internal static bool Same(JournalNote? first, JournalNote? second) => first is null || second is null
         ? first is null && second is null
         : first.Id == second.Id && first.CharacterId == second.CharacterId && first.CreatedAt == second.CreatedAt &&
-            first.EditedAt == second.EditedAt && first.PinnedAt == second.PinnedAt && first.Details.Matches(second.Details);
+            first.EditedAt == second.EditedAt && first.PinnedAt == second.PinnedAt && first.InGame == second.InGame && first.Details.Matches(second.Details);
 }
 
 /// <summary>A private, bounded book keyed by its owning workspace.</summary>
@@ -27,6 +28,9 @@ public record JournalNoteBook(WorkspaceId Id, JournalNote[] Notes)
 
     public static JournalNoteBook Reduce(JournalNoteAdded added, JournalNoteBook? current, EventContext context) =>
         Put(new(added.Id, added.CharacterId, added.Details, context.Occurred), current, context);
+
+    public static JournalNoteBook Reduce(QuickNoteNotedInGame noted, JournalNoteBook? current, EventContext context) =>
+        Put(new(noted.Id, noted.CharacterId, new(noted.Text, [], null, null), context.Occurred, InGame: new(noted.NotedAt, noted.Zone)), current, context);
 
     public static JournalNoteBook? Reduce(JournalNoteEdited edited, JournalNoteBook? current, EventContext context) =>
         current?.Find(edited.Id) is { } note ? Put(note with { Details = edited.Details, EditedAt = context.Occurred }, current, context) : current;

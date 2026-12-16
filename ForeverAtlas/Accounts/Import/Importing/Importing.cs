@@ -5,11 +5,14 @@ using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Commands.ModelBound;
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.Events;
+using Cratis.Chronicle.EventSequences;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Characters.Talents.SpecSnapshot;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Farming.LootLog.Listing;
@@ -40,14 +43,18 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
         return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds?.Select(id => id.Value).ToArray() ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations, SpecSnapshots: workspace?.SpecSnapshots, AuctionPosts: workspace?.AuctionPosts);
     }
 
-    public async Task<IEnumerable<EventForEventSourceId>> Handle(
-        ImportBatch? existing, ImportWorkspaceDecision workspace, ICommandPipeline pipeline, CancellationToken cancellationToken, IHttpContextAccessor requests)
+    [Unprotected("The receipt lookup skips notes that are already imported; Chronicle enforces uniqueness. The injected workspace, journal and batch still guard the append.")]
+    public async Task<Result<IEnumerable<EventForEventSourceId>, ValidationResult>> Handle(
+        ImportBatch? existing, ImportWorkspaceDecision workspace, [LookUpBy(nameof(WorkspaceId))] JournalNoteBook? book,
+        ICommandPipeline pipeline, CancellationToken cancellationToken, IHttpContextAccessor requests, IEventLog log, IEventTypes eventTypes)
     {
-        if (existing is not null) return [];
+        if (existing is not null) return Result<IEnumerable<EventForEventSourceId>, ValidationResult>.Success([]);
         var observations = Translate(workspace);
         if (!BuffEvidence.CanReadPersonalLog(requests.HttpContext))
             observations = observations.Where(observation => observation.Event is not PersonalWorldBuffGainsObserved);
-        return await WithoutCompletedTransfers(observations, pipeline, cancellationToken);
+        observations = await WithoutCompletedTransfers(observations, pipeline, cancellationToken);
+        return await new QuickNoteImport(log, eventTypes).Append(
+            this, observations, IdentityRoutes.Resolver(workspace.IdentityRoutes), book, cancellationToken);
     }
 
     internal IEnumerable<EventForEventSourceId> Translate(ImportWorkspaceDecision workspace)
@@ -200,7 +207,9 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 .WithMessage("An account export must contain 1 to 200 characters.")
                 .DependentRules(() => RuleForEach(command => command.Export.Characters).NotNull()
                     .Must((command, character) => ExportedOwnMailTransfer.ValidCharacter(command.Export, character))
-                    .WithMessage("The completed own mail transfer evidence is invalid.").ChildRules(character =>
+                    .WithMessage("The completed own mail transfer evidence is invalid.")
+                    .Must((command, character) => character is null || QuickNoteImport.Valid(command.Export, character))
+                    .WithMessage("The in-game journal notes are invalid.").ChildRules(character =>
                 {
                     character.RuleFor(value => value.SourceCharacterKey).NotNull();
                     character.RuleFor(value => value.SourceCharacterKey).Must(key => HasSourceIdentity(key?.Value))

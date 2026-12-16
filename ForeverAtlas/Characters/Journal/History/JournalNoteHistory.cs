@@ -2,6 +2,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Journal.Adding;
 using ForeverAtlas.Characters.Journal.Deleting;
 using ForeverAtlas.Characters.Journal.Editing;
+using ForeverAtlas.Characters.Journal.InGame;
 using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Characters.Journal.Pinning;
 using ForeverAtlas.Workspaces;
@@ -82,6 +83,13 @@ public record JournalNoteHistory(WorkspaceId Id, JournalNoteBook? Book, JournalN
     {
         var state = current ?? Empty(context);
         return state.Record(added.Id, JournalNoteChangeKind.Added, JournalNoteBook.Reduce(added, state.Book, context), Stamp(context));
+    }
+
+    // Imported observations are not manual Recent changes, but later edits and deletes need their original state.
+    public static JournalNoteHistory Reduce(QuickNoteNotedInGame noted, JournalNoteHistory? current, EventContext context)
+    {
+        var state = current ?? Empty(context);
+        return state with { Book = JournalNoteBook.Reduce(noted, state.Book, context) };
     }
 
     public static JournalNoteHistory Reduce(JournalNoteEdited edited, JournalNoteHistory? current, EventContext context)

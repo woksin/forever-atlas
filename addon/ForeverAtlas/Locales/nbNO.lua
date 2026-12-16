@@ -15,6 +15,13 @@ ns.L.slashCommands = {
     session = "Åpne kontrollene for manuelle farmøkter.", export = "Klargjør en lokal SavedVariables-eksport.",
     watch = "Administrer oppdrag du følger. Utelat argumenter for å se syntaksen.",
     repeatable = "Administrer antakelser om gjentakende oppdrag. Utelat argumenter for å se syntaksen.",
+    note = "Lagre et privat journalnotat eller åpne notatfeltet.", noteArgument = "[tekst]",
+}
+ns.L.quickNote = {
+    title = "Privat journalnotat", save = "Lagre", cancel = "Avbryt",
+    saved = "Notatet er lagret lokalt. Importer det i appen etter utlogging eller ny innlasting.",
+    savedAtLimit = "Notatet er lagret lokalt og erstatter karakterens eldste lokale notat.",
+    invalid = "Skriv inn ren notattekst (opptil 500 byte).", unavailable = "Kunne ikke lagre eller åpne et notat akkurat nå.",
 }
 ns.L.craftQueue = "Produksjonskø"
 ns.L.craftQueueText = {

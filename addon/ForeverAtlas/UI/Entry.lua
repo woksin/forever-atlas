@@ -141,6 +141,7 @@ local registry = {
     { name = "session", description = help.session, needsCache = false, run = function() ns.Open("session") end },
     { name = "watch", description = help.watch, needsCache = false, run = ns.WatchQuests },
     { name = "repeatable", description = help.repeatable, needsCache = false, run = ns.RepeatableQuests },
+    { name = "note", description = help.note, argument = help.noteArgument, needsCache = false, run = ns.QuickNote },
     { name = "export", description = help.export, needsCache = false, run = ns.Export },
 }
 

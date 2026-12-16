@@ -7,6 +7,7 @@ import type { Guid } from '@cratis/fundamentals';
 import { Button, Surface } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { DeleteJournalNote } from '../Deleting/Deleting';
+import { fillTemplate } from '../../../Localization/fillTemplate';
 import { journalText } from '../journalText';
 import { PinJournalNote } from '../Pinning/Pinning';
 import type { JournalNote } from './Listing';
@@ -35,7 +36,9 @@ export const JournalNoteCard = withViewModel<JournalNoteCardViewModel, Props>(Jo
                 {note.pinnedAt && <Tag value={text.pinned} />}
             </div>
             <p className='journal-page__text journal-page__text--secondary'>
-                {date.format(new Date(note.createdAt))}{note.editedAt && ` · ${text.edited}: ${date.format(new Date(note.editedAt))}`}
+                {note.inGame
+                    ? fillTemplate(text.notedInGame, { at: date.format(new Date(note.inGame.notedAt)) }) + (note.inGame.zone ? ` · ${note.inGame.zone}` : '')
+                    : date.format(new Date(note.createdAt))}{note.editedAt && ` · ${text.edited}: ${date.format(new Date(note.editedAt))}`}
             </p>
             <p className='journal-note__body'>{note.details.text}</p>
             {note.details.activity && <p className='journal-page__text journal-page__text--secondary journal-page__text--wrap'>{note.details.activity}</p>}

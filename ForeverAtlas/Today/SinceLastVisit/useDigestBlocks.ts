@@ -49,6 +49,9 @@ export const useDigestBlocks = (workspaceId: Guid, visit: VisitWindow, text: Dig
     const mail = (data?.agenda?.mail ?? []).map(row => fillTemplate(row.expiryPassed ? text.mailPassed : text.mailSoon, {
         character: row.characterName, at: formatAt(row.mail.earliestExpiresAt), observedAt: formatAt(row.mail.observedAt),
     }));
+    const quickNotes = (data?.quickNotes ?? []).map(row => fillTemplate(text.quickNoteRow, {
+        character: row.characterName, at: formatAt(row.notedAt), note: row.text,
+    }));
     const blocks: DigestBlock[] = [
         { ...observedImportsBlock(context, data?.imports ?? [], formatAt), status: status(data?.imports) },
         { title: text.timers, rows: timers, entities: (data?.agenda?.timers ?? []).map(row => characterEntity(row.timer.characterId, row.characterName)), status: status(data?.agenda?.timers) },
@@ -56,6 +59,7 @@ export const useDigestBlocks = (workspaceId: Guid, visit: VisitWindow, text: Dig
         { title: recap.goals.title, source: recap.goals.source, rows: goals, note: recap.goals.note,
             entities: (data?.goals ?? []).map(goal => ({ entity: { kind: 'goal' as const, id: goal.goalId.toString() }, name: goal.name })),
             summary: goals.length ? fillTemplate(recap.goals.summary, { count: goals.length }) : undefined, status: status(data?.goals) },
+        { title: text.quickNotes, rows: quickNotes, entities: (data?.quickNotes ?? []).map(row => characterEntity(row.characterId, row.characterName)), status: status(data?.quickNotes) },
         { ...auctionOutcomesBlock(context, data?.auctions?.period), status: status(data?.auctions) },
         { title: text.mail, rows: mail, entities: (data?.agenda?.mail ?? []).map(row => characterEntity(row.mail.characterId, row.characterName)), note: text.mailNote, status: status(data?.agenda?.mail) },
     ];
