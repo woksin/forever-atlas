@@ -40,11 +40,11 @@ internal static class VendorRunRouting
         return (item, quantity) => BestOffer(offers[item], quantity).Quote is not null;
     }
 
-    static ILookup<int, (RecipeVendorSnapshot Vendor, RecipeVendorItem Item)> Offers(IEnumerable<RecipeVendorSnapshot> vendors) =>
+    internal static ILookup<int, (RecipeVendorSnapshot Vendor, RecipeVendorItem Item)> Offers(IEnumerable<RecipeVendorSnapshot> vendors) =>
         vendors.SelectMany(vendor => vendor.Items.Where(item => !item.HasExtendedCost && item.Stock != 0)
             .Select(item => (Vendor: vendor, Item: item))).ToLookup(offer => offer.Item.ItemId);
 
-    static (RecipeVendorSnapshot Vendor, RecipeVendorItem Item, (long Units, long? Cost)? Quote) BestOffer(
+    internal static (RecipeVendorSnapshot Vendor, RecipeVendorItem Item, (long Units, long? Cost)? Quote) BestOffer(
         IEnumerable<(RecipeVendorSnapshot Vendor, RecipeVendorItem Item)> offers, long quantity) =>
         offers.Select(offer => (offer.Vendor, offer.Item, Quote: Quote(offer.Item, quantity)))
             .Where(offer => offer.Quote.HasValue)
