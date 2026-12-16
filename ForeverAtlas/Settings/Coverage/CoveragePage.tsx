@@ -36,6 +36,7 @@ import { DataQualityForWorkspace } from '../DataQuality/Observing/Inbox';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { settingsText } from '../settingsText';
 import { OwnAddonInstallCheck } from '../Addons/Report/OwnAddonInstallCheck';
+import { AddonLoadoutSection } from '../Addons/Loadout/AddonLoadoutPanel';
 import { ObserverErrorLedger, ObserverGapHint, useObserverErrors } from './ObserverErrors/ObserverErrorLedger';
 import './Coverage.css';
 
@@ -294,6 +295,7 @@ export const CoveragePage = () => {
             {workspaceId && <ObserverErrorLedger result={observerErrors} characters={list} />}
             <ApiCapabilityProbe />
             <AddonCostReport characters={list} />
+            <AddonLoadoutSection workspaceId={selected?.id} roster={list} />
             <ThirdPartySources workspaceId={workspaceId} />
         </div>
     );

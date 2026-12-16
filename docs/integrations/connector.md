@@ -121,6 +121,20 @@ This source is opt-in. Import your character into a non-demo Atlas workspace fir
 
 Open the character page near **Own boss attempts** for the per-encounter trend, sample size and age of the latest contributing file. Other players' rows are discarded locally before import. Available gear, talent and own consumable observations provide context, not an estimate of the effect of changing equipment or spec. The [candidate layout and limits](../decisions/0341-own-details-performance-history.md) are unverified until consented samples are available.
 
+## Compare add-ons across characters
+
+Use the same approved `addonsInstall` as the compatibility scan. Map each file in that install to its character ID from Atlas, using paths relative to the install:
+
+```json
+{
+  "addonLoadoutSources": [
+    { "path": "WTF/Account/EXAMPLE/Realm/Character/AddOns.txt", "characterId": "00000000-0000-4000-8000-000000000001" }
+  ]
+}
+```
+
+After the game saves its settings, run `Connector addons --send-loadout` and open Settings → Data coverage. Each submission replaces the last scan for that workspace, so include all the characters you want to compare (up to 16). The scan sends the mapped IDs, add-on names, states, TOC versions, file times and skipped-line counts, not paths or source text. It does not change any game files. A missing, unreadable or over-limit character list is shown as unavailable. The Forever add-on list format is unverified.
+
 ## Refresh generated caches during sync
 
 Cache refresh is off by default. Export JSON from the app as usual, then save each export to a trusted local directory. Set `addonDirectory` and each cache's usual input root and scope (where required). Add the relative export path under that cache's input root to `cacheRefreshInputs` in `connector.json`:
