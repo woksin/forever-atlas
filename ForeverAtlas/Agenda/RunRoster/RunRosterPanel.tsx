@@ -21,13 +21,17 @@ import { RunDetailsForm, RunSlotForm, useSlotChoices } from './RunRosterForms';
 import type { SlotDetails } from './SlotDetails';
 import { runRosterText } from './runRosterText';
 
+const pad = (value: number) => String(value).padStart(2, '0');
+const localDay = (at: Date) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
+
 type Editor = { kind: 'plan' | 'details' } | { kind: 'slot'; slot?: RunSlot };
 
 export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: Date }) => {
     const text = useTranslation(runRosterText);
     const format = useMessageFormat();
     const { roles, statuses } = useSlotChoices();
-    const [result, refresh] = RunRosterInWorkspace.use({ workspaceId });
+    const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
+    const [result, refresh] = RunRosterInWorkspace.use({ workspaceId, timeZoneId });
     const [plan, setPlan] = PlanRun.use();
     const [revise, setRevise] = ReviseRun.use();
     const [remove, setRemove] = RemoveRun.use();
@@ -43,7 +47,7 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
     const recent = result.data?.recent ?? [];
     const selected = [...upcoming, ...recent].find(sheet => String(sheet.id) === String(selectedId));
     const editor = draft?.kind === 'plan' || selected ? draft : undefined;
-    const today = now.toISOString().slice(0, 10);
+    const today = localDay(now);
     const available = result.isReady && result.isSuccess && result.isAuthorized;
     useRefreshOn(today, () => { if (available) void refresh(); });
 
