@@ -39,6 +39,7 @@ import { recapText } from './recapText';
 import { ChapterPanel } from './Chapter/ChapterPanel';
 import { GainsPanel } from './Gains/GainsPanel';
 import { ScorecardPanel } from './Scorecard/ScorecardPanel';
+import { ScreenshotIndexPanel } from './Screenshots/ScreenshotIndexPanel';
 import { formatRange } from '../Design/evidence';
 import { WeeklyReviewPanel } from './WeeklyReview/WeeklyReviewPanel';
 import { weeklyReviewText } from './WeeklyReview/weeklyReviewText';
@@ -180,6 +181,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
                 <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />
                 <GainsPanel workspaceId={workspaceId} timeZone={period.timeZone} now={now} />
                 <ChapterPanel workspaceId={workspaceId} timeZoneId={period.timeZone} today={dateInZone(now, period.timeZone)} isDemo={isDemo} />
+                <ScreenshotIndexPanel workspaceId={workspaceId} timeZone={period.timeZone} isDemo={isDemo} />
             </>}
         </>
     );

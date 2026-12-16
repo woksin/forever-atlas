@@ -8,6 +8,7 @@ using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Agenda.Lockouts.BossAttempts;
 using ForeverAtlas.Characters.Performance;
 using ForeverAtlas.Infrastructure.Http;
+using ForeverAtlas.Recap.Screenshots.Indexing;
 using ForeverAtlas.Settings.Addons.ErrorDigest;
 using ForeverAtlas.Settings.Addons.Loadout;
 
@@ -159,6 +160,9 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 
     internal async Task ReportAddonLoadout(AddonLoadoutReport report, CancellationToken cancellationToken) =>
         await Send("/api/settings/addons/loadout", new { settings.WorkspaceId, Report = report }, cancellationToken);
+
+    internal async Task ReportScreenshotListing(ScreenshotListingReport report, CancellationToken cancellationToken) =>
+        await Send("/api/recap/screenshots/indexing", new { settings.WorkspaceId, Report = report }, cancellationToken);
 
     internal async Task<bool> HasNonDemoWorkspace(CancellationToken cancellationToken)
     {
