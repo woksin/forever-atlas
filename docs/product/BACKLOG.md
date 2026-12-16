@@ -573,6 +573,15 @@ Source: goldscope.gg result and raid prep pages, rendered and read 16 December 2
 | B-601 | [P3, S] How long the best farm stays best — **Delivered (Farming → Best route: character level horizon; local checks only)**. Choose a character to see the best route available at their latest observed level. The headline gives the last level before a higher-rate route unlocks, or says the route stays best at every level in the route data. Unobserved levels are called out without a horizon. Rates do not change with level; the horizon uses catalog minimum levels only. Without a character selected, the workspace ranking is unchanged. Not included: the 24-hour stability line, because no past ranking or complete as-of inputs are retained. | M4 | §11.2 | B-577 |
 | B-602 | [P3, M] **Blocked (16 December 2026: scans record listing quantity and depth near the ask, not units sold; a drop in listed quantity also counts cancellations and expiries, so a 24 h absorption figure would be invented. Needs the same sell-through signal as B-582 "Sells fast")**. Market absorption limit on farm rates: loot from a farm that would take more than about 24 h to sell at observed market volume is left out of gold per hour, and the row states how much was left out and why. Show "volume unknown" rather than counting it when the market has no volume signal. Value: goldscope does not count loot the market cannot absorb, so the headline rate is one the player can actually realize. | M4 | §11.2, §11.6 | B-577, B-582 |
 
+## Batch 16 (live farm session glance)
+
+Source: scout research 16 December 2026 (Free Bag Spaces, GoldKompass and other Forever-listed addons on CurseForge, read through search snapshots). Most other candidates were already covered; a play-time heatmap was dropped as overlapping B-596.
+
+| ID | Item | Milestone | Spec | Blocked by |
+| --- | --- | --- | --- | --- |
+| B-603 | [P2, S] Bags full forecast during a farm session: while a farm session is open, show the estimated minutes until the bags are full from the free slots the addon last read and the session's loot rate so far, labelled as an estimate with the reading's age, and "unknown" when the session has no bag reading. Value: players farming a loop run out of bag space mid-route; Free Bag Spaces shows free slots on screen ([source](https://www.curseforge.com/wow/addons/free-bag-spaces)). Forever free-slot readings are unverified (B-448). | M4 | §11.2 | B-015, B-448 |
+| B-604 | [P3, S] Session rate in the companion strip — **Delivered (recorded net coin, estimated unsold loot, and an optional browser-local session target; strip itself implemented, unverified)**. The clock shows gold gained and gold per active hour for a manual journal session using the journal's valuation rules. The rate waits for one active minute and usable evidence; unpriced loot is left out and sample prices are labelled. The strip says when the target is reached. Not included: live addon capture, live market valuation, synced targets, or game-side alerts. | M4 | §11.2 | B-551 |
+
 ## Security review follow-ups (B-026)
 
 | ID | Item | Milestone | Spec | Depends on |

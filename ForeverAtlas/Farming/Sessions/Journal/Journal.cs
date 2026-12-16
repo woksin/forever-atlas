@@ -216,8 +216,13 @@ public record FarmLootView(
     long? UnsoldEstimateCopper);
 
 /// <summary>
+/// A running manual session's recorded net cash plus any unsold loot priced by the current sample table.
+/// </summary>
+public record RunningFarmYield(long? GainedCopper, bool IncludesSamplePrices, bool ExcludesUnpricedLoot, long MinimumRateSeconds);
+
+/// <summary>
 /// A session as the journal shows it. Realized figures come only from recorded cash; provisional figures are
-/// estimates of unsold loot and are null while unknown. Rates exist only for ended sessions.
+/// estimates of unsold loot and are null while unknown. The journal's result rates exist only for ended sessions.
 /// </summary>
 [ReadModel]
 public record FarmSessionView(
@@ -253,6 +258,8 @@ public record FarmSessionView(
     public ObservedCoinMovement? CoinMovement { get; init; }
 
     public Guid? AuthoredRouteVersionId { get; init; }
+
+    public RunningFarmYield? RunningYield { get; init; }
 
     public static ISubject<IEnumerable<FarmSessionView>> SessionsInWorkspace(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<FarmSession>(session => session.WorkspaceId == workspaceId)
@@ -309,7 +316,24 @@ public static class FarmSessionMath
             session.LatestValuation?.Valuation.PriceTableVersion,
             realizedRate,
             rated && provisional is not null ? PerHour(realized + provisional.Value, activeSeconds!.Value) : null,
-            session.IsSample) { CoinMovement = session.CoinMovement, AuthoredRouteVersionId = session.AuthoredRouteVersionId };
+            session.IsSample)
+        {
+            CoinMovement = session.CoinMovement,
+            AuthoredRouteVersionId = session.AuthoredRouteVersionId,
+            RunningYield = RunningYield(session, realized)
+        };
+    }
+
+    static RunningFarmYield? RunningYield(FarmSession session, long realized)
+    {
+        if (session is not { Source: FarmSessionSource.Manual, State: FarmSessionState.Active or FarmSessionState.Paused, IsSample: false }) return null;
+
+        var unsold = session.Loot.Where(line => line.Quantity > line.SoldQuantity).ToArray();
+        var valuation = LootValuation.AgainstReferenceTable(unsold.Select(line => line.ItemId));
+        var loot = unsold.Select(line => LootView(line, valuation)).ToArray();
+        var includesSamplePrices = loot.Any(line => line.UnsoldEstimateCopper.HasValue);
+        long? gained = includesSamplePrices || session.Cash.Any() ? realized + loot.Sum(line => line.UnsoldEstimateCopper ?? 0) : null;
+        return new(gained, includesSamplePrices, loot.Any(line => line.Basis == LootValueBasis.Unknown), ShortestRatedSeconds);
     }
 
     internal static bool CanLinkToReputationGoal(FarmSession session) =>
