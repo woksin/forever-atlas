@@ -4,6 +4,7 @@ using Cratis.Arc.Testing.Queries;
 using Cratis.Execution;
 using Cratis.Types;
 using ForeverAtlas.Accounts.Import.Stress;
+using ForeverAtlas.Agenda.LentAndOwed.Listing;
 using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Workspaces.Workspace.Exporting.Limits;
@@ -21,6 +22,7 @@ public class when_authorizing_a_query : Specification
     [InlineData(typeof(DirectRead))]
     [InlineData(typeof(PrivateRead))]
     [InlineData(typeof(OwnerRead))]
+    [InlineData(typeof(LentAndOwedLog))]
     public async Task should_refuse_without_proof_of_admission_on_the_non_lan_listener(Type model)
     {
         // Give even the owner query its own proof, but not the proof absent on the LAN listener.
@@ -36,6 +38,7 @@ public class when_authorizing_a_query : Specification
     [Theory]
     [InlineData(typeof(OwnerRead))]
     [InlineData(typeof(PrivateOwnerRead))]
+    [InlineData(typeof(LentAndOwedLog))]
     public async Task should_refuse_without_owner_session_proof_even_on_the_non_lan_listener(Type model)
     {
         var http = ReadRequest();

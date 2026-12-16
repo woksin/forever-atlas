@@ -5,11 +5,15 @@ using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Commands.ModelBound;
 using Cratis.Arc.Validation;
+using Cratis.Chronicle.Events;
+using Cratis.Chronicle.EventSequences;
 using Cratis.Monads;
 using ForeverAtlas.Accounts.Import.AddonCost;
 using ForeverAtlas.Accounts.Import.ClientObservations;
 using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Characters.Identity;
+using ForeverAtlas.Characters.Journal.InGame;
+using ForeverAtlas.Characters.Journal.Listing;
 using ForeverAtlas.Characters.Talents.SpecSnapshot;
 using ForeverAtlas.Farming.LootLog;
 using ForeverAtlas.Farming.LootLog.Listing;
@@ -40,14 +44,21 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
         return new ImportWorkspaceDecision(workspace is not null, workspace?.ItemInfo ?? [], workspace?.LootWindowIds?.Select(id => id.Value).ToArray() ?? [], workspace?.IdentityRoutes, workspace?.ClientObservations, SpecSnapshots: workspace?.SpecSnapshots, AuctionPosts: workspace?.AuctionPosts);
     }
 
-    public async Task<IEnumerable<EventForEventSourceId>> Handle(
-        ImportBatch? existing, ImportWorkspaceDecision workspace, ICommandPipeline pipeline, CancellationToken cancellationToken, IHttpContextAccessor requests)
+    [Unprotected("The receipt lookup skips notes that are already imported; Chronicle enforces uniqueness. The injected workspace, journal and batch still guard the append.")]
+    public async Task<(ImportAccountExportOutcome, IEnumerable<EventForEventSourceId>)> Handle(
+        ImportBatch? existing, ImportWorkspaceDecision workspace, [LookUpBy(nameof(WorkspaceId))] JournalNoteBook? book,
+        ICommandPipeline pipeline, CancellationToken cancellationToken, IHttpContextAccessor requests, IEventLog log, IEventTypes eventTypes)
     {
-        if (existing is not null) return [];
+        // A recorded batch may still contain notes that did not fit. Retry only those notes, not the other observations.
+        var (outcome, notes) = await new QuickNoteImport(new(log, eventTypes)).Plan(
+            this, IdentityRoutes.Resolver(workspace.IdentityRoutes), book, cancellationToken);
+        if (existing is not null) return (outcome, notes);
+
         var observations = Translate(workspace);
         if (!BuffEvidence.CanReadPersonalLog(requests.HttpContext))
             observations = observations.Where(observation => observation.Event is not PersonalWorldBuffGainsObserved);
-        return await WithoutCompletedTransfers(observations, pipeline, cancellationToken);
+        observations = await WithoutCompletedTransfers(observations, pipeline, cancellationToken);
+        return (outcome, observations.Concat(notes));
     }
 
     internal IEnumerable<EventForEventSourceId> Translate(ImportWorkspaceDecision workspace)
@@ -137,6 +148,8 @@ public record ImportAccountExport(WorkspaceId WorkspaceId, [property: NotAudited
         SpecSnapshotIndexEntry[]? SpecSnapshots = null, AuctionPostWatermark[]? AuctionPosts = null);
 }
 
+public record ImportAccountExportOutcome(int SkippedQuickNotes);
+
 [Command, ProtocolOnly]
 internal sealed record CheckOwnMailTransferPresence(OwnMailTransferId TransferSource)
 {
@@ -187,7 +200,7 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
             RuleFor(command => command.Export.BatchId).NotEmpty();
             RuleFor(command => command.Export.AccountAlias).NotNull();
             RuleFor<AccountAlias>(command => command.Export.AccountAlias).Must(alias => HasSourceIdentity(alias?.Value))
-                .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { QuestRewardOffers: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { RepeatableQuests: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null } or { WeaponSkillLines: not null } or { ItemSetProgress: not null }) is true);
+                .When(command => command.Export.Characters?.Any(character => character?.Sections is { Mounts: not null } or { Companions: not null } or { Titles: not null } or { Toys: not null } or { InstanceEntries: not null } or { InstanceRecaps: not null } or { DisenchantYields: not null } or { HunterPets: not null } or { RareSightings: not null } or { QuestRewardOffers: not null } or { GatheringNodes: not null } or { QuestItemNeeds: not null } or { RepeatableQuests: not null } or { ForeverProgression: not null } or { PlayedTime: not null } or { OutgoingMail: not null } or { XpGains: not null } or { Deaths: not null } or { PvpProgress: not null } or { TrainerVisits: not null } or { WatchedQuests: not null } or { OwnLoot: not null } or { GuildBank: not null } or { RecipeVendorSightings: not null } or { ProfessionSkillLines: not null } or { WeaponSkillLines: not null } or { ItemSetProgress: not null } or { QuickNotes: not null }) is true);
             RuleFor(command => command.Export.Source).NotNull();
             RuleFor(command => command.Export.Game).NotNull();
             RuleFor(command => command.Export.Items).Must(ValidItemInfo);
@@ -200,7 +213,9 @@ public class ImportAccountExportValidator : CommandValidator<ImportAccountExport
                 .WithMessage("An account export must contain 1 to 200 characters.")
                 .DependentRules(() => RuleForEach(command => command.Export.Characters).NotNull()
                     .Must((command, character) => ExportedOwnMailTransfer.ValidCharacter(command.Export, character))
-                    .WithMessage("The completed own mail transfer evidence is invalid.").ChildRules(character =>
+                    .WithMessage("The completed own mail transfer evidence is invalid.")
+                    .Must((command, character) => character is null || QuickNoteImport.Valid(command.Export, character))
+                    .WithMessage("The in-game journal notes are invalid.").ChildRules(character =>
                 {
                     character.RuleFor(value => value.SourceCharacterKey).NotNull();
                     character.RuleFor(value => value.SourceCharacterKey).Must(key => HasSourceIdentity(key?.Value))

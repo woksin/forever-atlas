@@ -12,6 +12,7 @@ export * from './ExportedHearth';
 export * from './ExportedObserverErrors';
 export * from './ExportedOwnMailTransfer';
 export * from './ExportedPvpProgress';
+export * from './ExportedQuickNote';
 export * from './ExportedRealmClock';
 export * from './ExportedRecipeBands';
 export * from './ExportedRecipes';

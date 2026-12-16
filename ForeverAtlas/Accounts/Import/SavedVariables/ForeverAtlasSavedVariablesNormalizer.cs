@@ -239,6 +239,7 @@ public static class ForeverAtlasSavedVariablesNormalizer
         sections = sections with
         {
             AuctionPosts = fields.Section("auctionPosts", AuctionPosts),
+            QuickNotes = fields.Section("quickNotes", QuickNoteFields.Read),
             OwnMailTransfers = fields.Section("ownMailTransfers", OwnMailTransferFields.Read),
             RepeatableQuests = fields.Section("repeatableQuests", RepeatableQuestFields.Read),
             RecipeBands = fields.Section("recipeBands", RecipeBandFields.Read),
