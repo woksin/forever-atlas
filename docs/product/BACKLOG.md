@@ -582,6 +582,15 @@ Source: scout research 16 December 2026 (Free Bag Spaces, GoldKompass and other 
 | B-603 | [P2, S] Bags full forecast during a farm session — **Source implemented; Forever free-slot readings unverified (B-448)**. While a session is open, the companion strip estimates farming minutes until general-purpose bags fill from the session character's last free-slot reading and recorded loot rate. It shows the reading's age, or "unknown" without usable bag or loot evidence. No game-side alert. | M4 | §11.2 | B-015, B-448 |
 | B-604 | [P3, S] Session rate in the companion strip — **Delivered (recorded net coin, estimated unsold loot, and an optional browser-local session target; strip itself implemented, unverified)**. The clock shows gold gained and gold per active hour for a manual journal session using the journal's valuation rules. The rate waits for one active minute and usable evidence; unpriced loot is left out and sample prices are labelled. The strip says when the target is reached. Not included: live addon capture, live market valuation, synced targets, or game-side alerts. | M4 | §11.2 | B-551 |
 
+## Batch 17 (listing caps and leveling farms)
+
+Source: scout research 16 December 2026 (TradeSkillMaster post cap support article, GoldScout listing on CurseForge read through search snippets). Auto-started sessions and a session time split were also proposed; both need new addon observations and are left out until B-007 runtime verification.
+
+| ID | Item | Milestone | Spec | Blocked by |
+| --- | --- | --- | --- | --- |
+| B-605 | [P2, S] Live listing cap per item — **Delivered (browser-local caps shared by the relist worklist and Sell walk-through; local checks only)**. The player sets, per item, the most auctions they want live across their characters. The relist worklist (B-367) and the Sell walk-through (B-592) show how many observed own auctions are live and mark further posts as "over cap, hold back". Nothing is posted or cancelled. Value: avoids flooding one item across alts; TradeSkillMaster exposes the same limit as a post cap ([source](https://support.tradeskillmaster.com/en_US/addon/why-does-my-post-scan-say-posting-disabled)). Data: observed own auctions (B-017, B-562) and a player-entered cap. Differs from keep rules (B-398), which hold stock back but do not cap live listings. | M3 | §11.3 | B-367, B-592 |
+| B-606 | [P3, S] **Blocked (16 December 2026: the farm route catalogue records a required level, not creature levels, so whether a route still gives experience cannot be derived)**. Experience check on farm rows: for a character with an observed level, flag farm routes whose creatures no longer give experience. Value: level and earn at the same time (GoldScout lists the same check). | M4 | §11.2 | creature levels in the route catalogue |
+
 ## Security review follow-ups (B-026)
 
 | ID | Item | Milestone | Spec | Depends on |
