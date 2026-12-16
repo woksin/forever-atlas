@@ -37,6 +37,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { settingsText } from '../settingsText';
 import { OwnAddonInstallCheck } from '../Addons/Report/OwnAddonInstallCheck';
 import { AddonLoadoutSection } from '../Addons/Loadout/AddonLoadoutPanel';
+import { SettingDriftSection } from '../SettingDrift/SettingDriftPanel';
 import { ObserverErrorLedger, ObserverGapHint, useObserverErrors } from './ObserverErrors/ObserverErrorLedger';
 import './Coverage.css';
 
@@ -198,8 +199,9 @@ export const CoveragePage = () => {
     const format = useMessageFormat();
     const sectionLabel = (id: CoverageSectionId) => text.sections[id].label;
     const { selected } = useSelectedWorkspace();
-    const workspaceId = selected?.id.toString();
-    const observerErrors = useObserverErrors(selected?.id);
+    const selectedId = selected?.id;
+    const workspaceId = selectedId?.toString();
+    const observerErrors = useObserverErrors(selectedId);
     const [characters] = CharactersInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: workspaceId as never } : undefined);
     const [history] = ImportHistory.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
     const [lockouts] = ObservedLockoutsInWorkspace.when(!!workspaceId).use(workspaceId ? { workspaceId: Guid.parse(workspaceId) } : undefined);
@@ -295,7 +297,8 @@ export const CoveragePage = () => {
             {workspaceId && <ObserverErrorLedger result={observerErrors} characters={list} />}
             <ApiCapabilityProbe />
             <AddonCostReport characters={list} />
-            <AddonLoadoutSection workspaceId={selected?.id} roster={list} />
+            <AddonLoadoutSection workspaceId={selectedId} roster={list} />
+            <SettingDriftSection workspaceId={selectedId} roster={list} />
             <ThirdPartySources workspaceId={workspaceId} />
         </div>
     );
