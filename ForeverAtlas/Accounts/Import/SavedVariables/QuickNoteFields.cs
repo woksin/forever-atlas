@@ -26,6 +26,6 @@ static class QuickNoteFields
     {
         var text = fields.OptionalText(field) ?? string.Empty;
         if (text.Length > maximum) throw fields.Invalid(field, $"must contain no more than {maximum} characters");
-        return string.Concat(text.Where(value => !char.IsControl(value))).Trim();
+        return ExportedQuickNote.NormalizeText(text);
     }
 }
