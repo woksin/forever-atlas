@@ -7,6 +7,7 @@ import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Surface } from '@cratis/components/Common';
 import { Tag, type TagSeverity } from '@cratis/components/Display';
 import { RankingForWorkspace } from './Ranking';
+import { formatRoutePace } from './routePace';
 import { FarmRankingConfidence } from '../FarmRankingConfidence';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRate } from '../../money';
@@ -31,7 +32,8 @@ export const RouteRanking = ({ workspaceId, markers }: { workspaceId: string; ma
     const routeId = params.get('route');
     const reveal = useRevealLinkedRow();
     const [result] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
-    const { common, routes } = useTranslation(farmingText);
+    const messages = useTranslation(farmingText);
+    const { common, routes } = messages;
     const locale = useLocale()?.formatLocale;
 
     return (
@@ -61,6 +63,7 @@ export const RouteRanking = ({ workspaceId, markers }: { workspaceId: string; ma
                                     </td>
                                     <td>
                                         {formatRate(route.estimateCopperPerHour, common.unknown, locale)}
+                                        <div className='farm-routes__caption'>{formatRoutePace(route.paceRange, messages, locale)}</div>
                                         {route.rateWindowStart && route.rateWindowEnd && <BuildMarkerNotes markers={markers}
                                             from={new Date(route.rateWindowStart).getTime()} through={new Date(route.rateWindowEnd).getTime()} />}
                                     </td>
