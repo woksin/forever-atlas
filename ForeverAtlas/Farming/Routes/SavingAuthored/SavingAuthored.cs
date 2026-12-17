@@ -59,7 +59,3 @@ public record FarmRouteVersionSaved(Guid RouteId, FarmRouteVersion Version, Guid
 [OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-route-current-version-restored")]
 public record FarmRouteCurrentVersionRestored(Guid RouteId, Guid? VersionId);
-
-[OwnedBy(EventOwnership.ViaSource)]
-[EventType("farm-route-history-restored")]
-public record FarmRouteHistoryRestored(AuthoredFarmRoute Route);
