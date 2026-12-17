@@ -89,7 +89,7 @@ public sealed class SectionSourcePreferencesSection(IReadModels models) : IWorks
         var skipped = 0;
         foreach (var pin in pins)
         {
-            if (!SectionSourcePreferenceBackup.IsWellFormed(pin) || !seen.Add((pin.CharacterId, pin.Section.Value)))
+            if (!SectionSourcePreferenceBackup.IsWellFormed(pin) || pin.Section is not { } section || !seen.Add((pin.CharacterId, section)))
                 return new([], 0, code) { Refusal = $"A pinned section source {Invalid}" };
             // The legacy step used the identity the file names, whether or not the workspace has retired it.
             if (context.RawCharacter(pin.CharacterId) is not { } owner)
@@ -98,7 +98,7 @@ public sealed class SectionSourcePreferencesSection(IReadModels models) : IWorks
                 continue;
             }
 
-            events.Add(new(owner, new SectionSourcePreferenceSet(pin.Section.Value, pin.Source)));
+            events.Add(new(owner, new SectionSourcePreferenceSet(section, pin.Source)));
         }
 
         // One event per pin, so the legacy single row stands; it was reported only when something was restored or skipped.
