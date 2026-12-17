@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
-import { TextInput } from '@cratis/components/Common';
+import { Button, TextInput } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { QueryState } from '../../Design/QueryState';
 import { designText } from '../../Design/designText';
@@ -22,13 +22,16 @@ import { GoalMeasure } from './GoalMeasure';
 import { ArchiveAccountGoal } from './Archiving/Archiving';
 import { MarkAccountGoalCompletion } from './Completing/Completing';
 import { GoalTreeInWorkspace } from './Overview/Overview';
+import { GoalState } from './Overview/GoalState';
+import { GoalPaceInWorkspace } from './Pace/GoalPace';
+import { GoalPaceState } from './Pace/GoalPaceState';
 import { useBulkSelection } from '../../Design/BulkEdit/bulkEdit';
 import { GoalBulkEdit } from './GoalBulkEdit';
 import '../Goals.css';
 import { GoalForm, GoalFormMode } from './GoalForm';
 import { GoalNode, GoalNodeActions } from './GoalNode';
 import { GoalTreePageViewModel } from './GoalTreePageViewModel';
-import { goalIdsForItemName, GoalView } from './goalTreeModel';
+import { goalIdsForItemName, goalIdsWithAncestors, GoalView } from './goalTreeModel';
 import { useGoalItems } from './useGoalItems';
 import { goalTreeText } from './goalTreeText';
 
@@ -44,14 +47,17 @@ const goldGoalCards = (goals: readonly GoalView[]) => {
 };
 
 const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(GoalTreePageViewModel, ({ viewModel: runner, props: { workspaceId } }) => {
-    const { page: text, node } = useTranslation(goalTreeText);
+    const { page: text, node, pace: paceText } = useTranslation(goalTreeText);
     const { query } = useTranslation(designText);
     const format = useMessageFormat();
     const characters = useCharacterNames(workspaceId);
     const id = Guid.parse(workspaceId);
     const [result] = GoalTreeInWorkspace.use({ workspaceId: id });
+    const [paceResult] = GoalPaceInWorkspace.use({ workspaceId: id });
+    const paceByGoal = new Map(paceResult.data?.map(pace => [pace.goalId.toString(), pace]));
     const catalog = useGoalItems(id);
     const [itemSearch, setItemSearch] = useState('');
+    const [behindOnly, setBehindOnly] = useState(false);
     const searchId = useId();
     const searchErrorId = useId();
     const [mark] = MarkAccountGoalCompletion.use();
@@ -78,7 +84,10 @@ const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(G
     }, [requestedGoalId]);
     const mode: GoalFormMode = requestedGoal ? { kind: 'details', goal: requestedGoal } : localMode;
     const term = itemSearch.trim().toLocaleLowerCase(format.locale);
-    const visibleIds = term ? goalIdsForItemName(goals, catalog.names, term, format.locale) : undefined;
+    const visibleIds = behindOnly ? goalIdsWithAncestors(goals, goal =>
+        goal.state !== GoalState.reached && goal.state !== GoalState.markedDone &&
+        paceByGoal.get(goal.goalId.toString())?.state === GoalPaceState.behind)
+        : term ? goalIdsForItemName(goals, catalog.names, term, format.locale) : undefined;
     const roots = goals.filter(goal => !goal.parentId && (!visibleIds || visibleIds.has(goal.goalId.toString())));
     // Asked again when a linked gold goal or its observed gold changes; the detail on Ledger carries the evidence.
     const goldFeasibility = useGoldFeasibility(workspaceId, JSON.stringify(goals
@@ -116,6 +125,10 @@ const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(G
         },
     };
 
+    const tree = <ul aria-label={text.treeLabel} className='goals-list goals-list--stacked'>
+        {roots.map(goal => <GoalNode key={goal.goalId.toString()} goal={goal} goals={goals} visibleIds={visibleIds} itemNames={catalog.names} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} paceByGoal={paceByGoal} />)}
+    </ul>;
+
     return (
         <div className='goals-column goals-column--gap-2'>
             <GuildPointsSummary workspaceId={id} characters={characters.options} />
@@ -128,18 +141,23 @@ const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(G
                         {format.fill(text.summary, { open: overview?.openGoals ?? 0, leaves: overview?.openLeafGoals ?? 0, overdue: overview?.overdueGoals ?? 0 })}
                     </p>
                 </div>
-                <div className='goals-field goals-field-narrow'>
-                    <label htmlFor={searchId} className='goals-field__label'>{text.findItemGoals}</label>
-                    <TextInput id={searchId} type='search' value={itemSearch} onChange={setItemSearch}
-                        invalid={!!catalog.error} aria-describedby={catalog.error ? searchErrorId : undefined} />
-                    {catalog.error && <span id={searchErrorId} className='goals-field__error'>{catalog.error}</span>}
+                <div className='goals-row'>
+                    <Button type='button' variant='outline' aria-pressed={behindOnly} onClick={() => setBehindOnly(value => !value)}>{paceText.filter}</Button>
                 </div>
-                {visibleIds?.size === 0 && !catalog.error && (
-                    <p className='goals-body goals-secondary' role='status'>{catalog.loading ? query.loading : text.noItemGoalsMatch}</p>
-                )}
-                <ul aria-label={text.treeLabel} className='goals-list goals-list--stacked'>
-                    {roots.map(goal => <GoalNode key={goal.goalId.toString()} goal={goal} goals={goals} visibleIds={visibleIds} itemNames={catalog.names} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} />)}
-                </ul>
+                {!behindOnly && <>
+                    <div className='goals-field goals-field-narrow'>
+                        <label htmlFor={searchId} className='goals-field__label'>{text.findItemGoals}</label>
+                        <TextInput id={searchId} type='search' value={itemSearch} onChange={setItemSearch}
+                            invalid={!!catalog.error} aria-describedby={catalog.error ? searchErrorId : undefined} />
+                        {catalog.error && <span id={searchErrorId} className='goals-field__error'>{catalog.error}</span>}
+                    </div>
+                    {visibleIds?.size === 0 && !catalog.error && (
+                        <p className='goals-body goals-secondary' role='status'>{catalog.loading ? query.loading : text.noItemGoalsMatch}</p>
+                    )}
+                </>}
+                {behindOnly ? <QueryState {...paceResult} hasData={paceResult.hasData} isEmpty={roots.length === 0} emptyMessage={paceText.noBehind}>
+                    {tree}
+                </QueryState> : tree}
             </QueryState>
             {runner.error && <Message severity='error' text={runner.error} />}
             <GoalForm

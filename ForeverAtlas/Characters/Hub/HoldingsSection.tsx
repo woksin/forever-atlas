@@ -5,6 +5,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { InventoryForWorkspace } from '../../Inventory/Holdings/Search/Search';
 import { useInventoryLabels } from '../../Inventory/useInventoryLabels';
+import { LiquidationPanel } from '../../Inventory/Valuation/Liquidation/LiquidationPanel';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText } from '../charactersText';
 import { freshnessOf, newest } from './freshness';
@@ -31,6 +32,7 @@ export const HoldingsSection = ({ characterId, workspaceId }: HubProps) => {
             freshness={freshnessOf(observedAt)}
             observedAt={observedAt}
             howToImport={text.howToImport}
+            footer={<LiquidationPanel workspaceId={Guid.parse(workspaceId)} characterId={Guid.parse(characterId)} revision={observedAt?.toString()} />}
             link={{ to: `/inventory?character=${characterId}`, label: text.open }}>
             <HubRows label={text.observedLocations}>
                 {observed.map(location => <li key={location.location}>{format.fill(text.location, { location: location.location, count: location.distinctItems, stale: location.knowledge === 'stale' ? text.staleFlag : '', source: location.source ? format.fill(text.sourceFlag, { source: location.source }) : '' })}</li>)}

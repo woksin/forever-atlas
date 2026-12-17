@@ -4,12 +4,12 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Tabs } from '@cratis/components/Common';
-import { Message, Tag } from '@cratis/components/Display';
+import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../Localization/useMessageFormat';
 import { professionsText } from './professionsText';
-import { MatrixCharacter, MatrixForWorkspace, MatrixProfession, ProfessionMatrix } from './Matrix/Overview/Overview';
+import { MatrixForWorkspace } from './Matrix/Overview/Overview';
 import { ManualProfessionForm } from './Matrix/ManualEntry/ManualProfessionForm';
 import { ProfessionCoverage } from './Matrix/Coverage';
 import { SpecializationNote } from './Specializations/Recording/SpecializationNote';
@@ -22,76 +22,17 @@ import { useRecipeRevision } from './Recipes/Observing/useRecipeRevision';
 import { useAccountRevision } from '../Inventory/Holdings/useAccountRevision';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
-import { CompletenessChip } from '../Design/CompletenessChip';
-import { DemoChip, FixtureNotice, KnowledgeChip, Panel, observedLabel } from '../Design/Planning';
+import { DemoChip, FixtureNotice, Panel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
-import { ProfessionsTable } from './ProfessionsTable';
+import { MatrixTable, type Selection } from './Matrix/Overview/MatrixTable';
 import './professionsLayout.css';
 
 // Offered in the manual form so a secondary profession no importer reported can still be recorded.
 const secondaryProfessionKeys = ['cooking', 'first aid', 'fishing'];
-
-interface Selection {
-    characterId: string;
-    professionKey: string;
-}
-
-const ProfessionCell = ({ profession, isSelected, onSelect }: { profession?: MatrixProfession; isSelected: boolean; onSelect: () => void }) => {
-    const { common, page: text } = useTranslation(professionsText);
-    const format = useMessageFormat();
-    if (!profession) return <td><p className='professions-text professions-text--body professions-text--secondary'>{common.unknown}</p></td>;
-    return (
-        <td className={isSelected ? 'professions-table-cell--selected' : undefined}>
-            <button type='button' className='professions-cell-button' onClick={onSelect} aria-current={isSelected ? 'true' : undefined}>
-                <span className='professions-text professions-text--body professions-text--block'>{format.fill(common.level, { skill: profession.isSkillKnown ? profession.skill : common.unknown, max: profession.maxSkill ?? common.unknownMax })}</span>
-                <span className='professions-chips professions-chips--spaced'>
-                    <Tag severity='secondary' value={profession.source === 'manual' ? common.manualEntry : common.imported} />
-                    <KnowledgeChip knowledge={profession.knowledge} />
-                </span>
-                <span className='professions-text professions-text--caption professions-text--secondary professions-text--block'>{format.fill(text.catalogRecipesKnown, { known: profession.knownRecipeCount, total: profession.catalogRecipeCount, observed: observedLabel(profession.recordedAt, format.locale).toLowerCase() })}</span>
-            </button>
-        </td>
-    );
-};
-
-const MatrixTable = ({ matrix, selection, onSelect }: { matrix: ProfessionMatrix; selection?: Selection; onSelect: (selection: Selection) => void }) => {
-    const { common, page: text } = useTranslation(professionsText);
-    const format = useMessageFormat();
-    return (
-        <ProfessionsTable label={text.matrixLabel}>
-            <thead>
-                <tr>
-                    <th scope='col'>{common.character}</th>
-                    <th scope='col'>{common.importedProfessions}</th>
-                    {matrix.professionKeys.map(key => <th key={key} scope='col' className='professions-table-cell--capitalize'>{key}</th>)}
-                </tr>
-            </thead>
-            <tbody>
-                {matrix.characters.map((character: MatrixCharacter) => (
-                    <tr key={character.characterId.toString()}>
-                        <th scope='row'>{character.characterName}</th>
-                        <td>
-                            <CompletenessChip completeness={character.importCompleteness} />
-                            <span className='professions-text professions-text--caption professions-text--secondary professions-text--block'>{observedLabel(character.importObservedAt, format.locale)}</span>
-                        </td>
-                        {matrix.professionKeys.map(key => (
-                            <ProfessionCell
-                                key={key}
-                                profession={character.professions.find(profession => profession.professionKey === key)}
-                                isSelected={selection?.characterId === character.characterId.toString() && selection.professionKey === key}
-                                onSelect={() => onSelect({ characterId: character.characterId.toString(), professionKey: key })}
-                            />
-                        ))}
-                    </tr>
-                ))}
-            </tbody>
-        </ProfessionsTable>
-    );
-};
 
 const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { page: text } = useTranslation(professionsText);
@@ -136,7 +77,7 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                     <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice} />
                     <CharacterFilterSelect characters={characters} filter={filter} />
                     <Panel title={text.matrixTitle}>
-                        <MatrixTable matrix={{ ...data, characters: shownCharacters }} selection={selection} onSelect={setSelection} />
+                        <MatrixTable matrix={{ ...data, characters: shownCharacters }} workspaceId={workspaceId} selection={selection} onSelect={setSelection} />
                         <span className='professions-text professions-text--caption professions-text--secondary'>{text.matrixHint}</span>
                     </Panel>
                     {selection && (

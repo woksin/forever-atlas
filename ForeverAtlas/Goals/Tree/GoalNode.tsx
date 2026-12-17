@@ -13,6 +13,8 @@ import { useCollectionKindLabels } from '../../Collections/Goals/collectionKindL
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { label, useProgressionLabels } from '../../Progression/progressionShared';
 import { GoalMeasure } from './GoalMeasure';
+import type { GoalPace } from './Pace/GoalPace';
+import { GoalPaceChip } from './Pace/GoalPaceChip';
 import { GoalState } from './Overview/GoalState';
 import { GoalStepKind } from './Overview/GoalStepKind';
 import { AtlasLink } from '../../Design/AtlasLink';
@@ -57,6 +59,7 @@ interface GoalNodeProps {
     actions: GoalNodeActions;
     /** Deadline feasibility of gold goals by gold goal id; absent for goals without one. */
     goldFeasibility?: ReadonlyMap<string, GoldGoalFeasibility>;
+    paceByGoal: ReadonlyMap<string, GoalPace>;
 }
 
 /** What the goal asks for and what was observed, in words. Unknown values read "unknown", never zero. */
@@ -137,7 +140,7 @@ const GoalDates = ({ deadline, lastEditedAt }: Pick<GoalView, 'deadline' | 'last
 };
 
 /** One goal with its observed progress, next steps and sub-goals. All values come from the server. */
-export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, workspaceId, actions, goldFeasibility }: GoalNodeProps) => {
+export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, workspaceId, actions, goldFeasibility, paceByGoal }: GoalNodeProps) => {
     const { node: text, state, bulk, step: stepText } = useTranslation(goalTreeText);
     const format = useMessageFormat();
     const progressLine = useProgressLine(itemNames);
@@ -146,6 +149,7 @@ export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, works
     const children = goals.filter(candidate => candidate.parentId?.toString() === id &&
         (!visibleIds || visibleIds.has(candidate.goalId.toString())));
     const done = goal.state === GoalState.reached || goal.state === GoalState.markedDone;
+    const pace = done ? undefined : paceByGoal.get(id);
     const feasibility = !done && goal.target.measure === GoalMeasure.gold && goal.target.goldGoalId
         ? goldFeasibility?.get(goal.target.goldGoalId.toString())
         : undefined;
@@ -188,6 +192,7 @@ export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, works
                 )}
                 {goal.markedDoneAt && <p className='goals-body2'>{format.fill(text.markedDoneAt, { when: formatRelative(goal.markedDoneAt, undefined, locale) })}</p>}
                 <GoalDates deadline={goal.deadline} lastEditedAt={goal.lastEditedAt} />
+                {pace && <GoalPaceChip pace={pace} measure={goal.target.measure} />}
                 {feasibility && <GoldFeasibilityNote feasibility={feasibility} compact />}
                 {waitingOn.length > 0 && <p className='goals-body2'>{format.fill(text.waitingOn, { goals: waitingOn.join(', ') })}</p>}
                 {goal.children > 0 && (
@@ -217,7 +222,7 @@ export const GoalNode = ({ goal, goals, visibleIds, itemNames, characters, works
             </div>
             {children.length > 0 && (
                 <ul className='goals-node-children'>
-                    {children.map(child => <GoalNode key={child.goalId.toString()} goal={child} goals={goals} visibleIds={visibleIds} itemNames={itemNames} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} />)}
+                    {children.map(child => <GoalNode key={child.goalId.toString()} goal={child} goals={goals} visibleIds={visibleIds} itemNames={itemNames} characters={characters} workspaceId={workspaceId} actions={actions} goldFeasibility={goldFeasibility} paceByGoal={paceByGoal} />)}
                 </ul>
             )}
         </li>
