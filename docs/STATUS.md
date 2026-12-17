@@ -1245,3 +1245,7 @@ Implemented, unverified in a browser. The Farming page opens on a best-route car
 ## Try it without setup (B-579)
 
 Implemented, unverified in a browser. The first wizard step (`/welcome`) offers "Connect my game folder" and "Show me with the example character" side by side. The second selects the existing demo workspace, or loads the demo once when none exists, and opens `/today`. While a demo workspace is selected, the top bar shows one line after the DEMO DATA tag, "Example data: connect your game to see yours", linking to the setup wizard. English and Norwegian Bokmål. Frontend only; demo data and its labels are unchanged.
+
+## Send a test notification (B-565, part 1)
+
+Implemented, unverified in a browser. Browser notification settings (non-demo workspace) have a "Send a test notification" button. It passes through the dispatcher's own gates (browser permission, the workspace opt-in, quiet hours) and shows one desktop notification only when a real one would be shown. It writes nothing to Alert history and changes nothing for real notifications. A report lists the outcome (sent, held by quiet hours, permission denied or not asked, unsupported, not turned on, rejected by the browser), the permission, whether quiet hours apply now, whether grouping is on (a single test is never grouped) and that notifications are only sent while the app is open. English and Norwegian Bokmål. Not built: the persisted delivery log (part 2; needs an event, tracked as R4-09). Specs: `Notifications/Delivery/for_testNotification`.
