@@ -67,7 +67,7 @@ public static partial class AddonReportSanitizer
         Names(addon.SavedVariablesPerCharacter),
         (addon.Files ?? []).Where(file => file is not null && VariableName().IsMatch(file.Name ?? string.Empty) && file.Scope is "account" or "character")
             .Take(MaximumFiles).Select(file => new ReportedSavedVariablesFile(file.Name, file.Scope,
-                AccountAlias().IsMatch(file.Account ?? string.Empty) ? file.Account : UnknownAccount,
+                file.Account is { } account && AccountAlias().IsMatch(account) ? account : UnknownAccount,
                 file.LastWrite, Math.Max(0, file.SizeBytes), Math.Clamp(file.FileCount, 1, 10_000))).ToArray(),
         report.Schema == 2 && addon.TocStatus == "read" ? DependencyNames(addon.RequiredDependencies) : null,
         report.Schema == 2 && addon.TocStatus == "read" ? DependencyNames(addon.OptionalDependencies) : null,

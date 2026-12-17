@@ -95,7 +95,7 @@ public record GoldDistributionOverview(
         var recipients = candidates.Where(row => row.DifferenceCopper < 0)
             .OrderByDescending(row => row.Roles.Contains(CharacterRole.Crafter)).ThenBy(row => row.DifferenceCopper);
 
-        (CharacterId Id, long Spare) donor = default;
+        (CharacterId Id, long Spare) donor = (CharacterId.NotSet, 0);
         foreach (var recipient in recipients)
         {
             var shortfall = -recipient.DifferenceCopper!.Value;

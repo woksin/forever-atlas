@@ -33,7 +33,7 @@ public class SetSellMarketFeesValidator : CommandValidator<SetSellMarketFees>
             .OverridePropertyName(nameof(SetSellMarketFees.Source));
         RuleFor(command => command.Source == null ? null : command.Source.Value).NotEmpty().When(command => command.CutBasisPoints != null)
             .OverridePropertyName(nameof(SetSellMarketFees.Source));
-        RuleFor(command => command.DepositCopper).Null().When(command => command.CutBasisPoints == null);
+        RuleFor<Copper?>(command => command.DepositCopper).Null().When(command => command.CutBasisPoints == null);
     }
 }
 

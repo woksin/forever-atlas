@@ -50,7 +50,7 @@ public class when_reimporting_quick_notes_after_a_full_restore
         var models = Substitute.For<IReadModels>();
         var kept = imported.Single(note => note.Id != deleted.Id);
         var book = JournalNoteBook.Reduce(kept, null, Cratis.Chronicle.Events.EventContext.EmptyWithEventSourceId(workspace) with { Occurred = at });
-        models.GetInstanceById<JournalNoteBook>(workspace.Value).Returns(Task.FromResult<JournalNoteBook?>(book));
+        models.GetInstanceById<JournalNoteBook>(workspace.Value).Returns(Task.FromResult<JournalNoteBook>(book));
         IWorkspaceBackupSection[] sections = [new JournalNotesSection(models, log, Defaults.Instance.EventTypes), new QuickNoteReceiptsSection(log, Defaults.Instance.EventTypes)];
         var capture = new BackupCaptureContext(workspace, [new(character, false)], new HashSet<Guid> { character }, BackupAudience.PrivateExport, false, BackupJson.Options);
         var file = new WorkspaceExport(2, false,

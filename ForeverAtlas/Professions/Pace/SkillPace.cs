@@ -47,8 +47,9 @@ internal static class SkillPaceCalculation
     static ProfessionSkillPace[] Paces(CharacterDetail character, ProfessionObservationHistory[] histories, IEnumerable<GoalTarget> goals)
     {
         // Like Recap Gains, prefer a direct skill-line reading to a skill-window report at the same instant.
-        var byProfession = histories.SelectMany(history => history.SkillLines).Concat(histories.SelectMany(history => history.Skills))
-            .SelectMany(snapshot => snapshot.Skills.Select(skill => (snapshot.At, skill.Skill, Key: ObservationKey(skill.Key))))
+        var snapshots = histories.SelectMany(history => history.SkillLines).Concat(histories.SelectMany(history => history.Skills)).ToArray();
+        var dates = snapshots.Select(snapshot => snapshot.At).Distinct().Order().TakeLast(MaximumChartReadings).ToArray();
+        var byProfession = snapshots.SelectMany(snapshot => snapshot.Skills.Select(skill => (snapshot.At, skill.Skill, Key: ObservationKey(skill.Key))))
             .ToLookup(point => point.Key, point => (point.At, point.Skill), StringComparer.Ordinal);
         var byGoal = goals.ToLookup(goal => ObservationKey(goal.ProfessionKey), goal => goal.Amount, StringComparer.Ordinal);
         var current = character.ProfessionSkillLines is { } lines
@@ -57,18 +58,25 @@ internal static class SkillPaceCalculation
         return [.. current.DistinctBy(skill => skill.Key).Select(skill =>
         {
             var key = ObservationKey(skill.Key);
-            return Calculate(new(skill.Key), byProfession[key], skill.Max, byGoal[key]);
+            var ordered = OrderReadings(byProfession[key]);
+            return CalculateOrdered(new(skill.Key), ordered, skill.Max, byGoal[key]) with { Readings = ChartReadings(ordered, dates) };
         })];
     }
 
+    const int MaximumChartReadings = 200;
+
     internal static ProfessionSkillPace Calculate(ProfessionKey profession, IEnumerable<(DateTimeOffset At, int Skill)> readings,
-        int? observedCap, IEnumerable<long?>? openGoalTargets = null)
+        int? observedCap, IEnumerable<long?>? openGoalTargets = null) =>
+        CalculateOrdered(profession, OrderReadings(readings), observedCap, openGoalTargets);
+
+    static (DateTimeOffset At, int Skill)[] OrderReadings(IEnumerable<(DateTimeOffset At, int Skill)> readings) =>
+        [.. readings.OrderBy(reading => reading.At).DistinctBy(reading => reading.At)];
+
+    static ProfessionSkillPace CalculateOrdered(ProfessionKey profession, (DateTimeOffset At, int Skill)[] ordered,
+        int? observedCap, IEnumerable<long?>? openGoalTargets)
     {
-        var window = ReadingsSinceLastDrop(readings);
-        if (window.Length < 2 || window[^1].Skill == window[0].Skill)
-        {
-            return new(profession, null, 0, window.Length, null, null, null);
-        }
+        var window = ReadingsSinceLastDrop(ordered);
+        if (window.Length < 2 || window[^1].Skill == window[0].Skill) return new(profession, null, 0, window.Length, null, null, null);
 
         var latest = window[^1];
         var nextGoal = openGoalTargets?.Where(amount => amount > latest.Skill && amount <= int.MaxValue).Min();
@@ -83,9 +91,14 @@ internal static class SkillPaceCalculation
         return new(profession, 1 / median, (latest.At - window[0].At).TotalDays, window.Length, target, earliest, latestDate);
     }
 
-    static (DateTimeOffset At, int Skill)[] ReadingsSinceLastDrop(IEnumerable<(DateTimeOffset At, int Skill)> readings)
+    static SkillReading[] ChartReadings((DateTimeOffset At, int Skill)[] ordered, DateTimeOffset[] dates)
     {
-        var ordered = readings.OrderBy(reading => reading.At).DistinctBy(reading => reading.At).ToArray();
+        var values = ordered.ToDictionary(reading => reading.At, reading => (int?)reading.Skill);
+        return [.. dates.Select(at => new SkillReading(at, values.GetValueOrDefault(at)))];
+    }
+
+    static (DateTimeOffset At, int Skill)[] ReadingsSinceLastDrop((DateTimeOffset At, int Skill)[] ordered)
+    {
         for (var index = ordered.Length - 1; index > 0; index--)
         {
             if (ordered[index].Skill < ordered[index - 1].Skill) return ordered[index..];
@@ -115,4 +128,7 @@ internal static class SkillPaceCalculation
 /// <summary>The pace and optional target dates for one observed profession.</summary>
 public record ProfessionSkillPace(
     ProfessionKey ProfessionKey, double? PointsPerDay, double Days, int ReadingCount,
-    int? Target, DateTimeOffset? Earliest, DateTimeOffset? Latest);
+    int? Target, DateTimeOffset? Earliest, DateTimeOffset? Latest)
+{
+    public SkillReading[] Readings { get; init; } = [];
+}

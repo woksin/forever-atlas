@@ -24,7 +24,7 @@ public class when_round_tripping_a_leveling_target : given.an_exported_workspace
         var models = Substitute.For<IReadModels>();
         var target = new LevelingTarget(new(OldBankerId), new(40), new(new DateOnly(2031, 5, 31)));
         models.GetInstanceById<LevelingTargetBook>(_source.Value)
-            .Returns(Task.FromResult<LevelingTargetBook?>(new(_source, [target])));
+            .Returns(Task.FromResult<LevelingTargetBook>(new(_source, [target])));
         _section = new(models);
     }
 

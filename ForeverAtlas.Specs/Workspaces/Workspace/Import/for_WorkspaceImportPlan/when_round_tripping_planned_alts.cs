@@ -26,7 +26,7 @@ public class when_round_tripping_planned_alts : given.an_exported_workspace
     {
         var models = Substitute.For<IReadModels>();
         models.GetInstanceById<PlannedAltBook>(_source.Value)
-            .Returns(Task.FromResult<PlannedAltBook?>(new(_source, [new(_banker, _intent, new(OldBankerId)), new(_farmer, _intent)])));
+            .Returns(Task.FromResult<PlannedAltBook>(new(_source, [new(_banker, _intent, new(OldBankerId)), new(_farmer, _intent)])));
         _section = new(models);
         _export = _export with { CharacterIdentityDecisions = new(null, null, [new(OldBankerId, ObservedAt)]) };
     }

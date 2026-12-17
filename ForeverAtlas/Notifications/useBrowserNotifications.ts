@@ -74,6 +74,7 @@ export const useBrowserNotifications = (workspaceId?: Guid) => {
         deliveryQuery,
         historyWriteFailed: failedWorkspaces.has(workspaceId.toString()),
         announce: dispatcher.announce,
+        sendTest: dispatcher.sendTest,
         enable: async () => {
             if (browserPermission() === 'unsupported') return;
             if (await Notification.requestPermission() === 'granted') setOptIn(workspaceId, true);

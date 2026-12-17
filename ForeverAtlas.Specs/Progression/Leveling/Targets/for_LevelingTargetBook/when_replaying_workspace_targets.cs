@@ -39,6 +39,7 @@ public class when_replaying_workspace_targets
 
         await scenario.Given.ForEventSource(workspace).Events(
             await serializer.Deserialize(typeof(LevelingTargetSet), first), await serializer.Deserialize(typeof(LevelingTargetSet), other), edited);
+        Assert.NotNull(scenario.Instance);
         scenario.Instance.Entries.Single(target => target.CharacterId.Value == owner)
             .ShouldEqual(new LevelingTarget(new(owner), new(40), new(new DateOnly(2031, 5, 31))));
 

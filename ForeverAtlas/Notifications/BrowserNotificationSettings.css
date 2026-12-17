@@ -97,3 +97,10 @@
         width: 100%;
     }
 }
+
+.browser-notification-settings__diagnosis {
+    margin: 8px 0 0;
+    padding-left: 20px;
+    color: var(--cratis-text-color-secondary);
+    font-size: 0.875em;
+}

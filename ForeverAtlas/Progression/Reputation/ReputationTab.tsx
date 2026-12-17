@@ -12,6 +12,7 @@ import { ReputationForCharacter } from './Progress/Progress';
 import { SetReputationGoal } from './GoalSetting/GoalSetting';
 import { CloseReputationGoal } from './GoalClosing/GoalClosing';
 import { ReputationSessionsPanel } from './SessionRates/ReputationSessionsPanel';
+import { ReputationChart } from './ObservationHistory/ReputationChart';
 import { useBuildMarkers } from '../../Accounts/Import/BuildMarkers/useBuildMarkers';
 import { ReputationSessionRatesForCharacter } from './SessionRates/SessionRates';
 import { CompletenessChip } from '../../Design/CompletenessChip';
@@ -100,6 +101,11 @@ export const ReputationTab = withViewModel<CommandRunViewModel, { workspaceId: G
                 <div className='reputation-stack'>
                     <ObservedStandings rows={data.standings} />
                     <CatalogNotice catalog={data.catalog} />
+                    <ReputationChart key={`${workspaceId}:${characterId}`} workspaceId={workspaceId} characterId={characterId}
+                        names={new Map([
+                            ...data.factions.map(faction => [Number(faction.faction), faction.name] as const),
+                            ...data.standings.flatMap(row => row.factionId != null && row.name ? [[row.factionId, row.name] as const] : []),
+                        ])} />
                     <Panel title={text.title} action={
                         <div className='reputation-row'>
                             <DemoChip isDemo={data.isDemo} />

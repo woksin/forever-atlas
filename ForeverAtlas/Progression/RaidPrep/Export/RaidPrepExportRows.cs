@@ -49,7 +49,7 @@ internal static class RaidPrepExportRows
         holding.Knowledge, holding.Completeness?.ToString().ToLowerInvariant(), holding.ObservedAt?.ToUnixTimeSeconds(),
         source is not null && Plain(source, 120) is { Length: > 0 } cleaned ? cleaned : null);
 
-    static string Label(string text, int maximum, string fallback) => Plain(text, maximum) is { Length: > 0 } cleaned ? cleaned : fallback;
+    static string Label(string? text, int maximum, string fallback) => text is not null && Plain(text, maximum) is { Length: > 0 } cleaned ? cleaned : fallback;
 
     static string Plain(string text, int maximum)
     {

@@ -1,0 +1,9 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.atlas-step-line-chart {
+    display: block;
+    inline-size: 100%;
+    max-inline-size: 640px;
+    color: var(--cratis-text-color);
+}

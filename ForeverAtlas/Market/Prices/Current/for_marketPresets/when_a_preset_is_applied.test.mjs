@@ -12,5 +12,7 @@ test('below usual price asks the server for listed asks at least 10% under the r
 
 test('only a sort-only preset can be copied into a saved view', () => {
     assert.equal(canSaveAsView(preset('movedThisWeek')), true);
-    assert.equal(canSaveAsView(preset('belowUsual')), false);
+    for (const id of ['belowUsual', 'sellsFast', 'ownCraftsThatSell']) {
+        assert.equal(canSaveAsView(preset(id)), false, id);
+    }
 });

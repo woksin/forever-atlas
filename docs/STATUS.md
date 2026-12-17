@@ -274,6 +274,10 @@ The local alert inbox supports acknowledgement and snooze. Forecasting can read 
 
 Settings → Browser notifications provides opt-in per browser and workspace, with separate switches for Agenda, Market alerts and Undercuts. The app watches while a tab is open, on any page, and skips demo and fixture data. Market notifications start after the initial read: new triggered alerts across real markets and listings that become undercut on a fresh comparison, at most once per listing and ask snapshot. Browser delivery is unverified.
 
+### Market presets (B-582)
+
+Market → Prices offers four presets, each with its rule. **Below usual price** and **Moved most this week** use observed prices. **Sells fast** keeps items with at least five observed auction outcomes in the selected workspace in the last 30 days, of which at least 60% were sales. **Your crafts that sell** keeps outputs of recipes observed on characters in that workspace if at least one of the workspace's recorded outcomes for the item was a sale in the same window. This is the player's history across markets in the workspace, not the market's rate or a measure of time to sale. Both filters apply before paging, sort by item name by default, and cannot be copied into saved views because saved views cannot keep the filters. No event or persisted read-model changes. Browser behavior has not been verified.
+
 ### MR-M1 — Book and scenario lab (B-460, unverified)
 
 Market → Opportunities → Price Gap Lab uses a fixed synthetic replay with exact divisible/whole-lot acquisition, unverified configurable fee/deposit assumptions, and server-calculated cash and inventory scenarios. Enable with `Market__Opportunities__EnableDemo=true`; default off. No live source, database writes, Chronicle events, game actions or MCP changes. See [ADR 0232](decisions/0232-synthetic-price-gap-lab.md) for the query contract and defaults.
@@ -478,6 +482,10 @@ Decisions: ADR 0020–0027. Saved plans were source-reviewed only; SQLite replay
 ### Recipe vendor sightings and observed professions (B-445, B-447)
 
 Workshop shows what each character saw for sale, including the copper quote, observation age and limited stock at that visit. The addon records recipe-class merchant items only; there is no vendor table or verified link from an item to the craft it teaches. Characters, Workshop and Today list reported profession and secondary lines with their ranks and caps, including unfamiliar names. Legacy imports still work. The client API shapes and app integration have not been verified. See [ADR 0251](decisions/0251-recipe-vendor-sightings-and-observed-professions.md).
+
+### Progress charts (R4-04)
+
+Leveling, Reputation and Professions show the selected character’s retained observations from the last 90 days. The step charts and their accessible tables show levels, observed standing ranks (not estimated reputation points), and profession skill. Missing readings leave gaps; mixed profession sources aren’t combined. Reputation and profession charts default to the first alphabetically named series with recent observations. With the Professions character filter set to All, the chart uses the first character shown in the matrix. There are no new events or persisted read models. Browser behavior is unverified.
 
 ### Inventory liquidation estimate (R4-03)
 
@@ -1237,3 +1245,7 @@ Implemented, unverified in a browser. The Farming page opens on a best-route car
 ## Try it without setup (B-579)
 
 Implemented, unverified in a browser. The first wizard step (`/welcome`) offers "Connect my game folder" and "Show me with the example character" side by side. The second selects the existing demo workspace, or loads the demo once when none exists, and opens `/today`. While a demo workspace is selected, the top bar shows one line after the DEMO DATA tag, "Example data: connect your game to see yours", linking to the setup wizard. English and Norwegian Bokmål. Frontend only; demo data and its labels are unchanged.
+
+## Send a test notification (B-565, part 1)
+
+Implemented, unverified in a browser. Browser notification settings (non-demo workspace) have a "Send a test notification" button. It passes through the dispatcher's own gates (browser permission, the workspace opt-in, quiet hours) and shows one desktop notification only when a real one would be shown. It writes nothing to Alert history and changes nothing for real notifications. A report lists the outcome (sent, held by quiet hours, permission denied or not asked, unsupported, not turned on, rejected by the browser), the permission, whether quiet hours apply now, whether grouping is on (a single test is never grouped) and that notifications are only sent while the app is open. English and Norwegian Bokmål. Not built: the persisted delivery log (part 2; needs an event, tracked as R4-09). Specs: `Notifications/Delivery/for_testNotification`.

@@ -4,6 +4,7 @@ using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Characters.Journey;
 using ForeverAtlas.Characters.Journey.Timeline;
 using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Progression.Charts;
 using ForeverAtlas.Progression.Leveling.Experience;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Workspaces;
@@ -16,16 +17,20 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
 {
     public XpActivityPace? ActivityPace { get; init; }
 
+    public LevelReading[] LevelHistory { get; init; } = [];
+
     public static ISubject<IEnumerable<LevelingEta>> LevelingEtaForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels models) =>
         Observable.CombineLatest(
             PinnedSections.Observe(workspaceId, models).Select(characters => characters.Where(character => character.Id == characterId)),
             CharacterPlayedTime.PlayedTimeForCharacter(workspaceId, characterId, models),
-            LinkedObservations.ObserveFor(characterId, models, ids => models.Observe<CharacterJourney>(row => ids.Contains(row.Id)),
-                row => row.Id, rows => CharacterJourney.Combine(characterId, rows)),
+            ProgressChartRoster.ObserveMembers(workspaceId, characterId, models)
+                .Select(ids => ids.Length == 0 ? Observable.Return<CharacterJourney?>(null) : models.Observe<CharacterJourney>(row => ids.Contains(row.Id))
+                    .Select(rows => CharacterJourney.Combine(characterId, rows.OrderBy(row => row.Id != characterId).ThenBy(row => row.Id.Value).ToArray())))
+                .Switch(),
             LinkedObservations.ObserveFor(characterId, models,
                 ids => models.Observe<CharacterExperience>(row => row.WorkspaceId == workspaceId && ids.Contains(row.Id)),
                 row => row.Id, rows => CharacterExperience.Combine(characterId, rows)),
-            (characters, played, journeys, xp) => Compose(characters.FirstOrDefault(), played.FirstOrDefault(), journeys.FirstOrDefault(), xp.FirstOrDefault()))
+            (characters, played, journey, xp) => Compose(characters.FirstOrDefault(), played.FirstOrDefault(), journey, xp.FirstOrDefault()))
         .AsLiveQuery();
 
     internal static IEnumerable<LevelingEta> Compose(CharacterDirectoryEntry? character, CharacterPlayedTime? played, CharacterJourney? journey, CharacterExperience? experience = null)
@@ -33,7 +38,12 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
         if (character is null) return [];
 
         var eta = Evaluate(character, played, journey).Eta;
-        return [eta with { ActivityPace = XpActivityPace.From(experience, (played?.Snapshots ?? []).ToArray(), eta.Level) }];
+        var snapshots = (played?.Snapshots ?? []).ToArray();
+        return [eta with
+        {
+            ActivityPace = XpActivityPace.From(experience, snapshots, eta.Level),
+            LevelHistory = LevelReading.From(snapshots, journey?.Moments ?? [])
+        }];
     }
 
     internal static (LevelingEta Eta, DateTimeOffset? LevelObservedAt) Evaluate(
@@ -56,7 +66,7 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
                 .Select(moment => (Level: moment.Number, At: (DateTimeOffset?)moment.OccurredAt)))
             .Append((character.Level, character.LastObservedAt))
             .Where(observation => observation.Level is > 0)
-            .OrderByDescending(observation => observation.Level).ThenByDescending(observation => observation.At)
+            .OrderByDescending(observation => observation.Level).ThenByDescending<(int? Level, DateTimeOffset? At), DateTimeOffset?>(observation => observation.At)
             .FirstOrDefault();
 
     // Both inputs are oldest first; prefer a directly observed level-up over an imported journey moment.

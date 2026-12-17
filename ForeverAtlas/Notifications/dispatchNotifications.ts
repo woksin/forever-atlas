@@ -4,6 +4,7 @@
 import { Guid } from '@cratis/fundamentals';
 import { DeliveryText, showCategoryGroup, showDesktopNotification, showQuietSummary } from './Delivery/deliveryMessages';
 import { isQuietTime } from './Delivery/isQuietTime';
+import { diagnoseTestNotification, TestNotificationReport } from './Delivery/testNotification';
 import { DeliveryPolicy, groupingThreshold } from './Delivery/Preferences/DeliveryPolicy';
 import { calmAlertAllowance } from '../Today/Calm/calmToday';
 import { calmSentToday, readCalmPreference, recordCalmSent } from '../Today/Calm/calmTodayPreferences';
@@ -132,5 +133,14 @@ export const createDispatcher = (workspaceId: Guid, settings: {
         if (count) showQuietSummary(id, count, settings.text(), settings.navigate);
     };
 
-    return { announce, releaseHeld };
+    // Same gates and the same desktop notification call as a real alert; nothing is recorded in Alert history.
+    const sendTest = (): TestNotificationReport => diagnoseTestNotification({
+        permission: browserPermission(),
+        optedIn: isOptedIn(workspaceId),
+        policy: settings.policy(),
+        quietNow: (() => { const policy = settings.policy(); return policy !== undefined && isQuietTime(policy, new Date()); })(),
+        show: () => showDesktopNotification(settings.text().testTitle, settings.text().testBody, `test:${id}`),
+    });
+
+    return { announce, releaseHeld, sendTest };
 };
