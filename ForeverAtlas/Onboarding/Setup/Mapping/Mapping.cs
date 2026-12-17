@@ -38,11 +38,12 @@ public class SetCharacterContextValidator : CommandValidator<SetCharacterContext
     public SetCharacterContextValidator()
     {
         ClassLevelCascadeMode = CascadeMode.Stop;
-        RuleFor(command => command.Region).Must(region => region is null || region is "US" or "EU" or "KR" or "TW" or "CN" or "OC")
+        RuleFor(command => command.Region == null ? null : command.Region.Value).OverridePropertyName(nameof(SetCharacterContext.Region)).Must(region => region is null || region is "US" or "EU" or "KR" or "TW" or "CN" or "OC")
             .WithMessage("Choose a supported region for an unknown character region.");
-        RuleFor(command => command.Ruleset).Must(ruleset => ruleset is null || GameRuleset.Known.Contains(ruleset))
+        RuleFor(command => command.Ruleset == null ? null : command.Ruleset.Value).OverridePropertyName(nameof(SetCharacterContext.Ruleset))
+            .Must(ruleset => ruleset is null || GameRuleset.Known.Contains(ruleset))
             .WithMessage("Choose a supported ruleset for an unknown character ruleset.");
-        RuleFor(command => command.Faction).Must(faction => faction is null || faction is "Alliance" or "Horde")
+        RuleFor(command => command.Faction == null ? null : command.Faction.Value).OverridePropertyName(nameof(SetCharacterContext.Faction)).Must(faction => faction is null || faction is "Alliance" or "Horde")
             .WithMessage("Choose a supported faction for an unknown character faction.");
     }
 }

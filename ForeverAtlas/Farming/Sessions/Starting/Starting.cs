@@ -29,7 +29,7 @@ public class StartFarmSessionValidator : CommandValidator<StartFarmSession>
     public StartFarmSessionValidator()
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
-        RuleFor(command => command.RouteId)
+        RuleFor<FarmRouteId?>(command => command.RouteId)
             .Must(routeId => routeId is null || FarmRouteCatalog.Find(routeId) is not null)
             .WithMessage("The route is not in the catalog.");
     }

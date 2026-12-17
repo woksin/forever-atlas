@@ -66,7 +66,8 @@ public class SaveProductionPlanValidator : CommandValidator<SaveProductionPlan>
 {
     public SaveProductionPlanValidator()
     {
-        RuleFor(command => command.Name).Must(name => !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= 120)
+        RuleFor(command => command.Name == null ? null : command.Name.Value).Must(name => !string.IsNullOrWhiteSpace(name) && name.Trim().Length <= 120)
+            .OverridePropertyName(nameof(SaveProductionPlan.Name))
             .WithMessage("Give the plan a name of 1 to 120 characters.");
     }
 }

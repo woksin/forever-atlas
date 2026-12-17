@@ -76,7 +76,7 @@ public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSear
     }
 
     internal static Task<WorkspaceSearch> SearchForAdvisor(
-        WorkspaceId workspaceId, string term, IReadModels rm, TimeProvider clock, AccountSnapshots snapshots) =>
+        WorkspaceId workspaceId, string term, IReadModels rm, TimeProvider clock, AccountSnapshots? snapshots) =>
         Find(workspaceId, term, rm, clock, snapshots, null, new(0, null, false, false), includeEncounterBody: false);
 
     static async Task<WorkspaceSearch> FindTypedText(WorkspaceId workspaceId, string? term, SearchPage page, IReadModels rm, HttpContext? http)
