@@ -479,6 +479,10 @@ Decisions: ADR 0020–0027. Saved plans were source-reviewed only; SQLite replay
 
 Workshop shows what each character saw for sale, including the copper quote, observation age and limited stock at that visit. The addon records recipe-class merchant items only; there is no vendor table or verified link from an item to the craft it teaches. Characters, Workshop and Today list reported profession and secondary lines with their ranks and caps, including unfamiliar names. Legacy imports still work. The client API shapes and app integration have not been verified. See [ADR 0251](decisions/0251-recipe-vendor-sightings-and-observed-professions.md).
 
+### Goal pace in the goal tree (R4-02)
+
+Goals can show whether observed pace is on track or behind a deadline, or show an estimated date range without a deadline. The Behind filter keeps matching goals and their ancestors. Gold uses counted ledger rates, level uses completed-level calendar history, reputation uses comparable recent standings, and profession skill reuses the character's skill pace. Missing evidence is explained instead of assumed; manual and collection goals have no pace. English and Norwegian Bokmål; no new events or stored data. Browser behavior is unverified.
+
 ### Profession skill pace and time to target (R4-01)
 
 The Professions matrix and character Professions section show observed points per calendar day, the sampled days and reading count, and an estimated date range for the next open skill goal or the reported cap. The range starts at the latest reading, not today. A drop starts a new observation window; flat or sparse readings and characters with readings from more than one import source show an unknown pace. This is an estimate from existing history, not a prediction of play time. English and Norwegian Bokmål; no new events or stored data. Browser behavior is unverified.

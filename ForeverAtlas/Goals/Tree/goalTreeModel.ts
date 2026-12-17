@@ -75,16 +75,12 @@ export const subtreeIds = (goals: readonly GoalView[], rootId: string): Set<stri
     return found;
 };
 
-/** Keep the ancestor path to each matching item goal, without matching unobserved IDs or goal titles. */
-export const goalIdsForItemName = (goals: readonly GoalView[], names: ReadonlyMap<number, string>, term: string, locale?: string): Set<string> => {
+/** Keep each matching goal and its ancestor path so that the filtered tree still has roots. */
+export const goalIdsWithAncestors = (goals: readonly GoalView[], matches: (goal: GoalView) => boolean): Set<string> => {
     const byId = new Map(goals.map(goal => [goal.goalId.toString(), goal]));
     const visible = new Set<string>();
     for (const goal of goals) {
-        const { measure, itemId } = goal.target;
-        if (measure !== GoalMeasure.itemsHeld || itemId == null) continue;
-        const name = names.get(itemId);
-        if (!name?.toLocaleLowerCase(locale).includes(term)) continue;
-
+        if (!matches(goal)) continue;
         let match: GoalView | undefined = goal;
         while (match && !visible.has(match.goalId.toString())) {
             visible.add(match.goalId.toString());
@@ -93,3 +89,8 @@ export const goalIdsForItemName = (goals: readonly GoalView[], names: ReadonlyMa
     }
     return visible;
 };
+
+/** Keep the ancestor path to each matching item goal, without matching unobserved IDs or goal titles. */
+export const goalIdsForItemName = (goals: readonly GoalView[], names: ReadonlyMap<number, string>, term: string, locale?: string): Set<string> =>
+    goalIdsWithAncestors(goals, ({ target: { measure, itemId } }) => measure === GoalMeasure.itemsHeld && itemId != null &&
+        names.get(itemId)?.toLocaleLowerCase(locale).includes(term) === true);
