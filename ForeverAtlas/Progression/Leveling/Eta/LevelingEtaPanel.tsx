@@ -6,6 +6,8 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { NumberInput } from '@cratis/components/Common';
 import { QueryState } from '../../../Design/QueryState';
+import { StepLineChart } from '../../../Design/StepLineChart';
+import { progressChartText } from '../../Charts/progressChartText';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { DemoChip, Panel } from '../../progressionShared';
 import { LevelPaceRange } from '../LevelPaceRange';
@@ -48,10 +50,11 @@ const Estimate = ({ eta }: { eta: LevelingEta }) => {
 };
 
 /** The character's estimated played and elapsed calendar time to the target level. */
-export const LevelingEtaPanel = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: Guid }) => {
+export const LevelingEtaPanel = ({ workspaceId, characterId, showHistory }: { workspaceId: Guid; characterId: Guid; showHistory?: boolean }) => {
     const text = useTranslation(levelingEtaText);
     const [result] = LevelingEtaForCharacter.use({ workspaceId, characterId });
     const eta = result.data[0];
+    const chart = useTranslation(progressChartText);
 
     return (
         <Panel title={text.title} action={<DemoChip isDemo={eta?.isDemo} />}>
@@ -59,6 +62,11 @@ export const LevelingEtaPanel = ({ workspaceId, characterId }: { workspaceId: Gu
                 {eta && <>
                     <Estimate eta={eta} />
                     <ActivityPace eta={eta} />
+                    {showHistory && <>
+                        <h3 className='progression-subheading'>{chart.levelTitle}</h3>
+                        <StepLineChart label={chart.levelTitle} valueLabel={chart.level}
+                            samples={eta.levelHistory.map(({ at, value }) => ({ at: at.getTime(), value }))} />
+                    </>}
                 </>}
             </QueryState>
         </Panel>

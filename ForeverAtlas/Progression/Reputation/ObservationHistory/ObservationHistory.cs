@@ -7,7 +7,7 @@ namespace ForeverAtlas.Progression.Reputation.ObservationHistory;
 [ReadModel]
 public record ReputationObservationHistory(CharacterId Id, ReputationSnapshot[] Snapshots)
 {
-    const int MaximumSnapshots = 64;
+    internal const int MaximumSnapshots = 64;
     const int MaximumFactionRows = 200;
 
     public static ReputationObservationHistory? Reduce(WorkspaceItemRemoved removed, ReputationObservationHistory? current) => null;

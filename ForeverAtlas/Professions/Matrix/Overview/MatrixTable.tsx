@@ -3,13 +3,12 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Tag } from '@cratis/components/Display';
-import type { Guid } from '@cratis/fundamentals';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { KnowledgeChip, observedLabel } from '../../../Design/Planning';
 import { professionsText } from '../../professionsText';
 import { ProfessionsTable } from '../../ProfessionsTable';
-import { type SkillPace, SkillPaceForWorkspace } from '../../Pace/SkillPace';
+import type { SkillPace } from '../../Pace/SkillPace';
 import { SkillPaceLine } from '../../Pace/SkillPaceLine';
 import type { MatrixCharacter, MatrixProfession, ProfessionMatrix } from './Overview';
 
@@ -41,11 +40,9 @@ const ProfessionCell = ({ profession, pace, isSelected, onSelect }: {
     );
 };
 
-export const MatrixTable = ({ matrix, workspaceId, selection, onSelect }: {
-    matrix: ProfessionMatrix; workspaceId: Guid; selection?: Selection; onSelect: (selection: Selection) => void;
+export const MatrixTable = ({ matrix, paces, selection, onSelect }: {
+    matrix: ProfessionMatrix; paces?: ReadonlyMap<string, SkillPace>; selection?: Selection; onSelect: (selection: Selection) => void;
 }) => {
-    const [pace] = SkillPaceForWorkspace.use({ workspaceId });
-    const paces = pace.isReady && pace.hasData ? new Map(pace.data.map(row => [row.characterId.toString(), row])) : undefined;
     const { common, page: text } = useTranslation(professionsText);
     const format = useMessageFormat();
     return (

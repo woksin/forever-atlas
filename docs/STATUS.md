@@ -479,6 +479,10 @@ Decisions: ADR 0020–0027. Saved plans were source-reviewed only; SQLite replay
 
 Workshop shows what each character saw for sale, including the copper quote, observation age and limited stock at that visit. The addon records recipe-class merchant items only; there is no vendor table or verified link from an item to the craft it teaches. Characters, Workshop and Today list reported profession and secondary lines with their ranks and caps, including unfamiliar names. Legacy imports still work. The client API shapes and app integration have not been verified. See [ADR 0251](decisions/0251-recipe-vendor-sightings-and-observed-professions.md).
 
+### Progress charts (R4-04)
+
+Leveling, Reputation and Professions show the selected character’s retained observations from the last 90 days. The step charts and their accessible tables show levels, observed standing ranks (not estimated reputation points), and profession skill. Missing readings leave gaps; mixed profession sources aren’t combined. Reputation and profession charts default to the first alphabetically named series with recent observations. With the Professions character filter set to All, the chart uses the first character shown in the matrix. There are no new events or persisted read models. Browser behavior is unverified.
+
 ### Inventory liquidation estimate (R4-03)
 
 Inventory and character Holdings show possible sale proceeds separately from gold and goal progress. The lower estimate starts at vendor value and uses the workspace's observed sell-through in the matching price band to estimate any gain over that floor. The upper estimate uses the latest ask from the workspace's scans for the selected market, less a 5% auction cut, unless vendoring would pay more. Deposits are not included. The estimate reports price coverage, the oldest dated price used and up to ten contributors.

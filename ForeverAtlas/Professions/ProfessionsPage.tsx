@@ -29,6 +29,8 @@ import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { MatrixTable, type Selection } from './Matrix/Overview/MatrixTable';
+import { paceByCharacter, ProfessionSkillChart } from './Pace/ProfessionSkillChart';
+import { SkillPaceForWorkspace } from './Pace/SkillPace';
 import './professionsLayout.css';
 
 // Offered in the manual form so a secondary profession no importer reported can still be recorded.
@@ -37,6 +39,8 @@ const secondaryProfessionKeys = ['cooking', 'first aid', 'fishing'];
 const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { page: text } = useTranslation(professionsText);
     const [matrix, refresh] = MatrixForWorkspace.use({ workspaceId });
+    const [pace] = SkillPaceForWorkspace.use({ workspaceId });
+    const paces = paceByCharacter(pace);
     const { revision } = useAccountRevision(workspaceId);
     const recipeRevision = useRecipeRevision(workspaceId);
     const format = useMessageFormat();
@@ -77,9 +81,10 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                     <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice} />
                     <CharacterFilterSelect characters={characters} filter={filter} />
                     <Panel title={text.matrixTitle}>
-                        <MatrixTable matrix={{ ...data, characters: shownCharacters }} workspaceId={workspaceId} selection={selection} onSelect={setSelection} />
+                        <MatrixTable matrix={{ ...data, characters: shownCharacters }} paces={paces} selection={selection} onSelect={setSelection} />
                         <span className='professions-text professions-text--caption professions-text--secondary'>{text.matrixHint}</span>
                     </Panel>
+                    <ProfessionSkillChart key={workspaceId.toString()} character={shownCharacters[0]} pace={pace} readings={paces} />
                     {selection && (
                         <Panel title={format.fill(text.recipesTitle, { character: selectedName ?? text.unknownCharacter, profession: selection.professionKey })}>
                             {selectedCharacter && selectedProfession && (
