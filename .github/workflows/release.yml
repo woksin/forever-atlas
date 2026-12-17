@@ -163,7 +163,6 @@ jobs:
         with:
           name: alpha-assets
           path: dist
-          digest-mismatch: warn # Preserve the previous download behavior; SHA256SUMS still gates the release assets.
       - name: Check release asset digests and recover the bundled images archive
         env:
           VERSION: ${{ needs.package.outputs.version }}
@@ -203,7 +202,6 @@ jobs:
         with:
           name: alpha-assets
           path: dist
-          digest-mismatch: warn # Preserve the previous download behavior; SHA256SUMS still gates the release assets.
       - name: Attach assets to a draft prerelease
         env:
           GH_TOKEN: ${{ github.token }}
