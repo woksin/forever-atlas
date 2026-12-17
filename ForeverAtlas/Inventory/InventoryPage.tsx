@@ -13,6 +13,7 @@ import { inventoryText } from './inventoryText';
 import { GuildBankReference } from './GuildBank/Reference/GuildBankReference';
 import { useInventoryLabels } from './useInventoryLabels';
 import { ItemCostBasisPanel } from './Valuation/CostBasis/ItemCostBasisPanel';
+import { LiquidationPanel } from './Valuation/Liquidation/LiquidationPanel';
 import { useSelectedMarket } from '../Market/useSelectedMarket';
 import { VendorCapturePanel } from '../Market/Selling/VendorCaptures/VendorCapturePanel';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
@@ -426,6 +427,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
         </QueryState>
     );
     return <>
+        <LiquidationPanel workspaceId={workspaceId} revision={revision} />
         <UnnamedItems inventory={data} workspaceId={workspaceId} revision={revision} characters={characters} />
         {holdings}
         <GuildBankReference workspaceId={workspaceId} names={names} characters={characters} />
