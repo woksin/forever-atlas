@@ -54,6 +54,7 @@ export const readBrowserPreferences = (workspaceId: Guid) => {
             [NotificationCategory.MarketAlerts]: isCategoryEnabled(workspaceId, NotificationCategory.MarketAlerts),
             [NotificationCategory.Opportunities]: isCategoryEnabled(workspaceId, NotificationCategory.Opportunities),
             [NotificationCategory.Undercuts]: isCategoryEnabled(workspaceId, NotificationCategory.Undercuts),
+            [NotificationCategory.WeeklyReview]: isCategoryEnabled(workspaceId, NotificationCategory.WeeklyReview),
         },
     };
 };

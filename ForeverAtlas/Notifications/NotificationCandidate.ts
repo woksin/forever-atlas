@@ -8,6 +8,7 @@ export interface NotificationCandidate {
     subjectKey?: string;
     title: string;
     body: string;
+    openPath?: string;
     characterId?: string;
     validUntil?: number;
     opportunity?: { marketKey: string; itemId: number };

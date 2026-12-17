@@ -6,6 +6,7 @@ export enum NotificationCategory {
     MarketAlerts = 'market-alerts',
     Opportunities = 'opportunities',
     Undercuts = 'undercuts',
+    WeeklyReview = 'weekly-review',
 }
 
 export const notificationCategoryLabel = (category: string): string => {
@@ -14,6 +15,7 @@ export const notificationCategoryLabel = (category: string): string => {
         case NotificationCategory.MarketAlerts: return 'Market alerts';
         case NotificationCategory.Opportunities: return 'Opportunities';
         case NotificationCategory.Undercuts: return 'Undercuts';
+        case NotificationCategory.WeeklyReview: return 'Weekly review';
         default: return category;
     }
 };

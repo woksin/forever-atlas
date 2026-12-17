@@ -8,6 +8,7 @@ import { GoalReachedRecorder } from '../Goals/Milestones/Observing/GoalReachedRe
 import { UndercutNotificationSource } from '../Market/Auctions/Monitoring/UndercutNotificationSource';
 import { OpportunityNotificationSource } from '../Market/Opportunities/Alerts/OpportunityNotificationSource';
 import { MarketAlertNotificationSource } from '../Market/Watchlist/AlertInbox/MarketAlertNotificationSource';
+import { WeeklyReviewNotificationSource } from '../Recap/WeeklyReview/Notifications/WeeklyReviewNotificationSource';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { BrowserNotificationContext } from './BrowserNotificationContext';
 import { NotificationCategory } from './NotificationCategory';
@@ -19,6 +20,7 @@ const Sources = ({ workspaceId, categories }: { workspaceId: Guid; categories: R
         {categories[NotificationCategory.MarketAlerts] && <MarketAlertNotificationSource workspaceId={workspaceId} />}
         {categories[NotificationCategory.Opportunities] && <OpportunityNotificationSource workspaceId={workspaceId} />}
         {categories[NotificationCategory.Undercuts] && <UndercutNotificationSource workspaceId={workspaceId} />}
+        {categories[NotificationCategory.WeeklyReview] && <WeeklyReviewNotificationSource workspaceId={workspaceId} />}
     </>
 );
 

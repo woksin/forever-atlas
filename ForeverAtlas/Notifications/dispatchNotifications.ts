@@ -11,7 +11,7 @@ import { calmSentToday, readCalmPreference, recordCalmSent } from '../Today/Calm
 import { NotificationCandidate } from './NotificationCandidate';
 import { NotificationCategory } from './NotificationCategory';
 import { browserPermission, isCategoryEnabled, isOptedIn } from './browserNotificationPreferences';
-import { claimNotifications, claimOpportunityNotifications, holdNotifications, holdOpportunityNotifications, readLegacyAgendaHistory, takeHeldNotifications } from './notificationHistory';
+import { claimNotifications, claimOpportunityNotifications, holdNotifications, holdOpportunityNotifications, notificationHistoryKey, readLegacyAgendaHistory, takeHeldNotifications } from './notificationHistory';
 
 type QueuedNotification = NotificationCandidate & { queueScope: string | undefined };
 
@@ -56,7 +56,8 @@ export const createDispatcher = (workspaceId: Guid, settings: {
             return;
         }
         for (const [key, candidate] of current) {
-            if (showDesktopNotification(candidate.title, candidate.body, key)) record(candidate);
+            const path = candidate.openPath;
+            if (showDesktopNotification(candidate.title, candidate.body, key, path ? () => settings.navigate(path) : undefined)) record(candidate);
         }
     };
 
@@ -109,13 +110,13 @@ export const createDispatcher = (workspaceId: Guid, settings: {
         if (!policyFor(category)) return;
         const pending = [...queued.values()].reduce((total, other) => total + other.size, 0);
         const calmAllowed = readCalmPreference().enabled
-            ? new Set(calmAlertAllowance(candidates.filter(candidate => !attempted.has(JSON.stringify([id, category, candidate.key]))).map(candidate => candidate.key), calmSentToday() + pending))
+            ? new Set(calmAlertAllowance(candidates.filter(candidate => !attempted.has(notificationHistoryKey(id, category, candidate.key))).map(candidate => candidate.key), calmSentToday() + pending))
             : undefined;
         for (const candidate of candidates) {
             // Calm Today mode: only the player's own reminders notify, up to the day's cap. Everything else stays visible in the app.
             if (calmAllowed && !calmAllowed.has(candidate.key)) continue;
             if (category === NotificationCategory.Agenda && legacyAgendaHistory.has(candidate.key)) continue;
-            const key = JSON.stringify([id, category, candidate.key]);
+            const key = notificationHistoryKey(id, category, candidate.key);
             if (!attempted.has(key) && isCurrent(candidate)) batch.set(key, { ...candidate, queueScope });
         }
         if (!batch.size) return;
