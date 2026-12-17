@@ -36,6 +36,14 @@ export const pricesText = defineTranslations('en', {
                 name: 'Moved most this week',
                 rule: 'Sorted by the 7-day change in the median price, rises first. Says nothing about how fast items sell.',
             },
+            sellsFast: {
+                name: 'Sells fast',
+                rule: 'At least 60% of your observed auction outcomes were sales in this workspace in the last 30 days, with at least 5 outcomes per item.',
+            },
+            ownCraftsThatSell: {
+                name: 'Your crafts that sell',
+                rule: 'Items you have an observed recipe for and sold at least once among your observed auction outcomes in this workspace in the last 30 days.',
+            },
         },
         watchlistTab: '{label} ({count})',
         search: 'Search by name or item id',
@@ -200,6 +208,14 @@ export const pricesText = defineTranslations('en', {
                 movedThisWeek: {
                     name: 'Mest endret denne uken',
                     rule: 'Sortert etter 7-dagers endring i medianprisen, økninger først. Sier ingenting om hvor raskt varer selges.',
+                },
+                sellsFast: {
+                    name: 'Selger raskt',
+                    rule: 'Minst 60 % av de observerte auksjonsutfallene dine i dette arbeidsområdet de siste 30 dagene var salg, med minst 5 utfall per vare.',
+                },
+                ownCraftsThatSell: {
+                    name: 'Varer du lager som selger',
+                    rule: 'Varer du har en observert oppskrift på, med minst ett salg blant de observerte auksjonsutfallene dine i dette arbeidsområdet de siste 30 dagene.',
                 },
             },
             watchlistTab: '{label} ({count})',

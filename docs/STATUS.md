@@ -274,6 +274,10 @@ The local alert inbox supports acknowledgement and snooze. Forecasting can read 
 
 Settings → Browser notifications provides opt-in per browser and workspace, with separate switches for Agenda, Market alerts and Undercuts. The app watches while a tab is open, on any page, and skips demo and fixture data. Market notifications start after the initial read: new triggered alerts across real markets and listings that become undercut on a fresh comparison, at most once per listing and ask snapshot. Browser delivery is unverified.
 
+### Market presets (B-582)
+
+Market → Prices offers four presets, each with its rule. **Below usual price** and **Moved most this week** use observed prices. **Sells fast** keeps items with at least five observed auction outcomes in the selected workspace in the last 30 days, of which at least 60% were sales. **Your crafts that sell** keeps outputs of recipes observed on characters in that workspace if at least one of the workspace's recorded outcomes for the item was a sale in the same window. This is the player's history across markets in the workspace, not the market's rate or a measure of time to sale. Both filters apply before paging, sort by item name by default, and cannot be copied into saved views because saved views cannot keep the filters. No event or persisted read-model changes. Browser behavior has not been verified.
+
 ### MR-M1 — Book and scenario lab (B-460, unverified)
 
 Market → Opportunities → Price Gap Lab uses a fixed synthetic replay with exact divisible/whole-lot acquisition, unverified configurable fee/deposit assumptions, and server-calculated cash and inventory scenarios. Enable with `Market__Opportunities__EnableDemo=true`; default off. No live source, database writes, Chronicle events, game actions or MCP changes. See [ADR 0232](decisions/0232-synthetic-price-gap-lab.md) for the query contract and defaults.

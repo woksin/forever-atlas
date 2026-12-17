@@ -4,9 +4,12 @@ using Cratis.Arc.Queries;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
+using ForeverAtlas.Market.Selling.Outcomes;
 using ForeverAtlas.Market.Watchlist.Listing;
+using ForeverAtlas.Professions.Recipes.Observing;
 using ForeverAtlas.Staleness;
 using ForeverAtlas.Workspaces;
+using ForeverAtlas.Workspaces.Workspace;
 using Workspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
 
 namespace ForeverAtlas.Market.Prices.Current;
@@ -32,16 +35,19 @@ public record ScreenerPrice(
         WorkspaceId workspaceId, MarketKey marketKey, IReadModels models, ScreenerPriceView view,
         int? offset = null, int? limit = null, string? category = null,
         string? term = null, bool? onlyListed = null, double? staleHours = null, bool? useCatalogNames = null, string? locale = null, double? minDiscountPercent = null,
-        TimeProvider? clock = null, IQueryContextManager? context = null)
+        TimeProvider? clock = null, IQueryContextManager? context = null,
+        double? minSellThroughPercent = null, bool? ownCraftOutputsOnly = null)
     {
         var sorting = context?.Current?.Sorting ?? Sorting.None;
+        var time = clock ?? TimeProvider.System;
+        var selling = new ScreenerSellingFilter(minSellThroughPercent, ownCraftOutputsOnly == true);
         return models.Observe<Workspace>(workspace => workspace.Id == workspaceId)
             .Select(rows => rows.SingleOrDefault()?.IsDemo).DistinctUntilChanged()
             .Select(demo =>
             {
                 if (demo is null) return Observable.Return(Enumerable.Empty<ScreenerPrice>());
-                var prices = view.Observe(marketKey, models)
-                    .Select(rows => demo.Value ? rows : rows.Where(price => !price.IsFixture));
+                var prices = selling.Apply(view.Observe(marketKey, models)
+                    .Select(rows => demo.Value ? rows : rows.Where(price => !price.IsFixture)), workspaceId, models, time);
                 if (limit is not { } size) return prices;
 
                 var watched = category == "watchlist"
@@ -56,7 +62,7 @@ public record ScreenerPrice(
                 var search = (term ?? string.Empty).Trim();
                 if (search.Length > 128) search = search[..128];
                 var page = new ScreenerPage(Math.Max(offset ?? 0, 0), Math.Clamp(size, 1, 200), sorting,
-                    category, search, onlyListed == true, staleHours, locale is "nb" or "nb-NO", clock ?? TimeProvider.System,
+                    category, search, onlyListed == true, staleHours, locale is "nb" or "nb-NO", time,
                     minDiscountPercent is { } minimum && double.IsFinite(minimum) ? minimum : null);
                 return prices.CombineLatest(watched, names, (rows, watchlist, catalog) => page.Read(rows, watchlist, catalog));
             })
@@ -88,6 +94,48 @@ public record ScreenerPrice(
 }
 
 public record ScreenerAsk(long Copper, DateTimeOffset ObservedAt);
+
+internal sealed record ScreenerSellingFilter(double? MinimumPercent, bool OwnCraftOutputsOnly)
+{
+    const int MinimumOutcomes = 5;
+    static readonly TimeSpan _reevaluateEvery = TimeSpan.FromMinutes(1);
+
+    internal IObservable<IEnumerable<ScreenerPrice>> Apply(
+        IObservable<IEnumerable<ScreenerPrice>> prices, WorkspaceId workspaceId, IReadModels models, TimeProvider clock) =>
+        MinimumPercent is null && !OwnCraftOutputsOnly ? prices : prices.CombineLatest(Observe(workspaceId, models, clock),
+            (rows, matching) => rows.Where(price => matching.Contains(price.ItemId)));
+
+    IObservable<IReadOnlySet<int>> Observe(WorkspaceId workspaceId, IReadModels models, TimeProvider clock)
+    {
+        var recipes = OwnCraftOutputsOnly
+            ? models.Observe<KnownRecipeObservation>(recipe => recipe.WorkspaceId == workspaceId)
+            : Observable.Return(Enumerable.Empty<KnownRecipeObservation>());
+        return Observable.CombineLatest(AuctionOutcomeHistory.Evidence(workspaceId, models), recipes,
+                Observable.Timer(TimeSpan.Zero, _reevaluateEvery), (evidence, known, _) => MatchingItems(evidence, known, clock.GetUtcNow()))
+            .Scan((previous, current) => previous.SetEquals(current) ? previous : current)
+            .DistinctUntilChanged();
+    }
+
+    internal IReadOnlySet<int> MatchingItems(AuctionOutcomeHistory.OutcomeEvidence evidence, IEnumerable<KnownRecipeObservation> known, DateTimeOffset now)
+    {
+        if (evidence.Workspace is not { IsDeleted: false, IsDemo: false } workspace) return new HashSet<int>();
+        var outputs = OwnCraftOutputsOnly ? CraftOutputs(workspace, known) : null;
+        var history = AuctionOutcomeHistory.Summarize(evidence, new(null, null), now.AddDays(-AuctionOutcomeHistory.Days), now);
+        return history.Rows.Where(row => Matches(row, outputs)).Select(row => row.ItemId).OfType<int>().ToHashSet();
+    }
+
+    bool Matches(ObservedItemOutcomes row, IReadOnlySet<int>? outputs) =>
+        row.ItemId is { } id and > 0 &&
+        (MinimumPercent is not { } minimum || row.SampleSize >= MinimumOutcomes && (double)(row.SellThrough * 100) >= minimum) &&
+        (outputs is null || row.SellThrough > 0 && outputs.Contains(id));
+
+    static IReadOnlySet<int> CraftOutputs(WorkspaceContents workspace, IEnumerable<KnownRecipeObservation> known)
+    {
+        var members = workspace.CharacterIds.ToHashSet();
+        return ObservedRecipeCatalog.Union(known.Where(recipe => recipe.WorkspaceId == workspace.Id && members.Contains(recipe.CharacterId.Value)))
+            .Select(recipe => recipe.Latest.Recipe.OutputItemId).OfType<int>().Where(id => id > 0).ToHashSet();
+    }
+}
 
 // Look one row ahead to signal another page without changing the existing collection response.
 internal sealed record ScreenerPage(int Offset, int Limit, Sorting Sorting, string? Category,
