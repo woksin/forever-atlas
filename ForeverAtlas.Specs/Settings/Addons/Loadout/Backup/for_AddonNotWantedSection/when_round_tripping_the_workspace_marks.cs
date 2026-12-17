@@ -26,7 +26,7 @@ public class when_round_tripping_the_workspace_marks : an_exported_workspace
         var report = new AddonLoadoutReport([new("Auctionator", "1.2.3", ObservedAt)], [new(OldBankerId, ObservedAt, 0, [])]);
         var models = Substitute.For<IReadModels>();
         models.GetInstanceById<AddonLoadout>(source.Value)
-            .Returns(Task.FromResult<AddonLoadout?>(new(source, report, ["Questie", "Details"])));
+            .Returns(Task.FromResult<AddonLoadout>(new(source, report, ["Questie", "Details"])));
         var section = new AddonNotWantedSection(models);
 
         var capture = new BackupCaptureContext(source, [new(OldBankerId, false)], new HashSet<Guid> { OldBankerId }, audience, false, Options);

@@ -43,9 +43,9 @@ public class when_exporting_a_workspace_with_a_private_run_sheet
         await events.Given.ForEventSource(workspace).Events(new WorkspaceCreated(new("Home"), false),
             new RunPlanned(workspace, sheet, run), new RunSlotAdded(workspace, sheet, slot.Id, slot.Details));
         var models = Substitute.For<IReadModels>();
-        models.GetInstanceById<ListedWorkspace>(workspace.Value).Returns(Task.FromResult<ListedWorkspace?>(new(workspace, new("Home"), false, DateTimeOffset.UnixEpoch)));
-        models.GetInstanceById<WorkspaceContents>(workspace.Value).Returns(Task.FromResult<WorkspaceContents?>(new(workspace, false, [], [])));
-        models.GetInstanceById<RunRosterBook>(workspace.Value).Returns(Task.FromResult<RunRosterBook?>(new(workspace, [new(sheet, run, [slot])])));
+        models.GetInstanceById<ListedWorkspace>(workspace.Value).Returns(Task.FromResult<ListedWorkspace>(new(workspace, new("Home"), false, DateTimeOffset.UnixEpoch)));
+        models.GetInstanceById<WorkspaceContents>(workspace.Value).Returns(Task.FromResult<WorkspaceContents>(new(workspace, false, [], [])));
+        models.GetInstanceById<RunRosterBook>(workspace.Value).Returns(Task.FromResult<RunRosterBook>(new(workspace, [new(sheet, run, [slot])])));
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync(token);
         await using var db = new ExportDatabase(connection);

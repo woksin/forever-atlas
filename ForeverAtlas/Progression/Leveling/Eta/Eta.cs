@@ -66,7 +66,7 @@ public record LevelingEta(CharacterId CharacterId, int? Level, int? LevelCap, bo
                 .Select(moment => (Level: moment.Number, At: (DateTimeOffset?)moment.OccurredAt)))
             .Append((character.Level, character.LastObservedAt))
             .Where(observation => observation.Level is > 0)
-            .OrderByDescending(observation => observation.Level).ThenByDescending(observation => observation.At)
+            .OrderByDescending(observation => observation.Level).ThenByDescending<(int? Level, DateTimeOffset? At), DateTimeOffset?>(observation => observation.At)
             .FirstOrDefault();
 
     // Both inputs are oldest first; prefer a directly observed level-up over an imported journey moment.

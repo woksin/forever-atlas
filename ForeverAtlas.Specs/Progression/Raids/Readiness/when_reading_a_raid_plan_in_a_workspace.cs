@@ -36,7 +36,7 @@ public class when_reading_a_raid_plan_in_a_workspace : Specification
         var plan = new RaidPlan(new(Guid.NewGuid()), owner, "test-raid", "Test raid", now.AddDays(1), null,
             [], false, null, null, now, [], [], "test-build", "test-catalog");
         var models = Substitute.For<IReadModels>();
-        models.GetInstanceById<RaidPlan>(plan.Id.Value).Returns(Task.FromResult<RaidPlan?>(plan));
+        models.GetInstanceById<RaidPlan>(plan.Id.Value).Returns(Task.FromResult<RaidPlan>(plan));
         return (ownsPlan ? owner : WorkspaceId.New(), plan, models);
     }
 }

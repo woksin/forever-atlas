@@ -99,7 +99,7 @@ public class AssignRaidPrepValidator : CommandValidator<AssignRaidPrep>
         RuleFor<RaidPrepAssignmentId>(command => command.AssignmentId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
         RuleFor<RaidPrepTemplateId>(command => command.TemplateId).NotNull().Must(id => id is { Value: var value } && value != Guid.Empty);
         RuleFor(command => command.CharacterId).NotNull().NotEqual(CharacterId.NotSet);
-        RuleFor(command => command.RaidPlanId).NotEqual(Raids.RaidPlanId.NotSet);
+        RuleFor<Raids.RaidPlanId?>(command => command.RaidPlanId).NotEqual(Raids.RaidPlanId.NotSet);
         RuleFor(command => command.Role == null ? null : command.Role.Value)
             .MaximumLength(60)
             .OverridePropertyName(nameof(AssignRaidPrep.Role));
