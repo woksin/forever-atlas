@@ -4,6 +4,8 @@
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { MatrixForWorkspace } from '../../Professions/Matrix/Overview/Overview';
+import { SkillPaceForWorkspace } from '../../Professions/Pace/SkillPace';
+import { SkillPaceLine } from '../../Professions/Pace/SkillPaceLine';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { charactersText } from '../charactersText';
 import { freshnessOf } from './freshness';
@@ -17,7 +19,11 @@ export const ProfessionsSection = ({ characterId, workspaceId }: HubProps) => {
     const text = hub.professions;
     const unknownTime = hub.unknownTime;
     const format = useMessageFormat();
-    const [result] = MatrixForWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    const workspace = Guid.parse(workspaceId);
+    const [result] = MatrixForWorkspace.use({ workspaceId: workspace });
+    const [pace] = SkillPaceForWorkspace.use({ workspaceId: workspace });
+    const paceReady = pace.isReady && pace.hasData;
+    const characterPace = paceReady ? pace.data.find(row => row.characterId.toString() === characterId) : undefined;
     const data = result.isReady && result.hasData ? result.data : undefined;
     const mine = data?.characters.find(character => character.characterId.toString() === characterId);
     const professions = mine?.professions ?? [];
@@ -34,7 +40,10 @@ export const ProfessionsSection = ({ characterId, workspaceId }: HubProps) => {
             link={{ to: `/professions?character=${characterId}`, label: text.open }}>
             <HubRows label={text.title}>
                 {professions.slice(0, top).map(profession => (
-                    <li key={profession.professionKey}>{format.fill(text.skill, { profession: profession.professionKey, skill: profession.skill })}{profession.maxSkill ? format.fill(text.skillMax, { max: profession.maxSkill }) : ''}</li>
+                    <li key={profession.professionKey}>
+                        {format.fill(text.skill, { profession: profession.professionKey, skill: profession.skill })}{profession.maxSkill ? format.fill(text.skillMax, { max: profession.maxSkill }) : ''}
+                        {paceReady && <SkillPaceLine character={characterPace} professionKey={profession.professionKey} />}
+                    </li>
                 ))}
             </HubRows>
             {cooldowns.length > 0 && (

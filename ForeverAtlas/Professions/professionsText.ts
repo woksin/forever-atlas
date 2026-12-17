@@ -22,6 +22,12 @@ export const professionsText = defineTranslations('en', {
         classSkillSuffix: ' (class skill)',
         none: '—',
     },
+    pace: {
+        insufficient: 'Pace unknown: not enough readings showing skill gains.',
+        mixedSources: 'Pace unknown: readings come from more than one import source.',
+        rate: '≈ {rate} points/day over the last {days} days of readings ({readings} readings, calendar time)',
+        range: 'Target skill {target} reached around {earliest} – {latest}',
+    },
     page: {
         title: 'Professions',
         sections: 'Profession views',
@@ -234,6 +240,12 @@ export const professionsText = defineTranslations('en', {
             importedProfessions: 'Importerte yrker',
             classSkillSuffix: ' (klasseferdighet)',
             none: '—',
+        },
+        pace: {
+            insufficient: 'Ukjent tempo: for få målinger som viser økt ferdighet.',
+            mixedSources: 'Ukjent tempo: målingene kommer fra mer enn én importkilde.',
+            rate: '≈ {rate} poeng per dag over de siste {days} dagene med målinger ({readings} målinger, kalendertid)',
+            range: 'Ferdighetsmål {target} nås rundt {earliest}–{latest}',
         },
         page: {
             title: 'Yrker',
