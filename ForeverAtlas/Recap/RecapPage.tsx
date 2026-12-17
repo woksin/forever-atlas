@@ -29,6 +29,8 @@ import { PlayedTimeInWorkspace } from '../Progression/Leveling/PlayedTime/Played
 import { PinnedJournalNote } from '../Characters/Journal/Listing/PinnedJournalNote';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { fillTemplate } from '../Localization/fillTemplate';
+import { PersonalBestsPanel } from './Bests/PersonalBestsPanel';
+import { usePreviousRecapVisit } from './Bests/usePreviousRecapVisit';
 import { JourneyRead, JourneyReadResult } from './JourneyRead';
 import { alertsBlock, auctionOutcomesBlock, cooldownBlock, currencyBlock, farmBlock, goalsBlock, goldBlock, importsBlock, journeyBlocks, ledgerBlock, mailInTransitBlock, playedTimeBlock, readStatus, sentMailBlock, withGdkpGoldContext, RecapBlock, RecapContext } from './recapBlocks';
 import { recapHighlights } from './recapHighlights';
@@ -114,9 +116,9 @@ const useTimelines = (characters: CharacterDirectoryEntry[]) => {
     return { report, status, moments };
 };
 
-type ContentProps = { workspaceId: Guid; period: RecapPeriod; now: Date; isDemo: boolean; copyOnly: boolean };
+type ContentProps = { workspaceId: Guid; period: RecapPeriod; now: Date; isDemo: boolean; copyOnly: boolean; previousVisit?: Date };
 
-const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentProps) => {
+const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly, previousVisit }: ContentProps) => {
     const [ledger] = RealizedLedgerReview.use({ workspaceId, startDate: period.start, endDate: period.end, timeZoneId: period.timeZone });
     const [sessions] = SessionsInWorkspace.use({ workspaceId });
     const [directory] = CharactersInWorkspace.use({ workspaceId });
@@ -178,6 +180,7 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
                 ? blocks.some(block => block.status === 'loading') && <p role='status' className='recap-text recap-muted'>{text.section.loading}</p>
                 : blocks.map(block => <RecapSection key={block.title} block={block} />)}
             {!copyOnly && <>
+                <PersonalBestsPanel workspaceId={workspaceId} timeZoneId={period.timeZone} previousVisit={previousVisit} now={now} names={names} />
                 <PinnedJournalNote workspaceId={workspaceId} characterName={id => names.get(id)} recap />
                 <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />
                 <GainsPanel workspaceId={workspaceId} timeZone={period.timeZone} now={now} />
@@ -188,8 +191,10 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
     );
 };
 
-export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek = '' }: {
-    workspaceId: Guid; isDemo: boolean; copyOnly?: boolean; reviewWeek?: string;
+const browserZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
+
+export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek = '', initialZone = browserZone, previousVisit }: {
+    workspaceId: Guid; isDemo: boolean; copyOnly?: boolean; reviewWeek?: string; initialZone?: () => string; previousVisit?: Date;
 }) => {
     const now = useNow();
     const { page, period: periodText } = useTranslation(recapText);
@@ -198,7 +203,7 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek
     const fieldId = useId();
     const [weekly, setWeekly] = useState(!!reviewWeek);
     const [picked, setPicked] = useState(reviewWeek);
-    const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
+    const [timeZone, setTimeZone] = useState(initialZone);
     const zoneOk = isValidZone(timeZone);
     const today = zoneOk ? dateInZone(now, timeZone) : '';
     const period = zoneOk ? recapPeriod(periodText, picked || (weekly ? today : ''), today, timeZone) : undefined;
@@ -236,16 +241,24 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek
                 <p role='status' className='recap-text'>{fillTemplate(page.range, { label: period.label, range: formatRange(period.start, period.end, locale), timeZone: period.timeZone })}</p>
                 {weekly ? <WeeklyReviewPanel key={`${period.start}/${period.timeZone}`} workspaceId={workspaceId} period={period} isDemo={isDemo}
                     canCarry={period.start === previousWeek?.start} />
-                    : <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} copyOnly={copyOnly} />}
+                    : <RecapContent workspaceId={workspaceId} period={period} now={now} isDemo={isDemo} copyOnly={copyOnly} previousVisit={previousVisit} />}
             </>}
         </>
     );
 };
 
-export const RecapPage = () => {
-    const { selected, isLoading, isFailed } = useSelectedWorkspace();
+const RecapWorkspace = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
+    const previousVisit = usePreviousRecapVisit(workspaceId.toString());
     const [params] = useSearchParams();
     const reviewWeek = params.get('reviewWeek') ?? '';
+    const reviewZone = reviewWeek ? params.get('reviewZone') ?? '' : '';
+    const initialZone = () => isValidZone(reviewZone) ? reviewZone : browserZone();
+    return <RecapFilters key={`${reviewWeek}/${reviewZone}`} workspaceId={workspaceId} isDemo={isDemo}
+        reviewWeek={reviewWeek} initialZone={initialZone} previousVisit={previousVisit} />;
+};
+
+export const RecapPage = () => {
+    const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const { page } = useTranslation(recapText);
     return (
         <section className='recap-page'>
@@ -253,7 +266,7 @@ export const RecapPage = () => {
             {selected ? (
                 <>
                     <p className='recap-text'>{page.intro}</p>
-                    <RecapFilters key={`${selected.id}/${reviewWeek}`} workspaceId={selected.id} isDemo={selected.isDemo} reviewWeek={reviewWeek} />
+                    <RecapWorkspace key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
                 </>
             ) : (
                 isLoading || isFailed ? <p className='recap-text recap-muted'>{isLoading ? page.loadingWorkspaces : page.workspacesFailed}</p> : <EmptyState reason='noImport' section='recap' message={page.noWorkspace} />
