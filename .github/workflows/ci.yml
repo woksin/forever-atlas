@@ -90,6 +90,8 @@ jobs:
       - name: Run Gitleaks with redaction
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          # Read-only job token: anonymous API calls share the runner's rate limit and fail with 403.
+          RELEASE_API_TOKEN: ${{ github.token }}
         run: |
           scanner=$(mktemp -d)
           trap 'rm -rf -- "$scanner"' EXIT
@@ -98,7 +100,9 @@ jobs:
           base=https://github.com/gitleaks/gitleaks/releases/download/v8.30.0
           download() { curl --fail --silent --show-error --location --retry 3 "$@"; }
           # Integration must confirm the asset hashes for this pinned tool version before release.
-          release=$(download https://api.github.com/repos/gitleaks/gitleaks/releases/tags/v8.30.0)
+          release=$(download --header "Authorization: Bearer $RELEASE_API_TOKEN" \
+            https://api.github.com/repos/gitleaks/gitleaks/releases/tags/v8.30.0)
+          unset RELEASE_API_TOKEN
           digest=$(jq -er --arg name "$checksums" \
             '.assets[] | select(.name == $name) | .digest | strings | select(test("^sha256:[0-9a-f]{64}$"))' <<< "$release")
           download --output "$scanner/$checksums" "$base/$checksums"
