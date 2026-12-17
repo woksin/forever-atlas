@@ -479,6 +479,10 @@ Decisions: ADR 0020–0027. Saved plans were source-reviewed only; SQLite replay
 
 Workshop shows what each character saw for sale, including the copper quote, observation age and limited stock at that visit. The addon records recipe-class merchant items only; there is no vendor table or verified link from an item to the craft it teaches. Characters, Workshop and Today list reported profession and secondary lines with their ranks and caps, including unfamiliar names. Legacy imports still work. The client API shapes and app integration have not been verified. See [ADR 0251](decisions/0251-recipe-vendor-sightings-and-observed-professions.md).
 
+### Profession skill pace and time to target (R4-01)
+
+The Professions matrix and character Professions section show observed points per calendar day, the sampled days and reading count, and an estimated date range for the next open skill goal or the reported cap. The range starts at the latest reading, not today. A drop starts a new observation window; flat or sparse readings and characters with readings from more than one import source show an unknown pace. This is an estimate from existing history, not a prediction of play time. English and Norwegian Bokmål; no new events or stored data. Browser behavior is unverified.
+
 ### Item set progress across alts (B-538, unverified)
 
 Addon 0.2.22 reads bounded set names, counts, members and bonus lines from equipped or carried items outside combat. Progression → Item sets shows tooltip age and dated equipment, bag, bank and mail matches by confirmed item ID; otherwise the piece or its location stays unknown. One click adds eligible pieces to the existing gear target board. Demo readings are labelled; live Forever tooltips and app import, replay and UI are unverified. See [ADR 0338](decisions/0338-item-set-progress.md).
