@@ -79,8 +79,8 @@ public class when_reading_the_agenda_log
         var other = WorkspaceId.New();
         var otherBook = LentAndOwedBook.Reduce(new LentAndOwedRecorded(other, _entry, Terms), null, At(Now));
         var models = Substitute.For<IReadModels>();
-        models.GetInstanceById<WorkspaceContents>(_workspace.Value).Returns(Task.FromResult<WorkspaceContents?>(new(_workspace, false, [], [])));
-        models.GetInstanceById<LentAndOwedBook>(_workspace.Value).Returns(Task.FromResult<LentAndOwedBook?>(otherBook));
+        models.GetInstanceById<WorkspaceContents>(_workspace.Value).Returns(Task.FromResult<WorkspaceContents>(new(_workspace, false, [], [])));
+        models.GetInstanceById<LentAndOwedBook>(_workspace.Value).Returns(Task.FromResult<LentAndOwedBook>(otherBook));
 
         var log = await LentAndOwedLog.LentAndOwedInWorkspace(_workspace, "UTC", models, TimeProvider.System);
 

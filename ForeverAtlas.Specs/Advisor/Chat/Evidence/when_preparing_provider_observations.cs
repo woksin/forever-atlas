@@ -12,9 +12,9 @@ public class when_preparing_provider_observations : Specification
 
     Guid _character;
     Guid _batch;
-    ToolPage<CharacterObservation> _roster;
-    ToolPage<InventoryObservation> _inventories;
-    ToolPage<ImportObservation> _imports;
+    ToolPage<CharacterObservation> _roster = new(Label, [], null, false);
+    ToolPage<InventoryObservation> _inventories = new(Label, [], null, false);
+    ToolPage<ImportObservation> _imports = new(Label, [], null, false);
     JsonElement _exported;
 
     void Establish()

@@ -81,7 +81,7 @@ public class LogFarmSessionValidator : CommandValidator<LogFarmSession>
                 .Must(session => session.InactiveSeconds >= 0 &&
                     session.InactiveSeconds < (session.EndedAt - session.StartedAt).TotalSeconds)
                 .WithMessage("Inactive time must be shorter than the session.");
-            RuleFor(command => command.Session.RouteId)
+            RuleFor<FarmRouteId?>(command => command.Session.RouteId)
                 .Must(routeId => routeId is null || FarmRouteCatalog.Find(routeId) is not null)
                 .WithMessage("The route is not in the catalog.");
             RuleFor<Copper?>(command => command.Session.RawGold)

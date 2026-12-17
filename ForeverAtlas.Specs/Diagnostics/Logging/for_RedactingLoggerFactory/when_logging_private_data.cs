@@ -6,10 +6,8 @@ namespace ForeverAtlas.Specs.Diagnostics.Logging.for_RedactingLoggerFactory;
 public class when_logging_private_data : Specification
 {
     const string PrivateData = "Unseen player wrote an unlabelled private note";
-    RecordingProvider _provider;
+    readonly RecordingProvider _provider = new();
     bool _formatterWasCalled;
-
-    void Establish() => _provider = new();
 
     void Because()
     {

@@ -36,8 +36,8 @@ public class when_planning_for_a_crafter_in_another_workspace : Specification
         var other = new WorkspaceContents(WorkspaceId.New(), false, [crafter.Value], []);
         var scope = new WorkspaceContents(WorkspaceId.New(), false, [], []);
         var models = Substitute.For<IReadModels>();
-        models.GetInstanceById<WorkspaceContents>(scope.Id.Value).Returns(Task.FromResult<WorkspaceContents?>(scope));
-        models.GetInstanceById<WorkspaceContents>(other.Id.Value).Returns(Task.FromResult<WorkspaceContents?>(other));
+        models.GetInstanceById<WorkspaceContents>(scope.Id.Value).Returns(Task.FromResult<WorkspaceContents>(scope));
+        models.GetInstanceById<WorkspaceContents>(other.Id.Value).Returns(Task.FromResult<WorkspaceContents>(other));
         return (scope, crafter, models);
     }
 }

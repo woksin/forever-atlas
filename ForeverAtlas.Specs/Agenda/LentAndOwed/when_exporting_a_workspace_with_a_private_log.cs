@@ -39,9 +39,9 @@ public class when_exporting_a_workspace_with_a_private_log
         var book = LentAndOwedBook.Reduce(new LentAndOwedRecorded(workspace, new(Guid.NewGuid()), terms), null,
             EventContext.EmptyWithEventSourceId(workspace) with { Occurred = at });
         var models = Substitute.For<IReadModels>();
-        models.GetInstanceById<ListedWorkspace>(workspace.Value).Returns(Task.FromResult<ListedWorkspace?>(new(workspace, new("Home"), false, at)));
-        models.GetInstanceById<WorkspaceContents>(workspace.Value).Returns(Task.FromResult<WorkspaceContents?>(new(workspace, false, [], [])));
-        models.GetInstanceById<LentAndOwedBook>(workspace.Value).Returns(Task.FromResult<LentAndOwedBook?>(book));
+        models.GetInstanceById<ListedWorkspace>(workspace.Value).Returns(Task.FromResult<ListedWorkspace>(new(workspace, new("Home"), false, at)));
+        models.GetInstanceById<WorkspaceContents>(workspace.Value).Returns(Task.FromResult<WorkspaceContents>(new(workspace, false, [], [])));
+        models.GetInstanceById<LentAndOwedBook>(workspace.Value).Returns(Task.FromResult<LentAndOwedBook>(book));
         await using var connection = new SqliteConnection("Data Source=:memory:");
         await connection.OpenAsync(token);
         await using var db = new ExportRoster(connection);

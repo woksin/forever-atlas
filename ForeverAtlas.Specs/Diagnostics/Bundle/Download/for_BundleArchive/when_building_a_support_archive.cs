@@ -5,11 +5,9 @@ namespace ForeverAtlas.Specs.Diagnostics.Bundle.Download.for_BundleArchive;
 
 public class when_building_a_support_archive : Specification
 {
-    Dictionary<string, string> _sections;
-    string[] _entries;
-    string[] _preview;
-
-    void Establish() => _sections = new(StringComparer.OrdinalIgnoreCase)
+    string[] _entries = [];
+    string[] _preview = [];
+    readonly Dictionary<string, string> _sections = new(StringComparer.OrdinalIgnoreCase)
     {
         ["app.json"] = "{}",
         ["crash-reports.json"] = "[]",

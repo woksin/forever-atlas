@@ -166,7 +166,7 @@ public record TodayAdvice(
         var states = await rm.Current<ActivityState>(state => state.WorkspaceId == workspaceId);
         var behindGoldGoalScopes = await GoldGoalOverview.BehindGoalScopes(workspaceId, rm, entries, sessions, now);
 
-        var workspace = workspaceId is null ? null : await rm.GetInstanceById<WorkspaceContents>(workspaceId.Value);
+        var workspace = await rm.GetInstanceById<WorkspaceContents>(workspaceId.Value);
         if (workspace?.Id != workspaceId) workspace = null;
         var isDemo = snapshot.IsDemo || workspace is { IsDemo: true };
         var newer = workspace is { IsDeleted: false } ? await WorkspaceAdvice.Load(workspace, key, snapshot, timerRows, rm, clock, allowSharedMarket, outages) : [];

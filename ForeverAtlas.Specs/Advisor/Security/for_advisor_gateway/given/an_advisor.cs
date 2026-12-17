@@ -96,7 +96,7 @@ internal sealed class an_advisor : IDisposable
         new("api.openai.com"), 443, new("fixture"), id, AdvisorDataClasses.Characters | AdvisorDataClasses.NamesAndText,
         consent ? new ExternalSharingConsent(AiProviderKind.OpenAiCompatible, new("api.openai.com"), Now) : null);
 
-    public void Project(WorkspaceId workspace, AiProviderSettings? settings) =>
+    public void Project(WorkspaceId workspace, AiProviderSettings settings) =>
         _models.SetInstance(workspace.Value, settings);
 
     public async Task<(int Status, string Body)> Request(Func<WorkspaceToolScope, AiProviderSettings?, HttpContext, Task<IResult>> operation,

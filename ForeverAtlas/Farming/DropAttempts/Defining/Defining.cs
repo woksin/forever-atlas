@@ -51,7 +51,7 @@ public class DefineDropTargetValidator : CommandValidator<DefineDropTarget>
             .Must(command => (command.RouteId is null) != string.IsNullOrWhiteSpace(command.Area?.Value))
             .When(command => command.Basis == AttemptBasis.FarmSession)
             .WithMessage("Choose either a route or an area whose farm sessions count as attempts.");
-        RuleFor(command => command.RouteId)
+        RuleFor<FarmRouteId?>(command => command.RouteId)
             .Must(routeId => routeId is null || FarmRouteCatalog.Find(routeId) is not null)
             .WithMessage("The route is not in the catalog.");
         RuleFor(command => command.Area == null ? null : command.Area.Value)

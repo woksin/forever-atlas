@@ -23,7 +23,7 @@ public class when_reading_a_legacy_export : Specification
     {
         var models = Substitute.For<IReadModels>();
         models.GetInstanceById<WatchlistGroups>(WatchlistGroupsId.For(_workspace).Value)
-            .Returns(Task.FromResult<WatchlistGroups?>(new(WatchlistGroupsId.For(_workspace), _workspace, [new(Ore, "Ore"), new(Herbs, "Herbs")])));
+            .Returns(Task.FromResult<WatchlistGroups>(new(WatchlistGroupsId.For(_workspace), _workspace, [new(Ore, "Ore"), new(Herbs, "Herbs")])));
         _section = new(models);
     }
 
