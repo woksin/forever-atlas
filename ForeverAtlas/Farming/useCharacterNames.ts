@@ -11,6 +11,7 @@ export interface CharacterOption {
     id: string;
     name: string;
     class?: string;
+    level?: number;
     roles?: readonly CharacterRole[];
 }
 
@@ -26,6 +27,7 @@ export const useCharacterNames = (workspaceId?: string): CharacterNames => {
     return useMemo(() => {
         const options = result.data.map(character => ({
             id: character.id.toString(), name: character.name.toString(), class: character.class?.trim(), roles: character.roles ?? undefined,
+            level: character.level ?? undefined,
         }));
         const names = new Map(options.map(option => [option.id, option.name]));
         return {

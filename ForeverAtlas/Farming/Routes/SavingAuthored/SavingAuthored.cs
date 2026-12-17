@@ -7,6 +7,7 @@ using ForeverAtlas.Farming.Routes.ListingAuthored;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+using FluentValidation;
 
 namespace ForeverAtlas.Farming.Routes.SavingAuthored;
 
@@ -44,6 +45,13 @@ public record SaveFarmRouteVersion(WorkspaceId WorkspaceId,
     }
 }
 
+public class SaveFarmRouteVersionValidator : CommandValidator<SaveFarmRouteVersion>
+{
+    public SaveFarmRouteVersionValidator() => RuleFor(command => command.Definition)
+        .Must(definition => definition is null || definition.HasValidCreatureLevelRange())
+        .WithMessage("Enter both creature levels from 1 to 255, with the minimum no greater than the maximum, or leave both blank.");
+}
+
 [OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-route-version-saved")]
 public record FarmRouteVersionSaved(Guid RouteId, FarmRouteVersion Version, Guid? PreviousVersionId);
@@ -51,7 +59,3 @@ public record FarmRouteVersionSaved(Guid RouteId, FarmRouteVersion Version, Guid
 [OwnedBy(EventOwnership.ViaSource)]
 [EventType("farm-route-current-version-restored")]
 public record FarmRouteCurrentVersionRestored(Guid RouteId, Guid? VersionId);
-
-[OwnedBy(EventOwnership.ViaSource)]
-[EventType("farm-route-history-restored")]
-public record FarmRouteHistoryRestored(AuthoredFarmRoute Route);

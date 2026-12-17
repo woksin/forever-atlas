@@ -1,5 +1,8 @@
 using System.Text.Json;
+using Cratis.Chronicle.Events;
 using ForeverAtlas.Farming.Routes.Backup;
+using ForeverAtlas.Farming.Routes.ListingAuthored;
+using ForeverAtlas.Farming.Routes.SavingAuthored;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Backup;
 
@@ -11,8 +14,13 @@ public class when_restoring_farm_routes : Specification
     const string RouteId = "0c0c0c0c-0000-4000-8000-000000000001";
     const string VersionId = "0c0c0c0c-0000-4000-8000-000000000002";
 
-    static string Route(string route, string version) =>
-        $$$"""[{"id":"{{{route}}}","currentVersionId":"{{{version}}}","versions":[{"id":"{{{version}}}","definition":{"name":"Loop","gameBuild":"1.15","start":"A","end":"B","zones":["Z"],"waypoints":[]}}]}]""";
+    static string Route(string route, string version) => $$$"""[{{{RoutePayload(route, version, Version(version))}}}]""";
+
+    static string RoutePayload(string route, string currentVersion, params string[] versions) =>
+        $$$"""{"id":"{{{route}}}","currentVersionId":"{{{currentVersion}}}","versions":[{{{string.Join(",", versions)}}}]}""";
+
+    static string Version(string id, string rangeFields = "") =>
+        $$$"""{"id":"{{{id}}}","definition":{"name":"Loop","gameBuild":"1.15","start":"A","end":"B","zones":["Z"],"waypoints":[]{{{rangeFields}}}}}""";
 
     static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
 
@@ -28,6 +36,32 @@ public class when_restoring_farm_routes : Specification
 
     [Fact]
     public void should_restore_one_event_per_route() => Plan(Route(RouteId, VersionId)).Events.Count.ShouldEqual(1);
+
+    [Fact]
+    public void should_restore_the_range_to_the_corresponding_route_version()
+    {
+        const string rangedVersion = "0c0c0c0c-0000-4000-8000-000000000003";
+        var route = RoutePayload(RouteId, VersionId, Version(VersionId), Version(rangedVersion, ""","creatureLevelMin":1,"creatureLevelMax":255"""));
+        var restored = (FarmRouteHistoryRestored)Plan($"[{route}]").Events.Single().Event;
+        var replayed = JsonSerializer.Deserialize<FarmRouteHistoryRestored>(JsonSerializer.Serialize(restored, JsonSerializerOptions.Web), JsonSerializerOptions.Web)!;
+
+        var book = AuthoredFarmRouteBook.Reduce(replayed, null, EventContext.EmptyWithEventSourceId(WorkspaceId.New()));
+
+        book.Routes.Single().Versions.Select(version => (version.Id, version.Definition.CreatureLevelMin, version.Definition.CreatureLevelMax))
+            .ShouldEqual(new (Guid, int?, int?)[] { (Guid.Parse(VersionId), null, null), (Guid.Parse(rangedVersion), 1, 255) });
+    }
+
+    [Fact]
+    public void should_replay_a_historical_event_without_any_creature_levels()
+    {
+        var oldEvent = $$$"""{"route":{{{RoutePayload(RouteId, VersionId, Version(VersionId))}}}}""";
+        var restored = JsonSerializer.Deserialize<FarmRouteHistoryRestored>(oldEvent, JsonSerializerOptions.Web)!;
+
+        var book = AuthoredFarmRouteBook.Reduce(restored, null, EventContext.EmptyWithEventSourceId(WorkspaceId.New()));
+
+        var definition = book.Routes.Single().Versions.Single().Definition;
+        (definition.CreatureLevelMin, definition.CreatureLevelMax).ShouldEqual(((int?)null, (int?)null));
+    }
 
     [Fact]
     public void should_not_write_a_route_the_destination_already_holds() =>

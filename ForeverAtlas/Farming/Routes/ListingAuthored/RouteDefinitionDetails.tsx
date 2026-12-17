@@ -13,7 +13,8 @@ export const RouteDefinitionDetails = ({ definition }: { definition: RouteDefini
     const rows = [
         [text.name, definition.name], [text.gameBuild, definition.gameBuild], [text.start, definition.start], [text.end, definition.end],
         [text.zones, definition.zones.join('\n')], [text.waypoints, definition.waypoints.join('\n')],
-        [text.requiredLevel, definition.requiredLevel], [text.gear, definition.gear], [text.spec, definition.spec],
+        [text.requiredLevel, definition.requiredLevel], [text.creatureLevelMin, definition.creatureLevelMin],
+        [text.creatureLevelMax, definition.creatureLevelMax], [text.gear, definition.gear], [text.spec, definition.spec],
         [text.professions, definition.professions], [text.prerequisites, definition.prerequisites], [text.lockoutCap, definition.lockoutCap],
         [text.estimatedMinutes, definition.estimatedMinutes], [text.riskNotes, definition.riskNotes],
     ] as const;

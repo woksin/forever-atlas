@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState } from 'react';
 import { ExportAudience, ExportNotice } from '../Exporting/ExportNotice';
 import { Message } from '@cratis/components/Display';
 import { EmptyState } from '../Design/EmptyState';
@@ -39,13 +40,16 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
     const [floors] = FarmVendorFloorsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const minimum = floors.data?.account;
     const characters = useCharacterNames(workspaceId);
+    const [characterId, setCharacterId] = useState('');
+    const routeCharacter = characters.options.find(option => option.id === characterId);
     const names = useItemNames(isDemo ? undefined : Guid.parse(workspaceId));
     const { page } = useTranslation(farmingText);
     const markers = useBuildMarkers(isDemo ? undefined : Guid.parse(workspaceId));
 
     return (
         <>
-            <RouteHeadline workspaceId={workspaceId} isDemo={isDemo} characters={characters.options} />
+            <RouteHeadline workspaceId={workspaceId} isDemo={isDemo} characters={characters.options}
+                character={routeCharacter} onSelectCharacter={setCharacterId} />
             <div role='alert'><Message severity='info' text={page.caveat} live={false} /></div>
             <QueryState {...floors} hasData={floors.hasData}>
                 {minimum && <div>
@@ -67,7 +71,8 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
                 <div><AtlasLinkButton href={farmSessionsCsvHref(workspaceId)} size='small' variant='outline'>{page.downloadSessionsCsv}</AtlasLinkButton></div>
                 <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} markers={markers} />
             </QueryState>
-            {!isDemo && <AuthoredFarmRoutesPanel workspaceId={Guid.parse(workspaceId)} sessions={sessions.data} characters={characters} />}
+            {!isDemo && <AuthoredFarmRoutesPanel workspaceId={Guid.parse(workspaceId)} sessions={sessions.data} characters={characters}
+                xpCharacter={routeCharacter} />}
             <RouteRanking workspaceId={workspaceId} markers={markers} />
             {!isDemo && <GatheringNodePanel workspaceId={Guid.parse(workspaceId)} />}
             <GatherMateImport workspaceId={workspaceId} isDemo={isDemo} />
