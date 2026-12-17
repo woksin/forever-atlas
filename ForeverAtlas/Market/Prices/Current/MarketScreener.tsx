@@ -14,7 +14,7 @@ import { ReferencePrice } from './ReferencePrice';
 import { AlertChip } from './AlertChip';
 import { ScreenerView } from './ScreenerView';
 import { MarketPresets } from './MarketPresets';
-import type { MarketPreset } from './marketPresets';
+import { hasSellingFilter, marketPresetFilters, type MarketPreset } from './marketPresets';
 import { QueryState } from '../../../Design/QueryState';
 import { RowPageControls, usePageOffset, VirtualTableBody } from '../../../Design/RowWindow';
 import type { Guid } from '@cratis/fundamentals';
@@ -72,11 +72,11 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     const watched = useMemo(() => new Map(watchlist.map(item => [item.itemId, item])), [watchlist]);
 
     const limit = preferences.rowLimit;
-    const minDiscountPercent = preset?.minDiscountPercent;
     const listedOnly = onlyListed || !!preset?.onlyListed;
     const term = useDebounced(search.trim().slice(0, 128), 100);
     const staleHours = hideStale ? (ageLimits ? clampAgeHours('marketStale', ageLimits.marketStale) : defaultAgeHours.marketStale) : undefined;
-    const scope = JSON.stringify([table.scope, marketKey, itemWorkspaceId?.toString(), view, term, listedOnly, staleHours, minDiscountPercent, presetSort, sortKey, descending, limit, format.locale]);
+    const filters = marketPresetFilters(preset);
+    const scope = JSON.stringify([table.scope, marketKey, itemWorkspaceId?.toString(), view, term, listedOnly, staleHours, filters, presetSort, sortKey, descending, limit, format.locale]);
     const [offset, setOffset] = usePageOffset(scope);
     const viewport = useRef<HTMLDivElement>(null);
     const serverSort = presetSort ?? sortKey ?? 'itemName';
@@ -84,7 +84,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
         ? ScreenerPricesInWorkspace.sortBy[serverSort].descending
         : ScreenerPricesInWorkspace.sortBy[serverSort].ascending, [serverSort, descending]);
     const [result, setSorting] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey, offset, limit,
-        category: view, term, onlyListed: listedOnly, staleHours, minDiscountPercent, useCatalogNames: !!itemWorkspaceId, locale: format.locale }, sorting);
+        category: view, term, onlyListed: listedOnly, staleHours, useCatalogNames: !!itemWorkspaceId, locale: format.locale, ...filters }, sorting);
     useEffect(() => { void setSorting(sorting); }, [setSorting, sorting]);
     const ready = result.isAuthorized && result.isSuccess && result.isReady;
     const rows = ready ? result.data : [];
@@ -102,7 +102,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     };
 
     const emptyMessage = view === ScreenerView.Watchlist && watchlist.length === 0 ? text.screener.emptyWatchlist
-        : offset === 0 && view === ScreenerView.All && !term && !listedOnly && !hideStale ? text.screener.noPrices
+        : offset === 0 && view === ScreenerView.All && !term && !listedOnly && !hideStale && !hasSellingFilter(preset) ? text.screener.noPrices
         : text.screener.emptyFilter;
 
     return (
