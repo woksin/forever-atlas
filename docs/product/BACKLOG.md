@@ -427,7 +427,7 @@ Non-negotiables carried from the spec: no automated buying/posting/cancelling, n
 | B-501 | [P3, M] Manual deal watch. **Implemented, unverified**: passive-only checklist of imported minimum-ask signals against buy rules; shows stale scan evidence and explicitly unknown listing age or quantity. No purchase or scanning automation. [ADR 0305](../decisions/0305-market-manual-deal-watch.md). | M4 | §11.5 | B-494 |
 | B-502 | [P3, S] **Implemented, unverified** ([ADR 0304](../decisions/0304-talent-build-plans.md)). Save and target per-character builds from observed talents, compare with the latest snapshot, and edit the labelled Classic respec estimate. | M7 | §11.11 | B-413 |
 | B-503 | [P3, S] **Implemented, unverified** ([ADR 0303](../decisions/0303-vendor-shopping-run.md)). Build a per-character checklist from known restock shortfalls and open saved-plan purchases, using observed merchant offers and estimated coin totals. Order located stops heuristically and export them via the existing TomTom route bridge. | M3 | §11.4 | B-445 |
-| B-504 | [P2, S] **Implemented, unverified** ([ADR 0301](../decisions/0301-recap-weekly-review.md)). Weekly review in Recap: Week plan vs recorded activity, ledger net and top earners, private weekly reflection and eligible carry-over. | M5 | §11.2 | B-349, B-342 |
+| B-504 | [P2, S] **Implemented, unverified** ([ADR 0301](../decisions/0301-recap-weekly-review.md)). Weekly review in Recap: Week plan vs recorded activity, ledger net and top earners, private weekly reflection and eligible carry-over. R4-07 (#221) adds an opt-in browser digest for the last completed week. | M5 | §11.2 | B-349, B-342 |
 
 ## Batch 10 (cost basis, stock age, observed skill facts, raid cost, background Connector)
 

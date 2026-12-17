@@ -10,6 +10,7 @@ public class when_reading_persisted_browser_alerts : given.two_workspaces_with_c
     [InlineData("market-alerts")]
     [InlineData("undercuts")]
     [InlineData("opportunities")]
+    [InlineData("weekly-review")]
     public async Task should_omit_alert_details_without_disclosable_workspace_lineage(string category)
     {
         var safeId = Guid.NewGuid();

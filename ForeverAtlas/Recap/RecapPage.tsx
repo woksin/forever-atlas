@@ -10,6 +10,7 @@ import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { ImportHistory } from '../Accounts/Import/History/History';
 import { useNow } from '../Agenda/useNow';
+import { useSearchParams } from 'react-router-dom';
 import { dateInZone, isValidZone } from '../Agenda/Week/weekItems';
 import { CurrencyHistoryInWorkspace } from '../Characters/Roster/Currencies/History/History';
 import { CharacterDirectoryEntry, CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
@@ -187,14 +188,16 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly }: ContentPro
     );
 };
 
-export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false }: { workspaceId: Guid; isDemo: boolean; copyOnly?: boolean }) => {
+export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek = '' }: {
+    workspaceId: Guid; isDemo: boolean; copyOnly?: boolean; reviewWeek?: string;
+}) => {
     const now = useNow();
     const { page, period: periodText } = useTranslation(recapText);
     const reviewText = useTranslation(weeklyReviewText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const fieldId = useId();
-    const [weekly, setWeekly] = useState(false);
-    const [picked, setPicked] = useState('');
+    const [weekly, setWeekly] = useState(!!reviewWeek);
+    const [picked, setPicked] = useState(reviewWeek);
     const [timeZone, setTimeZone] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone);
     const zoneOk = isValidZone(timeZone);
     const today = zoneOk ? dateInZone(now, timeZone) : '';
@@ -241,6 +244,8 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false }: { worksp
 
 export const RecapPage = () => {
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
+    const [params] = useSearchParams();
+    const reviewWeek = params.get('reviewWeek') ?? '';
     const { page } = useTranslation(recapText);
     return (
         <section className='recap-page'>
@@ -248,7 +253,7 @@ export const RecapPage = () => {
             {selected ? (
                 <>
                     <p className='recap-text'>{page.intro}</p>
-                    <RecapFilters key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
+                    <RecapFilters key={`${selected.id}/${reviewWeek}`} workspaceId={selected.id} isDemo={selected.isDemo} reviewWeek={reviewWeek} />
                 </>
             ) : (
                 isLoading || isFailed ? <p className='recap-text recap-muted'>{isLoading ? page.loadingWorkspaces : page.workspacesFailed}</p> : <EmptyState reason='noImport' section='recap' message={page.noWorkspace} />

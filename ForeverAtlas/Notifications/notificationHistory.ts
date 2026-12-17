@@ -58,6 +58,16 @@ const withoutLegacyGoldDeadlines = (entries: IDBObjectStore, category: Notificat
     }
 };
 
+export const notificationHistoryKey = (workspaceId: string, category: NotificationCategory, key: string) =>
+    JSON.stringify([workspaceId, category, key]);
+
+/** An early check for sources with expensive reads; the dispatch claim still decides across tabs. */
+export const isNotificationClaimed = async (workspaceId: string, category: NotificationCategory, key: string) =>
+    (await transact<boolean>((entries, completeWith) => {
+        const request = entries.getKey(notificationHistoryKey(workspaceId, category, key));
+        request.onsuccess = () => completeWith(request.result !== undefined);
+    })) !== false;
+
 /** Claim a whole dispatch window atomically so concurrent tabs cannot split it into smaller duplicate batches. */
 export const claimNotifications = (workspaceId: string, category: NotificationCategory, keys: string[], shouldHold: () => boolean) =>
     transact<{ claimed: Set<string>; held: boolean }>((entries, completeWith) => {
