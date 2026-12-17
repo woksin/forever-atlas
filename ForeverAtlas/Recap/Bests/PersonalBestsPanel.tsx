@@ -4,7 +4,6 @@
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Tag } from '@cratis/components/Display';
 import type { Guid } from '@cratis/fundamentals';
-import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../../Design/AccessibilityContext';
 import { AtlasLink } from '../../Design/AtlasLink';
 import { formatRange } from '../../Design/evidence';
@@ -40,15 +39,13 @@ const RecordGroup = ({ title, records, date, isNew }: {
     </div>;
 };
 
-export const PersonalBestsPanel = ({ workspaceId, timeZoneId, previousVisit, now }: {
-    workspaceId: Guid; timeZoneId: string; previousVisit?: Date; now: Date;
+export const PersonalBestsPanel = ({ workspaceId, timeZoneId, previousVisit, now, names }: {
+    workspaceId: Guid; timeZoneId: string; previousVisit?: Date; now: Date; names: ReadonlyMap<string, string>;
 }) => {
     const text = useTranslation(personalBestsText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const { preferences } = useAccessibility();
     const [result] = PersonalBestsInWorkspace.use({ workspaceId, timeZoneId });
-    const [directory] = CharactersInWorkspace.use({ workspaceId });
-    const names = new Map(directory.data?.map(character => [character.id.toString(), character.name]));
     const { farmRates = [], sales = [], levels = [], weeks = [], isDemo } = result.data ?? {};
     const date = formatInZone(locale, timeZoneId, preferences.timeFormat);
     const gold = (value: number) => formatSignedCopper(value, false, locale);
