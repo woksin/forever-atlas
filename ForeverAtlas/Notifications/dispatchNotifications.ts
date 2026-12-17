@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Guid } from '@cratis/fundamentals';
+import type { HoldReason } from './AlertDelivery/Recording/HeldAlertRecorder';
 import { DeliveryText, showCategoryGroup, showDesktopNotification, showQuietSummary } from './Delivery/deliveryMessages';
 import { isQuietTime } from './Delivery/isQuietTime';
 import { diagnoseTestNotification, TestNotificationReport } from './Delivery/testNotification';
@@ -11,7 +12,7 @@ import { calmSentToday, readCalmPreference, recordCalmSent } from '../Today/Calm
 import { NotificationCandidate } from './NotificationCandidate';
 import { NotificationCategory } from './NotificationCategory';
 import { browserPermission, isCategoryEnabled, isOptedIn } from './browserNotificationPreferences';
-import { claimNotifications, claimOpportunityNotifications, holdNotifications, holdOpportunityNotifications, notificationHistoryKey, readLegacyAgendaHistory, takeHeldNotifications } from './notificationHistory';
+import { claimNotifications, claimOpportunityNotifications, holdNotifications, holdOpportunityNotifications, isNotificationClaimed, notificationHistoryKey, readLegacyAgendaHistory, takeHeldNotifications } from './notificationHistory';
 
 type QueuedNotification = NotificationCandidate & { queueScope: string | undefined };
 
@@ -32,6 +33,7 @@ export const createDispatcher = (workspaceId: Guid, settings: {
     text: () => DeliveryText;
     navigate: (path: string) => void;
     record: (workspaceId: Guid, category: NotificationCategory, candidate: NotificationCandidate, firedAt: Date) => void;
+    recordHeld: (workspaceId: Guid, category: NotificationCategory, candidate: NotificationCandidate, reason: HoldReason, at: Date) => void;
 }) => {
     const id = workspaceId.toString();
     const legacyAgendaHistory = readLegacyAgendaHistory(id);
@@ -39,11 +41,23 @@ export const createDispatcher = (workspaceId: Guid, settings: {
     const queued = new Map<NotificationCategory, Map<string, QueuedNotification>>();
     let timer: number | undefined;
 
-    const policyFor = (category?: NotificationCategory) => browserPermission() === 'granted' && isOptedIn(workspaceId) &&
+    const policyFor = (category?: NotificationCategory) => browserPermission() !== 'unsupported' && isOptedIn(workspaceId) &&
         (!category || isCategoryEnabled(workspaceId, category)) ? settings.policy() : undefined;
+    const hasPermission = () => browserPermission() === 'granted';
     const isQuiet = (category?: NotificationCategory) => {
         const policy = policyFor(category);
-        return policy !== undefined && isQuietTime(policy, new Date());
+        return hasPermission() && policy !== undefined && isQuietTime(policy, new Date());
+    };
+
+    const recordPermissionBlock = async (category: NotificationCategory, active: [string, NotificationCandidate][]) => {
+        const at = new Date();
+        for (const [key, candidate] of active) {
+            // A block is not a delivery claim: it must not prevent the candidate from being shown after permission returns.
+            if (await isNotificationClaimed(id, category, candidate.key)) attempted.add(key);
+            else if (policyFor(category) && !hasPermission() && isCurrent(candidate)) {
+                settings.recordHeld(workspaceId, category, candidate, 'permission-blocked', at);
+            }
+        }
     };
 
     const deliver = (category: NotificationCategory, current: [string, NotificationCandidate][], policy: DeliveryPolicy,
@@ -61,43 +75,54 @@ export const createDispatcher = (workspaceId: Guid, settings: {
         }
     };
 
+    const settleClaims = async (category: NotificationCategory, claimed: [string, NotificationCandidate][], heldAtClaim: boolean) => {
+        const policy = policyFor(category);
+        if (!policy) return;
+        const at = new Date();
+        const recordHeld = (rows: [string, NotificationCandidate][], reason: HoldReason) =>
+            rows.forEach(([, candidate]) => settings.recordHeld(workspaceId, category, candidate, reason, at));
+        const current = claimed.filter(([, candidate]) => isCurrent(candidate));
+        if (heldAtClaim) {
+            // The claim already put these candidates in the quiet-hours summary bucket.
+            recordHeld(category === NotificationCategory.Opportunities ? current : claimed, 'quiet-hours');
+            return;
+        }
+        if (!current.length) return;
+        if (!hasPermission()) {
+            recordHeld(current, 'permission-blocked');
+            return;
+        }
+        if (isQuietTime(policy, at)) {
+            if (category === NotificationCategory.Opportunities) await holdOpportunityNotifications(id, current);
+            else await holdNotifications(id, category, current.length);
+            recordHeld(current, 'quiet-hours');
+            return;
+        }
+        deliver(category, current, policy, candidate => settings.record(workspaceId, category, candidate, at));
+    };
+
     const dispatch = async (category: NotificationCategory, batch: Map<string, NotificationCandidate>) => {
         if (!policyFor(category)) return;
         const active = activeCandidates(batch);
         if (!active.length) return;
+        if (!hasPermission()) return recordPermissionBlock(category, active);
         const result = category === NotificationCategory.Opportunities
             ? await claimOpportunityNotifications(id, active, () => isQuiet(category))
             : await claimNotifications(id, category, active.map(([key]) => key), () => isQuiet(category));
-        if (!result?.claimed.size) return;
+        if (result?.claimed.size) await settleClaims(category, active.filter(([key]) => result.claimed.has(key)), result.held);
+    };
 
-        const firedAt = new Date();
-        const record = (candidate: NotificationCandidate) => settings.record(workspaceId, category, candidate, firedAt);
-        const claimed = new Map([...batch].filter(([key]) => result.claimed.has(key)));
-        if (result.held) {
-            if (category === NotificationCategory.Opportunities) activeCandidates(claimed).forEach(([, candidate]) => record(candidate));
-            else claimed.forEach(record);
-            return;
-        }
-
-        const policy = policyFor(category);
-        const current = activeCandidates(claimed);
-        if (!policy || !current.length) return;
-        if (isQuietTime(policy, firedAt)) {
-            if (category === NotificationCategory.Opportunities) await holdOpportunityNotifications(id, current);
-            else await holdNotifications(id, category, current.length);
-            (category === NotificationCategory.Opportunities ? activeCandidates(new Map(current)) : current)
-                .forEach(([, candidate]) => record(candidate));
-            return;
-        }
-        deliver(category, current, policy, record);
+    const chargeAttempts = (batch: Map<string, NotificationCandidate>) => {
+        if (!hasPermission()) return;
+        for (const key of batch.keys()) attempted.add(key);
+        if (readCalmPreference().enabled) recordCalmSent(batch.size);
     };
 
     const flush = () => {
         timer = undefined;
         for (const [category, batch] of queued) {
             if (!policyFor(category)) continue;
-            for (const key of batch.keys()) attempted.add(key);
-            if (readCalmPreference().enabled) recordCalmSent(batch.size);
+            chargeAttempts(batch);
             void dispatch(category, batch);
         }
         queued.clear();
@@ -125,7 +150,7 @@ export const createDispatcher = (workspaceId: Guid, settings: {
     };
 
     const releaseHeld = async () => {
-        const canRelease = () => policyFor() !== undefined && !isQuiet();
+        const canRelease = () => hasPermission() && policyFor() !== undefined && !isQuiet();
         if (!canRelease()) return;
         const counts = await takeHeldNotifications(id, canRelease);
         if (!counts || !canRelease()) return;

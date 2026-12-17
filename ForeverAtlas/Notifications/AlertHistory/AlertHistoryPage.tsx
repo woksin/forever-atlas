@@ -16,6 +16,7 @@ import { useAccessibility } from '../../Design/AccessibilityContext';
 import { designText } from '../../Design/designText';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { BrowserNotificationContext } from '../BrowserNotificationContext';
+import { AlertDeliverySections } from '../AlertDelivery/AlertDeliverySections';
 import { NotificationCategory } from '../NotificationCategory';
 import { AcknowledgeAlertButton } from './Acknowledging/AcknowledgeAlertButton';
 import { AlertsInWorkspace, type FiredAlert } from './Listing/Listing';
@@ -148,7 +149,10 @@ export const AlertHistoryPage = () => {
             <h1 className='alert-history-heading'>{text.title}</h1>
             <p className='alert-history-secondary'>{text.intro}</p>
             {isFailed ? <Message severity='error' text={text.workspacesFailed} /> : selected
-                ? <History key={selected.id.toString()} workspaceId={selected.id} />
+                ? <>
+                    {!selected.isDemo && <AlertDeliverySections key={`delivery:${selected.id}`} workspaceId={selected.id} />}
+                    <History key={selected.id.toString()} workspaceId={selected.id} />
+                </>
                 : <p role='status'>{isLoading ? text.loadingWorkspaces : text.chooseWorkspace}</p>}
         </div>
     );

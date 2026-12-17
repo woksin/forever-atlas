@@ -11,7 +11,10 @@ using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 
 namespace ForeverAtlas.Notifications.AlertHistory.Recording;
 
-public record AlertKind(string Value) : ConceptAs<string>(Value);
+public record AlertKind(string Value) : ConceptAs<string>(Value)
+{
+    internal static bool IsValid(AlertKind? kind) => kind?.Value is "agenda" or "market-alerts" or "opportunities" or "undercuts" or "weekly-review";
+}
 
 public record AlertTitle(string Value) : ConceptAs<string>(Value);
 
@@ -65,7 +68,7 @@ public class RecordAlertFiredValidator : CommandValidator<RecordAlertFired>
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor<AlertKey>(command => command.Key).Must(key => key?.Value is { Length: <= 1024 } value && !string.IsNullOrWhiteSpace(value))
             .WithMessage("An alert key of up to 1024 characters is required.");
-        RuleFor<AlertKind>(command => command.Kind).Must(kind => kind?.Value is "agenda" or "market-alerts" or "opportunities" or "undercuts" or "weekly-review");
+        RuleFor<AlertKind>(command => command.Kind).Must(AlertKind.IsValid);
         RuleFor(command => command.Title == null ? null : command.Title.Value)
             .NotEmpty().MaximumLength(160)
             .OverridePropertyName(nameof(RecordAlertFired.Title));

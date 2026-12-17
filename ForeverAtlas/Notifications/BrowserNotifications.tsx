@@ -32,7 +32,7 @@ export const BrowserNotifications = ({ children }: { children: ReactNode }) => {
     return (
         <BrowserNotificationContext.Provider value={notifications}>
             {workspaceId && <GoalReachedRecorder key={`goals-reached:${workspaceId}`} workspaceId={workspaceId} />}
-            {workspaceId && notifications?.enabled && notifications.deliveryPolicy && (
+            {workspaceId && notifications?.collectCandidates && notifications.deliveryPolicy && (
                 <Sources key={workspaceId.toString()} workspaceId={workspaceId} categories={notifications.categories} />
             )}
             {children}
