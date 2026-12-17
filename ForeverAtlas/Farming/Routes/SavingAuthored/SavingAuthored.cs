@@ -7,6 +7,7 @@ using ForeverAtlas.Farming.Routes.ListingAuthored;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
+using FluentValidation;
 
 namespace ForeverAtlas.Farming.Routes.SavingAuthored;
 
@@ -42,6 +43,13 @@ public record SaveFarmRouteVersion(WorkspaceId WorkspaceId,
             return ValidationResult.Error("This route has reached its version limit. Save a new route instead.", [nameof(RouteId)]);
         return new FarmRouteVersionSaved(routeId, new(versionId, Definition.Normalized()), ExpectedCurrentVersionId);
     }
+}
+
+public class SaveFarmRouteVersionValidator : CommandValidator<SaveFarmRouteVersion>
+{
+    public SaveFarmRouteVersionValidator() => RuleFor(command => command.Definition)
+        .Must(definition => definition is null || definition.HasValidCreatureLevelRange())
+        .WithMessage("Enter both creature levels from 1 to 255, with the minimum no greater than the maximum, or leave both blank.");
 }
 
 [OwnedBy(EventOwnership.ViaSource)]

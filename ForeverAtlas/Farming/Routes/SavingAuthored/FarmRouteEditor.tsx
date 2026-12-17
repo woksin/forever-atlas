@@ -16,14 +16,24 @@ const requiredFields = ['name', 'gameBuild', 'start', 'end'] as const;
 const optionalFields = ['gear', 'spec', 'professions', 'prerequisites', 'riskNotes'] as const;
 const listFields = ['zones', 'waypoints'] as const;
 const integerFields = ['requiredLevel', 'lockoutCap', 'estimatedMinutes'] as const;
-const allFields = [...requiredFields, ...listFields, ...optionalFields, ...integerFields] as const;
+const creatureLevelFields = ['creatureLevelMin', 'creatureLevelMax'] as const;
+const allFields = [...requiredFields, ...listFields, ...optionalFields, ...integerFields, ...creatureLevelFields] as const;
 const candidateFields = ['source', 'measuredOn', 'copperPerHour', 'conditions'] as const;
 const maximum = { name: 80, gameBuild: 80, start: 160, end: 160, zones: 1620, waypoints: 8050, gear: 240, spec: 160,
     professions: 240, prerequisites: 500, riskNotes: 500, requiredLevel: 3, lockoutCap: 4, estimatedMinutes: 5,
+    creatureLevelMin: 3, creatureLevelMax: 3,
     source: 240, measuredOn: 10, copperPerHour: 16, conditions: 500 } as const;
 const lines = (value: string) => value.split('\n').map(line => line.trim()).filter(Boolean);
 const optional = (value: string) => value.trim() || undefined;
 const whole = (value: string) => value ? /^\d+$/.test(value) && Number.isSafeInteger(Number(value)) ? Number(value) : NaN : undefined;
+
+const creatureLevelRange = (lowest: string, highest: string) => {
+    if (!lowest && !highest) return {};
+    const minimum = whole(lowest) ?? NaN;
+    const maximum = whole(highest) ?? NaN;
+    if (!(minimum >= 1 && maximum <= 255) || minimum > maximum) return undefined;
+    return { creatureLevelMin: minimum, creatureLevelMax: maximum };
+};
 
 /** A visible label tied to a Components text area, with the required marker hidden from assistive technology. */
 const LabeledTextArea = ({ label, required, ...area }: { label: string; required?: boolean; value: string; disabled?: boolean; maxLength?: number;
@@ -63,6 +73,7 @@ export const FarmRouteEditor = withViewModel<FarmRouteEditorViewModel, Props>(Fa
         [key, String(draft?.definition.candidate?.[key] ?? '')])) as Record<typeof candidateFields[number], string>);
     const [candidate, setCandidate] = useState(Boolean(draft?.definition.candidate));
     const [invalid, setInvalid] = useState(false);
+    const [rangeInvalid, setRangeInvalid] = useState(false);
 
     const submit = async (event: FormEvent) => {
         event.preventDefault();
@@ -74,6 +85,11 @@ export const FarmRouteEditor = withViewModel<FarmRouteEditorViewModel, Props>(Fa
             return;
         }
         setInvalid(false);
+        const range = creatureLevelRange(values.creatureLevelMin, values.creatureLevelMax);
+        if (!range) {
+            setRangeInvalid(true);
+            return;
+        }
         command.workspaceId = workspaceId;
         command.routeId = routeId.toString();
         command.versionId = Guid.create();
@@ -82,7 +98,8 @@ export const FarmRouteEditor = withViewModel<FarmRouteEditorViewModel, Props>(Fa
             name: values.name.trim(), gameBuild: values.gameBuild.trim(), start: values.start.trim(), end: values.end.trim(), zones, waypoints,
             requiredLevel: whole(values.requiredLevel), gear: optional(values.gear), spec: optional(values.spec), professions: optional(values.professions),
             prerequisites: optional(values.prerequisites), lockoutCap: whole(values.lockoutCap), estimatedMinutes: whole(values.estimatedMinutes),
-            riskNotes: optional(values.riskNotes), candidate: candidate ? { source: candidateValues.source.trim(), measuredOn: candidateValues.measuredOn,
+            riskNotes: optional(values.riskNotes), ...range,
+            candidate: candidate ? { source: candidateValues.source.trim(), measuredOn: candidateValues.measuredOn,
                 copperPerHour: whole(candidateValues.copperPerHour), conditions: optional(candidateValues.conditions) } : undefined,
         };
         if (await runner.save(command, clear, common.saveFailed)) onClose();
@@ -97,8 +114,14 @@ export const FarmRouteEditor = withViewModel<FarmRouteEditorViewModel, Props>(Fa
                         onChange={next => setValues(previous => ({ ...previous, [key]: next }))} />
                     : <LabeledTextInput key={key} label={text[key]} autoFocus={key === 'name'} value={values[key]} disabled={runner.busy}
                         required={requiredFields.some(field => field === key)} maxLength={maximum[key]}
-                        inputMode={integerFields.some(field => field === key) ? 'numeric' : 'text'}
-                        onChange={next => setValues(previous => ({ ...previous, [key]: next }))} />)}
+                        inputMode={[...integerFields, ...creatureLevelFields].some(field => field === key) ? 'numeric' : 'text'}
+                        help={key === 'creatureLevelMin' && !rangeInvalid ? text.creatureLevelRangeHelp : undefined}
+                        error={key === 'creatureLevelMin' && rangeInvalid ? text.creatureLevelRangeHelp : undefined}
+                        invalid={key === 'creatureLevelMax' && rangeInvalid}
+                        onChange={next => {
+                            if (creatureLevelFields.some(field => field === key)) setRangeInvalid(false);
+                            setValues(previous => ({ ...previous, [key]: next }));
+                        }} />)}
             </div>
             <Checkbox label={text.candidate} checked={candidate} disabled={runner.busy} onChange={setCandidate} />
             {candidate && candidateFields.map(key => key === 'measuredOn'

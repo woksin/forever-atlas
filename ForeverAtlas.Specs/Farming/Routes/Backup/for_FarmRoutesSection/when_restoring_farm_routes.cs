@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ForeverAtlas.Farming.Routes.Backup;
+using ForeverAtlas.Farming.Routes.SavingAuthored;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Backup;
 
@@ -11,8 +12,8 @@ public class when_restoring_farm_routes : Specification
     const string RouteId = "0c0c0c0c-0000-4000-8000-000000000001";
     const string VersionId = "0c0c0c0c-0000-4000-8000-000000000002";
 
-    static string Route(string route, string version) =>
-        $$$"""[{"id":"{{{route}}}","currentVersionId":"{{{version}}}","versions":[{"id":"{{{version}}}","definition":{"name":"Loop","gameBuild":"1.15","start":"A","end":"B","zones":["Z"],"waypoints":[]}}]}]""";
+    static string Route(string route, string version, string rangeFields = "") =>
+        $$$"""[{"id":"{{{route}}}","currentVersionId":"{{{version}}}","versions":[{"id":"{{{version}}}","definition":{"name":"Loop","gameBuild":"1.15","start":"A","end":"B","zones":["Z"],"waypoints":[]{{{rangeFields}}}}}]}]""";
 
     static JsonElement Json(string text) => JsonDocument.Parse(text).RootElement;
 
@@ -28,6 +29,17 @@ public class when_restoring_farm_routes : Specification
 
     [Fact]
     public void should_restore_one_event_per_route() => Plan(Route(RouteId, VersionId)).Events.Count.ShouldEqual(1);
+
+    [Theory]
+    [InlineData("", null, null)]
+    [InlineData("\"creatureLevelMin\":1,\"creatureLevelMax\":255", 1, 255)]
+    public void should_restore_the_route_with_or_without_creature_levels(string rangeFields, int? minimum, int? maximum)
+    {
+        var fields = rangeFields.Length == 0 ? "" : "," + rangeFields;
+        var restored = (FarmRouteHistoryRestored)Plan(Route(RouteId, VersionId, fields)).Events.Single().Event;
+        var definition = restored.Route.Versions.Single().Definition;
+        (definition.CreatureLevelMin, definition.CreatureLevelMax).ShouldEqual((minimum, maximum));
+    }
 
     [Fact]
     public void should_not_write_a_route_the_destination_already_holds() =>
