@@ -956,6 +956,8 @@ Recap compares the selected range with the preceding equal-length range in the s
 
 These are recorded totals, not estimates for unobserved activity. Played time requires two usable `/played` readings within the range, and an open fixed-range view may need refreshing at week rollover for the ledger record. See [ADR 0154](decisions/0154-recap-comparisons-and-records.md).
 
+R4-08 (#223) adds a workspace-wide Personal bests panel: realized gold per active hour from ended, non-sample farm sessions; the largest counted sale after ledger reconciliation; the fastest completed level supported by consecutive `/played` level starts; and the highest recorded net gold in a finished ISO week in the selected time zone. Ties retain their own dates and source links. Demo workspaces are labeled, sample cash is excluded, and records dated after the last workspace Recap visit are marked new using browser-local storage. No new events or persisted read models.
+
 ## Character leveling ETA (B-341, ADR 0156)
 
 The character hub and Progression → Leveling show played-time and calendar-time ranges (with medians and separate sample counts) to the documented Forever level cap of 60. The estimate uses up to five recent completed-level intervals per clock: `/played` readings for played time and dated Forever Atlas or AutoBiographer level-ups for calendar time. Fewer than two usable intervals on a clock leaves it unestimated. No XP tables or partial-level adjustments. If the observed level contradicts the cap, the panel defaults to the next level and accepts a higher target for that view. English and Norwegian Bokmål.
@@ -1168,6 +1170,8 @@ Implemented, unverified. The Sell Advisor accepts default, class/subclass and it
 ## Weekly review (B-504)
 
 Recap now has an English/Bokmål Weekly review view. It compares placed intentions with available dated evidence, shows realized ledger net and top earners, and can copy eligible unmatched blocks from last week into this week's plan. Unlinked blocks and missing records are not treated as proof of completion or nonparticipation. The three private reflections are saved per ISO week, undoable, backed up and erased with the workspace; they are not copied into recap markdown, support bundles or advisor input. Demo disables both writes. See [ADR 0301](decisions/0301-recap-weekly-review.md). Browser behavior is unverified.
+
+R4-07 (#221): the optional Weekly review browser notification is off by default and unavailable in demo workspaces. While the app is open, it offers one digest for the most recent completed ISO week in the browser’s time zone, using recorded gold, observed levels and recorded activities. Clicking the digest opens that week in Recap. It follows the same quiet-hours and alert-history rules as other notifications. English and Norwegian Bokmål; desktop delivery is unverified in a browser.
 
 ## General merchant sightings (B-511)
 

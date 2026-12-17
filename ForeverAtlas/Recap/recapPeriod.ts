@@ -1,8 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { fillTemplate } from '../Localization/fillTemplate';
-import { RecapText } from './recapText';
+import { fillTemplate } from '../Localization/fillTemplate.ts';
+import type { RecapText } from './recapText';
 
 export interface RecapPeriod {
     label: string;
@@ -37,7 +37,7 @@ export const recapPeriod = (text: RecapText['period'], picked: string, today: st
     return { label: fillTemplate(text.isoWeek, { year, week: String(week).padStart(2, '0') }), start: monday, end: isoWeekEnd(monday), timeZone };
 };
 
-export const recapPreviousRange = ({ start, end }: RecapPeriod) => {
+export const recapPreviousRange = ({ start, end }: Pick<RecapPeriod, 'start' | 'end'>) => {
     const first = new Date(`${start}T00:00:00Z`);
     const dates = (+new Date(`${end}T00:00:00Z`) - +first) / millisecondsPerDay + 1;
     const previousStart = dateLabel(plusDays(first, -dates));

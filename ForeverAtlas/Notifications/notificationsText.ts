@@ -9,6 +9,7 @@ export const notificationsText = defineTranslations('en', {
         'market-alerts': 'Market alerts',
         'opportunities': 'Opportunities',
         'undercuts': 'Undercuts',
+        'weekly-review': 'Weekly review',
     } as Record<string, string>,
     history: {
         title: 'Alert history',
@@ -50,6 +51,7 @@ export const notificationsText = defineTranslations('en', {
             'market-alerts': '{count} Market alerts',
             'opportunities': '{count} Opportunity alerts',
             'undercuts': '{count} Undercut alerts',
+            'weekly-review': '{count} weekly reviews',
         },
         groupBody: 'Open Forever Atlas to review these alerts.',
         summaryTitle: 'Quiet hours ended',
@@ -119,6 +121,7 @@ export const notificationsText = defineTranslations('en', {
             'market-alerts': 'Markedsvarsler',
             'opportunities': 'Muligheter',
             'undercuts': 'Underbud',
+            'weekly-review': 'Ukegjennomgang',
         } as Record<string, string>,
         history: {
             title: 'Varselhistorikk',
@@ -160,6 +163,7 @@ export const notificationsText = defineTranslations('en', {
                 'market-alerts': '{count} markedsvarsler',
                 'opportunities': '{count} mulighetsvarsler',
                 'undercuts': '{count} varsler om underbud',
+                'weekly-review': '{count} ukegjennomganger',
             },
             groupBody: 'Åpne Forever Atlas for å se varslene.',
             summaryTitle: 'Stilleperioden er over',
