@@ -72,7 +72,7 @@ public class RecordAlertFiredValidator : CommandValidator<RecordAlertFired>
         RuleFor(command => command.Detail == null ? null : command.Detail.Value)
             .NotEmpty().MaximumLength(2048)
             .OverridePropertyName(nameof(RecordAlertFired.Detail));
-        RuleFor(command => command.CharacterId).NotEqual(CharacterId.NotSet);
+        RuleFor<CharacterId?>(command => command.CharacterId).NotEqual(CharacterId.NotSet);
         RuleFor(command => command.FiredAt).NotEqual(default(DateTimeOffset));
     }
 }
