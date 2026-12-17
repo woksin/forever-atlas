@@ -4,7 +4,7 @@ import { Button, Surface } from '@cratis/components/Common';
 import type { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
 import type { FarmSessionView } from '../../Sessions/Journal/Journal';
-import type { CharacterNames } from '../../useCharacterNames';
+import type { CharacterNames, CharacterOption } from '../../useCharacterNames';
 import { authoredRouteText } from '../authoredRouteText';
 import { FarmRouteSessionLink } from '../LinkingSession/FarmRouteSessionLink';
 import { FarmRouteFilePanel } from '../PreviewingFile/FarmRouteFilePanel';
@@ -17,11 +17,12 @@ interface Props {
     workspaceId: Guid;
     sessions: readonly FarmSessionView[];
     characters: CharacterNames;
+    xpCharacter?: CharacterOption;
 }
 
 type Draft = NonNullable<ComponentProps<typeof FarmRouteEditor>['draft']> & { versionId: Guid };
 
-export const AuthoredFarmRoutesPanel = ({ workspaceId, sessions, characters }: Props) => {
+export const AuthoredFarmRoutesPanel = ({ workspaceId, sessions, characters, xpCharacter }: Props) => {
     const heading = useId();
     const text = useTranslation(authoredRouteText);
     const [result] = AuthoredFarmRoutesInWorkspace.use({ workspaceId });
@@ -43,9 +44,10 @@ export const AuthoredFarmRoutesPanel = ({ workspaceId, sessions, characters }: P
             <FarmRouteFilePanel workspaceId={workspaceId} />
             {!routes.length && <p className='farm-routes__body farm-routes__body--muted'>{text.empty}</p>}
             <FarmRouteSessionLink workspaceId={workspaceId} sessions={sessions} routes={routes} characters={characters} />
-            {routes.map(route => <AuthoredRouteCard key={route.id.toString()} route={route} results={results} onEdit={version => setEditor({
-                routeId: route.id, versionId: version.id, currentVersionId: route.currentVersionId ?? undefined, definition: version.definition,
-            })} />)}
+            {routes.map(route => <AuthoredRouteCard key={route.id.toString()} route={route} results={results} xpCharacter={xpCharacter}
+                onEdit={version => setEditor({
+                    routeId: route.id, versionId: version.id, currentVersionId: route.currentVersionId ?? undefined, definition: version.definition,
+                })} />)}
         </QueryState>
     </section>;
 };

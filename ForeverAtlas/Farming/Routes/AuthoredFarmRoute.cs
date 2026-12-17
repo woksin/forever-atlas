@@ -18,12 +18,23 @@ public record FarmRouteDefinition(string Name, string GameBuild, string Start, s
     public const int MaximumZones = 20;
     public const int MaximumWaypoints = 50;
 
+    public int? CreatureLevelMin { get; init; }
+
+    public int? CreatureLevelMax { get; init; }
+
     internal bool IsValid() => RequiredText(Name, 80) && RequiredText(GameBuild, 80) && RequiredText(Start, 160) && RequiredText(End, 160) &&
         Zones is { Length: <= MaximumZones } && Zones.All(zone => RequiredText(zone, 80)) &&
         Waypoints is { Length: <= MaximumWaypoints } && Waypoints.All(point => RequiredText(point, 160)) && Zones.Length + Waypoints.Length > 0 &&
         RequiredLevel is null or > 0 and <= 255 && LockoutCap is null or > 0 and <= 1000 && EstimatedMinutes is null or > 0 and <= 10_080 &&
         OptionalText(Gear, 240) && OptionalText(Spec, 160) && OptionalText(Professions, 240) && OptionalText(Prerequisites, 500) &&
-        OptionalText(RiskNotes, 500) && (Candidate is null || Candidate.IsValid());
+        OptionalText(RiskNotes, 500) && (Candidate is null || Candidate.IsValid()) && HasValidCreatureLevelRange();
+
+    internal bool HasValidCreatureLevelRange() => (CreatureLevelMin, CreatureLevelMax) switch
+    {
+        (null, null) => true,
+        (>= 1 and <= 255, >= 1 and <= 255) => CreatureLevelMin <= CreatureLevelMax,
+        _ => false
+    };
 
     internal FarmRouteDefinition Normalized() => this with
     {

@@ -25,7 +25,7 @@ public record AuthoredFarmRouteBook(WorkspaceId Id, AuthoredFarmRoute[] Routes)
         current?.Find(restored.RouteId) is { } route ? Put(route with { CurrentVersionId = restored.VersionId }, current, context) : current;
 
     public static AuthoredFarmRouteBook Reduce(FarmRouteHistoryRestored restored, AuthoredFarmRouteBook? current, EventContext context) =>
-        Put(restored.Route, current, context);
+        Put(restored.ToAuthoredRoute(), current, context);
 
     public static AuthoredFarmRouteBook? Reduce(WorkspaceDeleted deleted, AuthoredFarmRouteBook? current) => null;
 

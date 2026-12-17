@@ -20,16 +20,20 @@ import '../../../Today/Advice/Current/ActivityViews.css';
 
 type WorkspaceHeadlineProps = { workspaceId: string; isDemo: boolean };
 
+type RouteHeadlineProps = WorkspaceHeadlineProps & {
+    characters: readonly CharacterOption[];
+    character?: CharacterOption;
+    onSelectCharacter: (id: string) => void;
+};
+
 /** The best route first: its gold per hour in large type and what it rests on. */
-export const RouteHeadline = ({ workspaceId, isDemo, characters }: WorkspaceHeadlineProps & { characters: readonly CharacterOption[] }) => {
-    const [characterId, setCharacterId] = useState('');
+export const RouteHeadline = ({ workspaceId, isDemo, characters, character, onSelectCharacter }: RouteHeadlineProps) => {
     const [chosen, setChosen] = useState<string>();
     const { routes: { headline: text } } = useTranslation(farmingText);
-    const character = characters.find(option => option.id === characterId);
 
     return (
         <>
-            {characters.length > 0 && <LabeledDropdown label={text.character} value={character?.id ?? ''} width='180px' onChange={setCharacterId}
+            {characters.length > 0 && <LabeledDropdown label={text.character} value={character?.id ?? ''} width='180px' onChange={onSelectCharacter}
                 options={[{ value: '', label: text.allCharacters }, ...characters.map(option => ({ value: option.id, label: option.name }))]} />}
             {character
                 ? <CharacterRouteHeadline key={character.id} workspaceId={workspaceId} isDemo={isDemo} characterId={character.id} />

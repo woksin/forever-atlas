@@ -4,10 +4,12 @@ import { Button, Surface } from '@cratis/components/Common';
 import { Chip } from '@cratis/components/Display';
 import { Metric, Money } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import type { CharacterOption } from '../../useCharacterNames';
 import { authoredRouteText } from '../authoredRouteText';
 import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { RouteDefinitionDetails, type AuthoredRoute, type AuthoredVersion, type RouteDefinition } from './RouteDefinitionDetails';
 import type { AuthoredFarmRoutes } from './ListingAuthored';
+import { classicRouteXp } from './classicRouteXp';
 import '../routes.css';
 
 const downloadRoute = (definition: RouteDefinition) => {
@@ -22,10 +24,11 @@ const downloadRoute = (definition: RouteDefinition) => {
 interface Props {
     route: AuthoredRoute;
     results: ReadonlyMap<string, AuthoredFarmRoutes['results'][number]>;
+    xpCharacter?: CharacterOption;
     onEdit: (version: AuthoredVersion) => void;
 }
 
-export const AuthoredRouteCard = ({ route, results, onEdit }: Props) => {
+export const AuthoredRouteCard = ({ route, results, xpCharacter, onEdit }: Props) => {
     const text = useTranslation(authoredRouteText);
     const format = useMessageFormat();
     const [selected, setSelected] = useState('');
@@ -33,6 +36,8 @@ export const AuthoredRouteCard = ({ route, results, onEdit }: Props) => {
     const version = route.versions.find(row => row.id.toString() === selected) ?? defaultVersion;
     if (!version || !defaultVersion) return null;
     const result = results.get(version.id.toString());
+    const { creatureLevelMin, creatureLevelMax } = version.definition;
+    const xp = text.xpStatus[classicRouteXp(xpCharacter?.level, creatureLevelMin, creatureLevelMax)];
 
     return <Surface className='farm-routes__card'>
         <div className='farm-routes__stack farm-routes__stack--card'>
@@ -43,6 +48,9 @@ export const AuthoredRouteCard = ({ route, results, onEdit }: Props) => {
             </div>
             <LabeledDropdown label={text.version} value={version.id.toString()} onChange={setSelected}
                 options={route.versions.map((row, index) => ({ value: row.id.toString(), label: format.fill(text.versionLabel, { number: index + 1, build: row.definition.gameBuild }) }))} />
+            <p className='farm-routes__body'>{xpCharacter
+                ? format.fill(text.xpForCharacter, { character: xpCharacter.name, status: xp })
+                : format.fill(text.xpWithoutCharacter, { status: xp })}</p>
             <RouteDefinitionDetails definition={version.definition} />
             <div>
                 <h6 className='farm-routes__label'>{text.measured}</h6>

@@ -122,7 +122,7 @@ public sealed class FarmRoutesSection(IReadModels models) : IWorkspaceBackupSect
         foreach (var route in routes)
         {
             if (!routeIds.Add(route.Id) || route.Versions.Any(version => !versionIds.Add(version.Id))) return Refused($"A farm route entry {Invalid}");
-            events.Add(new(context.Workspace, new FarmRouteHistoryRestored(route.Normalized())));
+            events.Add(new(context.Workspace, FarmRouteHistoryRestored.From(route.Normalized())));
             foreach (var version in route.Versions) published[version.Id.ToString("D")] = route.Id.ToString("D");
         }
 
