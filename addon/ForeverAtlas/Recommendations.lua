@@ -266,7 +266,7 @@ local function readCache(key, raw, validateCache, scopeProblem)
         if raw ~= nil then
             local value = ns.Value(raw, "table")
             local empty = value and getmetatable(value) == nil and next(value) == "schema" and next(value, "schema") == nil
-                and ns.Integer(value.schema, 1, 1)
+                and ns.Integer(value.schema, 1, key == "tooltipPrices" and 2147483647 or 1)
             if not empty then
                 local ok, validated = pcall(validateCache, raw)
                 if ok then data = validated end
@@ -476,7 +476,20 @@ function ns.AgendaForDue(characterKey)
 end
 
 local tooltipPriceHeader = { schema = true, scope = true, generatedAt = true, expiresAt = true, freshForSeconds = true, items = true, lastTrades = true }
-local tooltipPriceKeys = { itemId = true, copper = true, observedAt = true, source = true, scans = true, days = true, warmingUp = true }
+local tooltipPriceKeys = { itemId = true, copper = true, observedAt = true, source = true, scans = true, days = true, warmingUp = true,
+    bestUse = true }
+local tooltipBestUseKeys = { kind = true, recipeName = true, gainCopper = true }
+
+local function tooltipBestUse(value)
+    local use = shape(value, tooltipBestUseKeys)
+    local kind = use and ns.Value(use.kind, "string")
+    if kind == "craft" and connectorText(use.recipeName, 120) and ns.Integer(use.gainCopper, 1, 9007199254740991) then
+        return use
+    end
+    if (kind == "keep-for-goal" or kind == "vendor" or kind == "sell") and use.recipeName == nil and use.gainCopper == nil then
+        return use
+    end
+end
 local lastTradeKeys = { itemId = true, unitCopper = true, kind = true, recordedAt = true }
 local tooltipPricesById, lastTradesById
 
@@ -497,7 +510,7 @@ end
 
 local function validateTooltipPrices(raw)
     local data = shape(raw, tooltipPriceHeader)
-    if not data or not ns.Integer(data.schema, 1, 1) or not validateConnectorHeader(data) then return end
+    if not data or not ns.Integer(data.schema, 1, 2147483647) or not validateConnectorHeader(data) then return end
     local freshness = ns.Integer(data.freshForSeconds, 0, 8 * 3600)
     if not freshness or freshness % 3600 ~= 0 then return end
     local index = {}
@@ -523,7 +536,10 @@ rawTooltipPrices = nil
 
 function ns.CachedTooltipPrice(itemId)
     local data = readTooltipPrices()
-    if data and tooltipPricesById then return tooltipPricesById[itemId], data.freshForSeconds end
+    if not data then return end
+    local row = tooltipPricesById[itemId]
+    local use = row and data.schema >= 2 and tooltipBestUse(row.bestUse)
+    return row, data.freshForSeconds, use, data.generatedAt
 end
 
 function ns.CachedLastTrade(itemId)

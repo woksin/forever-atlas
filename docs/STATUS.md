@@ -97,7 +97,7 @@ The Connector can read explicitly mapped per-character Details! candidate files 
 
 ## Addon market price tooltips (B-497)
 
-Inventory exports a private, capped cache for the selected character's market. The Connector writes it for manual reload; an optional addon line shows observed ask, age, source and scan depth, and greys out stale asks. No demo prices are exported. Live Forever behavior is unverified. See [ADR 0302](decisions/0302-addon-tooltip-prices.md).
+Inventory exports a private, capped cache for the selected character's market. The Connector writes it for manual reload; an optional addon line shows observed ask, age, source and scan depth, and greys out stale asks. Schema 2 can add one best-use verdict and export age for held items; schema 1 still shows prices. A craft gain is extra copper per held unit over selling and is omitted if the comparison is unknown. The tooltip can differ from the web verdict because it uses only eligible scans owned by the workspace, not shared, third-party or demo prices. Real-client verification on WoW Forever is pending. See [ADR 0302](decisions/0302-addon-tooltip-prices.md).
 ## Vendor shopping run (B-503)
 
 Inventory → Vendor run groups a character's known restock shortfalls and unchecked saved Workshop purchases by observed merchant, with estimated coin totals and temporary checkboxes. It puts mapped stops in known faction capitals first, then picks the nearest stop on each map; unmapped vendors stay on the checklist but not in the TomTom export. The demo shows fictional offers and cannot export a route. Browser, live Forever merchant and map APIs are unverified. See [ADR 0303](decisions/0303-vendor-shopping-run.md).

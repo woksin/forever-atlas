@@ -153,7 +153,9 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
     internal static Guid? ReadScope(string lua, string binding)
     {
         lua = UnwrapChecklist(lua, binding);
-        if (lua.TrimEnd() == $"{binding} = {{ schema = 1 }}") return null;
+        var trimmed = lua.TrimEnd();
+        if (trimmed == $"{binding} = {{ schema = 1 }}" ||
+            (binding == "ForeverAtlasTooltipPrices" && trimmed == "ForeverAtlasTooltipPrices = { schema = 2 }")) return null;
         var parsed = LuaDataParser.Parse(lua, LuaParseLimits.Default);
         if (parsed is { Error: null, Values.Count: 1 } && parsed.Values.GetValueOrDefault(binding) is LuaTable table &&
             ReadWorkspaceId(UniqueField(table, "scope")) is { } workspace) return workspace;
