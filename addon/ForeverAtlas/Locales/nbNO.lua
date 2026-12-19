@@ -342,6 +342,10 @@ ns.L.tooltipPrices = {
     sources = { ["own-scan"] = "egen skanning" },
     scan = "%d skanning", scans = "%d skanninger", day = "%d dag", days = "%d dager",
     depth = "%s over %s", warming = "varmer opp · %s",
+    bestUse = {
+        craft = "Beste bruk: lag %s (+%s) · %s", ["keep-for-goal"] = "Beste bruk: behold til mål · %s",
+        vendor = "Beste bruk: selg til forhandler · %s", sell = "Beste bruk: selg · %s",
+    },
 }
 ns.L.tooltipLastTrade = {
     option = "Du solgte eller kjøpte sist",

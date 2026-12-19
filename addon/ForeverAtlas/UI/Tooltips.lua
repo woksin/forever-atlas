@@ -250,9 +250,18 @@ local function appendCacheNeeds(lines, itemId)
     end
 end
 
+local function appendBestUse(tooltip, use, age)
+    if not use then return end
+    local text = L.tooltipPrices.bestUse
+    local since = ns.RelativeAge(age)
+    local line = use.kind == "craft" and string.format(text.craft, use.recipeName, ns.Copper(use.gainCopper), since)
+        or string.format(text[use.kind], since)
+    ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true)
+end
+
 local function appendTooltipPrice(tooltip, itemId)
     if not allowed("tooltipPrices") then return end
-    local row, freshness = ns.CachedTooltipPrice(itemId)
+    local row, freshness, use, generatedAt = ns.CachedTooltipPrice(itemId)
     if not row then return end
     local now = ns.Integer(ns.Read(time, "number"), 1, 253402300799)
     if not now or row.observedAt > now then return end
@@ -270,6 +279,7 @@ local function appendTooltipPrice(tooltip, itemId)
     else
         ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true)
     end
+    appendBestUse(tooltip, use, now - generatedAt)
 end
 
 local function appendLastTrade(lines, itemId)

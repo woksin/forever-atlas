@@ -32,7 +32,7 @@ internal static class ItemUses
     /// Selling the output, less the other reagents at their cheapest known acquisition cost, spread over the held reagent's quantity
     /// per craft (integer division, truncated toward zero). Unavailable when the output price or any other reagent cost is unknown.
     /// </summary>
-    internal static ItemUse Craft(int itemId, CatalogRecipe recipe, PriceBook prices, long held)
+    internal static ItemUse Craft(int itemId, CatalogRecipe recipe, PriceBook prices, long held, Func<int, long?>? reagentCost = null)
     {
         var output = recipe.Output;
         var outputName = recipe.IsObserved ? $"item #{output.ItemId}" : SyntheticCatalog.ItemLabel(output.ItemId);
@@ -52,7 +52,8 @@ internal static class ItemUses
         {
             foreach (var reagent in recipe.Reagents.Where(reagent => reagent.ItemId != itemId))
             {
-                if (prices.Acquisition(reagent.ItemId).Copper is not { } cost)
+                var acquisition = reagentCost is null ? prices.Acquisition(reagent.ItemId).Copper : reagentCost(reagent.ItemId);
+                if (acquisition is not { } cost)
                 {
                     return Missing($"No cost is known for the other reagent item #{reagent.ItemId}.");
                 }

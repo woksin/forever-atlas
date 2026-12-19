@@ -32,8 +32,13 @@ if (entries.length !== expected.size || !entries.every(entry => expected.delete(
 }
 
 execFileSync('unzip', ['-tq', path], { env, stdio: 'inherit' });
+const tooltipPrices = 'ForeverAtlas/Generated/TooltipPrices.lua';
+const emptyTooltipPrices = 'ForeverAtlasTooltipPrices = { schema = 2 }\n';
 for (const entry of entries) {
     const archived = execFileSync('unzip', ['-p', path, entry], { env });
+    if (entry === tooltipPrices && archived.toString('utf8') !== emptyTooltipPrices) {
+        throw new Error('The packaged tooltip cache must be an empty schema-2 fallback.');
+    }
     if (!readFileSync(new URL(entry, source)).equals(archived)) {
         throw new Error(`Addon ZIP entry differs from source: ${entry}`);
     }
