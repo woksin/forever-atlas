@@ -1,0 +1,58 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const rhythmText = defineTranslations('en', {
+    title: 'Rhythm',
+    character: 'Character',
+    allCharacters: 'All characters',
+    empty: 'No retained play receipts in the past year. Import SavedVariables after logging out or reloading the game UI.',
+    coverage: 'Retained receipts since {date}: {count}. The addon limits how many receipts it exports.',
+    localTime: 'Times use your browser’s time zone ({zone}). Minutes measure elapsed session time, including any idle time.',
+    calendar: 'Play time by day · past 365 days',
+    calendarSummary: 'Stronger shading shows more recorded minutes. No recorded time does not mean no play. Coin change, XP and deaths are shown on the day each receipt ended, when reported.',
+    weekOf: 'Week of',
+    coin: 'Coin change',
+    copper: '{value} c',
+    xp: 'XP',
+    deaths: 'Deaths',
+    minutes: 'Minutes',
+    minutesValue: '{value} min',
+    week: 'Play time by hour of the week',
+    weekSummary: 'Stronger shading shows more recorded minutes. A circle marks hours with a rate from at least 3 receipts with coin data. Each receipt contributes its whole-session rate to the hours it touches.',
+    weekday: 'Day',
+    hour: 'Hour starting at',
+    median: 'Median coin per hour',
+    rate: '{value} g/h',
+    bestEvening: 'Your best evening',
+    bestSlot: '{day} at {hour} · {rate} median',
+    noRate: 'Not enough receipts with coin data for a rate.',
+}, {
+    nb: {
+        title: 'Spillerytme',
+        character: 'Figur',
+        allCharacters: 'Alle figurer',
+        empty: 'Ingen bevarte spilløktskvitteringer det siste året. Importer SavedVariables etter utlogging eller ny innlasting av spillgrensesnittet.',
+        coverage: 'Bevarte kvitteringer siden {date}: {count}. Tillegget begrenser hvor mange kvitteringer det eksporterer.',
+        localTime: 'Tidspunktene følger nettleserens tidssone ({zone}). Minuttene viser hvor lenge øktene varte, inkludert eventuell inaktivitet.',
+        calendar: 'Spilletid per dag · siste 365 dager',
+        calendarSummary: 'Sterkere farge viser flere registrerte minutter. Manglende registrering betyr ikke at du ikke spilte. Endring i penger, XP og dødsfall vises på dagen økten sluttet, når de er registrert.',
+        weekOf: 'Uke fra',
+        coin: 'Endring i penger',
+        copper: '{value} k',
+        xp: 'XP',
+        deaths: 'Dødsfall',
+        minutes: 'Minutter',
+        minutesValue: '{value} min',
+        week: 'Spilletid etter ukedag og time',
+        weekSummary: 'Sterkere farge viser flere registrerte minutter. En sirkel markerer timer med en rate basert på minst 3 kvitteringer med pengedata. Hver kvittering bidrar med raten for hele økten i timene den overlapper.'
+        weekday: 'Ukedag',
+        hour: 'Time fra kl.',
+        median: 'Median for penger per time',
+        rate: '{value} g/t',
+        bestEvening: 'Din beste kveld',
+        bestSlot: '{day} kl. {hour} · median {rate}',
+        noRate: 'For få kvitteringer med pengedata til å beregne en rate.',
+    },
+});
