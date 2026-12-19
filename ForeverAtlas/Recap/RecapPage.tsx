@@ -43,6 +43,8 @@ import { ChapterPanel } from './Chapter/ChapterPanel';
 import { FeatsPanel } from './Feats/FeatsPanel';
 import { featsText } from './Feats/featsText';
 import { GainsPanel } from './Gains/GainsPanel';
+import { RhythmPanel } from './Rhythm/RhythmPanel';
+import { rhythmText } from './Rhythm/rhythmText';
 import { ScorecardPanel } from './Scorecard/ScorecardPanel';
 import { ScreenshotIndexPanel } from './Screenshots/ScreenshotIndexPanel';
 import { formatRange } from '../Design/evidence';
@@ -199,6 +201,7 @@ enum RecapMode {
     Recap,
     Weekly,
     Feats,
+    Rhythm,
 }
 
 export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek = '', initialZone = browserZone, previousVisit }: {
@@ -208,11 +211,13 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek
     const { page, period: periodText } = useTranslation(recapText);
     const reviewText = useTranslation(weeklyReviewText);
     const featText = useTranslation(featsText);
+    const rhythm = useTranslation(rhythmText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const fieldId = useId();
     const [mode, setMode] = useState(reviewWeek ? RecapMode.Weekly : RecapMode.Recap);
     const weekly = mode === RecapMode.Weekly;
     const feats = mode === RecapMode.Feats;
+    const showRhythm = mode === RecapMode.Rhythm;
     const [picked, setPicked] = useState(reviewWeek);
     const [timeZone, setTimeZone] = useState(initialZone);
     const zoneOk = isValidZone(timeZone);
@@ -221,16 +226,21 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek
     const invalidDate = zoneOk && !period;
     const currentWeek = weekly && zoneOk ? recapPeriod(periodText, today, today, timeZone) : undefined;
     const previousWeek = currentWeek && recapPreviousRange(currentWeek);
+    const modes = [
+        { value: RecapMode.Recap, label: reviewText.recap },
+        { value: RecapMode.Weekly, label: reviewText.review },
+        { value: RecapMode.Feats, label: featText.title },
+        { value: RecapMode.Rhythm, label: rhythm.title },
+    ];
     return (
         <>
             {isDemo && !feats && <div role='alert'><Message severity='info' text={page.demo} live={false} /></div>}
             {!copyOnly && <div className='recap-mode'>
-                <Button aria-pressed={mode === RecapMode.Recap} variant={mode === RecapMode.Recap ? 'solid' : 'outline'} onClick={() => setMode(RecapMode.Recap)}>{reviewText.recap}</Button>
-                <Button aria-pressed={weekly} variant={weekly ? 'solid' : 'outline'} onClick={() => setMode(RecapMode.Weekly)}>{reviewText.review}</Button>
-                <Button aria-pressed={feats} variant={feats ? 'solid' : 'outline'} onClick={() => setMode(RecapMode.Feats)}>{featText.title}</Button>
+                {modes.map(({ value, label }) => <Button key={value} aria-pressed={mode === value} variant={mode === value ? 'solid' : 'outline'}
+                    onClick={() => setMode(value)}>{label}</Button>)}
             </div>}
             {weekly && <p className='recap-text'>{reviewText.intro}</p>}
-            <div className='recap-filters'>
+            {!showRhythm && <div className='recap-filters'>
                 {!feats && <div className='recap-field'>
                     <label htmlFor={`${fieldId}-date`}>{weekly ? reviewText.date : page.dateLabel}</label>
                     <input id={`${fieldId}-date`} autoFocus={copyOnly} type='date' max={today} value={picked || (weekly ? today : '')} onChange={event => setPicked(event.target.value)}
@@ -247,10 +257,11 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek
                     <Button variant='ghost' className='recap-filter-button' onClick={() => setPicked(today)}>{reviewText.currentWeek}</Button>
                     <Button variant='ghost' className='recap-filter-button' onClick={() => setPicked(previousWeek.start)}>{reviewText.lastWeek}</Button>
                 </>}
-                {!weekly && !feats && picked && <Button variant='ghost' className='recap-filter-button' onClick={() => setPicked('')}>{page.useLast7Days}</Button>}
-            </div>
+                {mode === RecapMode.Recap && picked && <Button variant='ghost' className='recap-filter-button' onClick={() => setPicked('')}>{page.useLast7Days}</Button>}
+            </div>}
             {feats && zoneOk && <FeatsPanel workspaceId={workspaceId} timeZoneId={timeZone} now={now} previousVisit={previousVisit} />}
-            {!feats && period && <>
+            {showRhythm && <RhythmPanel workspaceId={workspaceId} now={now} />}
+            {!feats && !showRhythm && period && <>
                 <p role='status' className='recap-text'>{fillTemplate(page.range, { label: period.label, range: formatRange(period.start, period.end, locale), timeZone: period.timeZone })}</p>
                 {weekly ? <WeeklyReviewPanel key={`${period.start}/${period.timeZone}`} workspaceId={workspaceId} period={period} isDemo={isDemo}
                     canCarry={period.start === previousWeek?.start} />
