@@ -25,6 +25,9 @@ using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Profile;
 using ForeverAtlas.Inventory.Restock.Profile.History;
 using ForeverAtlas.Inventory.Restock.Undoing;
+using ForeverAtlas.Notifications.AlertDelivery.Recording;
+using ForeverAtlas.Notifications.AlertHistory;
+using ForeverAtlas.Notifications.AlertHistory.Recording;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Watchlist;
 using ForeverAtlas.Market.Watchlist.Groups;
@@ -138,9 +141,12 @@ public class when_only_history_identifies_removed_items : Specification
         var watch = WatchlistEntryId.For(workspace, market, itemId);
         var groups = WatchlistGroupsId.For(workspace);
         var group = Guid.NewGuid();
+        var alert = new AlertId(Guid.NewGuid());
 
-        // No character or workspace indexes: these item streams have to come from retained history.
-        scenario.Given.ForEventSource(workspace).Events(new WorkspaceCreated(new("Fixture"), false));
+        scenario.Given.ForEventSource(workspace).Events(new WorkspaceCreated(new("Fixture"), false), new WorkspaceAlertIndexed(alert));
+        scenario.Given.ForEventSource(alert).Events(new AlertHeldBack(workspace, new("reminder:fixture"), "agenda", "quiet-hours",
+            DateTimeOffset.UnixEpoch, "Reminder due", "Craft"));
+        // Other items have no character or workspace indexes and have to come from retained history.
         scenario.Given.ForEventSource(rule).Events(
             new MailRoutingRuleDefined(workspace, "Cloth", MailRoutingMatch.ItemList, [itemId], null, character, 0, 0),
             new MailRoutingRuleRemoved());
@@ -164,6 +170,7 @@ public class when_only_history_identifies_removed_items : Specification
 
         return
         [
+            (alert, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, AlertRemovedWithWorkspace>(alert)),
             (rule, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, MailRoutingRuleRemovedWithWorkspace>(rule)),
             (block, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, WeekBlockRemovedWithWorkspace>(block)),
             (reminder, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, ReminderRemovedWithWorkspace>(reminder)),

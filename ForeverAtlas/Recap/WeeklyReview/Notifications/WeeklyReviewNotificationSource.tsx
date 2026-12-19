@@ -82,8 +82,6 @@ const PendingReviewWeek = ({ workspaceId, week, today, timeZoneId }: {
 /** Mounted only for an opted-in non-demo workspace with Weekly review enabled. */
 export const WeeklyReviewNotificationSource = ({ workspaceId }: { workspaceId: Guid }) => {
     const now = useNow();
-    const permission = useContext(BrowserNotificationContext)?.permission;
-    if (permission !== 'granted') return null;
     const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone;
     const today = dateInZone(now, timeZoneId);
     const week = lastEndedReviewWeek(today);
