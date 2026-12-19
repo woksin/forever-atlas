@@ -46,7 +46,7 @@ export const rhythmText = defineTranslations('en', {
         minutes: 'Minutter',
         minutesValue: '{value} min',
         week: 'Spilletid etter ukedag og time',
-        weekSummary: 'Sterkere farge viser flere registrerte minutter. En sirkel markerer timer med en rate basert på minst 3 kvitteringer med pengedata. Hver kvittering bidrar med raten for hele økten i timene den overlapper.'
+        weekSummary: 'Sterkere farge viser flere registrerte minutter. En sirkel markerer timer med en rate basert på minst 3 kvitteringer med pengedata. Hver kvittering bidrar med raten for hele økten i timene den overlapper.',
         weekday: 'Ukedag',
         hour: 'Time fra kl.',
         median: 'Median for penger per time',
