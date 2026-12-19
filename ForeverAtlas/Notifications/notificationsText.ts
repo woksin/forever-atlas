@@ -13,7 +13,7 @@ export const notificationsText = defineTranslations('en', {
     } as Record<string, string>,
     deliveryLog: {
         title: 'Delivery log',
-        intro: 'Shown means the browser accepted the notification, not that you saw it. Older entries may also include alerts held during quiet hours.',
+        intro: 'Shown normally means the browser accepted the notification, not that you saw it. Quiet-hours alerts without a matching hold record can also appear as shown.',
         shown: 'Shown',
         quiet: 'Held (quiet hours)',
         blocked: 'Blocked (browser permission)',
@@ -138,7 +138,7 @@ export const notificationsText = defineTranslations('en', {
         } as Record<string, string>,
         deliveryLog: {
             title: 'Leveringslogg',
-            intro: 'Vist betyr at nettleseren tok imot varselet, ikke at du så det. Eldre oppføringer kan også omfatte varsler som ble holdt tilbake i stilleperioden.',
+            intro: 'Vist betyr vanligvis at nettleseren tok imot varselet, ikke at du så det. Varsler som ble holdt tilbake i stilleperioden kan også stå som vist hvis tilbakeholdingen ikke ble registrert.',
             shown: 'Vist',
             quiet: 'Holdt tilbake (stilleperiode)',
             blocked: 'Blokkert (nettlesertillatelse)',

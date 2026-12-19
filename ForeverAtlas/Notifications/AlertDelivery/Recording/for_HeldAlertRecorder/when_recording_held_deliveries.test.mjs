@@ -13,27 +13,29 @@ const recorderFor = (...results) => {
     const failed = [];
     const sent = [];
     const command = { async execute() {
-        sent.push([this.workspaceId.toString(), this.key, this.reason, this.at]);
+        sent.push([this.workspaceId.toString(), this.kind, this.key, this.reason, this.at]);
         return results.shift() ?? success;
     } };
     return { recorder: new HeldAlertRecorder(command, id => failed.push(id)), sent, failed };
 };
 
-test('records once per workspace, candidate, reason, and local day without coalescing different outcomes', async () => {
+test('records once per workspace, kind, candidate, reason, and local day without coalescing different outcomes', async () => {
     const { recorder, sent } = recorderFor();
     const otherWorkspace = { toString: () => 'other' };
     await Promise.all([
         recorder.record(workspace, 'agenda', candidate, 'quiet-hours', today),
         recorder.record(workspace, 'agenda', candidate, 'quiet-hours', today),
         recorder.record(workspace, 'agenda', candidate, 'permission-blocked', today),
+        recorder.record(workspace, 'undercuts', candidate, 'quiet-hours', today),
         recorder.record(otherWorkspace, 'agenda', candidate, 'quiet-hours', today),
         recorder.record(workspace, 'agenda', candidate, 'quiet-hours', tomorrow),
     ]);
     assert.deepEqual(sent, [
-        ['workspace', candidate.key, 'quiet-hours', today],
-        ['workspace', candidate.key, 'permission-blocked', today],
-        ['other', candidate.key, 'quiet-hours', today],
-        ['workspace', candidate.key, 'quiet-hours', tomorrow],
+        ['workspace', 'agenda', candidate.key, 'quiet-hours', today],
+        ['workspace', 'agenda', candidate.key, 'permission-blocked', today],
+        ['workspace', 'undercuts', candidate.key, 'quiet-hours', today],
+        ['other', 'agenda', candidate.key, 'quiet-hours', today],
+        ['workspace', 'agenda', candidate.key, 'quiet-hours', tomorrow],
     ]);
 });
 

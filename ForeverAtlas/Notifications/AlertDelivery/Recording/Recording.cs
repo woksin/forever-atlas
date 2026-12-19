@@ -39,12 +39,12 @@ public record RecordAlertHeldBack(
 
     DateTimeOffset LocalAt() => At.ToOffset(TimeSpan.FromMinutes(LocalOffsetMinutes));
 
-    public EventSourceId GetEventSourceId() => WorkspaceId is not null && Key?.Value is not null && Reason?.Value is not null && IsValidOffset(At, LocalOffsetMinutes)
+    public EventSourceId GetEventSourceId() => WorkspaceId is not null && Key?.Value is not null && Kind?.Value is not null && Reason?.Value is not null && IsValidOffset(At, LocalOffsetMinutes)
         ? IdForDay()
         : EventSourceId.Unspecified;
 
     AlertId IdForDay() => new(ObservationIdentifier.For("browser-alert-held-back", WorkspaceId,
-        Key.Value, Reason.Value, FormattableString.Invariant($"{LocalAt():yyyy-MM-dd}")));
+        Key.Value, Kind.Value, Reason.Value, FormattableString.Invariant($"{LocalAt():yyyy-MM-dd}")));
 
     public Result<IEnumerable<EventForEventSourceId>, ValidationResult> Handle(
         AlertDeliveryLog? existing, [LookUpBy(nameof(WorkspaceId))] WorkspaceContents? workspace)

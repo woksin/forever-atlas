@@ -1,20 +1,23 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Guid } from '@cratis/fundamentals';
+import type { Guid } from '@cratis/fundamentals';
 import type { HoldReason } from './AlertDelivery/Recording/HeldAlertRecorder';
-import { DeliveryText, showCategoryGroup, showDesktopNotification, showQuietSummary } from './Delivery/deliveryMessages';
+import { type DeliveryText, showCategoryGroup, showDesktopNotification, showQuietSummary } from './Delivery/deliveryMessages';
 import { isQuietTime } from './Delivery/isQuietTime';
-import { diagnoseTestNotification, TestNotificationReport } from './Delivery/testNotification';
-import { DeliveryPolicy, groupingThreshold } from './Delivery/Preferences/DeliveryPolicy';
+import { diagnoseTestNotification, type TestNotificationReport } from './Delivery/testNotification';
+import { type DeliveryPolicy, groupingThreshold } from './Delivery/Preferences/DeliveryPolicy';
 import { calmAlertAllowance } from '../Today/Calm/calmToday';
 import { calmSentToday, readCalmPreference, recordCalmSent } from '../Today/Calm/calmTodayPreferences';
-import { NotificationCandidate } from './NotificationCandidate';
+import type { NotificationCandidate } from './NotificationCandidate';
 import { NotificationCategory } from './NotificationCategory';
 import { browserPermission, isCategoryEnabled, isOptedIn } from './browserNotificationPreferences';
 import { claimNotifications, claimOpportunityNotifications, holdNotifications, holdOpportunityNotifications, isNotificationClaimed, notificationHistoryKey, readLegacyAgendaHistory, takeHeldNotifications } from './notificationHistory';
 
 type QueuedNotification = NotificationCandidate & { queueScope: string | undefined };
+
+export const notificationWorkspaceId = (workspace?: { isDemo: boolean; id: Guid } | null) =>
+    workspace?.isDemo === false ? workspace.id.toString() : undefined;
 
 const dispatchWindowMs = 250;
 const isCurrent = (candidate: NotificationCandidate) => candidate.opportunity
@@ -76,29 +79,35 @@ export const createDispatcher = (workspaceId: Guid, settings: {
     };
 
     const settleClaims = async (category: NotificationCategory, claimed: [string, NotificationCandidate][], heldAtClaim: boolean) => {
-        const policy = policyFor(category);
-        if (!policy) return;
         const at = new Date();
-        const recordHeld = (rows: [string, NotificationCandidate][], reason: HoldReason) =>
-            rows.forEach(([, candidate]) => settings.recordHeld(workspaceId, category, candidate, reason, at));
-        const current = claimed.filter(([, candidate]) => isCurrent(candidate));
+        const record = (candidate: NotificationCandidate) => settings.record(workspaceId, category, candidate, at);
+        const recordQuiet = (rows: [string, NotificationCandidate][]) => {
+            const active = category === NotificationCategory.Opportunities ? rows.filter(([, candidate]) => isCurrent(candidate)) : rows;
+            for (const [, candidate] of active) {
+                // Keep the original Alert History entry (including its character) as well as the delivery outcome.
+                record(candidate);
+                settings.recordHeld(workspaceId, category, candidate, 'quiet-hours', at);
+            }
+        };
         if (heldAtClaim) {
             // The claim already put these candidates in the quiet-hours summary bucket.
-            recordHeld(category === NotificationCategory.Opportunities ? current : claimed, 'quiet-hours');
+            recordQuiet(claimed);
             return;
         }
-        if (!current.length) return;
+        const policy = policyFor(category);
+        const current = claimed.filter(([, candidate]) => isCurrent(candidate));
+        if (!policy || !current.length) return;
         if (!hasPermission()) {
-            recordHeld(current, 'permission-blocked');
+            current.forEach(([, candidate]) => settings.recordHeld(workspaceId, category, candidate, 'permission-blocked', at));
             return;
         }
         if (isQuietTime(policy, at)) {
             if (category === NotificationCategory.Opportunities) await holdOpportunityNotifications(id, current);
             else await holdNotifications(id, category, current.length);
-            recordHeld(current, 'quiet-hours');
+            recordQuiet(current);
             return;
         }
-        deliver(category, current, policy, candidate => settings.record(workspaceId, category, candidate, at));
+        deliver(category, current, policy, record);
     };
 
     const dispatch = async (category: NotificationCategory, batch: Map<string, NotificationCandidate>) => {

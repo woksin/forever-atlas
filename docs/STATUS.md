@@ -37,7 +37,7 @@ CI does not verify, so the notes below mark as unverified:
 
 ## Notification delivery log (R4-09, B-565 partial)
 
-Alerts groups browser notification outcomes for the selected workspace by local day: shown (accepted by the browser), held for quiet hours, or blocked by browser permission. Held and blocked entries are recorded only for opted-in, non-demo workspaces, at most once per alert key and reason per browser local day. Test notifications do not enter the log. Older Alert History events can include quiet-hour holds that cannot be distinguished on replay. OS Focus/Do Not Disturb, display or read receipts, and expiry after submission are not detectable.
+Alerts groups browser notification outcomes for the selected workspace by local day: shown (accepted by the browser), held for quiet hours, or blocked by browser permission. Held and blocked entries are recorded only for opted-in, non-demo workspaces, at most once per alert kind, key and reason per browser local day. Test notifications do not enter the log. Quiet-hour holds still appear in Alert History but appear only as held in the delivery log when both records exist on the same local day. OS Focus/Do Not Disturb, display or read receipts, and expiry after submission are not detectable.
 
 “Missed while away” uses the same browser-local visit gap as Today and lists current Agenda reminder occurrences due in that gap without an alert-history record for that occurrence. The delivery log follows Alert History's workspace removal and erasure rules and is not in workspace backups or exposed to Advisor or MCP.
 

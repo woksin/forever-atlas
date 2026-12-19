@@ -58,7 +58,7 @@ public class when_recording_a_held_notification
     public void should_refuse_a_foreign_character_even_if_the_alert_already_exists(bool duplicate)
     {
         var command = Command() with { CharacterId = CharacterId.New() };
-        var existing = duplicate ? new AlertDeliveryLog(new(Guid.Parse(command.GetEventSourceId().Value)), _workspace.Id,
+        var existing = duplicate ? new AlertDeliveryLog(new(Guid.Parse(command.GetEventSourceId().Value)), _workspace.Id, command.Key,
             "agenda", "Reminder due", "Do the thing", "quiet-hours", command.At) : null;
 
         var result = command.Handle(existing, _workspace);
@@ -72,7 +72,8 @@ public class when_recording_a_held_notification
         var sources = new[] { command, command with { At = command.At.AddHours(1) }, command with { At = command.At.AddHours(2) } }
             .Select(attempt => attempt.GetEventSourceId().Value).ToArray();
 
-        (sources[0] == sources[1] && sources[0] != sources[2]).ShouldBeTrue();
+        var otherKind = command with { Kind = new("undercuts") };
+        (sources[0] == sources[1] && sources[0] != sources[2] && sources[0] != otherKind.GetEventSourceId().Value).ShouldBeTrue();
     }
 
     RecordAlertHeldBack Command() => new(_workspace.Id, new("reminder:example"), new("agenda"), new("quiet-hours"), new("Reminder due"),

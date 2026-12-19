@@ -40,8 +40,8 @@ const useDeliveryDates = () => {
 const DeliveryLog = ({ workspaceId }: { workspaceId: Guid }) => {
     const { deliveryLog: text, categories } = useTranslation(notificationsText);
     const notifications = useContext(BrowserNotificationContext);
-    const [result] = AlertDeliveryInWorkspace.use({ workspaceId });
     const { day, time } = useDeliveryDates();
+    const [result] = AlertDeliveryInWorkspace.use({ workspaceId, timeZoneId: day.resolvedOptions().timeZone });
     const status = (reason?: string) => reason === 'quiet-hours' ? text.quiet : reason === 'permission-blocked' ? text.blocked : reason ? text.unknown : text.shown;
     return (
         <Surface as='section' aria-labelledby='alert-delivery-log'>

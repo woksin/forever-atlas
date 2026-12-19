@@ -11,6 +11,7 @@ import { MarketAlertNotificationSource } from '../Market/Watchlist/AlertInbox/Ma
 import { WeeklyReviewNotificationSource } from '../Recap/WeeklyReview/Notifications/WeeklyReviewNotificationSource';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { BrowserNotificationContext } from './BrowserNotificationContext';
+import { notificationWorkspaceId } from './dispatchNotifications';
 import { NotificationCategory } from './NotificationCategory';
 import { useBrowserNotifications } from './useBrowserNotifications';
 
@@ -26,7 +27,7 @@ const Sources = ({ workspaceId, categories }: { workspaceId: Guid; categories: R
 
 export const BrowserNotifications = ({ children }: { children: ReactNode }) => {
     const { selected: workspace } = useSelectedWorkspace();
-    const id = workspace?.isDemo === false ? workspace.id.toString() : undefined;
+    const id = notificationWorkspaceId(workspace);
     const workspaceId = useMemo(() => id ? Guid.parse(id) : undefined, [id]);
     const notifications = useBrowserNotifications(workspaceId);
     return (

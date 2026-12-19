@@ -42,7 +42,7 @@ export class HeldAlertRecorder {
             this.recorded.clear();
             this.day = day;
         }
-        const key = JSON.stringify([id, candidate.key, reason]);
+        const key = JSON.stringify([id, kind, candidate.key, reason]);
         if (this.recorded.has(key)) return;
         this.recorded.add(key);
 
