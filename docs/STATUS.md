@@ -1279,3 +1279,7 @@ R5-07 (#240) adds Goals → Roadmap. The timeline and table show estimated finis
 ## Share cards (B-613)
 
 R5-06 (#242) adds local PNG cards to character detail, weekly review, personal bests and earned feats. The preview shows the exact image and included fields before download or image copy. Cards use aliases by default; own active character names and gold figures are separate opt-ins. No upload, new route or persisted state. See [ADR 0277](decisions/0277-export-audiences.md) for the card allowlists.
+
+## What-if sandbox (B-614)
+
+R5-04 (#245) adds Goals → What if. Compare two browser-local scenarios against existing gold, level, profession and measurable goal projections. Change weekly hours or an activity mix, or estimate the effect of selling priced holdings or making a purchase. Completion dates and shifts are ranges; missing evidence stays unknown. Scenarios do not change goals, trigger game actions, or add events or server storage. Proxy generation and build verification are pending.

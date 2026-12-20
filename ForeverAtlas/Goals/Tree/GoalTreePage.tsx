@@ -18,6 +18,8 @@ import { useUndoToast } from '../../Workspaces/Changes/UndoToast';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CommittedGoldPanel } from '../Gold/Committed/CommittedGoldPanel';
 import { useGoldFeasibility } from '../Gold/Feasibility/GoldFeasibility';
+import { WhatIfPage } from '../WhatIf/WhatIfPage';
+import { whatIfText } from '../WhatIf/whatIfText';
 import { GoalMeasure } from './GoalMeasure';
 import { ArchiveAccountGoal } from './Archiving/Archiving';
 import { MarkAccountGoalCompletion } from './Completing/Completing';
@@ -182,16 +184,20 @@ const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(G
     );
 });
 
-/** The authored goal tree and roadmap of the selected workspace. */
+const planningTab = (tab: string | null): tab is 'roadmap' | 'what-if' => tab === 'roadmap' || tab === 'what-if';
+
+/** The authored goal tree and planning views of the selected workspace. */
 export const GoalTreePage = () => {
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const { page: text } = useTranslation(goalTreeText);
     const roadmap = useTranslation(roadmapText);
+    const whatIf = useTranslation(whatIfText);
     const [params, setParams] = useSearchParams();
-    const showRoadmap = params.get('tab') === 'roadmap' && !params.get('edit');
+    const requestedTab = params.get('tab');
+    const activeTab = !params.get('edit') && planningTab(requestedTab) ? requestedTab : 'tree';
     const open = (tab: string) => setParams(previous => {
         const next = new URLSearchParams(previous);
-        if (tab === 'roadmap') {
+        if (planningTab(tab)) {
             next.set('tab', tab);
             next.delete('edit');
         } else next.delete('tab');
@@ -203,10 +209,11 @@ export const GoalTreePage = () => {
             <h1 className='goals-h1'>{text.title}</h1>
             <p className='goals-body goals-secondary'>{text.intro}</p>
             {selected && workspaceKey
-                ? <Tabs value={showRoadmap ? 'roadmap' : 'tree'} onChange={open} aria-label={text.views} tabs={[
-                    { id: 'tree', label: text.treeLabel, content: !showRoadmap && <GoalTree key={workspaceKey} workspaceId={workspaceKey} /> },
-                    { id: 'roadmap', label: roadmap.title, content: showRoadmap && <RoadmapView key={workspaceKey} workspaceId={selected.id} /> },
-                ]} />
+                ? <Tabs value={activeTab} onChange={open} aria-label={text.views} tabs={[
+                    { id: 'tree', label: text.treeLabel, content: <GoalTree key={workspaceKey} workspaceId={workspaceKey} /> },
+                    { id: 'roadmap', label: roadmap.title, content: <RoadmapView key={workspaceKey} workspaceId={selected.id} /> },
+                    { id: 'what-if', label: whatIf.title, content: <WhatIfPage key={workspaceKey} workspaceId={selected.id} /> },
+                ].map(tab => ({ ...tab, content: activeTab === tab.id && tab.content }))} />
                 : <p className='goals-body'>{isLoading ? text.loadingWorkspaces : isFailed ? text.workspacesFailed : text.chooseWorkspace}</p>}
         </div>
     );
