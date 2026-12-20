@@ -40,6 +40,8 @@ internal sealed record ConnectorSettings
     public RecommendationScope? AlsoOnScope { get; init; }
     public string? TooltipPricesInputRoot { get; init; }
     public RecommendationScope? TooltipPricesScope { get; init; }
+    public string? FarmPaceInputRoot { get; init; }
+    public RecommendationScope? FarmPaceScope { get; init; }
     public string? RouteInputRoot { get; init; }
     public string? TargetsInputRoot { get; init; }
     public RecommendationScope? TargetsScope { get; init; }

@@ -14,7 +14,7 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
         ("Mail", "ForeverAtlasMail"), ("RaidPrep", "ForeverAtlasRaidPrep"), ("Recommendations", "ForeverAtlasRecommendations"),
         ("Route", "ForeverAtlasRoute"), ("Sell", "ForeverAtlasSell"), ("SellHints", "ForeverAtlasSellHints"),
         ("Shopping", "ForeverAtlasShopping"), ("Targets", "ForeverAtlasTargets"), ("OpportunityChecklist", "opportunityChecklist"),
-        ("TooltipPrices", "ForeverAtlasTooltipPrices")
+        ("TooltipPrices", "ForeverAtlasTooltipPrices"), ("FarmPace", "ForeverAtlasFarmPace")
     ];
     static readonly TimeSpan _pollInterval = TimeSpan.FromMinutes(1);
     long? _lastPoll;
@@ -212,7 +212,7 @@ internal sealed class CleanupReceiptStore(ConnectorSettings settings, string con
         {
             WorkspaceId = Guid.Empty, AgendaScope = null, AlsoOnScope = null, CraftQueueScope = null, GoalsScope = null, MailScope = null,
             OpportunityChecklistScope = null, RaidPrepScope = null, RecommendationsScope = null, SellScope = null,
-            SellHintsScope = null, ShoppingScope = null, TargetsScope = null, TooltipPricesScope = null,
+            SellHintsScope = null, ShoppingScope = null, TargetsScope = null, TooltipPricesScope = null, FarmPaceScope = null,
             BossStatsSources = [],
             DetailsSources = [],
             ErasureCleanupCredential = removeKey ? null : current.ErasureCleanupCredential

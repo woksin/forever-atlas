@@ -54,10 +54,12 @@ public record PersonalBests(FarmRateBest[] FarmRates, SaleBest[] Sales, LevelBes
             .AsLiveQuery();
     }
 
-    internal static FarmRateBest[] BestFarmRates(IEnumerable<FarmSessionView> sessions, DateTimeOffset now) => Best(
+    internal static FarmRateBest[] BestFarmRates(IEnumerable<FarmSessionView> sessions, DateTimeOffset now) =>
+        Best(RecordedFarmRates(sessions, now), record => record.CopperPerHour, record => record.At);
+
+    internal static IEnumerable<FarmRateBest> RecordedFarmRates(IEnumerable<FarmSessionView> sessions, DateTimeOffset now) =>
         sessions.Where(session => session is { IsSample: false, State: FarmSessionState.Ended, RealizedCopperPerHour: not null } && session.EndedAt <= now)
-            .Select(session => new FarmRateBest(session.Id, session.RouteName, session.EndedAt!.Value, session.RealizedCopperPerHour!.Value)),
-        record => record.CopperPerHour, record => record.At);
+            .Select(session => new FarmRateBest(session.Id, session.RouteName, session.EndedAt!.Value, session.RealizedCopperPerHour!.Value));
 
     internal static SaleBest[] BestSales(IEnumerable<LedgerLine> lines, DateTimeOffset now) => Best(
         lines.Where(line => LedgerMath.IsCounted(line) && line.SignedCopper > 0 && line.At <= now &&

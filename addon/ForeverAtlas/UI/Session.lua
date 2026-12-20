@@ -2,6 +2,8 @@ local _, ns = ...
 local L = ns.L
 local search, sessionControls, cost, note, detailStatus
 local loadedSessionId
+local routeSession, routeName, choosingRoute, possibleBest
+local maxSafeInteger = 9007199254740991
 local timerArmed, searchPending = false, false
 
 function ns.BuildControls(window, top)
@@ -70,27 +72,85 @@ local function perform(action)
     end
 end
 
-local function valuation(view, loot)
+local function valuation(loot)
     if #loot == 0 then return end
     local advice = ns.Advice()
-    if not advice then view.Secondary(L.sessionPanel.valueUnavailable); return end
+    if not advice then return nil, L.sessionPanel.valueUnavailable end
     local total, priced = 0, 0
     for _, entry in ipairs(loot) do
         local value = advice.items[entry.itemId]
         if value and value.marketNetCopper then
             local estimate = total + entry.quantity * value.marketNetCopper
-            if math.abs(estimate) > 9007199254740991 then
-                view.Secondary(L.sessionPanel.valueOutOfRange)
-                return
-            end
+            if math.abs(estimate) > maxSafeInteger then return nil, L.sessionPanel.valueOutOfRange end
             total, priced = estimate, priced + 1
         end
     end
-    if priced == 0 then view.Secondary(L.sessionPanel.valueNone); return end
-    view.Secondary(string.format(L.sessionPanel.value, ns.Copper(total), priced, #loot, advice.scope.market, ns.Age(advice.issuedAt)))
+    if priced == 0 then return nil, L.sessionPanel.valueNone end
+    return priced == #loot and total or nil,
+        string.format(L.sessionPanel.value, ns.Copper(total), priced, #loot, advice.scope.market, ns.Age(advice.issuedAt))
 end
 
-local function showSummary(view, session)
+local function pace(session, total)
+    if total == nil then return end
+    local elapsed = ns.SessionElapsed(session)
+    if elapsed <= 0 then return end
+    local rate = total / elapsed * 3600
+    if math.abs(rate) <= maxSafeInteger then return math.floor(rate) end
+end
+
+local function selectRoute(name)
+    return function()
+        routeName, choosingRoute = name, false
+        ns.RefreshUI(true)
+    end
+end
+
+local function matchedRoute(routes)
+    local key = routeName and routeName:lower()
+    for _, row in ipairs(routes or {}) do
+        if row.name:lower() == key then return row end
+    end
+end
+
+local function routePicker(view, routes, row)
+    if not routes or #routes == 0 then return end
+    local text = L.sessionPanel
+    view.Action(string.format(text.ghostRoute, row and row.name or text.ghostNone), function()
+        choosingRoute = not choosingRoute
+        ns.RefreshUI()
+    end)
+    if not choosingRoute then return end
+    view.Action(text.ghostNone, selectRoute(nil))
+    for _, route in ipairs(routes) do view.Action(route.name, selectRoute(route.name)) end
+end
+
+local function difference(rate, reference)
+    local text = L.sessionPanel
+    if rate == reference then return text.ghostEven end
+    return string.format(rate > reference and text.ghostAhead or text.ghostBehind, ns.Copper(math.abs(rate - reference)))
+end
+
+local function showGhost(view, session, total, row)
+    local rate = row and pace(session, total)
+    if not rate then return end
+    local text = L.sessionPanel
+    local best, usual = row.bestCopperPerHour, row.medianCopperPerHour
+    local floor, ceiling = math.min(0, rate, usual), math.max(1, rate, best)
+    view.Progress(string.format(text.ghostEstimate, ns.Copper(rate)), (rate - floor) / (ceiling - floor))
+    view.Secondary(string.format(text.ghostUsual, ns.Copper(usual), difference(rate, usual)))
+    view.Secondary(string.format(text.ghostBest, ns.Copper(best), difference(rate, best)))
+end
+
+local function finish(session)
+    local row = matchedRoute(ns.FarmPaceRoutes())
+    ns.EndSession()
+    if not session.endedAt then return end
+    local rate = row and pace(session, valuation(session.loot))
+    possibleBest = rate and rate > row.bestCopperPerHour and session or nil
+    routeSession, routeName, choosingRoute = nil, nil, false
+end
+
+local function showSummary(view, session, route)
     local text = L.sessionPanel
     view.Text(string.format(text.elapsed, ns.Duration(ns.SessionElapsed(session)), ns.Copper(session.rawCopper)))
     view.Secondary(session.lootCapture and text.receiptNote or text.gainsNote)
@@ -100,7 +160,9 @@ local function showSummary(view, session)
     if #session.loot == 0 then
         view.Text(session.lootCapture and text.noReceipts or (session.lootObserved and text.noGains or text.gainsUnknown))
     else
-        valuation(view, session.loot)
+        local total, message = valuation(session.loot)
+        view.Secondary(message)
+        showGhost(view, session, total, route)
         for _, row in ipairs(session.loot) do view.Text(string.format(text.lootRow, row.quantity, ns.ItemLabel(row.itemId))) end
     end
 end
@@ -109,11 +171,18 @@ function ns.Panels.session(view)
     local session = ns.ActiveSession()
     local text = L.sessionPanel
     if session then
+        if routeSession ~= session then
+            routeSession, routeName, choosingRoute = session, nil, false
+        end
+        local routes = ns.FarmPaceRoutes()
+        local route = matchedRoute(routes)
         view.Title(session.runningSince and text.running or text.paused)
         if session.runningSince then view.Action(text.pause, perform(ns.PauseSession))
         elseif ns.Enabled("sessions") then view.Action(text.resume, perform(ns.ResumeSession)) end
-        view.Action(text.finish, perform(ns.EndSession))
-        showSummary(view, session)
+        view.Action(text.finish, perform(function() finish(session) end))
+        routePicker(view, routes, route)
+        showSummary(view, session, session.runningSince and route)
+        return route ~= nil and session.runningSince ~= nil
     else
         view.Title(text.journal)
         if ns.db.activeSession then
@@ -128,6 +197,7 @@ function ns.Panels.session(view)
         if #sessions > 0 then
             local last = sessions[#sessions]
             view.Title(string.format(text.last, ns.CharacterLabel(last.characterKey), ns.Age(last.endedAt)))
+            if possibleBest == last then view.Secondary(text.ghostPossibleBest) end
             showSummary(view, last)
             if #sessions > 1 then
                 view.Title(text.earlier)
