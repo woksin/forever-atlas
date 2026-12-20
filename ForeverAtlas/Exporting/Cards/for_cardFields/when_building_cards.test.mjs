@@ -137,8 +137,9 @@ test('each Wrapped slide allows only its own counts and an eligible character la
         const options = { includeGold: true, includeNames: true };
         assert.deepEqual(build(source), { ...expected, character: '#1' });
         assert.deepEqual(build(source, options), { ...expected, character: own.name });
-        for (const row of [retired, archived, linked, foreign, demo]) {
+        for (const row of [retired, archived, linked, foreign]) {
             assert.deepEqual(build({ ...source, characterId: row.id }, options), expected);
         }
+        assert.deepEqual(build({ ...source, characterId: demo.id }, options), { ...expected, character: '#2' });
     }
 });
