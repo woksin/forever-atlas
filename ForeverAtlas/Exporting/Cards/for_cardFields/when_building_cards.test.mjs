@@ -123,3 +123,22 @@ test('a best card allows only record type, date and the level-specific fields by
 test('a feat card allows only the feat and medal labels, earned date and alias by default', () => {
     assert.deepEqual(build(featSource), { kind: 'feat', demo: false, feat: 'sale', medal: 'silver', earnedDate: '2026-12-14', character: '#1' });
 });
+
+test('each Wrapped slide allows only its own counts and an eligible character label, even with gold opted in', () => {
+    const counts = { ...privateText, levels: 3, highestLevel: 37, zones: 4, bosses: 6, deaths: 7, farms: 8, ledgerEntries: 9,
+        goals: 10, feats: 11, copper: 500000, minimumCopper: -3000, maximumCopper: 24000, copperPerHour: 18000 };
+    const slides = {
+        levels: { levels: 3, highestLevel: 37 }, exploration: { zones: 4 }, encounters: { bosses: 6, deaths: 7 },
+        farming: { farms: 8 }, ledger: { ledgerEntries: 9 }, milestones: { goals: 10, feats: 11 },
+    };
+    for (const [slide, fields] of Object.entries(slides)) {
+        const source = { ...privateText, kind: 'wrapped', slide, characterId: id, counts };
+        const expected = { kind: 'wrapped', demo: false, slide, ...fields };
+        const options = { includeGold: true, includeNames: true };
+        assert.deepEqual(build(source), { ...expected, character: '#1' });
+        assert.deepEqual(build(source, options), { ...expected, character: own.name });
+        for (const row of [retired, archived, linked, foreign, demo]) {
+            assert.deepEqual(build({ ...source, characterId: row.id }, options), expected);
+        }
+    }
+});

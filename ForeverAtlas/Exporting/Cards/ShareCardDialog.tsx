@@ -106,7 +106,7 @@ export const ShareCardDialog = ({ workspaceId, source, roster, onClose }: ShareC
         <p>{text.sharing}</p>
         <div className='share-card__options'>
             <Checkbox label={text.includeNames} checked={names} disabled={!card} onChange={setNames} />
-            <Checkbox label={text.includeGold} checked={gold} disabled={!card} onChange={setGold} />
+            {source?.kind !== 'wrapped' && <Checkbox label={text.includeGold} checked={gold} disabled={!card} onChange={setGold} />}
         </div>
         {card ? <RenderedCard card={card} /> : <p role='status'>{text.loading}</p>}
     </Dialog>;

@@ -42,6 +42,8 @@ import { useLedgerLabels } from '../Ledger/useLedgerLabels';
 import { notificationsText } from '../Notifications/notificationsText';
 import { recapText } from './recapText';
 import { ChapterPanel } from './Chapter/ChapterPanel';
+import { SagaPage } from './Saga/SagaPage';
+import { sagaTemplates } from './Saga/sagaTemplates';
 import { FeatsPanel } from './Feats/FeatsPanel';
 import { featsText } from './Feats/featsText';
 import { GainsPanel } from './Gains/GainsPanel';
@@ -206,6 +208,7 @@ enum RecapMode {
     Feats,
     Rhythm,
     Deaths,
+    Saga,
 }
 
 export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek = '', initialZone = browserZone, previousVisit }: {
@@ -217,6 +220,7 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek
     const featText = useTranslation(featsText);
     const rhythm = useTranslation(rhythmText);
     const deaths = useTranslation(deathMapText);
+    const saga = useTranslation(sagaTemplates);
     const locale = useLocale()?.formatLocale ?? 'en';
     const fieldId = useId();
     const [mode, setMode] = useState(reviewWeek ? RecapMode.Weekly : RecapMode.Recap);
@@ -239,14 +243,27 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek
         { value: RecapMode.Feats, label: featText.title },
         { value: RecapMode.Rhythm, label: rhythm.title },
         { value: RecapMode.Deaths, label: deaths.title },
+        { value: RecapMode.Saga, label: saga.title },
     ];
+    const modePicker = !copyOnly && <div className='recap-mode'>
+        {modes.map(({ value, label }) => <Button key={value} aria-pressed={mode === value} variant={mode === value ? 'solid' : 'outline'}
+            onClick={() => setMode(value)}>{label}</Button>)}
+    </div>;
+    const zoneField = <div className='recap-field'>
+        <label htmlFor={`${fieldId}-zone`}>{page.timeZoneLabel}</label>
+        <TextInput id={`${fieldId}-zone`} value={timeZone} onChange={value => setTimeZone(value.trim())} invalid={!zoneOk}
+            aria-describedby={`${fieldId}-zone-help`} />
+        <p id={`${fieldId}-zone-help`} className={zoneOk ? 'recap-help' : 'recap-help recap-error'}>{zoneOk ? page.timeZoneHint : page.timeZoneInvalid}</p>
+    </div>;
+    if (mode === RecapMode.Saga) return <>
+        {modePicker}
+        {!isDemo && <div className='recap-filters'>{zoneField}</div>}
+        {(zoneOk || isDemo) && <SagaPage workspaceId={workspaceId} timeZoneId={timeZone} today={today} isDemo={isDemo} />}
+    </>;
     return (
         <>
             {isDemo && !feats && !showDeaths && <div role='alert'><Message severity='info' text={page.demo} live={false} /></div>}
-            {!copyOnly && <div className='recap-mode'>
-                {modes.map(({ value, label }) => <Button key={value} aria-pressed={mode === value} variant={mode === value ? 'solid' : 'outline'}
-                    onClick={() => setMode(value)}>{label}</Button>)}
-            </div>}
+            {modePicker}
             {weekly && <p className='recap-text'>{reviewText.intro}</p>}
             {usesDateFilters && <div className='recap-filters'>
                 {!feats && <div className='recap-field'>
@@ -255,12 +272,7 @@ export const RecapFilters = ({ workspaceId, isDemo, copyOnly = false, reviewWeek
                         aria-invalid={invalidDate || undefined} aria-describedby={invalidDate || !weekly ? `${fieldId}-date-help` : undefined} />
                     {(invalidDate || !weekly) && <p id={`${fieldId}-date-help`} className={invalidDate ? 'recap-help recap-error' : 'recap-help'}>{invalidDate ? page.dateInvalid : page.dateHint}</p>}
                 </div>}
-                <div className='recap-field'>
-                    <label htmlFor={`${fieldId}-zone`}>{page.timeZoneLabel}</label>
-                    <TextInput id={`${fieldId}-zone`} value={timeZone} onChange={value => setTimeZone(value.trim())} invalid={!zoneOk}
-                        aria-describedby={`${fieldId}-zone-help`} />
-                    <p id={`${fieldId}-zone-help`} className={zoneOk ? 'recap-help' : 'recap-help recap-error'}>{zoneOk ? page.timeZoneHint : page.timeZoneInvalid}</p>
-                </div>
+                {zoneField}
                 {weekly && previousWeek && <>
                     <Button variant='ghost' className='recap-filter-button' onClick={() => setPicked(today)}>{reviewText.currentWeek}</Button>
                     <Button variant='ghost' className='recap-filter-button' onClick={() => setPicked(previousWeek.start)}>{reviewText.lastWeek}</Button>

@@ -30,7 +30,7 @@ public record CharacterPlayReceipt(CharacterId CharacterId, CharacterName Name, 
             models.Observe<CharacterPlaySessions>(row => row.WorkspaceId == workspaceId),
             Compose).AsLiveQuery();
 
-    static IEnumerable<CharacterPlayReceipt> Compose(IEnumerable<CharacterDetail> roster, IEnumerable<CharacterPlaySessions> observations)
+    internal static IEnumerable<CharacterPlayReceipt> Compose(IEnumerable<CharacterDetail> roster, IEnumerable<CharacterPlaySessions> observations)
     {
         var characters = roster.ToArray();
         var byCharacter = observations.ToLookup(row => row.CharacterId);

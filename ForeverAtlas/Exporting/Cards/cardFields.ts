@@ -15,11 +15,27 @@ export type ShareCardRosterEntry = Pick<CharacterDirectoryEntry, 'id' | 'workspa
 export type CardBest = { type: 'farm'; row: FarmRateBest } | { type: 'sale'; row: SaleBest } |
     { type: 'level'; row: LevelBest } | { type: 'week'; row: WeekGoldBest };
 
+export const wrappedSlides = ['levels', 'exploration', 'encounters', 'farming', 'ledger', 'milestones'] as const;
+export type WrappedSlide = typeof wrappedSlides[number];
+
+interface WrappedCounts {
+    levels?: number;
+    highestLevel?: number;
+    zones?: number;
+    bosses?: number;
+    deaths?: number;
+    farms?: number;
+    ledgerEntries?: number;
+    goals?: number;
+    feats?: number;
+}
+
 export type ShareCardSource =
     | { kind: 'character'; character: CharacterDetail; played?: CharacterPlayedTime; feats?: readonly AtlasFeat[] }
     | { kind: 'week'; start: string; end: string; comparison?: WeeklyComparison; netCopper?: number; isDemo: boolean }
     | { kind: 'best'; best: CardBest; isDemo: boolean }
-    | { kind: 'feat'; feat: AtlasFeat; tier: FeatTier; isDemo: boolean };
+    | { kind: 'feat'; feat: AtlasFeat; tier: FeatTier; isDemo: boolean }
+    | { kind: 'wrapped'; slide: WrappedSlide; characterId: Id; counts: WrappedCounts };
 
 interface CardOptions {
     includeNames?: boolean;
@@ -82,7 +98,14 @@ interface FeatFields {
     goldThreshold?: number;
 }
 
-export type ShareCardFields = CharacterFields | WeekFields | BestFields | FeatFields;
+interface WrappedFields extends WrappedCounts {
+    kind: 'wrapped';
+    demo: false;
+    slide?: WrappedSlide;
+    character?: string;
+}
+
+export type ShareCardFields = CharacterFields | WeekFields | BestFields | FeatFields | WrappedFields;
 
 type Id = { toString(): string };
 type CharacterLabel = (id?: Id) => string | undefined;
@@ -239,6 +262,19 @@ const featFields = ({ feat, tier, isDemo }: Extract<ShareCardSource, { kind: 'fe
     return fields;
 };
 
+const wrappedFields = ({ slide, characterId, counts }: Extract<ShareCardSource, { kind: 'wrapped' }>, label: CharacterLabel): WrappedFields => {
+    const fields: WrappedFields = { kind: 'wrapped', demo: false, character: label(characterId) };
+    switch (slide) {
+        case 'levels': return { ...fields, slide, levels: count(counts.levels), highestLevel: count(counts.highestLevel) };
+        case 'exploration': return { ...fields, slide, zones: count(counts.zones) };
+        case 'encounters': return { ...fields, slide, bosses: count(counts.bosses), deaths: count(counts.deaths) };
+        case 'farming': return { ...fields, slide, farms: count(counts.farms) };
+        case 'ledger': return { ...fields, slide, ledgerEntries: count(counts.ledgerEntries) };
+        case 'milestones': return { ...fields, slide, goals: count(counts.goals), feats: count(counts.feats) };
+        default: return fields;
+    }
+};
+
 // Only called on freshly constructed allowlisted records, never on source data.
 const withoutMissing = <T extends ShareCardFields>(fields: T): T => {
     for (const key in fields) if (fields[key] === undefined) delete fields[key];
@@ -254,5 +290,6 @@ export const buildCardFields = (workspaceId: Id, roster: readonly ShareCardRoste
         case 'week': return weekFields(source, label, includeGold);
         case 'best': return withoutMissing(bestFields(source, label, includeGold));
         case 'feat': return withoutMissing(featFields(source, label, includeGold));
+        case 'wrapped': return withoutMissing(wrappedFields(source, label));
     }
 };

@@ -71,19 +71,28 @@ const featRows = (fields: Extract<ShareCardFields, { kind: 'feat' }>, { text, fe
     row(text.date, fields.earnedDate), row(text.character, fields.character), row(text.goldThreshold, fields.goldThreshold),
 ];
 
+const wrappedRows = (fields: Extract<ShareCardFields, { kind: 'wrapped' }>, { text, row }: RowFormatter) => {
+    const counts = text.wrappedCounts;
+    return [row(text.character, fields.character), row(counts.levels, fields.levels), row(counts.highestLevel, fields.highestLevel),
+        row(counts.zones, fields.zones), row(counts.bosses, fields.bosses), row(counts.deaths, fields.deaths), row(counts.farms, fields.farms),
+        row(counts.ledgerEntries, fields.ledgerEntries), row(counts.goals, fields.goals), row(counts.feats, fields.feats)];
+};
+
 const rowsFor = (fields: ShareCardFields, format: RowFormatter) => {
     switch (fields.kind) {
         case 'character': return characterRows(fields, format);
         case 'week': return weekRows(fields, format);
         case 'best': return bestRows(fields, format);
         case 'feat': return featRows(fields, format);
+        case 'wrapped': return wrappedRows(fields, format);
     }
 };
 
 export const presentCard = (fields: ShareCardFields, format: CardFormatting): CardPresentation => ({
     brand: format.text.brand,
     title: format.text.titles[fields.kind],
-    subtitle: fields.kind === 'best' ? format.text.records[fields.record] : undefined,
+    subtitle: fields.kind === 'best' ? format.text.records[fields.record]
+        : fields.kind === 'wrapped' && fields.slide ? format.text.wrappedSlides[fields.slide] : undefined,
     demo: fields.demo ? format.text.demo : undefined,
     rows: rowsFor(fields, rowFormatter(format)).filter(row => row !== undefined),
 });
