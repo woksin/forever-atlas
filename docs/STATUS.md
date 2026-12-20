@@ -1339,3 +1339,7 @@ R6-05 (#276) adds Usually cheapest to the market item page. The weekday and hour
 ## On this day (B-627)
 
 R6-06 (#278) adds a Today card for anniversaries of retained level-ups, first zone visits, boss kills, feats and fastest-level personal bests. It shows up to three matches in the browser's time zone, longest anniversary first. Annual anniversaries of February 29 appear on February 28 in non-leap years. The card is hidden without matches, labels demo data and can be dismissed for the day in the current browser. Deaths are excluded. No new events or server-side stored data. Browser verification is pending.
+
+## Party loot banker and split (B-629)
+
+R7-01 (#283) adds Groups → Splits. The banker selects pot items and confirms sale evidence, then divides realized copper equally or by minutes present, with an optional cut and rounding remainder to seat 1. Mark sent records the banker's own ledger expense; it does not send gold, and amounts owed are not included in ledger totals or worth. The copy preview uses seat numbers unless the banker opts into labels for that copy. Restore to a new workspace retains the statement and sent amounts without member assignments or live farm links; splits are not merged into existing workspaces. The demo is read-only. Browser verification is pending.

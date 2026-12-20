@@ -7,6 +7,9 @@ using ForeverAtlas.Agenda.WeekPlan;
 using ForeverAtlas.Characters.Identity;
 using ForeverAtlas.Farming.LootLog.Listing;
 using ForeverAtlas.Ledger;
+using ForeverAtlas.Ledger.GroupSplits;
+using ForeverAtlas.Groups.Splits;
+using ForeverAtlas.Groups.Splits.Starting;
 using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.CombatLogs.Importing;
 using ForeverAtlas.Workshop.Production;
@@ -21,6 +24,15 @@ namespace ForeverAtlas.Workspaces.Workspace;
 [ReadModel]
 public record WorkspaceContents(WorkspaceId Id, bool IsDeleted, Guid[] CharacterIds, Guid[] BatchIds, bool IsDemo = false, PlanId[]? ProductionPlanIds = null, WorkspaceItemInfoEntry[]? ItemInfo = null, LootWindowId[]? LootWindowIds = null, WeekBlockId[]? WeekBlockIds = null, CharacterIdentityRoute[]? IdentityRoutes = null, ReminderId[]? RecurringReminderIds = null, LedgerEntryId[]? GdkpCashIds = null, WorkspaceClientObservations? ClientObservations = null, SpecSnapshotIndexEntry[]? SpecSnapshots = null, CombatLogId[]? CombatLogIds = null, PlayersMetConsent? PlayersMet = null, AuctionPostWatermark[]? AuctionPosts = null)
 {
+    public GroupSplitId[]? GroupSplitIds { get; init; }
+    public LedgerEntryId[]? GroupSplitPayoutIds { get; init; }
+
+    public static WorkspaceContents? Reduce(WorkspaceGroupSplitPayoutIndexed indexed, WorkspaceContents? current) =>
+        current is { IsDeleted: false } ? current with { GroupSplitPayoutIds = [.. (current.GroupSplitPayoutIds ?? []).Union([new LedgerEntryId(indexed.EntryId)])] } : current;
+
+    public static WorkspaceContents? Reduce(WorkspaceGroupSplitIndexed indexed, WorkspaceContents? current) =>
+        current is { IsDeleted: false } ? current with { GroupSplitIds = [.. (current.GroupSplitIds ?? []).Union([new GroupSplitId(indexed.SplitId)])] } : current;
+
     internal static bool OwnsCharacter(WorkspaceContents? workspace, CharacterId? character) =>
         workspace is { IsDeleted: false } && character is not null && workspace.CharacterIds.Contains(character.Value);
 

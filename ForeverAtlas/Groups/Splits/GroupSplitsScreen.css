@@ -1,0 +1,20 @@
+.split-screen, .split-workspace, .split-copy, .split-card {
+    display: grid;
+    gap: 1rem;
+    min-width: 0;
+}
+.split-workspace { border: 0; margin: 0; padding: 0; }
+.split-card { padding: 1rem; }
+.split-card :is(h2, h3, p, dl) { margin: 0; }
+.split-fields, .split-row, .split-switcher, .split-totals {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: .65rem 1rem;
+}
+.split-row { justify-content: space-between; }
+.split-list { display: grid; gap: .55rem; list-style: none; margin: 0; padding: 0; }
+.split-switcher { display: flex; }
+.split-totals dd { margin: 0; font-weight: bold; }
+.split-copy { justify-items: start; }
+.split-copy pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }

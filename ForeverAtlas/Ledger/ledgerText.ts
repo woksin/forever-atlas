@@ -20,6 +20,7 @@ export const ledgerText = defineTranslations('en', {
         mail: 'Mail',
         ammo: 'Ammo',
         deposits: 'Deposits',
+        groupSplitPayout: 'Group split payout',
         gdkp: 'GDKP',
     },
     origins: {
@@ -29,6 +30,7 @@ export const ledgerText = defineTranslations('en', {
         auctionMail: 'Auction mail',
         journalator: 'Journalator',
         gdkp: 'Manual GDKP entry',
+        groupSplit: 'Group split',
         ownMailTransfer: 'Verified own mail',
     },
     statuses: {
@@ -144,6 +146,7 @@ export const ledgerText = defineTranslations('en', {
             mail: 'Post',
             ammo: 'Ammunisjon',
             deposits: 'Innskudd',
+            groupSplitPayout: 'Utbetaling fra gruppefordeling',
             gdkp: 'GDKP',
         },
         origins: {
@@ -153,6 +156,7 @@ export const ledgerText = defineTranslations('en', {
             auctionMail: 'Auksjonspost',
             journalator: 'Journalator',
             gdkp: 'Manuell GDKP-post',
+            groupSplit: 'Gruppefordeling',
             ownMailTransfer: 'Bekreftet egen post',
         },
         statuses: {

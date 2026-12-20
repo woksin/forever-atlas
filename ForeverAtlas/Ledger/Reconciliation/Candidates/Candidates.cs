@@ -76,7 +76,7 @@ public static class ReconciliationMath
     {
         var dismissed = reconciliation?.DismissedPairs.ToHashSet() ?? [];
         var open = lines
-            .Where(line => line.Origin != LedgerOrigin.Gdkp && line.Status == LedgerLineStatus.Counted && line.SignedCopper != 0 && reconciliation?.IsLinked(line.Key) != true)
+            .Where(line => line.Origin is not (LedgerOrigin.Gdkp or LedgerOrigin.GroupSplit) && line.Status == LedgerLineStatus.Counted && line.SignedCopper != 0 && reconciliation?.IsLinked(line.Key) != true)
             .OrderBy(line => line.Origin)
             .ThenBy(line => line.Key, StringComparer.Ordinal)
             .ToArray();

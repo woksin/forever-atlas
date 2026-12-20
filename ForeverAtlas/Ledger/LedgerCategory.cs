@@ -17,5 +17,6 @@ public enum LedgerCategory
     Mail = 12,
     Ammo = 13,
     Deposits = 14,
-    Gdkp = 15
+    Gdkp = 15,
+    GroupSplitPayout = 16
 }

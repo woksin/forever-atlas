@@ -67,7 +67,7 @@ internal sealed record CheckManualLedgerCashFlow(WorkspaceId WorkspaceId, Ledger
     public bool Handle([LookUpBy(nameof(EntryId))] LedgerEntry? entry)
     {
         CashFlowMembership.RequireReadProtection();
-        return entry is { IsVoided: false } && entry.WorkspaceId == WorkspaceId && entry.Category != LedgerCategory.Gdkp;
+        return entry is { IsVoided: false } && entry.WorkspaceId == WorkspaceId && entry.Category is not (LedgerCategory.Gdkp or LedgerCategory.GroupSplitPayout);
     }
 }
 
