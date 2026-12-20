@@ -8,6 +8,7 @@ import { useAccessibility } from '../../Design/AccessibilityContext';
 import { AtlasLink } from '../../Design/AtlasLink';
 import { Panel } from '../../Design/Planning';
 import { QueryState } from '../../Design/QueryState';
+import { ShareCardButton } from '../../Exporting/Cards/ShareCardDialog';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { containsVisitInstant, formatInZone } from '../recapPeriod';
 import { FeatsInWorkspace } from './Feats';
@@ -95,7 +96,9 @@ export const FeatsPanel = ({ workspaceId, timeZoneId, now, previousVisit }: {
                     const link = evidenceLink(feat.id, tier, workspaceId, timeZoneId);
                     return <li key={tier.medal}>
                         {fillTemplate(text.earned, { medal: text.medals[medalKeys[tier.medal]], date: date(tier.earnedAt) })}
-                        {link && <> · <AtlasLink to={link} aria-label={`${text.evidence}: ${title}`}>{text.evidence}</AtlasLink></>}
+                        {link && <> · <AtlasLink to={link} aria-label={`${text.evidence}: ${title}`}>{text.evidence}</AtlasLink></>}{' · '}
+                        <ShareCardButton key={workspaceId.toString()} workspaceId={workspaceId}
+                            source={{ kind: 'feat', feat, tier, isDemo: data?.isDemo === true }} />
                     </li>;
                 })}
                 {next && <li>{fillTemplate(text.progress, {

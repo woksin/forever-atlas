@@ -14,6 +14,7 @@ import { PlaceWeekBlock } from '../../Agenda/WeekPlan/Placing/Placing';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../../Design/AccessibilityContext';
 import { Panel } from '../../Design/Planning';
+import { ShareCardButton } from '../../Exporting/Cards/ShareCardDialog';
 import { formatSignedCopper } from '../../Farming/money';
 import { readStatus } from '../recapBlocks';
 import { formatInZone, RecapPeriod } from '../recapPeriod';
@@ -76,6 +77,10 @@ export const WeeklyReviewPanel = withViewModel<WeeklyReviewPanelViewModel, { wor
     };
 
     return <>
+        <div><ShareCardButton key={`${workspaceId}:${period.start}:${period.end}:${period.timeZone}`} workspaceId={workspaceId}
+            roster={readStatus(directory) ? undefined : directory.data}
+            source={{ kind: 'week', start: period.start, end: period.end, isDemo,
+                comparison: compareStatus ? undefined : comparison.data, netCopper: goldStatus ? undefined : net }} /></div>
         <Panel title={text.plan}>
             <p className='weekly-review-text weekly-review-muted'>{text.planHint}</p>
             {canCarry && !isDemo && <p className='weekly-review-text weekly-review-muted'>{text.carryHint}</p>}
