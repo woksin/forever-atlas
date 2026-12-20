@@ -4,7 +4,7 @@
 import { useCallback, useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
-import { Button, Checkbox, NumberInput, Surface } from '@cratis/components/Common';
+import { Button, Checkbox, NumberInput, Surface, Tabs } from '@cratis/components/Common';
 import { Tag } from '@cratis/components/Display';
 import { Dropdown } from '@cratis/components/Dropdown';
 import { Guid } from '@cratis/fundamentals';
@@ -18,10 +18,13 @@ import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CatalogNotice, DemoChip, Notes, Panel, RunError, copperOrUnknown, label, useProgressionLabels, useRunner } from '../progressionShared';
 import { CommandRunViewModel } from '../CommandRunViewModel';
 import { progressionText } from '../progressionText';
 import { levelingText } from './levelingText';
+import { LevelSplitsPanel } from './Splits/LevelSplitsPanel';
+import { levelSplitsText } from './Splits/levelSplitsText';
 import './LevelingTab.css';
 
 type Route = NonNullable<ReturnType<typeof LevelingRouteForCharacter.use>[0]['data']>;
@@ -70,7 +73,7 @@ const PreferencesForm = withViewModel<CommandRunViewModel, { characterId: Guid; 
 });
 
 /** Next leveling steps of one character with the reason, prerequisites and confidence of each. */
-export const LevelingTab = withViewModel<CommandRunViewModel, { characterId: Guid }>(CommandRunViewModel, ({ viewModel, props: { characterId } }) => {
+const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Guid }>(CommandRunViewModel, ({ viewModel, props: { characterId } }) => {
     const { tab: text } = useTranslation(levelingText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
@@ -167,3 +170,17 @@ export const LevelingTab = withViewModel<CommandRunViewModel, { characterId: Gui
         </QueryState>
     );
 });
+
+export const LevelingTab = ({ characterId }: { characterId: Guid }) => {
+    const { tab: route } = useTranslation(levelingText);
+    const splits = useTranslation(levelSplitsText);
+    const { selected } = useSelectedWorkspace();
+    const [tab, setTab] = useState('route');
+
+    return (
+        <Tabs aria-label={splits.tabGroup} value={tab} onChange={setTab} tabs={[
+            { id: 'route', label: route.nextSteps, content: <LevelingRoutePanel characterId={characterId} /> },
+            { id: 'splits', label: splits.tab, content: selected && <LevelSplitsPanel workspaceId={selected.id} /> },
+        ]} />
+    );
+};
