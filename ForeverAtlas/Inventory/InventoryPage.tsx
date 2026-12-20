@@ -432,7 +432,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
         <UnnamedItems inventory={data} workspaceId={workspaceId} revision={revision} characters={characters} />
         {holdings}
         <GuildBankReference workspaceId={workspaceId} names={names} characters={characters} />
-        <GuildBankChangesPanel workspaceId={workspaceId} names={names} />
+        <GuildBankChangesPanel workspaceId={workspaceId} names={names} characters={characters} />
     </>;
 };
 

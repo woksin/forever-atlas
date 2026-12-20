@@ -8,22 +8,25 @@ import { useId, useState } from 'react';
 import { Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { RowWindowFooter, useRowWindow } from '../../../Design/RowWindow';
+import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { ItemLabel, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
 import { GuildBankChangesInWorkspace, type GuildBankTabChanges } from './Changes';
 import { guildBankChangesText } from './guildBankChangesText';
 
-export const GuildBankChangesPanel = ({ workspaceId, names }: { workspaceId: Guid; names: ItemNames }) => {
+export const GuildBankChangesPanel = ({ workspaceId, names, characters }: { workspaceId: Guid; names: ItemNames; characters: CharacterNames }) => {
     const text = useTranslation(guildBankChangesText);
     const format = useMessageFormat();
     const filterId = useId();
     const [filter, setFilter] = useState('');
     const [result] = GuildBankChangesInWorkspace.use({ workspaceId });
     const search = filter.trim().toLocaleLowerCase(format.locale);
-    const tabs = result.data.filter(tab => tab.workspaceId.toString() === workspaceId.toString());
+    const tabs = result.data;
     const matchesItem = (id: number) => id.toString() === search || names.get(id)?.name.toLocaleLowerCase(format.locale).includes(search);
     const visibleTabs = (search ? tabs.filter(tab => tab.readings.some(reading => reading.changes.some(change => matchesItem(change.itemId)))) : tabs)
-        .sort((left, right) => left.guildName.localeCompare(right.guildName, format.locale) || left.tabIndex - right.tabIndex);
+        .map(tab => ({ tab, viewer: characters.nameOf(tab.characterId) }))
+        .sort((left, right) => left.tab.guildName.localeCompare(right.tab.guildName, format.locale)
+            || left.viewer.localeCompare(right.viewer, format.locale) || left.tab.tabIndex - right.tab.tabIndex);
     const rows = useRowWindow(visibleTabs, undefined, search);
     return <Panel title={text.title}>
         <p className='atlas-text-body atlas-text-secondary'>{text.notice}</p>
@@ -34,22 +37,22 @@ export const GuildBankChangesPanel = ({ workspaceId, names }: { workspaceId: Gui
             </div>
             {visibleTabs.length === 0 && <p role='status' className='atlas-text-body atlas-text-secondary'>{text.noMatch}</p>}
             <div className='grid gap-[4px] [overflow-wrap:anywhere]'>
-                {rows.shown.map(tab => <TabTimeline key={JSON.stringify([tab.guildName, tab.tabIndex])} tab={tab} names={names}
-                    itemMatches={id => !search || !!matchesItem(id)} filtered={!!search} />)}
+                {rows.shown.map(({ tab, viewer }) => <TabTimeline key={JSON.stringify([tab.characterId.toString(), tab.guildName, tab.tabIndex])}
+                    tab={tab} viewer={viewer} names={names} itemMatches={id => !search || !!matchesItem(id)} filtered={!!search} />)}
             </div>
             <RowWindowFooter rows={rows} />
         </QueryState>
     </Panel>;
 };
 
-const TabTimeline = ({ tab, names, itemMatches, filtered }: {
-    tab: GuildBankTabChanges; names: ItemNames; itemMatches: (id: number) => boolean; filtered: boolean;
+const TabTimeline = ({ tab, viewer, names, itemMatches, filtered }: {
+    tab: GuildBankTabChanges; viewer: string; names: ItemNames; itemMatches: (id: number) => boolean; filtered: boolean;
 }) => {
     const text = useTranslation(guildBankChangesText);
     const format = useMessageFormat();
     const [open, setOpen] = useState(false);
     return <details onToggle={event => setOpen(event.currentTarget.open)}>
-        <summary>{format.fill(text.tab, { guild: tab.guildName, index: tab.tabIndex, tab: tab.tabName })}</summary>
+        <summary>{format.fill(text.tab, { guild: tab.guildName, index: tab.tabIndex, tab: tab.tabName, viewer })}</summary>
         {open && <ol className='grid gap-[8px]' role='list'>
             {tab.readings.map(reading => {
                 const changes = reading.changes.filter(change => itemMatches(change.itemId));

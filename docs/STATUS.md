@@ -1294,7 +1294,7 @@ R5-11 (#254) adds evidence-based weekly challenges to Today. Accept up to three 
 
 ## Guild bank change log (B-619)
 
-R5-13 (#257) adds a change log beneath the guild bank reference in Inventory. Filter by item name or ID to see net count changes between the latest 20 distinct readings per guild and tab. The log does not show who changed anything or what happened between readings. Deleting a workspace removes its history. Restored workspaces start with the tab readings in the backup; earlier periods are unknown. The backup format is unchanged. Browser verification is pending.
+R5-13 (#257) adds a change log beneath the guild bank reference in Inventory. Filter by item name or ID to see net count changes between the latest 20 distinct readings per observing character, guild and tab. The log shows who observed the tab, not who changed anything or what happened between readings. Deleting a workspace removes its history. Restored workspaces start with the tab readings in the backup; earlier periods are unknown. The backup format is unchanged. Browser verification is pending.
 
 ## Ghost run (B-616)
 

@@ -11,6 +11,8 @@ public record GuildBankTabChanges
 {
     public required WorkspaceId WorkspaceId { get; init; }
 
+    public required CharacterId CharacterId { get; init; }
+
     public required string GuildName { get; init; }
 
     public required int TabIndex { get; init; }
@@ -34,16 +36,17 @@ static class GuildBankChangeTimeline
     {
         if (workspace is null) return [];
         var ids = workspace.CharacterIds.ToHashSet();
-        var tabs = GuildBankTabHistory.Merge(histories.Where(history => ids.Contains(history.Id.Value))
-            .OrderBy(history => history.Id.Value).SelectMany(history => history.Tabs));
-        return tabs.Select(tab => new GuildBankTabChanges
-        {
-            WorkspaceId = workspace.Id,
-            GuildName = tab.GuildName,
-            TabIndex = tab.TabIndex,
-            TabName = tab.Readings[0].Name,
-            Readings = Timeline(tab.Readings)
-        });
+        // A guild name is only a label; the observing character is part of the tab's identity.
+        return histories.Where(history => ids.Contains(history.Id.Value)).SelectMany(history =>
+            history.Tabs.Select(tab => new GuildBankTabChanges
+            {
+                WorkspaceId = workspace.Id,
+                CharacterId = history.Id,
+                GuildName = tab.GuildName,
+                TabIndex = tab.TabIndex,
+                TabName = tab.Readings[0].Name,
+                Readings = Timeline(tab.Readings)
+            }));
     }
 
     static GuildBankChangeReading[] Timeline(GuildBankTab[] newestFirst) =>

@@ -21,13 +21,13 @@ public record GuildBankTabHistory
         {
             Id = new(Guid.Parse(context.EventSourceId.Value)),
             WorkspaceId = observed.WorkspaceId,
-            Tabs = Merge((current?.Tabs ?? []).Concat(added))
+            Tabs = KeepLatest((current?.Tabs ?? []).Concat(added))
         };
     }
 
     public static GuildBankTabHistory? Reduce(CharacterRemovedWithWorkspace removed, GuildBankTabHistory? current) => null;
 
-    internal static GuildBankTabReadings[] Merge(IEnumerable<GuildBankTabReadings> tabs) =>
+    static GuildBankTabReadings[] KeepLatest(IEnumerable<GuildBankTabReadings> tabs) =>
         [.. tabs.GroupBy(tab => (tab.GuildName, tab.TabIndex)).Select(group => new GuildBankTabReadings(
             group.Key.GuildName,
             group.Key.TabIndex,

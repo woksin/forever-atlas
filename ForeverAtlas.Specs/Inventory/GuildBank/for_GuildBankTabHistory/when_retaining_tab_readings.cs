@@ -19,10 +19,8 @@ public class when_retaining_tab_readings : Specification
         using var scenario = new EventScenario();
         var workspace = WorkspaceId.New();
         var character = CharacterId.New();
-        var other = CharacterId.New();
-        await Index(scenario, workspace, character, other);
+        await Index(scenario, workspace, character);
         await scenario.Given.ForEventSource(character).Events(Reading(workspace, "Guild", 1), Reading(workspace, "Guild", 1));
-        await scenario.Given.ForEventSource(other).Events(Reading(workspace, "Guild", 1));
 
         var tab = (await Read(scenario, workspace)).Single();
 
@@ -36,16 +34,12 @@ public class when_retaining_tab_readings : Specification
         using var scenario = new EventScenario();
         var workspace = WorkspaceId.New();
         var character = CharacterId.New();
-        var other = CharacterId.New();
-        await Index(scenario, workspace, character, other);
+        await Index(scenario, workspace, character);
         foreach (var day in Enumerable.Range(1, 24).Reverse())
             await scenario.Given.ForEventSource(character).Events(Reading(workspace, "Guild", day));
-        await scenario.Given.ForEventSource(other).Events(Reading(workspace, "Guild", 25));
 
-        var history = await scenario.ReadModels.GetInstanceById<GuildBankTabHistory>(character.Value);
-        history!.Tabs.Single().Readings.Select(row => row.ObservedAt).ShouldEqual(Enumerable.Range(5, 20).Reverse().Select(At));
         var tab = (await Read(scenario, workspace)).Single();
-        tab.Readings.Select(row => row.At).ShouldEqual(Enumerable.Range(6, 20).Reverse().Select(At));
+        tab.Readings.Select(row => row.At).ShouldEqual(Enumerable.Range(5, 20).Reverse().Select(At));
     }
 
     [Fact]
@@ -84,6 +78,24 @@ public class when_retaining_tab_readings : Specification
 
         tabs["First guild"].Readings.Select(row => (row.At, row.ComparedWith)).ShouldEqual([(At(3), At(1)), (At(1), null)]);
         tabs["Other guild"].Readings.Single().ComparedWith.ShouldBeNull();
+    }
+
+    [Fact]
+    public async Task should_keep_same_named_guild_tabs_separate_for_different_characters()
+    {
+        using var scenario = new EventScenario();
+        var workspace = WorkspaceId.New();
+        var character = CharacterId.New();
+        var other = CharacterId.New();
+        await Index(scenario, workspace, character, other);
+        await scenario.Given.ForEventSource(character).Events(Reading(workspace, "Guild", 1), Reading(workspace, "Guild", 3));
+        await scenario.Given.ForEventSource(other).Events(Reading(workspace, "Guild", 2), Reading(workspace, "Guild", 4));
+
+        var timelines = (await Read(scenario, workspace)).ToDictionary(tab => tab.CharacterId);
+
+        timelines.Count.ShouldEqual(2);
+        timelines[character].Readings.Select(row => (row.At, row.ComparedWith)).ShouldEqual([(At(3), At(1)), (At(1), null)]);
+        timelines[other].Readings.Select(row => (row.At, row.ComparedWith)).ShouldEqual([(At(4), At(2)), (At(2), null)]);
     }
 
     static async Task Index(EventScenario scenario, WorkspaceId workspace, params CharacterId[] characters) =>
