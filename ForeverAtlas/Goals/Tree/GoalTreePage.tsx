@@ -6,7 +6,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
-import { Button, TextInput } from '@cratis/components/Common';
+import { Button, Tabs, TextInput } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { QueryState } from '../../Design/QueryState';
 import { designText } from '../../Design/designText';
@@ -34,6 +34,8 @@ import { GoalTreePageViewModel } from './GoalTreePageViewModel';
 import { goalIdsForItemName, goalIdsWithAncestors, GoalView } from './goalTreeModel';
 import { useGoalItems } from './useGoalItems';
 import { goalTreeText } from './goalTreeText';
+import { RoadmapView } from './Roadmap/RoadmapView';
+import { roadmapText } from './Roadmap/roadmapText';
 
 const formKey = (mode: GoalFormMode) => mode.kind === 'define' ? `define:${mode.parent?.goalId.toString() ?? ''}` : `${mode.kind}:${mode.goal.goalId.toString()}`;
 
@@ -180,16 +182,31 @@ const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(G
     );
 });
 
-/** The goal tree of the selected workspace: authored goals, observed progress and next steps. */
+/** The authored goal tree and roadmap of the selected workspace. */
 export const GoalTreePage = () => {
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const { page: text } = useTranslation(goalTreeText);
+    const roadmap = useTranslation(roadmapText);
+    const [params, setParams] = useSearchParams();
+    const showRoadmap = params.get('tab') === 'roadmap' && !params.get('edit');
+    const open = (tab: string) => setParams(previous => {
+        const next = new URLSearchParams(previous);
+        if (tab === 'roadmap') {
+            next.set('tab', tab);
+            next.delete('edit');
+        } else next.delete('tab');
+        return next;
+    });
+    const workspaceKey = selected?.id.toString();
     return (
         <div className='goals-column goals-column--gap-2'>
             <h1 className='goals-h1'>{text.title}</h1>
             <p className='goals-body goals-secondary'>{text.intro}</p>
-            {selected
-                ? <GoalTree key={selected.id.toString()} workspaceId={selected.id.toString()} />
+            {selected && workspaceKey
+                ? <Tabs value={showRoadmap ? 'roadmap' : 'tree'} onChange={open} aria-label={text.views} tabs={[
+                    { id: 'tree', label: text.treeLabel, content: !showRoadmap && <GoalTree key={workspaceKey} workspaceId={workspaceKey} /> },
+                    { id: 'roadmap', label: roadmap.title, content: showRoadmap && <RoadmapView key={workspaceKey} workspaceId={selected.id} /> },
+                ]} />
                 : <p className='goals-body'>{isLoading ? text.loadingWorkspaces : isFailed ? text.workspacesFailed : text.chooseWorkspace}</p>}
         </div>
     );

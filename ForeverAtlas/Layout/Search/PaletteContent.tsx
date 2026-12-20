@@ -11,7 +11,9 @@ import { SelectedWorkspace, useSelectedWorkspace } from '../../Workspaces/Worksp
 import { layoutText } from '../layoutText';
 import { PaletteAction } from './PaletteAction';
 import { PaletteActionForm } from './PaletteActionForm';
+import { PaletteRequest, rememberPaletteRequest } from './paletteRequest';
 import { PaletteSearch } from './PaletteSearch';
+import { QuickEntry } from './quickEntry';
 import './Search.css';
 
 type SearchText = ReturnType<typeof layoutText.forLocale>['search'];
@@ -55,32 +57,37 @@ interface ActionPaneProps {
     action: PaletteAction;
     workspace: ReturnType<typeof usePaletteWorkspace>;
     expectedWorkspaceId?: string;
+    prefill?: QuickEntry;
     onDone: () => void;
 }
 
-const ActionPane = ({ action, workspace, expectedWorkspaceId, onDone }: ActionPaneProps) => {
+const ActionPane = ({ action, workspace, expectedWorkspaceId, prefill, onDone }: ActionPaneProps) => {
     const { search } = useTranslation(layoutText);
     const { selected, workspaceId, characters } = workspace;
     const unavailable = expectedWorkspaceId !== workspaceId ? search.actions.workspaceChanged : action.disabledReason;
     return (
         <div className='palette-actions'>
             {selected && !unavailable
-                ? <PaletteActionForm action={action.id} workspace={selected} directory={characters} onDone={onDone} />
+                ? <PaletteActionForm action={action.id} workspace={selected} directory={characters} prefill={prefill} onDone={onDone} />
                 : <div role='alert'><Message severity='info' text={unavailable ?? search.actions.noWorkspace} live={false} /></div>}
         </div>
     );
 };
 
 /** The command palette dialog: titled by the open action, or by the search; full screen below the `sm` breakpoint (Search.css). */
-export const PaletteContent = ({ onClose }: { onClose: () => void }) => {
+export const PaletteContent = ({ initial, onClose }: { initial?: PaletteRequest; onClose: () => void }) => {
     const { search } = useTranslation(layoutText);
     const workspace = usePaletteWorkspace(search);
     const { workspaceId, selected, characters, characterStatus, actions } = workspace;
-    const [opened, setOpened] = useState<{ action: PaletteAction['id']; workspaceId: string }>();
+    const [chosen, setOpened] = useState<{ action: PaletteAction['id']; workspaceId: string; prefill?: QuickEntry }>();
+    // A repeated action opens as soon as the workspace is known.
+    const opened = chosen ?? (initial && workspaceId ? { action: initial.action, workspaceId, prefill: initial.prefill } : undefined);
     const activeAction = actions.find(action => action.id === opened?.action);
 
-    const openAction = (id: PaletteAction['id']) => {
-        if (workspaceId) setOpened({ action: id, workspaceId });
+    const openAction = (id: PaletteAction['id'], prefill?: QuickEntry) => {
+        if (!workspaceId) return;
+        rememberPaletteRequest({ action: id, prefill });
+        setOpened({ action: id, workspaceId, prefill });
     };
 
     return (
@@ -92,7 +99,7 @@ export const PaletteContent = ({ onClose }: { onClose: () => void }) => {
             buttons={<Button variant='ghost' onClick={onClose} label={search.close} />}
             onClose={() => { onClose(); }}>
             {activeAction ? (
-                <ActionPane action={activeAction} workspace={workspace} expectedWorkspaceId={opened?.workspaceId} onDone={onClose} />
+                <ActionPane action={activeAction} workspace={workspace} expectedWorkspaceId={opened?.workspaceId} prefill={opened?.prefill} onDone={onClose} />
             ) : (
                 <PaletteSearch key={workspaceId} selected={selected} characters={characters} characterStatus={characterStatus} actions={actions} onAction={openAction} onNavigate={onClose} />
             )}

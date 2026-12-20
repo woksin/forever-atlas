@@ -7,7 +7,7 @@ import { layoutText } from '../layoutText';
 import { NavItem } from '../NavItem';
 import { shippedNavigationItems, useNavigation } from '../navigation';
 
-export const shortcutKeys = { palette: 'k', search: '/', map: '?', go: 'g' } as const;
+export const shortcutKeys = { palette: 'k', search: '/', map: '?', go: 'g', repeat: '.', next: 'j', previous: 'k' } as const;
 
 const pageShortcuts = (pages: readonly NavItem[]) =>
     pages.flatMap(({ path, label, shortcutKey }) => shortcutKey ? [{ path, label, shortcutKey }] : []);
@@ -28,6 +28,11 @@ export const useShortcutRows = () => {
         { label: search.open, keys: [paletteKeyLabel] },
         { label: shortcuts.focusSearch, keys: [shortcutKeys.search] },
         { label: shortcuts.open, keys: [shortcutKeys.map] },
+        { label: shortcuts.repeatAction, keys: [shortcutKeys.repeat] },
+        { label: shortcuts.listNavigation, keys: [shortcutKeys.next, shortcutKeys.previous] },
+        { label: shortcuts.listOpen, keys: ['Enter'] },
+        { label: shortcuts.listLeave, keys: ['Esc'] },
+        { label: shortcuts.quickEntry, keys: ['+', '-'] },
         ...pageShortcuts(shippedNavigationItems).map(page => ({ label: page.label, keys: [shortcutKeys.go, page.shortcutKey] })),
     ];
 };

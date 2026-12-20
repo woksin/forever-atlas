@@ -1,0 +1,50 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.roadmap-timeline {
+    overflow: auto;
+    max-block-size: 32rem;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 6px);
+}
+
+.roadmap-timeline:focus-visible {
+    outline: 2px solid var(--cratis-primary-color, Highlight);
+    outline-offset: 2px;
+}
+
+.roadmap-timeline__plot {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 48rem;
+    color: var(--cratis-text-color, CanvasText);
+    fill: currentColor;
+    font-size: var(--cratis-font-size-md);
+}
+
+.roadmap-timeline__lane,
+.roadmap-timeline__plot [data-critical] .roadmap-timeline__label {
+    font-weight: 700;
+}
+
+.roadmap-timeline__range {
+    stroke: currentColor;
+    stroke-width: 5;
+    stroke-linecap: round;
+}
+
+.roadmap-timeline__arrow {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1;
+}
+
+.roadmap-timeline__plot [data-critical-link],
+.roadmap-timeline__plot [data-critical] .roadmap-timeline__range {
+    stroke: var(--cratis-primary-color, Highlight);
+    stroke-width: 3;
+}
+
+.roadmap-timeline__plot [data-critical] .roadmap-timeline__range {
+    stroke-width: 8;
+}
