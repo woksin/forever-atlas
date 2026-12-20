@@ -11,5 +11,6 @@ public enum LedgerOrigin
     AuctionMail = 3,
     Journalator = 4,
     Gdkp = 5,
-    OwnMailTransfer = 6
+    OwnMailTransfer = 6,
+    GroupSplit = 7
 }

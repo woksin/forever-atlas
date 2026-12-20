@@ -26,6 +26,7 @@ export const useLedgerLabels = () => {
         [LedgerCategory.mail]: categories.mail,
         [LedgerCategory.ammo]: categories.ammo,
         [LedgerCategory.deposits]: categories.deposits,
+        [LedgerCategory.groupSplitPayout]: categories.groupSplitPayout,
         [LedgerCategory.gdkp]: categories.gdkp,
     };
     const originLabels: Record<LedgerOrigin, string> = {
@@ -34,6 +35,7 @@ export const useLedgerLabels = () => {
         [LedgerOrigin.marketTrade]: origins.marketTrade,
         [LedgerOrigin.auctionMail]: origins.auctionMail,
         [LedgerOrigin.journalator]: origins.journalator,
+        [LedgerOrigin.groupSplit]: origins.groupSplit,
         [LedgerOrigin.gdkp]: origins.gdkp,
         [LedgerOrigin.ownMailTransfer]: origins.ownMailTransfer,
     };

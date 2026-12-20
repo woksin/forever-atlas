@@ -42,6 +42,7 @@ using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Progression.Quests.Watching;
 using ForeverAtlas.Progression.Training.Visits;
 using ForeverAtlas.Workshop.Crafting.VendorSightings;
+using ForeverAtlas.Groups.Splits;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.OwnTransfers;
@@ -105,6 +106,8 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
             .. (contents.LootWindowIds ?? []).Select(id => id.Value).Select(id => new RemovedStream(id, new LootWindowRemovedWithWorkspace())),
             .. (contents.WeekBlockIds ?? []).Select(id => id.Value).Select(id => new RemovedStream(id, new WeekBlockRemovedWithWorkspace())),
             .. (contents.RecurringReminderIds ?? []).Select(id => id.Value).Select(id => new RemovedStream(id, new ReminderRemovedWithWorkspace())),
+            .. (contents.GroupSplitIds ?? []).Select(id => new RemovedStream(id.Value, new GroupSplitRemovedWithWorkspace())),
+            .. (contents.GroupSplitPayoutIds ?? []).Select(id => new RemovedStream(id.Value, new LedgerEntryRemovedWithWorkspace())),
             .. (contents.GdkpCashIds ?? []).Select(id => id.Value).Select(id => new RemovedStream(id, new LedgerEntryRemovedWithWorkspace())),
             .. (contents.CombatLogIds ?? []).Select(id => id.Value).Select(id => new RemovedStream(id, new CombatLogRemovedWithWorkspace())),
             .. (farmSessions?.Entries ?? []).Select(entry => entry.StreamId).Select(id => new RemovedStream(id, new FarmSessionRemovedWithWorkspace())),
@@ -311,6 +314,10 @@ public record KnownRecipeRemovedWithWorkspace : IRemovedWithWorkspace;
 [OwnedBy(EventOwnership.ViaSource)]
 [EventType("ledger-entry-removed-with-workspace")]
 public record LedgerEntryRemovedWithWorkspace : IRemovedWithWorkspace;
+
+[OwnedBy(EventOwnership.ViaSource)]
+[EventType("group-split-removed-with-workspace")]
+public record GroupSplitRemovedWithWorkspace : IRemovedWithWorkspace;
 
 [OwnedBy(EventOwnership.ViaSource)]
 [EventType("loot-window-removed-with-workspace")]

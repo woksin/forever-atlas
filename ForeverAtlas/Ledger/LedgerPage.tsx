@@ -221,7 +221,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                     {table.isVisible('amount') && <td className='ledger-table__gold'>{signed(line.signedCopper, true)}</td>}
                                                     <td>
                                                         {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
-                                                        {![LedgerOrigin.gdkp, LedgerOrigin.ownMailTransfer].includes(line.origin) && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
+                                                        {![LedgerOrigin.gdkp, LedgerOrigin.groupSplit, LedgerOrigin.ownMailTransfer].includes(line.origin) && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
                                                     </td>
                                                 </tr>
                                             )}

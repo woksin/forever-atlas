@@ -46,7 +46,7 @@ public class RecordLedgerEntryValidator : CommandValidator<RecordLedgerEntry>
     {
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.Direction).IsInEnum();
-        RuleFor(command => command.Category).IsInEnum().NotEqual(LedgerCategory.Gdkp);
+        RuleFor(command => command.Category).IsInEnum().NotEqual(LedgerCategory.Gdkp).NotEqual(LedgerCategory.GroupSplitPayout);
         RuleFor<Copper>(command => command.Amount).NotNull()
             .Must(amount => amount is { Value: > 0 and <= MaxCopperPerEntry })
             .WithMessage("Enter an amount above zero.");
