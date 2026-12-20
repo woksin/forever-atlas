@@ -12,10 +12,8 @@ namespace ForeverAtlas.Specs.Today.Challenges.for_AcceptedChallenges;
 
 public class when_a_workspace_is_removed : Specification
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task should_drop_its_owned_challenges_without_affecting_another_workspace(bool legacyRemoval)
+    [Fact]
+    public async Task should_drop_its_owned_challenges_without_affecting_another_workspace()
     {
         using var scenario = new EventScenario();
         var workspace = WorkspaceId.New();
@@ -25,7 +23,7 @@ public class when_a_workspace_is_removed : Specification
                 new WeeklyChallengeAccepted(owner, new(Guid.NewGuid()), new("2026-03-02"), new(ChallengeKind.Goals), 1, null, null));
         (await scenario.ReadModels.GetInstanceById<AcceptedChallenges>(workspace.Value))!.Entries.Length.ShouldEqual(1);
 
-        await scenario.Given.ForEventSource(workspace).Events(legacyRemoval ? new WorkspaceItemRemoved() : (object)new WorkspaceDeleted());
+        await scenario.Given.ForEventSource(workspace).Events(new WorkspaceDeleted());
 
         (await scenario.ReadModels.GetInstanceById<AcceptedChallenges>(workspace.Value)).ShouldBeNull();
         (await scenario.ReadModels.GetInstanceById<AcceptedChallenges>(other.Value))!.Entries.Length.ShouldEqual(1);

@@ -24,7 +24,6 @@ public record AcceptedChallenges(WorkspaceId Id, WeeklyChallengeAccepted[] Entri
     public static AcceptedChallenges? Reduce(WeeklyChallengeAbandoned abandoned, AcceptedChallenges? current) => current is null ? null :
         current with { Entries = [.. current.Entries.Where(row => row.ChallengeId != abandoned.ChallengeId)] };
 
-    public static AcceptedChallenges? Reduce(WorkspaceItemRemoved removed, AcceptedChallenges? current) => null;
     public static AcceptedChallenges? Reduce(WorkspaceDeleted deleted, AcceptedChallenges? current) => null;
 
     internal WeeklyChallengeAccepted[] ForWeek(ReviewWeekStart week) => [.. Entries.Where(row => row.WeekStart == week)];
