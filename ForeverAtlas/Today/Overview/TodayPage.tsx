@@ -28,6 +28,7 @@ import { QueryState } from '../../Design/QueryState';
 import { EmptyState as SharedEmptyState } from '../../Design/EmptyState';
 import { formatCopper } from '../../Design/format';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { ChallengesCard } from '../Challenges/ChallengesCard';
 import { todayText } from '../todayText';
 import './TodayPage.css';
 
@@ -64,6 +65,7 @@ export const TodayPage = () => {
         <>
             {selected && !selected.isDemo && <WelcomeBack key={`return:${selected.id}`} workspaceId={selected.id} />}
             {selected && <SinceLastVisitCard workspaceId={selected.id} />}
+            {selected && !selected.isDemo && <ChallengesCard key={`challenges:${selected.id}`} workspaceId={selected.id} />}
             {!selected ? (isLoading ? <p role='status' className='today-page__muted'>{page.loading}</p> : <EmptyState />) : (
                 <QueryState isReady={summary.isReady} isPerforming={summary.isPerforming} hasData={summary.hasData} isAuthorized={summary.isAuthorized} isSuccess={summary.isSuccess} isEmpty={!data || data.characterCount === 0} emptyMessage={<EmptyState />}>
                     {data && (

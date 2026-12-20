@@ -1288,6 +1288,10 @@ R5-04 (#245) adds Goals → What if. Compare two browser-local scenarios against
 
 R5-10 (#247) adds Recap → Deaths. The view groups retained deaths by zone and 10-level band, lists the 10 most recent, and highlights Hardcore characters. Each character’s current-band hotspots come from their own recorded deaths; archived characters are excluded. Fewer than five deaths show counts only. The hourly rate uses only receipts with both played time and a death count. Demo data are labelled; no new events or persisted state. Proxy generation, build, specs and browser verification are pending.
 
+## Weekly challenges (B-618)
+
+R5-11 (#254) adds evidence-based weekly challenges to Today. Accept up to three different kinds per local Monday–Sunday week, see progress from recorded activity, or abandon a challenge to free a slot. Completion is calculated on read and contributes to the Challenger feat in Recap. Private exports and backups retain accepted challenges; deleting the workspace removes them. Full CI and browser verification are pending.
+
 ## Ghost run (B-616)
 
 R5-09 (#249) adds a session-only route picker and pace bar to the addon farm journal. The bar compares the addon estimate with your realized median and best from at least three ended, rated sessions per named route. Unknown valuation hides the comparison; a faster estimate is only a possible new best. After import, use the existing manual route link. No events or SavedVariables changed. Real-client verification is pending.
