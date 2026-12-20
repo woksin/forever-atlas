@@ -22,10 +22,10 @@ public class when_using_registered_mcp_capabilities : two_workspaces_with_canari
         ToolCatalog.Search, ToolCatalog.Deals, ToolCatalog.DiscoverMarkets, ToolCatalog.MarketOverview, ToolCatalog.ItemHistory, ToolCatalog.MarketDepth,
         ToolCatalog.SourceHealth, ToolCatalog.FindOpportunities, ToolCatalog.GoalTree, ToolCatalog.SellThrough, ToolCatalog.Storage, ToolCatalog.WhatChangedSince,
         ToolCatalog.ListDataGaps, ToolCatalog.LockoutMatrix, ToolCatalog.IdleCooldowns, ToolCatalog.GoldDistribution, ToolCatalog.GoalTreeGaps,
-        ToolCatalog.LevelingQueue, ToolCatalog.RestockGaps, ToolCatalog.ActivityYield, ToolCatalog.GdkpLedger, ToolCatalog.PlaceNotes,
+        ToolCatalog.LevelingQueue, ToolCatalog.RestockGaps, ToolCatalog.ActivityYield, ToolCatalog.GdkpLedger, ToolCatalog.PlaceNotes, ToolCatalog.GoldCoach,
         "atlas://workspace/summary"];
     static readonly string[] ById = [ToolCatalog.Character, ToolCatalog.Currencies, ToolCatalog.ExplainFigure, ToolCatalog.RaidAttendance, ToolCatalog.GroupRunPrep];
-    static readonly string[] NoWorkspaceData = ["get_capability_catalog", "plan_my_session", "what_should_i_sell", "weekly_recap", "why_is_this_stale"];
+    static readonly string[] NoWorkspaceData = ["get_capability_catalog", "plan_my_session", "what_should_i_sell", "weekly_recap", "why_is_this_stale", "coach_my_gold"];
     static readonly string[] Writes = [WriteToolArguments.Reminder, WriteToolArguments.Goal];
 
     sealed record Coverage(string Name, string Kind, string? Reason = null);

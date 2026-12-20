@@ -1259,3 +1259,15 @@ Implemented, unverified in a browser. The first wizard step (`/welcome`) offers 
 ## Send a test notification (B-565, part 1)
 
 Implemented, unverified in a browser. Browser notification settings (non-demo workspace) have a "Send a test notification" button. It passes through the dispatcher's own gates (browser permission, the workspace opt-in, quiet hours) and shows one desktop notification only when a real one would be shown. It writes nothing to Alert history and changes nothing for real notifications. A report lists the outcome (sent, held by quiet hours, permission denied or not asked, unsupported, not turned on, rejected by the browser), the permission, whether quiet hours apply now, whether grouping is on (a single test is never grouped) and that notifications are only sent while the app is open. English and Norwegian Bokmål. Not built: the persisted delivery log (part 2; needs an event, tracked as R4-09). Specs: `Notifications/Delivery/for_testNotification`.
+
+## Atlas Feats (B-609)
+
+R5-01 (#231) adds Recap’s Feats tab, with twelve bronze, silver and gold milestones across progression, exploration, survival, planning, farming, trade and raid play. Earned dates and evidence links reflect retained observations; insufficient evidence stays unknown. Current and best play-week streaks use weeks with play receipts and follow the Weekly Review’s local Monday boundary. Raid weeks use the existing unverified regional reset schedule. Demo data are labelled, and the new-feat count compares earned dates with the browser-local workspace Recap visit marker. No new events or persisted state.
+
+## Play rhythm (B-610)
+
+R5-03 (#233) adds Recap’s Rhythm tab. The past-year and hour-of-week heatmaps split elapsed receipt time by browser-local day and hour. Reported coin change, XP and deaths appear on the closing day. Hours with at least three receipts with reported coin show the median of those receipts’ whole-session coin rates; the highest median is highlighted as “Your best evening.” A character filter, tables and retained-receipt coverage accompany the charts. Frontend only, with no new events or persisted state.
+
+### Gold Coach (R5-02, B-611)
+
+Economy → Coach shows a rolling 30-day range for counted ledger cash, the income and spending mix, observed activity rates and possible leaks. It suggests at most three manual plays with supporting evidence and links, excludes protected items, and leaves missing evidence unknown. Loopback MCP offers a private, read-only coaching view without market-derived prices or price-band suggestions.

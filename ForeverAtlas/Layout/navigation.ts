@@ -30,6 +30,7 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/workshop', label: 'workshop', group: NavGroup.Economy, icon: MdBuild, milestone: 'M3', description: 'workshop', shortcutKey: 'w' },
     { path: '/professions', label: 'professions', group: NavGroup.Economy, icon: MdScience, milestone: 'M3', description: 'professions', shortcutKey: 'o' },
     { path: '/farming', label: 'farming', group: NavGroup.Economy, icon: MdGrass, shortcutKey: 'f' },
+    { path: '/economy/coach', label: 'goldCoach', group: NavGroup.Economy, icon: MdShowChart },
     { path: '/ledger', label: 'ledger', group: NavGroup.Economy, icon: MdAccountBalance, shortcutKey: 'l' },
     { path: '/content', label: 'content', group: NavGroup.Intelligence, icon: MdArticle, shortcutKey: 'n' },
     { path: '/advisor', label: 'advisor', group: NavGroup.Intelligence, icon: MdAutoAwesome, tag: 'optional', shortcutKey: 'v' },

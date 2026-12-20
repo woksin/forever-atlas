@@ -9,6 +9,7 @@ using ForeverAtlas.Advisor.Chat.Conversations;
 using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Mcp.Proposals.Inbox;
 using ForeverAtlas.Exporting;
+using GoldCoachView = ForeverAtlas.Economy.Coach.GoldCoach;
 using ForeverAtlas.Security;
 using ForeverAtlas.Security.Pairing;
 using ForeverAtlas.Settings.Storage.Backups;
@@ -120,6 +121,16 @@ public class when_discovering_export_endpoints : Specification
         var method = typeof(ExportLimits).GetMethod(nameof(ExportLimits.ForWorkspace));
 
         string.IsNullOrWhiteSpace(method?.GetCustomAttribute<NotAnExportAttribute>()?.Reason).ShouldBeFalse();
+    }
+
+    [Fact]
+    public void should_classify_coach_views_at_their_delivery_boundaries()
+    {
+        var query = typeof(GoldCoachView).GetMethod(nameof(GoldCoachView.GoldCoachForWorkspace));
+        var tool = typeof(LocalMcpTools).GetMethod(nameof(LocalMcpTools.GoldCoach));
+
+        string.IsNullOrWhiteSpace(query?.GetCustomAttribute<NotAnExportAttribute>()?.Reason).ShouldBeFalse();
+        Assert.Equal(ExportAudience.Private, tool?.GetCustomAttribute<ExportAudienceAttribute>()?.Audience);
     }
 
     static IReadOnlyList<string> ReviewedNonExportRoutes(bool mcpEnabled)

@@ -9,6 +9,7 @@ public class when_reviewing_screens_added_since_mcp_shipped : Specification
 {
     static readonly Screen[] _screens =
     [
+        new("Gold Coach", "get_gold_coach"),
         new("Login route", "get_login_route"),
         new("Lockout matrix", "get_lockout_matrix"),
         new("Group run prep", ToolCatalog.GroupRunPrep),
