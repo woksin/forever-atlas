@@ -1292,6 +1292,10 @@ R5-10 (#247) adds Recap → Deaths. The view groups retained deaths by zone and 
 
 R5-11 (#254) adds evidence-based weekly challenges to Today. Accept up to three different kinds per local Monday–Sunday week, see progress from recorded activity, or abandon a challenge to free a slot. Completion is calculated on read and contributes to the Challenger feat in Recap. Private exports and backups retain accepted challenges; deleting the workspace removes them. Full CI and browser verification are pending.
 
+## Guild bank change log (B-619)
+
+R5-13 (#257) adds a change log beneath the guild bank reference in Inventory. Filter by item name or ID to see net count changes between the latest 20 distinct readings per guild and tab. The log does not show who changed anything or what happened between readings. Deleting a workspace removes its history. Restored workspaces start with the tab readings in the backup; earlier periods are unknown. The backup format is unchanged. Browser verification is pending.
+
 ## Ghost run (B-616)
 
 R5-09 (#249) adds a session-only route picker and pace bar to the addon farm journal. The bar compares the addon estimate with your realized median and best from at least three ended, rated sessions per named route. Unknown valuation hides the comparison; a faster estimate is only a possible new best. After import, use the existing manual route link. No events or SavedVariables changed. Real-client verification is pending.

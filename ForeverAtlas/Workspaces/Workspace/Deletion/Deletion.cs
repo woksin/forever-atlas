@@ -26,6 +26,7 @@ using ForeverAtlas.Farming.LootLog.OwnLoot;
 using ForeverAtlas.Farming.Sessions.Journal;
 using ForeverAtlas.Forecasting.Backtests.Listing;
 using ForeverAtlas.Inventory.Availability;
+using ForeverAtlas.Inventory.GuildBank.Changes;
 using ForeverAtlas.Inventory.GuildBank.Reference;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.MailRouting.Listing;
@@ -152,6 +153,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterOutgoingMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<CharacterObservedMail>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<CharacterGuildBank>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
+        .. await Ids<GuildBankTabHistory>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<CharacterStorageCapacity>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<Reminder>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new ReminderRemovedWithWorkspace()),
         .. await Ids<WeekBlock>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new WeekBlockRemovedWithWorkspace()),

@@ -10,6 +10,7 @@ import { Dropdown } from '@cratis/components/Dropdown';
 import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { inventoryText } from './inventoryText';
+import { GuildBankChangesPanel } from './GuildBank/Changes/GuildBankChangesPanel';
 import { GuildBankReference } from './GuildBank/Reference/GuildBankReference';
 import { useInventoryLabels } from './useInventoryLabels';
 import { ItemCostBasisPanel } from './Valuation/CostBasis/ItemCostBasisPanel';
@@ -431,6 +432,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
         <UnnamedItems inventory={data} workspaceId={workspaceId} revision={revision} characters={characters} />
         {holdings}
         <GuildBankReference workspaceId={workspaceId} names={names} characters={characters} />
+        <GuildBankChangesPanel workspaceId={workspaceId} names={names} />
     </>;
 };
 
