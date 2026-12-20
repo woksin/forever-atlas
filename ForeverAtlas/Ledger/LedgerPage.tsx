@@ -6,7 +6,7 @@ import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
-import { Button, Surface } from '@cratis/components/Common';
+import { Button, Surface, Tabs } from '@cratis/components/Common';
 import { Chip, Message } from '@cratis/components/Display';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { LedgerLine, LedgerStatement, StatementForWorkspace } from './Statement/Statement';
@@ -21,6 +21,8 @@ import { ReconciliationPanel } from './Reconciliation/Candidates/ReconciliationP
 import { GoldDistributionPanel } from '../Goals/Gold/GoldDistributionPanel';
 import { GoldGoalsPanel } from '../Goals/Gold/GoldGoalsPanel';
 import { GoldHistoryPanel } from './GoldHistory/GoldHistoryPanel';
+import { MoneyFlowPanel } from './Flow/MoneyFlowPanel';
+import { moneyFlowText } from './Flow/moneyFlowText';
 import { TransferButton } from './Reconciliation/Transfers/TransferButton';
 import { JournalatorEvidencePanel } from './Journalator/JournalatorEvidencePanel';
 import { designText } from '../Design/designText';
@@ -246,6 +248,15 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     );
 };
 
+const LedgerViews = ({ workspaceId }: { workspaceId: Guid }) => {
+    const text = useTranslation(moneyFlowText);
+    const [tab, setTab] = useState('statement');
+    return <Tabs className='ledger-views' aria-label={text.views} value={tab} onChange={setTab} tabs={[
+        { id: 'statement', label: text.statement, content: <Ledger workspaceId={workspaceId.toString()} /> },
+        { id: 'flow', label: text.tab, content: <MoneyFlowPanel workspaceId={workspaceId} /> },
+    ]} />;
+};
+
 export const LedgerPage = () => {
     const { page: text } = useTranslation(ledgerText);
     const { selected, isLoading } = useSelectedWorkspace();
@@ -253,7 +264,7 @@ export const LedgerPage = () => {
         <section className='ledger-page'>
             <h1 className='ledger-page__title'>{text.title}</h1>
             {selected
-                ? <Ledger key={selected.id.toString()} workspaceId={selected.id.toString()} />
+                ? <LedgerViews key={selected.id.toString()} workspaceId={selected.id} />
                 : isLoading ? <p className='ledger-text ledger-text--secondary'>{text.loading}</p> : <EmptyState reason='noImport' section='ledger' message={text.noWorkspace} />}
         </section>
     );

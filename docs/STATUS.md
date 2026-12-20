@@ -1319,3 +1319,7 @@ R5-14 (#262) adds Recap → Saga, telling a character's story in monthly chapter
 ## Raid night wrap (B-622)
 
 R5-15 (#264) extends Progression's Raid night cost panel with a trend table for observed raid nights and known cost per own item received. Items come from the character's matching raid recaps. Cost uses priced consumable use, recorded repairs and GDKP paid; it doesn't include repair quotes or subtract loot value. The ratio is not applicable when no loot was observed. DBM and BigWigs kill/wipe counters appear separately as cumulative snapshots dated by the imported file's modification time, not as results for individual nights. Demo workspaces have no wrap. There are no new events, stored fields, or share outputs. Browser verification is pending.
+
+## Money flow map (B-623)
+
+R6-02 (#269) adds Ledger → Flow, showing realized income and expenses over the last 7, 30, or 90 browser-local calendar days. Observed own-character mail is shown as a separate transfer, not income or expense. Unattributed cash goes to Account / unknown and small character flows appear under Other characters. A table presents the same flows, and each band opens its contributing statement rows. The map is based on retained evidence and excludes estimated proceeds from unsold loot. No new events or stored data. Browser verification is pending.

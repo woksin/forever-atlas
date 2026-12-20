@@ -200,9 +200,7 @@ public static class LedgerMath
         var invoices = auctionMail?.ToArray() ?? [];
         var imported = JournalatorLedgerRows.Build(journalator ?? [], invoices, farmed);
         var remapped = CollectLines(entries, farmed, trades ?? [], reconciliation, invoices, imported.Cash, ownTransfers ?? [])
-            .Select(line => line.CharacterId is { } id && linked.TryGetValue(id, out var alias)
-                ? line with { CharacterId = alias.LinkedInto, AliasOrigin = alias.Name.Value }
-                : line).ToArray();
+            .Select(line => RemapAlias(line, linked)).ToArray();
         var remappedSessions = farmed
             .Select(session => session.CharacterId is { } id && linked.TryGetValue(id, out var alias)
                 ? session with { CharacterId = alias.LinkedInto }
@@ -258,6 +256,11 @@ public static class LedgerMath
 
     internal static bool InRuleset(CharacterId? character, IReadOnlySet<CharacterId>? scope) =>
         scope is null || (character is not null && scope.Contains(character));
+
+    internal static LedgerLine RemapAlias(LedgerLine line, IReadOnlyDictionary<CharacterId, CharacterDetail> aliases) =>
+        line.CharacterId is { } id && aliases.TryGetValue(id, out var alias)
+            ? line with { CharacterId = alias.LinkedInto, AliasOrigin = alias.Name.Value }
+            : line;
 
     internal static bool IsCounted(LedgerLine line) => !line.IsSample && line.Status == LedgerLineStatus.Counted;
 
