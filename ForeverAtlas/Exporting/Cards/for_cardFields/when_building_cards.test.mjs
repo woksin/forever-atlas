@@ -123,4 +123,3 @@ test('a best card allows only record type, date and the level-specific fields by
 test('a feat card allows only the feat and medal labels, earned date and alias by default', () => {
     assert.deepEqual(build(featSource), { kind: 'feat', demo: false, feat: 'sale', medal: 'silver', earnedDate: '2026-12-14', character: '#1' });
 });
-EOF

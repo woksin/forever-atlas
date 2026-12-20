@@ -36,4 +36,3 @@ export const CharacterShareCard = (props: CharacterShareCardProps) => {
         {open && <CharacterCardDialog {...props} onClose={() => setOpen(false)} />}
     </>;
 };
-EOF

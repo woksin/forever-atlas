@@ -33,4 +33,3 @@ export const renderCardPng = async (svg: string): Promise<CardPng> => {
         reader.readAsDataURL(blob);
     });
 };
-EOF

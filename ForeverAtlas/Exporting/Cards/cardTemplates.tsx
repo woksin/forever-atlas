@@ -122,4 +122,3 @@ export const CardTemplate = ({ card }: { card: CardPresentation }) => (
         </g>
     </svg>
 );
-EOF

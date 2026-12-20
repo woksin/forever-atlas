@@ -120,4 +120,3 @@ export const ShareCardButton = (props: ShareCardProps) => {
         {open && <ShareCardDialog {...props} onClose={() => setOpen(false)} />}
     </>;
 };
-EOF
