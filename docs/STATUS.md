@@ -1315,3 +1315,7 @@ R5-12 (#259) adds a workspace-scoped weekday × hour grid and accessible table i
 ## Atlas Saga and Wrapped (B-621)
 
 R5-14 (#262) adds Recap → Saga, telling a character's story in monthly chapters based on retained, attributable records. Empty months are omitted. Atlas Wrapped summarizes finished months or years in six slides. Cards use the existing share preview and export only slide-specific counts and levels, with an optional active character name. Farm rates, ledger amounts, and journey text stay in the private recap. No new events, persisted data, or Advisor narration. Browser verification is pending.
+
+## Raid night wrap (B-622)
+
+R5-15 (#264) extends Progression's Raid night cost panel with a trend table for observed raid nights and known cost per own item received. Items come from the character's matching raid recaps. Cost uses priced consumable use, recorded repairs and GDKP paid; it doesn't include repair quotes or subtract loot value. The ratio is not applicable when no loot was observed. DBM and BigWigs kill/wipe counters appear separately as cumulative snapshots dated by the imported file's modification time, not as results for individual nights. Demo workspaces have no wrap. There are no new events, stored fields, or share outputs. Browser verification is pending.
