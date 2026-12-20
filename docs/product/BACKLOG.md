@@ -610,6 +610,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-624 | [P2, M] Bag explorer — **Delivered (R6-03, #271; browser unverified)**. Inventory → Explore filters observed holdings as cards, bounded to 5,000, with the existing table as an alternative. Unobserved mail remains unknown. Vendor price is shown per item in card detail only. | M2 | §11.4 | Item catalog, inventory observations |
 | B-625 | [P2, M] Dungeon splits — **Delivered (R6-04, #274; browser unverified)**. Progression → Instance runs → Splits compares retained runs by dungeon across characters, with best and median clear times, boss splits, deltas and observed deaths. Incomplete runs and missing timings stay visible; matching raid entries are excluded. | M7 | §11.13 | B-468, Raid Night Cost |
 | B-626 | [P2, M] Buy timing — **Delivered (R6-05, #276; browser unverified)**. The market item page compares minimum asks by local weekday and hour with the item's eight-week median. Sparse cells remain unknown, and the grid describes asks, not sales. | M3 | §11.5 | Market price history |
+| B-627 | [P2, S] On this day — **Delivered (R6-06, #278; browser unverified)**. Today shows up to three anniversaries from retained journey, progression and feat evidence, with links and a daily dismissal. Deaths are excluded and demo results are labelled. | M7 | §11.2 | Character Journey, progression snapshots, Feats |
 
 ## Security review follow-ups (B-026)
 
