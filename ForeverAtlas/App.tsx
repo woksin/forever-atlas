@@ -58,6 +58,8 @@ import { ProfessionsPage } from './Professions/ProfessionsPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
 import { SavedPlanPage } from './Workshop/Production/Listing/SavedPlanPage';
 import { ProgressionPage } from './Progression/ProgressionPage';
+import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
+import { GroupMembersScreen } from './Groups/Members/GroupMembersScreen';
 import { RaidPrepPage } from './Progression/RaidPrep/RaidPrepPage';
 import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
 import { DemoBadge, WorkspaceContext } from './Workspaces/Workspace/Listing/WorkspaceContext';
@@ -118,6 +120,8 @@ function App() {
                         <Route path='/alerts' element={<AlertHistoryPage />} />
                         <Route path='/recap' element={<RecapPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
+                        <Route path='/groups/members' element={<GroupMembersScreen />} />
+                        <Route path='/groups/splits' element={<GroupSplitsScreen />} />
                         <Route path='/raid-prep' element={<RaidPrepPage />} />
                         <Route path='/guide' element={<GuidePage />} />
                         <Route path='/goals' element={<GoalTreePage />} />

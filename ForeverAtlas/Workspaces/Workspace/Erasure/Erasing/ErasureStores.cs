@@ -8,6 +8,7 @@ using ForeverAtlas.Advisor.Chat.Conversations;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market.Opportunities.History;
 using ForeverAtlas.Settings.Blizzard.Profile;
+using ForeverAtlas.Groups.Members;
 using ForeverAtlas.Settings.Storage.Backups;
 using ForeverAtlas.Workspaces.PlayersMet;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
@@ -15,7 +16,7 @@ using ForeverAtlas.Workspaces.Workspace.Erasure.Ownership;
 namespace ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
 
 internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore analytics, AnalyticsBookHistory history,
-    PlayersMetStore players, ConversationStore conversations, SourceIndexStore index, WorkspaceBackups backups, ProfileFlow blizzard)
+    PlayersMetStore players, GroupMembersStore members, ConversationStore conversations, SourceIndexStore index, WorkspaceBackups backups, ProfileFlow blizzard)
 {
     static readonly JsonSerializerOptions _json = new() { ReferenceHandler = ReferenceHandler.IgnoreCycles };
     static readonly MethodInfo _check = typeof(ErasureStores).GetMethod(nameof(ContainsOwnedRows), BindingFlags.Static | BindingFlags.NonPublic)!;
@@ -37,7 +38,7 @@ internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore anal
             var verifiedByReadBack = repair.ObserverId switch
             {
                 "execute-forecast-backtest" => repair.Sources.All(exclusiveSources.Contains),
-                WorkspaceSourceIndex.Id or "maintain-private-players-met" or "delete-advisor-workspace-conversations" or
+                WorkspaceSourceIndex.Id or "maintain-private-players-met" or "maintain-private-group-members" or "delete-advisor-workspace-conversations" or
                     "delete-blizzard-workspace-profile" or "project-opportunity-book-history" or "capture-selling-evidence-ingestion" => true,
                 _ => false
             };
@@ -52,6 +53,11 @@ internal sealed class ErasureStores(IEventStore store, MarketAnalyticsStore anal
         {
             players.DeleteWorkspace(workspace);
             return Task.FromResult(players.Workspaces().Contains(workspace));
+        }, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
+        if (await members.Locked(() =>
+        {
+            members.DeleteWorkspace(workspace);
+            return Task.FromResult(members.Workspaces().Contains(workspace));
         }, token)) ErasureJob.Add(residuals, ErasureResidual.WorkspaceDerivedStores);
 
         // DeleteWorkspace refuses directories containing other files; read back rather than

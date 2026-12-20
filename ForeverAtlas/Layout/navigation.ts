@@ -24,6 +24,8 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/goals', label: 'goals', group: NavGroup.Play, icon: MdFlag },
     { path: '/agenda', label: 'agenda', group: NavGroup.Play, icon: MdEvent, shortcutKey: 'a' },
     { path: '/raid-prep', label: 'raidPrep', group: NavGroup.Play, icon: MdTaskAlt, shortcutKey: 'r' },
+    { path: '/groups/splits', label: 'splits', group: NavGroup.Play, icon: MdGroups },
+    { path: '/groups/members', label: 'groups', group: NavGroup.Play, icon: MdGroups },
     { path: '/alerts', label: 'alerts', group: NavGroup.Play, icon: MdNotifications },
     { path: '/recap', label: 'recap', group: NavGroup.Play, icon: MdArticle },
     { path: '/market', label: 'market', group: NavGroup.Economy, icon: MdShowChart, shortcutKey: 'm' },

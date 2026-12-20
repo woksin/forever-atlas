@@ -51,7 +51,7 @@ export const RecordEntryForm = withViewModel<RecordEntryFormViewModel, RecordEnt
                 { value: String(CashDirection.expense), label: text.expense },
             ]} />
             <LabeledDropdown width='170px' label={text.category} value={String(form.category)} onChange={next => { form.category = Number(next) as LedgerCategory; }}
-                options={Object.entries(categoryLabels).filter(([value]) => Number(value) !== LedgerCategory.gdkp).map(([value, label]) => ({ value, label }))} />
+                options={Object.entries(categoryLabels).filter(([value]) => ![LedgerCategory.gdkp, LedgerCategory.groupSplitPayout].includes(Number(value))).map(([value, label]) => ({ value, label }))} />
             <LabeledTextInput autoFocus={autoFocus} label={text.amount} value={form.amountText} onChange={value => { form.amountText = value; }} invalid={!!form.amountText && !form.amount} width='140px' help={text.amountHelp} inputMode='decimal' />
             <div className='labeled-field'>
                 <label htmlFor={whenId}>{text.happened}</label>

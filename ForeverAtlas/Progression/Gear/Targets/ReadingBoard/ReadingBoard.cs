@@ -14,6 +14,11 @@ public record GearTargetRow(
     int? EquippedItemId, bool SlotRead, DateTimeOffset? EquipmentObservedAt,
     GearTargetHolding[] Holdings, GearTargetAsk? Ask)
 {
+    public int? Rank { get; init; }
+    public GearTargetHorizon? Horizon { get; init; }
+    public GearTargetSourceNote? SourceNote { get; init; }
+    public GearTargetGuideLink? GuideLink { get; init; }
+
     public static ISubject<IEnumerable<GearTargetRow>> GearTargetsForCharacter(WorkspaceId workspaceId, CharacterId characterId, IReadModels rm, TimeProvider clock) =>
         Observable.CombineLatest(
             rm.Observe<GearTargetList>(list => list.Id == workspaceId),
@@ -46,12 +51,18 @@ public record GearTargetRow(
         var holdings = new GearTargetHoldings(roster, targets.Select(target => target.ItemId).ToHashSet(), now);
         var asks = prices.ToDictionary(row => row.ItemId, row => GearTargetAsk.From(row.Sources, character.IsDemo, now));
         var equipment = character.Equipment is { Completeness: not SectionCompleteness.Unknown } known ? known : null;
-        return [.. targets.OrderBy(target => target.Slot).ThenBy(target => target.ItemId).Select(target =>
+        return [.. targets.OrderBy(target => target.Slot).ThenBy(target => target.Rank ?? int.MaxValue).ThenBy(target => target.ItemId).Select(target =>
         {
             var equipped = equipment?.Slots.FirstOrDefault(item => item.Slot == target.Slot);
             var slotRead = equipped is not null || equipment?.EmptySlots?.Contains(target.Slot) == true;
             return new GearTargetRow(workspaceId, character.Id, target.Slot, target.ItemId, holdings.StatusOf(target.ItemId),
-                equipped?.ItemId, slotRead, equipment?.ObservedAt, holdings.For(target.ItemId), asks.GetValueOrDefault(target.ItemId));
+                equipped?.ItemId, slotRead, equipment?.ObservedAt, holdings.For(target.ItemId), asks.GetValueOrDefault(target.ItemId))
+            {
+                Rank = target.Rank,
+                Horizon = target.Horizon,
+                SourceNote = target.SourceNote,
+                GuideLink = target.GuideLink,
+            };
         })];
     }
 }

@@ -310,7 +310,7 @@ public static class LedgerMath
             return raw;
         }
 
-        var byKey = raw.Where(line => !line.IsSample && line.Origin is not (LedgerOrigin.Gdkp or LedgerOrigin.OwnMailTransfer)).DistinctBy(line => line.Key).ToDictionary(line => line.Key);
+        var byKey = raw.Where(line => !line.IsSample && line.Origin is not (LedgerOrigin.Gdkp or LedgerOrigin.GroupSplit or LedgerOrigin.OwnMailTransfer)).DistinctBy(line => line.Key).ToDictionary(line => line.Key);
         var primaries = reconciliation.Links
             .Where(link => byKey.ContainsKey(link.PrimaryKey) && byKey.ContainsKey(link.SecondaryKey))
             .GroupBy(link => link.SecondaryKey)
@@ -344,6 +344,7 @@ public static class LedgerMath
     static string Source(LedgerOrigin origin) => origin switch
     {
         LedgerOrigin.ManualEntry => "manual entry",
+        LedgerOrigin.GroupSplit => "group split payout",
         LedgerOrigin.FarmSession => "farm session",
         LedgerOrigin.AuctionMail => "auction mail",
         LedgerOrigin.Journalator => "Journalator",
@@ -362,7 +363,7 @@ public static class LedgerMath
     }
 
     static bool CanReconcile(LedgerLine line) => !line.IsSample && line.Status != LedgerLineStatus.Pending &&
-        line.Origin is not (LedgerOrigin.Gdkp or LedgerOrigin.OwnMailTransfer);
+        line.Origin is not (LedgerOrigin.Gdkp or LedgerOrigin.GroupSplit or LedgerOrigin.OwnMailTransfer);
 
     static IEnumerable<LedgerLine> FromOwnMailTransfer(OwnMailTransfer transfer)
     {
@@ -379,7 +380,12 @@ public static class LedgerMath
 
     static LedgerLine FromEntry(LedgerEntry entry) => new(
         entry.Category == LedgerCategory.Gdkp ? CashFlowKeys.Gdkp(entry.Id.Value) : $"entry:{entry.Id.Value:N}",
-        entry.Category == LedgerCategory.Gdkp ? LedgerOrigin.Gdkp : LedgerOrigin.ManualEntry,
+        entry.Category switch
+        {
+            LedgerCategory.Gdkp => LedgerOrigin.Gdkp,
+            LedgerCategory.GroupSplitPayout => LedgerOrigin.GroupSplit,
+            _ => LedgerOrigin.ManualEntry
+        },
         entry.Id.Value,
         entry.CharacterId,
         entry.HappenedAt,
