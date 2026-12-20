@@ -1275,3 +1275,7 @@ Economy → Coach shows a rolling 30-day range for counted ledger cash, the inco
 ## Goal Roadmap (B-612)
 
 R5-07 (#240) adds Goals → Roadmap. The timeline and table show estimated finish ranges, deadlines and dependencies between open goals. Goals without a complete estimate stay visible in an unknown-pace lane and do not join the critical path. The path is the longest chain with complete estimates, breaking ties by latest finish bound at the end of the chain and then by goal ID. The bottleneck counts distinct downstream open goals, breaking ties by goal ID. A dependency cycle suppresses both highlights and shows a warning. Estimates are not rescheduled around dependencies. Frontend only; browser behavior unverified.
+
+## Share cards (B-613)
+
+R5-06 (#242) adds local PNG cards to character detail, weekly review, personal bests and earned feats. The preview shows the exact image and included fields before download or image copy. Cards use aliases by default; own active character names and gold figures are separate opt-ins. No upload, new route or persisted state. See [ADR 0277](decisions/0277-export-audiences.md) for the card allowlists.

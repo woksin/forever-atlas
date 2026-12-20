@@ -17,6 +17,7 @@ import { MailboxGoldPanel } from '../../../Agenda/Mailbox/Waiting/MailboxGoldPan
 import { ForeverProgressionPanel } from '../../../Progression/ForeverMechanics/Observing/ForeverProgressionPanel';
 import { ProfessionSkillLinesPanel } from '../../../Professions/Matrix/SkillLines/ProfessionSkillLinesPanel';
 import { CharacterById } from './Detail';
+import { CharacterShareCard } from './CharacterShareCard';
 import { CurrencyBalancesPanel } from '../Currencies/CurrencyBalancesPanel';
 import { SectionSourcesPanel } from '../Sources/SectionSourcesPanel';
 import { JourneyPanel } from '../../Journey/Timeline/JourneyPanel';
@@ -93,6 +94,7 @@ export const CharacterDetailPage = () => {
                         <div className='character-detail__heading'>
                             <h1 className='character-detail__title'>{c.name}</h1>
                             {c.isDemo && <Tag severity='warn' value={text.demoData} />}
+                            <CharacterShareCard key={`${c.workspaceId}:${c.id}`} workspaceId={c.workspaceId} character={c} />
                             {workspaceId && !c.retiredAt && <SlotPressureBadge key={`${workspaceId}:${c.id}`} workspaceId={workspaceId} characterId={c.id} />}
                         </div>
                         <p className='character-detail__summary'>

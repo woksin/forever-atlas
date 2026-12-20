@@ -1,0 +1,24 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.share-card__options,
+.share-card__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 1rem;
+    margin-block: 0.75rem;
+}
+
+.share-card__image {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-block: 0.75rem;
+}
+
+.share-card__preview textarea {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+EOF

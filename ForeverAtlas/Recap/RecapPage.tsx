@@ -184,7 +184,8 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly, previousVisi
                 ? blocks.some(block => block.status === 'loading') && <p role='status' className='recap-text recap-muted'>{text.section.loading}</p>
                 : blocks.map(block => <RecapSection key={block.title} block={block} />)}
             {!copyOnly && <>
-                <PersonalBestsPanel workspaceId={workspaceId} timeZoneId={period.timeZone} previousVisit={previousVisit} now={now} names={names} />
+                <PersonalBestsPanel workspaceId={workspaceId} timeZoneId={period.timeZone} previousVisit={previousVisit}
+                    now={now} names={names} roster={characters} />
                 <PinnedJournalNote workspaceId={workspaceId} characterName={id => names.get(id)} recap />
                 <ScorecardPanel workspaceId={workspaceId} timeZone={period.timeZone} />
                 <GainsPanel workspaceId={workspaceId} timeZone={period.timeZone} now={now} />
