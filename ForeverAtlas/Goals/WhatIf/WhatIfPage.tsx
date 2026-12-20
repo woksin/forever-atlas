@@ -107,7 +107,7 @@ export const WhatIfPage = ({ workspaceId }: { workspaceId: Guid }) => {
     const [result] = SandboxBaselineForWorkspace.use({ workspaceId });
     const { selected, isLoading } = useSelectedMarket();
     const baseline = result.data?.[0];
-    return <QueryState {...result} isEmpty={!baseline}>
+    return <QueryState {...result} hasData={result.hasData} isEmpty={!baseline}>
         {baseline && <WorkspaceSandbox key={`${workspaceId}:${selected?.key ?? ''}`} workspaceId={workspaceId} baseline={baseline}
             marketKey={selected?.key} marketLoading={isLoading} />}
     </QueryState>;
