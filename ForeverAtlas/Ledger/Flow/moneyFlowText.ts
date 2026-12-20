@@ -1,0 +1,50 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const moneyFlowText = defineTranslations('en', {
+    views: 'Ledger views',
+    statement: 'Statement',
+    tab: 'Flow',
+    title: 'Realized flows',
+    period: 'Period',
+    lastDays: 'Last {days} days',
+    summary: 'Based on retained evidence. Transfers between your characters are shown separately from income and expenses.',
+    empty: 'No realized flows in this period.',
+    income: 'Income',
+    characters: 'Characters',
+    expenses: 'Expenses',
+    account: 'Account / unknown',
+    other: 'Other characters',
+    from: 'From',
+    to: 'To',
+    copper: 'Copper',
+    lines: 'Statement lines',
+    band: '{from} → {to}: {copper} copper ({lines} statement lines)',
+    bandStatement: 'Statement: {from} → {to}',
+    noLines: 'No statement lines for this flow.',
+}, {
+    nb: {
+        views: 'Regnskapsvisninger',
+        statement: 'Kontoutskrift',
+        tab: 'Pengestrøm',
+        title: 'Realiserte pengestrømmer',
+        period: 'Periode',
+        lastDays: 'Siste {days} dager',
+        summary: 'Basert på beholdte observasjoner. Overføringer mellom egne figurer vises atskilt fra inntekter og utgifter.',
+        empty: 'Ingen realiserte pengestrømmer i denne perioden.',
+        income: 'Inntekter',
+        characters: 'Figurer',
+        expenses: 'Utgifter',
+        account: 'Konto / ukjent',
+        other: 'Andre figurer',
+        from: 'Fra',
+        to: 'Til',
+        copper: 'Kobber',
+        lines: 'Regnskapslinjer',
+        band: '{from} → {to}: {copper} kobber ({lines} regnskapslinjer)',
+        bandStatement: 'Kontoutskrift: {from} → {to}',
+        noLines: 'Ingen regnskapslinjer for denne pengestrømmen.',
+    },
+});
