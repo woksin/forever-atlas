@@ -1271,3 +1271,7 @@ R5-03 (#233) adds Recap’s Rhythm tab. The past-year and hour-of-week heatmaps 
 ### Gold Coach (R5-02, B-611)
 
 Economy → Coach shows a rolling 30-day range for counted ledger cash, the income and spending mix, observed activity rates and possible leaks. It suggests at most three manual plays with supporting evidence and links, excludes protected items, and leaves missing evidence unknown. Loopback MCP offers a private, read-only coaching view without market-derived prices or price-band suggestions.
+
+## Goal Roadmap (B-612)
+
+R5-07 (#240) adds Goals → Roadmap. The timeline and table show estimated finish ranges, deadlines and dependencies between open goals. Goals without a complete estimate stay visible in an unknown-pace lane and do not join the critical path. The path is the longest chain with complete estimates, breaking ties by latest finish bound at the end of the chain and then by goal ID. The bottleneck counts distinct downstream open goals, breaking ties by goal ID. A dependency cycle suppresses both highlights and shows a warning. Estimates are not rescheduled around dependencies. Frontend only; browser behavior unverified.
