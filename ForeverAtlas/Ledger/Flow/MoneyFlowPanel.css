@@ -1,0 +1,53 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.ledger-views [data-cratis-part='panel'][data-selected] {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+}
+
+.money-flow__scroll {
+    overflow-x: auto;
+}
+
+.money-flow__plot {
+    display: block;
+    inline-size: 100%;
+    min-inline-size: 760px;
+    max-inline-size: 1080px;
+    color: var(--cratis-text-color);
+    fill: currentColor;
+    font-size: 14px;
+}
+
+.money-flow__key {
+    font-weight: 650;
+}
+
+.money-flow__plot a[data-flow='income'] {
+    color: var(--cratis-success-text, currentColor);
+}
+
+.money-flow__plot a[data-flow='expense'] {
+    color: var(--cratis-warning-text, currentColor);
+}
+
+.money-flow__plot a[data-flow='transfer'] {
+    color: var(--cratis-primary-color, currentColor);
+}
+
+.money-flow__band {
+    opacity: 0.55;
+}
+
+.money-flow__plot a:is(:hover, :focus-visible) .money-flow__band {
+    opacity: 1;
+}
+
+.money-flow__scroll:focus-visible,
+.money-flow__plot a:focus-visible {
+    outline: var(--cratis-focus-outline, 2px solid currentColor);
+    outline-offset: var(--cratis-focus-outline-offset, 2px);
+}

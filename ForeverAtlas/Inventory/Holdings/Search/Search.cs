@@ -25,7 +25,7 @@ public record InventoryOverview(
     bool HasHoldings,
     IEnumerable<InventoryItemOption> ObservedItems)
 {
-    const string MailGap = "Mail was not observed for this character: snapshots from before mail export, or a mailbox never opened. Its contents are unknown, not empty.";
+    internal const string MailGap = "Mail was not observed for this character: snapshots from before mail export, or a mailbox never opened. Its contents are unknown, not empty.";
     const string AuctionGap = "Own auction listings were not observed for this character. They are unknown, not none.";
     const string NeverObserved = "Never observed. Open it in game and export again.";
 

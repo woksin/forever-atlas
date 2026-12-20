@@ -1,0 +1,37 @@
+.bag-explorer__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+    align-items: start;
+    gap: 0.75rem;
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.bag-explorer__card {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.75rem;
+    text-align: start;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: var(--cratis-border-radius, 0.5rem);
+    background: var(--cratis-surface-card, Canvas);
+    cursor: pointer;
+}
+
+.bag-explorer__card:is(:hover, [aria-expanded='true']) {
+    background: var(--cratis-surface-hover, Canvas);
+}
+
+.bag-explorer__card:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.bag-explorer__card svg { flex-shrink: 0; }
+.bag-explorer__card-body { display: grid; gap: 0.25rem; overflow-wrap: anywhere; }
+.bag-explorer__detail { padding: 0.5rem 0.75rem; margin: 0; }
+.bag-explorer__detail dt { font-weight: 600; }
+.bag-explorer__detail dd { margin: 0 0 0.25rem; }
