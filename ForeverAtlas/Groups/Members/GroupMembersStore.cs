@@ -77,14 +77,51 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
         return ids.Distinct().ToDictionary(id => id, id => known.GetValueOrDefault(id, ForgottenLabel));
     }
 
-    /// <summary>Adds a member and reports whether it was stored. An existing id is left unchanged.</summary>
+    /// <summary>
+    /// Adds a member and reports whether it was stored. An existing or retired id is left unchanged, so a redelivered
+    /// forget or prune can never delete a member added later under the same id.
+    /// </summary>
     internal bool Add(Guid workspace, GroupMemberId id, string label, DateTimeOffset now)
     {
         using var db = Open(workspace, SqliteOpenMode.ReadWriteCreate)!;
         if (Count(db) >= MaxMembers && !Exists(db, id)) throw new GroupMembersRequestFailure(GroupMembersRequestFailure.LimitReached);
         var at = now.ToUnixTimeSeconds();
-        return Execute(db, "INSERT OR IGNORE INTO Members(Id, Label, Created, LastUsed) VALUES ($id, $label, $at, $at)",
-            ("$id", id.Value.ToString("D")), ("$label", label), ("$at", at)) > 0;
+        return Execute(db, """
+            INSERT OR IGNORE INTO Members(Id, Label, Created, LastUsed)
+            SELECT $id, $label, $at, $at WHERE NOT EXISTS (SELECT 1 FROM Retired WHERE Id = $id)
+            """, ("$id", id.Value.ToString("D")), ("$label", label), ("$at", at)) > 0;
+    }
+
+    /// <summary>
+    /// Records label-free tombstones for members whose forget or prune fact is about to be recorded. Retired ids cannot
+    /// be added again; the rows themselves are deleted by the reactor once the fact is committed.
+    /// </summary>
+    internal void Retire(Guid workspace, IEnumerable<GroupMemberId> ids, DateTimeOffset now)
+    {
+        using var db = Open(workspace);
+        if (db is null) return;
+        using var transaction = db.BeginTransaction();
+        foreach (var id in ids)
+            Execute(db, "INSERT OR IGNORE INTO Retired(Id, RetiredAt) VALUES ($id, $at)", ("$id", id.Value.ToString("D")), ("$at", now.ToUnixTimeSeconds()));
+        transaction.Commit();
+    }
+
+    /// <summary>
+    /// Deletes retired members whose cleanup has not run within a day (for example a quarantined reactor), so a
+    /// forgotten label never outlives the request by more than a day.
+    /// </summary>
+    internal int ReconcileRetired(Guid workspace, DateTimeOffset now)
+    {
+        using var db = Open(workspace);
+        if (db is null) return 0;
+        using var command = db.CreateCommand();
+        command.CommandText = "SELECT Id FROM Retired WHERE RetiredAt < $cutoff AND Id IN (SELECT Id FROM Members)";
+        Bind(command, ("$cutoff", now.AddDays(-1).ToUnixTimeSeconds()));
+        var ids = new List<GroupMemberId>();
+        using (var reader = command.ExecuteReader())
+            while (reader.Read()) ids.Add(new(Guid.Parse(reader.GetString(0))));
+        db.Dispose();
+        return ids.Count == 0 ? 0 : Forget(workspace, ids);
     }
 
     /// <summary>Marks members as used by a split or council so retention counts from now.</summary>
@@ -165,11 +202,12 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
         {
             db.Open();
             if (mode != SqliteOpenMode.ReadOnly) Execute(db, "PRAGMA secure_delete = ON; PRAGMA journal_mode = DELETE;");
+            if (mode == SqliteOpenMode.ReadWrite) Execute(db, RetiredTable);
             if (mode == SqliteOpenMode.ReadWriteCreate) Execute(db, """
                 CREATE TABLE IF NOT EXISTS Members (
                     Id TEXT PRIMARY KEY, Label TEXT NOT NULL, Created INTEGER NOT NULL, LastUsed INTEGER NOT NULL);
                 CREATE INDEX IF NOT EXISTS MemberAge ON Members(LastUsed);
-                """);
+                """ + RetiredTable);
             return db;
         }
         catch
@@ -178,6 +216,8 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
             throw;
         }
     }
+
+    const string RetiredTable = "CREATE TABLE IF NOT EXISTS Retired (Id TEXT PRIMARY KEY, RetiredAt INTEGER NOT NULL);";
 
     string FileFor(Guid workspace) => Path.Combine(_root, $"{workspace:D}{Extension}");
 

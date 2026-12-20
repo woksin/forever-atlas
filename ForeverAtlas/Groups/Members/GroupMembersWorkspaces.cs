@@ -25,13 +25,15 @@ internal static class GroupMembersWorkspaces
         return model;
     }
 
-    // The fact is committed first; the reactor deletes the rows. A repeated append for the same ids is harmless.
+    // The ids are retired and the fact committed first; the reactor deletes the rows. Retired ids cannot be added again,
+    // so a repeated append or a redelivery for the same ids is harmless.
     internal static async Task<bool> Prune(
         GroupMembersStore store, IEventLog log, IEnumerable<IGroupMemberReferences> references, Guid workspace, DateTimeOffset now, CancellationToken token)
     {
         var inUse = new HashSet<Guid>();
         foreach (var source in references) inUse.UnionWith(await source.InUse(workspace, token));
         var expired = store.Expired(workspace, now, inUse);
+        if (expired.Length > 0) store.Retire(workspace, expired, now);
         return expired.Length == 0 ||
             (await log.AppendMany([new EventForEventSourceId(new WorkspaceId(workspace), new GroupMembersPruned(now, expired))])).IsSuccess;
     }
@@ -89,8 +91,9 @@ internal sealed class GroupMembersRetention(GroupMembersStore store, IServiceSco
             {
                 foreach (var workspace in store.Workspaces())
                 {
+                    // A storage or transient Chronicle failure skips this workspace until the next tick; it must not stop the host.
                     try { await Maintain(workspace, stoppingToken); }
-                    catch (Exception error) when (GroupMembersWorkspaces.StorageFailure(error)) { Warn(); }
+                    catch (Exception) when (!stoppingToken.IsCancellationRequested) { Warn(); }
                 }
             }
             catch (Exception error) when (GroupMembersWorkspaces.StorageFailure(error)) { Warn(); }
@@ -110,8 +113,14 @@ internal sealed class GroupMembersRetention(GroupMembersStore store, IServiceSco
             Warn();
             return false;
         }
-        if (contents is { IsDeleted: true } or { IsDemo: true }) store.DeleteWorkspace(workspace);
-        else if (contents is not null && !await GroupMembersWorkspaces.Prune(
+        if (contents is { IsDeleted: true } or { IsDemo: true })
+        {
+            store.DeleteWorkspace(workspace);
+            return true;
+        }
+
+        store.ReconcileRetired(workspace, clock.GetUtcNow());
+        if (contents is not null && !await GroupMembersWorkspaces.Prune(
             store, log, scope.ServiceProvider.GetServices<IGroupMemberReferences>(), workspace, clock.GetUtcNow(), token)) Warn();
         return true;
     }, token);

@@ -17,7 +17,12 @@ public record ForgetGroupMember(WorkspaceId WorkspaceId, GroupMemberId MemberId)
     public Task<IEnumerable<object>> Handle(
         WorkspaceContents? workspace, GroupMembersStore store, TimeProvider clock, ICommandContextAccessor context) =>
         GroupMembersCommandScope.Change(context.Current, workspace, () =>
-            store.Contains(WorkspaceId.Value, MemberId) ? new GroupMemberForgotten(MemberId, clock.GetUtcNow()) : null);
+        {
+            if (!store.Contains(WorkspaceId.Value, MemberId)) return null;
+            var now = clock.GetUtcNow();
+            store.Retire(WorkspaceId.Value, [MemberId], now);
+            return new GroupMemberForgotten(MemberId, now);
+        });
 }
 
 public class ForgetGroupMemberValidator : CommandValidator<ForgetGroupMember>
