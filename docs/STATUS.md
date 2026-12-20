@@ -1307,3 +1307,7 @@ The private `POST /api/addon/farm-pace/export` accepts `workspaceId`, `character
 R5-08 (#252) adds a movable, combat-hidden session plan HUD, available from `/fatlas plan` or the minimap launcher's Hub. Use Next, Skip, or End plan yourself; the timer only announces when a step runs out. The debrief compares planned minutes with time, coin and XP observed since opening the plan, showing unknown for unobserved coin or XP. Only position persists; no events changed. Real-client verification is pending.
 
 The private `POST /api/addon/session-plan/export` takes `workspaceId`, `characterId`, the original addon `characterKey` and `marketKey`. It returns the latest generated plan for that workspace and market, up to eight steps, until the plan's original expiry. Save `session-plan.json` under the Connector's `sessionPlanInputRoot`, set `sessionPlanScope` to the exact export scope, run `write-session-plan --from session-plan.json`, and reload the addon manually.
+
+## Sale timing grid (B-620)
+
+R5-12 (#259) adds a workspace-scoped weekday × hour grid and accessible table in Market → Selling. It counts the last 30 days of observed sale and expiry mail in the browser's time zone. A cluster requires at least ten sales and a majority in a window of at most two consecutive weekdays and five consecutive hours. Mail arrival is not the sale moment. No competition layer, database changes, or new events. Browser verification is pending.

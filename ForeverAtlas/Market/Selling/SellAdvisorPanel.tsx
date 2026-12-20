@@ -29,6 +29,7 @@ import { SellDecision } from './Advisor/SellDecision';
 import { AuctionOutcomePanel } from './Outcomes/AuctionOutcomePanel';
 import { AuctionOutcomesInWorkspace, type AuctionOutcomeHistory } from './Outcomes/Outcomes';
 import { SaleMailTimingPanel } from './SaleTiming/SaleMailTimingPanel';
+import { SaleTimingPanel } from './Timing/SaleTimingPanel';
 import './Selling.css';
 
 const useObservedEvidence = (result: QueryResultWithState<AuctionOutcomeHistory>, isDemo: boolean) => {
@@ -110,6 +111,7 @@ export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; i
             <SellResults workspaceId={workspaceId} rows={visible} observedEvidence={observedEvidence} />
         </QueryState>
         <AuctionOutcomePanel result={outcomes} isDemo={isDemo} term={term} />
+        <SaleTimingPanel key={workspaceId.toString()} workspaceId={workspaceId} />
         <SaleMailTimingPanel workspaceId={workspaceId} />
         <QueryState {...settings} hasData={settings.hasData}>
             {settings.isSuccess && <PostingRulesEditor key={workspaceId.toString()} workspaceId={workspaceId} rules={preferences?.postingRules ?? []} />}
