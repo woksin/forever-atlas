@@ -48,6 +48,7 @@ import { AgendaPage } from './Agenda/AgendaPage';
 import { DungeonPartyPage, dungeonPartyPath } from './Agenda/DungeonParty/Planning/DungeonPartyPage';
 import { WeekPage } from './Agenda/Week/WeekPage';
 import { RepeatablesPage } from './Agenda/Repeatables/Listing/RepeatablesPage';
+import { GoldCoachPage } from './Economy/Coach/GoldCoachPage';
 import { LedgerPage } from './Ledger/LedgerPage';
 import { RecapPage } from './Recap/RecapPage';
 import { AlertHistoryPage } from './Notifications/AlertHistory/AlertHistoryPage';
@@ -112,6 +113,7 @@ function App() {
                         <Route path={dungeonPartyPath} element={<DungeonPartyPage />} />
                         <Route path='/agenda/week' element={<WeekPage />} />
                         <Route path='/agenda/repeatables' element={<RepeatablesPage />} />
+                        <Route path='/economy/coach' element={<GoldCoachPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />
                         <Route path='/alerts' element={<AlertHistoryPage />} />
                         <Route path='/recap' element={<RecapPage />} />

@@ -1,10 +1,15 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Inventory.Restock;
+using ForeverAtlas.Inventory.Restock.Listing;
+using ForeverAtlas.Inventory.Restock.Templates;
+using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market.Selling.Preferences;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.RaidPrep;
 using ForeverAtlas.Workshop.Production.Listing;
+using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Market.Selling.Advisor;
 
@@ -49,6 +54,36 @@ internal readonly record struct SellProtection(bool KeepList, string? PlanName, 
 
 internal static class SellStock
 {
+    internal static async Task<AccountSnapshot> LoadSnapshot(WorkspaceId workspaceId, bool isDemo, IReadModels models, TimeProvider clock)
+    {
+        var snapshot = await AccountSnapshot.Load(workspaceId, models, clock);
+        // A real import into a demo workspace (or vice versa) is not stock for advice in the opposite mode.
+        var characters = snapshot.Characters.Where(character => character.IsDemo == isDemo).ToArray();
+        var characterIds = characters.Select(character => character.Id).ToHashSet();
+        snapshot = snapshot with
+        {
+            Characters = characters,
+            Holdings = [.. snapshot.Holdings.Where(holding => characterIds.Contains(holding.CharacterId))]
+        };
+        return snapshot;
+    }
+
+    internal static async Task<(SellStack[] Stacks, RestockProfile[] Restock, IReadOnlyList<SavedPlan> Plans)> LoadProtected(
+        WorkspaceId workspaceId, AccountSnapshot snapshot, SellPreferences preferences, IReadModels models)
+    {
+        var plans = await models.Current<SavedPlan>(plan => plan.WorkspaceId == workspaceId && !plan.IsArchived);
+        var raidPrep = await models.GetInstanceById<RaidPrepBook>(workspaceId.Value);
+        // Compute protections over the entire workspace before applying a character filter.
+        var gearSets = await models.Current<CharacterGearSets>(sets => sets.WorkspaceId == workspaceId);
+        var profiles = await models.Current<RestockProfile>(profile => profile.WorkspaceId == workspaceId);
+        var restock = EffectiveRestock.Apply(await RestockTemplateBook.Load(workspaceId, models), snapshot.Characters, profiles);
+        var stacks = Protect(snapshot, plans, raidPrep, preferences.KeepItemIds, gearSets)
+            .KeepRestockTargets(restock, snapshot.Now)
+            .KeepQuestNeeds(snapshot)
+            .ToArray();
+        return (stacks, restock, plans);
+    }
+
     internal static IEnumerable<SellStack> Protect(AccountSnapshot snapshot, IEnumerable<SavedPlan> savedPlans, RaidPrepBook? book, int[] keepItemIds,
         IEnumerable<CharacterGearSets>? gearSets = null)
     {

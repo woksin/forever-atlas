@@ -27,4 +27,9 @@ internal sealed class LocalMcpPrompts
     [Description("Check the freshness and completeness of an observation.")]
     public static string WhyIsThisStale() =>
         "Use get_today_summary and the relevant read tool, such as get_character or get_storage_advice. Compare the observation time and completeness with the reported freshness. If the source has no timestamp or does not report a freshness rule, say so." + EvidenceInstructions;
+
+    [McpServerPrompt(Name = "coach_my_gold", Title = "Coach my gold")]
+    [Description("Review recorded gold and suggest manual next steps grounded in workspace evidence.")]
+    public static string CoachMyGold() =>
+        "Use get_gold_coach. Explain the rolling ledger-only range and recorded spending, not account wealth. Offer up to three manual next steps backed by the returned evidence. Do not invent prices, market advice, or missing amounts; never automate a sale or craft." + EvidenceInstructions;
 }
