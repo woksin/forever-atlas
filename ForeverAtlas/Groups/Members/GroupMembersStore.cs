@@ -5,6 +5,9 @@ namespace ForeverAtlas.Groups.Members;
 /// <summary>The member row as shown to the player. The label exists only in the private store and the local screen.</summary>
 public record GroupMemberRow(GroupMemberId Id, string Label, long LastUsedAt);
 
+/// <summary>A label-free fact that Chronicle has not confirmed yet: a forgotten member, or a pruned count when there is no member.</summary>
+internal record PendingFact(long Id, GroupMemberId? MemberId, int RemovedCount, DateTimeOffset At);
+
 /// <summary>Names the group members that an open split or an active council still needs, so retention keeps their labels.</summary>
 public interface IGroupMemberReferences
 {
@@ -109,16 +112,64 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
         }
 
         var removed = 0;
-        foreach (var id in stale.Where(id => !inUse.Contains(Guid.Parse(id))))
-            removed += Execute(db, "DELETE FROM Members WHERE Id = $id", ("$id", id));
+        using (var transaction = db.BeginTransaction())
+        {
+            foreach (var id in stale.Where(id => !inUse.Contains(Guid.Parse(id))))
+                removed += Execute(db, "DELETE FROM Members WHERE Id = $id", ("$id", id));
+            if (removed > 0)
+                Execute(db, "INSERT INTO PendingFacts(MemberId, RemovedCount, At) VALUES (NULL, $count, $at)",
+                    ("$count", removed), ("$at", now.ToUnixTimeSeconds()));
+            transaction.Commit();
+        }
+
         if (removed > 0) Execute(db, "VACUUM");
         return removed;
     }
 
-    internal int Forget(Guid workspace, GroupMemberId id)
+    /// <summary>Forgets a member and records, in the same transaction, the fact Chronicle still has to hear about.</summary>
+    internal (int Removed, long? Pending) Forget(Guid workspace, GroupMemberId id, DateTimeOffset now)
     {
         using var db = Open(workspace);
-        return db is null ? 0 : Remove(db, "DELETE FROM Members WHERE Id = $id", ("$id", id.Value.ToString("D")));
+        if (db is null) return (0, null);
+        long? pending = null;
+        int removed;
+        using (var transaction = db.BeginTransaction())
+        {
+            removed = Execute(db, "DELETE FROM Members WHERE Id = $id", ("$id", id.Value.ToString("D")));
+            if (removed > 0)
+            {
+                Execute(db, "INSERT INTO PendingFacts(MemberId, RemovedCount, At) VALUES ($id, 1, $at)",
+                    ("$id", id.Value.ToString("D")), ("$at", now.ToUnixTimeSeconds()));
+                using var last = db.CreateCommand();
+                last.CommandText = "SELECT last_insert_rowid()";
+                pending = (long)last.ExecuteScalar()!;
+            }
+
+            transaction.Commit();
+        }
+
+        if (removed > 0) Execute(db, "VACUUM");
+        return (removed, pending);
+    }
+
+    internal PendingFact[] Pending(Guid workspace)
+    {
+        using var db = Open(workspace, SqliteOpenMode.ReadOnly);
+        if (db is null) return [];
+        using var command = db.CreateCommand();
+        command.CommandText = "SELECT Id, MemberId, RemovedCount, At FROM PendingFacts ORDER BY Id";
+        using var reader = command.ExecuteReader();
+        var facts = new List<PendingFact>();
+        while (reader.Read())
+            facts.Add(new(reader.GetInt64(0), reader.IsDBNull(1) ? null : new GroupMemberId(Guid.Parse(reader.GetString(1))),
+                (int)reader.GetInt64(2), DateTimeOffset.FromUnixTimeSeconds(reader.GetInt64(3))));
+        return [.. facts];
+    }
+
+    internal void Delivered(Guid workspace, long pending)
+    {
+        using var db = Open(workspace);
+        if (db is not null) Execute(db, "DELETE FROM PendingFacts WHERE Id = $id", ("$id", pending));
     }
 
     internal void DeleteWorkspace(Guid workspace)
@@ -158,6 +209,9 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
                 CREATE TABLE IF NOT EXISTS Members (
                     Id TEXT PRIMARY KEY, Label TEXT NOT NULL, Created INTEGER NOT NULL, LastUsed INTEGER NOT NULL);
                 CREATE INDEX IF NOT EXISTS MemberAge ON Members(LastUsed);
+                -- A label-free fact owed to Chronicle. It is written in the same transaction as the deletion it describes.
+                CREATE TABLE IF NOT EXISTS PendingFacts (
+                    Id INTEGER PRIMARY KEY AUTOINCREMENT, MemberId TEXT NULL, RemovedCount INTEGER NOT NULL, At INTEGER NOT NULL);
                 """);
             return db;
         }
@@ -183,13 +237,6 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
         command.CommandText = "SELECT 1 FROM Members WHERE Id = $id";
         Bind(command, ("$id", id.Value.ToString("D")));
         return command.ExecuteScalar() is not null;
-    }
-
-    static int Remove(SqliteConnection db, string sql, params (string Name, object? Value)[] values)
-    {
-        var count = Execute(db, sql, values);
-        if (count > 0) Execute(db, "VACUUM");
-        return count;
     }
 
     static int Execute(SqliteConnection db, string sql, params (string Name, object? Value)[] values)

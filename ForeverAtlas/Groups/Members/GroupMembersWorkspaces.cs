@@ -30,9 +30,26 @@ internal static class GroupMembersWorkspaces
     {
         var inUse = new HashSet<Guid>();
         foreach (var source in references) inUse.UnionWith(await source.InUse(workspace, token));
-        var removed = store.Prune(workspace, now, inUse);
-        return removed == 0 ||
-            (await log.AppendMany([new EventForEventSourceId(new WorkspaceId(workspace), new GroupMembersPruned(now, removed))])).IsSuccess;
+        store.Prune(workspace, now, inUse);
+        return await Deliver(store, log, workspace);
+    }
+
+    // The deletion and its fact are committed together, so an append that failed earlier is retried here and then removed.
+    internal static async Task<bool> Deliver(GroupMembersStore store, IEventLog log, Guid workspace)
+    {
+        foreach (var pending in store.Pending(workspace))
+        {
+            object fact = pending.MemberId is { } member
+                ? new GroupMemberForgotten(member, pending.At)
+                : new GroupMembersPruned(pending.At, pending.RemovedCount);
+            bool appended;
+            try { appended = (await log.AppendMany([new EventForEventSourceId(new WorkspaceId(workspace), fact)])).IsSuccess; }
+            catch (Exception) { return false; }
+            if (!appended) return false;
+            store.Delivered(workspace, pending.Id);
+        }
+
+        return true;
     }
 
     internal static bool StorageFailure(Exception error) => error is IOException or UnauthorizedAccessException or SqliteException;
@@ -91,6 +108,7 @@ internal sealed class GroupMembersRetention(GroupMembersStore store, IServiceSco
             return false;
         }
         if (contents is { IsDeleted: true } or { IsDemo: true }) store.DeleteWorkspace(workspace);
+        else if (contents is not null && !await GroupMembersWorkspaces.Deliver(store, log, workspace)) Warn();
         else if (contents is not null && !await GroupMembersWorkspaces.Prune(
             store, log, scope.ServiceProvider.GetServices<IGroupMemberReferences>(), workspace, clock.GetUtcNow(), token)) Warn();
         return true;

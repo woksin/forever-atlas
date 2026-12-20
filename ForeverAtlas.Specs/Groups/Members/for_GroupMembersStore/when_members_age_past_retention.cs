@@ -40,7 +40,7 @@ public class when_members_age_past_retention : Specification
         members.Store.Add(workspace, id, "UniqueTankLabel", Now);
         members.RawBytes(workspace).ShouldContain("UniqueTankLabel");
 
-        members.Store.Forget(workspace, id).ShouldEqual(1);
+        members.Store.Forget(workspace, id, Now).Removed.ShouldEqual(1);
 
         members.RawBytes(workspace).ShouldNotContain("UniqueTankLabel");
     }

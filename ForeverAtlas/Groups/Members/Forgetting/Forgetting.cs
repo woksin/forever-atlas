@@ -1,4 +1,5 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
 using Cratis.Chronicle.Events;
 using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces;
@@ -13,20 +14,14 @@ public record ForgetGroupMember(WorkspaceId WorkspaceId, GroupMemberId MemberId)
     public EventSourceId GetEventSourceId() => new(WorkspaceId.Value);
 
     // Forgetting an unknown or already forgotten member succeeds and records nothing.
-    public async Task<IEnumerable<object>> Handle(WorkspaceContents? workspace, GroupMembersStore store, TimeProvider clock)
-    {
-        if (workspace is not { IsDeleted: false, IsDemo: false })
-            throw new GroupMembersRequestFailure(GroupMembersRequestFailure.InactiveWorkspace);
-        try
+    public Task<IEnumerable<object>> Handle(
+        WorkspaceContents? workspace, GroupMembersStore store, TimeProvider clock, ICommandContextAccessor context) =>
+        GroupMembersCommandScope.Change(context.Current, workspace, () =>
         {
-            var removed = await store.Locked(() => Task.FromResult(store.Forget(WorkspaceId.Value, MemberId)), CancellationToken.None);
-            return removed == 0 ? [] : [new GroupMemberForgotten(MemberId, clock.GetUtcNow())];
-        }
-        catch (Exception error) when (GroupMembersWorkspaces.StorageFailure(error))
-        {
-            throw new GroupMembersRequestFailure(GroupMembersRequestFailure.StorageUnavailable);
-        }
-    }
+            var now = clock.GetUtcNow();
+            var (removed, pending) = store.Forget(WorkspaceId.Value, MemberId, now);
+            return (removed == 0 ? null : new GroupMemberForgotten(MemberId, now), pending);
+        });
 }
 
 public class ForgetGroupMemberValidator : CommandValidator<ForgetGroupMember>

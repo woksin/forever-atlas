@@ -1,4 +1,5 @@
 using Cratis.Arc.Chronicle.Commands;
+using Cratis.Arc.Commands;
 using Cratis.Chronicle.Events;
 using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces;
@@ -13,25 +14,13 @@ public record AddGroupMember(WorkspaceId WorkspaceId, GroupMemberId MemberId, [p
 {
     public EventSourceId GetEventSourceId() => new(WorkspaceId.Value);
 
-    public async Task<IEnumerable<object>> Handle(WorkspaceContents? workspace, GroupMembersStore store, TimeProvider clock)
-    {
-        if (workspace is not { IsDeleted: false, IsDemo: false })
-            throw new GroupMembersRequestFailure(GroupMembersRequestFailure.InactiveWorkspace);
-        try
+    public Task<IEnumerable<object>> Handle(
+        WorkspaceContents? workspace, GroupMembersStore store, TimeProvider clock, ICommandContextAccessor context) =>
+        GroupMembersCommandScope.Change(context.Current, workspace, () =>
         {
-            await store.Locked(() =>
-            {
-                store.Add(WorkspaceId.Value, MemberId, Label.Trim(), clock.GetUtcNow());
-                return Task.FromResult(true);
-            }, CancellationToken.None);
-            return [];
-        }
-        catch (Exception error) when (GroupMembersWorkspaces.StorageFailure(error))
-        {
-            // Do not expose the filesystem path or SQLite details through Arc.
-            throw new GroupMembersRequestFailure(GroupMembersRequestFailure.StorageUnavailable);
-        }
-    }
+            store.Add(WorkspaceId.Value, MemberId, Label.Trim(), clock.GetUtcNow());
+            return (null, null);
+        });
 }
 
 public class AddGroupMemberValidator : CommandValidator<AddGroupMember>

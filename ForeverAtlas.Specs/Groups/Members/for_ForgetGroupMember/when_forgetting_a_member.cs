@@ -49,6 +49,8 @@ public class when_forgetting_a_member : Specification
         }
 
         await scenario.ShouldHaveAppendedEvent<ForgetGroupMember, GroupMemberForgotten>(workspace, fact => fact.MemberId == target);
+        // The recorded fact needs no retry once Chronicle has it.
+        members.Store.Pending(workspace.Value).ShouldBeEmpty();
         var log = await scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, workspace);
         System.Text.Json.JsonSerializer.Serialize(log.Select(entry => entry.Content)).ShouldNotContain("PrivateTankLabel");
     }
