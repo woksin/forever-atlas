@@ -1323,3 +1323,7 @@ R5-15 (#264) extends Progression's Raid night cost panel with a trend table for 
 ## Money flow map (B-623)
 
 R6-02 (#269) adds Ledger → Flow, showing realized income and expenses over the last 7, 30, or 90 browser-local calendar days. Observed own-character mail is shown as a separate transfer, not income or expense. Unattributed cash goes to Account / unknown and small character flows appear under Other characters. A table presents the same flows, and each band opens its contributing statement rows. The map is based on retained evidence and excludes estimated proceeds from unsold loot. No new events or stored data. Browser verification is pending.
+
+## Bag explorer (B-624)
+
+R6-03 (#271) adds Inventory → Explore, a faceted card view for observed holdings in bags, bank, mail, and auctions. The existing All holdings table remains available. Explore reports when its 5,000-holding limit is reached and identifies characters whose mail was not observed. Recipe filters use observed reagents; a missing match does not prove there is no recipe use. Vendor sell price is shown per item, in the card detail only. No new events or stored data. Browser verification is pending.
