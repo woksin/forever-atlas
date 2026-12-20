@@ -18,10 +18,12 @@ import { ShortcutDisclosure } from '../Shortcuts/ShortcutList';
 import { layoutText } from '../layoutText';
 import { useNavigation } from '../navigation';
 import { useSavedViews } from '../SavedViews/SavedViewsProvider';
+import { describeQuickEntry } from './describeQuickEntry';
 import { ItemAnswerCard } from './ItemAnswerCard';
 import { PaletteAction } from './PaletteAction';
 import { SearchEntity } from './SearchEntity';
 import { searchEntityDestination } from './searchEntityDestination';
+import { parseQuickEntry, QuickEntry } from './quickEntry';
 import { minimumTermLength, searchInput } from './searchInput';
 import { SearchScope } from './SearchScope';
 import { searchEntity } from './searchShortcuts';
@@ -49,6 +51,7 @@ interface NavigationResult {
 type PaletteResult = NavigationResult | {
     key: string;
     action: PaletteAction;
+    quick?: QuickEntry;
     repeat?: never;
     entity?: never;
     label: string;
@@ -136,7 +139,7 @@ interface PaletteSearchProps {
     characters: CharacterDirectoryEntry[];
     characterStatus: string;
     actions: PaletteAction[];
-    onAction: (id: PaletteAction['id']) => void;
+    onAction: (id: PaletteAction['id'], prefill?: QuickEntry) => void;
     onNavigate: () => void;
 }
 
@@ -165,11 +168,13 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const parsed = searchInput(query);
     const debounced = searchInput(useDebounced(query, debounceMilliseconds));
     const { scope } = parsed;
+    // Only a leading +/- or a known verb and a space start a quick entry; the clock is read per keystroke, not per render pass.
+    const quickEntry = parseQuickEntry(query, new Date(), [search.quickEntry.keywords, layoutText.forLocale('en').search.quickEntry.keywords]);
     const term = parsed.term.toLowerCase();
     const serverTerm = debounced.boundedTerm;
     const matchesRequest = scope === debounced.scope && parsed.boundedTerm === serverTerm;
     const notesUnavailable = scope === SearchScope.Note && !hasDirectLoopbackSession();
-    const searchServer = !!selected && scope !== SearchScope.Character && !notesUnavailable;
+    const searchServer = !!selected && !quickEntry && scope !== SearchScope.Character && !notesUnavailable;
     const isSearchable = searchServer && matchesRequest && serverTerm.length >= minimumTermLength;
     const pageScope = JSON.stringify([workspaceId, scope, serverTerm, managingPins]);
     const limit = 50;
@@ -218,6 +223,11 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const hasDigest = !!visit && visit.workspaceId === workspaceId;
     const actionResults = actions.filter(action => (action.id !== 'visitDigest' || hasDigest) && action.label.toLowerCase().includes(term))
         .map((action): PaletteResult => ({ key: `action:${action.id}`, action, label: action.label, detail: action.disabledReason ?? '' }));
+    const quickAction = quickEntry && actions.find(action => action.id === quickEntry.kind);
+    const quickSummary = quickEntry ? describeQuickEntry(quickEntry, search.quickEntry, format.fill, format.locale) : '';
+    const quickResults: PaletteResult[] = quickEntry && quickAction
+        ? [{ key: `quick:${quickEntry.kind}`, action: quickAction, quick: quickEntry, label: quickAction.label, detail: quickAction.disabledReason ?? quickSummary }]
+        : [];
     const pageResults = pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term))
         .map((page): PaletteResult => ({ key: `page:${page.path}`, path: page.path, label: page.label, detail: '' }));
     const characterResults = characters.filter(character => character.name.toLowerCase().includes(term))
@@ -241,7 +251,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const recentSearches = shortcuts.searches.map((repeat): PaletteResult => ({ key: `history:${repeat}`, label: repeat, repeat }));
     const unscoped = !scope;
     const showCharacters = unscoped || scope === SearchScope.Character;
-    const localGroups: PaletteGroup[] = [
+    const browseGroups: PaletteGroup[] = [
         ...(scope === SearchScope.Note && !notesUnavailable && term.length >= minimumTermLength ? [
             { category: 'savedView' as const, results: savedViewResults, total: savedViewResults.length },
         ] : []),
@@ -257,6 +267,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
         ] : []),
         ...(showCharacters ? [{ category: 'character' as const, results: characterResults, total: characterResults.length }] : []),
     ];
+    const localGroups: PaletteGroup[] = quickResults.length
+        ? [{ category: 'action', results: quickResults, total: quickResults.length }] : browseGroups;
     const groups = [...localGroups, ...serverGroups].flatMap(group => {
         const visible = managingPins ? group.results.filter(result => result.entity) : group.results;
         return visible.length ? [{ ...group, results: visible }] : [];
@@ -323,7 +335,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                 navigate({ pathname: '/today', search: workspaceId ? `?${new URLSearchParams({ workspace: workspaceId })}` : '' });
                 onNavigate();
             } else {
-                onAction(result.action.id);
+                onAction(result.action.id, result.quick);
             }
         } else if ('path' in result) {
             if (workspaceId && result.itemId !== undefined) {
@@ -413,7 +425,8 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                 </div>
             )}
             <p role='status' className='palette-text palette-text--secondary palette-status'>
-                {[managingPins && search.shortcuts.pinMode, pinStatus, shortcuts.failed && search.shortcuts.storageFailed,
+                {[quickResults.length > 0 && format.fill(search.quickEntry.preview, { action: quickResults[0].label, summary: quickSummary }),
+                    managingPins && search.shortcuts.pinMode, pinStatus, shortcuts.failed && search.shortcuts.storageFailed,
                     resultStatus, rosterStatus, workspaceStatus].filter(Boolean).join(' ')}
             </p>
             {results.length > 0 && (

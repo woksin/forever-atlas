@@ -5,12 +5,14 @@ import { useRef, useState } from 'react';
 import { Button } from '@cratis/components/Common';
 import { MdSearch } from 'react-icons/md';
 import { useTranslation } from '@cratis/arc.react';
+import { useListKeyboardNavigation } from '../../Design/useListKeyboardNavigation';
 import { layoutText } from '../layoutText';
 import { ShortcutMapDialog } from '../Shortcuts/ShortcutMapDialog';
 import { useCharacterShortcuts } from '../Shortcuts/shortcutPreference';
 import { shortcutKeys, usePaletteKeyLabel } from '../Shortcuts/shortcutRegistry';
-import { useGlobalShortcuts } from '../Shortcuts/useGlobalShortcuts';
+import { ignoresEvent, useGlobalShortcuts } from '../Shortcuts/useGlobalShortcuts';
 import { PaletteContent } from './PaletteContent';
+import { lastPaletteRequest, PaletteRequest } from './paletteRequest';
 import './Search.css';
 
 export const CommandPalette = () => {
@@ -19,12 +21,25 @@ export const CommandPalette = () => {
     const enabled = useCharacterShortcuts();
     const [mapOpen, setMapOpen] = useState(false);
     const [session, setSession] = useState<number>();
+    const [repeated, setRepeated] = useState<PaletteRequest>();
     const nextSession = useRef(0);
     const open = session !== undefined;
     const trigger = useRef<HTMLButtonElement>(null);
     const close = () => setSession(current => current === session ? undefined : current);
 
-    const openSearch = () => setSession(++nextSession.current);
+    const openSearch = () => {
+        setRepeated(undefined);
+        setSession(++nextSession.current);
+    };
+    const repeatLast = () => {
+        const request = lastPaletteRequest();
+        if (!request) return false;
+        openFromKeyboard(() => {
+            setRepeated(request);
+            setSession(++nextSession.current);
+        });
+        return true;
+    };
     const openFromKeyboard = (show: () => void) => {
         if (document.activeElement === document.body) trigger.current?.focus();
         show();
@@ -34,7 +49,9 @@ export const CommandPalette = () => {
         suspended: open || mapOpen,
         onSearch: () => openFromKeyboard(openSearch),
         onMap: () => openFromKeyboard(() => setMapOpen(true)),
+        onRepeat: repeatLast,
     });
+    useListKeyboardNavigation({ enabled, suspended: open || mapOpen, ignores: ignoresEvent });
     const paletteKey = shortcutKeys.palette.toUpperCase();
 
     return (
@@ -53,7 +70,7 @@ export const CommandPalette = () => {
                 <span className='palette-trigger__label'>{search.title}</span>
                 <kbd className='palette-trigger__key' aria-hidden='true'>{paletteKeyLabel}</kbd>
             </Button>
-            {open && <PaletteContent onClose={close} />}
+            {open && <PaletteContent initial={repeated} onClose={close} />}
             {mapOpen && <ShortcutMapDialog onClose={() => setMapOpen(false)} />}
         </>
     );

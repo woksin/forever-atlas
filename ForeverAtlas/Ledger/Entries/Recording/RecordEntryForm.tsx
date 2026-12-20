@@ -22,6 +22,8 @@ interface RecordEntryFormProps {
     characters: CharacterNames;
     initialCharacterId?: string;
     autoFocus?: boolean;
+    /** Values to start the draft with; the user still reviews and submits. */
+    prefill?: { direction: 'income' | 'expense'; amountText: string; description: string };
     onSaved?: () => void;
 }
 

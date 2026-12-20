@@ -37,11 +37,13 @@ interface LogSessionFormProps {
     characters: CharacterNames;
     initialCharacterId?: string;
     formOnly?: boolean;
+    /** Values to start the draft with; the user still reviews and submits. Times are datetime-local values. */
+    prefill?: { startText: string; endText: string; goldText: string; note: string };
     onSaved?: () => void;
 }
 
 /** Logs a finished session after the fact. Logging the same character and times again changes nothing. */
-export const LogSessionForm = withViewModel<LogSessionFormViewModel, LogSessionFormProps>(LogSessionFormViewModel, ({ viewModel: runner, props: { workspaceId, characters, initialCharacterId = '', formOnly = false, onSaved } }) => {
+export const LogSessionForm = withViewModel<LogSessionFormViewModel, LogSessionFormProps>(LogSessionFormViewModel, ({ viewModel: runner, props: { workspaceId, characters, initialCharacterId = '', formOnly = false, prefill, onSaved } }) => {
     const [log] = LogFarmSession.use();
     const [prices] = AllReferencePrices.use();
     const [routes] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
@@ -51,12 +53,12 @@ export const LogSessionForm = withViewModel<LogSessionFormViewModel, LogSessionF
 
     const [characterId, setCharacterId] = useState(initialCharacterId);
     const [routeId, setRouteId] = useState('');
-    const [startText, setStartText] = useState('');
-    const [endText, setEndText] = useState('');
+    const [startText, setStartText] = useState(prefill?.startText ?? '');
+    const [endText, setEndText] = useState(prefill?.endText ?? '');
     const [inactiveMinutes, setInactiveMinutes] = useState('0');
-    const [goldText, setGoldText] = useState('');
+    const [goldText, setGoldText] = useState(prefill?.goldText ?? '');
     const [repairText, setRepairText] = useState('');
-    const [noteText, setNoteText] = useState('');
+    const [noteText, setNoteText] = useState(prefill?.note ?? '');
     const [loot, setLoot] = useState<LootDraft[]>([]);
     const [itemId, setItemId] = useState('');
     const [quantity, setQuantity] = useState('1');

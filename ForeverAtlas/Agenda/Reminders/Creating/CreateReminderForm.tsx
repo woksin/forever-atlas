@@ -76,18 +76,20 @@ interface CreateReminderFormProps {
     characters: CharacterNames;
     initialCharacterId?: string;
     autoFocus?: boolean;
+    /** Values to start the draft with; the user still reviews and submits. `dueText` is a datetime-local value. */
+    prefill?: { text: string; dueText: string };
     onSaved?: () => void;
 }
 
 export const CreateReminderForm = withViewModel<CreateReminderFormViewModel, CreateReminderFormProps>(CreateReminderFormViewModel, ({ viewModel: runner, props }) => {
-    const { workspaceId, characters, initialCharacterId = '', autoFocus, onSaved } = props;
+    const { workspaceId, characters, initialCharacterId = '', autoFocus, prefill, onSaved } = props;
     const [command] = CreateReminder.use();
     const [recurring] = CreateRecurringReminder.use();
     const { reminderForm: form } = useTranslation(agendaText);
     const [characterId, setCharacterId] = useState(initialCharacterId);
-    const [text, setText] = useState('');
+    const [text, setText] = useState(prefill?.text ?? '');
     const [schedule, setSchedule] = useState<ScheduleInput>(() => ({
-        repeat: 'none', dueText: '', everyDays: 2, timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+        repeat: 'none', dueText: prefill?.dueText ?? '', everyDays: 2, timeZoneId: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
     }));
     const timing = readTiming(schedule);
     const valid = !!text.trim() && !!timing;

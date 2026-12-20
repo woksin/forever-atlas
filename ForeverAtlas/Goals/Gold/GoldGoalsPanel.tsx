@@ -251,6 +251,8 @@ interface GoldGoalsPanelProps {
     characters: CharacterNames;
     formOnly?: boolean;
     initialCharacterId?: string;
+    /** Values to start the draft with; the user still reviews and submits. `deadline` is a date-input value or empty. */
+    prefill?: { name: string; target: string; deadline: string };
     onSaved?: () => void;
 }
 
@@ -258,10 +260,10 @@ interface GoldGoalsPanelProps {
  * Gold goals of a workspace: a target the player sets, measured against gold observed by imports and paced by the
  * realized ledger. All sums, rates and dates come from the server.
  */
-export const GoldGoalsPanel = withViewModel<GoldGoalsPanelViewModel, GoldGoalsPanelProps>(GoldGoalsPanelViewModel, ({ viewModel: runner, props: { workspaceId, characters, formOnly = false, initialCharacterId = '', onSaved } }) => {
+export const GoldGoalsPanel = withViewModel<GoldGoalsPanelViewModel, GoldGoalsPanelProps>(GoldGoalsPanelViewModel, ({ viewModel: runner, props: { workspaceId, characters, formOnly = false, initialCharacterId = '', prefill, onSaved } }) => {
     const { gold: text } = useTranslation(goalsText);
     const [setGoal] = SetGoldGoal.use();
-    const [draft, setDraft] = useState<Draft>(() => ({ ...emptyDraft, characterId: initialCharacterId }));
+    const [draft, setDraft] = useState<Draft>(() => ({ ...emptyDraft, ...prefill, characterId: initialCharacterId }));
 
     const targetCopper = parseGoldToCopper(draft.target);
     const windowDays = Number(draft.paceWindowDays);
