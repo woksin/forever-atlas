@@ -13,6 +13,8 @@ import { formatCopper, formatRelative } from '../../../../Design/format';
 import { ItemNames, useItemNames } from '../../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { ClearGearTarget } from '../Clearing/Clearing';
+import { GearTargetDetails, GearTargetDetailsEditor } from '../Horizon/GearTargetDetails';
+import { GearTargetRankControl } from '../Ranking/GearTargetRankControl';
 import { GearTargetForm } from '../Setting/GearTargetForm';
 import { gearTargetText } from '../gearTargetText';
 import type { GearTargetAsk } from './GearTargetAsk';
@@ -41,6 +43,7 @@ const GearTargetBoardView = ({ viewModel, props: { workspaceId, characterId } }:
     return <Surface as='section' className='gear-card'>
         <div className='gear-stack gear-stack--loose'>
             <h2 className='gear-heading gear-heading--section'>{text.title}</h2>
+            <p className='gear-text'>{text.personalList}</p>
             <p className='gear-text gear-muted'>{text.help}</p>
             <GearTargetForm workspaceId={workspaceId} characterId={characterId} names={names} />
             {!!clearing.errors.length && <Message severity='error' text={text.clearFailed} />}
@@ -54,9 +57,13 @@ const GearTargetBoardView = ({ viewModel, props: { workspaceId, characterId } }:
                     <p className='gear-text gear-muted'>{text.coverage}</p>
                 </div>
                 <ul className='gear-plain-list'>
-                    {targets.map(target => <GearTargetEntry key={`${target.slot}:${target.itemId}`} target={target} names={names}
-                        received={awards.has(target.itemId)}
-                        onClear={() => { void viewModel.clear(command, workspaceId, characterId, target, text.clearFailed); }} busy={clearing.busy} />)}
+                    {targets.map(target => {
+                        const slotTargets = targets.filter(row => row.slot === target.slot);
+                        return <GearTargetEntry key={`${target.slot}:${target.itemId}`} target={target} names={names}
+                            slotTotal={slotTargets.length} rankedCount={slotTargets.filter(row => row.rank != null).length}
+                            received={awards.has(target.itemId)}
+                            onClear={() => { void viewModel.clear(command, workspaceId, characterId, target, text.clearFailed); }} busy={clearing.busy} />;
+                    })}
                 </ul>
             </QueryState>
         </div>
@@ -65,8 +72,8 @@ const GearTargetBoardView = ({ viewModel, props: { workspaceId, characterId } }:
 
 export const GearTargetBoard = withViewModel(GearTargetBoardViewModel, GearTargetBoardView);
 
-const GearTargetEntry = ({ target, names, onClear, busy, received }: {
-    target: GearTargetRow; names: ItemNames; onClear: () => void; busy: boolean; received: boolean;
+const GearTargetEntry = ({ target, names, onClear, busy, received, slotTotal, rankedCount }: {
+    target: GearTargetRow; names: ItemNames; onClear: () => void; busy: boolean; received: boolean; slotTotal: number; rankedCount: number;
 }) => {
     const text = useTranslation(gearTargetText);
     const { fill, locale } = useMessageFormat();
@@ -83,6 +90,8 @@ const GearTargetEntry = ({ target, names, onClear, busy, received }: {
     return <li className='gear-stack gear-stack--tight gear-section--ruled'>
         <div className='gear-row'>
             <h3 className='gear-heading'>{slot}: {item}</h3>
+            {target.rank != null && <Tag value={fill(text.rankChip, { rank: target.rank, total: slotTotal })} severity='secondary' />}
+            <GearTargetDetails target={target} />
             <Tag value={state} severity='secondary' />
             {received && <LootHistoryLink workspaceId={target.workspaceId} characterId={target.characterId} />}
             <Button size='small' disabled={busy} onClick={onClear} aria-label={fill(text.clearItem, { slot, item })}>{text.clear}</Button>
@@ -92,6 +101,8 @@ const GearTargetEntry = ({ target, names, onClear, busy, received }: {
             {fill(text.holding, { owner: holding.characterName, location: locations[holding.location], quantity: holding.quantity, age: age(holding.observedAt) })}
         </p>)}
         <GearTargetPrice ask={target.ask} />
+        <GearTargetRankControl target={target} rankedCount={rankedCount} label={fill(text.rankChoice, { item, slot })} disabled={busy} />
+        <GearTargetDetailsEditor target={target} disabled={busy} />
     </li>;
 };
 
