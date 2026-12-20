@@ -1,10 +1,13 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.DependencyInjection;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Progression.Gear.Targets.Horizon;
 using ForeverAtlas.Progression.Gear.Targets.Listing;
+using ForeverAtlas.Progression.Gear.Targets.Ranking;
 using ForeverAtlas.Progression.Gear.Targets.Setting;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -14,7 +17,11 @@ using ForeverAtlas.Workspaces.Workspace.Import;
 namespace ForeverAtlas.Progression.Gear.Targets.Backup;
 
 /// <summary>One gear target of one character, as the backup file holds it. A copy of the central export row.</summary>
-internal sealed record GearTargetBackup(Guid CharacterId, int Slot, int ItemId);
+internal sealed record GearTargetBackup(Guid CharacterId, int Slot, int ItemId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Rank = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GearTargetHorizon? Horizon = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? SourceNote = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? GuideLink = null);
 
 /// <summary>
 /// The player-entered gear targets (ADR 0221). Legacy: capture <c>Exporting.GearTargetsAsync</c>, restore
@@ -47,7 +54,8 @@ public sealed class GearTargetsSection(IReadModels models) : IWorkspaceBackupSec
         return list?.Targets is { Length: > 0 } targets
             ? JsonSerializer.SerializeToElement(
                 targets.OrderBy(target => target.CharacterId.Value).ThenBy(target => target.Slot).ThenBy(target => target.ItemId)
-                    .Select(target => new GearTargetBackup(target.CharacterId.Value, target.Slot, target.ItemId)).ToArray(), context.Json)
+                    .Select(target => new GearTargetBackup(target.CharacterId.Value, target.Slot, target.ItemId,
+                        target.Rank, target.Horizon, target.SourceNote?.Value, target.GuideLink?.Value)).ToArray(), context.Json)
             : null;
     }
 
@@ -70,7 +78,8 @@ public sealed class GearTargetsSection(IReadModels models) : IWorkspaceBackupSec
 
         var events = new List<EventForEventSourceId>();
         var unavailable = 0;
-        foreach (var entry in entries)
+        // Replay positions in ascending order, regardless of the file's item order. A merge may select only some ranks.
+        foreach (var entry in entries.OrderBy(entry => entry.Rank ?? int.MaxValue))
         {
             var character = context.Entered(entry.CharacterId);
             if (character is null || !context.IsActiveOwner(character))
@@ -79,13 +88,28 @@ public sealed class GearTargetsSection(IReadModels models) : IWorkspaceBackupSec
                 continue;
             }
 
-            events.Add(new(context.Workspace, new GearTargetSet(character, entry.Slot, entry.ItemId)));
+            events.AddRange(RestoreTarget(entry, context.Workspace, character));
         }
 
-        // The row is the entries restored and the rest skipped; each skip carries the character-unavailable warning.
+        return SummarizeRestore(events, entries.Length, unavailable);
+    }
+
+    BackupSectionPlan SummarizeRestore(List<EventForEventSourceId> events, int entries, int unavailable)
+    {
+        // Count restored targets, not their events; each skip carries the character-unavailable warning.
         var warnings = new Dictionary<string, int>();
         if (unavailable > 0) warnings[WorkspaceImportWarnings.GearTargetCharacterUnavailable] = unavailable;
-        return new(events, 0, string.Empty) { Summaries = [new(Name, entries.Length - unavailable, unavailable)], Warnings = warnings };
+        return new(events, 0, string.Empty) { Summaries = [new(Name, entries - unavailable, unavailable)], Warnings = warnings };
+    }
+
+    static IEnumerable<EventForEventSourceId> RestoreTarget(GearTargetBackup entry, WorkspaceId workspace, CharacterId character)
+    {
+        yield return new(workspace, new GearTargetSet(character, entry.Slot, entry.ItemId));
+        if (entry.Rank is { } rank) yield return new(workspace, new GearTargetRanked(character, entry.Slot, entry.ItemId, rank));
+        if (entry.Horizon is { } horizon) yield return new(workspace, new GearTargetHorizonSet(character, entry.Slot, entry.ItemId, horizon));
+        if (entry.SourceNote is not null || entry.GuideLink is not null)
+            yield return new(workspace, new GearTargetSourceNoted(character, entry.Slot, entry.ItemId,
+                entry.SourceNote is null ? null : new(entry.SourceNote), entry.GuideLink is null ? null : new(entry.GuideLink)));
     }
 
     public Task<ValidationResult?> CheckMergeAdmission(WorkspaceId workspace, IEnumerable<EventForEventSourceId> events, WorkspaceContents contents,
@@ -98,8 +122,12 @@ public sealed class GearTargetsSection(IReadModels models) : IWorkspaceBackupSec
     static bool Valid(GearTargetBackup[] entries)
     {
         if (entries.Length > GearTargetList.MaximumTargets) return false;
-        var seen = new HashSet<GearTargetBackup>();
+        var seen = new HashSet<(Guid CharacterId, int Slot, int ItemId)>();
         return entries.All(entry => entry is { ItemId: > 0 } && entry.CharacterId != Guid.Empty &&
-            GearTarget.IsEquipmentSlot(entry.Slot) && seen.Add(entry));
+            GearTarget.IsEquipmentSlot(entry.Slot) && seen.Add((entry.CharacterId, entry.Slot, entry.ItemId)) && ValidDetails(entry));
     }
+
+    static bool ValidDetails(GearTargetBackup entry) => entry.Rank is not (< 1 or > GearTargetList.MaximumTargets) &&
+        (entry.Horizon is null || Enum.IsDefined(entry.Horizon.Value)) &&
+        GearTargetSourceNote.IsValid(entry.SourceNote) && GearTargetGuideLink.IsValid(entry.GuideLink);
 }

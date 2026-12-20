@@ -22,7 +22,7 @@ public record ClearGearTarget(WorkspaceId WorkspaceId, CharacterId CharacterId, 
 
         var itemId = ItemId?.Value ?? 0;
         var slot = Slot.Value;
-        return list?.Targets.Contains(new GearTarget(CharacterId, slot, itemId)) == true
+        return list?.Find(CharacterId, slot, itemId) is not null
             ? new GearTargetCleared(CharacterId, slot, itemId)
             : ValidationResult.Error("That gear target is no longer in this workspace.", [nameof(ItemId)]);
     }

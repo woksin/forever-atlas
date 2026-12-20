@@ -1343,3 +1343,7 @@ R6-06 (#278) adds a Today card for anniversaries of retained level-ups, first zo
 ## Party loot banker and split (B-629)
 
 R7-01 (#283) adds Groups → Splits. The banker selects pot items and confirms sale evidence, then divides realized copper equally or by minutes present, with an optional cut and rounding remainder to seat 1. Mark sent records the banker's own ledger expense; it does not send gold, and amounts owed are not included in ledger totals or worth. The copy preview uses seat numbers unless the banker opts into labels for that copy. Restore to a new workspace retains the statement and sent amounts without member assignments or live farm links; splits are not merged into existing workspaces. The demo is read-only. Browser verification is pending.
+
+## Ranked BiS targets with horizon (B-630)
+
+R7-02 (#285) extends the gear target board with player-chosen ranks per character and slot. Moving or removing a target keeps the ranks consecutive. Targets can carry a Final, Until next tier, or Stopgap horizon, a short source note, and an HTTPS reference guide link. Atlas supplies no BiS lists and does not fetch the link. Old targets stay unranked, and backups retain the new fields. Browser verification is pending.
