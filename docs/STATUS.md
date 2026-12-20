@@ -1283,3 +1283,7 @@ R5-06 (#242) adds local PNG cards to character detail, weekly review, personal b
 ## What-if sandbox (B-614)
 
 R5-04 (#245) adds Goals → What if. Compare two browser-local scenarios against existing gold, level, profession and measurable goal projections. Change weekly hours or an activity mix, or estimate the effect of selling priced holdings or making a purchase. Completion dates and shifts are ranges; missing evidence stays unknown. Scenarios do not change goals, trigger game actions, or add events or server storage. Proxy generation and build verification are pending.
+
+## Danger map (B-615)
+
+R5-10 (#247) adds Recap → Deaths. The view groups retained deaths by zone and 10-level band, lists the 10 most recent, and highlights Hardcore characters. Each character’s current-band hotspots come from their own recorded deaths; archived characters are excluded. Fewer than five deaths show counts only. The hourly rate uses only receipts with both played time and a death count. Demo data are labelled; no new events or persisted state. Proxy generation, build, specs and browser verification are pending.
