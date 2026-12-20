@@ -19,6 +19,9 @@ using ForeverAtlas.Progression.ForeverMechanics.Observing;
 using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Recap.Gains;
 using ForeverAtlas.Recap.WeeklyReview;
+using ForeverAtlas.Today.Challenges;
+using ForeverAtlas.Today.Challenges.Accepting;
+using ForeverAtlas.Today.Challenges.Progress;
 using ForeverAtlas.Workspaces;
 using ListedWorkspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
 
@@ -60,8 +63,9 @@ public record Feats(int CatalogVersion, AtlasFeat[] Entries, PlayWeekStreak Stre
             models.Observe<CharacterPlayedTime>(row => row.WorkspaceId == workspaceId),
             models.Observe<ProfessionObservationHistory>(row => row.WorkspaceId == workspaceId), legacy,
             models.Observe<RaidAttendanceEvidence>(row => row.WorkspaceId == workspaceId),
-            AuctionOutcomeHistory.Evidence(workspaceId, models), Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
-            (workspaces, characters, farms, ledger, receipts, goals, journey, deaths, levels, skills, challenges, raids, auctions, _) =>
+            AuctionOutcomeHistory.Evidence(workspaceId, models), models.Observe<AcceptedChallenges>(row => row.Id == workspaceId),
+            Observable.Timer(TimeSpan.Zero, TimeSpan.FromMinutes(1)),
+            (workspaces, characters, farms, ledger, receipts, goals, journey, deaths, levels, skills, challenges, raids, auctions, weekly, _) =>
                 workspaces.SingleOrDefault() is { } workspace ? Evaluate(new(zone)
                 {
                     IsDemo = workspace.IsDemo,
@@ -77,6 +81,7 @@ public record Feats(int CatalogVersion, AtlasFeat[] Entries, PlayWeekStreak Stre
                     Legacy = challenges,
                     Raids = raids,
                     Auctions = auctions,
+                    WeeklyChallenges = weekly.SingleOrDefault()?.Entries ?? [],
                 }, clock.GetUtcNow()) : _empty).AsLiveQuery();
     }
 
@@ -110,9 +115,24 @@ public record Feats(int CatalogVersion, AtlasFeat[] Entries, PlayWeekStreak Stre
                 LedgerCategory.VendorSale or LedgerCategory.AuctionSale or LedgerCategory.Trade).Select(row => new Reading(Gold(row.SignedCopper), row.At)),
             [FeatId.SellThrough] = AuctionRates(evidence.Auctions, now),
             [FeatId.Raider] = Count(RaidWeeks(evidence, members, now)),
+            [FeatId.Challenger] = Count(ChallengeCompletions(evidence, now)),
         };
         return new(FeatCatalog.Version, [.. FeatCatalog.Definitions.Select(definition => EvaluateFeat(definition, floors[definition.Id]))],
             StreakFor(receipts, evidence.Zone, now), evidence.IsDemo);
+    }
+
+    static IEnumerable<Reading> ChallengeCompletions(FeatEvidence evidence, DateTimeOffset now)
+    {
+        if (evidence.IsDemo) yield break;
+        var observations = new ChallengeEvidence
+        {
+            Farms = evidence.Farms, Played = evidence.Played, Goals = evidence.Goals,
+            Receipts = evidence.Receipts, Auctions = evidence.Auctions, Roster = evidence.Roster,
+        };
+        foreach (var row in evidence.WeeklyChallenges)
+            if (ChallengeWeek.TryParse(row.WeekStart, out var monday) &&
+                ChallengeProgressRules.Evaluate(row, observations, new(monday, evidence.Zone), now).CompletedAt is { } at)
+                yield return new Reading(0, at, row.CharacterId, row.WeekStart);
     }
 
     static AtlasFeat EvaluateFeat(FeatDefinition definition, IEnumerable<Reading> readings)
@@ -259,4 +279,5 @@ internal sealed record FeatEvidence(TimeZoneInfo Zone)
     internal IEnumerable<CharacterForeverProgression> Legacy { get; init; } = [];
     internal IEnumerable<RaidAttendanceEvidence> Raids { get; init; } = [];
     internal AuctionOutcomeHistory.OutcomeEvidence? Auctions { get; init; }
+    internal IEnumerable<WeeklyChallengeAccepted> WeeklyChallenges { get; init; } = [];
 }

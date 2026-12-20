@@ -29,7 +29,7 @@ export const featsText = defineTranslations('en', {
         zones: 'Zones first visited', survivor: 'Level reached with no retained deaths', planner: 'Goals completed before their deadline',
         grinder: 'Ended farm sessions', strongSession: 'Farm session rate compared with your median',
         weekGold: 'Net gold in a completed week', sale: 'Single sale', sellThrough: 'Sell-through (at least 20 recent outcomes)',
-        raider: 'Reset weeks with a recorded raid entry',
+        raider: 'Reset weeks with a recorded raid entry', challenger: 'Challenger — weekly challenges completed',
     },
 }, {
     nb: {
@@ -58,7 +58,7 @@ export const featsText = defineTranslations('en', {
             zones: 'Soner besøkt for første gang', survivor: 'Nivå nådd uten bevarte dødsfall', planner: 'Mål fullført før fristen',
             grinder: 'Avsluttede farmøkter', strongSession: 'Farmøktens rate sammenlignet med medianen din',
             weekGold: 'Netto gull i en avsluttet uke', sale: 'Enkeltsalg', sellThrough: 'Salgsandel (minst 20 nylige utfall)',
-            raider: 'Tilbakestillingsuker med registrert raidinngang',
+            raider: 'Tilbakestillingsuker med registrert raidinngang', challenger: 'Utfordrer — fullførte ukentlige utfordringer',
         },
     },
 });
