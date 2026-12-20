@@ -51,13 +51,15 @@ import { EntityCardTrigger } from '../Layout/Cards/EntityCard';
 import { TableId } from '../Layout/TablePreferences/TableId';
 import { TablePreferenceControls } from '../Layout/TablePreferences/TablePreferenceControls';
 import { useTablePreferences } from '../Layout/TablePreferences/useTablePreferences';
+import { BagExplorer } from './Explore/BagExplorer';
+import { bagExplorerText } from './Explore/bagExplorerText';
 
 type Row = InventoryOverview['rows'][number];
 type Total = InventoryOverview['totals'][number];
 type Location = InventoryOverview['locations'][number];
 type Currency = InventoryOverview['currencies'][number];
 
-const tabKeys = ['all', 'bags', 'bank', 'equipped', 'mail', 'auction', 'totals', 'restock', 'vendorRun', 'currencies', 'sources', 'routing', 'checklist'] as const;
+const tabKeys = ['all', 'explore', 'bags', 'bank', 'equipped', 'mail', 'auction', 'totals', 'restock', 'vendorRun', 'currencies', 'sources', 'routing', 'checklist'] as const;
 
 type TabKey = typeof tabKeys[number];
 
@@ -288,7 +290,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { text, format, locationLabel } = useInventoryLabels();
     const searchId = useId();
     const stateId = useId();
-    const tabs = tabKeys.map(key => ({ key, label: text.tabs[key] }));
+    const explorerText = useTranslation(bagExplorerText);
+    const tabs = tabKeys.map(key => ({ key, label: key === 'explore' ? explorerText.tab : text.tabs[key] }));
     const { revision } = useAccountRevision(workspaceId);
     const [params, setParams] = useSearchParams();
     const tab = tabKeys.find(key => key === params.get('tab')) ?? 'all';
@@ -305,6 +308,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
 
     const term = useDebounced(search.trim().slice(0, 128), 100);
     const showsRows = tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction';
+    const showsInventoryControls = tab !== 'vendorRun' && tab !== 'explore';
     const table = useTablePreferences(workspaceId.toString(), tab === 'totals' ? TableId.InventoryTotals : TableId.InventoryHoldings);
     const hasPreferences = showsRows || tab === 'totals';
     const { rowLimit, sortBy, direction } = table.preferences;
@@ -348,7 +352,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <p className='inventory-body inventory-secondary'>{text.view.observedNote}</p>
                     </div>
                     <FixtureNotice version={data.catalogVersion} />
-                    {tab !== 'vendorRun' && <div className='inventory-form-actions'>
+                    {showsInventoryControls && <div className='inventory-form-actions'>
                         <div className='inventory-field inventory-field--grow'>
                             <label className='inventory-field__label' htmlFor={searchId}>{text.view.searchLabel}</label>
                             <TextInput id={searchId} value={search} onChange={setSearch} />
@@ -364,8 +368,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                                 ]} />
                         </div>
                     </div>}
-                    <CharacterFilterSelect characters={characters} filter={filter} />
-                    {tab !== 'vendorRun' && <AvailabilityPolicyEditor workspaceId={workspaceId} />}
+                    {tab !== 'explore' && <CharacterFilterSelect characters={characters} filter={filter} />}
+                    {showsInventoryControls && <AvailabilityPolicyEditor workspaceId={workspaceId} />}
                     <Tabs value={tab} onChange={value => setTab(value as TabKey)} aria-label={text.page.viewsAria}
                         tabs={tabs.map(entry => ({ id: entry.key, label: entry.label, content: entry.key === tab ? <>
                     <InTransitSection tab={tab} workspaceId={workspaceId} names={names} characterId={filter.characterId} search={search} />
@@ -406,6 +410,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     {showsRows && <RowPageControls offset={args.offset} limit={limit} count={pageData?.rows.length ?? 0}
                         total={pageData?.totalRowCount} hasNext={!!pageData && args.offset + pageData.rows.length < pageData.totalRowCount}
                         ready={page.isAuthorized && page.isSuccess && !!pageData} setOffset={setOffset} />}
+                    {tab === 'explore' && <BagExplorer workspaceId={workspaceId} revision={revision} />}
                     {tab === 'vendorRun' && <VendorRunSection key={selectedCharacter?.toString()} workspaceId={workspaceId} characterId={selectedCharacter} names={names} />}
                     {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
                     {tab === 'sources' && (
@@ -419,7 +424,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                     )}
                     {tab === 'routing' && <MailRoutingSection workspaceId={workspaceId} characters={characters} names={names} />}
                     {tab === 'checklist' && <TransferChecklistPanel workspaceId={workspaceId} characters={characters} names={names} />}
-                    {selectedItemId !== undefined && tab !== 'currencies' && tab !== 'sources' && tab !== 'restock' && tab !== 'vendorRun' && tab !== 'routing' && tab !== 'checklist' && (
+                    {selectedItemId !== undefined && (showsRows || tab === 'totals') && (
                         <SelectedItem key={selectedItemId} names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} />
                     )}
                         </> : null }))} />
