@@ -15,7 +15,7 @@ const blocksShortcuts = (target: EventTarget | null) =>
 const hasBlockedFocus = (event: KeyboardEvent) =>
     event.composedPath().some(blocksShortcuts) || blocksShortcuts(document.activeElement);
 
-const ignoresEvent = (event: KeyboardEvent) => event.defaultPrevented || event.isComposing || hasBlockedFocus(event);
+export const ignoresEvent = (event: KeyboardEvent) => event.defaultPrevented || event.isComposing || hasBlockedFocus(event);
 const hasCommandModifier = (event: KeyboardEvent) => event.ctrlKey || event.metaKey;
 const allowsCharacterKeys = (event: KeyboardEvent) => !event.altKey && !hasCommandModifier(event);
 const opensPalette = (event: KeyboardEvent) =>
@@ -26,13 +26,16 @@ interface GlobalShortcuts {
     suspended: boolean;
     onSearch: () => void;
     onMap: () => void;
+    /** Reopens the last palette action; returns false when there is none, leaving the key alone. */
+    onRepeat: () => boolean;
 }
 
-export const useGlobalShortcuts = ({ enabled, suspended, onSearch, onMap }: GlobalShortcuts) => {
+export const useGlobalShortcuts = ({ enabled, suspended, onSearch, onMap, onRepeat }: GlobalShortcuts) => {
     const navigate = useNavigate();
     const { key: locationKey, search } = useLocation();
     const openSearch = useEffectEvent(onSearch);
     const openMap = useEffectEvent(onMap);
+    const repeatAction = useEffectEvent(onRepeat);
     const goToPage = useEffectEvent((path: string) => {
         // Preserve the explicit workspace, not filters that belonged to the previous page.
         const workspace = new URLSearchParams(search).get('workspace');
@@ -49,6 +52,9 @@ export const useGlobalShortcuts = ({ enabled, suspended, onSearch, onMap }: Glob
                     break;
                 case shortcutKeys.search:
                     openSearch();
+                    break;
+                case shortcutKeys.repeat:
+                    if (!repeatAction()) return;
                     break;
                 case shortcutKeys.go:
                     prefixUntil = event.timeStamp + sequenceWindowMs;

@@ -20,11 +20,15 @@ export class RecordEntryFormViewModel {
     feedback = idleFeedback();
     private initialised = false;
 
-    handleProps(props: { initialCharacterId?: string }) {
+    handleProps(props: { initialCharacterId?: string; prefill?: { direction: 'income' | 'expense'; amountText: string; description: string } }) {
         // Live prop changes must not overwrite the draft the user is typing.
         if (this.initialised) return;
         this.initialised = true;
         this.characterId = props.initialCharacterId ?? '';
+        if (!props.prefill) return;
+        this.direction = props.prefill.direction === 'expense' ? CashDirection.expense : CashDirection.income;
+        this.amountText = props.prefill.amountText;
+        this.description = props.prefill.description;
     }
 
     get amount() {

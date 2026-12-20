@@ -18,6 +18,7 @@ import { RecapFilters } from '../../Recap/RecapPage';
 import { Workspace } from '../../Workspaces/Workspace/Listing/Listing';
 import { layoutText } from '../layoutText';
 import { PaletteAction } from './PaletteAction';
+import { copperToGoldText, QuickEntry } from './quickEntry';
 import './Search.css';
 
 // Only these screens currently consume the ?character= filter.
@@ -56,20 +57,24 @@ interface PaletteActionFormProps {
     workspace: Workspace;
     characters: CharacterNames;
     initialCharacterId?: string;
+    prefill?: QuickEntry;
     onDone: () => void;
 }
 
-const ActionFields = ({ action, workspace, characters, initialCharacterId, onDone }: PaletteActionFormProps) => {
+const ActionFields = ({ action, workspace, characters, initialCharacterId, prefill, onDone }: PaletteActionFormProps) => {
     const workspaceId = workspace.id.toString();
     const form = { workspaceId, characters, initialCharacterId, onSaved: onDone };
 
     switch (action) {
-        case 'reminder': return <CreateReminderForm {...form} autoFocus />;
-        case 'farmSession': return <LogSessionForm {...form} formOnly />;
-        case 'goldGoal': return <GoldGoalsPanel {...form} formOnly />;
+        case 'reminder': return <CreateReminderForm {...form} autoFocus prefill={prefill?.kind === 'reminder' ? prefill : undefined} />;
+        case 'farmSession': return <LogSessionForm {...form} formOnly prefill={prefill?.kind === 'farmSession'
+            ? { startText: prefill.startText, endText: prefill.endText, goldText: prefill.copper ? copperToGoldText(prefill.copper) : '', note: prefill.note } : undefined} />;
+        case 'goldGoal': return <GoldGoalsPanel {...form} formOnly prefill={prefill?.kind === 'goldGoal'
+            ? { name: prefill.name, target: copperToGoldText(prefill.copper), deadline: prefill.deadline } : undefined} />;
         case 'characterFilter': return <SwitchCharacterFilter workspaceId={workspaceId} characters={characters} onDone={onDone} />;
         case 'recap': return <RecapFilters workspaceId={workspace.id} isDemo={workspace.isDemo} copyOnly />;
-        case 'ledgerEntry': return <RecordEntryForm {...form} autoFocus />;
+        case 'ledgerEntry': return <RecordEntryForm {...form} autoFocus prefill={prefill?.kind === 'ledgerEntry'
+            ? { direction: prefill.direction, amountText: copperToGoldText(prefill.copper), description: prefill.description } : undefined} />;
         case 'visitDigest': return null;
     }
 };
@@ -78,10 +83,11 @@ interface PaletteActionViewProps {
     action: PaletteAction['id'];
     workspace: Workspace;
     directory: CharacterDirectoryEntry[];
+    prefill?: QuickEntry;
     onDone: () => void;
 }
 
-export const PaletteActionForm = ({ action, workspace, directory, onDone }: PaletteActionViewProps) => {
+export const PaletteActionForm = ({ action, workspace, directory, prefill, onDone }: PaletteActionViewProps) => {
     const { search, shell } = useTranslation(layoutText);
     const { common } = useTranslation(farmingText);
     const [params] = useSearchParams();
@@ -99,7 +105,7 @@ export const PaletteActionForm = ({ action, workspace, directory, onDone }: Pale
             <p className='palette-text palette-text--secondary'>
                 {shell.workspace}: {workspace.name}{workspace.isDemo && ` · ${search.sampleData}`}
             </p>
-            <ActionFields action={action} workspace={workspace} characters={characters} initialCharacterId={initialCharacterId} onDone={onDone} />
+            <ActionFields action={action} workspace={workspace} characters={characters} initialCharacterId={initialCharacterId} prefill={prefill} onDone={onDone} />
         </>
     );
 };
