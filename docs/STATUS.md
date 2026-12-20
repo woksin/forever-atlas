@@ -1311,3 +1311,7 @@ The private `POST /api/addon/session-plan/export` takes `workspaceId`, `characte
 ## Sale timing grid (B-620)
 
 R5-12 (#259) adds a workspace-scoped weekday × hour grid and accessible table in Market → Selling. It counts the last 30 days of observed sale and expiry mail in the browser's time zone. A cluster requires at least ten sales and a majority in a window of at most two consecutive weekdays and five consecutive hours. Mail arrival is not the sale moment. No competition layer, database changes, or new events. Browser verification is pending.
+
+## Atlas Saga and Wrapped (B-621)
+
+R5-14 (#262) adds Recap → Saga, telling a character's story in monthly chapters based on retained, attributable records. Empty months are omitted. Atlas Wrapped summarizes finished months or years in six slides. Cards use the existing share preview and export only slide-specific counts and levels, with an optional active character name. Farm rates, ledger amounts, and journey text stay in the private recap. No new events, persisted data, or Advisor narration. Browser verification is pending.

@@ -28,7 +28,7 @@ internal sealed record ChapterSpan(DateOnly Start, DateOnly End, TimeZoneInfo Zo
     static bool TryDay(string text, out DateOnly day) =>
         DateOnly.TryParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out day);
 
-    static TimeZoneInfo? PlayerZone(string timeZoneId)
+    internal static TimeZoneInfo? PlayerZone(string timeZoneId)
     {
         if (timeZoneId is not { Length: > 0 and <= 128 }) return null;
         if (!TimeZoneInfo.TryFindSystemTimeZoneById(timeZoneId, out var zone)) return null;
