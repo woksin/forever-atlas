@@ -1267,3 +1267,7 @@ R5-01 (#231) adds Recap’s Feats tab, with twelve bronze, silver and gold miles
 ## Play rhythm (B-610)
 
 R5-03 (#233) adds Recap’s Rhythm tab. The past-year and hour-of-week heatmaps split elapsed receipt time by browser-local day and hour. Reported coin change, XP and deaths appear on the closing day. Hours with at least three receipts with reported coin show the median of those receipts’ whole-session coin rates; the highest median is highlighted as “Your best evening.” A character filter, tables and retained-receipt coverage accompany the charts. Frontend only, with no new events or persisted state.
+
+### Gold Coach (R5-02, B-611)
+
+Economy → Coach shows a rolling 30-day range for counted ledger cash, the income and spending mix, observed activity rates and possible leaks. It suggests at most three manual plays with supporting evidence and links, excludes protected items, and leaves missing evidence unknown. Loopback MCP offers a private, read-only coaching view without market-derived prices or price-band suggestions.

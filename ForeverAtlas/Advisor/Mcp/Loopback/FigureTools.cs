@@ -1,6 +1,8 @@
 using System.ComponentModel;
 using ForeverAtlas.Advisor.Tools.Catalog;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using ForeverAtlas.Economy.Coach;
+using ForeverAtlas.Exporting;
 using ModelContextProtocol;
 using ModelContextProtocol.Server;
 
@@ -19,4 +21,10 @@ internal sealed partial class LocalMcpTools
             audit(figure.Value);
             return tools.ExplainFigure(scope, figure, deadline);
         }, _ => 1);
+
+    [ExportAudience(ExportAudience.Private)]
+    [McpServerTool(Name = ToolCatalog.GoldCoach, ReadOnly = true, Destructive = false, OpenWorld = false, UseStructuredContent = true)]
+    [Description("Read the authorized workspace's ledger-only gold range, recorded spending and activity evidence. Shared market prices are not disclosed; unknown does not mean zero.")]
+    public Task<GoldCoach> GoldCoach(CancellationToken token) =>
+        Read(ToolCatalog.GoldCoach, token, (tools, scope, deadline) => tools.GoldCoach(scope, deadline), _ => 1);
 }

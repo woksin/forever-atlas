@@ -2,7 +2,7 @@ namespace ForeverAtlas.Advisor.Tools.Catalog;
 
 internal static class ToolCatalog
 {
-    public const string Version = "1.17.0";
+    public const string Version = "1.18.0";
     public const string Characters = "list_characters";
     public const string Character = "get_character";
     public const string Inventory = "get_inventory_summary";
@@ -27,6 +27,7 @@ internal static class ToolCatalog
     public const string GoalTree = "get_account_goal_tree";
     public const string SellThrough = "get_sell_through_outcomes";
     public const string Storage = "get_storage_advice";
+    public const string GoldCoach = "get_gold_coach";
     public const string ExplainFigure = "explain_figure";
     public const string WhatChangedSince = "what_changed_since";
     public const string ListDataGaps = "list_data_gaps";
@@ -60,7 +61,7 @@ internal static class ToolCatalog
         new(LockoutMatrix, "Agenda", "available"), new(RaidAttendance, "Agenda", "available"), new(IdleCooldowns, "Professions", "available"),
         new(GoldDistribution, "Goals", "available"), new(GoalTreeGaps, "Goals", "available"),
         new(LevelingQueue, "Progression", "available"), new(RestockGaps, "Inventory", "available"), new(ActivityYield, "Today", "available"),
-        new(GdkpLedger, "Ledger", "available"),
+        new(GdkpLedger, "Ledger", "available"), new(GoldCoach, "Economy", "available"),
         new(GroupRunPrep, "Progression", "available"),
 
         .. Planned("Workspaces", "get_workspace_summary"),

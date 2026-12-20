@@ -594,6 +594,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-608 | [P3, S] **Blocked (17 December 2026: the attachments-per-mail limit on Forever is unverified)**. Mail trips per recipient: group a mail route's items per recipient into mails under the per-mail attachment limit and show the number of mails each recipient needs. Facet of the transfer planner (B-103) and the capacity guard (B-363). | M3 | §11.4 | Forever attachment limit |
 | B-609 | [P2, M] Atlas Feats — **Delivered (R5-01)**. Recap shows bronze, silver and gold milestones across seven play styles, with dates and evidence links, plus current and best play-week streaks. Insufficient evidence is unknown. No new events or persisted state. | M6 | §4 | Existing observations and receipts |
 | B-610 | [P2, S] Play rhythm — **Delivered (R5-03)**. Recap shows a year heatmap of recorded play, an hour-of-week grid with median coin rates where at least three receipts report coin, and the strongest supported time slot. Includes a character filter, accessible tables and retained-receipt coverage. | M6 | §4 | Existing play-session receipts |
+| B-611 | [P2, M] Gold Coach — **Delivered (R5-02)**. Economy → Coach shows a ledger-only 30-day range, income and spending mix, recorded activity rates, possible leaks and up to three evidence-linked manual plays. Includes a private read-only loopback MCP view. | M6 | §4 | Ledger, Activity Yield, Best Use and auction outcomes |
 
 ## Security review follow-ups (B-026)
 
