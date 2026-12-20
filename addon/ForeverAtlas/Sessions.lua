@@ -78,6 +78,7 @@ function ns.EndSession()
     sessions[#sessions + 1] = session
     ns.db.activeSession = nil
     ns.Journal("session-ended", "sessions")
+    if ns.OnFarmSessionEnded then ns.OnFarmSessionEnded(now) end
 end
 
 function ns.SetSessionDetails(costText, noteText)

@@ -40,6 +40,7 @@ end
 local hubCaches = { "agenda", "shopping", "craftQueue", "raidPrep", "sell", "route", "targets", "goals", "mail" }
 function panels.hub(view)
     view.Title(L.hub)
+    view.Action(L.planHud.title, function() ns.TogglePlanHud() end)
     local exported = ns.db.exportGeneration > 0 and ns.Integer(ns.db.exportedAt, 1, 253402300799)
     if exported then
         view.Secondary(string.format(L.hubExport, ns.db.exportGeneration, ns.AgendaTime(exported), ns.Age(exported)))

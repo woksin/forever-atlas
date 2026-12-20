@@ -11,10 +11,17 @@ ns.L = {
         status = "Show local export and collection status.", stale = "Show missing or old observations and how to refresh them.",
         cost = "Report this addon's measured resource use.", due = "Show upcoming cached Agenda dates for you or a named alt.",
         panel = "Show or hide the compact Agenda and Shopping panel.",
+        plan = "Show or hide your session plan HUD.",
         session = "Open manual farm session controls.", export = "Prepare a local SavedVariables export.",
         watch = "Manage watched quests; omit arguments for syntax.",
         repeatable = "Manage repeatable quest assumptions; omit arguments for syntax.",
         note = "Save a private journal note or open the note box.", noteArgument = "[text]",
+    },
+    planHud = {
+        title = "Session plan", missing = "No plan exported.", unavailable = "No valid session plan for this login. Export a current plan and reload manually.",
+        step = "Step %d/%d · %s · %02d:%02d left", upcoming = "Next: %s", next = "Next", skip = "Skip", finish = "End plan",
+        expired = "Time is up for %s. Choose Next or Skip when ready.",
+        debrief = "Plan: %d min · observed since starting: %s · coin: %s · XP: %s · done: %d · skipped: %d",
     },
     quickNote = {
         title = "Private journal note", save = "Save", cancel = "Cancel",
