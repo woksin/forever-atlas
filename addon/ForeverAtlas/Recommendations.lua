@@ -20,6 +20,8 @@ local rawAlsoOn = ForeverAtlasAlsoOn
 ForeverAtlasAlsoOn = nil
 local rawTooltipPrices = ForeverAtlasTooltipPrices
 ForeverAtlasTooltipPrices = nil
+local rawFarmPace = ForeverAtlasFarmPace
+ForeverAtlasFarmPace = nil
 local rawMail = ForeverAtlasMail
 ForeverAtlasMail = nil
 local rawRoute = ForeverAtlasRoute
@@ -547,10 +549,37 @@ function ns.CachedLastTrade(itemId)
     if data then return lastTradesById[itemId], now end
 end
 
+local farmPaceKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, routes = true }
+local farmPaceRowKeys = { name = true, bestCopperPerHour = true, medianCopperPerHour = true }
+local maxSafeInteger = 9007199254740991
+
+local function validateFarmPace(raw)
+    local data = shape(raw, farmPaceKeys)
+    if not data or not ns.Integer(data.schema, 1, 1) or not validateConnectorHeader(data, 86400)
+        or data.scope.market ~= "farm-pace" then return end
+    local seen = {}
+    if not array(data.routes, 106, function(row)
+        if not shape(row, farmPaceRowKeys) or not connectorText(row.name, 80) then return end
+        local key = row.name:lower()
+        local best = ns.Integer(row.bestCopperPerHour, -maxSafeInteger, maxSafeInteger)
+        if seen[key] or not best or not ns.Integer(row.medianCopperPerHour, -maxSafeInteger, best) then return end
+        seen[key] = true
+        return true
+    end) then return end
+    return data
+end
+
+local readFarmPace = scopedCache("farmPace", rawFarmPace, validateFarmPace)
+rawFarmPace = nil
+
+function ns.FarmPaceRoutes()
+    local data = readFarmPace()
+    if data then return data.routes end
+end
+
 local shoppingKeys = { itemId = true, name = true, quantity = true, observedQuantity = true, observedBagQuantity = true,
     maxUnitPriceCopper = true, source = true }
 local shoppingSources = { ["workshop-character"] = true, ["workshop-workspace"] = true }
-local maxSafeInteger = 9007199254740991
 
 local function validateShopping(raw)
     local data = shape(raw, connectorKeys)
