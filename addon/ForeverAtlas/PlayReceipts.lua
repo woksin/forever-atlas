@@ -91,6 +91,15 @@ local function difference(before, after)
     if before ~= nil and after ~= nil then return after - before end
 end
 
+-- A live reading for the plan HUD, without a new scan or persisted receipt.
+function ns.PlayReceiptReading()
+    local session = active()
+    if not session or (session.characterKey and session.characterKey ~= ns.characterKey) then return end
+    return session.startedAt,
+        ns.Enabled("money") and session.coin or nil,
+        ns.Enabled("xpGains") and not session.xpPending and session.xpDelta or nil
+end
+
 local function reputationPoints(before, after)
     local low, high, value = before.barMin, before.barMax, before.barValue
     local nextLow, nextHigh, nextValue = after.barMin, after.barMax, after.barValue

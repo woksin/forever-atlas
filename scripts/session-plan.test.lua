@@ -1,0 +1,20 @@
+local root = assert(arg[1], "Expected the addon directory")
+local ns = { On = function() end }
+assert(loadfile(root .. "/Locales/enUS.lua"))("ForeverAtlas", ns)
+assert(loadfile(root .. "/UI/PlanHud.lua"))("ForeverAtlas", ns)
+
+local steps = { { title = "Gather", minutes = 2 }, { title = "Craft", minutes = 3 } }
+local progress = ns.NewPlanProgress(steps, 1000)
+local step, left, announce = progress:View(1010, false)
+assert(step == steps[1] and left == 110 and not announce, "Start the first step with its own time allowance")
+assert(progress:View(1121, true) == nil, "Combat must hide the step and suppress the expiry notification")
+step, left, announce = progress:View(1122, false)
+assert(step == steps[1] and left == 0 and announce, "After combat, report expiry without advancing")
+step, left, announce = progress:View(1123, false)
+assert(step == steps[1] and left == 0 and not announce, "Announce once per step")
+assert(progress:Advance(1123, false), "Next finishes the current step and advances")
+step, left = progress:View(1123, false)
+assert(step == steps[2] and left == 180, "The next step starts with a new timer")
+assert(not progress:Advance(1130, true), "Skipping the last step ends the plan")
+assert(progress.done == 1 and progress.skipped == 1 and progress.minutes == 5, "Debrief keeps planned minutes and distinguishes skips")
+print("Session plan HUD behavior verified")

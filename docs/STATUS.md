@@ -1293,3 +1293,9 @@ R5-10 (#247) adds Recap → Deaths. The view groups retained deaths by zone and 
 R5-09 (#249) adds a session-only route picker and pace bar to the addon farm journal. The bar compares the addon estimate with your realized median and best from at least three ended, rated sessions per named route. Unknown valuation hides the comparison; a faster estimate is only a possible new best. After import, use the existing manual route link. No events or SavedVariables changed. Real-client verification is pending.
 
 The private `POST /api/addon/farm-pace/export` accepts `workspaceId`, `characterId` and the original addon `characterKey`. Save its `farm-pace.json` in the Connector's `farmPaceInputRoot`, configure `farmPaceScope` to match the export scope, then run `write-farm-pace --from farm-pace.json` and reload the addon manually. The scoped export expires after 24 hours.
+
+## Session Autopilot HUD (B-617)
+
+R5-08 (#252) adds a movable, combat-hidden session plan HUD, available from `/fatlas plan` or the minimap launcher's Hub. Use Next, Skip, or End plan yourself; the timer only announces when a step runs out. The debrief compares planned minutes with time, coin and XP observed since opening the plan, showing unknown for unobserved coin or XP. Only position persists; no events changed. Real-client verification is pending.
+
+The private `POST /api/addon/session-plan/export` takes `workspaceId`, `characterId`, the original addon `characterKey` and `marketKey`. It returns the latest generated plan for that workspace and market, up to eight steps, until the plan's original expiry. Save `session-plan.json` under the Connector's `sessionPlanInputRoot`, set `sessionPlanScope` to the exact export scope, run `write-session-plan --from session-plan.json`, and reload the addon manually.
