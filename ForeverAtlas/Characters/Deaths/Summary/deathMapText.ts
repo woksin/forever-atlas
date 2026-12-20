@@ -1,0 +1,52 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const deathMapText = defineTranslations('en', {
+    title: 'Deaths',
+    demo: 'Demo data',
+    coverage: 'Only retained observations for active characters are shown. No recorded deaths does not mean none occurred.',
+    empty: 'No deaths recorded yet.',
+    byZone: 'Deaths by zone',
+    byLevelBand: 'Deaths by level band',
+    zoneMissing: 'Zone not recorded',
+    levelMissing: 'Level not recorded',
+    levelBand: 'Levels {start}–{end}',
+    distribution: '{count} ({share})',
+    rate: 'Deaths per played hour: {rate}',
+    rateEvidence: 'Based only on sessions that report both a death count and played time.',
+    unknown: 'Not enough data',
+    recent: 'Last 10 deaths',
+    recentDeath: '{zone} · {level}',
+    level: 'Level {level}',
+    currentBand: 'Riskiest zones at your current level band',
+    currentBandEvidence: 'Based on each character’s own recorded deaths, not time spent in each zone.',
+    noCurrentBand: 'No deaths with a recorded zone at a current level band.',
+    riskZone: '{zone} ({count})',
+    hardcore: 'Hardcore',
+}, {
+    nb: {
+        title: 'Dødsfall',
+        demo: 'Demodata',
+        coverage: 'Bare lagrede observasjoner for aktive figurer vises. At ingen dødsfall er registrert, betyr ikke at ingen har skjedd.',
+        empty: 'Ingen dødsfall er registrert ennå.',
+        byZone: 'Dødsfall etter sone',
+        byLevelBand: 'Dødsfall etter nivåintervall',
+        zoneMissing: 'Sone ikke registrert',
+        levelMissing: 'Nivå ikke registrert',
+        levelBand: 'Nivå {start}–{end}',
+        distribution: '{count} ({share})',
+        rate: 'Dødsfall per spilte time: {rate}',
+        rateEvidence: 'Bare økter med registrert antall dødsfall og spilletid er med.',
+        unknown: 'Ikke nok data',
+        recent: 'De siste 10 dødsfallene',
+        recentDeath: '{zone} · {level}',
+        level: 'Nivå {level}',
+        currentBand: 'Farligste soner på ditt nåværende nivåintervall',
+        currentBandEvidence: 'Basert på hver figurs egne registrerte dødsfall, ikke på tid tilbrakt i hver sone.',
+        noCurrentBand: 'Ingen dødsfall med registrert sone i figurenes nåværende nivåintervaller.',
+        riskZone: '{zone} ({count})',
+        hardcore: 'Hardcore',
+    },
+});

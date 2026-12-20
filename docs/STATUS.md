@@ -1279,3 +1279,17 @@ R5-07 (#240) adds Goals → Roadmap. The timeline and table show estimated finis
 ## Share cards (B-613)
 
 R5-06 (#242) adds local PNG cards to character detail, weekly review, personal bests and earned feats. The preview shows the exact image and included fields before download or image copy. Cards use aliases by default; own active character names and gold figures are separate opt-ins. No upload, new route or persisted state. See [ADR 0277](decisions/0277-export-audiences.md) for the card allowlists.
+
+## What-if sandbox (B-614)
+
+R5-04 (#245) adds Goals → What if. Compare two browser-local scenarios against existing gold, level, profession and measurable goal projections. Change weekly hours or an activity mix, or estimate the effect of selling priced holdings or making a purchase. Completion dates and shifts are ranges; missing evidence stays unknown. Scenarios do not change goals, trigger game actions, or add events or server storage. Proxy generation and build verification are pending.
+
+## Danger map (B-615)
+
+R5-10 (#247) adds Recap → Deaths. The view groups retained deaths by zone and 10-level band, lists the 10 most recent, and highlights Hardcore characters. Each character’s current-band hotspots come from their own recorded deaths; archived characters are excluded. Fewer than five deaths show counts only. The hourly rate uses only receipts with both played time and a death count. Demo data are labelled; no new events or persisted state. Proxy generation, build, specs and browser verification are pending.
+
+## Ghost run (B-616)
+
+R5-09 (#249) adds a session-only route picker and pace bar to the addon farm journal. The bar compares the addon estimate with your realized median and best from at least three ended, rated sessions per named route. Unknown valuation hides the comparison; a faster estimate is only a possible new best. After import, use the existing manual route link. No events or SavedVariables changed. Real-client verification is pending.
+
+The private `POST /api/addon/farm-pace/export` accepts `workspaceId`, `characterId` and the original addon `characterKey`. Save its `farm-pace.json` in the Connector's `farmPaceInputRoot`, configure `farmPaceScope` to match the export scope, then run `write-farm-pace --from farm-pace.json` and reload the addon manually. The scoped export expires after 24 hours.

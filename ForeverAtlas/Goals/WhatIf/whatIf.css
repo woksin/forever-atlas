@@ -1,0 +1,16 @@
+.what-if-layout {
+    display: grid;
+    grid-template-columns: minmax(14rem, 1fr) minmax(0, 3fr);
+    gap: 1rem;
+    align-items: start;
+}
+
+.what-if-controls {
+    min-inline-size: 0;
+}
+
+@media (max-width: 900px) {
+    .what-if-layout {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

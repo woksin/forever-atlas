@@ -86,6 +86,7 @@ Generated/OpportunityChecklist.lua
 Generated/CraftQueue.lua
 Generated/AlsoOn.lua
 Generated/TooltipPrices.lua
+Generated/FarmPace.lua
 Generated/Route.lua
 Generated/Targets.lua
 Generated/Goals.lua

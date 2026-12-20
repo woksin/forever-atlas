@@ -76,14 +76,26 @@ local function newRow()
 end
 
 local view = {}
-local function line(text, color, action)
+local function line(text, color, action, progress)
     used = used + 1
     local row = rows[used] or newRow()
     rows[used] = row
     row.action = action
     row:EnableMouse(action ~= nil)
     row.fill:SetColorTexture(0.13, 0.18, 0.23, 1)
-    row.fill:SetShown(action ~= nil)
+    row.fill:SetShown(action ~= nil or progress ~= nil)
+    if progress and progress > 0 then
+        if not row.progress then
+            row.progress = row:CreateTexture(nil, "BORDER")
+            row.progress:SetPoint("TOPLEFT")
+            row.progress:SetPoint("BOTTOMLEFT")
+            row.progress:SetColorTexture(0.18, 0.34, 0.31, 1)
+        end
+        row.progress:SetWidth(math.max(1, row:GetWidth() * progress))
+        row.progress:Show()
+    elseif row.progress then
+        row.progress:Hide()
+    end
     row:SetPoint("TOPLEFT", 0, -top)
     row.text:SetTextColor(unpack(colors[color or "text"]))
     row.text:SetText(text)
@@ -98,6 +110,7 @@ function view.Secondary(text) line(text, "secondary") end
 function view.Satisfied(text) line(text, "satisfied") end
 function view.Title(text) line(text, "title") end
 function view.Action(text, action) line(text, "title", action) end
+function view.Progress(text, fraction) line(text, nil, nil, fraction) end
 
 local function moveScroll(amount)
     local maximum = math.max(0, inner:GetHeight() - scroll:GetHeight())
@@ -190,7 +203,7 @@ local function checkVisibleAdvice(self, elapsed)
     adviceElapsed = adviceElapsed + elapsed
     if adviceElapsed < (selected == "hub" and 5 or 1) then return end
     adviceElapsed = 0
-    if selected == "hub" then ns.RefreshUI(); return end
+    if selected == "hub" or selected == "session" then ns.RefreshUI(); return end
     local read = adviceReaders[selected] or ns.TodayAdvice
     if read() then return end
     if ns.InCombat() then self:Hide() else ns.RefreshUI() end
