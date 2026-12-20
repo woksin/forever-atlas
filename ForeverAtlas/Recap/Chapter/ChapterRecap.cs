@@ -75,7 +75,7 @@ public record ChapterRecap(
             await models.Current<CharacterInstanceEntries>(row => row.WorkspaceId == workspace.Id));
     }
 
-    static async Task<FarmSessionView[]> ReadFarms(WorkspaceId workspaceId, IReadModels models)
+    internal static async Task<FarmSessionView[]> ReadFarms(WorkspaceId workspaceId, IReadModels models)
     {
         var routes = await models.GetInstanceById<AuthoredFarmRouteBook>(workspaceId.Value);
         var names = (routes?.Routes ?? []).SelectMany(route => route.Versions).ToDictionary(version => version.Id, version => version.Definition.Name);
@@ -84,7 +84,7 @@ public record ChapterRecap(
             ? farm with { RouteName = names.GetValueOrDefault(id) } : farm)];
     }
 
-    static async Task<LedgerLine[]> ReadLedger(WorkspaceId workspaceId, IReadModels models, FarmSessionView[] farms) =>
+    internal static async Task<LedgerLine[]> ReadLedger(WorkspaceId workspaceId, IReadModels models, FarmSessionView[] farms) =>
         LedgerMath.Lines(
             await models.Current<LedgerEntry>(row => row.WorkspaceId == workspaceId), farms,
             await models.Current<PositionCashFlows>(row => row.WorkspaceId == workspaceId),

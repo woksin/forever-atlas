@@ -41,16 +41,20 @@ internal sealed class ChapterProgress(ChapterSpan span, CharacterDetail[] roster
             dates.AddRange(snapshots.Select(point => point.At));
             dates.AddRange(moments.Select(point => point.OccurredAt));
             if (snapshots.Length == 0 && moments.Length == 0) continue;
-            var readings = snapshots.GroupBy(point => point.At).OrderBy(group => group.Key)
-                .Select(group => group.Select(point => point.Level!.Value).Distinct().Take(2).ToArray())
-                .Where(levels => levels.Length == 1).Select(levels => levels[0]).ToArray();
-            var betweenReadings = readings.Zip(readings.Skip(1))
-                .Where(pair => pair.Second > pair.First).SelectMany(pair => Enumerable.Range(pair.First + 1, pair.Second - pair.First));
-            var reached = snapshots.Where(point => point.Reason == ProgressSnapshotReason.LevelUp).Select(point => point.Level!.Value)
-                .Union(moments.Select(moment => moment.Number!.Value)).Union(betweenReadings).Order().ToArray();
-            rows.Add(new(character.Id.Value, character.Name.Value, reached));
+            rows.Add(new(character.Id.Value, character.Name.Value, ReachedLevels(snapshots, moments)));
         }
         return (span.Coverage(dates), [.. rows]);
+    }
+
+    internal static int[] ReachedLevels(ObservedProgressSnapshot[] snapshots, IEnumerable<JourneyMoment> moments)
+    {
+        var readings = snapshots.GroupBy(point => point.At).OrderBy(group => group.Key)
+            .Select(group => group.Select(point => point.Level!.Value).Distinct().Take(2).ToArray())
+            .Where(levels => levels.Length == 1).Select(levels => levels[0]).ToArray();
+        var betweenReadings = readings.Zip(readings.Skip(1))
+            .Where(pair => pair.Second > pair.First).SelectMany(pair => Enumerable.Range(pair.First + 1, pair.Second - pair.First));
+        return [.. snapshots.Where(point => point.Reason == ProgressSnapshotReason.LevelUp).Select(point => point.Level!.Value)
+            .Union(moments.Select(moment => moment.Number!.Value)).Union(betweenReadings).Order()];
     }
 
     internal (ChapterCoverage, ChapterProfession[]) Professions()
