@@ -22,6 +22,8 @@ local rawTooltipPrices = ForeverAtlasTooltipPrices
 ForeverAtlasTooltipPrices = nil
 local rawFarmPace = ForeverAtlasFarmPace
 ForeverAtlasFarmPace = nil
+local rawSessionPlan = ForeverAtlasSessionPlan
+ForeverAtlasSessionPlan = nil
 local rawMail = ForeverAtlasMail
 ForeverAtlasMail = nil
 local rawRoute = ForeverAtlasRoute
@@ -575,6 +577,29 @@ rawFarmPace = nil
 function ns.FarmPaceRoutes()
     local data = readFarmPace()
     if data then return data.routes end
+end
+
+local sessionPlanKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, steps = true }
+local sessionPlanStepKeys = { title = true, startMinute = true, minutes = true }
+local function validateSessionPlan(raw)
+    local data = shape(raw, sessionPlanKeys)
+    if not data or not ns.Integer(data.schema, 1, 1) or not validateConnectorHeader(data, 21600) then return end
+    local previous = 0
+    if array(data.steps, 8, function(row)
+        if not shape(row, sessionPlanStepKeys) or not connectorText(row.title, 80) then return end
+        local start = ns.Integer(row.startMinute, previous, 1439)
+        if not start or not ns.Integer(row.minutes, 1, 1440 - start) then return end
+        previous = start
+        return true
+    end) and #data.steps > 0 then return data end
+end
+
+local _, sessionPlanState = scopedCache("sessionPlan", rawSessionPlan, validateSessionPlan)
+rawSessionPlan = nil
+
+function ns.CachedSessionPlan()
+    local status, _, data = sessionPlanState()
+    return status == "ready" and data.steps or nil, status
 end
 
 local shoppingKeys = { itemId = true, name = true, quantity = true, observedQuantity = true, observedBagQuantity = true,

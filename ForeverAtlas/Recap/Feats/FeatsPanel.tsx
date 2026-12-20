@@ -27,6 +27,7 @@ const featKeys = {
     [FeatId.levels]: 'levels', [FeatId.profession]: 'profession', [FeatId.legacy]: 'legacy', [FeatId.zones]: 'zones',
     [FeatId.survivor]: 'survivor', [FeatId.planner]: 'planner', [FeatId.grinder]: 'grinder', [FeatId.strongSession]: 'strongSession',
     [FeatId.weekGold]: 'weekGold', [FeatId.sale]: 'sale', [FeatId.sellThrough]: 'sellThrough', [FeatId.raider]: 'raider',
+    [FeatId.challenger]: 'challenger',
 } as const;
 
 const medalKeys = { [FeatMedal.bronze]: 'bronze', [FeatMedal.silver]: 'silver', [FeatMedal.gold]: 'gold' } as const;
@@ -50,6 +51,7 @@ const evidenceRoutes: Record<FeatId, EvidenceRoute> = {
     [FeatId.sale]: () => ({ path: '/ledger' }),
     [FeatId.sellThrough]: () => ({ path: '/market', params: { tab: 'sell' } }),
     [FeatId.raider]: (character?: string) => ({ path: characterPath(character) }),
+    [FeatId.challenger]: () => ({ path: '/today' }),
 };
 
 const evidenceLink = (id: FeatId, tier: FeatTier, workspaceId: Guid, timeZoneId: string) => {

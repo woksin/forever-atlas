@@ -36,6 +36,8 @@ const tooltipPrices = 'ForeverAtlas/Generated/TooltipPrices.lua';
 const emptyTooltipPrices = 'ForeverAtlasTooltipPrices = { schema = 2 }\n';
 const farmPace = 'ForeverAtlas/Generated/FarmPace.lua';
 const emptyFarmPace = 'ForeverAtlasFarmPace = { schema = 1 }\n';
+const sessionPlan = 'ForeverAtlas/Generated/SessionPlan.lua';
+const emptySessionPlan = 'ForeverAtlasSessionPlan = { schema = 1 }\n';
 for (const entry of entries) {
     const archived = execFileSync('unzip', ['-p', path, entry], { env });
     if (entry === tooltipPrices && archived.toString('utf8') !== emptyTooltipPrices) {
@@ -43,6 +45,9 @@ for (const entry of entries) {
     }
     if (entry === farmPace && archived.toString('utf8') !== emptyFarmPace) {
         throw new Error('The packaged farm pace cache must be an empty schema-1 fallback.');
+    }
+    if (entry === sessionPlan && archived.toString('utf8') !== emptySessionPlan) {
+        throw new Error('The packaged session plan must be an empty schema-1 fallback.');
     }
     if (!readFileSync(new URL(entry, source)).equals(archived)) {
         throw new Error(`Addon ZIP entry differs from source: ${entry}`);

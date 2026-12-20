@@ -65,6 +65,11 @@ if ! printf '%s\n' 'ForeverAtlasFarmPace = { schema = 1 }' | cmp -s - "$addon/Ge
     exit 1
 fi
 
+if ! printf '%s\n' 'ForeverAtlasSessionPlan = { schema = 1 }' | cmp -s - "$addon/Generated/SessionPlan.lua"; then
+    printf 'Refusing to package a non-default Generated/SessionPlan.lua. Use a clean release checkout.\n' >&2
+    exit 1
+fi
+
 if ! printf '%s\n' 'ForeverAtlasRoute = { schema = 1 }' | cmp -s - "$addon/Generated/Route.lua"; then
     printf 'Refusing to package a non-default Generated/Route.lua. Use a clean release checkout.\n' >&2
     exit 1

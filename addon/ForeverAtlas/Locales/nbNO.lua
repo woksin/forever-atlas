@@ -12,10 +12,17 @@ ns.L.slashCommands = {
     status = "Vis status for lokal eksport og innsamling.", stale = "Vis manglende eller gamle observasjoner og hvordan de kan oppdateres.",
     cost = "Vis målt ressursbruk for dette tillegget.", due = "Vis kommende lagrede agendafrister for deg eller en navngitt figur.",
     panel = "Vis eller skjul det kompakte panelet for agenda og innkjøp.",
+    plan = "Vis eller skjul øktplanen.",
     session = "Åpne kontrollene for manuelle farmøkter.", export = "Klargjør en lokal SavedVariables-eksport.",
     watch = "Administrer oppdrag du følger. Utelat argumenter for å se syntaksen.",
     repeatable = "Administrer antakelser om gjentakende oppdrag. Utelat argumenter for å se syntaksen.",
     note = "Lagre et privat journalnotat eller åpne notatfeltet.", noteArgument = "[tekst]",
+}
+ns.L.planHud = {
+    title = "Øktplan", missing = "Ingen plan er eksportert.", unavailable = "Ingen gyldig øktplan for denne innloggingen. Eksporter en gjeldende plan og last inn på nytt manuelt.",
+    step = "Steg %d/%d · %s · %02d:%02d igjen", upcoming = "Neste: %s", next = "Neste", skip = "Hopp over", finish = "Avslutt planen",
+    expired = "Tiden er ute for %s. Velg Neste eller Hopp over når du er klar.",
+    debrief = "Plan: %d min · observert siden start: %s · mynter: %s · XP: %s · fullført: %d · hoppet over: %d",
 }
 ns.L.quickNote = {
     title = "Privat journalnotat", save = "Lagre", cancel = "Avbryt",

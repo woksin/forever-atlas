@@ -14,6 +14,7 @@ public enum FeatId
     Sale,
     SellThrough,
     Raider,
+    Challenger,
 }
 
 public enum FeatGroup
@@ -42,7 +43,7 @@ internal sealed record FeatDefinition(FeatId Id, FeatGroup Group, decimal Bronze
 
 internal static class FeatCatalog
 {
-    internal const int Version = 1;
+    internal const int Version = 2;
     internal const int MinimumAuctionOutcomes = 20;
     internal const int MinimumRatedSessions = 3;
     internal const int CopperPerGold = 10_000;
@@ -60,5 +61,6 @@ internal static class FeatCatalog
         new(FeatId.Sale, FeatGroup.Merchant, 100, 250, 500),
         new(FeatId.SellThrough, FeatGroup.Merchant, 50, 65, 80),
         new(FeatId.Raider, FeatGroup.Raider, 4, 8, 12),
+        new(FeatId.Challenger, FeatGroup.Planner, 1, 5, 10),
     ]);
 }
