@@ -608,6 +608,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-622 | [P2, M] Raid night wrap — **Delivered (R5-15, #264; browser unverified)**. The Raid night cost panel compares nights in a table and shows known cost per own item received where loot and costs were observed. DBM and BigWigs kill/wipe counters are cumulative snapshots, not per-night results. | M6 | §4 | Raid night cost, boss attempt imports |
 | B-623 | [P2, M] Money flow map — **Delivered (R6-02, #269; browser unverified)**. Ledger → Flow maps realized income, expenses, and transfers between your characters for the last 7, 30, or 90 days. A table lists the same flows, and each band opens its contributing statement rows. Unsold loot is excluded. | M4 | §11.6 | B-017 |
 | B-624 | [P2, M] Bag explorer — **Delivered (R6-03, #271; browser unverified)**. Inventory → Explore filters observed holdings as cards, bounded to 5,000, with the existing table as an alternative. Unobserved mail remains unknown. Vendor price is shown per item in card detail only. | M2 | §11.4 | Item catalog, inventory observations |
+| B-625 | [P2, M] Dungeon splits — **Delivered (R6-04, #274; browser unverified)**. Progression → Instance runs → Splits compares retained runs by dungeon across characters, with best and median clear times, boss splits, deltas and observed deaths. Incomplete runs and missing timings stay visible; matching raid entries are excluded. | M7 | §11.13 | B-468, Raid Night Cost |
 
 ## Security review follow-ups (B-026)
 

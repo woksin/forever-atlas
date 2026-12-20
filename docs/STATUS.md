@@ -1327,3 +1327,7 @@ R6-02 (#269) adds Ledger → Flow, showing realized income and expenses over the
 ## Bag explorer (B-624)
 
 R6-03 (#271) adds Inventory → Explore, a faceted card view for observed holdings in bags, bank, mail, and auctions. The existing All holdings table remains available. Explore reports when its 5,000-holding limit is reached and identifies characters whose mail was not observed. Recipe filters use observed reagents; a missing match does not prove there is no recipe use. Vendor sell price is shown per item, in the card detail only. No new events or stored data. Browser verification is pending.
+
+## Dungeon splits (B-625)
+
+R6-04 (#274) adds Progression → Instance runs → Splits. It compares retained runs of the same dungeon across characters, showing best and median clear time, observed deaths, and boss-to-boss splits with differences from the best observed run. Clear time measures entry to exit, not whether the dungeon was completed. Unnamed or open runs remain visible but cannot set a best time. Missing encounter boundaries leave the split unknown. Matching raid attendance entries exclude their runs. No new events or stored data. Browser verification is pending.

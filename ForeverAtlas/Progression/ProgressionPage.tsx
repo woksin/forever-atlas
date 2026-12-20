@@ -1,10 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
+import type { Guid } from '@cratis/fundamentals';
 import { Tabs } from '@cratis/components/Common';
 import { Dropdown } from '@cratis/components/Dropdown';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
@@ -14,6 +15,8 @@ import { HunterPetsPanel } from '../Characters/Pets/Roster/HunterPetsPanel';
 import { TalentBuildPanel } from '../Characters/Talents/Compare/TalentBuildPanel';
 import { InstanceRecapPanel } from './Instances/Recaps/InstanceRecapPanel';
 import { RaidNightCostPanel } from './Instances/RaidNightCost/RaidNightCostPanel';
+import { DungeonSplitsPanel } from './Instances/Splits/DungeonSplitsPanel';
+import { dungeonSplitsText } from './Instances/Splits/dungeonSplitsText';
 import { HubOverview } from './Hub/Overview/HubOverview';
 import { ForeverProgressionPanel } from './ForeverMechanics/Observing/ForeverProgressionPanel';
 import { GearTab } from './Gear/GearTab';
@@ -88,10 +91,7 @@ export const ProgressionPage = () => {
             {selected && tab.key === 'sightings' && <SightingsPanel workspaceId={selected.id} />}
             {selected && tab.key === 'hunterPets' && <HunterPetsPanel workspaceId={selected.id} />}
             {selected && tab.key === 'talentBuilds' && <TalentBuildPanel workspaceId={selected.id} />}
-            {selected && tab.key === 'recaps' && <>
-                <RaidNightCostPanel workspaceId={selected.id} isDemo={selected.isDemo} />
-                <InstanceRecapPanel workspaceId={selected.id} />
-            </>}
+            {selected && tab.key === 'recaps' && <InstanceRunViews workspaceId={selected.id} isDemo={selected.isDemo} />}
             {selected && tab.key === 'raids' && (
                 <RaidsTab workspaceId={selected.id} isDemo={selected.isDemo} characters={characters.map(c => ({ id: c.id, name: String(c.name), isDemo: c.isDemo }))} />
             )}
@@ -153,4 +153,16 @@ export const ProgressionPage = () => {
                 tabs={tabs.map(candidate => ({ id: candidate.key, label: page.tabs[candidate.key], content: candidate.key === tab.key ? content : null }))} />
         </section>
     );
+};
+
+const InstanceRunViews = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) => {
+    const text = useTranslation(dungeonSplitsText);
+    const [view, setView] = useState('overview');
+    return <Tabs aria-label={text.views} value={view} onChange={setView} tabs={[
+        { id: 'overview', label: text.overview, content: view === 'overview' ? <>
+            <RaidNightCostPanel workspaceId={workspaceId} isDemo={isDemo} />
+            <InstanceRecapPanel workspaceId={workspaceId} />
+        </> : null },
+        { id: 'splits', label: text.tab, content: view === 'splits' ? <DungeonSplitsPanel workspaceId={workspaceId} /> : null },
+    ]} />;
 };
