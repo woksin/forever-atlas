@@ -1327,3 +1327,15 @@ R6-02 (#269) adds Ledger → Flow, showing realized income and expenses over the
 ## Bag explorer (B-624)
 
 R6-03 (#271) adds Inventory → Explore, a faceted card view for observed holdings in bags, bank, mail, and auctions. The existing All holdings table remains available. Explore reports when its 5,000-holding limit is reached and identifies characters whose mail was not observed. Recipe filters use observed reagents; a missing match does not prove there is no recipe use. Vendor sell price is shown per item, in the card detail only. No new events or stored data. Browser verification is pending.
+
+## Dungeon splits (B-625)
+
+R6-04 (#274) adds Progression → Instance runs → Splits. It compares retained runs of the same dungeon across characters, showing best and median clear time, observed deaths, and boss-to-boss splits with differences from the best observed run. Clear time measures entry to exit, not whether the dungeon was completed. Unnamed or open runs remain visible but cannot set a best time. Missing encounter boundaries leave the split unknown. Matching raid attendance entries exclude their runs. No new events or stored data. Browser verification is pending.
+
+## Buy timing (B-626)
+
+R6-05 (#276) adds Usually cheapest to the market item page. The weekday and hour grid compares minimum asks with the item's median for the last eight weeks in the selected market, using the browser's time zone. Cells need at least three priced scans across two weeks. The grid shows asks, not sales, and gaps reflect when scans were taken, not prices. Demo and real observations stay separate. No new events or stored data. Browser verification is pending.
+
+## On this day (B-627)
+
+R6-06 (#278) adds a Today card for anniversaries of retained level-ups, first zone visits, boss kills, feats and fastest-level personal bests. It shows up to three matches in the browser's time zone, longest anniversary first. Annual anniversaries of February 29 appear on February 28 in non-leap years. The card is hidden without matches, labels demo data and can be dismissed for the day in the current browser. Deaths are excluded. No new events or server-side stored data. Browser verification is pending.
