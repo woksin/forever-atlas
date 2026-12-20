@@ -10,7 +10,6 @@ namespace ForeverAtlas.Groups.Members;
 internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, ICommandInvocationExecutionScope
 {
     const string LeaseKey = "ForeverAtlas.GroupMembers.StoreLease";
-    const string PendingKey = "ForeverAtlas.GroupMembers.PendingFact";
 
     public void Begin(CommandContext context)
     {
@@ -23,14 +22,7 @@ internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, IC
             lease.Lock = await services.GetRequiredService<GroupMembersStore>().Lock(context.CancellationToken);
     }
 
-    // The fact travelled with the command's event; once the command succeeded it no longer needs a retry.
-    public Task Complete(CommandContext context, CommandResult result)
-    {
-        if (result.IsSuccess && context.Values.TryGetValue(PendingKey, out var value) && value is PendingDelivery delivery &&
-            context.ServiceProvider is { } services)
-            services.GetRequiredService<GroupMembersStore>().Delivered(delivery.Workspace, delivery.Id);
-        return Task.CompletedTask;
-    }
+    public Task Complete(CommandContext context, CommandResult result) => Task.CompletedTask;
 
     public void End(CommandContext context)
     {
@@ -38,13 +30,13 @@ internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, IC
     }
 
     // A refusal travels in the task, as it always has, so Arc hands it to the failure mapper unwrapped.
-    internal static Task<IEnumerable<object>> Change(CommandContext context, WorkspaceContents? workspace, Func<(object? Fact, long? Pending)> change)
+    internal static Task<IEnumerable<object>> Change(CommandContext context, WorkspaceContents? workspace, Func<object?> change)
     {
         try { return Task.FromResult(Decide(context, workspace, change)); }
         catch (Exception error) { return Task.FromException<IEnumerable<object>>(error); }
     }
 
-    static IEnumerable<object> Decide(CommandContext context, WorkspaceContents? workspace, Func<(object? Fact, long? Pending)> change)
+    static IEnumerable<object> Decide(CommandContext context, WorkspaceContents? workspace, Func<object?> change)
     {
         if (!context.Values.TryGetValue(LeaseKey, out var value) || value is not StoreLease { Lock: not null })
             throw new InvalidOperationException("The private group member command scope is unavailable.");
@@ -53,8 +45,7 @@ internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, IC
         {
             if (workspace is not { IsDeleted: false, IsDemo: false })
                 throw new GroupMembersRequestFailure(GroupMembersRequestFailure.InactiveWorkspace);
-            var (fact, pending) = change();
-            if (pending is { } id) context.Values[PendingKey] = new PendingDelivery(workspace.Id.Value, id);
+            var fact = change();
             return fact is null ? [] : [fact];
         }
         catch (Exception error) when (GroupMembersWorkspaces.StorageFailure(error))
@@ -68,6 +59,4 @@ internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, IC
     {
         public IDisposable? Lock { get; set; }
     }
-
-    sealed record PendingDelivery(Guid Workspace, long Id);
 }

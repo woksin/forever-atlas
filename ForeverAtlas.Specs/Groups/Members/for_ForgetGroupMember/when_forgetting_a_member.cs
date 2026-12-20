@@ -41,7 +41,7 @@ public class when_forgetting_a_member : Specification
         }
 
         result.ShouldBeSuccessful();
-        remaining.Select(row => row.Label).ShouldEqual(["Other"]);
+        remaining.Select(row => row.Id).Order().ShouldEqual(new[] { target, other }.Where(id => known || id == other).Order());
         if (!known)
         {
             await scenario.ShouldNotHaveAppendedEvents();
@@ -49,9 +49,15 @@ public class when_forgetting_a_member : Specification
         }
 
         await scenario.ShouldHaveAppendedEvent<ForgetGroupMember, GroupMemberForgotten>(workspace, fact => fact.MemberId == target);
-        // The recorded fact needs no retry once Chronicle has it.
-        members.Store.Pending(workspace.Value).ShouldBeEmpty();
         var log = await scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, workspace);
         System.Text.Json.JsonSerializer.Serialize(log.Select(entry => entry.Content)).ShouldNotContain("PrivateTankLabel");
+
+        // The reactor deletes the row from the recorded fact; delivering it twice is harmless.
+        var cleanup = new GroupMembersCleanup(members.Store);
+        var forgotten = new GroupMemberForgotten(target, now);
+        await cleanup.Forgotten(forgotten, EventContext.EmptyWithEventSourceId(workspace));
+        await cleanup.Forgotten(forgotten, EventContext.EmptyWithEventSourceId(workspace));
+        members.Store.Read(workspace.Value).Select(row => row.Label).ShouldEqual(["Other"]);
+        members.RawBytes(workspace.Value).ShouldNotContain("PrivateTankLabel");
     }
 }

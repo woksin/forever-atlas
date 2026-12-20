@@ -19,7 +19,7 @@ public record AddGroupMember(WorkspaceId WorkspaceId, GroupMemberId MemberId, [p
         GroupMembersCommandScope.Change(context.Current, workspace, () =>
         {
             store.Add(WorkspaceId.Value, MemberId, Label.Trim(), clock.GetUtcNow());
-            return (null, null);
+            return null;
         });
 }
 

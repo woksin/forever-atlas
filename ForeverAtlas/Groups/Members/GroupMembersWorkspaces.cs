@@ -25,31 +25,15 @@ internal static class GroupMembersWorkspaces
         return model;
     }
 
+    // The fact is committed first; the reactor deletes the rows. A repeated append for the same ids is harmless.
     internal static async Task<bool> Prune(
         GroupMembersStore store, IEventLog log, IEnumerable<IGroupMemberReferences> references, Guid workspace, DateTimeOffset now, CancellationToken token)
     {
         var inUse = new HashSet<Guid>();
         foreach (var source in references) inUse.UnionWith(await source.InUse(workspace, token));
-        store.Prune(workspace, now, inUse);
-        return await Deliver(store, log, workspace);
-    }
-
-    // The deletion and its fact are committed together, so an append that failed earlier is retried here and then removed.
-    internal static async Task<bool> Deliver(GroupMembersStore store, IEventLog log, Guid workspace)
-    {
-        foreach (var pending in store.Pending(workspace))
-        {
-            object fact = pending.MemberId is { } member
-                ? new GroupMemberForgotten(member, pending.At)
-                : new GroupMembersPruned(pending.At, pending.RemovedCount);
-            bool appended;
-            try { appended = (await log.AppendMany([new EventForEventSourceId(new WorkspaceId(workspace), fact)])).IsSuccess; }
-            catch (Exception) { return false; }
-            if (!appended) return false;
-            store.Delivered(workspace, pending.Id);
-        }
-
-        return true;
+        var expired = store.Expired(workspace, now, inUse);
+        return expired.Length == 0 ||
+            (await log.AppendMany([new EventForEventSourceId(new WorkspaceId(workspace), new GroupMembersPruned(now, expired))])).IsSuccess;
     }
 
     internal static bool StorageFailure(Exception error) => error is IOException or UnauthorizedAccessException or SqliteException;
@@ -69,6 +53,25 @@ internal sealed class GroupMembersCleanup(GroupMembersStore store) : IReactor
         catch (Exception error) when (GroupMembersWorkspaces.StorageFailure(error))
         {
             // Retry the workspace deletion without logging a private file path or SQLite details.
+            throw new IOException("Private group member cleanup failed.");
+        }
+    }, CancellationToken.None);
+
+    public Task Forgotten(GroupMemberForgotten forgotten, EventContext context) => Remove(context, [forgotten.MemberId]);
+
+    public Task Pruned(GroupMembersPruned pruned, EventContext context) => Remove(context, pruned.MemberIds);
+
+    Task Remove(EventContext context, IEnumerable<GroupMemberId> ids) => store.Locked(() =>
+    {
+        try
+        {
+            if (Guid.TryParse(context.EventSourceId.Value, out var workspace) && workspace != Guid.Empty)
+                store.Forget(workspace, ids);
+            return Task.FromResult(true);
+        }
+        catch (Exception error) when (GroupMembersWorkspaces.StorageFailure(error))
+        {
+            // Chronicle redelivers the fact; do not log a private file path or SQLite details.
             throw new IOException("Private group member cleanup failed.");
         }
     }, CancellationToken.None);
@@ -108,7 +111,6 @@ internal sealed class GroupMembersRetention(GroupMembersStore store, IServiceSco
             return false;
         }
         if (contents is { IsDeleted: true } or { IsDemo: true }) store.DeleteWorkspace(workspace);
-        else if (contents is not null && !await GroupMembersWorkspaces.Deliver(store, log, workspace)) Warn();
         else if (contents is not null && !await GroupMembersWorkspaces.Prune(
             store, log, scope.ServiceProvider.GetServices<IGroupMemberReferences>(), workspace, clock.GetUtcNow(), token)) Warn();
         return true;

@@ -13,15 +13,11 @@ public record ForgetGroupMember(WorkspaceId WorkspaceId, GroupMemberId MemberId)
 {
     public EventSourceId GetEventSourceId() => new(WorkspaceId.Value);
 
-    // Forgetting an unknown or already forgotten member succeeds and records nothing.
+    // Forgetting an unknown or already forgotten member succeeds and records nothing. The reactor deletes the row once the fact is recorded.
     public Task<IEnumerable<object>> Handle(
         WorkspaceContents? workspace, GroupMembersStore store, TimeProvider clock, ICommandContextAccessor context) =>
         GroupMembersCommandScope.Change(context.Current, workspace, () =>
-        {
-            var now = clock.GetUtcNow();
-            var (removed, pending) = store.Forget(WorkspaceId.Value, MemberId, now);
-            return (removed == 0 ? null : new GroupMemberForgotten(MemberId, now), pending);
-        });
+            store.Contains(WorkspaceId.Value, MemberId) ? new GroupMemberForgotten(MemberId, clock.GetUtcNow()) : null);
 }
 
 public class ForgetGroupMemberValidator : CommandValidator<ForgetGroupMember>
