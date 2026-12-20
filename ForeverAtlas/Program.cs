@@ -23,6 +23,7 @@ using ForeverAtlas.Settings.Blizzard.Probing;
 using ForeverAtlas.Settings.Blizzard.Profile;
 using ForeverAtlas.Settings.Storage.Backups;
 using ForeverAtlas.Workspaces.Workspace.Import;
+using ForeverAtlas.Groups.Members;
 using ForeverAtlas.Workspaces.PlayersMet;
 using ForeverAtlas.Workspaces.Workspace.Erasure;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
@@ -74,6 +75,8 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddHostedService<CrashReportRetention>();
     builder.Services.AddSingleton<PlayersMetStore>();
     builder.Services.AddHostedService<PlayersMetRetention>();
+    builder.Services.AddSingleton<GroupMembersStore>();
+    builder.Services.AddHostedService<GroupMembersRetention>();
     builder.Services.AddHostedService<ErasureWorker>();
     builder.Services.AddHostedService<ForeverAtlas.Workspaces.Workspace.Backup.WorkspaceBackupCatalogCheck>();
     builder.Services.AddSingleton<WorkspaceBackups>();

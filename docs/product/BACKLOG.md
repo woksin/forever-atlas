@@ -611,6 +611,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-625 | [P2, M] Dungeon splits — **Delivered (R6-04, #274; browser unverified)**. Progression → Instance runs → Splits compares retained runs by dungeon across characters, with best and median clear times, boss splits, deltas and observed deaths. Incomplete runs and missing timings stay visible; matching raid entries are excluded. | M7 | §11.13 | B-468, Raid Night Cost |
 | B-626 | [P2, M] Buy timing — **Delivered (R6-05, #276; browser unverified)**. The market item page compares minimum asks by local weekday and hour with the item's eight-week median. Sparse cells remain unknown, and the grid describes asks, not sales. | M3 | §11.5 | Market price history |
 | B-627 | [P2, S] On this day — **Delivered (R6-06, #278; browser unverified)**. Today shows up to three anniversaries from retained journey, progression and feat evidence, with links and a daily dismissal. Deaths are excluded and demo results are labelled. | M7 | §11.2 | Character Journey, progression snapshots, Feats |
+| B-628 | [P2, M] Group members — **Delivered (R7-00, #281; browser unverified)**. Groups → Members keeps typed labels for the people you play with in a private local store (never events, exports, snapshots, backups or MCP), with forget, 90-day retention and optional prefill from Players met ([ADR 0360](../decisions/0360-group-members-and-consented-profiles.md)). | M7 | §11.2 | Players met, Workspace erasure |
 
 ## Security review follow-ups (B-026)
 
