@@ -1331,3 +1331,7 @@ R6-03 (#271) adds Inventory → Explore, a faceted card view for observed holdin
 ## Dungeon splits (B-625)
 
 R6-04 (#274) adds Progression → Instance runs → Splits. It compares retained runs of the same dungeon across characters, showing best and median clear time, observed deaths, and boss-to-boss splits with differences from the best observed run. Clear time measures entry to exit, not whether the dungeon was completed. Unnamed or open runs remain visible but cannot set a best time. Missing encounter boundaries leave the split unknown. Matching raid attendance entries exclude their runs. No new events or stored data. Browser verification is pending.
+
+## Buy timing (B-626)
+
+R6-05 (#276) adds Usually cheapest to the market item page. The weekday and hour grid compares minimum asks with the item's median for the last eight weeks in the selected market, using the browser's time zone. Cells need at least three priced scans across two weeks. The grid shows asks, not sales, and gaps reflect when scans were taken, not prices. Demo and real observations stay separate. No new events or stored data. Browser verification is pending.

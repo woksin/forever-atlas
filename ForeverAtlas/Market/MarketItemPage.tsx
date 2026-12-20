@@ -6,6 +6,7 @@ import { Message } from '@cratis/components/Display';
 import { BestUsePanel } from './BestUse/BestUsePanel';
 import { useSelectedMarket } from './useSelectedMarket';
 import { useMarketFormat } from './useMarketFormat';
+import { BuyTimingPanel } from './Prices/BuyTiming/BuyTimingPanel';
 import { CrossMarketPanel } from './Prices/CrossMarket/CrossMarketPanel';
 import { InvestmentScenarioPanel } from './Investment/Simulation/InvestmentScenarioPanel';
 import { ItemPriceSummary } from './Prices/Current/ItemPriceSummary';
@@ -84,8 +85,12 @@ export const MarketItemPage = () => {
                             </>
                         )}
                     </ItemPriceSummary>
-                    {itemId <= 2147483647 && <SourceComparisonPanel key={`${market.key}:${workspaceId}:${itemId}`}
-                        marketKey={market.key} itemId={itemId} workspaceId={workspace?.id} />}
+                    {itemId <= 2147483647 && <>
+                        <BuyTimingPanel key={`buy-timing:${market.key}:${market.isFixture}:${itemId}`}
+                            marketKey={market.key} itemId={itemId} isFixture={market.isFixture} />
+                        <SourceComparisonPanel key={`${market.key}:${workspaceId}:${itemId}`}
+                            marketKey={market.key} itemId={itemId} workspaceId={workspace?.id} />
+                    </>}
                 </>
             )}
         </section>

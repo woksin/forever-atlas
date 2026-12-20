@@ -1,0 +1,39 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.buy-timing-note {
+    padding: 8px 12px;
+    border-inline-start: 3px solid var(--atlas-border);
+    background: var(--atlas-panel);
+}
+
+.buy-timing-scroll {
+    min-inline-size: 0;
+    overflow-x: auto;
+}
+
+.buy-timing-grid {
+    inline-size: 100%;
+    border-collapse: collapse;
+    font-size: var(--cratis-font-size-sm);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.buy-timing-grid :is(th, td) {
+    min-inline-size: 4em;
+    padding: 0.25em;
+    border: 1px solid var(--atlas-border);
+}
+
+.buy-timing-grid [data-price-tone='lower'] {
+    background: color-mix(in srgb, var(--atlas-positive) 22%, var(--atlas-panel));
+}
+
+.buy-timing-grid [data-price-tone='median'] {
+    background: var(--atlas-panel);
+}
+
+.buy-timing-grid [data-price-tone='higher'] {
+    background: color-mix(in srgb, var(--atlas-negative) 22%, var(--atlas-panel));
+}
