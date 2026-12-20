@@ -6,8 +6,9 @@ import { formatRange } from '../../../Design/evidence';
 import { formatSignedCopper } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { RaidNightCostsInWorkspace } from './Reading';
-import type { RaidNightCostReading, RaidNightItem, RaidNightRange } from './Reading';
+import { RaidNightWrapInWorkspace, type RaidNightWrapNight } from '../RaidNightWrap/RaidNightWrap';
+import { RaidNightItemCost, RaidNightWrapPanel } from '../RaidNightWrap/RaidNightWrapPanel';
+import type { RaidNightItem, RaidNightRange } from './Reading';
 import { raidNightCostText } from './raidNightCostText';
 import './RaidNightCost.css';
 
@@ -45,7 +46,8 @@ const RaidNightItems = ({ items }: { items: RaidNightItem[] }) => {
     );
 };
 
-const RaidNightCard = ({ night }: { night: RaidNightCostReading }) => {
+const RaidNightCard = ({ wrapNight }: { wrapNight: RaidNightWrapNight }) => {
+    const night = wrapNight.cost;
     const text = useTranslation(raidNightCostText);
     const format = useMessageFormat();
     return (
@@ -69,6 +71,7 @@ const RaidNightCard = ({ night }: { night: RaidNightCostReading }) => {
                     <CostLine label={text.gdkp} value={night.gdkpPaid} source={text.gdkpSource} />
                     <CostLine label={text.loot} value={night.lootVendorValue} source={text.lootSource} />
                     <RaidNightItems items={night.loot} />
+                    <RaidNightItemCost night={wrapNight} />
                     <CostLine label={text.coin} value={night.lootCoin} source={text.coinSource} at={night.lastLootCoinAt} />
                     <CostLine label={text.comparison} value={night.knownCostLessLoot} source={text.comparisonSource} />
             </div>
@@ -80,13 +83,15 @@ const RaidNightReadings = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(raidNightCostText);
     const format = useMessageFormat();
     const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    const [result] = RaidNightCostsInWorkspace.use({ workspaceId, timeZoneId });
+    const [result] = RaidNightWrapInWorkspace.use({ workspaceId, timeZoneId });
+    const wrap = result.data[0];
     return (
-        <QueryState {...result} hasData={result.hasData} isEmpty={result.data.length === 0} emptyMessage={text.empty}>
-            <div className='raid-night__list-stack'>
+        <QueryState {...result} hasData={result.hasData} isEmpty={!wrap} emptyMessage={text.empty}>
+            {wrap && <div className='raid-night__list-stack'>
                 <p className='raid-night__text raid-night__muted'>{format.fill(text.scope, { zone: timeZoneId })}</p>
-                {result.data.map(night => <RaidNightCard key={`${night.characterId}:${night.date}`} night={night} />)}
-            </div>
+                <RaidNightWrapPanel wrap={wrap} />
+                {wrap.nights.map(night => <RaidNightCard key={`${night.cost.characterId}:${night.cost.date}`} wrapNight={night} />)}
+            </div>}
         </QueryState>
     );
 };

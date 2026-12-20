@@ -38,15 +38,16 @@ public record RaidNightCostReading(
         return models.Observe<WorkspaceContents>(row => row.Id == workspaceId && !row.IsDeleted && !row.IsDemo)
             .Select(rows => rows.SingleOrDefault())
             .Select(workspace => workspace is not null
-                ? Observe(workspace, zone, models, clock, new RaidNightPricing(workspaceId, priceLookups))
+                ? Observe(workspace, zone, models, clock, priceLookups)
                 : Observable.Return<IEnumerable<RaidNightCostReading>>([]))
             .Switch().AsLiveQuery();
     }
 
-    static IObservable<IEnumerable<RaidNightCostReading>> Observe(
-        WorkspaceContents workspace, TimeZoneInfo zone, IReadModels models, TimeProvider clock, RaidNightPricing pricing)
+    internal static IObservable<IEnumerable<RaidNightCostReading>> Observe(
+        WorkspaceContents workspace, TimeZoneInfo zone, IReadModels models, TimeProvider clock, IEnumerable<IItemPriceLookup> priceLookups)
     {
         var workspaceId = workspace.Id;
+        var pricing = new RaidNightPricing(workspaceId, priceLookups);
         var linkedTargets = (workspace.IdentityRoutes ?? []).Select(route => route.KeptCharacterId).ToHashSet();
         var inputs = Observable.CombineLatest(
             models.Observe<CharacterDetail>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null && !row.IsDemo),
