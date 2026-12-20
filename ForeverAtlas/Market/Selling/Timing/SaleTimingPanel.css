@@ -1,0 +1,36 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.sale-timing-scroll {
+    min-inline-size: 0;
+    overflow-x: auto;
+}
+
+.sale-timing-grid {
+    display: grid;
+    grid-template-columns: max-content repeat(24, minmax(2em, 1fr));
+    inline-size: max-content;
+    min-inline-size: 100%;
+    gap: 0.25em;
+    font-size: var(--cratis-font-size-sm);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+}
+
+.sale-timing-row {
+    display: contents;
+}
+
+.sale-timing-cell {
+    display: grid;
+    border: 1px solid var(--atlas-border);
+}
+
+.sale-timing-sales {
+    background: color-mix(in srgb, var(--atlas-positive) var(--timing-intensity), var(--atlas-panel));
+}
+
+.sale-timing-expiries {
+    background: color-mix(in srgb, var(--atlas-negative) var(--timing-intensity), var(--atlas-panel));
+    border-block-start: 1px solid var(--atlas-border);
+}
