@@ -88,7 +88,9 @@ type Id = { toString(): string };
 type CharacterLabel = (id?: Id) => string | undefined;
 
 const isActive = (row: ShareCardRosterEntry) => !row.retiredAt && !row.archivedAt && !row.isLinkedAlias;
-const isShareableName = (value: string) => /^(?=[\u0000-\uFFFF]{1,24}$)\p{L}+(?![\s\S])/u.test(value);
+// Letters only, 1-24 UTF-16 code units, no characters outside the Basic Multilingual Plane.
+const isShareableName = (value: string) =>
+    value.length >= 1 && value.length <= 24 && [...value].length === value.length && /^\p{L}+$/u.test(value);
 const shareableName = (row: ShareCardRosterEntry) => !row.isDemo && isShareableName(row.name) ? row.name : undefined;
 
 // Browser counterpart of SnapshotCharacterLabels.cs: active roster order, 1-based document-local
