@@ -8,7 +8,7 @@ namespace ForeverAtlas.Workspaces.PlayersMet;
 
 // Share the import/cleanup lock. It is taken before Arc reads the injected workspace, and Arc owns the command
 // append, so release only after completion or failure.
-internal sealed class PlayersMetCommandScope : IAsyncCommandExecutionScope, ICommandInvocationExecutionScope
+internal sealed class PlayersMetCommandScope : IAsyncCommandExecutionScope, ICommandInvocationExecutionScope, ICommandOperationExecutionScope
 {
     const string LeaseKey = "ForeverAtlas.PlayersMet.StoreLease";
 
@@ -25,6 +25,10 @@ internal sealed class PlayersMetCommandScope : IAsyncCommandExecutionScope, ICom
     }
 
     public Task Complete(CommandContext context, CommandResult result) => Task.CompletedTask;
+
+    public bool IsCommitParticipant => false;
+
+    public CommandCommitDisposition GetCommitDisposition(CommandContext context) => CommandCommitDisposition.NoCommit;
 
     public void End(CommandContext context)
     {
