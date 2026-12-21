@@ -31,7 +31,7 @@ public record ReviseLootDecision(WorkspaceId WorkspaceId, LootDecisionId Decisio
             return ValidationResult.Error("Choose candidates from this workspace.", [nameof(Award)]);
         var revised = new LootDecision(DecisionId, rules!.Id, RaidId, Guid.NewGuid(), Award);
         return (new LootDecisionRevised(WorkspaceId, previous.EditId, revised),
-            new WritePrivateLootNote(WorkspaceId, DecisionId, revised.EditId, RaidLabel.Trim(), Reason.Trim()));
+            new WritePrivateLootNote(WorkspaceId, DecisionId, revised.EditId, RaidLabel.Trim(), Reason.Trim(), [.. book.Decisions.Select(entry => entry.EditId)]));
     }
 }
 

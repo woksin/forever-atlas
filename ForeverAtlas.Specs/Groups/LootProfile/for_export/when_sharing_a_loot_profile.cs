@@ -117,6 +117,7 @@ public class when_sharing_a_loot_profile : Specification
     [InlineData("empty workspace")]
     [InlineData("excessive lookback")]
     [InlineData("expired")]
+    [InlineData("valid for more than 90 days")]
     [InlineData("oversize delta")]
     public async Task should_reject_invalid_input_without_reading_the_roster(string issue)
     {
@@ -127,6 +128,7 @@ public class when_sharing_a_loot_profile : Specification
             "empty workspace" => request with { WorkspaceId = Guid.Empty },
             "excessive lookback" => request with { WinsWeeks = 13 },
             "expired" => request with { ValidUntil = new DateOnly(2026, 7, 17) },
+            "valid for more than 90 days" => request with { ValidUntil = new DateOnly(2026, 10, 17) },
             _ => request with { SimDelta = 1_000_000_001 },
         };
         Assert.IsType<BadRequestResult>(await Controller().Export(request, TestContext.Current.CancellationToken));

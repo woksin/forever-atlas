@@ -32,6 +32,8 @@ public record ImportCouncilProfile(WorkspaceId WorkspaceId, [property: NotAudite
         var now = clock.GetUtcNow();
         var today = DateOnly.FromDateTime(now.UtcDateTime);
         var valid = profile.ValidUntil ?? today.AddDays(LootProfileRequest.DefaultValidityDays);
+        if (valid.DayNumber - today.DayNumber > LootProfileRequest.MaximumValidityDays)
+            return ValidationResult.Error($"This profile's valid-until date must be within {LootProfileRequest.MaximumValidityDays} days of import.", [nameof(Contents)]);
         var row = new StoredProfile(MemberId, now.ToUnixTimeSeconds(), valid, profile.ValidUntil is null, Contents);
         if (row.PastRetention(today))
             return ValidationResult.Error("This profile is past its retention deadline.", [nameof(Contents)]);

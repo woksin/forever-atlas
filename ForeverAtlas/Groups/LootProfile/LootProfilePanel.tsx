@@ -18,6 +18,8 @@ const defaults: LootProfileSelection = {
     simDelta: false, wins: false, attendance: false, validity: true,
 };
 
+const maximumValidityDays = 90;
+
 const utcDay = (daysFromToday = 0) => {
     const date = new Date();
     date.setUTCDate(date.getUTCDate() + daysFromToday);
@@ -25,7 +27,7 @@ const utcDay = (daysFromToday = 0) => {
 };
 
 const validSelection = (selection: LootProfileSelection, date: string, weeks: number, delta: number | null) =>
-    Object.values(selection).some(Boolean) && (!selection.validity || date >= utcDay()) &&
+    Object.values(selection).some(Boolean) && (!selection.validity || (date >= utcDay() && date <= utcDay(maximumValidityDays))) &&
     (!selection.wins || validLookback(weeks)) && (!selection.simDelta || validSimDelta(delta));
 
 const validLookback = (weeks: number) => Number.isInteger(weeks) && weeks >= 1 && weeks <= 12;
@@ -94,7 +96,7 @@ const LootProfileDialog = ({ workspaceId, characterId, onClose }: LootProfilePro
                     onChange={event => setSimDelta(event.target.value)} /></label>
             </div>}
             {selection.validity && <div>
-                <label>{text.validUntil} <input disabled={busy} type='date' min={utcDay()} value={validUntil}
+                <label>{text.validUntil} <input disabled={busy} type='date' min={utcDay()} max={utcDay(maximumValidityDays)} value={validUntil}
                     onChange={event => setValidUntil(event.target.value)} /></label>
             </div>}
             {busy && <p role='status'>{text.preparing}</p>}

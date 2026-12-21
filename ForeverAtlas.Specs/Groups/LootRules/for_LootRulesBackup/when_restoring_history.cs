@@ -67,11 +67,11 @@ public class when_restoring_history : Specification
             var id = new LootDecisionId(Guid.NewGuid());
             var oldEdit = Guid.NewGuid();
             var liveEdit = Guid.NewGuid();
-            var current = new WritePrivateLootNote(workspace, change == "voided" ? id : new(Guid.NewGuid()), liveEdit, "Raid", "Latest note");
-            var previous = new WritePrivateLootNote(workspace, id, oldEdit, "Raid", "Original note");
+            var current = new WritePrivateLootNote(workspace, change == "voided" ? id : new(Guid.NewGuid()), liveEdit, "Raid", "Latest note", [oldEdit]);
+            var previous = new WritePrivateLootNote(workspace, id, oldEdit, "Raid", "Original note", []);
             previous.Execute(store);
             current.Execute(store);
-            new WritePrivateLootNote(other, id, liveEdit, "Other raid", "Other note").Execute(store);
+            new WritePrivateLootNote(other, id, liveEdit, "Other raid", "Other note", []).Execute(store);
             var cleanup = new LootRulesCleanup(members.Store, store);
             var context = EventContext.EmptyWithEventSourceId(workspace);
 
