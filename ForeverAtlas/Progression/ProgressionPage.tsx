@@ -20,6 +20,7 @@ import { dungeonSplitsText } from './Instances/Splits/dungeonSplitsText';
 import { HubOverview } from './Hub/Overview/HubOverview';
 import { ForeverProgressionPanel } from './ForeverMechanics/Observing/ForeverProgressionPanel';
 import { GearTab } from './Gear/GearTab';
+import { LootProfilePanel } from '../Groups/LootProfile/LootProfilePanel';
 import { SimulatorExportPanel } from './Gear/SimulatorExport/SimulatorExportPanel';
 import { ItemSetProgressPanel } from './Gear/ItemSets/Listing/ItemSetProgressPanel';
 import { GearSetsPanel } from './Gear/GearSets/Listing/GearSetsPanel';
@@ -98,7 +99,10 @@ export const ProgressionPage = () => {
             {selected && tab.perCharacter && !character && (
                 <EmptyState reason='noImport' section='progression' message={page.noCharacters} />
             )}
-            {selected && character && tab.key === 'gear' && <GearTab key={character.id.toString()} characterId={character.id} workspaceId={selected.id} />}
+            {selected && character && tab.key === 'gear' && <>
+                <LootProfilePanel workspace={selected} character={character} />
+                <GearTab key={character.id.toString()} characterId={character.id} workspaceId={selected.id} />
+            </>}
             {selected && character && character.retiredAt == null && tab.key === 'gear' && <GearTargetBoard key={`targets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
             {selected && character && tab.key === 'gear' && <SimulatorExportPanel key={`sim-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
             {selected && character && tab.key === 'gear' && <GearSetsPanel key={`sets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}

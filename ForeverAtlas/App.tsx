@@ -59,6 +59,8 @@ import { WorkshopPage } from './Workshop/WorkshopPage';
 import { SavedPlanPage } from './Workshop/Production/Listing/SavedPlanPage';
 import { ProgressionPage } from './Progression/ProgressionPage';
 import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
+import { CouncilBoardPanel } from './Groups/Council/CouncilBoardPanel';
+import { LootRulesPanel } from './Groups/LootRules/LootRulesPanel';
 import { GroupMembersScreen } from './Groups/Members/GroupMembersScreen';
 import { RaidPrepPage } from './Progression/RaidPrep/RaidPrepPage';
 import { WorkspaceSelector } from './Workspaces/Workspace/Listing/WorkspaceSelector';
@@ -120,6 +122,8 @@ function App() {
                         <Route path='/alerts' element={<AlertHistoryPage />} />
                         <Route path='/recap' element={<RecapPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
+                        <Route path='/groups/council' element={<CouncilBoardPanel />} />
+                        <Route path='/groups/loot-rules' element={<LootRulesPanel />} />
                         <Route path='/groups/members' element={<GroupMembersScreen />} />
                         <Route path='/groups/splits' element={<GroupSplitsScreen />} />
                         <Route path='/raid-prep' element={<RaidPrepPage />} />
