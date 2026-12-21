@@ -33,29 +33,26 @@ internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, IC
         if (context.Values.Remove(LeaseKey, out var value) && value is StoreLease lease) lease.Lock?.Dispose();
     }
 
-    // A refusal travels in the task, as it always has, so Arc hands it to the failure mapper unwrapped.
-    internal static Task<IEnumerable<object>> Change(CommandContext context, WorkspaceContents? workspace, Func<object?> change)
-    {
-        try { return Task.FromResult(Decide(context, workspace, change)); }
-        catch (Exception error) { return Task.FromException<IEnumerable<object>>(error); }
-    }
+    internal static Task<IEnumerable<object>> Change(CommandContext context, WorkspaceContents? workspace, Func<object?> change) =>
+        Decide<IEnumerable<object>>(context, workspace, () => change() is { } fact ? [fact] : []);
 
-    static IEnumerable<object> Decide(CommandContext context, WorkspaceContents? workspace, Func<object?> change)
+    // A refusal travels in the task, as it always has, so Arc hands it to the failure mapper unwrapped.
+    internal static Task<T> Decide<T>(CommandContext context, WorkspaceContents? workspace, Func<T> decide)
     {
         if (!context.Values.TryGetValue(LeaseKey, out var value) || value is not StoreLease { Lock: not null })
-            throw new InvalidOperationException("The private group member command scope is unavailable.");
+            return Task.FromException<T>(new InvalidOperationException("The private group member command scope is unavailable."));
 
         try
         {
             if (workspace is not { IsDeleted: false, IsDemo: false })
                 throw new GroupMembersRequestFailure(GroupMembersRequestFailure.InactiveWorkspace);
-            var fact = change();
-            return fact is null ? [] : [fact];
+            return Task.FromResult(decide());
         }
-        catch (Exception error) when (GroupMembersWorkspaces.StorageFailure(error))
+        catch (Exception error)
         {
             // Do not expose the filesystem path or SQLite details through Arc.
-            throw new GroupMembersRequestFailure(GroupMembersRequestFailure.StorageUnavailable);
+            return Task.FromException<T>(GroupMembersWorkspaces.StorageFailure(error)
+                ? new GroupMembersRequestFailure(GroupMembersRequestFailure.StorageUnavailable) : error);
         }
     }
 

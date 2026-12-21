@@ -28,6 +28,7 @@ public sealed record LootProfileRequest
     internal const int DefaultWinsWeeks = 4;
     internal const int MaximumWinsWeeks = 12;
     internal const int DefaultValidityDays = 14;
+    internal const int MaximumValidityDays = 90;
 
     internal bool NeedsTargets => Targets || UpgradeDeltas || Wins;
 
@@ -35,7 +36,8 @@ public sealed record LootProfileRequest
 
     bool HasIds => WorkspaceId != Guid.Empty && CharacterId != Guid.Empty;
     bool HasSection => Validity || Identity || Equipped || NeedsTargets || Attendance || SimDelta.HasValue;
-    bool HasValidDate(DateOnly today) => ValidUntil is null || (Validity && ValidUntil >= today);
+    bool HasValidDate(DateOnly today) => ValidUntil is not { } validUntil ||
+        (Validity && validUntil.DayNumber - today.DayNumber is >= 0 and <= MaximumValidityDays);
     bool HasValidLookback => WinsWeeks is null || (Wins && WinsWeeks is >= 1 and <= MaximumWinsWeeks);
     bool HasValidDelta => SimDelta is null or (>= -1_000_000_000 and <= 1_000_000_000);
 }

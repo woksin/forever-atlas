@@ -96,14 +96,23 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
     /// Records label-free tombstones for members whose forget or prune fact is about to be recorded. Retired ids cannot
     /// be added again; the rows themselves are deleted by the reactor once the fact is committed.
     /// </summary>
-    internal void Retire(Guid workspace, IEnumerable<GroupMemberId> ids, DateTimeOffset now)
+    internal int Retire(Guid workspace, IEnumerable<GroupMemberId> ids, DateTimeOffset now)
     {
         using var db = Open(workspace);
-        if (db is null) return;
+        if (db is null) return 0;
         using var transaction = db.BeginTransaction();
+        var inserted = 0;
         foreach (var id in ids)
-            Execute(db, "INSERT OR IGNORE INTO Retired(Id, RetiredAt) VALUES ($id, $at)", ("$id", id.Value.ToString("D")), ("$at", now.ToUnixTimeSeconds()));
+            inserted += Execute(db, "INSERT OR IGNORE INTO Retired(Id, RetiredAt) VALUES ($id, $at)", ("$id", id.Value.ToString("D")), ("$at", now.ToUnixTimeSeconds()));
         transaction.Commit();
+        return inserted;
+    }
+
+    internal void UndoRetirement(Guid workspace, GroupMemberId id, DateTimeOffset now)
+    {
+        using var db = Open(workspace);
+        if (db is not null)
+            Execute(db, "DELETE FROM Retired WHERE Id = $id AND RetiredAt = $at", ("$id", id.Value.ToString("D")), ("$at", now.ToUnixTimeSeconds()));
     }
 
     /// <summary>

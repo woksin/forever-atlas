@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Cratis.Chronicle.Events;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Chronicle.ReadModels;
@@ -45,9 +46,9 @@ internal sealed class ActiveLootRulesMembers(IReadModels models, TimeProvider cl
     }
 }
 
-public record WritePrivateLootNote(WorkspaceId WorkspaceId, LootDecisionId DecisionId, Guid EditId, string RaidLabel, string Reason) : ICommandOperation
+public record WritePrivateLootNote(WorkspaceId WorkspaceId, LootDecisionId DecisionId, Guid EditId, string RaidLabel, string Reason, Guid[] CurrentEdits) : ICommandOperation
 {
-    public void Execute(LootRulesPrivate store) => store.Save(WorkspaceId.Value, DecisionId.Value, EditId, new(RaidLabel, Reason));
+    public void Execute(LootRulesPrivate store) => store.Save(WorkspaceId.Value, DecisionId.Value, EditId, new(RaidLabel, Reason), CurrentEdits);
     public void Compensate(LootRulesPrivate store) => store.Remove(WorkspaceId.Value, EditId);
     public override string ToString() => nameof(WritePrivateLootNote);
 }
@@ -78,13 +79,20 @@ public sealed class LootRulesPrivate(IConfiguration configuration)
         return notes;
     });
 
-    internal void Save(Guid workspace, Guid decision, Guid edit, PrivateLootNote note) => Access(workspace, SqliteOpenMode.ReadWriteCreate, db =>
+    internal void Save(Guid workspace, Guid decision, Guid edit, PrivateLootNote note, Guid[] currentEdits) => Access(workspace, SqliteOpenMode.ReadWriteCreate, db =>
     {
-        using var command = Statement(db!, """
+        using var transaction = db!.BeginTransaction();
+        // Use the pre-write book: a revision's previous edit stays current if the append fails.
+        using var command = Statement(db, """
             CREATE TABLE IF NOT EXISTS Notes (Id TEXT PRIMARY KEY, Decision TEXT NOT NULL, RaidLabel TEXT NOT NULL, Reason TEXT NOT NULL);
+            DELETE FROM Notes WHERE Id NOT IN (SELECT value FROM json_each($currentEdits));
             INSERT INTO Notes(Id, Decision, RaidLabel, Reason) VALUES ($id, $decision, $label, $reason);
-            """, ("$id", edit.ToString("D")), ("$decision", decision.ToString("D")), ("$label", note.RaidLabel), ("$reason", note.Reason));
-        return command.ExecuteNonQuery();
+            """, ("$id", edit.ToString("D")), ("$decision", decision.ToString("D")), ("$label", note.RaidLabel),
+            ("$reason", note.Reason), ("$currentEdits", JsonSerializer.Serialize(currentEdits)));
+        command.Transaction = transaction;
+        var written = command.ExecuteNonQuery();
+        transaction.Commit();
+        return written;
     });
 
     internal void Remove(Guid workspace, Guid edit) => Access(workspace, SqliteOpenMode.ReadWrite, db =>

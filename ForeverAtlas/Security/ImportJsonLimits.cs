@@ -14,7 +14,7 @@ internal static class ImportJsonLimits
     internal const string InvalidJson = "The import must contain valid JSON.";
     static readonly UTF8Encoding _utf8 = new(false, true);
 
-    internal static string? Refusal(ReadOnlySpan<byte> utf8, bool wrapsFiles = false, bool workspaceBackup = false)
+    internal static string? Refusal(ReadOnlySpan<byte> utf8, bool wrapsFiles = false, bool workspaceBackup = false, string? wrappedFileProperty = null)
     {
         var reader = new Utf8JsonReader(utf8, new JsonReaderOptions { MaxDepth = MaximumDepth + 1 });
         Span<int> entries = stackalloc int[MaximumDepth + 1];
@@ -33,7 +33,8 @@ internal static class ImportJsonLimits
                 if (reader.TokenType is JsonTokenType.PropertyName)
                 {
                     if (reader.ValueSpan.Length > MaximumStringBytes) return "An import JSON property name exceeds the string limit.";
-                    if (wrapsFiles && depth == 1) fileDepth = FileDepth(reader.GetString());
+                    if (depth == 1 && (wrapsFiles || wrappedFileProperty is not null))
+                        fileDepth = wrappedFileProperty is not null ? (NameIs(ref reader, wrappedFileProperty) ? 1 : -1) : FileDepth(reader.GetString());
                     if (workspaceBackup)
                     {
                         if (depth == 1) vaultSection = NameIs(ref reader, "addonSetupVault");

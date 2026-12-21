@@ -46,6 +46,35 @@ public class when_an_import_request_exceeds_a_limit : Specification
         (dispatched, http.Response.StatusCode, reply.Length > 0).ShouldEqual((false, expectedStatus, true));
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task should_stop_oversized_council_imports_before_dispatch(bool oversized, bool declaredLength)
+    {
+        var document = "{\"contents\":\"" + new string(' ', (oversized ? 517 : 65) * 1024) + "\"}";
+        using var body = new MemoryStream(Encoding.UTF8.GetBytes(document));
+        using var reply = new MemoryStream();
+        var http = new DefaultHttpContext();
+        http.Features.Set(Substitute.For<IHttpMaxRequestBodySizeFeature>());
+        http.Request.Method = HttpMethods.Post;
+        http.Request.Path = "/api/groups/council/importing";
+        http.Request.ContentType = "application/json";
+        if (declaredLength) http.Request.ContentLength = body.Length;
+        http.Request.Body = body;
+        http.Response.Body = reply;
+        var dispatched = false;
+
+        await ImportUploadBoundary.Invoke(http, _ =>
+        {
+            dispatched = true;
+            return Task.CompletedTask;
+        });
+
+        (dispatched, http.Response.StatusCode).ShouldEqual(oversized ? (false, 413) : (true, 200));
+        if (oversized && declaredLength) body.Position.ShouldEqual(0L);
+    }
+
     [Fact]
     public async Task should_stop_reading_when_a_stream_without_a_declared_length_exceeds_the_limit()
     {
