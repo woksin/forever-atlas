@@ -22,6 +22,7 @@ import { GuildPointsSummary } from '../../Agenda/GuildPoints/GuildPointsSummary'
 import { GroupRunPrepCard } from './GroupRun/GroupRunPrepCard';
 import { RaidPrepChecklistView } from './Readiness/RaidPrepChecklistView';
 import { RaidPrepInWorkspace } from './Readiness/Readiness';
+import { ReadinessCard } from './ReadinessCard/ReadinessCard';
 import { RaidPrepTemplateForm } from './Templates/RaidPrepTemplateForm';
 import { raidPrepText } from './raidPrepText';
 import './RaidPrep.css';
@@ -62,6 +63,8 @@ const WorkspaceRaidPrep = ({ workspaceId, isDemo, requestedCharacterId, requeste
             {!isDemo && <QueryState {...notes} hasData={notes.hasData} isEmpty={false}>
                 {encounterNotes && <EncounterNotesEditor workspaceId={workspaceId} rows={encounterNotes} requestedNote={requestedNote} />}
             </QueryState>}
+            {!isDemo && <ReadinessCard workspaceId={workspaceId} roster={roster} prep={prep} raids={raids} now={now}
+                requestedCharacterId={requestedCharacterId} requestedPlanId={requestedPlanId} />}
             <GroupRunPrepCard workspaceId={workspaceId} roster={roster} raids={raids} prep={prep} names={names} now={now} isDemo={isDemo}
                 requestedCharacterId={requestedCharacterId} requestedPlanId={requestedPlanId} encounterNotes={encounterNotes} />
             {!isDemo && <GuildPointsSummary workspaceId={workspaceId} characters={characters} />}
