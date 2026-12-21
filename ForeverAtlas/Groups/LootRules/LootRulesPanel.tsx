@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button, Surface, TextArea } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
@@ -9,6 +9,8 @@ import { QueryState } from '../../Design/QueryState';
 import { ShareableTextPreview } from '../../Exporting/ExportNotice';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { TradeWindowHintLabel } from '../TradeWindows/TradeWindowHintLabel';
+import { useTradeWindowHints } from '../TradeWindows/useTradeWindowHints';
 import { AgreeLootRules } from './Agreeing/Agreeing';
 import { RecordLootDecision } from './Decisions/Recording/Recording';
 import { ReviseLootDecision } from './Decisions/Revising/Revising';
@@ -131,6 +133,9 @@ const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
     const [clause, setClause] = useState(award?.clause ?? LootClause.unspecified);
     const [reason, setReason] = useState(previous?.reason ?? '');
     const [traded, setTraded] = useState(award?.traded ?? false);
+    const tradeWindowHintId = useId();
+    const matchItemId = Number(itemId);
+    const tradeWindowHint = useTradeWindowHints(workspaceId, Number.isSafeInteger(matchItemId) && matchItemId > 0)(matchItemId);
     const [record, setRecord] = RecordLootDecision.use();
     const [revise, setRevise] = ReviseLootDecision.use();
     const members = [...page.members, ...(award?.candidates ?? []).filter(id => !page.members.some(member => member.id.toString() === id.toString()))
@@ -162,7 +167,11 @@ const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
         <LabeledDropdown label={text.clause} value={clause} onChange={setClause}
             options={[{ value: LootClause.unspecified, label: text.choose, disabled: true }, ...clauses(text)]} />
         <LabeledTextInput label={text.reason} help={text.reasonHelp} maxLength={200} value={reason} onChange={setReason} />
-        <label><input type='checkbox' checked={traded} onChange={event => setTraded(event.target.checked)} /> {text.traded}</label>
+        <div>
+            <label><input type='checkbox' checked={traded} aria-describedby={tradeWindowHint ? tradeWindowHintId : undefined}
+                onChange={event => setTraded(event.target.checked)} /> {text.traded}</label>
+            <TradeWindowHintLabel hint={tradeWindowHint} id={tradeWindowHintId} />
+        </div>
         <div><Button variant='solid' disabled={!winner || !date} onClick={() => void save()}>{previous ? text.revise : text.newAward}</Button>
             <Button variant='ghost' onClick={close}>{text.cancel}</Button></div>
     </Surface>;
