@@ -23,7 +23,7 @@ internal sealed class OpenSplitMemberReferences(IReadModels models) : IGroupMemb
 }
 
 // Acquire the same lock as label retention, before guarded model reads, through completion of Chronicle's append.
-internal sealed class SplitMemberCommandScope : IAsyncCommandExecutionScope, ICommandInvocationExecutionScope
+internal sealed class SplitMemberCommandScope : IAsyncCommandExecutionScope, ICommandInvocationExecutionScope, ICommandOperationExecutionScope
 {
     const string Key = "ForeverAtlas.GroupSplits.MemberLease";
 
@@ -38,6 +38,10 @@ internal sealed class SplitMemberCommandScope : IAsyncCommandExecutionScope, ICo
     }
 
     public Task Complete(CommandContext context, CommandResult result) => Task.CompletedTask;
+
+    public bool IsCommitParticipant => false;
+
+    public CommandCommitDisposition GetCommitDisposition(CommandContext context) => CommandCommitDisposition.NoCommit;
 
     public void End(CommandContext context)
     {

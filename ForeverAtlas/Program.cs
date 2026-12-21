@@ -23,6 +23,7 @@ using ForeverAtlas.Settings.Blizzard.Probing;
 using ForeverAtlas.Settings.Blizzard.Profile;
 using ForeverAtlas.Settings.Storage.Backups;
 using ForeverAtlas.Workspaces.Workspace.Import;
+using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.Members;
 using ForeverAtlas.Groups.Splits.Seats;
 using ForeverAtlas.Workspaces.PlayersMet;
@@ -79,6 +80,8 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddSingleton<GroupMembersStore>();
     builder.Services.AddHostedService<GroupMembersRetention>();
     builder.Services.AddScoped<IGroupMemberReferences, OpenSplitMemberReferences>();
+    builder.Services.AddScoped<IGroupMemberReferences, ActiveLootRulesMembers>();
+    builder.Services.AddSingleton<LootRulesPrivate>();
     builder.Services.AddHostedService<ErasureWorker>();
     builder.Services.AddHostedService<ForeverAtlas.Workspaces.Workspace.Backup.WorkspaceBackupCatalogCheck>();
     builder.Services.AddSingleton<WorkspaceBackups>();

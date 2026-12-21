@@ -7,7 +7,7 @@ namespace ForeverAtlas.Groups.Members;
 
 // Share the cleanup lock. It is taken before Arc reads the injected workspace, so a workspace deletion cannot run
 // between the active check and the write. Arc owns the command append, so release only after completion or failure.
-internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, ICommandInvocationExecutionScope
+internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, ICommandInvocationExecutionScope, ICommandOperationExecutionScope
 {
     const string LeaseKey = "ForeverAtlas.GroupMembers.StoreLease";
 
@@ -23,6 +23,10 @@ internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, IC
     }
 
     public Task Complete(CommandContext context, CommandResult result) => Task.CompletedTask;
+
+    public bool IsCommitParticipant => false;
+
+    public CommandCommitDisposition GetCommitDisposition(CommandContext context) => CommandCommitDisposition.NoCommit;
 
     public void End(CommandContext context)
     {
