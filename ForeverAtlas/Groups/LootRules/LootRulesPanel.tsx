@@ -112,18 +112,21 @@ const RuleEditor = ({ workspaceId, page, run, close }: { workspaceId: Guid; page
 const localDateTime = (date: Date) => new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 23);
 const distinctRaids = (page: LootRulesPage) => [...new Map(page.awards.map(row => [row.decision.raidId.toString(), row])).values()];
 
-const AwardEditor = ({ workspaceId, page, previous, run, close }: {
-    workspaceId: Guid; page: LootRulesPage; previous?: LootDecisionRow; run: Run; close: () => void;
+interface CouncilPrefill { itemId: number; memberIds: Guid[]; raidId: Guid }
+
+const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
+    workspaceId: Guid; page: LootRulesPage; previous?: LootDecisionRow; prefill?: CouncilPrefill; run: Run; close: () => void;
 }) => {
     const text = useTranslation(lootRulesText);
     const award = previous?.decision.award;
     const raids = distinctRaids(page);
     const [newRaid] = useState(() => Guid.create());
-    const [raidId, setRaid] = useState(previous?.decision.raidId ?? raids[0]?.decision.raidId ?? newRaid);
+    const prefilledRaid = prefill ? raids.find(row => row.decision.raidId.toString() === prefill.raidId.toString()) : raids[0];
+    const [raidId, setRaid] = useState(previous?.decision.raidId ?? prefilledRaid?.decision.raidId ?? newRaid);
     const [raidLabel, setRaidLabel] = useState(previous?.raidLabel ?? raids.find(row => row.decision.raidId.toString() === raidId.toString())?.raidLabel ?? '');
-    const [itemId, setItem] = useState(award ? String(award.itemId) : '');
+    const [itemId, setItem] = useState(award ? String(award.itemId) : prefill ? String(prefill.itemId) : '');
     const [date, setDate] = useState(() => localDateTime(award ? new Date(award.date) : new Date()));
-    const [candidates, setCandidates] = useState(award?.candidates ?? []);
+    const [candidates, setCandidates] = useState(award?.candidates ?? prefill?.memberIds ?? []);
     const [winner, setWinner] = useState(award?.winner.toString() ?? '');
     const [clause, setClause] = useState(award?.clause ?? LootClause.unspecified);
     const [reason, setReason] = useState(previous?.reason ?? '');
@@ -249,4 +252,29 @@ export const LootRulesPanel = () => {
         {selected && !selected.isDemo ? <LootRulesWorkspace key={selected.id.toString()} workspaceId={Guid.parse(selected.id.toString())} /> :
             <QueryState isReady isPerforming={isLoading} hasData={false} isAuthorized isSuccess={!isFailed} isEmpty emptyMessage={text.workspace}>{null}</QueryState>}
     </div>;
+};
+
+export const CouncilDecisionEditor = ({ workspaceId, itemId, memberIds, raidId, close }: CouncilPrefill & { workspaceId: Guid; close: () => void }) => {
+    const text = useTranslation(lootRulesText);
+    const [result] = ForLootRules.use({ workspaceId, raidId });
+    const [busy, setBusy] = useState(false);
+    const [error, setError] = useState('');
+    const page = result.hasData ? result.data : undefined;
+    const run: Run = async action => {
+        setBusy(true);
+        setError('');
+        try {
+            const outcome = await action();
+            if (outcome.isSuccess) return true;
+            setError(refusalMessages(outcome, text.failed).join(' '));
+        } catch { setError(text.failed); }
+        finally { setBusy(false); }
+        return false;
+    };
+    return <QueryState {...result} hasData={result.hasData} isEmpty={!page?.activeRules} emptyMessage={text.inactive}>
+        {page?.activeRules && <fieldset disabled={busy} className='agenda-stack'>
+            {error && <p role='alert'>{error}</p>}
+            <AwardEditor workspaceId={workspaceId} page={page} prefill={{ itemId, memberIds, raidId }} run={run} close={close} />
+        </fieldset>}
+    </QueryState>;
 };
