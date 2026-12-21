@@ -24,6 +24,7 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/goals', label: 'goals', group: NavGroup.Play, icon: MdFlag },
     { path: '/agenda', label: 'agenda', group: NavGroup.Play, icon: MdEvent, shortcutKey: 'a' },
     { path: '/raid-prep', label: 'raidPrep', group: NavGroup.Play, icon: MdTaskAlt, shortcutKey: 'r' },
+    { path: '/groups/council', label: 'council', group: NavGroup.Play, icon: MdGroups },
     { path: '/groups/loot-rules', label: 'lootRules', group: NavGroup.Play, icon: MdGroups },
     { path: '/groups/splits', label: 'splits', group: NavGroup.Play, icon: MdGroups },
     { path: '/groups/members', label: 'groups', group: NavGroup.Play, icon: MdGroups },
