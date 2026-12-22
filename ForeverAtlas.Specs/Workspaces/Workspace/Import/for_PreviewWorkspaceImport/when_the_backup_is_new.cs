@@ -1,5 +1,7 @@
+using Cratis.Types;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Specs.Infrastructure;
+using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Workspaces.Workspace.Import.Previewing;
 
@@ -11,7 +13,7 @@ public class when_the_backup_is_new : for_WorkspaceImportPlan.given.an_exported_
 
     async Task Because() =>
         (await new PreviewWorkspaceImport(Serialized()).Provide(new InMemoryReadModels(), Microsoft.Extensions.Options.Options.Create(BackupJson.Mvc),
-            new MarketProviderRegistry([]), BackupOwnerCatalog.Owners(), CancellationToken.None)).TryGetResult(out _preview!).ShouldBeTrue();
+            new MarketProviderRegistry([]), new KnownInstancesOf<IWorkspaceBackupSection>(BackupOwnerCatalog.Owners()), CancellationToken.None)).TryGetResult(out _preview!).ShouldBeTrue();
 
     [Fact]
     public void should_offer_the_restore() => _preview.State.ShouldEqual(WorkspaceImportState.NotImported);
