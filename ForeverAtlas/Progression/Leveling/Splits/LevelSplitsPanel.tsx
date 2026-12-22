@@ -1,11 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import type { Guid } from '@cratis/fundamentals';
+import { ImportFilePicker } from '../../../Accounts/Import/Upload/ImportFilePicker';
 import { CharactersInWorkspace } from '../../../Characters/Roster/Directory';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
@@ -28,14 +29,34 @@ export const LevelSplitsPanel = ({ workspaceId, isDemo }: Props) => {
     const [result] = PlayedTimeInWorkspace.use({ workspaceId });
     const [directory] = CharactersInWorkspace.when(!isDemo).use({ workspaceId });
     const [showExport, setShowExport] = useState(false);
-    const { friends, importFile, remove, error, busy } = useFriendSplits(isDemo ? undefined : workspaceId.toString());
+    const { stored, importFile, remove, clear, error, status, busy } = useFriendSplits(isDemo ? undefined : workspaceId.toString());
+    const { friends } = stored;
+    const changesDisabled = busy || stored.kind !== 'ready';
+    const importInput = useRef<HTMLInputElement>(null);
+    const removeButtons = useRef(new Map<string, HTMLButtonElement>());
+    const nextFocus = useRef<string | null | undefined>(undefined);
+
+    useLayoutEffect(() => {
+        const target = nextFocus.current;
+        if (target === undefined) return;
+        nextFocus.current = undefined;
+        const button = target === null ? undefined : removeButtons.current.get(target);
+        (button ?? importInput.current)?.focus();
+    }, [stored]);
+
+    const removeAndFocus = (id: string) => {
+        const result = remove(id);
+        if (result?.kind === 'removed') nextFocus.current = result.nextId ?? null;
+        if (result?.kind === 'alreadyRemoved') nextFocus.current = null;
+    };
 
     const rows = result.isReady && result.isAuthorized && result.isSuccess && result.hasData ? result.data.characters : [];
     const roster = directory.isReady && directory.isAuthorized && directory.isSuccess ? directory.data : [];
     const metadata = new Map(roster.map(row => [row.id.toString(), row]));
     const sources = rows.filter(row => !row.isDemo && row.timeline.some(split => !split.isCurrent && split.playedSeconds != null))
         .map(({ id, name, timeline }) => ({ id, name, timeline, ruleset: metadata.get(id.toString())?.ruleset, class: metadata.get(id.toString())?.class }));
-    const { columns, best, levels, total, friendColumns } = compareLevelSplits(rows, friends);
+    const { columns, best, levels, total, friendColumns } = compareLevelSplits(rows, friends.map(friend => friend.splits));
+    const importedColumns = friendColumns.map((column, index) => ({ ...column, id: friends[index].id }));
     const ownRulesets = new Set(columns.map(column => knownRuleset(metadata.get(column.id.toString())?.ruleset)).filter(rule => rule !== undefined));
     const columnCount = columns.length + friendColumns.length;
 
@@ -74,15 +95,17 @@ export const LevelSplitsPanel = ({ workspaceId, isDemo }: Props) => {
             {!isDemo && <>
                 <div className='progression-row'>
                     <Button size='small' variant='outline' label={text.sharing.export} disabled={sources.length === 0} onClick={() => setShowExport(true)} />
-                    <label className='progression-row'>{text.sharing.import}
-                        <input type='file' accept='.json,application/json' onChange={event => {
+                    <ImportFilePicker label={text.sharing.import} accept='.json,application/json' inputRef={importInput}
+                        disabled={changesDisabled} onChange={event => {
                             const file = event.currentTarget.files?.[0];
                             event.currentTarget.value = '';
                             if (file) void importFile(file);
                         }} />
-                    </label>
                 </div>
-                {busy && <p role='status'>{text.sharing.reading}</p>}
+                <div role='status'>{busy ? text.sharing.reading : status && fillTemplate(text.sharing[status], { count: friends.length })}</div>
+                {stored.kind !== 'ready' && <div role='alert'><Message severity='error' text={text.sharing[stored.kind]} live={false} /></div>}
+                {stored.kind === 'storageUnreadable' && <Button size='small' variant='outline' disabled={busy}
+                    label={text.sharing.clear} onClick={() => { if (clear()) nextFocus.current = null; }} />}
                 {error && <div role='alert'><Message severity='error' text={text.sharing[error]} live={false} /></div>}
                 {showExport && <SplitsShareDialog sources={sources} onClose={() => setShowExport(false)} />}
             </>}
@@ -99,12 +122,14 @@ export const LevelSplitsPanel = ({ workspaceId, isDemo }: Props) => {
                                     <div className='progression-row'>{name}<DemoChip isDemo={isDemo} /></div>
                                 </th>
                             ))}
-                            {friendColumns.map(({ nickname, ruleset }, index) => (
-                                <th key={`friend-${index}`} scope='col'>
+                            {importedColumns.map(({ id, nickname, ruleset }) => (
+                                <th key={`friend-${id}`} scope='col'>
                                     <div className='progression-row'><bdi>{nickname}</bdi><Tag value={text.sharing.friend} /></div>
                                     {ruleset && [...ownRulesets].some(own => own !== ruleset) && <div className='progression-caption'>{text.sharing.otherRuleset}</div>}
                                     <Button size='small' variant='outline' label={text.sharing.remove}
-                                        aria-label={fillTemplate(text.sharing.removeFriend, { nickname })} disabled={busy} onClick={() => remove(index)} />
+                                        ref={button => { if (button) removeButtons.current.set(id, button); else removeButtons.current.delete(id); }}
+                                        aria-label={fillTemplate(text.sharing.removeFriend, { nickname })} disabled={changesDisabled}
+                                        onClick={() => removeAndFocus(id)} />
                                 </th>
                             ))}
                         </tr>
@@ -119,10 +144,10 @@ export const LevelSplitsPanel = ({ workspaceId, isDemo }: Props) => {
                                         <div className='progression-row'>{splitTime(entries.get(level))}{deltaTag(levelDeltas.get(level))}</div>
                                     </td>
                                 ))}
-                                {friendColumns.map(({ entries, levelDeltas }, index) => {
+                                {importedColumns.map(({ id, entries, levelDeltas }) => {
                                     const split = entries.get(level);
                                     const time = duration(split?.seconds);
-                                    return <td key={`friend-${index}`}>
+                                    return <td key={`friend-${id}`}>
                                         <div className='progression-row'>
                                             {split?.estimated ? <em>{fillTemplate(text.estimate, { time })}</em> : time}
                                             {deltaTag(levelDeltas.get(level))}

@@ -69,6 +69,7 @@ export const workspacesText = defineTranslations('en', {
         delete: 'Delete workspace',
         failed: 'Could not delete the workspace.',
         done: 'Workspace deletion recorded.',
+        splitsCleanupFailed: 'The workspace was deleted, but its imported splits could not be cleared. Clear this site’s data to remove them from this browser.',
     },
     exporting: {
         overLimit: 'The export is withheld: {section} holds {count} entries, and an import accepts at most {limit}. Remove some so the file can be imported again. Nothing is cut from the file.',
@@ -319,6 +320,7 @@ export const workspacesText = defineTranslations('en', {
             delete: 'Slett arbeidsområde',
             failed: 'Kunne ikke slette arbeidsområdet.',
             done: 'Slettingen av arbeidsområdet er registrert.',
+            splitsCleanupFailed: 'Arbeidsområdet ble slettet, men de importerte nivåtidsdataene kunne ikke fjernes. Tøm nettstedsdataene for å fjerne dem fra denne nettleseren.',
         },
         exporting: {
             overLimit: 'Eksporten holdes tilbake: {section} har {count} oppføringer, og en import godtar høyst {limit}. Fjern noen, slik at filen kan importeres igjen. Ingenting kuttes fra filen.',

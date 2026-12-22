@@ -6,9 +6,10 @@ import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
+import { toast } from '@cratis/components/Notifications';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { writeFriendSplits } from '../../../Progression/Leveling/Splits/friendSplitsStorage';
+import { clearFriendSplits } from '../../../Progression/Leveling/Splits/friendSplitsStorage';
 import { workspacesText } from '../../workspacesText';
 import { DeleteWorkspace } from './Deletion';
 import { WorkspaceDeletionViewModel } from './WorkspaceDeletionViewModel';
@@ -22,8 +23,9 @@ export const WorkspaceDeletion = withViewModel<WorkspaceDeletionViewModel, Props
     const format = useMessageFormat();
     const [command] = DeleteWorkspace.use();
     const clearBrowserData = () => {
-        writeFriendSplits(id.toString(), []);
-        rememberDeletedWorkspace(id.toString());
+        const workspaceId = id.toString();
+        rememberDeletedWorkspace(workspaceId);
+        if (!clearFriendSplits(workspaceId)) toast.warn({ title: text.splitsCleanupFailed });
     };
     return (
         <div className='workspace-deletion'>

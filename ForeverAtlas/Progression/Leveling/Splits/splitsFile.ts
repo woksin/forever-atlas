@@ -112,9 +112,14 @@ export const parseSplitsText = (text: string) => {
 
 export const readSplitsFile = async (file: Pick<Blob, 'size' | 'arrayBuffer'>) => {
     if (file.size > maxSplitsFileBytes) return tooLarge;
+    let bytes: ArrayBuffer;
     try {
-        const bytes = await file.arrayBuffer();
-        if (bytes.byteLength > maxSplitsFileBytes) return tooLarge;
+        bytes = await file.arrayBuffer();
+    } catch {
+        return { kind: 'readFailed' } as const;
+    }
+    if (bytes.byteLength > maxSplitsFileBytes) return tooLarge;
+    try {
         return parseSplitsText(new TextDecoder('utf-8', { fatal: true }).decode(bytes));
     } catch {
         return invalidFile;
