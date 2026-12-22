@@ -27,6 +27,7 @@ import { RetireLootRules } from './Retiring/Retiring';
 import { UnreservedLoot } from './UnreservedLoot';
 import { lootRulesText } from './lootRulesText';
 import '../../Agenda/agenda.css';
+import '../groups.css';
 
 type Text = ReturnType<typeof lootRulesText.forLocale>;
 type Run = (run: () => Promise<CommandOutcome>) => Promise<boolean>;
@@ -47,7 +48,7 @@ const clauses = (text: Text) => [
 ];
 
 const MemberPick = ({ legend, members, selected, change }: { legend: string; members: MemberOption[]; selected: Guid[]; change: (id: Guid) => void }) =>
-    <fieldset><legend>{legend}</legend>{members.map(member => <label key={member.id.toString()}>
+    <fieldset className='agenda-fieldset'><legend>{legend}</legend>{members.map(member => <label key={member.id.toString()}>
         <input type='checkbox' checked={selected.some(id => id.toString() === member.id.toString())} onChange={() => change(member.id)} /> {member.label}
     </label>)}</fieldset>;
 
@@ -81,12 +82,12 @@ const RuleEditor = ({ workspaceId, page, run, close }: { workspaceId: Guid; page
         if (await run(() => agree.execute())) close();
     };
     const criteria = clauses(text).slice(0, 5);
-    return <Surface className='agenda-stack'>
+    return <Surface className='agenda-panel'>
         <LabeledDropdown label={text.template} value={draft.template} onChange={changeTemplate} options={[
             { value: LootTemplate.council, label: text.council }, { value: LootTemplate.mainSpecPlusOne, label: text.plusOne },
             { value: LootTemplate.softReserve, label: text.softReserve }, { value: LootTemplate.priorityList, label: text.priorityList },
         ]} />
-        {draft.template === LootTemplate.council && <fieldset><legend>{text.criteria}</legend><ol>
+        {draft.template === LootTemplate.council && <fieldset className='agenda-fieldset'><legend>{text.criteria}</legend><ol>
             {draft.criteria.map((clause, index) => <li key={clause}>{criteria.find(option => option.value === clause)?.label}
                 <Button variant='ghost' disabled={index === 0} onClick={() => {
                     const order = [...draft.criteria];
@@ -109,7 +110,7 @@ const RuleEditor = ({ workspaceId, page, run, close }: { workspaceId: Guid; page
         {draft.template === LootTemplate.priorityList && <label>{text.priorities}<TextArea value={priorities} onChange={setPriorities} rows={4} />
             <small>{text.prioritiesHelp}</small></label>}
         <MemberPick legend={text.agreement} members={page.members} selected={agreedBy} change={id => setAgreed(toggle(agreedBy, id))} />
-        <div><Button variant='solid' onClick={() => void save()}>{text.agree}</Button><Button variant='ghost' onClick={close}>{text.cancel}</Button></div>
+        <div className='agenda-inline'><Button variant='solid' onClick={() => void save()}>{text.agree}</Button><Button variant='ghost' onClick={close}>{text.cancel}</Button></div>
     </Surface>;
 };
 
@@ -150,7 +151,7 @@ const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
         else setRecord(change);
         if (await run(() => previous ? revise.execute() : record.execute())) close();
     };
-    return <Surface className='agenda-stack'>
+    return <Surface className='agenda-panel'>
         <LabeledTextInput label={text.itemId} value={itemId} inputMode='numeric' onChange={value => setItem(value.replace(/\D/g, ''))} />
         <LabeledDropdown label={text.raid} value={raidId.toString()} help={text.raidHelp} options={[
             { value: newRaid.toString(), label: text.newRaid }, ...raids.map(row => ({ value: row.decision.raidId.toString(), label: row.raidLabel ?? text.privateLabel })),
@@ -174,7 +175,7 @@ const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
                 onChange={event => setTraded(event.target.checked)} /> {text.traded}</label>
             <TradeWindowHintLabel hint={tradeWindowHint} id={tradeWindowHintId} />
         </div>
-        <div><Button variant='solid' disabled={!winner || !date} onClick={() => void save()}>{previous ? text.revise : text.newAward}</Button>
+        <div className='agenda-inline'><Button variant='solid' disabled={!winner || !date} onClick={() => void save()}>{previous ? text.revise : text.newAward}</Button>
             <Button variant='ghost' onClick={close}>{text.cancel}</Button></div>
     </Surface>;
 };
@@ -199,15 +200,29 @@ const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled
     const clause = imported ? format.fill(text.importedFrom, {
         addon: decision.source === LootAwardSource.gargul ? 'Gargul' : 'RCLootCouncil Classic',
     }) : clauses(text).find(option => option.value === award.clause)?.label;
-    return <Surface className='agenda-stack'>
+    return <Surface className='agenda-panel'>
         <strong>#{award.itemId} · {row.raidLabel ?? (imported ? text.unknownInstance : text.privateLabel)} · {imported ? civilDate.format(new Date(award.date)) : format.instant(award.date)}</strong>
         <div>{text.winner}: {member(award.winner)} · {text.clause}: {clause}</div>
         {!imported && <div>{text.candidates}: {award.candidates.map(member).join(', ')}</div>}
         {rules ? <div>{text.rulesVersion} {format.instant(rules.agreedAt)}</div> : imported && <div>{text.noAgreedRules}</div>}
         {row.reason && <div>{row.reason}</div>}
         {award.traded && <div>{text.traded}</div>}
-        <div>{!imported && <Button variant='outline' disabled={disabled} onClick={revise}>{text.revise}</Button>}
+        <div className='agenda-inline'>{!imported && <Button variant='outline' disabled={disabled} onClick={revise}>{text.revise}</Button>}
             <Button variant='ghost' disabled={disabled} onClick={voidAward}>{text.void}</Button></div>
+    </Surface>;
+};
+
+const RulesCard = ({ rulesText, status, copy, editDisabled, edit }: {
+    rulesText?: string; status: string | undefined; copy: (value: string) => unknown; editDisabled: boolean; edit: () => void;
+}) => {
+    const text = useTranslation(lootRulesText);
+    return <Surface className='agenda-panel'><h2 className='agenda-heading'>{text.card}</h2>
+        {rulesText ? <ShareableTextPreview value={rulesText} /> : <p>{text.inactive}</p>}
+        <div className='agenda-inline'>
+            {rulesText && <Button variant='outline' onClick={() => { void copy(rulesText); }}>{text.copy}</Button>}
+            <Button variant='outline' disabled={editDisabled} onClick={edit}>{text.edit}</Button>
+        </div>
+        {rulesText && status && <p role='status'>{status}</p>}
     </Surface>;
 };
 
@@ -246,27 +261,22 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     };
     return <QueryState {...result} hasData={result.hasData} isEmpty={!page} emptyMessage={text.workspace}>{page && <>
         {message && <p role='alert'>{message}</p>}
-        <Surface className='agenda-stack'><h2>{text.card}</h2>
-            {page.rulesText ? <><ShareableTextPreview value={page.rulesText} />
-                <div><Button variant='outline' onClick={() => { if (page.rulesText) void copy(page.rulesText); }}>{text.copy}</Button></div>
-                {status && <p role='status'>{status}</p>}</> : <p>{text.inactive}</p>}
-            <div><Button variant='outline' disabled={busy || !!editing} onClick={() => setEditing('rules')}>{text.edit}</Button></div>
-        </Surface>
-        <fieldset disabled={busy} className='agenda-stack'>
+        <RulesCard rulesText={page.rulesText} status={status} copy={copy} editDisabled={busy || !!editing} edit={() => setEditing('rules')} />
+        <fieldset disabled={busy} className='agenda-stack groups-fieldset'>
             {editing === 'rules' && <RuleEditor workspaceId={workspaceId} page={page} run={run} close={() => setEditing(undefined)} />}
-            <h2>{text.versions}</h2>
+            <h2 className='agenda-heading'>{text.versions}</h2>
             <ul>{[...page.versions].reverse().map(version => <li key={version.id.toString()}>
                 {text.agreed} {time(version.agreedAt)} {text.by} {version.agreedBy.map(member).join(', ')}{' '}
                 {version.retiredAt ? `${text.retired}: ${time(version.retiredAt)}` :
                     <Button variant='ghost' onClick={() => { setRetire({ workspaceId, versionId: version.id }); void run(() => retire.execute()); }}>{text.retire}</Button>}
             </li>)}</ul>
-            <h2>{text.wins}</h2>
+            <h2 className='agenda-heading'>{text.wins}</h2>
             {page.activeRules?.terms.reset === LootReset.perRaid && <LabeledDropdown label={text.raid} value={raid} onChange={setRaid} options={[
                 { value: currentRaid.toString(), label: text.choose }, ...distinctRaids(page).map(row => ({ value: row.decision.raidId.toString(), label: row.raidLabel ?? text.privateLabel })),
             ]} />}
             <ul>{page.wins.map(row => <li key={row.memberId.toString()}>{row.label}: {row.wins}
                 {page.activeRules?.terms.template === LootTemplate.mainSpecPlusOne && ` · ${text.counter}: ${row.plusOne}`}</li>)}</ul>
-            <h2>{text.decisions}</h2>
+            <h2 className='agenda-heading'>{text.decisions}</h2>
             <AwardHistoryImport workspaceId={workspaceId} onImported={() => { void refresh(request); }} />
             <div><Button variant='solid' disabled={!!editing || page.versions.length === 0} onClick={() => setEditing('award')}>{text.newAward}</Button></div>
             {(editing === 'award' || typeof editing === 'object') && <AwardEditor workspaceId={workspaceId} page={page}
@@ -307,7 +317,7 @@ export const CouncilDecisionEditor = ({ workspaceId, itemId, memberIds, raidId, 
         return false;
     };
     return <QueryState {...result} hasData={result.hasData} isEmpty={!page?.activeRules} emptyMessage={text.inactive}>
-        {page?.activeRules && <fieldset disabled={busy} className='agenda-stack'>
+        {page?.activeRules && <fieldset disabled={busy} className='agenda-stack groups-fieldset'>
             {error && <p role='alert'>{error}</p>}
             <AwardEditor workspaceId={workspaceId} page={page} prefill={{ itemId, memberIds, raidId }} run={run} close={close} />
         </fieldset>}

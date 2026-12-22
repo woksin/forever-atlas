@@ -1,37 +1,55 @@
 import { useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Button, Surface } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { CloseGroupSplit, ReopenGroupSplit } from '../Closing/Closing';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { MarkGroupSplitPayoutSent, UnmarkGroupSplitPayout } from '../Payouts/Payouts';
 import { SplitWeighting } from '../Rules/SplitWeighting';
-import { copper, type SplitIdentity, type SplitSectionProps } from '../splitScreenTypes';
+import { money, type SplitIdentity, type SplitSectionProps } from '../splitScreenTypes';
 import { type GroupSplitStatement, StatementForSplit } from './Statement';
+import { splitText } from '../splitText';
+import '../../../Agenda/agenda.css';
 
-const ruleText = (statement: GroupSplitStatement) => `${statement.rule.weighting === SplitWeighting.equal ? 'Equal shares' : 'Weighted by time present'} · ` +
-    `${statement.rule.bankerCutPercent}% banker cut · ${statement.rule.deductAuctionCharges ? 'deduct' : 'do not deduct'} auction fees and lost deposits · ` +
-    `${statement.rule.showUnsoldEstimate ? 'show estimates; pay realised gold only' : 'realised gold only'}`;
+/** The statement's words and money, so the screen and the copied text read the same. */
+const useStatementText = () => {
+    const text = useTranslation(splitText);
+    const format = useMessageFormat();
+    const amount = (value: number) => money(value, format.locale);
 
-const totals = (statement: GroupSplitStatement): [string, number][] => [
-    ['Gross proceeds', statement.grossCopper], ['Auction fees', statement.feesCopper], ['Deposits returned (not proceeds)', statement.returnedDepositsCopper],
-    ['Deposits lost', statement.lostDepositsCopper], ['Other costs', statement.costsCopper], ['Net pot after deductions', statement.netCopper],
-    ['Banker cut', statement.bankerCutCopper], ['Remainder (included in seat 1)', statement.remainderCopper],
-    ...(statement.unsoldEstimateCopper == null ? [] : [['Unsold estimate (not paid)', statement.unsoldEstimateCopper] satisfies [string, number]])
-];
+    const ruleText = (statement: GroupSplitStatement) => [
+        statement.rule.weighting === SplitWeighting.equal ? text.equalShares : text.weightedShares,
+        format.fill(text.bankerCutRule, { percent: statement.rule.bankerCutPercent }),
+        statement.rule.deductAuctionCharges ? text.deducting : text.notDeducting,
+        statement.rule.showUnsoldEstimate ? text.showingEstimates : text.realisedOnly,
+    ].join(' · ');
 
-const checksum = (statement: GroupSplitStatement) => {
-    const shares = statement.seats.reduce((sum, seat) => sum + seat.shareCopper, 0);
-    const total = shares + statement.bankerCutCopper + statement.deductionsCopper;
-    const valid = statement.ready && statement.netCopper >= 0 && total === statement.grossCopper;
-    return valid ? `Shares + cut + fees = pot: ${copper(shares)} + ${copper(statement.bankerCutCopper)} + ${copper(statement.deductionsCopper)} = ${copper(total)} (fees and agreed costs combined)` :
-        'No payable split: costs exceed proceeds or no time present is recorded.';
+    const totals = (statement: GroupSplitStatement): [string, number][] => [
+        [text.gross, statement.grossCopper], [text.fees, statement.feesCopper], [text.returned, statement.returnedDepositsCopper],
+        [text.lost, statement.lostDepositsCopper], [text.otherCosts, statement.costsCopper], [text.net, statement.netCopper],
+        [text.bankerCut, statement.bankerCutCopper], [text.remainder, statement.remainderCopper],
+        ...(statement.unsoldEstimateCopper == null ? [] : [[text.unsold, statement.unsoldEstimateCopper] satisfies [string, number]])
+    ];
+
+    const checksum = (statement: GroupSplitStatement) => {
+        const shares = statement.seats.reduce((sum, seat) => sum + seat.shareCopper, 0);
+        const total = shares + statement.bankerCutCopper + statement.deductionsCopper;
+        const valid = statement.ready && statement.netCopper >= 0 && total === statement.grossCopper;
+        return valid ? format.fill(text.checksum, {
+            shares: amount(shares), cut: amount(statement.bankerCutCopper), deductions: amount(statement.deductionsCopper), total: amount(total),
+        }) : text.notPayable;
+    };
+
+    const copyText = (statement: GroupSplitStatement) => [
+        text.statementTitle, ruleText(statement), ...totals(statement).map(([label, value]) => `${label}: ${amount(value)}`), checksum(statement),
+        ...statement.seats.map(seat => `${format.fill(text.seat, { seat: seat.seat })}${seat.label ? ` (${seat.label})` : ''}: ${amount(seat.shareCopper)}${seat.sent ? ` · ${text.markedSent}` : ''}`)
+    ].join('\n');
+
+    return { text, format, amount, ruleText, totals, checksum, copyText };
 };
 
-const copyText = (statement: GroupSplitStatement) => [
-    'Group split statement', ruleText(statement), ...totals(statement).map(([label, amount]) => `${label}: ${copper(amount)}`), checksum(statement),
-    ...statement.seats.map(seat => `Seat ${seat.seat}${seat.label ? ` (${seat.label})` : ''}: ${copper(seat.shareCopper)}${seat.sent ? ' · marked sent' : ''}`)
-].join('\n');
-
 const CopyStatement = ({ ids }: { ids: SplitIdentity }) => {
+    const { text, copyText } = useStatementText();
     const [labels, setLabels] = useState(false);
     const [preview, setPreview] = useState<string>();
     const [status, setStatus] = useState('');
@@ -40,27 +58,28 @@ const CopyStatement = ({ ids }: { ids: SplitIdentity }) => {
         setLoading(true); setStatus(''); setPreview(undefined);
         try {
             const outcome = await new StatementForSplit().perform({ ...ids, includeLabels: labels });
-            if (!outcome.isSuccess || !outcome.hasData || !outcome.data.seats) { setStatus('Could not prepare the statement.'); return; }
+            if (!outcome.isSuccess || !outcome.hasData || !outcome.data.seats) { setStatus(text.prepareFailed); return; }
             setPreview(copyText(outcome.data));
-        } catch { setStatus('Could not prepare the statement.'); }
+        } catch { setStatus(text.prepareFailed); }
         finally { setLoading(false); }
     };
     const copy = async () => {
         if (!preview) return;
-        try { await navigator.clipboard.writeText(preview); setStatus('Statement copied.'); }
-        catch { setStatus('Could not copy the statement.'); }
+        try { await navigator.clipboard.writeText(preview); setStatus(text.copied); }
+        catch { setStatus(text.copyFailed); }
         finally { setPreview(undefined); setLabels(false); }
     };
     return <div className='split-copy'>
-        <h3>Copy statement</h3>
-        <label><input type='checkbox' checked={labels} disabled={loading} onChange={event => { setLabels(event.currentTarget.checked); setPreview(undefined); }} /> Include member labels in this copy only</label>
-        <Button variant='outline' disabled={loading} onClick={review}>Preview statement</Button>
-        {preview && <><pre>{preview}</pre><Button onClick={copy}>Copy preview</Button></>}
+        <h3 className='agenda-heading agenda-heading--sub'>{text.copyHeading}</h3>
+        <label><input type='checkbox' checked={labels} disabled={loading} onChange={event => { setLabels(event.currentTarget.checked); setPreview(undefined); }} /> {text.includeLabels}</label>
+        <Button variant='outline' disabled={loading} onClick={review}>{text.preview}</Button>
+        {preview && <><pre>{preview}</pre><Button onClick={copy}>{text.copyPreview}</Button></>}
         <p role='status'>{status}</p>
     </div>;
 };
 
 export const SplitStatement = ({ details, ids, run, sample }: SplitSectionProps & { sample: boolean }) => {
+    const { text, format, amount, ruleText, totals, checksum } = useStatementText();
     const [mark] = MarkGroupSplitPayoutSent.use();
     const [unmark] = UnmarkGroupSplitPayout.use();
     const [close] = CloseGroupSplit.use();
@@ -68,30 +87,30 @@ export const SplitStatement = ({ details, ids, run, sample }: SplitSectionProps 
     const { split, statement } = details;
     const closed = Boolean(split.closedAt);
     return <Surface className='split-card'>
-        <h2>Statement and payout checklist</h2>
+        <h2 className='agenda-heading'>{text.statement}</h2>
         <p>{ruleText(statement)}</p>
         {details.items.length > 0 && <ul>{details.items.map(row => <li key={row.itemId}>
-            Item #{row.itemId}: {row.sold} sold, {row.quantity - row.sold} unsold, {row.vendorSold} vendored
+            {format.fill(text.statementItem, { item: row.itemId, sold: row.sold, unsold: row.quantity - row.sold, vendored: row.vendorSold })}
         </li>)}</ul>}
-        <dl className='split-totals'>{totals(statement).map(([label, amount]) => <div key={label}><dt>{label}</dt><dd>{copper(amount)}</dd></div>)}</dl>
+        <dl className='split-totals'>{totals(statement).map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{amount(value)}</dd></div>)}</dl>
         <p>{checksum(statement)}</p>
-        <p><strong>Owed to group: {copper(statement.owedCopper)}</strong> · not part of ledger totals or worth</p>
-        <Message severity='info' text='Mark sent only records your own statement. It does not send mail or trade.' />
-        <ul className='split-list'>{statement.seats.map(seat => <li key={seat.seat} className='split-row'>
-            <span>Seat {seat.seat}{seat.seat === 1 ? ' (banker)' : ''}{seat.label ? ` · ${seat.label}` : ''} · {copper(seat.shareCopper)}
-                {seat.seat === 1 ? ` + ${copper(statement.bankerCutCopper)} cut` : seat.sent ? ' · marked sent' : ' · not sent'}</span>
+        <p><strong>{format.fill(text.owed, { amount: amount(statement.owedCopper) })}</strong> · {text.notWorth}</p>
+        <Message severity='info' text={text.sentInfo} />
+        <ul className='split-list'>{statement.seats.map(seat => <li key={seat.seat} className='split-payout'>
+            <span>{format.fill(seat.seat === 1 ? text.bankerSeat : text.seat, { seat: seat.seat })}{seat.label ? ` · ${seat.label}` : ''} · {amount(seat.shareCopper)}
+                {seat.seat === 1 ? ` ${format.fill(text.bankerKeeps, { amount: amount(statement.bankerCutCopper) })}` : ` · ${seat.sent ? text.markedSent : text.notSent}`}</span>
             {seat.seat !== 1 && !sample && <Button variant='outline' disabled={closed || seat.shareCopper <= 0}
-                aria-label={`${seat.sent ? 'Unmark' : 'Mark sent'} seat ${seat.seat}`} onClick={() => run(() => {
+                aria-label={format.fill(seat.sent ? text.unmarkSeat : text.markSentSeat, { seat: seat.seat })} onClick={() => run(() => {
                     if (seat.sent) { Object.assign(unmark, { ...ids, seat: seat.seat }); return unmark.execute(); }
                     Object.assign(mark, { ...ids, seat: seat.seat, expectedCopper: seat.shareCopper });
                     return mark.execute();
-                })}>{seat.sent ? 'Unmark' : 'Mark sent'}</Button>}
+                })}>{seat.sent ? text.unmark : text.markSent}</Button>}
         </li>)}</ul>
         {!sample && <Button variant='outline' disabled={!closed && !statement.ready} onClick={() => run(() => {
             const command = closed ? reopen : close;
             Object.assign(command, ids);
             return command.execute();
-        })}>{closed ? 'Reopen split' : 'Close split'}</Button>}
+        })}>{closed ? text.reopen : text.close}</Button>}
         <CopyStatement ids={ids} />
     </Surface>;
 };
