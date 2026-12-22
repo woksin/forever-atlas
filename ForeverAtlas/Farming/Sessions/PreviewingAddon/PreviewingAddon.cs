@@ -16,7 +16,7 @@ public record PreviewAddonFarmSessions(WorkspaceId WorkspaceId, [property: NotAu
     [Unprotected("Preview appends nothing; import rereads workspace scope and the selected session under Chronicle protection.")]
     public async Task<Result<AddonFarmSessionPreview, ValidationResult>> Provide(IReadModels readModels, CancellationToken cancellationToken)
     {
-        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value).WaitAsync(cancellationToken);
         if (workspace is not { IsDeleted: false, IsDemo: false })
         {
             return ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
@@ -32,7 +32,7 @@ public record PreviewAddonFarmSessions(WorkspaceId WorkspaceId, [property: NotAu
         foreach (var report in file.Sessions)
         {
             var id = report.IdIn(WorkspaceId);
-            var existing = await readModels.GetInstanceById<FarmSession>(id.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+            var existing = await readModels.GetInstanceById<FarmSession>(id.Value).WaitAsync(cancellationToken);
             sessions.Add(new(id, report, report.HasCharacterIn(workspace), existing is not null));
         }
 

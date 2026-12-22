@@ -14,7 +14,7 @@ public record PreviewAllTheThings(WorkspaceId WorkspaceId, AccountAlias Account,
     [Unprotected("Preview does not write; import rereads workspace and the file receipt under Chronicle protection.")]
     public async Task<Result<AttPreview, ValidationResult>> Provide(IReadModels readModels, CancellationToken cancellationToken)
     {
-        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value).WaitAsync(cancellationToken);
         if (workspace is not { IsDeleted: false, IsDemo: false })
         {
             return ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
@@ -24,7 +24,7 @@ public record PreviewAllTheThings(WorkspaceId WorkspaceId, AccountAlias Account,
         if (!parsed.TryGetResult(out var file)) return parsed.GetError();
 
         var id = AllTheThingsFile.BatchId(WorkspaceId, Account.Value, Content);
-        var receipt = await readModels.GetInstanceById<AttFileReceipt>(id.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var receipt = await readModels.GetInstanceById<AttFileReceipt>(id.Value).WaitAsync(cancellationToken);
         return new AttPreview(Account.Value.Trim(), Counts(file.Account), [.. file.Characters.Select(character => new AttCharacterPreview(
             character.CharacterKey, character.Name, character.Realm, Counts(character.Categories)))], receipt is not null);
     }
