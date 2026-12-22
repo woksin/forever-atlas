@@ -24,6 +24,11 @@ ns.L.planHud = {
     expired = "Tiden er ute for %s. Velg Neste eller Hopp over når du er klar.",
     debrief = "Plan: %d min · observert siden start: %s · mynter: %s · XP: %s · fullført: %d · hoppet over: %d",
 }
+ns.L.dingSplit = {
+    elapsed = "Nivå %d etter %s spilt", comparison = "%s (%s%s mot din beste tid)",
+    hours = "%dt %dm", minutes = "%dm", seconds = "%ds",
+    enable = "Vis nivåtider", disable = "Skjul nivåtider",
+}
 ns.L.quickNote = {
     title = "Privat journalnotat", save = "Lagre", cancel = "Avbryt",
     saved = "Notatet er lagret lokalt. Importer det i appen etter utlogging eller ny innlasting.",
@@ -433,6 +438,7 @@ ns.L.options = {
     agenda = "Vis agendapanelet ved innlogging", agendaNote = "Viser kommende datoer og påminnelser fra agendafilen du har installert. Registrerer ikke noe nytt.",
     raidNotice = "Varsel om raidforberedelser ved innlogging", raidNoticeNote = "Viser et chatvarsel om kommende raid fra filen du har installert. Registrerer ikke noe nytt.",
     playedRequest = "Be om spilt tid ved innlogging", playedRequestNote = "Ber spillet om hvor lenge du har spilt figuren når registrering av spilt tid er på.",
+    dingSplit = "Vis nivåtider", dingSplitNote = "Viser en lokal linje ved nivåøkning når spilt tid er kjent. Venter til kampen er over.",
     itemLevel = "Grunnleggende gjenstandsnivå", itemLevelNote = "Viser gjenstandsnivået spillet oppgir. Registrerer ikke noe nytt.",
     collectionNote = "Når du slår av en kategori, stopper ny registrering. Slår du av karakteridentitet, settes de andre kategoriene på pause, bortsett fra spillere du har møtt.",
     reset = "Gjenopprett standardvalg", confirmReset = "Bekreft tilbakestilling", cancelReset = "Avbryt",

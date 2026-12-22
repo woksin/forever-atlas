@@ -34,6 +34,8 @@ if (entries.length !== expected.size || !entries.every(entry => expected.delete(
 execFileSync('unzip', ['-tq', path], { env, stdio: 'inherit' });
 const tooltipPrices = 'ForeverAtlas/Generated/TooltipPrices.lua';
 const emptyTooltipPrices = 'ForeverAtlasTooltipPrices = { schema = 2 }\n';
+const levelSplits = 'ForeverAtlas/Generated/LevelSplits.lua';
+const emptyLevelSplits = 'ForeverAtlasLevelSplits = { schema = 1 }\n';
 const farmPace = 'ForeverAtlas/Generated/FarmPace.lua';
 const emptyFarmPace = 'ForeverAtlasFarmPace = { schema = 1 }\n';
 const sessionPlan = 'ForeverAtlas/Generated/SessionPlan.lua';
@@ -42,6 +44,9 @@ for (const entry of entries) {
     const archived = execFileSync('unzip', ['-p', path, entry], { env });
     if (entry === tooltipPrices && archived.toString('utf8') !== emptyTooltipPrices) {
         throw new Error('The packaged tooltip cache must be an empty schema-2 fallback.');
+    }
+    if (entry === levelSplits && archived.toString('utf8') !== emptyLevelSplits) {
+        throw new Error('The packaged level splits cache must be an empty schema-1 fallback.');
     }
     if (entry === farmPace && archived.toString('utf8') !== emptyFarmPace) {
         throw new Error('The packaged farm pace cache must be an empty schema-1 fallback.');

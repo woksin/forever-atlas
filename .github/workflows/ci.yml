@@ -66,6 +66,7 @@ jobs:
           command -v luac5.1
           lua5.1 scripts/tooltip-prices.test.lua addon/ForeverAtlas/
           lua5.1 scripts/farm-pace.test.lua addon/ForeverAtlas/
+          lua5.1 scripts/ding-split.test.lua addon/ForeverAtlas/
           lua5.1 scripts/session-plan.test.lua addon/ForeverAtlas/
           bash scripts/package-addon.sh
 

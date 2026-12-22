@@ -10,6 +10,7 @@ internal sealed class GeneratedCaches(ConnectorSettings settings, string cursorP
         ["also-on"] = AlsoOn.Write,
         ["craft-queue"] = CraftQueue.Write,
         ["farm-pace"] = FarmPace.Write,
+        ["level-splits"] = LevelSplits.Write,
         ["goals"] = Goals.Write,
         ["mail"] = Mail.Write,
         ["raidprep"] = RaidPrep.Write,
