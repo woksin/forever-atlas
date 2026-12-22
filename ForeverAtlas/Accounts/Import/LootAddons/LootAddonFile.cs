@@ -31,7 +31,15 @@ static partial class LootAddonFile
     }
 
     internal static Matches Match(string source, IReadOnlyDictionary<string, LuaValue> values, LootAddonRoster roster) =>
-        source == Gargul ? GargulEntries((LuaTable)values["GargulDB"], roster) : new(CouncilEntries((LuaTable)values["RCLootCouncilLootDB"], roster), 0);
+        source == Gargul ? GargulEntries((LuaTable)values["GargulDB"], roster) :
+            new(Awards(source, values, roster.QualifiedOwner).Select(hit => new MatchedEntry(hit.Owner!, hit.Entry)), 0);
+
+    // Resolve recipients in the caller's roster, never return the labels or the upstream entry keys.
+    internal static IEnumerable<(TOwner? Owner, LootAddonEntry Entry)> Awards<TOwner>(string source, IReadOnlyDictionary<string, LuaValue> values,
+        Func<string?, string?, TOwner?> resolve, bool includeUnmatched = false) where TOwner : class => source == Gargul
+        ? GargulAwards(Field((LuaTable)values["GargulDB"], "AwardHistory"), resolve, includeUnmatched)
+        : Rows(Field((LuaTable)values["RCLootCouncilLootDB"], "factionrealm")).SelectMany(bucket =>
+            CouncilAwards(bucket.Row, BucketRealm((bucket.Key as LuaString)?.Value), resolve, includeUnmatched));
 
     static LuaValue? Field(LuaTable? table, string field) => table is not null && table.TryGetField(field, out var value) ? value : null;
     static string? Text(LuaTable row, string field) => (Field(row, field) as LuaString)?.Value;

@@ -57,12 +57,18 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
             .Select(file => Guid.TryParseExact(file, "D", out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty)
         : [];
 
-    internal GroupMemberRow[] Read(Guid workspace)
+    internal GroupMemberRow[] Read(Guid workspace, bool includeRetired = true)
     {
         using var db = Open(workspace, SqliteOpenMode.ReadOnly);
         if (db is null) return [];
         using var command = db.CreateCommand();
-        command.CommandText = "SELECT Id, Label, LastUsed FROM Members ORDER BY Label COLLATE NOCASE, Id LIMIT $limit";
+        command.CommandText = includeRetired
+            ? "SELECT Id, Label, LastUsed FROM Members ORDER BY Label COLLATE NOCASE, Id LIMIT $limit"
+            : """
+                SELECT Id, Label, LastUsed FROM Members
+                WHERE NOT EXISTS (SELECT 1 FROM Retired WHERE Retired.Id = Members.Id)
+                ORDER BY Label COLLATE NOCASE, Id LIMIT $limit
+                """;
         Bind(command, ("$limit", MaxMembers));
         using var reader = command.ExecuteReader();
         var rows = new List<GroupMemberRow>();
