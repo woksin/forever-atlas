@@ -4,6 +4,7 @@
 import { createLocale } from '@cratis/arc/localization';
 import { Arc } from '@cratis/arc.react';
 import { ReactNode, useCallback, useEffect, useMemo, useState } from 'react';
+import { closeLiveConnectionsOnLeave } from '../LiveConnections/liveConnections';
 import { defaultLocalePreference, LocalePreference } from './LocalePreference';
 import { LocalePreferenceContext } from './LocalePreferenceContext';
 
@@ -12,6 +13,9 @@ const localeOptions = {
     defaultLocale: defaultLocalePreference,
     supported: [LocalePreference.English, LocalePreference.NorwegianBokmal],
 };
+
+// Arc replaces Globals.eventSourceFactory with this property, so setting the global alone has no effect.
+const eventSourceFactory = closeLiveConnectionsOnLeave(window);
 
 const readPreference = (): LocalePreference => {
     try {
@@ -52,7 +56,7 @@ export const AtlasLocaleProvider = ({ children }: { children: ReactNode }) => {
     const value = useMemo(() => ({ preference, select }), [preference, select]);
     return (
         <LocalePreferenceContext.Provider value={value}>
-            <Arc locale={locale}>{children}</Arc>
+            <Arc locale={locale} eventSourceFactory={eventSourceFactory}>{children}</Arc>
         </LocalePreferenceContext.Provider>
     );
 };
