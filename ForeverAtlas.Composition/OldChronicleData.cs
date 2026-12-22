@@ -13,9 +13,18 @@ internal static class OldChronicleData
             ? null
             : $"""
               Forever Atlas now keeps Chronicle's data in the Docker volume `{volume}`. Your earlier data is in `{dataFolder}` and has not been changed.
-              To keep it: make sure the app is stopped, then run (only into an empty volume)
-              docker run --rm -v "{dataFolder}":/from:ro -v {volume}:/to busybox sh -ec 'for db in /from/chronicle*.db; do cp "$db" /to/; if [ -f "$db-wal" ]; then cp "$db-wal" /to/; fi; done'
+              To keep it: make sure the app is stopped, then run this command. It copies only into an empty volume.
+              docker run --rm -v "{dataFolder}":/from:ro -v {volume}:/to busybox sh -c 'if [ -n "$(ls -A /to)" ]; then echo "The volume already has data. Nothing was copied."; exit 1; fi; cd /from && cp {FilesToCopy(dataFolder)} /to/'
               To start empty instead, skip that command.
-              Then create the file `{Path.Combine(dataFolder, ChoiceFile)}` and start again.
+              Then create the file `{Path.Combine(dataFolder, ChoiceFile)}` and start again. If the command failed, do not create the file.
+              A copy that stopped halfway leaves an incomplete volume: remove it with `docker volume rm {volume}` and run the command again.
               """;
+
+    // Each database and, when present, its write-ahead log. SQLite rebuilds the shared-memory file.
+    static string FilesToCopy(string dataFolder) =>
+        string.Join(' ', Directory.GetFiles(dataFolder, "chronicle*")
+            .Select(file => Path.GetFileName(file))
+            .Where(name => name.EndsWith(".db", StringComparison.Ordinal) || name.EndsWith(".db-wal", StringComparison.Ordinal))
+            .Order(StringComparer.Ordinal)
+            .Select(name => $"\"{name}\""));
 }

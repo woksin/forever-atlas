@@ -23,4 +23,4 @@ The source run mounted `chronicle-data/` from the host into the Chronicle contai
 
 ## Consequences
 
-The source run cannot show Chronicle file sizes or event counts. Reads filter in memory, so large workspaces use more memory than the earlier database queries. Removing the volume removes the data, including through `docker volume prune -a`.
+The source run cannot show Chronicle file sizes or event counts. Reads filter in memory, so large workspaces use more memory than the earlier database queries. The volume name includes a hash of the checkout path, so moving the checkout starts with a new volume. Removing the volume removes the data, including through `docker volume prune -a`.

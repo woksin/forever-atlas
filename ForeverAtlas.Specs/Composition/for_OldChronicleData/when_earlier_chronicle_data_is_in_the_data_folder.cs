@@ -20,6 +20,15 @@ public sealed class when_earlier_chronicle_data_is_in_the_data_folder : IDisposa
     }
 
     [Fact]
+    public void should_copy_every_chronicle_database_with_its_write_ahead_log_and_nothing_else()
+    {
+        foreach (var name in new[] { "chronicle+ForeverAtlas.db", "chronicle+ForeverAtlas.db-wal", "chronicle+ForeverAtlas.db-shm", "market.db" })
+            File.WriteAllText(Path.Combine(_folder, name), string.Empty);
+
+        Assert.Contains("cp \"chronicle+ForeverAtlas.db\" \"chronicle+ForeverAtlas.db-wal\" \"chronicle.db\" /to/", OldChronicleData.Instructions(_folder, Volume));
+    }
+
+    [Fact]
     public void should_start_once_the_choice_is_recorded()
     {
         File.WriteAllText(Path.Combine(_folder, OldChronicleData.ChoiceFile), string.Empty);

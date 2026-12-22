@@ -21,15 +21,11 @@ The app uses Cratis OpenTelemetry defaults for ASP.NET Core, HTTP client, runtim
 
 The source run (`dotnet run --project ForeverAtlas.Composition`) keeps Chronicle's data in a Docker volume ([ADR 0361](../decisions/0361-chronicle-data-in-a-named-volume.md)). When `chronicle-data/chronicle.db` from an earlier version is present, startup stops until you choose. Nothing in the folder is changed.
 
-To keep the data, make sure the app and its Chronicle container are stopped, then copy into the volume named in the message. Copy only into an empty volume:
+To keep the data, make sure the app and its Chronicle container are stopped, then run the copy command from the message. It names the exact files and stops without copying if the volume already has data. It copies each database and its write-ahead log (`-wal`) if present. SQLite rebuilds the shared-memory files (`-shm`). If the copy stops halfway, the volume is incomplete. Remove that volume with `docker volume rm <volume>` and run the command again. Your earlier files are only read.
 
-```bash
-docker run --rm -v "<data folder>":/from:ro -v <volume>:/to busybox sh -ec 'for db in /from/chronicle*.db; do cp "$db" /to/; if [ -f "$db-wal" ]; then cp "$db-wal" /to/; fi; done'
-```
+To start empty, skip the command. If the copy succeeded, or you chose to start empty, create the file `.chronicle-store-choice` in the data folder and start again. Keep the earlier files until you have checked the result.
 
-The command copies each database and its write-ahead log (`-wal`) if present. SQLite rebuilds the shared-memory files (`-shm`).
-
-To start empty, skip the command. In both cases, then create the file `.chronicle-store-choice` in the data folder and start again. Keep the earlier files until you have checked the result.
+The volume name depends on where the checkout is. If you move or rename the checkout folder, the app starts with a new, empty volume; the earlier volume still exists under its old name (`docker volume ls`).
 
 `docker volume prune -a` can remove the volume when no container uses it. The bundle's backup script does not cover the source run's volume.
 
