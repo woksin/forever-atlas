@@ -5,7 +5,6 @@ using ForeverAtlas.Characters.Roster.Roles;
 using ForeverAtlas.Onboarding.Setup.Mapping;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
 using ForeverAtlas.Workspaces;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace ForeverAtlas.Characters.Roster.Directory;
 
@@ -112,9 +111,4 @@ public record CharacterDirectoryEntry(
                 CurrencySource = observed.Source
             }
             : current;
-}
-
-public class CharacterDirectoryEntryMap : IEntityTypeConfiguration<CharacterDirectoryEntry>
-{
-    public void Configure(EntityTypeBuilder<CharacterDirectoryEntry> table) => table.ToTable("CharacterDirectoryEntries");
 }

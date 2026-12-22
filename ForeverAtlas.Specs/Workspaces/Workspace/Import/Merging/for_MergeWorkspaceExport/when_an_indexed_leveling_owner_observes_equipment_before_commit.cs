@@ -6,8 +6,6 @@ using Cratis.Arc.Testing.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Types;
 using ForeverAtlas.Accounts.Import;
-using ForeverAtlas.Accounts.Import.History;
-using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Workspaces;
@@ -18,8 +16,6 @@ using ForeverAtlas.Workspaces.Workspace.Exporting;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Workspaces.Workspace.Import.Merging;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -29,18 +25,12 @@ public class when_an_indexed_leveling_owner_observes_equipment_before_commit : S
 {
     readonly CommandScenario<MergeWorkspaceExport> _scenario = new();
     readonly WorkspaceId _workspace = WorkspaceId.New();
-    readonly SqliteConnection _connection = new("Data Source=:memory:");
-    DestinationRoster _roster = null!;
     MergeWorkspaceExport _command = null!;
     CommandResult _result = null!;
 
     async Task Establish()
     {
         var cancellation = TestContext.Current.CancellationToken;
-        await _connection.OpenAsync(cancellation);
-        _roster = new(_connection);
-        await _roster.Database.EnsureCreatedAsync(cancellation);
-        _scenario.Services.AddSingleton<ForeverAtlasDbContext>(_roster);
         _scenario.Services.AddSingleton(TimeProvider.System);
         _scenario.Services.AddSingleton(new MarketProviderRegistry([]));
         _scenario.Services.AddScoped<IInstancesOf<IWorkspaceBackupSection>>(services =>
@@ -53,13 +43,6 @@ public class when_an_indexed_leveling_owner_observes_equipment_before_commit : S
         var at = new DateTimeOffset(2031, 5, 4, 0, 0, 0, TimeSpan.Zero);
         var owner = CharacterId.For(_workspace, alias, key);
         var batch = ImportBatchId.New();
-        await using (var seed = new DbContext(new DbContextOptionsBuilder().UseSqlite(_connection).UseModel(_roster.Model).Options))
-        {
-            seed.Add(new CharacterDirectoryEntry(owner, _workspace, name, "Mage", "Human", 42, null,
-                GameRegion.Unknown, GameRuleset.Unknown, at, false));
-            await seed.SaveChangesAsync(cancellation);
-        }
-
         _scenario.Given.ForEventSource(_workspace).Events(new WorkspaceCreated(new("Personal"), false), new WorkspaceImportIndexed(batch, [owner.Value]));
         _scenario.Given.ForEventSource(owner).Events(new CharacterObserved(_workspace, batch, alias, key, name,
             "Mage", "Human", 42, null, GameRegion.Unknown, GameRuleset.Unknown, at, false));
@@ -96,19 +79,5 @@ public class when_an_indexed_leveling_owner_observes_equipment_before_commit : S
     async Task Destroy()
     {
         await _scenario.DisposeAsync();
-        await _roster.DisposeAsync();
-        await _connection.DisposeAsync();
-    }
-
-    sealed class DestinationRoster(SqliteConnection connection)
-        : ForeverAtlasDbContext(new DbContextOptionsBuilder<ForeverAtlasDbContext>().UseSqlite(connection).Options)
-    {
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Ignore<McpWriteProposal>();
-            modelBuilder.ApplyConfiguration(new CharacterDirectoryEntryMap());
-            modelBuilder.ApplyConfiguration(new ImportBatchMap());
-            base.OnModelCreating(modelBuilder);
-        }
     }
 }

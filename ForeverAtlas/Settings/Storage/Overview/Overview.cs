@@ -50,6 +50,9 @@ public record StorageOverview(
 
     static string? MeasureChronicle(IConfiguration configuration, List<SqliteStoreSize> stores)
     {
+        // Chronicle's files are inside its container; any on this machine are stale and must not be reported.
+        if (string.Equals(configuration["Storage:ChronicleFilesLocal"], "false", StringComparison.OrdinalIgnoreCase)) return null;
+
         var clusterPath = configuration["Storage:ChronicleDatabasePath"];
         if (!IsLocalDatabasePath(clusterPath)) return null;
 

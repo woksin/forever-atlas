@@ -19,10 +19,10 @@ using JsonOptions = Microsoft.AspNetCore.Mvc.JsonOptions;
 namespace ForeverAtlas.Settings.Storage.Backups;
 
 internal sealed class BackupSource(
-    IEventStore store, ForeverAtlasDbContext db, TimeProvider clock,
+    IEventStore store, TimeProvider clock,
     IOptions<JsonOptions> json, MarketProviderRegistry providers, IInstancesOf<IWorkspaceBackupSection> sections)
 {
-    readonly WorkspaceExportReader _reader = new(db, store.ReadModels, clock, json.Value.JsonSerializerOptions, sections);
+    readonly WorkspaceExportReader _reader = new(store.ReadModels, clock, json.Value.JsonSerializerOptions, sections);
     readonly RetiredSources _retired = new(store);
     readonly FarmSessionBackupReader _sessions = new(store.EventLog, store.EventTypes);
 
@@ -33,7 +33,7 @@ internal sealed class BackupSource(
         var mode = beforeStartup ? RegistrationMode.AtDeployment : chronicle.Options.RegistrationMode;
         var options = services.GetRequiredService<IOptions<ChronicleAspNetCoreOptions>>().Value;
         var store = await chronicle.GetEventStore(options.EventStore, EventStoreNamespaceName.Default, mode).WaitAsync(token);
-        return new(store, services.GetRequiredService<ForeverAtlasDbContext>(), services.GetRequiredService<TimeProvider>(),
+        return new(store, services.GetRequiredService<TimeProvider>(),
             services.GetRequiredService<IOptions<JsonOptions>>(), services.GetRequiredService<MarketProviderRegistry>(), services.GetRequiredService<IInstancesOf<IWorkspaceBackupSection>>());
     }
 

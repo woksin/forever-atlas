@@ -109,9 +109,7 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddContentForecastingFixtures();
     builder.Services.TryAddTransient<ICollectibleCatalogProvider, FixtureCollectibleCatalog>();
     builder.Services.TryAddTransient<ICollectionBlockSource, ManualBlockSource>();
-    builder.AddCratis(
-        configureArcBuilder: arcBuilder => arcBuilder.WithEntityFrameworkCore(options => options.ConnectionString =
-            builder.Configuration.GetConnectionString("Cratis")!));
+    builder.AddCratis();
 
     // Keep route skipping paired with CratisProxiesSegmentsToSkip in the project file.
     builder.Services.PostConfigure<ArcOptions>(o => o.GeneratedApis.SegmentsToSkipForRoute = "ForeverAtlas".Split('.').Length);
@@ -154,7 +152,7 @@ static async Task RunApplication(string[] commandLine)
     app.UseSwaggerUI();
 
     // Read the existing store before the HTTP listener, app workers and Chronicle artifact registration start.
-    var version = typeof(ForeverAtlasDbContext).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+    var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
     var backups = app.Services.GetRequiredService<WorkspaceBackups>();
     bool checkpoint;
     using (var startupBudget = new CancellationTokenSource(TimeSpan.FromSeconds(45)))

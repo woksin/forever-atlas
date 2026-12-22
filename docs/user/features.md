@@ -26,7 +26,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ![Progression](../screenshots/progression.png)
 
-**Progression** (`/progression`) has gear stat weights, upgrade goals and an observed-upgrade advisor, Pawn tag exchange, quests and attunements, reputation goals, a leveling route with a time-played and pace panel, and training needs.
+**Progression** (`/progression`) has gear stat weights, upgrade goals, an observed-upgrade advisor and a gear history that shows what changed between complete equipment readings, Pawn tag exchange, quests and attunements, reputation goals, a leveling route with a time-played and pace panel, and training needs.
 
 - **Level splits** (Progression, leveling, **Splits**): time per level for a character, compared with your best from retained observations, with a sum of best and possible saving. Italic times are estimates. Levels before you installed the addon are unknown.
 - **Live splits in game**: on level-up the addon prints the time the level took, once it has a played-time reading from this session. To compare against your best, generate the level-splits cache with the Connector (`write-level-splits`, see the [Connector guide](../integrations/connector.md#in-game-level-splits)). You can turn the line off in the addon settings.

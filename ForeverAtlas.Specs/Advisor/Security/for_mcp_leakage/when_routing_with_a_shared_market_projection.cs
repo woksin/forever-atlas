@@ -31,7 +31,7 @@ public class when_routing_with_a_shared_market_projection : given.two_workspaces
         Rows(new ItemPrice(MarketItemId.For(market, item), market, item, Canary, "Other", 100, 100, ItemPrice.MedianOfWindow,
             null, null, null, null, null, null, null, 1, "observed", _observedAt, _observedAt, new("auctionator-scan"), FactTypes.Observed, false, []));
 
-        var (status, route) = await ThroughBoundary(tools => tools.LoginRoute(CancellationToken.None, market.Value), db: Db, register: Register);
+        var (status, route) = await ThroughBoundary(tools => tools.LoginRoute(CancellationToken.None, market.Value), register: Register);
 
         Assert.Equal(200, status);
         var stop = Assert.Single(route.Stops.UntrustedObservations.Where(stop => stop.CharacterId == alt.Value));

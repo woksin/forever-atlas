@@ -36,6 +36,7 @@ using ForeverAtlas.Inventory.Storage.Capacity;
 using ForeverAtlas.Ledger;
 using ForeverAtlas.Ledger.Reconciliation;
 using ForeverAtlas.Ledger.Statement;
+using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.ItemCatalog;
 using ForeverAtlas.Inventory.ItemCatalog.Listing;
@@ -57,10 +58,10 @@ namespace ForeverAtlas.Workspaces.Workspace.Exporting;
 [Cratis.Arc.AspNetResult]
 [ExportAudienceAttribute(ExportAudience.Private)]
 public class WorkspaceExportController(
-    ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json, MarketProviderRegistry providers,
+    IReadModels readModels, TimeProvider clock, IOptions<JsonOptions> json, MarketProviderRegistry providers,
     IEventLog eventLog, IEventTypes eventTypes, IInstancesOf<IWorkspaceBackupSection> sections) : ControllerBase
 {
-    readonly WorkspaceExportReader _reader = new(db, readModels, clock, json.Value.JsonSerializerOptions, sections);
+    readonly WorkspaceExportReader _reader = new(readModels, clock, json.Value.JsonSerializerOptions, sections);
     readonly FarmSessionBackupReader _farmSessions = new(eventLog, eventTypes);
 
     [HttpGet]
@@ -122,7 +123,7 @@ public class WorkspaceExportController(
 /// Reads a workspace as the portable file describes it. The download writes it; merging a file into a workspace
 /// (ADR 0161) compares the file against it, so both see the workspace through one definition of its sections.
 /// </summary>
-internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModels readModels, TimeProvider clock, JsonSerializerOptions json, IInstancesOf<IWorkspaceBackupSection>? sections = null)
+internal sealed class WorkspaceExportReader(IReadModels readModels, TimeProvider clock, JsonSerializerOptions json, IInstancesOf<IWorkspaceBackupSection>? sections = null)
 {
     internal IWorkspaceBackupSection[] Sections => sections?.ToArray() ?? [];
 
@@ -143,8 +144,8 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
         if (workspace is null || await readModels.GetInstanceById<WorkspaceContents>(workspaceId).WaitAsync(cancellationToken) is not { IsDeleted: false })
             return WorkspaceExportRead.NotThere;
         var orderedSections = OrderedSections;
-        var characterIds = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
-            .Select(character => character.Id).ToArrayAsync(cancellationToken);
+        var characterIds = (await readModels.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == id).WaitAsync(cancellationToken))
+            .Select(character => character.Id).ToArray();
         var characters = new List<CharacterDetail>();
         foreach (var characterId in characterIds)
         {
@@ -254,8 +255,7 @@ internal sealed class WorkspaceExportReader(ForeverAtlasDbContext db, IReadModel
     {
         var orderedSections = OrderedSections;
         WorkspaceId id = workspaceId;
-        var characters = await db.CharacterDirectory.Where(character => character.WorkspaceId == id)
-            .Select(character => new { character.Id, character.RetiredAt }).ToArrayAsync(cancellationToken);
+        var characters = await readModels.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == id).WaitAsync(cancellationToken);
         var capture = new BackupCaptureContext(id, [.. characters.Select(character => new BackupCharacter(character.Id.Value, character.RetiredAt is not null))],
             characters.Select(character => character.Id.Value).ToHashSet(), audience, false, json);
         return await SectionLimits(orderedSections, capture, cancellationToken);
