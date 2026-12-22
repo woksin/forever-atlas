@@ -21,7 +21,7 @@ function GearReading({ reading, previous, names }: { reading: GearVersion; previ
     const changes = previous ? gearChanges(previous.slots, reading.slots) : [];
 
     return <>
-        {reading.level != null && <p className='gear-text'>{fill(text.level, { level: reading.level })}</p>}
+        <p className='gear-text'>{reading.level != null ? fill(text.level, { level: reading.level }) : text.levelUnknown}</p>
         <h3 className='gear-heading'>{text.equipped}</h3>
         {reading.slots.length > 0 ? <ul className='gear-list'>
             {reading.slots.map(({ slot, itemId, itemLevel }) => <li key={slot}>

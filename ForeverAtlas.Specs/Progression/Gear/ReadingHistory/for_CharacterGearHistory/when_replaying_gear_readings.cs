@@ -43,7 +43,19 @@ public class when_replaying_gear_readings
         var row = await Replay(Character(0, 32), Gear(0, 1), Gear(3, 1), Character(2, 35), Gear(2, 2), Gear(4, 3));
 
         row!.Versions.Select(version => version.Slots.Single().ItemId.Value).ShouldEqual([1, 3]);
-        row.Versions[^1].Level.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(0, true, 32)]
+    [InlineData(20, true, 32)]
+    [InlineData(-1, true, null)]
+    [InlineData(20, false, null)]
+    public async Task should_show_the_level_last_read_before_the_gear_in_the_same_import(int gearMinute, bool sameImport, int? level)
+    {
+        var gear = Gear(gearMinute, 1);
+        var row = await Replay(Character(0, 32), sameImport ? gear : gear with { ImportBatchId = ImportBatchId.New() });
+
+        row!.Versions.Single().Level.ShouldEqual(level);
     }
 
     [Fact]
