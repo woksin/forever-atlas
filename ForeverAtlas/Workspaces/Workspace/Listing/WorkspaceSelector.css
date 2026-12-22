@@ -7,7 +7,7 @@
 }
 
 .workspace-selector__status--error {
-    color: var(--cratis-danger-text);
+    color: var(--cratis-danger-background);
 }
 
 .workspace-selector {

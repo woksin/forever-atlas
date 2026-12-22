@@ -31,7 +31,7 @@
 .inventory-space-action { margin-bottom: 8px; }
 .inventory-secondary { color: var(--cratis-text-color-secondary); }
 .inventory-strong { font-weight: 600; }
-.inventory-warning { color: var(--cratis-warning-text); }
+.inventory-warning { color: var(--cratis-warning-background); }
 .inventory-caption { font-size: var(--cratis-font-size-xs); color: var(--cratis-text-color-secondary); }
 .inventory-caption--block { display: block; }
 .inventory-caption--plain { color: inherit; }

@@ -54,7 +54,7 @@
 }
 
 .drop-target-card__chip--obtained {
-    color: var(--cratis-success-text);
+    color: var(--cratis-success-background);
 }
 
 .drop-target-card__field {

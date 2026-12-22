@@ -186,7 +186,7 @@
 }
 
 .prices-warning {
-    color: var(--cratis-warning-text);
+    color: var(--cratis-warning-background);
 }
 
 .prices-screener__views {

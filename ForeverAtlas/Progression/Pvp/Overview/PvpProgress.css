@@ -28,7 +28,7 @@
 }
 
 .pvp-progress__caption--warning {
-    color: var(--cratis-warning-text);
+    color: var(--cratis-warning-background);
 }
 
 .pvp-progress__row--selected {
