@@ -38,7 +38,7 @@ const SelectedSplit = ({ ids, sample, run, onChange }: { ids: SplitIdentity; sam
     const runAndRefresh: RunSplitCommand = action => run(async () => {
         const outcome = await action();
         if (outcome.isSuccess) {
-            await Promise.all([refresh(), onChange()]);
+            await Promise.all([refresh(ids), onChange()]);
             setRevision(previous => previous + 1);
         }
         return outcome;
@@ -79,7 +79,7 @@ const SplitWorkspace = ({ workspaceId, demo }: { workspaceId: Guid; demo: boolea
         {error && <Message severity='error' text={error} />}
         {demo && <Message severity='info' text='Sample data · read-only split' />}
         <fieldset className='split-workspace' disabled={busy} aria-busy={busy} aria-label='Party loot splits'>
-            {!demo && <SplitForm workspaceId={workspaceId} run={run} onStarted={id => { choose(id); void refresh(); }} />}
+            {!demo && <SplitForm workspaceId={workspaceId} run={run} onStarted={id => { choose(id); void refresh({ workspaceId }); }} />}
             <QueryState isReady={rows.isReady} isPerforming={rows.isPerforming} hasData={rows.hasData} isAuthorized={rows.isAuthorized}
                 isSuccess={rows.isSuccess} isEmpty={rows.data.length === 0} emptyMessage='No splits in this workspace.'>
                 <ul className='split-list split-switcher'>{rows.data.map(row => <li key={String(row.id)}>
@@ -88,7 +88,7 @@ const SplitWorkspace = ({ workspaceId, demo }: { workspaceId: Guid; demo: boolea
                     </Button>
                 </li>)}</ul>
             </QueryState>
-            {active && <SelectedSplit key={String(active)} ids={{ workspaceId, splitId: active }} sample={demo} run={run} onChange={refresh} />}
+            {active && <SelectedSplit key={String(active)} ids={{ workspaceId, splitId: active }} sample={demo} run={run} onChange={() => refresh({ workspaceId })} />}
         </fieldset>
     </>;
 };

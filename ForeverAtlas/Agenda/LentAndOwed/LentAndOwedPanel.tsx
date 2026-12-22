@@ -43,7 +43,7 @@ export const LentAndOwedPanel = ({ workspaceId, now }: { workspaceId: Guid; now:
     const closed = result.data?.closed ?? [];
     const day = DateOnly.fromDate(now).toString();
     const expired = closed.some(entry => entry.closedAt != null && elapsedDays(now, entry.closedAt) >= 90);
-    useRefreshOn(`${day}:${expired}`, () => { if (result.isReady && result.isSuccess) void refresh(); });
+    useRefreshOn(`${day}:${expired}`, () => { if (result.isReady && result.isSuccess) void refresh({ workspaceId, timeZoneId }); });
 
     const run = async (execute: () => Promise<CommandOutcome>) => {
         if (busy) return;
@@ -54,7 +54,7 @@ export const LentAndOwedPanel = ({ workspaceId, now }: { workspaceId: Guid; now:
             if (!outcome.isSuccess) { setErrors(refusalMessages(outcome, text.failed)); return; }
             setEditor(undefined);
             setClosing(undefined);
-            await refresh();
+            await refresh({ workspaceId, timeZoneId });
         } catch {
             setErrors([text.failed]);
         } finally {

@@ -143,11 +143,12 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [invalidItem, setInvalidItem] = useState(false);
-    const [result, refetch] = ForItem.use({ workspaceId, itemId, raidId: raid });
+    const request = { workspaceId, itemId, raidId: raid };
+    const [result, refetch] = ForItem.use(request);
     const [importProfile, setImport, clearImport] = ImportCouncilProfile.use();
     const [forget, setForget] = ForgetCouncilProfiles.use();
     const board = result.isReady && result.hasData ? result.data : undefined;
-    const refresh = async () => { await refetch(); };
+    const refresh = async () => { await refetch(request); };
     const upload = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const form = event.currentTarget;
