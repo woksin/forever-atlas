@@ -20,13 +20,13 @@ public record PreviewAutoBiographerJourney(WorkspaceId WorkspaceId, CharacterId 
     [Unprotected("Preview appends nothing; import rereads the workspace, character and journey under Chronicle protection.")]
     public async Task<Result<AutoBiographerJourneyPreview, ValidationResult>> Provide(IReadModels readModels, CancellationToken cancellationToken)
     {
-        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value).WaitAsync(cancellationToken);
         if (workspace is not { IsDeleted: false, IsDemo: false })
         {
             return ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
         }
 
-        var character = await readModels.GetInstanceById<CharacterDetail>(CharacterId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var character = await readModels.GetInstanceById<CharacterDetail>(CharacterId.Value).WaitAsync(cancellationToken);
         if (character is not { IsDemo: false } || character.WorkspaceId != WorkspaceId)
         {
             return ValidationResult.Error("Choose a character in this workspace.", [nameof(CharacterId)]);
@@ -38,7 +38,7 @@ public record PreviewAutoBiographerJourney(WorkspaceId WorkspaceId, CharacterId 
             return result.GetError();
         }
 
-        var journey = await readModels.GetInstanceById<CharacterJourney>(CharacterId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var journey = await readModels.GetInstanceById<CharacterJourney>(CharacterId.Value).WaitAsync(cancellationToken);
         var known = journey?.Moments.Select(moment => moment.Key).ToHashSet(StringComparer.Ordinal) ?? [];
         var kinds = file.Moments.GroupBy(moment => moment.Kind).OrderBy(group => group.Key)
             .Select(group => new JourneyKindCount(group.Key, group.Count(), group.Count(moment => !known.Contains(moment.Key))))

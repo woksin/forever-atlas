@@ -20,7 +20,7 @@ public record PreviewSyndicatorInventory(WorkspaceId WorkspaceId, [property: Not
     [Unprotected("Preview appends nothing; import rereads the workspace and its characters under Chronicle protection.")]
     public async Task<Result<SyndicatorInventoryPreview, ValidationResult>> Provide(IReadModels readModels, CancellationToken cancellationToken)
     {
-        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value).WaitAsync(cancellationToken);
         if (workspace is not { IsDeleted: false, IsDemo: false })
         {
             return ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
