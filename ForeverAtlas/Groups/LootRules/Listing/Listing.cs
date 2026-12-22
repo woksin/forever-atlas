@@ -52,12 +52,12 @@ public record LootRulesPage(LootRulesVersion? ActiveRules, string? RulesText, Lo
                     LootReset.PerRaid => decision.RaidId == raid,
                     _ => false,
                 })))).Where(row => row.Wins > 0 || row.PlusOne > 0).OrderByDescending(row => row.Wins).ThenBy(row => row.Label, StringComparer.OrdinalIgnoreCase);
-        return new(active, active is null ? null : LootRulesCard.Copy(active.Terms), book?.Versions ?? [], [.. awards.Select(decision =>
-        {
-            var note = notes.GetValueOrDefault(decision.EditId);
-            return new LootDecisionRow(decision, note?.RaidLabel, note?.Reason);
-        })], members, [.. wins]);
+        return new(active, active is null ? null : LootRulesCard.Copy(active.Terms), book?.Versions ?? [],
+            [.. awards.Select(decision => AwardRow(decision, notes.GetValueOrDefault(decision.EditId)))], members, [.. wins]);
     }
+
+    static LootDecisionRow AwardRow(LootDecision decision, PrivateLootNote? note) =>
+        new(decision, decision.Instance ?? note?.RaidLabel, note?.Reason);
 }
 
 // Shareable: intentionally accepts only typed rules. Agreement metadata, IDs and all private text are outside this boundary.

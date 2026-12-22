@@ -6,13 +6,16 @@ internal sealed class LootAddonRoster(IEnumerable<LootAddonCharacter> characters
     readonly IReadOnlyDictionary<string, CharacterId> _qualified = Unique(characters.Where(character => !character.IsLinked), QualifiedName);
     readonly IReadOnlyDictionary<string, CharacterId> _short = Unique(characters, character => character.Name);
 
-    internal CharacterId? QualifiedOwner(string? name, string? fallbackRealm = null)
+    internal CharacterId? QualifiedOwner(string? name, string? fallbackRealm = null) =>
+        QualifiedKey(name, fallbackRealm) is { } key ? _qualified.GetValueOrDefault(key) : null;
+
+    internal static string? QualifiedKey(string? name, string? fallbackRealm = null)
     {
         if (name is not { Length: > 0 and <= 160 }) return null;
         var separator = name.IndexOf('-');
         if (separator == 0) return null;
         var (shortName, realm) = separator < 0 ? (name, fallbackRealm) : (name[..separator], name[(separator + 1)..]);
-        return QualifiedName(shortName, realm) is { } key ? _qualified.GetValueOrDefault(key) : null;
+        return QualifiedName(shortName, realm);
     }
 
     internal CharacterId? ReserveOwner(string? name) => name is { Length: > 0 and <= 160 } && !name.Contains('-')

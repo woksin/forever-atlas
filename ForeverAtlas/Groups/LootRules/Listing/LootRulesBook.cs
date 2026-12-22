@@ -1,5 +1,6 @@
 using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Groups.LootRules.Agreeing;
+using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
 using ForeverAtlas.Groups.LootRules.Decisions.Revising;
 using ForeverAtlas.Groups.LootRules.Decisions.Voiding;
@@ -11,11 +12,15 @@ using ForeverAtlas.Workspaces.Workspace.Deletion;
 namespace ForeverAtlas.Groups.LootRules.Listing;
 
 public record LootRulesVersion(LootRulesVersionId Id, DateTimeOffset AgreedAt, DateTimeOffset? RetiredAt, GroupMemberId[] AgreedBy, LootRulesTerms Terms);
-public record LootDecision(LootDecisionId Id, LootRulesVersionId VersionId, LootRaidId RaidId, Guid EditId, LootAward Award);
+public record LootDecision(LootDecisionId Id, LootRulesVersionId? VersionId, LootRaidId RaidId, Guid EditId, LootAward Award,
+    LootAwardSource? Source = null, string? Instance = null);
 
 [ReadModel]
 public record LootRulesBook(WorkspaceId Id, LootRulesVersion[] Versions, LootDecision[] Decisions)
 {
+    // Keep import identities even after a void. Old read models have no import receipts.
+    public LootDecisionId[]? ImportedIds { get; init; }
+
     internal LootRulesVersion? InForce(DateTimeOffset at)
     {
         var latest = Versions.LastOrDefault(version => version.AgreedAt <= at);
@@ -23,7 +28,10 @@ public record LootRulesBook(WorkspaceId Id, LootRulesVersion[] Versions, LootDec
     }
 
     public static LootRulesBook Reduce(LootRulesAgreed agreed, LootRulesBook? current) =>
-        new(agreed.WorkspaceId, [.. current?.Versions ?? [], new(agreed.VersionId, agreed.AgreedAt, null, agreed.AgreedBy, agreed.Terms)], current?.Decisions ?? []);
+        (current ?? new LootRulesBook(agreed.WorkspaceId, [], [])) with
+        {
+            Versions = [.. current?.Versions ?? [], new(agreed.VersionId, agreed.AgreedAt, null, agreed.AgreedBy, agreed.Terms)]
+        };
 
     public static LootRulesBook? Reduce(LootRulesRetired retired, LootRulesBook? current) => current is null ? null : current with
     {
@@ -34,6 +42,18 @@ public record LootRulesBook(WorkspaceId Id, LootRulesVersion[] Versions, LootDec
     {
         Decisions = [.. current.Decisions, recorded.Decision],
     };
+
+    public static LootRulesBook Reduce(LootDecisionsImported imported, LootRulesBook? current)
+    {
+        var book = current ?? new LootRulesBook(imported.WorkspaceId, [], []);
+        var seen = (book.ImportedIds ?? []).ToHashSet();
+        var fresh = imported.Awards.Where(award => seen.Add(award.Id)).ToArray();
+        return book with
+        {
+            Decisions = [.. book.Decisions, .. fresh.Select(award => award.ToDecision())],
+            ImportedIds = [.. book.ImportedIds ?? [], .. fresh.Select(award => award.Id)]
+        };
+    }
 
     public static LootRulesBook? Reduce(LootDecisionRevised revised, LootRulesBook? current) => current is null ? null : current with
     {

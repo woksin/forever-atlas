@@ -57,17 +57,35 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
             .Select(file => Guid.TryParseExact(file, "D", out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty)
         : [];
 
-    internal GroupMemberRow[] Read(Guid workspace)
+    internal GroupMemberRow[] Read(Guid workspace, bool includeRetired = true)
     {
         using var db = Open(workspace, SqliteOpenMode.ReadOnly);
         if (db is null) return [];
+        // Read-only opens cannot migrate a pre-retirement database. Use one snapshot for the schema check and rows.
+        using var snapshot = includeRetired ? null : db.BeginTransaction(deferred: true);
+        var excludeRetired = snapshot is not null && HasRetiredTable(db, snapshot);
         using var command = db.CreateCommand();
-        command.CommandText = "SELECT Id, Label, LastUsed FROM Members ORDER BY Label COLLATE NOCASE, Id LIMIT $limit";
+        command.Transaction = snapshot;
+        command.CommandText = !excludeRetired
+            ? "SELECT Id, Label, LastUsed FROM Members ORDER BY Label COLLATE NOCASE, Id LIMIT $limit"
+            : """
+                SELECT Id, Label, LastUsed FROM Members
+                WHERE NOT EXISTS (SELECT 1 FROM Retired WHERE Retired.Id = Members.Id)
+                ORDER BY Label COLLATE NOCASE, Id LIMIT $limit
+                """;
         Bind(command, ("$limit", MaxMembers));
         using var reader = command.ExecuteReader();
         var rows = new List<GroupMemberRow>();
         while (reader.Read()) rows.Add(new(new(Guid.Parse(reader.GetString(0))), reader.GetString(1), reader.GetInt64(2)));
         return [.. rows];
+    }
+
+    static bool HasRetiredTable(SqliteConnection db, SqliteTransaction snapshot)
+    {
+        using var command = db.CreateCommand();
+        command.Transaction = snapshot;
+        command.CommandText = "SELECT 1 FROM main.sqlite_schema WHERE type IN ('table', 'view') AND name = 'Retired' COLLATE NOCASE";
+        return command.ExecuteScalar() is not null;
     }
 
     /// <summary>Resolves labels for opaque ids. A member that was forgotten or pruned reads as "Forgotten member".</summary>

@@ -104,7 +104,8 @@ internal static class ImportUploadBoundary
     static int? FileBytes(string? path) => path switch
     {
         "/api/farming/routes/previewing-file" or "/api/farming/routes/importing-file" => FarmRouteFile.MaxBytes,
-        "/api/accounts/import/loot-addons/previewing" or "/api/accounts/import/loot-addons/importing" => LootAddonFile.MaxBytes,
+        "/api/accounts/import/loot-addons/previewing" or "/api/accounts/import/loot-addons/importing" or
+        "/api/groups/loot-rules/decisions/previewing-import" or "/api/groups/loot-rules/decisions/importing" => LootAddonFile.MaxBytes,
         "/api/accounts/import/journalator/previewing" or "/api/accounts/import/journalator/importing" => JournalatorFile.MaxInputBytes,
         "/api/accounts/import/data-store/previewing" or "/api/accounts/import/data-store/importing" => DataStoreFiles.MaxBytes,
         "/api/accounts/import/all-the-things/previewing" or "/api/accounts/import/all-the-things/importing" => AllTheThingsFile.MaxBytes,

@@ -26,6 +26,7 @@ public record ReviseLootDecision(WorkspaceId WorkspaceId, LootDecisionId Decisio
     {
         if (!LootRulesInput.Active(workspace, WorkspaceId)) return LootRulesInput.Inactive();
         if (book?.Decisions.FirstOrDefault(decision => decision.Id == DecisionId) is not { } previous) return LootRulesInput.MissingDecision();
+        if (previous.Source is not null) return ValidationResult.Error("Imported awards can be voided but not revised.", [nameof(DecisionId)]);
         if (LootDecisionInput.Check(book, Award, clock, out var rules) is { } refusal) return refusal;
         if (!LootRulesPrivate.KnownMembers(members, WorkspaceId, Award.Candidates.Except(previous.Award.Candidates)))
             return ValidationResult.Error("Choose candidates from this workspace.", [nameof(Award)]);

@@ -5,6 +5,7 @@ using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.LootRules.Agreeing;
 using ForeverAtlas.Groups.LootRules.Backup;
+using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
 using ForeverAtlas.Groups.LootRules.Decisions.Revising;
 using ForeverAtlas.Groups.LootRules.Decisions.Voiding;
@@ -45,6 +46,28 @@ public class when_restoring_history : Specification
         award.Decision.Award.Winner.ShouldEqual(Assert.Single(agreed.AgreedBy));
         award.Decision.Award.Winner.ShouldNotEqual(member);
         award.Decision.Award.ItemId.ShouldEqual(decision.Award.ItemId);
+    }
+
+    [Fact]
+    public void should_restore_an_imported_award_without_agreed_rules_or_reattaching_the_member()
+    {
+        var workspace = WorkspaceId.New();
+        var award = new ImportedLootAward(new(Guid.NewGuid()), null, new(Guid.NewGuid()), 19019, new(2026, 12, 9),
+            new(Guid.NewGuid()), LootAwardSource.RCLootCouncil, "Molten Core");
+        var book = LootRulesBook.Reduce(new LootDecisionsImported(workspace, [award]), null);
+        var exported = JsonSerializer.SerializeToElement(LootRulesBackup.From(book), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var section = new LootRulesSection(Substitute.For<IReadModels>());
+        var target = WorkspaceId.New();
+
+        var restored = section.Restore(exported, new() { Workspace = target, Character = _ => null });
+
+        var batch = Assert.IsType<LootDecisionsImported>(Assert.Single(restored.Events).Event);
+        var restoredAward = Assert.Single(batch.Awards);
+        batch.WorkspaceId.ShouldEqual(target);
+        restoredAward.Winner.ShouldNotEqual(award.Winner);
+        restoredAward.VersionId.ShouldBeNull();
+        (restoredAward.ItemId, restoredAward.Date, restoredAward.Source, restoredAward.Instance)
+            .ShouldEqual((award.ItemId, award.Date, award.Source, award.Instance));
     }
 
     [Theory]
