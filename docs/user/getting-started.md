@@ -20,7 +20,11 @@ corepack enable
 dotnet run --project ForeverAtlas.Composition
 ```
 
-Open `http://localhost:5000`. Build the frontend first: `dotnet run` does not build it. The terminal also prints a link to the Aspire dashboard with logs and traces. Data is kept in `chronicle-data/` beside the solution. The app host uses the Chronicle development container, so run it on a machine you trust.
+Open `http://localhost:5000`. Build the frontend first: `dotnet run` does not build it. The terminal also prints a link to the Aspire dashboard with logs and traces.
+
+Your data is in two places: Chronicle's databases are in a Docker volume named after this checkout, and `chronicle-data/` holds the app's own files. Back up both, and avoid `docker volume prune -a`, which can delete the volume. If startup finds an older database, it stops and tells you how to move it; see [earlier data in the source run](../operations/troubleshooting.md#earlier-data-in-the-source-run).
+
+The app host uses the Chronicle development container, so run it on a machine you trust.
 
 Working on the frontend? `yarn dev` in `ForeverAtlas/` serves it with hot reload on port 9000.
 

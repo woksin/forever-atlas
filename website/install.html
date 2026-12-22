@@ -35,7 +35,8 @@ corepack enable
 (cd ForeverAtlas &amp;&amp; yarn install --immutable &amp;&amp; yarn build)
 dotnet run --project ForeverAtlas.Composition</code></pre>
             <p>Open <code>http://localhost:5000</code>, go to <strong>Settings</strong> and select <strong>Load demo workspace</strong>. Do not skip <code>yarn build</code>: a fresh clone has no built web app. The terminal also prints a link to the Aspire dashboard with logs and traces.</p>
-            <p>Data is kept in <code>chronicle-data/</code> beside the solution. The app host uses the Chronicle development container, so run it on a machine you trust. If the local HTTPS certificate isn't trusted, follow the .NET development certificate setup for your platform.</p>
+            <p>Your data is in two places: Chronicle's databases are in a Docker volume named after this checkout, and <code>chronicle-data/</code> holds the app's own files. Back up both, and avoid <code>docker volume prune -a</code>, which can delete the volume. If startup finds an older database, follow the <a href="https://github.com/woksin/forever-atlas/blob/main/docs/operations/troubleshooting.md#earlier-data-in-the-source-run">instructions for moving it</a>.</p>
+            <p>The app host uses the Chronicle development container, so run it on a machine you trust. If the local HTTPS certificate isn't trusted, follow the .NET development certificate setup for your platform.</p>
         </section>
         <section id="self-host">
             <h2>Self-hosted Compose bundle (Linux x64)</h2>

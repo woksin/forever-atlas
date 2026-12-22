@@ -90,7 +90,9 @@ dotnet run --project ForeverAtlas.Composition
 
 Open `http://localhost:5000`, go to **Settings** and select **Load demo workspace**. The terminal also prints a link to the Aspire dashboard with logs and traces.
 
-Data is kept in `chronicle-data/` beside the solution. The app host uses the Chronicle development container, so run it on a machine you trust. If the local HTTPS certificate isn't trusted, follow the .NET development certificate setup for your platform.
+Your data is in two places: Chronicle's databases are in a Docker volume named after this checkout, and `chronicle-data/` holds the app's own files. Back up both, and avoid `docker volume prune -a`, which can delete the volume. If you ran an earlier version from source, see [earlier data in the source run](docs/operations/troubleshooting.md#earlier-data-in-the-source-run).
+
+The app host uses the Chronicle development container, so run it on a machine you trust. If the local HTTPS certificate isn't trusted, follow the .NET development certificate setup for your platform.
 
 ## Use it with your characters
 
