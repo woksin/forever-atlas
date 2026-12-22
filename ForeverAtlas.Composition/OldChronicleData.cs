@@ -14,7 +14,7 @@ internal static class OldChronicleData
             : $"""
               Forever Atlas now keeps Chronicle's data in the Docker volume `{volume}`. Your earlier data is in `{dataFolder}` and has not been changed.
               To keep it: make sure the app is stopped, then run (only into an empty volume)
-              docker run --rm -v "{dataFolder}":/from:ro -v {volume}:/to busybox sh -c 'cp /from/chronicle*.db* /to/'
+              docker run --rm -v "{dataFolder}":/from:ro -v {volume}:/to busybox sh -ec 'for db in /from/chronicle*.db; do cp "$db" /to/; if [ -f "$db-wal" ]; then cp "$db-wal" /to/; fi; done'
               To start empty instead, skip that command.
               Then create the file `{Path.Combine(dataFolder, ChoiceFile)}` and start again.
               """;

@@ -24,8 +24,10 @@ The source run (`dotnet run --project ForeverAtlas.Composition`) keeps Chronicle
 To keep the data, make sure the app and its Chronicle container are stopped, then copy into the volume named in the message. Copy only into an empty volume:
 
 ```bash
-docker run --rm -v "<data folder>":/from:ro -v <volume>:/to busybox sh -c 'cp /from/chronicle*.db* /to/'
+docker run --rm -v "<data folder>":/from:ro -v <volume>:/to busybox sh -ec 'for db in /from/chronicle*.db; do cp "$db" /to/; if [ -f "$db-wal" ]; then cp "$db-wal" /to/; fi; done'
 ```
+
+The command copies each database and its write-ahead log (`-wal`) if present. SQLite rebuilds the shared-memory files (`-shm`).
 
 To start empty, skip the command. In both cases, then create the file `.chronicle-store-choice` in the data folder and start again. Keep the earlier files until you have checked the result.
 
