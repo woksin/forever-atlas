@@ -6,8 +6,11 @@ import { refusalMessages, type CommandOutcome } from '../../Design/Commands/comm
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
 import { ShareableTextPreview } from '../../Exporting/ExportNotice';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { PrivatePageQueryState, usePrivatePageAnswer } from '../../Workspaces/PrivatePages/usePrivatePageAnswer';
+import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { TradeWindowHintLabel } from '../TradeWindows/TradeWindowHintLabel';
 import { useTradeWindowHints } from '../TradeWindows/useTradeWindowHints';
@@ -236,7 +239,9 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [status, setStatus] = useState('');
     const [busy, setBusy] = useState(false);
     const request = { workspaceId, raidId: Guid.parse(raid) };
-    const [result, refresh] = ForLootRules.use(request);
+    const [current, refresh] = ForLootRules.use(request);
+    const { answer: result, rereadFailed } = usePrivatePageAnswer(current, String(workspaceId), raid);
+    useRefreshOn(usePrivatePagesChangeToken(workspaceId), () => { void refresh(request); }, true);
     const [retire, setRetire] = RetireLootRules.use();
     const [voidAward, setVoid] = VoidLootDecision.use();
     const page = result.isReady && result.hasData ? result.data : undefined;
@@ -259,7 +264,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         try { await navigator.clipboard.writeText(rules); setStatus(text.copied); }
         catch { setStatus(text.copyFailed); }
     };
-    return <QueryState {...result} hasData={result.hasData} isEmpty={!page} emptyMessage={text.workspace}>{page && <>
+    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData} isEmpty={!page} emptyMessage={text.workspace}>{page && <>
         {message && <p role='alert'>{message}</p>}
         <RulesCard rulesText={page.rulesText} status={status} copy={copy} editDisabled={busy || !!editing} edit={() => setEditing('rules')} />
         <fieldset disabled={busy} className='agenda-stack groups-fieldset'>
@@ -287,7 +292,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
                 voidAward={() => { setVoid({ workspaceId, decisionId: row.decision.id }); void run(() => voidAward.execute()); }} />)}
             {awards.length === 0 && <p>{text.empty}</p>}
         </fieldset>
-    </>}</QueryState>;
+    </>}</PrivatePageQueryState>;
 };
 
 export const LootRulesPanel = () => {
@@ -299,9 +304,14 @@ export const LootRulesPanel = () => {
     </div>;
 };
 
-export const CouncilDecisionEditor = ({ workspaceId, itemId, memberIds, raidId, close }: CouncilPrefill & { workspaceId: Guid; close: () => void }) => {
+export const CouncilDecisionEditor = ({ workspaceId, itemId, memberIds, raidId, close, changeToken }: CouncilPrefill & {
+    workspaceId: Guid; close: () => void; changeToken?: string;
+}) => {
     const text = useTranslation(lootRulesText);
-    const [result] = ForLootRules.use({ workspaceId, raidId });
+    const request = { workspaceId, raidId };
+    const [current, refresh] = ForLootRules.use(request);
+    const { answer: result, rereadFailed } = usePrivatePageAnswer(current, String(workspaceId), String(raidId), itemId);
+    useRefreshOn(changeToken, () => { void refresh(request); }, true);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const page = result.hasData ? result.data : undefined;
@@ -316,10 +326,10 @@ export const CouncilDecisionEditor = ({ workspaceId, itemId, memberIds, raidId, 
         finally { setBusy(false); }
         return false;
     };
-    return <QueryState {...result} hasData={result.hasData} isEmpty={!page?.activeRules} emptyMessage={text.inactive}>
+    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData} isEmpty={!page?.activeRules} emptyMessage={text.inactive}>
         {page?.activeRules && <fieldset disabled={busy} className='agenda-stack groups-fieldset'>
             {error && <p role='alert'>{error}</p>}
             <AwardEditor workspaceId={workspaceId} page={page} prefill={{ itemId, memberIds, raidId }} run={run} close={close} />
         </fieldset>}
-    </QueryState>;
+    </PrivatePageQueryState>;
 };

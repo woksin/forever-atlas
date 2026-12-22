@@ -7,8 +7,11 @@ import { Guid } from '@cratis/fundamentals';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { GearTargetHorizon } from '../../Progression/Gear/Targets/GearTargetHorizon';
+import { PrivatePageQueryState, usePrivatePageAnswer } from '../../Workspaces/PrivatePages/usePrivatePageAnswer';
+import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CouncilDecisionEditor } from '../LootRules/LootRulesPanel';
 import { LootClause } from '../LootRules/LootClause';
@@ -119,7 +122,9 @@ const CandidateRow = ({ row, children }: { row: CouncilCandidate; children?: Rea
     </tr>;
 };
 
-const ItemBoard = ({ board, workspaceId, refresh }: { board: CouncilBoard; workspaceId: Guid; refresh: () => Promise<void> }) => {
+const ItemBoard = ({ board, workspaceId, refresh, changeToken }: {
+    board: CouncilBoard; workspaceId: Guid; refresh: () => Promise<void>; changeToken?: string;
+}) => {
     const text = useTranslation(councilText);
     const [inputs, setInputs] = useState<CouncilInputs>({});
     const [excluded, setExcluded] = useState<Record<string, boolean>>({});
@@ -152,7 +157,7 @@ const ItemBoard = ({ board, workspaceId, refresh }: { board: CouncilBoard; works
         {selected.length > 40 && <p role='status'>{text.tooMany}</p>}
         {board.rules && <div><Button variant='solid' disabled={record || selected.length === 0 || selected.length > 40} onClick={() => setRecord(true)}>{text.record}</Button></div>}
         {record && <CouncilDecisionEditor workspaceId={workspaceId} itemId={board.itemId} memberIds={selected} raidId={board.raidId}
-            close={() => { setRecord(false); void refresh(); }} />}
+            changeToken={changeToken} close={() => { setRecord(false); void refresh(); }} />}
     </div>;
 };
 
@@ -167,11 +172,14 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [error, setError] = useState('');
     const [invalidItem, setInvalidItem] = useState(false);
     const request = { workspaceId, itemId, raidId: raid };
-    const [result, refetch] = ForItem.use(request);
+    const [current, refetch] = ForItem.use(request);
+    const { answer: result, rereadFailed } = usePrivatePageAnswer(current, String(workspaceId), itemId, String(raid));
     const [importProfile, setImport, clearImport] = ImportCouncilProfile.use();
     const [forget, setForget] = ForgetCouncilProfiles.use();
     const board = result.isReady && result.hasData ? result.data : undefined;
     const refresh = async () => { await refetch(request); };
+    const changeToken = usePrivatePagesChangeToken(workspaceId);
+    useRefreshOn(changeToken, () => { void refresh(); }, true);
     const upload = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const form = event.currentTarget;
@@ -202,7 +210,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         } catch { setError(text.failed); return false; }
         finally { setBusy(false); }
     };
-    return <QueryState {...result} hasData={result.hasData} isEmpty={!board} emptyMessage={text.workspace}>{board && <>
+    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData} isEmpty={!board} emptyMessage={text.workspace}>{board && <>
         {error && <p role='alert'>{error}</p>}
         <Surface className='agenda-panel agenda-panel--loose'>
             <form onSubmit={event => void upload(event)}><fieldset disabled={busy} className='agenda-stack groups-fieldset'>
@@ -234,8 +242,8 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         {board.rules?.reset === LootReset.perRaid && board.raids.length > 0 && <LabeledDropdown label={text.raid} value={raid.toString()} className='agenda-start' width='240px'
             onChange={value => setRaid(Guid.parse(value))} options={[{ value: defaultRaid.toString(), label: text.latest },
                 ...board.raids.map(row => ({ value: row.id.toString(), label: new Date(row.lastAward).toLocaleString() }))]} />}
-        {itemId !== 0 && board.itemId === itemId && <ItemBoard key={itemId} board={board} workspaceId={workspaceId} refresh={refresh} />}
-    </>}</QueryState>;
+        {itemId !== 0 && board.itemId === itemId && <ItemBoard key={itemId} board={board} workspaceId={workspaceId} refresh={refresh} changeToken={changeToken} />}
+    </>}</PrivatePageQueryState>;
 };
 
 export const CouncilBoardPanel = () => {
