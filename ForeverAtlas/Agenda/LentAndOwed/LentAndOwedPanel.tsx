@@ -8,6 +8,7 @@ import { refusalMessages, type CommandOutcome } from '../../Design/Commands/comm
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
+import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { CloseLentAndOwed } from './Closing/Closing';
 import { LentAndOwedInWorkspace } from './Listing/Listing';
 import type { LentAndOwedEntry } from './Listing/LentAndOwedEntry';
@@ -28,6 +29,7 @@ export const LentAndOwedPanel = ({ workspaceId, now }: { workspaceId: Guid; now:
     const text = useTranslation(lentAndOwedText);
     const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const [result, refresh] = LentAndOwedInWorkspace.use({ workspaceId, timeZoneId });
+    useRefreshOn(usePrivatePagesChangeToken(workspaceId), () => { void refresh({ workspaceId, timeZoneId }); }, true);
     const [record, setRecord] = RecordLentAndOwed.use();
     const [revise, setRevise] = ReviseLentAndOwed.use();
     const [close, setClose] = CloseLentAndOwed.use();

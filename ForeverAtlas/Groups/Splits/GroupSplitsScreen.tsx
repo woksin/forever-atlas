@@ -6,6 +6,8 @@ import { Message } from '@cratis/components/Display';
 import type { Guid } from '@cratis/fundamentals';
 import { refusalMessages } from '../../Design/Commands/commandFeedback';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
+import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { SplitCosts } from './Costs/SplitCosts';
 import { CandidatesForSplit } from './Linking/SplitCandidates';
@@ -22,9 +24,10 @@ import { splitText } from './splitText';
 import '../../Agenda/agenda.css';
 import './GroupSplitsScreen.css';
 
-const SplitEditing = (props: SplitSectionProps) => {
+const SplitEditing = ({ changeToken, ...props }: SplitSectionProps & { changeToken?: string }) => {
     const text = useTranslation(splitText);
-    const [candidates] = CandidatesForSplit.use(props.ids);
+    const [candidates, refresh] = CandidatesForSplit.use(props.ids);
+    useRefreshOn(changeToken, () => { void refresh(props.ids); }, true);
     const { loot = [], sales = [], expired = [], vendors = [] } = candidates.data;
     return <>
         <SplitRules {...props} />
@@ -36,9 +39,12 @@ const SplitEditing = (props: SplitSectionProps) => {
     </>;
 };
 
-const SelectedSplit = ({ ids, sample, run, onChange }: { ids: SplitIdentity; sample: boolean; run: RunSplitCommand; onChange: () => Promise<unknown> }) => {
+const SelectedSplit = ({ ids, sample, run, onChange, changeToken }: {
+    ids: SplitIdentity; sample: boolean; run: RunSplitCommand; onChange: () => Promise<unknown>; changeToken?: string;
+}) => {
     const text = useTranslation(splitText);
     const [details, refresh] = DetailsForSplit.use(ids);
+    useRefreshOn(changeToken, () => { void refresh(ids); }, true);
     const [revision, setRevision] = useState(0);
     const runAndRefresh: RunSplitCommand = action => run(async () => {
         const outcome = await action();
@@ -57,7 +63,7 @@ const SelectedSplit = ({ ids, sample, run, onChange }: { ids: SplitIdentity; sam
             <h2 className='agenda-heading'>{loaded.instance} · {loaded.date}</h2>
             {!sample && locked && <p>{loaded.closedAt ? text.closedHint : text.sentHint}</p>}
             <SplitStatement {...props} sample={sample} />
-            {!sample && !locked && <SplitEditing key={revision} {...props} />}
+            {!sample && !locked && <SplitEditing key={revision} {...props} changeToken={changeToken} />}
         </>}
     </QueryState>;
 };
@@ -65,6 +71,8 @@ const SelectedSplit = ({ ids, sample, run, onChange }: { ids: SplitIdentity; sam
 const SplitWorkspace = ({ workspaceId, demo }: { workspaceId: Guid; demo: boolean }) => {
     const text = useTranslation(splitText);
     const [rows, refresh] = SplitsInWorkspace.use({ workspaceId });
+    const changeToken = usePrivatePagesChangeToken(workspaceId);
+    useRefreshOn(changeToken, () => { void refresh({ workspaceId }); }, true);
     const [selected, choose] = useState<Guid>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
@@ -94,7 +102,8 @@ const SplitWorkspace = ({ workspaceId, demo }: { workspaceId: Guid; demo: boolea
                     </Button>
                 </li>)}</ul>
             </QueryState>
-            {active && <SelectedSplit key={String(active)} ids={{ workspaceId, splitId: active }} sample={demo} run={run} onChange={() => refresh({ workspaceId })} />}
+            {active && <SelectedSplit key={String(active)} ids={{ workspaceId, splitId: active }} sample={demo} run={run}
+                onChange={() => refresh({ workspaceId })} changeToken={changeToken} />}
         </fieldset>
     </>;
 };

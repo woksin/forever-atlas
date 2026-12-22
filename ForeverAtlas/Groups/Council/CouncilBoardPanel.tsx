@@ -7,8 +7,10 @@ import { Guid } from '@cratis/fundamentals';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { GearTargetHorizon } from '../../Progression/Gear/Targets/GearTargetHorizon';
+import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CouncilDecisionEditor } from '../LootRules/LootRulesPanel';
 import { LootClause } from '../LootRules/LootClause';
@@ -172,6 +174,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [forget, setForget] = ForgetCouncilProfiles.use();
     const board = result.isReady && result.hasData ? result.data : undefined;
     const refresh = async () => { await refetch(request); };
+    useRefreshOn(usePrivatePagesChangeToken(workspaceId), () => { void refresh(); }, true);
     const upload = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
         const form = event.currentTarget;

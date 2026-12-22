@@ -6,8 +6,10 @@ import { refusalMessages, type CommandOutcome } from '../../Design/Commands/comm
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
 import { ShareableTextPreview } from '../../Exporting/ExportNotice';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { TradeWindowHintLabel } from '../TradeWindows/TradeWindowHintLabel';
 import { useTradeWindowHints } from '../TradeWindows/useTradeWindowHints';
@@ -237,6 +239,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [busy, setBusy] = useState(false);
     const request = { workspaceId, raidId: Guid.parse(raid) };
     const [result, refresh] = ForLootRules.use(request);
+    useRefreshOn(usePrivatePagesChangeToken(workspaceId), () => { void refresh(request); }, true);
     const [retire, setRetire] = RetireLootRules.use();
     const [voidAward, setVoid] = VoidLootDecision.use();
     const page = result.isReady && result.hasData ? result.data : undefined;

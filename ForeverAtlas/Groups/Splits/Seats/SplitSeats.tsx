@@ -15,7 +15,8 @@ import '../../../Agenda/agenda.css';
 const Minutes = ({ seat, ids, run }: Pick<SplitSectionProps, 'ids' | 'run'> & { seat: SplitSeat }) => {
     const text = useTranslation(splitText);
     const format = useMessageFormat();
-    const [minutes, setMinutes] = useState(String(seat.minutes));
+    const [draft, setMinutes] = useState<string>();
+    const minutes = draft ?? String(seat.minutes);
     const [record] = RecordGroupSplitSeatTime.use();
     return <>
         <LabeledTextInput label={format.fill(text.minutes, { seat: seat.number })} value={minutes} onChange={setMinutes} inputMode='numeric' />
@@ -44,7 +45,7 @@ export const SplitSeats = ({ details, ids, run }: SplitSectionProps) => {
                         Object.assign(assign, { ...ids, seat: seat.number, memberId: value ? Guid.parse(value) : undefined });
                         return assign.execute();
                     }); }} />
-                <Minutes key={seat.minutes} seat={seat} ids={ids} run={run} />
+                <Minutes seat={seat} ids={ids} run={run} />
             </li>;
         })}</ul>
     </Surface>;

@@ -8,6 +8,7 @@ import { refusalMessages, type CommandOutcome } from '../../Design/Commands/comm
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { AddRunSlot } from './AddingSlot/AddingSlot';
 import { RunRosterInWorkspace } from './Listing/Listing';
 import type { RunSheet, RunSlot } from './Listing/RunRosterBook';
@@ -32,6 +33,7 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
     const { roles, statuses } = useSlotChoices();
     const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const [result, refresh] = RunRosterInWorkspace.use({ workspaceId, timeZoneId });
+    useRefreshOn(usePrivatePagesChangeToken(workspaceId), () => { void refresh({ workspaceId, timeZoneId }); }, true);
     const [plan, setPlan] = PlanRun.use();
     const [revise, setRevise] = ReviseRun.use();
     const [remove, setRemove] = RemoveRun.use();
