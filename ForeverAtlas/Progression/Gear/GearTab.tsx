@@ -4,7 +4,7 @@
 import { useCallback, useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
-import { Button, NumberInput, TextInput } from '@cratis/components/Common';
+import { Button, NumberInput, Tabs, TextInput } from '@cratis/components/Common';
 import { Tag } from '@cratis/components/Display';
 import { Dropdown } from '@cratis/components/Dropdown';
 import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
@@ -27,6 +27,8 @@ import { CommandRunViewModel } from '../CommandRunViewModel';
 import { progressionText } from '../progressionText';
 import { gearText, GearText } from './gearText';
 import { NativeCardTable } from '../../Design/NativeCardTable';
+import { GearHistoryView } from './ReadingHistory/GearHistoryView';
+import { gearHistoryText } from './ReadingHistory/gearHistoryText';
 import './Gear.css';
 
 type Upgrades = NonNullable<ReturnType<typeof UpgradesForCharacter.use>[0]['data']>;
@@ -195,8 +197,19 @@ const WeightEditor = withViewModel<CommandRunViewModel, { workspaceId: Guid }>(C
     );
 });
 
+type GearTabProps = { characterId: Guid; workspaceId: Guid };
+
+export function GearTab(props: GearTabProps) {
+    const text = useTranslation(gearHistoryText);
+    const [view, setView] = useState('overview');
+    return <Tabs aria-label={text.views} value={view} onChange={setView} tabs={[
+        { id: 'overview', label: text.overview, content: <GearOverview {...props} /> },
+        { id: 'history', label: text.history, content: view === 'history' ? <GearHistoryView {...props} /> : null },
+    ]} />;
+}
+
 /** Slots, build selector, weights and the upgrade table of one character. */
-export const GearTab = withViewModel<CommandRunViewModel, { characterId: Guid; workspaceId: Guid }>(CommandRunViewModel, ({ viewModel, props: { characterId, workspaceId } }) => {
+const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRunViewModel, ({ viewModel, props: { characterId, workspaceId } }) => {
     const { common, tab } = useTranslation(gearText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
