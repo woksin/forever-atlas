@@ -1,20 +1,42 @@
 # Feature tour
 
-Everything here exists as code on `integration` and is described in [docs/STATUS.md](../STATUS.md). Most of it has **not been built or run** as a combined release; expect rough edges. Pages open from the left navigation (groups: Play, Economy, Intelligence). The command palette (Ctrl/Cmd+K) searches pages, characters, and, from two typed characters, items, recipes, gold goals, quests, reputation factions, content facts and watchlist items in the selected workspace.
+What Forever Atlas does, grouped by what you want to get done. Pages open from the left navigation. The command palette (Ctrl/Cmd+K) searches pages and characters and, from two typed characters, items, recipes, gold goals, quests, reputation factions, content facts and watchlist items in the selected workspace.
 
-## Today (`/today`)
+CI builds the app and runs its specs on every change. **Nothing has been verified in a live Forever client**, and bundled catalog, market and quest data is invented sample data. See [limitations](limitations.md).
 
-A ranked plan of what to do with your time. It combines Workshop, Professions, Agenda, Farming, Inventory, Ledger and Market data with the observed workspace summary. You set goals, available time and a cash reserve, mark activities eligible or not, and regenerate explicitly. Each recommendation shows its evidence, and you can bookmark, dismiss, snooze or mark one done. Past plans and recorded evidence have permalinks. Ranking is deterministic arithmetic, not a prediction. Today can also be exported as cached advice for the addon.
+## Plan your evening
 
-## Characters (`/characters`, `/characters/:id`)
+**Today** (`/today`) is a ranked plan of what to do with your time. You set goals, available time and a cash reserve, mark activities eligible or not, and regenerate when you want. Each recommendation shows its evidence, and you can bookmark, dismiss, snooze or mark it done. Past plans have permalinks. Ranking is deterministic arithmetic, not a prediction. You can export Today as cached advice for the addon.
 
-A roster with completeness per section, and a character hub that gathers recommendations, holdings, professions and cooldowns, quests, lockouts, instance entries, mail expiry, cash flows, an equipment audit (durability, empty slots, missing enchants where an enchant ID of zero was observed), observed gear-upgrade deltas, gear sets from ItemRack or Outfitter, and an AutoBiographer journey timeline. Sections say "No data imported" or "Stale" (older than 7 days).
+![Agenda: upcoming items across characters](../screenshots/agenda.png)
 
-## Inventory (`/inventory`)
+**Agenda** (`/agenda`, `/agenda/week`): deadlines and timers: profession cooldowns, lockouts, instance entries (with an hourly-cap estimate that is **unverified**), world buffs as observed (never counted down or predicted), gold goal deadlines, and raid plans. Opt-in browser notifications cover Agenda, Market and undercut categories while a tab is open. Reset times are never guessed.
 
-Holdings per character and location (bags, bank, equipped, mail) with known, stale and unknown states and account totals marked as lower bounds when something is unknown. You can set a reserve per item, restock targets, and mail routing rules (which character should receive which items). Binding is shown only when the addon reported it; absent means unknown. A per-workspace policy decides whether non-bag stock such as a fresh mailbox counts as available.
+## Know your characters and gear
 
-## Market (`/market`)
+![Characters: the roster](../screenshots/characters.png)
+
+**Characters** (`/characters`) is a roster with completeness per section. Each character has a hub with recommendations, holdings, professions and cooldowns, quests, lockouts, instance entries, mail expiry, cash flows, an equipment audit (durability, empty slots, missing enchants where the addon observed an enchant ID of zero), observed gear-upgrade deltas, gear sets from ItemRack or Outfitter, and an AutoBiographer journey timeline. Sections say "No data imported" or "Stale" (older than 7 days).
+
+**Inventory** (`/inventory`): holdings per character and location (bags, bank, equipped, mail) with known, stale and unknown states and account totals marked as lower bounds when something is unknown. You can set a reserve per item, restock targets, and mail routing rules (which character should receive which items). Binding is shown only when the addon reported it; absent means unknown. A per-workspace policy decides whether non-bag stock such as a fresh mailbox counts as available.
+
+**Collections and Guide** (`/guide`, `/goals`): Collection goals (mounts, pets, appearances, achievements, exploration) with manual acquisition and a shared-run planner within a time budget. Observed mount journal entries from the addon are shown but not mapped to goals. The demo collectible catalog is demo only.
+
+## Level up
+
+![Progression](../screenshots/progression.png)
+
+**Progression** (`/progression`) has gear stat weights, upgrade goals, an observed-upgrade advisor and a gear history that shows what changed between complete equipment readings, Pawn tag exchange, quests and attunements, reputation goals, a leveling route with a time-played and pace panel, and training needs.
+
+- **Level splits** (Progression, leveling, **Splits**): time per level for a character, compared with your best from retained observations, with a sum of best and possible saving. Italic times are estimates. Levels before you installed the addon are unknown.
+- **Live splits in game**: on level-up the addon prints the time the level took, once it has a played-time reading from this session. To compare against your best, generate the level-splits cache with the Connector (`write-level-splits`, see the [Connector guide](../integrations/connector.md#in-game-level-splits)). You can turn the line off in the addon settings.
+- **Dungeon splits**: a **Splits** view on the Progression page's instance section.
+
+## Make and keep gold
+
+![Market](../screenshots/market.png)
+
+**Market** (`/market`):
 
 - Screener with watchlist, materials, consumables, gear and recipes views, freshness and confidence chips, and a Sources tab with provider health.
 - Item pages (`/market/items/:id`) with price history, provider coverage, watch toggle and alert thresholds. Minimum asks are asks, not sales.
@@ -28,35 +50,46 @@ Holdings per character and location (bags, bank, equipped, mail) with known, sta
 
 Price sources: local addon price snapshots and your own imports. The built-in offline provider has 57 **invented** items and is labelled fixture. A third-party provider adapter exists but is disabled by default and has never been called. No verified live market source exists yet.
 
-## Workshop and Professions (`/workshop`, `/professions`)
+**Gold Coach** (`/economy/coach`): your recorded net for a period, income and spending mix, gold per hour from your sessions (at least three rated sessions), possible leaks such as fees and repairs, and up to three plays for the week. It describes past records, not future returns.
 
-Professions shows observed skills and recipes (secondary and class professions included, unverified) and cooldown timers. Workshop compares crafting against buying, computes shopping lists, and finds the cheapest skill-up path. Production plans are advice; you can save a plan snapshot. Shopping lists export as text, CSV or an Auctionator import string whose format is assumed, not verified for Forever. Recipes come from observed data first; the catalog is fixture-based and labelled.
+**Ledger and gold goals** (`/ledger`): The ledger composes realized cash flows (imported sales, manual entries, optional Journalator legacy import) with per-character gold history. **Gold goals** take a target, optional deadline and pace window; progress uses the gold last observed, a missing character makes the sum a lower bound, and the projected date is arithmetic, not a forecast. Recap (`/recap`) is a read-only weekly summary with Markdown export.
 
-## Farming (`/farming`)
+## Craft and gather
 
-A manual session journal (start, pause, resume, end, loot, costs, sales, notes) with realized and provisional value kept apart and gold per active hour. Route ranking blends a catalog benchmark with your measured sessions and shows confidence. Also: a personal loot log (`/farming/loot-log`), drop attempt tracking (`/farming/drop-attempts`; the "chance by now" shows only when you enter your own drop-rate estimate), and a TomTom waypoint export from imported GatherMate2 nodes.
+![Workshop](../screenshots/workshop.png)
 
-## Agenda (`/agenda`, `/agenda/week`)
+**Workshop and Professions** (`/workshop`, `/professions`): professions shows observed skills and recipes (secondary and class professions included, unverified) and cooldown timers. Workshop compares crafting against buying, computes shopping lists, and finds the cheapest skill-up path. Production plans are advice; you can save a plan snapshot. Shopping lists export as text, CSV or an Auctionator import string whose format is assumed, not verified for Forever. Recipes come from observed data first; the catalog is fixture-based and labelled.
 
-Deadlines and timers: profession cooldowns, lockouts, instance entries (with an hourly-cap estimate that is **unverified**), world buffs as observed (never counted down or predicted), gold goal deadlines, and raid plans. Opt-in browser notifications cover Agenda, Market and undercut categories while a tab is open. Reset times are never guessed.
+**Farming** (`/farming`): a manual session journal (start, pause, resume, end, loot, costs, sales, notes) with realized and provisional value kept apart and gold per active hour. Route ranking blends a catalog benchmark with your measured sessions and shows confidence. Also: a personal loot log (`/farming/loot-log`), drop attempt tracking (`/farming/drop-attempts`; the "chance by now" shows only when you enter your own drop-rate estimate), and a TomTom waypoint export from imported GatherMate2 nodes.
 
-## Progression (`/progression`, `/raid-prep`)
+## Run a group
 
-Gear: stat weight sets, upgrade goals and an observed-upgrade advisor, and Pawn tag exchange. Quests and attunements, reputation goals, a leveling route with a time-played and pace panel, training needs. Raids: plans, prep checklists, readiness and `.ics` calendar snapshots. The built-in catalog is a synthetic fixture; none of it describes the real game.
+Start by typing labels for the people you play with in **Group members** (`/groups/members`). The [group loot guide](group-loot.md) walks through the whole flow with an example.
 
-## Content (`/content`)
+| Page | What you get |
+| --- | --- |
+| **Splits** (`/groups/splits`) | Who was there, what went in the pot, costs, confirmed sales, a banker cut, a copyable statement and a payout checklist |
+| **Loot rules** (`/groups/loot-rules`) | Versioned rules (loot council, MS+1, soft reserve or priority list), who agreed, copyable terms, and a decision log |
+| **Loot council** (`/groups/council`) | Members' self-reported profiles side by side for one item, ordered by your agreed criteria. No overall score; the council decides |
+| **Share loot profile** (on Progression) | A member picks what to include about one character, previews the file and sends it themselves |
+| **Award history import** (on Loot rules) | Bring past awards from your own Gargul or RCLootCouncil file, after a preview |
+| **Trade windows** (on Splits and Loot rules) | A rough estimate of how long a matching bag item is still tradable, from your last bag read. Check in game |
 
-Announcements, release dates and facts with propose, verify and reject states and an audit trail, an impact view, and forecasts with q10/q50/q90 bands and walk-forward backtests on retained Market asks. Forecasts show their source and withhold a result when history is short. `/content/review` holds your own knowledge corrections with evidence and accept or reject.
+## Prepare for raids and wrap them up
 
-## Collections and Guide (`/guide`)
+**Raid prep** (`/raid-prep`): raid plans, assigned checklists, restock needs, readiness and `.ics` calendar snapshots. The **readiness card** lets you copy a short summary of one character's readiness to share. Progression also shows a **raid night wrap** and cost per night: priced consumable uses, recorded repairs and GDKP payments against priced loot and coin. Unknown amounts stay unknown, so neither side is a complete total. The built-in catalog is a synthetic fixture and does not describe the real game.
 
-Collection goals (mounts, pets, appearances, achievements, exploration) with manual acquisition and a shared-run planner within a time budget. Observed mount journal entries from the addon are shown but not mapped to goals. The demo collectible catalog is demo only.
+## Look back
 
-## Goals and Ledger (`/ledger`)
+**Recap** (`/recap`) is a read-only weekly summary with Markdown export.
 
-The ledger composes realized cash flows (imported sales, manual entries, optional Journalator legacy import) with per-character gold history. **Gold goals** take a target, optional deadline and pace window; progress uses the gold last observed, a missing character makes the sum a lower bound, and the projected date is arithmetic, not a forecast. Recap (`/recap`) is a read-only weekly summary with Markdown export.
+**Alerts** (`/alerts`) keeps the history of Agenda, Market and undercut browser alerts.
 
-## Advisor and MCP (`/advisor`)
+## Follow announcements
+
+**Content** (`/content`): Announcements, release dates and facts with propose, verify and reject states and an audit trail, an impact view, and forecasts with q10/q50/q90 bands and walk-forward backtests on retained Market asks. Forecasts show their source and withhold a result when history is short. `/content/review` holds your own knowledge corrections with evidence and accept or reject.
+
+## Optional AI (`/advisor`)
 
 Optional and off by default. Details and consent rules are in [Privacy](privacy.md).
 
@@ -70,12 +103,12 @@ Optional and off by default. Details and consent rules are in [Privacy](privacy.
 | --- | --- |
 | Demo workspace, imports | Load demo data; import SavedVariables and third-party addon files with a preview first; source history; unknown character mappings |
 | Setup, Coverage (`/settings/coverage`) | A checklist and a characters-by-sections coverage matrix |
-| Display, Accessibility (`/settings/accessibility`) | Theme, English or Norsk bokmal (partial: module text is not fully translated), reduced motion, contrast, text scale 100-200%, time format |
+| Display, Accessibility (`/settings/accessibility`) | Theme, English or Norsk bokmål (most screens; some text is still English), reduced motion, contrast, text scale 100-200%, time format |
 | Browser notifications | Per browser and workspace, opt-in |
 | Players met | Off by default; separate workspace opt-in with 30-day history and deletion controls. Details in [Privacy](privacy.md#players-met) |
 | Diagnostics (`/settings/diagnostics`) | Health checks and a redacted support bundle you can read before saving; nothing is uploaded |
-| Backups | Instructions for the Connector WTF backup (see below). No in-app listing |
-| Workspace | Download a portable snapshot; import a snapshot into a new workspace after a preview, or merge it into the open workspace with a choice per section (nothing is removed) (restores characters as exported, item catalog, drop targets, gear sets, restock profiles, mail routing rules, deal and notification preferences, saved production plans with the prices of their saved date, currency history; not goals, ledger, loot log or sessions); confirmed workspace removal |
+| Backups | Instructions for the Connector WTF backup (see below); local workspace restore points are under Settings → Storage |
+| Workspace | Download a portable snapshot; import a snapshot into a new workspace after a preview, or merge it into the open workspace with a choice per section (nothing is removed) (restores only the sections it supports; see [limitations](limitations.md#backup-and-restore)); confirmed workspace removal |
 
 ### Backups
 

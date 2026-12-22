@@ -3,19 +3,29 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Frequently asked questions about Forever Atlas.">
-    <title>FAQ — Forever Atlas</title>
+    <meta name="description" content="Answers about game logins, live data, testing, automation, access from other devices, deletion and CurseForge.">
+    <title>Frequently asked questions — Forever Atlas</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <a class="skip" href="#content">Skip to content</a>
     <nav aria-label="Site">
-        <a href="index.html">Home</a> · <a href="features.html">Features</a> · <a href="install.html">Install</a> · <a href="docs.html">Documentation</a> · <a href="privacy.html">Privacy</a> · <a href="limitations.html">Known limitations</a> · <a href="faq.html">FAQ</a>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="install.html">Install</a></li>
+            <li><a href="docs.html">Documentation</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="limitations.html">Known limitations</a></li>
+            <li><a href="faq.html" aria-current="page">FAQ</a></li>
+        </ul>
     </nav>
     <header>
         <p class="status">Developer preview</p>
         <h1 class="page">FAQ</h1>
+        <p class="intro">Short answers to common questions.</p>
     </header>
-    <main>
+    <main id="content">
         <section>
             <h2>Does it need my Blizzard login?</h2>
             <p>No. It does not ask for game credentials or read game memory.</p>
@@ -25,28 +35,40 @@
             <p>No. It shows a snapshot taken when the client saves SavedVariables, so data can be out of date until you import again.</p>
         </section>
         <section>
+            <h2>Has it been tested?</h2>
+            <p>CI builds the app and runs its specs. Nothing has been verified in a live Forever client, so treat it as a developer preview.</p>
+        </section>
+        <section>
             <h2>Does the addon play for me?</h2>
             <p>No. Helpers highlight or copy only. You buy, sell, post and mail yourself.</p>
         </section>
         <section>
             <h2>Can I use it without the addon?</h2>
-            <p>Yes, with demo data, manual entries and previewed imports from supported third-party addon files.</p>
+            <p>Yes, with the demo workspace, manual entries and previewed imports from supported third-party addon files.</p>
         </section>
         <section>
             <h2>Is my data sent anywhere?</h2>
-            <p>Not unless you configure an AI provider, connect an MCP client or enable a price provider. There is no telemetry. See <a href="privacy.html">privacy</a>.</p>
+            <p>Only if you choose it: an AI provider, an MCP client, a third-party price provider or files you share. There is no telemetry. See <a href="privacy.html">privacy</a>.</p>
+        </section>
+        <section id="other-device">
+            <h2>Can I reach it from another device?</h2>
+            <p>Not by default. You can opt in to paired access on a trusted private network. It uses a separate HTTPS listener with a certificate your devices trust, and you should restrict it with a firewall.</p>
+            <ul>
+                <li>Each device pairs with a one-time code, valid for five minutes and locked after five failed attempts.</li>
+                <li>By default, device access expires after 90 days, or after 30 days without use. You can revoke it.</li>
+                <li>A paired device can read and change your workspace data.</li>
+                <li>The advisor and MCP stay on the local machine, pairing does not give the Connector remote access, and this is not internet hosting.</li>
+                <li>The Compose setup is for Docker Engine on Linux. Pairing has not been verified on real devices.</li>
+            </ul>
+            <p>Follow the <a href="https://github.com/woksin/forever-atlas/blob/main/docs/operations/self-host.md">self-hosting setup</a> and do not forward ports.</p>
         </section>
         <section>
             <h2>How do I delete my data?</h2>
-            <p>Delete a workspace in Settings (removes its read models, not Chronicle's event history), or stop the stack and delete its data volume, then old backups. Clear addon data in the addon's Settings → Data.</p>
+            <p>In Settings, deleting a workspace removes its views but not the stored event history. Permanent erasure is a separate, confirmed action for local installations that reports what remains. To remove everything, stop the stack, delete its data volume and then old backups. Clear addon data in the addon’s Settings → Data.</p>
         </section>
         <section>
             <h2>Is there a Windows or macOS app?</h2>
-            <p>Not natively. See <a href="install.html">install</a> and <a href="limitations.html">limitations</a>.</p>
-        </section>
-        <section>
-            <h2>Can I reach it from another device?</h2>
-            <p>Not by default. It is loopback only with no user login and no remote mode. Do not forward ports.</p>
+            <p>No native installer. See <a href="install.html">install</a> and <a href="limitations.html">limitations</a>.</p>
         </section>
         <section>
             <h2>Is it on CurseForge?</h2>
@@ -54,16 +76,16 @@
         </section>
         <section>
             <h2>How do I share a bug report safely?</h2>
-            <p>Use Settings → Diagnostics, read the support bundle preview and share that. Never attach <code>.env</code>, SQLite files, backups or SavedVariables. Report vulnerabilities through the <a href="https://github.com/woksin/forever-atlas/security">private security channel</a>.</p>
+            <p>Use Settings → Diagnostics, read the support bundle preview and share that. Never attach <code>.env</code>, database files, backups or SavedVariables. Report vulnerabilities through the <a href="https://github.com/woksin/forever-atlas/security">private security channel</a>.</p>
         </section>
         <section>
             <h2>Where is the troubleshooting guide?</h2>
-            <p><a href="https://github.com/woksin/forever-atlas/blob/main/docs/user/troubleshooting.md">Troubleshooting</a>.</p>
+            <p>In the repository: <a href="https://github.com/woksin/forever-atlas/blob/main/docs/user/troubleshooting.md">troubleshooting guide</a>.</p>
         </section>
     </main>
     <footer>
         <p><a href="https://github.com/woksin/forever-atlas">Source</a> · <a href="https://github.com/woksin/forever-atlas/issues">Support for non-sensitive issues</a> · <a href="https://github.com/woksin/forever-atlas/security">Report a vulnerability privately</a></p>
-        <p>Independent project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
+        <p>Fan project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
     </footer>
 </body>
 </html>
