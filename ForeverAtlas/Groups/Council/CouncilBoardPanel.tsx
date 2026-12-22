@@ -1,9 +1,11 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons } from '@cratis/arc.react/dialogs';
-import { Button, Surface } from '@cratis/components/Common';
+import { Button, Checkbox, NumberInput, Surface } from '@cratis/components/Common';
 import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
 import { Guid } from '@cratis/fundamentals';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
+import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { QueryState } from '../../Design/QueryState';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { GearTargetHorizon } from '../../Progression/Gear/Targets/GearTargetHorizon';
@@ -20,10 +22,21 @@ import { ImportCouncilProfile } from './Importing/Importing';
 import { ForgetCouncilProfiles } from './Forgetting/Forgetting';
 import { councilText } from './councilText';
 import '../../Agenda/agenda.css';
+import '../groups.css';
 
 const defaultRaid = Guid.parse('00000000-0000-0000-0000-000000000000');
 const maxBytes = 256 * 1024;
 type Text = ReturnType<typeof councilText.forLocale>;
+
+/** A labeled number field; an emptied field reports no value. */
+const NumberField = ({ label, value, onChange }: { label: string; value?: number; onChange: (value: number | undefined) => void }) => {
+    const id = useId();
+    return <div className='labeled-field'>
+        <label htmlFor={id}>{label}</label>
+        <NumberInput id={id} value={value ?? null} useGrouping={false} maximumFractionDigits={20} showSteppers={false}
+            onChange={next => onChange(next ?? undefined)} />
+    </div>;
+};
 
 const CandidateInputs = ({ rules, row, value, change, include, toggle }: {
     rules: CouncilBoard['rules']; row: CouncilCandidate; value: CouncilInput; change: (input: CouncilInput) => void; include: boolean; toggle: () => void;
@@ -34,26 +47,21 @@ const CandidateInputs = ({ rules, row, value, change, include, toggle }: {
     const mainSpec = rules?.template === LootTemplate.mainSpecPlusOne ||
         (rules?.template === LootTemplate.softReserve && rules.unreserved === UnreservedLoot.mainSpecThenOffSpec);
     return <div className='agenda-stack'>
-        {mainSpec && <label>{text.mainSpec} <select value={boolValue(value.mainSpec)} onChange={event => change({ ...value, mainSpec: readBoolean(event.target.value) })}>
-            <option value=''>{text.choose}</option><option value='yes'>{text.ms}</option><option value='no'>{text.os}</option>
-        </select></label>}
+        {mainSpec && <LabeledDropdown label={text.mainSpec} value={boolValue(value.mainSpec)} onChange={next => change({ ...value, mainSpec: readBoolean(next) })}
+            options={[{ value: '', label: text.choose }, { value: 'yes', label: text.ms }, { value: 'no', label: text.os }]} />}
         {rules?.template === LootTemplate.mainSpecPlusOne && <span>{text.plusOne}: {row.plusOne} · {text.written}</span>}
-        {rules?.template === LootTemplate.softReserve && <label>{text.reserved} <select value={boolValue(value.reserved)} onChange={event => change({ ...value, reserved: readBoolean(event.target.value) })}>
-            <option value=''>{text.choose}</option><option value='yes'>{text.yes}</option><option value='no'>{text.no}</option>
-        </select></label>}
+        {rules?.template === LootTemplate.softReserve && <LabeledDropdown label={text.reserved} value={boolValue(value.reserved)}
+            onChange={next => change({ ...value, reserved: readBoolean(next) })}
+            options={[{ value: '', label: text.choose }, { value: 'yes', label: text.yes }, { value: 'no', label: text.no }]} />}
         {rules?.template === LootTemplate.priorityList && <>
-            <label>{text.seat} <input type='number' min={0} max={40} value={value.seat ?? ''} onChange={event => {
-                const seat = event.target.valueAsNumber;
-                change({ ...value, seat: Number.isInteger(seat) && seat >= 0 && seat <= 40 ? seat : undefined });
-            }} /></label>
-            <label>{text.role} <select value={value.role ?? ''} onChange={event => change({ ...value, role: event.target.value === '' ? undefined : Number(event.target.value) })}>
-                <option value=''>{text.choose}</option><option value={LootRole.none}>{text.noRole}</option><option value={LootRole.tank}>{text.tank}</option>
-                <option value={LootRole.healer}>{text.healer}</option><option value={LootRole.damage}>{text.damage}</option>
-            </select></label>
+            <NumberField label={text.seat} value={value.seat}
+                onChange={seat => change({ ...value, seat: seat !== undefined && Number.isInteger(seat) && seat >= 0 && seat <= 40 ? seat : undefined })} />
+            <LabeledDropdown<LootRole | ''> label={text.role} value={value.role ?? ''} onChange={role => change({ ...value, role: role === '' ? undefined : role })}
+                options={[{ value: '', label: text.choose }, { value: LootRole.none, label: text.noRole }, { value: LootRole.tank, label: text.tank },
+                    { value: LootRole.healer, label: text.healer }, { value: LootRole.damage, label: text.damage }]} />
         </>}
-        {rules?.criteria.includes(LootClause.raidImpact) && <label>{text.impact} <input type='number' step='any' value={value.impact ?? ''}
-            onChange={event => change({ ...value, impact: Number.isFinite(event.target.valueAsNumber) ? event.target.valueAsNumber : undefined })} /></label>}
-        <label><input type='checkbox' checked={include} onChange={toggle} /> {text.include}</label>
+        {rules?.criteria.includes(LootClause.raidImpact) && <NumberField label={text.impact} value={value.impact} onChange={impact => change({ ...value, impact })} />}
+        <Checkbox checked={include} onChange={toggle} label={text.include} />
     </div>;
 };
 
@@ -72,28 +80,42 @@ const sortLabel = (rules: CouncilBoard['rules'], text: Text): string | undefined
     }
 };
 
+/** A compact count of observed weeks; a week without an observation is never reported as absence. */
+const AttendanceCell = ({ weeks }: { weeks: CouncilCandidate['attendance'] }) => {
+    const text = useTranslation(councilText);
+    const format = useMessageFormat();
+    if (!weeks?.length) return <>{text.unknown}</>;
+    const observed = weeks.filter(week => week.evidence === 'raidObserved').length;
+    return <details className='agenda-details'>
+        <summary>{format.fill(text.attendanceSummary, { observed, total: weeks.length })}</summary>
+        <ul>{weeks.map(week => <li key={week.startsOn}>{week.startsOn} – {week.endsOn}: {' '}
+            {week.evidence === 'raidObserved' ? text.observed : week.evidence === 'captureOnly' ? text.capture : text.unknown}</li>)}</ul>
+    </details>;
+};
+
 const CandidateRow = ({ row, children }: { row: CouncilCandidate; children?: ReactNode }) => {
     const text = useTranslation(councilText);
     const format = useMessageFormat();
     const { status } = row;
     const age = format.fill(text.age, { days: status.profileAgeDays });
     const item = (entry: CouncilItem) => `#${entry.itemId} · ${entry.rank == null ? text.notListed : `#${entry.rank}`}`;
-    const cell = (value: ReactNode, detail = age) => <td>{value}<br /><small>{text.reported} · {detail}</small></td>;
+    // The candidate cell states the import age once; a cell repeats an age only when its evidence has a different one.
+    const equippedAge = row.equipmentAgeDays == null || row.equipmentAgeDays === status.profileAgeDays ? undefined :
+        format.fill(text.evidenceAge, { days: row.equipmentAgeDays });
     const horizon = row.horizon === GearTargetHorizon.final ? text.final : row.horizon === GearTargetHorizon.untilNextTier ? text.next :
         row.horizon === GearTargetHorizon.stopgap ? text.stopgap : text.unknown;
     return <tr className={status.expired ? 'agenda-secondary' : undefined}>
         <th scope='row'>{status.label}<br /><small>{text.reported} · {age}{status.expired && ` · ${text.expired}`}</small></th>
-        {cell(row.rank == null ? text.notListed : `#${row.rank}`)}
-        {cell(horizon)}
-        {cell(row.delta == null ? text.unknown : <>{format.number(row.delta)}<br />{row.deltaMethod}</>)}
-        {cell(row.equipped ? item(row.equipped) : text.unknown, row.equipmentAgeDays == null ? age : format.fill(text.evidenceAge, { days: row.equipmentAgeDays }))}
-        {cell(row.replacedSoonBy.length ? row.replacedSoonBy.map(item).join(', ') : text.none)}
-        {cell(row.wins.length ? <ul>{row.wins.map(win => <li key={`${win.itemId}:${win.daysAgo}`}>
+        <td>{row.rank == null ? text.notListed : `#${row.rank}`}</td>
+        <td>{horizon}</td>
+        <td>{row.delta == null ? text.unknown : <>{format.number(row.delta)}<br />{row.deltaMethod}</>}</td>
+        <td>{row.equipped ? item(row.equipped) : text.unknown}{equippedAge && <><br /><small>{equippedAge}</small></>}</td>
+        <td>{row.replacedSoonBy.length ? row.replacedSoonBy.map(item).join(', ') : text.none}</td>
+        <td>{row.wins.length ? <ul>{row.wins.map(win => <li key={`${win.itemId}:${win.daysAgo}`}>
             {win.itemName ?? `#${win.itemId}`}{win.rank != null && ` · #${win.rank}`} · {format.fill(text.ago, { days: win.daysAgo })}
-            {win.inDecisionLog && ` · ${text.written}`}</li>)}</ul> : text.none)}
-        {cell(row.attendance?.length ? <ul>{row.attendance.map(week => <li key={week.startsOn}>{week.startsOn} – {week.endsOn}: {' '}
-            {week.evidence === 'raidObserved' ? text.observed : week.evidence === 'captureOnly' ? text.capture : text.unknown}</li>)}</ul> : text.unknown)}
-        <td>{children}</td>
+            {win.inDecisionLog && ` · ${text.written}`}</li>)}</ul> : text.none}</td>
+        <td><AttendanceCell weeks={row.attendance} /></td>
+        <td className='groups-table__input'>{children}</td>
     </tr>;
 };
 
@@ -102,6 +124,7 @@ const ItemBoard = ({ board, workspaceId, refresh }: { board: CouncilBoard; works
     const [inputs, setInputs] = useState<CouncilInputs>({});
     const [excluded, setExcluded] = useState<Record<string, boolean>>({});
     const [record, setRecord] = useState(false);
+    const headingId = useId();
     const groups = orderCouncil(board, inputs);
     const expired = board.candidates.filter(row => row.status.expired);
     // Keep the stored decision's candidate order independent of the session's rankings.
@@ -110,10 +133,10 @@ const ItemBoard = ({ board, workspaceId, refresh }: { board: CouncilBoard; works
     const order = sortLabel(board.rules, text);
     if (!selected.length && !expired.length && !groups.some(group => group.rows.length)) return <p role='status'>{text.empty}</p>;
     return <div className='agenda-stack'>
-        <h2>#{board.itemId} · {text.templates[board.rules?.template ?? 0]}</h2>
+        <h2 id={headingId} className='agenda-heading'>#{board.itemId} · {text.templates[board.rules?.template ?? 0]}</h2>
         {order && <p>{text.sort} {order}</p>}
         <p className='agenda-secondary'>{text.replacementsHint}</p>
-        <div style={{ overflowX: 'auto' }}><table>
+        <div className='groups-scroll' role='region' aria-labelledby={headingId} tabIndex={0}><table className='groups-table'>
             <thead><tr>{headings.map(heading => <th scope='col' key={heading}>{String(text[heading])}</th>)}</tr></thead>
             <tbody>{groups.flatMap(group => {
                 const banner = group.rows.length > 1 ? [<tr key={`tie-${group.rows[0].status.memberId}`}><td colSpan={headings.length}>{group.missing ?
@@ -181,16 +204,15 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     };
     return <QueryState {...result} hasData={result.hasData} isEmpty={!board} emptyMessage={text.workspace}>{board && <>
         {error && <p role='alert'>{error}</p>}
-        <Surface className='agenda-stack'>
-            <form onSubmit={event => void upload(event)}><fieldset disabled={busy} className='agenda-stack'>
-                <label>{text.member} <select value={member} onChange={event => setMember(event.target.value)} required>
-                    <option value=''>{text.choose}</option>{board.members.map(row => <option key={row.id.toString()} value={row.id.toString()}>{row.label}</option>)}
-                </select></label>
-                <label>{text.file} <input type='file' name='profile' accept='.json,application/json' required /></label>
-                <div><Button type='submit' variant='solid'>{text.import}</Button></div>
+        <Surface className='agenda-panel agenda-panel--loose'>
+            <form onSubmit={event => void upload(event)}><fieldset disabled={busy} className='agenda-stack groups-fieldset'>
+                <LabeledDropdown label={text.member} value={member} onChange={setMember} required disabled={busy} className='agenda-start' width='240px'
+                    options={[{ value: '', label: text.choose }, ...board.members.map(row => ({ value: row.id.toString(), label: row.label }))]} />
+                <label className='groups-file'>{text.file} <input type='file' name='profile' accept='.json,application/json' required /></label>
+                <div><Button type='submit' variant='solid' disabled={!member}>{text.import}</Button></div>
             </fieldset></form>
-            <h2>{text.profiles}</h2>
-            <ul>{board.profiles.map(row => <li className={row.expired ? 'agenda-secondary' : undefined} key={row.memberId.toString()}>
+            <h2 className='agenda-heading'>{text.profiles}</h2>
+            <ul className='groups-list'>{board.profiles.map(row => <li className={row.expired ? 'agenda-inline agenda-secondary' : 'agenda-inline'} key={row.memberId.toString()}>
                 {row.label} · {text.until} {row.validUntil}{row.assumedValidity && ` (${text.assumed})`}{row.expired && ` · ${text.expired}`}{' '}
                 <Button variant='ghost' disabled={busy} onClick={() => setPending(row.memberId)}>{text.forget}</Button>
             </li>)}</ul>
@@ -199,19 +221,19 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         <Dialog title={text.confirmForget} visible={pending !== undefined} buttons={DialogButtons.OkCancel} cancelLabel={text.cancel}
             initialFocus={DialogInitialFocus.Cancel} isBusy={busy} dismissable={!busy} onClose={() => { if (!busy) setPending(undefined); }}
             onCancel={() => { setPending(undefined); return !busy; }} onConfirm={async () => { const done = await remove(); if (done) setPending(undefined); return done; }} children={null} />
-        <form onSubmit={event => {
+        <form className='groups-actions' onSubmit={event => {
             event.preventDefault();
             const value = readCouncilItem(itemText);
             setInvalidItem(value === undefined);
             if (value !== undefined) setItem(value);
         }}>
-            <label>{text.pickItem} <input value={itemText} maxLength={2048} onChange={event => setItemText(event.target.value)} /></label>{' '}
+            <LabeledTextInput label={text.pickItem} value={itemText} maxLength={2048} onChange={setItemText} width='320px' />
             <Button type='submit' variant='outline'>{text.show}</Button>
         </form>
         {invalidItem && <p role='alert'>{text.invalidItem}</p>}
-        {board.rules?.reset === LootReset.perRaid && board.raids.length > 0 && <label>{text.raid} <select value={raid.toString()} onChange={event => setRaid(Guid.parse(event.target.value))}>
-            <option value={defaultRaid.toString()}>{text.latest}</option>{board.raids.map(row => <option value={row.id.toString()} key={row.id.toString()}>{new Date(row.lastAward).toLocaleString()}</option>)}
-        </select></label>}
+        {board.rules?.reset === LootReset.perRaid && board.raids.length > 0 && <LabeledDropdown label={text.raid} value={raid.toString()} className='agenda-start' width='240px'
+            onChange={value => setRaid(Guid.parse(value))} options={[{ value: defaultRaid.toString(), label: text.latest },
+                ...board.raids.map(row => ({ value: row.id.toString(), label: new Date(row.lastAward).toLocaleString() }))]} />}
         {itemId !== 0 && board.itemId === itemId && <ItemBoard key={itemId} board={board} workspaceId={workspaceId} refresh={refresh} />}
     </>}</QueryState>;
 };
