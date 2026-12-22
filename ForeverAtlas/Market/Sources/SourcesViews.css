@@ -158,7 +158,7 @@
 }
 
 .sources-warning {
-    color: var(--cratis-warning-text);
+    color: var(--cratis-warning-background);
 }
 
 .sources-actions > button {

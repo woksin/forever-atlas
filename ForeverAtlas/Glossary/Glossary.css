@@ -40,7 +40,7 @@
     margin: 4px 0 0;
 }
 
-.glossary-hint__trigger {
+.glossary-hint__trigger.glossary-hint__trigger {
     inline-size: 20px;
     block-size: 20px;
     min-inline-size: 0;

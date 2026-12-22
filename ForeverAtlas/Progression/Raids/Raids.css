@@ -76,7 +76,7 @@
 }
 
 .raids-warning {
-    color: var(--cratis-warning-text);
+    color: var(--cratis-warning-background);
 }
 
 .raids-tag-gap {
