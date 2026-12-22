@@ -4,8 +4,6 @@ using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Chronicle.Testing.Commands;
 using Cratis.Arc.Testing.Commands;
 using Cratis.Types;
-using ForeverAtlas.Accounts.Import.History;
-using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Farming.Places.Saving;
 using ForeverAtlas.Market.Providers;
@@ -16,8 +14,6 @@ using ForeverAtlas.Workspaces.Workspace.Exporting;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Workspaces.Workspace.Import.Merging;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -34,12 +30,7 @@ public class when_merging_with_read_protection_capped : Specification
     public async Task should_require_protection_only_when_adding_watchlist_entries(string maximumMode, WorkspaceMergeChoice choice)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync(cancellationToken);
-        await using var roster = new DestinationRoster(connection);
-        await roster.Database.EnsureCreatedAsync(cancellationToken);
         await using var scenario = new CommandScenario<MergeWorkspaceExport>();
-        scenario.Services.AddSingleton<ForeverAtlasDbContext>(roster);
         scenario.Services.AddSingleton(TimeProvider.System);
         scenario.Services.AddSingleton(new MarketProviderRegistry([]));
         scenario.Services.AddScoped<IInstancesOf<IWorkspaceBackupSection>>(services =>
@@ -78,18 +69,6 @@ public class when_merging_with_read_protection_capped : Specification
         {
             result.ShouldBeSuccessful();
             await scenario.ShouldHaveAppendedEvent<MergeWorkspaceExport, PlaceNoteSaved>(workspace, saved => saved.Details.Note.Value == note);
-        }
-    }
-
-    sealed class DestinationRoster(SqliteConnection connection)
-        : ForeverAtlasDbContext(new DbContextOptionsBuilder<ForeverAtlasDbContext>().UseSqlite(connection).Options)
-    {
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Ignore<McpWriteProposal>();
-            modelBuilder.ApplyConfiguration(new CharacterDirectoryEntryMap());
-            modelBuilder.ApplyConfiguration(new ImportBatchMap());
-            base.OnModelCreating(modelBuilder);
         }
     }
 }

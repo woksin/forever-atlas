@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Content.Impact;
 using ForeverAtlas.Economy.Pricing;
@@ -21,7 +22,7 @@ internal static class WorkspaceToolAccess
 }
 
 // Only the tool read contracts below feed advisor or MCP context. Never read the separate players-met store here.
-internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvider clock, IReadModels models, IVendorPriceLookup vendorPrices,
+internal sealed partial class WorkspaceReads(TimeProvider clock, IReadModels models, IVendorPriceLookup vendorPrices,
     IEnumerable<IItemPriceLookup> prices, IContentImpactCatalog contentCatalog, AccountSnapshots? snapshots = null)
 {
     readonly IReadModels _models = models;
@@ -43,13 +44,14 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
     }
 
     public async Task<CharacterObservation?> Character(WorkspaceToolScope scope, Guid characterId, CancellationToken token) =>
-        await Roster(scope).SingleOrDefaultAsync(character => character.Id == new CharacterId(characterId), token) is { } character
+        (await Roster(scope, token)).SingleOrDefault(character => character.Id == new CharacterId(characterId)) is { } character
             ? Character((await PinnedSections.Apply([character], scope.WorkspaceId, _models))[0]) : null;
 
     public async Task<InventoryObservationPage> Inventory(WorkspaceToolScope scope, int page, CancellationToken token)
     {
-        var characters = await ReadCharacterPage(scope, page, token);
-        var total = await Roster(scope).CountAsync(token);
+        var roster = await Roster(scope, token);
+        var characters = await CharacterPage(roster, scope, page);
+        var total = roster.Length;
         var result = Page(characters.Select(character => new InventoryObservation(character.Id.Value, Clip(character.Name.Value),
             Section(character.BagsCompleteness, character.BagsObservedAt), Section(character.BankCompleteness, character.BankObservedAt),
             character.IsDemo)).ToArray(), page, RosterSource);
@@ -60,7 +62,7 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
     {
         // Reuse Today's accounting rules. Refuse outsized workspaces instead of silently summarizing a subset.
         const int maxSummaryRows = 2_000;
-        var characters = await Roster(scope).Take(maxSummaryRows + 1).ToArrayAsync(token);
+        var characters = (await Roster(scope, token)).Take(maxSummaryRows + 1).ToArray();
         if (characters.Length > maxSummaryRows)
             throw new InvalidOperationException("Workspace is too large for an advisor summary.");
         token.ThrowIfCancellationRequested();
@@ -71,18 +73,22 @@ internal sealed partial class WorkspaceReads(ForeverAtlasDbContext db, TimeProvi
 
     public async Task<ToolPage<ImportObservation>> Imports(WorkspaceToolScope scope, int page, CancellationToken token)
     {
-        var batches = await db.ImportBatches.Where(batch => batch.WorkspaceId == scope.WorkspaceId).OrderBy(batch => batch.Id)
-            .Skip(page * PageSize).Take(PageSize + 1).ToArrayAsync(token);
+        var batches = (await _models.Current<ImportBatch>(batch => batch.WorkspaceId == scope.WorkspaceId).WaitAsync(token))
+            .OrderBy(batch => batch.Id.Value).Skip(page * PageSize).Take(PageSize + 1).ToArray();
         return Page(batches.Select(batch => new ImportObservation(batch.Id.Value, Clip(batch.SourceName.Value), batch.ExportedAt,
             batch.ImportedAt, batch.CharacterCount, batch.IsDemo)).ToArray(), page, ImportSource);
     }
 
-    IQueryable<CharacterDirectoryEntry> Roster(WorkspaceToolScope scope) =>
-        db.CharacterDirectory.Where(character => character.WorkspaceId == scope.WorkspaceId && character.RetiredAt == null);
+    async Task<CharacterDirectoryEntry[]> Roster(WorkspaceToolScope scope, CancellationToken token) =>
+        [.. await _models.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == scope.WorkspaceId && character.RetiredAt == null)
+            .WaitAsync(token)];
 
     async Task<CharacterDirectoryEntry[]> ReadCharacterPage(WorkspaceToolScope scope, int page, CancellationToken token) =>
+        await CharacterPage(await Roster(scope, token), scope, page);
+
+    async Task<CharacterDirectoryEntry[]> CharacterPage(CharacterDirectoryEntry[] roster, WorkspaceToolScope scope, int page) =>
         await PinnedSections.Apply(
-            await Roster(scope).OrderBy(character => character.Id).Skip(page * PageSize).Take(PageSize + 1).ToArrayAsync(token),
+            roster.OrderBy(character => character.Id.Value).Skip(page * PageSize).Take(PageSize + 1).ToArray(),
             scope.WorkspaceId, _models);
 
     static CharacterObservation Character(CharacterDirectoryEntry character) => new(character.Id.Value,

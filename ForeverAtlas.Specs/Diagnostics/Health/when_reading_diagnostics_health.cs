@@ -6,7 +6,6 @@ using ForeverAtlas.Diagnostics.Health;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Diagnostics.HealthChecks;
 using ControllerQueryPerformerProvider = Cratis.Arc.Queries.ControllerBased.QueryPerformerProvider;
@@ -72,7 +71,6 @@ public class when_reading_diagnostics_health : Specification
         builder.AddCratisArc();
         builder.Services.AddHealthChecks().AddCheck("chronicle", () => HealthCheckResult.Healthy());
         builder.Services.AddSingleton(Substitute.For<IReadModels>());
-        builder.Services.AddScoped(_ => new ForeverAtlasDbContext(new DbContextOptions<ForeverAtlasDbContext>()));
         builder.Services.AddScoped<DiagnosticsSnapshot>();
         return builder.Build();
     }

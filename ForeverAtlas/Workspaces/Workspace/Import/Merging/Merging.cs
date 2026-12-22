@@ -66,7 +66,7 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
         NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
         WantedList? wanted, CharacterIdentityLedger? identities, RestockTemplateBook? restockTemplates, PlaceNoteBook? places,
         PvpBonusWeekNote? bonusWeekNote, GearTargetList? gearTargets, PrepWindowBook? prepWindows, FarmSessionBackupIndex? farmSessions, SoftReserveBook? softReserves,
-        ForeverAtlasDbContext db, IReadModels rm, TimeProvider clock,
+        IReadModels rm, TimeProvider clock,
         IOptions<JsonOptions> json, MarketProviderRegistry providers, IInstancesOf<IWorkspaceBackupSection> sections, CancellationToken cancellationToken,
         GuildPointsBook? guildPoints = null, PlayWindowAvailability? playWindows = null, WeeklyReflectionBook? reflections = null, AuthoredFarmRouteBook? farmRoutes = null,
         ConsumableGroupBook? consumableGroups = null,
@@ -80,7 +80,7 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
                 GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes, SetupVault: setupVault, TurnIns: turnIns),
-            new WorkspaceExportReader(db, rm, clock, json.Value.JsonSerializerOptions, sections), rm,
+            new WorkspaceExportReader(rm, clock, json.Value.JsonSerializerOptions, sections), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);
 

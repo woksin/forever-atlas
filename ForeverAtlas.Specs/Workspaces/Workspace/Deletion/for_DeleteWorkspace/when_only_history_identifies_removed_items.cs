@@ -4,8 +4,6 @@ using Cratis.Arc.Testing.Commands;
 using Cratis.Chronicle.Events;
 using Cratis.Types;
 using ForeverAtlas.Accounts.Import;
-using ForeverAtlas.Accounts.Import.History;
-using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Agenda.Reminders;
 using ForeverAtlas.Agenda.Reminders.Creating;
 using ForeverAtlas.Agenda.Reminders.History;
@@ -38,20 +36,16 @@ using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Changes.History;
 using ForeverAtlas.Workspaces.Workspace.Creation;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace ForeverAtlas.Specs.Workspaces.Workspace.Deletion.for_DeleteWorkspace;
 
 public class when_only_history_identifies_removed_items : Specification
 {
-    readonly SqliteConnection _connection = new("Data Source=:memory:");
     readonly CommandScenario<DeleteWorkspace> _scenario = new();
     readonly WorkspaceId _workspace = WorkspaceId.New();
     readonly CharacterId _unindexed = CharacterId.New();
     readonly CharacterId _otherUnindexed = CharacterId.New();
-    EmptyDirectory _directory = null!;
     (EventSourceId Stream, Func<CommandScenario<DeleteWorkspace>, Task> ShouldHaveFamilyRemoval)[] _ownedStreams = [];
     EventSourceId[] _otherStreams = [];
     CommandResult _result = null!;
@@ -59,10 +53,6 @@ public class when_only_history_identifies_removed_items : Specification
     async Task Establish()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        await _connection.OpenAsync(cancellationToken);
-        _directory = new EmptyDirectory(_connection);
-        await _directory.Database.EnsureCreatedAsync(cancellationToken);
-        _scenario.Services.AddSingleton<ForeverAtlasDbContext>(_directory);
         _scenario.Services.AddSingleton<IInstancesOf<IWorkspaceStreamHistory>>(new KnownInstancesOf<IWorkspaceStreamHistory>(
         [
             new MailRoutingRuleChangeSource(), new WeekBlockChangeSource(), new ReminderChangeSource(),
@@ -118,15 +108,7 @@ public class when_only_history_identifies_removed_items : Specification
         await _scenario.ShouldNotHaveAppendedEvents(_otherUnindexed);
     }
 
-    async Task Destroy()
-    {
-        await _scenario.DisposeAsync();
-        if (_directory is not null)
-        {
-            await _directory.DisposeAsync();
-        }
-        await _connection.DisposeAsync();
-    }
+    async Task Destroy() => await _scenario.DisposeAsync();
 
     static (EventSourceId Stream, Func<CommandScenario<DeleteWorkspace>, Task> ShouldHaveFamilyRemoval)[] GivenRemovedItems(CommandScenario<DeleteWorkspace> scenario, WorkspaceId workspace)
     {
@@ -179,17 +161,5 @@ public class when_only_history_identifies_removed_items : Specification
             (watch, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, WatchlistEntryRemovedWithWorkspace>(watch)),
             (groups, scenario => scenario.ShouldHaveAppendedEvent<DeleteWorkspace, WatchlistGroupsRemovedWithWorkspace>(groups))
         ];
-    }
-
-    sealed class EmptyDirectory(SqliteConnection connection)
-        : ForeverAtlasDbContext(new DbContextOptionsBuilder<ForeverAtlasDbContext>().UseSqlite(connection).Options)
-    {
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Ignore<McpWriteProposal>();
-            modelBuilder.ApplyConfiguration(new CharacterDirectoryEntryMap());
-            modelBuilder.ApplyConfiguration(new ImportBatchMap());
-            base.OnModelCreating(modelBuilder);
-        }
     }
 }

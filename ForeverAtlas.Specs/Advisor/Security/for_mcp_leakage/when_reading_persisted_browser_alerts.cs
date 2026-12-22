@@ -18,7 +18,7 @@ public class when_reading_persisted_browser_alerts : given.two_workspaces_with_c
             new FiredAlert(new(Guid.NewGuid()), _granted, new("shared"), category, Canary, Canary, null, _observedAt),
             new FiredAlert(new(Guid.NewGuid()), _foreign, new("other"), "agenda", Canary, Canary, _foreignCharacter, _observedAt));
         var since = _observedAt.AddMinutes(-1).ToString("yyyy-MM-ddTHH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
-        var (status, digest) = await ThroughBoundary(tools => tools.WhatChangedSince(since, CancellationToken.None), db: Db, register: Register);
+        var (status, digest) = await ThroughBoundary(tools => tools.WhatChangedSince(since, CancellationToken.None), register: Register);
 
         Assert.Equal(200, status);
         var alert = Assert.Single(digest.Changes.UntrustedObservations.Where(change => change.Kind == "alert"));

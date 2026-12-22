@@ -124,14 +124,14 @@ public abstract class two_workspaces : Specification
     }
 
     private protected async Task<(int Status, T Result)> ThroughBoundary<T>(Func<LocalMcpTools, Task<T>> call, bool directLoopback = true,
-        ILogger<LocalMcpTools>? auditLogger = null, ForeverAtlasDbContext? db = null, Action<IServiceCollection>? register = null,
+        ILogger<LocalMcpTools>? auditLogger = null, Action<IServiceCollection>? register = null,
         Func<HttpContext, IHttpContextAccessor, Task<T>>? via = null)
     {
         var registrations = new ServiceCollection()
             .AddLogging()
             .AddSingleton<IReadModels>(_models)
             .AddSingleton<TimeProvider>(_clock)
-            .AddScoped(_ => new WorkspaceReads(db!, _clock, _models, new ObservedVendorPriceLookup(_models), [], new FixtureContentImpactCatalog()));
+            .AddScoped(_ => new WorkspaceReads(_clock, _models, new ObservedVendorPriceLookup(_models), [], new FixtureContentImpactCatalog()));
         register?.Invoke(registrations);
         if (auditLogger is not null) registrations.AddSingleton(auditLogger);
         await using var services = registrations.BuildServiceProvider();

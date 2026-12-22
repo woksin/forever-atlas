@@ -28,6 +28,10 @@
     <ProjectReference Include="../ForeverAtlas.Connector/ForeverAtlas.Connector.csproj" Aliases="connector" />
   </ItemGroup>
   <ItemGroup>
+    <!-- Compiled here instead of referencing the AppHost project. -->
+    <Compile Include="../ForeverAtlas.Composition/OldChronicleData.cs" LinkBase="Composition" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="../fixtures/**" CopyToOutputDirectory="PreserveNewest" LinkBase="fixtures" />
     <None Include="../docs/features/market-opportunities/market-reset-fixtures.json"
           Link="fixtures/market-reset-fixtures.json" CopyToOutputDirectory="PreserveNewest" />

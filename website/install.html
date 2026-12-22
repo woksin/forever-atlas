@@ -31,7 +31,7 @@
         </section>
         <section>
             <h2>Option 2: local package from source (developers)</h2>
-            <p>Install the .NET 11 SDK, Docker and Node.js 24, then run <code>corepack enable</code>, <code>(cd ForeverAtlas &amp;&amp; yarn install --immutable)</code> and <code>dotnet run --project ForeverAtlas.Composition</code> from the repository root. Aspire runs a Chronicle development container and keeps SQLite data in <code>chronicle-data/</code>. Use it on a trusted machine. Details are in the <a href="https://github.com/woksin/forever-atlas/blob/main/README.md">README</a>. The combined source has not been built or run as a release.</p>
+            <p>Install the .NET 11 SDK, Docker and Node.js 24, then run <code>corepack enable</code>, <code>(cd ForeverAtlas &amp;&amp; yarn install --immutable)</code> and <code>dotnet run --project ForeverAtlas.Composition</code> from the repository root. Aspire runs a Chronicle development container whose SQLite files live in a Docker named volume for this checkout. The app's own files still live in <code>chronicle-data/</code>. If startup finds an older Chronicle database there, follow the <a href="https://github.com/woksin/forever-atlas/blob/main/docs/operations/troubleshooting.md#earlier-data-in-the-source-run">migration instructions</a>. Use it on a trusted machine. Details are in the <a href="https://github.com/woksin/forever-atlas/blob/main/README.md">README</a>. The combined source has not been built or run as a release.</p>
         </section>
         <section>
             <h2>Addon</h2>

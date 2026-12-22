@@ -26,7 +26,7 @@ Start with the [user guide](docs/user/README.md): [getting started](docs/user/ge
 
 ## Run locally
 
-- Install the .NET 11 SDK and start Docker. Aspire runs the Chronicle development container and keeps SQLite data in `chronicle-data/` beside the solution. Use the development container on a trusted machine.
+- Install the .NET 11 SDK and start Docker. Aspire runs the Chronicle development container and keeps its databases in a Docker volume named after this checkout; `chronicle-data/` holds the app's own files. Back up both, and avoid `docker volume prune -a`, which can delete the volume. See [earlier data in the source run](docs/operations/troubleshooting.md#earlier-data-in-the-source-run). Use the development container on a trusted machine.
 - Use Node.js 24 (as in CI) with Corepack. The frontend tooling accepts Node.js `^20.19.0` or `>=22.12.0`. Corepack uses the Yarn version declared in `ForeverAtlas/package.json`.
 - If the local Aspire HTTPS certificate is not trusted, follow the .NET development certificate setup for your platform.
 
