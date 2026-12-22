@@ -73,8 +73,10 @@ game.combat = false
 fire("PLAYER_REGEN_ENABLED")
 assert(#lines == 2 and lines[1]:find("≈2h 10m", 1, true) and lines[1]:find("−12m", 1, true)
     and lines[2]:find("+1m", 1, true), "Show both frozen splits after combat, compared against the levels they finished")
+game.at = 600
 fire("PLAYER_LEVEL_UP", 36)
-assert(#lines == 2, "A previous level's reading must not be reused")
+assert(#lines == 3 and lines[3]:find("≈2m", 1, true),
+    "Without a new reading, time a level from when it was seen to start, not from the previous level's reading")
 
 for _, adjustCache in ipairs({
     function(cache) cache.schema = 2 end,

@@ -54,6 +54,8 @@ ns.On("PLAYER_LEVEL_UP", function(newLevel)
     local reading = readings[reached - 1]
     readings = { [reached] = readings[reached] }
     lastDing = { level = reached, at = at }
+    -- We saw this level start, so its played time is known until a real reading replaces it.
+    if at and not readings[reached] then readings[reached] = { seconds = 0, at = at } end
     if not at or not reading or reading.at > at or hidden() then return end
     -- If we saw this level start, reject a reading that predates it or could only
     -- describe the previous level (allow one second for the game's integer clock).

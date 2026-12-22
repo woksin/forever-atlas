@@ -73,7 +73,7 @@ ns.ObserveEvent("playedTime", "TIME_PLAYED_MSG", function(total, level)
     total = ns.Integer(total, 0, 4294967295)
     if not total then return end
     level = ns.Integer(level, 0, total)
-    if level and ns.ObserveDingPlayedTime then ns.ObserveDingPlayedTime(level) end
+    if level and ns.ObserveDingPlayedTime and ns.Enabled("playedTime") then ns.ObserveDingPlayedTime(level) end
     stash({ reason = "played", totalPlayedSeconds = total, levelPlayedSeconds = level })
     ns.QueueCategory("playedTime")
 end)
