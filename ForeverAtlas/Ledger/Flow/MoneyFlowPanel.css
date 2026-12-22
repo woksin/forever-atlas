@@ -27,11 +27,11 @@
 }
 
 .money-flow__plot a[data-flow='income'] {
-    color: var(--cratis-success-text, currentColor);
+    color: var(--cratis-success-background, currentColor);
 }
 
 .money-flow__plot a[data-flow='expense'] {
-    color: var(--cratis-warning-text, currentColor);
+    color: var(--cratis-warning-background, currentColor);
 }
 
 .money-flow__plot a[data-flow='transfer'] {

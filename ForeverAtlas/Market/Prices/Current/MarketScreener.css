@@ -38,12 +38,22 @@
     background-color: var(--cratis-surface-hover);
 }
 
+/* Prices and badges read as one value: scroll sideways rather than break them over several lines. */
+.market-screener__viewport .prices-number,
+.market-screener__viewport .cratis-tag {
+    white-space: nowrap;
+}
+
+.market-screener__viewport th[scope='row'] {
+    min-inline-size: 12rem;
+}
+
 .market-screener__change--up {
-    color: var(--cratis-success-text);
+    color: var(--cratis-success-background);
 }
 
 .market-screener__change--down {
-    color: var(--cratis-danger-text);
+    color: var(--cratis-danger-background);
 }
 
 .market-screener__change--flat {

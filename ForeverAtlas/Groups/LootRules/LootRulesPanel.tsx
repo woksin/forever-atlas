@@ -220,7 +220,8 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [message, setMessage] = useState('');
     const [status, setStatus] = useState('');
     const [busy, setBusy] = useState(false);
-    const [result, refresh] = ForLootRules.use({ workspaceId, raidId: Guid.parse(raid) });
+    const request = { workspaceId, raidId: Guid.parse(raid) };
+    const [result, refresh] = ForLootRules.use(request);
     const [retire, setRetire] = RetireLootRules.use();
     const [voidAward, setVoid] = VoidLootDecision.use();
     const page = result.isReady && result.hasData ? result.data : undefined;
@@ -233,7 +234,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         setMessage('');
         try {
             const outcome = await action();
-            if (outcome.isSuccess) { await refresh(); return true; }
+            if (outcome.isSuccess) { await refresh(request); return true; }
             setMessage(refusalMessages(outcome, text.failed).join(' '));
         } catch { setMessage(text.failed); }
         finally { setBusy(false); }
@@ -266,7 +267,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             <ul>{page.wins.map(row => <li key={row.memberId.toString()}>{row.label}: {row.wins}
                 {page.activeRules?.terms.template === LootTemplate.mainSpecPlusOne && ` · ${text.counter}: ${row.plusOne}`}</li>)}</ul>
             <h2>{text.decisions}</h2>
-            <AwardHistoryImport workspaceId={workspaceId} onImported={() => { void refresh(); }} />
+            <AwardHistoryImport workspaceId={workspaceId} onImported={() => { void refresh(request); }} />
             <div><Button variant='solid' disabled={!!editing || page.versions.length === 0} onClick={() => setEditing('award')}>{text.newAward}</Button></div>
             {(editing === 'award' || typeof editing === 'object') && <AwardEditor workspaceId={workspaceId} page={page}
                 previous={typeof editing === 'object' ? editing : undefined} run={run} close={() => setEditing(undefined)} />}

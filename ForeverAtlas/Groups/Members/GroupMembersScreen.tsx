@@ -55,7 +55,8 @@ const PlayersMetPick = ({ onPick, workspaceId }: { onPick: (label: string) => vo
 const MembersList = withViewModel<GroupMembersScreenViewModel, Props>(GroupMembersScreenViewModel, ({ viewModel: screen, props: { workspaceId } }) => {
     const text = useTranslation(groupMembersText);
     const format = useMessageFormat();
-    const [result, refetch] = ForWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+    const request = { workspaceId: Guid.parse(workspaceId) };
+    const [result, refetch] = ForWorkspace.use(request);
     const [add] = AddGroupMember.use();
     const [forget] = ForgetGroupMember.use();
     const [label, setLabel] = useState('');
@@ -66,13 +67,13 @@ const MembersList = withViewModel<GroupMembersScreenViewModel, Props>(GroupMembe
         if (!label.trim()) return;
         if (await screen.add(add, workspaceId, label, text.failed)) {
             setLabel('');
-            await refetch();
+            await refetch(request);
         }
     };
     const forgetMember = async (id: Guid) => {
         const done = await screen.forget(forget, workspaceId, id, text.failed);
         setPending(undefined);
-        if (done) await refetch();
+        if (done) await refetch(request);
     };
     const members = result.data?.members ?? [];
 
