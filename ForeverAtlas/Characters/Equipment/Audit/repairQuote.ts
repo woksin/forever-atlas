@@ -5,7 +5,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 import { formatRange } from '../../../Design/evidence';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
-import type { ExportedRepairQuote as RepairQuote } from '../../../Accounts/Import/AccountExport';
+import type { ExportedRepairQuote as RepairQuote } from '../../../Accounts/Import/ExportedRepairQuote';
 
 const repairText = defineTranslations('en', {
     unknown: 'Repair cost unknown; open a repairer and import a new capture',
