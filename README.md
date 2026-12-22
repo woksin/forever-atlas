@@ -15,7 +15,7 @@ No cloud account, no game login, no automation. AI features are optional and off
 | Know what to do tonight | **Today** ranks activities by your goals and available time, and shows why. **Agenda** tracks cooldowns, lockouts and expiring mail across your alts. |
 | Keep track of your alts | One roster with gear, bags, bank, professions, quests and reputations. Data you haven't collected shows as unknown, never as zero. |
 | See how your gear changed | **Gear history** steps through your equipment readings and shows what you equipped, removed or swapped since the previous one. |
-| Level faster | Played time per level, **level splits** against your own earlier characters, and a leveling route with your pace. |
+| Level faster | Played time per level, **level splits** against your own earlier characters or a friend, and a leveling route with your pace. |
 | Make gold | Prices from your own scans, craft-or-buy, sell-or-keep, deals, your auctions, and a **Gold Coach**. |
 | Farm smarter | Session journal with gold per active hour, loot log, drop attempts and TomTom waypoint export. |
 | Share loot fairly | **Group splits** for sold loot, agreed **loot rules**, and a **loot council** board that puts everyone's evidence side by side. |

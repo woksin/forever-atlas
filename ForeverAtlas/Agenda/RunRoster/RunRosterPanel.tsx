@@ -5,9 +5,10 @@ import { Button, Surface } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import type { Guid } from '@cratis/fundamentals';
 import { refusalMessages, type CommandOutcome } from '../../Design/Commands/commandFeedback';
-import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { PrivatePageQueryState, usePrivatePageAnswer } from '../../Workspaces/PrivatePages/usePrivatePageAnswer';
+import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { AddRunSlot } from './AddingSlot/AddingSlot';
 import { RunRosterInWorkspace } from './Listing/Listing';
 import type { RunSheet, RunSlot } from './Listing/RunRosterBook';
@@ -31,7 +32,9 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
     const format = useMessageFormat();
     const { roles, statuses } = useSlotChoices();
     const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    const [result, refresh] = RunRosterInWorkspace.use({ workspaceId, timeZoneId });
+    const [current, refresh] = RunRosterInWorkspace.use({ workspaceId, timeZoneId });
+    const { answer: result, rereadFailed } = usePrivatePageAnswer(current, String(workspaceId), timeZoneId);
+    useRefreshOn(usePrivatePagesChangeToken(workspaceId), () => { void refresh({ workspaceId, timeZoneId }); }, true);
     const [plan, setPlan] = PlanRun.use();
     const [revise, setRevise] = ReviseRun.use();
     const [remove, setRemove] = RemoveRun.use();
@@ -112,7 +115,8 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
         }}>{text.plan}</Button>}
         {errors.map((error, index) => <div key={index} role='alert'><Message severity='error' text={error} live={false} /></div>)}
         {available && editor?.kind === 'plan' && <RunDetailsForm today={today} busy={busy} onSave={planRun} onCancel={() => setEditor(undefined)} />}
-        <QueryState {...result} hasData={result.hasData} isEmpty={upcoming.length === 0} emptyMessage={text.empty}>{list(upcoming)}</QueryState>
+        <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData}
+            isEmpty={upcoming.length === 0} emptyMessage={text.empty}>{list(upcoming)}</PrivatePageQueryState>
         {available && recent.length > 0 && <details className='agenda-details'><summary>{text.recent}</summary>{list(recent)}</details>}
         {available && selected && <section className='agenda-stack agenda-stack--tight'>
             <h3 className='agenda-heading agenda-heading--minor'>{name(selected)}</h3>
