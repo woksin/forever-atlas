@@ -49,7 +49,7 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
     const editor = draft?.kind === 'plan' || selected ? draft : undefined;
     const today = localDay(now);
     const available = result.isReady && result.isSuccess && result.isAuthorized;
-    useRefreshOn(today, () => { if (available) void refresh(); });
+    useRefreshOn(today, () => { if (available) void refresh({ workspaceId, timeZoneId }); });
 
     const run = async (execute: () => Promise<CommandOutcome>, removedSheet = false) => {
         if (busy || !available) return;
@@ -60,7 +60,7 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
             if (!outcome.isSuccess) { setErrors(refusalMessages(outcome, text.failed)); return; }
             setEditor(undefined);
             if (removedSheet) setSelectedId(undefined);
-            await refresh();
+            await refresh({ workspaceId, timeZoneId });
         } catch {
             setErrors([text.failed]);
         } finally {
