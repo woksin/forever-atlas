@@ -1347,3 +1347,7 @@ R7-01 (#283) adds Groups → Splits. The banker selects pot items and confirms s
 ## Ranked BiS targets with horizon (B-630)
 
 R7-02 (#285) extends the gear target board with player-chosen ranks per character and slot. Moving or removing a target keeps the ranks consecutive. Targets can carry a Final, Until next tier, or Stopgap horizon, a short source note, and an HTTPS reference guide link. Atlas supplies no BiS lists and does not fetch the link. Old targets stay unranked, and backups retain the new fields. Browser verification is pending.
+
+## Gear history
+
+R6-08 (#306) adds a History tab to Progression → Gear. It steps through up to 50 different complete equipment readings of one character, with the swaps since the reading before. The level comes from the last identity reading at or before the gear reading in the same import; otherwise it shows as unknown. Partial, undated and older readings are not added. History isn't part of backups, so a restored workspace starts at the restored reading.
