@@ -12,7 +12,7 @@ The source run mounted `chronicle-data/` from the host into the Chronicle contai
 - The backend reads every Chronicle read model through Chronicle's API. It has no Entity Framework context over Chronicle's tables. This applies to the bundle too, so there is one read path.
 - `chronicle-data/` keeps the application's own files. `Storage:ChronicleDatabasePath` still places them, although no Chronicle database is there.
 - `Storage:ChronicleFilesLocal=false` tells the storage overview not to read Chronicle files.
-- An earlier `chronicle-data/chronicle.db` stops startup with instructions until the user records a choice. Atlas never moves, changes or deletes it.
+- An earlier `chronicle-data/chronicle.db` stops startup and writes instructions beside it until the user records a choice. Atlas never moves, changes or deletes it.
 
 ## Rejected
 

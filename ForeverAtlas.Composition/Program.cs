@@ -21,7 +21,12 @@ var chronicle = builder
 var chronicleVolume = VolumeNameGenerator.Generate(chronicle, "data");
 if (OldChronicleData.Instructions(dataFolder, chronicleVolume) is { } instructions)
 {
-    Console.Error.WriteLine(instructions);
+    // The Aspire CLI wraps long console lines, which breaks a copied command, so the full text goes in a file.
+    var instructionsFile = Path.Combine(dataFolder, OldChronicleData.InstructionsFile);
+    File.WriteAllText(instructionsFile, instructions);
+    Console.Error.WriteLine("Chronicle's data now lives in a Docker volume. Your earlier data has not been changed.");
+    Console.Error.WriteLine("To keep it or start empty, follow the steps in this file, then start again:");
+    Console.Error.WriteLine(instructionsFile);
     return 1;
 }
 

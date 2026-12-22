@@ -6,6 +6,7 @@ namespace ForeverAtlas.Composition;
 internal static class OldChronicleData
 {
     internal const string ChoiceFile = ".chronicle-store-choice";
+    internal const string InstructionsFile = "MOVE-CHRONICLE-DATA.txt";
 
     /// <summary>What to tell the user, or <see langword="null"/> when there is nothing to choose. Changes no file.</summary>
     internal static string? Instructions(string dataFolder, string volume) =>
