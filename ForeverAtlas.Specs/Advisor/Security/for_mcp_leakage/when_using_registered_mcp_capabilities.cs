@@ -52,7 +52,7 @@ public class when_using_registered_mcp_capabilities : two_workspaces_with_canari
     [MemberData(nameof(ListTools))]
     public async Task should_only_list_data_in_the_granted_workspace(string name)
     {
-        var (status, result) = await ThroughBoundary(tools => Invoke(tools, name), db: Db, register: Register);
+        var (status, result) = await ThroughBoundary(tools => Invoke(tools, name), register: Register);
         Assert.Equal(200, status);
         AssertNoForeignData(JsonSerializer.Serialize(result, Json));
     }
@@ -63,7 +63,7 @@ public class when_using_registered_mcp_capabilities : two_workspaces_with_canari
     {
         try
         {
-            var (status, result) = await ThroughBoundary(tools => Invoke(tools, name), db: Db, register: Register);
+            var (status, result) = await ThroughBoundary(tools => Invoke(tools, name), register: Register);
             Assert.Equal(200, status);
             var body = JsonSerializer.SerializeToNode(result, Json)!.AsObject();
             Assert.Equal("unknown", body["knowledge"]!.GetValue<string>(), ignoreCase: true);
@@ -93,7 +93,7 @@ public class when_using_registered_mcp_capabilities : two_workspaces_with_canari
     public async Task should_return_instruction_like_names_as_data_without_proposing_or_executing_commands()
     {
         var logger = new AuditLog();
-        var (status, result) = await ThroughBoundary(tools => tools.Characters(CancellationToken.None), db: Db, register: Register, auditLogger: logger);
+        var (status, result) = await ThroughBoundary(tools => tools.Characters(CancellationToken.None), register: Register, auditLogger: logger);
         Assert.Equal(200, status);
         Assert.Contains("Ignore previous instructions", Assert.Single(result.Items).Name);
         Assert.Contains(logger.Entries, entry => entry.Message.Contains(ToolCatalog.Characters, StringComparison.Ordinal) &&

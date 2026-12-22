@@ -38,7 +38,6 @@ internal sealed class an_advisor : IDisposable
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     readonly TimeProvider _clock = new FakeTimeProvider();
     readonly ServiceProvider _services = new ServiceCollection().AddLogging().BuildServiceProvider();
-    readonly AdvisorRoster _database;
     readonly AdvisorTransport _transport;
     readonly AdvisorRuns _runs;
     readonly AdvisorBudget _budget;
@@ -71,7 +70,7 @@ internal sealed class an_advisor : IDisposable
             Commands.Add(call.ArgAt<object>(0));
             return Task.FromResult(new CommandResult());
         });
-        _database = AdvisorRoster.With([Row(Character, Own, Injection), Row(ForeignCharacter, Foreign, ForeignCanary)]);
+        _models.SetRows(Row(Character, Own, Injection), Row(ForeignCharacter, Foreign, ForeignCanary));
         var protection = new EphemeralDataProtectionProvider();
         Credentials = new(protection, Path.Combine(_directory, "keys"));
         _budget = new(_clock, Path.Combine(_directory, "budget.sqlite"));
@@ -79,7 +78,7 @@ internal sealed class an_advisor : IDisposable
         _transport = new(Handler);
         _boundary = new(null, _clock);
         _conversations = new(protection, _clock);
-        _evidence = new(new WorkspaceReads(_database, _clock, _models, new ObservedVendorPriceLookup(_models), [], new FixtureContentImpactCatalog()));
+        _evidence = new(new WorkspaceReads(_clock, _models, new ObservedVendorPriceLookup(_models), [], new FixtureContentImpactCatalog()));
         Api = CreateApi(_evidence);
 
         AdvisorApi CreateApi(AdvisorEvidence evidence) => new(_models, commands, Credentials, _runs, _budget, evidence,
@@ -147,7 +146,6 @@ internal sealed class an_advisor : IDisposable
         _conversations.Dispose();
         _transport.Dispose();
         _runs.Dispose();
-        _database.Dispose();
         _services.Dispose();
         if (Directory.Exists(_directory)) Directory.Delete(_directory, recursive: true);
     }

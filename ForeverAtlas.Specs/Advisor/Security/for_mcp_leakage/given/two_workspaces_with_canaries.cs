@@ -26,14 +26,13 @@ public abstract class two_workspaces_with_canaries : two_workspaces
     internal const string Canary = an_advisor.ForeignCanary;
     internal const string Injection = an_advisor.Injection;
     private protected ICommandPipeline Commands { get; } = Substitute.For<ICommandPipeline>();
-    private protected AdvisorRoster Db { get; private set; } = null!;
 
     void Establish()
     {
-        Db = AdvisorRoster.With([
-            new(_ownCharacter, _granted, Injection, null, null, 42, null, GameRegion.Unknown, GameRuleset.Unknown, _observedAt, false),
-            new(_foreignCharacter, _foreign, Canary, Canary, Canary, 60, Canary, GameRegion.Unknown, GameRuleset.Unknown, _observedAt, false)
-        ], [new(new(_foreignImport), _foreign, new(Canary), new(Canary), new(Canary), 1, _observedAt, _observedAt, 5, false)]);
+        Rows(
+            new CharacterDirectoryEntry(_ownCharacter, _granted, Injection, null, null, 42, null, GameRegion.Unknown, GameRuleset.Unknown, _observedAt, false),
+            new CharacterDirectoryEntry(_foreignCharacter, _foreign, Canary, Canary, Canary, 60, Canary, GameRegion.Unknown, GameRuleset.Unknown, _observedAt, false));
+        Rows(new ImportBatch(new(_foreignImport), _foreign, new(Canary), new(Canary), new(Canary), 1, _observedAt, _observedAt, 5, false));
         Rows(new GoldGoalBook(_granted, [new(new(_ownGoal), "Own race goal", 500, _ownCharacter, null, 7, null, _observedAt)], false),
             new GoldGoalBook(_foreign, [new(new(_foreignGoal), Canary, 900, _foreignCharacter, null, 7, null, _observedAt)], false));
         Rows(new PlaceNoteBook(_foreign, [new(new(_foreignNote), new(new(Canary), null, null, new(Canary), null), _observedAt)]));
@@ -57,6 +56,4 @@ public abstract class two_workspaces_with_canaries : two_workspaces
             Assert.DoesNotContain(id.ToString("N"), content, StringComparison.OrdinalIgnoreCase);
         }
     }
-
-    void Destroy() => Db?.Dispose();
 }

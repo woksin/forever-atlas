@@ -8,6 +8,7 @@
 | `/alive` works but `/health` fails | The process is running but Chronicle is not reporting `Healthy`. Check Chronicle startup, storage permission, certificate expiry, PFX passwords and the scoped client's settings. Do not disable certificate validation to get past a TLS error. |
 | Database is empty or import did not appear | Check the Compose project name and correct workspace. Verify that event storage and sink are in the same writable local volume, there is sufficient free disk, and the read model has caught up. Readiness does not establish that projections are current. |
 | Addon has no new data | Check the tested client version in release notes, game-folder selection and the timestamp of the last normal logout/reload. Preview before importing again. |
+| Source run stops and says the data is now in a Docker volume | An earlier `chronicle-data/chronicle.db` is present. Follow the printed message; see [Earlier data in the source run](#earlier-data-in-the-source-run). |
 | Old database will not open | Check bundle and backup versions, encryption certificates, and restore into a fresh project; do not reset the old volume. |
 
 The app exposes basic liveness (`/alive`) and readiness (`/health`) in the bundle. The readiness check also queries Chronicle's internal listener. Responses provide status only; there is no support-bundle uploader. Container logs are configured as JSON console output. Keep logging at its default level; do not enable EF sensitive-data logging, request bodies, authorization headers, raw Lua, or protocol dumps in a real workspace. Correlate by timestamp, service version, and trace ID if present, not player names.
@@ -15,6 +16,20 @@ The app exposes basic liveness (`/alive`) and readiness (`/health`) in the bundl
 Before sharing diagnostics, review and redact the full excerpt: remove credentials, connection strings, tokens, paths, character or account names, workspace identifiers, raw imports, and private URLs. Do not attach `.env`, full `docker inspect` or expanded `docker compose config`, SQLite files or backups. JSON formatting is not redaction.
 
 The app uses Cratis OpenTelemetry defaults for ASP.NET Core, HTTP client, runtime and Cratis sources. Aspire supplies an exporter in development. The Compose bundle sets no OTLP destination, and does not enroll users in telemetry or crash reporting. If you explicitly configure an OTLP sink, use one you control with access restrictions, short retention and appropriate redaction; instrumentation may include routes, destination URLs or exception details. There is no public dashboard in the bundle. Provider freshness metrics and observer lag dashboards are not delivered here.
+
+## Earlier data in the source run
+
+The source run (`dotnet run --project ForeverAtlas.Composition`) keeps Chronicle's data in a Docker volume ([ADR 0361](../decisions/0361-chronicle-data-in-a-named-volume.md)). When `chronicle-data/chronicle.db` from an earlier version is present, startup stops until you choose. Nothing in the folder is changed.
+
+To keep the data, make sure the app and its Chronicle container are stopped, then copy into the volume named in the message. Copy only into an empty volume:
+
+```bash
+docker run --rm -v "<data folder>":/from:ro -v <volume>:/to busybox sh -c 'cp /from/chronicle*.db* /to/'
+```
+
+To start empty, skip the command. In both cases, then create the file `.chronicle-store-choice` in the data folder and start again. Keep the earlier files until you have checked the result.
+
+`docker volume prune -a` can remove the volume when no container uses it. The bundle's backup script does not cover the source run's volume.
 
 ## Diagnostics screen and support bundle
 
