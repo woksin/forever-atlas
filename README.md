@@ -28,11 +28,11 @@ No cloud account, no game login, no automation. AI features are optional and off
 | --- | --- |
 | ![Roster of demo characters](docs/screenshots/characters.png) | ![Gear page for one demo character](docs/screenshots/character-gear.png) |
 
-### Leveling
+### Leveling and professions
 
 | | |
 | --- | --- |
-| ![Progression overview for the demo characters](docs/screenshots/progression.png) | ![Level splits compared with an earlier character](docs/screenshots/splits.png) |
+| ![Progression: suggested next steps for a demo character](docs/screenshots/progression.png) | ![Professions and recipes for demo characters](docs/screenshots/professions.png) |
 
 ### Gold, market and crafting
 
@@ -54,9 +54,9 @@ Read more in [sharing loot fairly](docs/user/group-loot.md).
 
 ### On your phone
 
-<img src="docs/screenshots/agenda-mobile.png" alt="Agenda on a 390 pixel wide screen" width="280">
+<img src="docs/screenshots/today-mobile.png" alt="Today on a 390 pixel wide screen" width="280">
 
-All characters and prices in the images are invented. The group pages need a real workspace, so those images use a made-up one instead of the built-in demo.
+All characters and prices in the images are invented. The loot council and loot rules need a real workspace, so those two images use a made-up one instead of the built-in demo.
 
 ## How it works
 
