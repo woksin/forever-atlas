@@ -15,7 +15,9 @@ public class when_checking_who_can_read_the_profiles : Specification
     [Fact]
     public void should_not_make_profiles_or_board_rows_available_to_exports_snapshots_backups_or_advisor_tools()
     {
+        // Erasure and member forget are deletion paths: they hold a profile only to remove it or restore it on rollback.
         var outsideCouncil = typeof(ProfileStore).Assembly.GetTypes().Where(type => type != typeof(ErasureStores) &&
+            type.Namespace != "ForeverAtlas.Groups.Members.Forgetting" &&
             type.Namespace?.StartsWith("ForeverAtlas.Groups.Council", StringComparison.Ordinal) != true);
 
         outsideCouncil.Where(type => type.GetMembers(Members).Any(MentionsPrivateType)).ShouldBeEmpty();

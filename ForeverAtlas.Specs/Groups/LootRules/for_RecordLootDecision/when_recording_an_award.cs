@@ -6,6 +6,9 @@ using Cratis.Chronicle.Events;
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.LootRules.Agreeing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
+using ForeverAtlas.Groups.LootRules.Decisions.Revising;
+using ForeverAtlas.Groups.LootRules.Decisions.Voiding;
+using ForeverAtlas.Groups.LootRules.Listing;
 using ForeverAtlas.Specs.Groups.Members;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Creation;
@@ -58,6 +61,8 @@ public class when_recording_an_award : Specification
                 scenario.Services.AddSingleton<IConfiguration>(new ConfigurationBuilder().AddInMemoryCollection(
                     new Dictionary<string, string?> { ["ReadProtection:MaximumMode"] = "Off" }).Build());
             var award = new LootAward(19019, agreedAt.AddDays(1), [member], member, LootClause.MainSpec, true);
+            var current = new LootDecision(new(Guid.NewGuid()), first, new(Guid.NewGuid()), Guid.NewGuid(), award);
+            if (awardCase == AwardCase.Active) SeedUncleanHistory(scenario, workspace, noteStore, current);
 
             var result = await scenario.Execute(new(workspace, new(Guid.NewGuid()), award, raidLabel, reason), TestContext.Current.CancellationToken);
 
@@ -89,7 +94,10 @@ public class when_recording_an_award : Specification
             result.ShouldBeSuccessful();
             await scenario.ShouldHaveAppendedEvent<RecordLootDecision, LootDecisionRecorded>(workspace, fact =>
                 fact.Decision.VersionId == first && fact.Decision.Award.Winner == member && fact.Decision.Award.Traded);
-            noteStore.Read(workspace.Value).Values.Single().Reason.ShouldEqual(reason);
+            var notes = noteStore.Read(workspace.Value);
+            notes.Remove(current.EditId, out var currentNote).ShouldBeTrue();
+            currentNote!.Reason.ShouldEqual("Current reason");
+            notes.Values.Single().Reason.ShouldEqual(reason);
             var log = await scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, workspace);
             var serialized = JsonSerializer.Serialize(log.Select(row => row.Content));
             serialized.ShouldNotContain(reason);
@@ -97,5 +105,18 @@ public class when_recording_an_award : Specification
             serialized.ShouldNotContain("Private member label");
         }
         finally { directory.Delete(recursive: true); }
+    }
+
+    static void SeedUncleanHistory(CommandScenario<RecordLootDecision> scenario, WorkspaceId workspace, LootRulesPrivate notes, LootDecision current)
+    {
+        var prior = current with { EditId = Guid.NewGuid() };
+        var voided = current with { Id = new(Guid.NewGuid()), EditId = Guid.NewGuid() };
+        scenario.Given.ForEventSource(workspace).Events(new LootDecisionRecorded(workspace, prior),
+            new LootDecisionRevised(workspace, prior.EditId, current), new LootDecisionRecorded(workspace, voided), new LootDecisionVoided(workspace, voided.Id));
+
+        // No cleanup reactor has run for the revision or void yet.
+        notes.Save(workspace.Value, prior.Id.Value, prior.EditId, new("Raid", "Superseded reason"), []);
+        notes.Save(workspace.Value, current.Id.Value, current.EditId, new("Raid", "Current reason"), [prior.EditId]);
+        notes.Save(workspace.Value, voided.Id.Value, voided.EditId, new("Raid", "Voided reason"), [prior.EditId, current.EditId]);
     }
 }

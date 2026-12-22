@@ -1,10 +1,13 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Accounts.Import.LootAddons;
 using ForeverAtlas.Groups.LootRules.Agreeing;
+using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
 using ForeverAtlas.Groups.LootRules.Listing;
 using ForeverAtlas.Groups.LootRules.Retiring;
@@ -36,7 +39,7 @@ internal sealed class LootRulesSection(IReadModels models) : IWorkspaceBackupSec
     {
         if (context.IsDemo || context.Audience is not (BackupAudience.StoredBackup or BackupAudience.PrivateExport)) return null;
         var book = await models.GetInstanceById<LootRulesBook>(context.Workspace.Value).WaitAsync(cancellationToken);
-        return book is { Versions.Length: > 0 } ? JsonSerializer.SerializeToElement(LootRulesBackup.From(book), _json) : null;
+        return book is { Versions.Length: > 0 } or { Decisions.Length: > 0 } ? JsonSerializer.SerializeToElement(LootRulesBackup.From(book), _json) : null;
     }
 
     public string? Validate(JsonElement value, BackupValidationPhase phase) => null;
@@ -59,24 +62,38 @@ internal sealed class LootRulesSection(IReadModels models) : IWorkspaceBackupSec
     }
 }
 
-// No member labels, raid labels, reasons or private note keys. Restored member ids are detached from the local member store.
+// No member labels, free-text raid labels, reasons or private note keys. Restored member ids are detached from the local member store.
 internal record LootRulesBackup(LootRulesVersion[] Versions, LootAwardBackup[] Awards)
 {
     internal static LootRulesBackup From(LootRulesBook book) => new(book.Versions, [.. book.Decisions.Select(decision =>
-        new LootAwardBackup(decision.Id, decision.VersionId, decision.RaidId, decision.Award))]);
+        new LootAwardBackup(decision.Id, decision.VersionId, decision.RaidId, decision.Award, decision.Source, decision.Instance))]);
 
     internal bool Valid(WorkspaceId workspace)
     {
-        if (Versions is not { Length: >= 1 and <= LootRulesInput.MaxVersions } || Awards is not { Length: <= LootRulesInput.MaxDecisions } ||
-            !Versions.All(ValidVersion) || !Versions.SequenceEqual(Versions.OrderBy(version => version.AgreedAt)) ||
+        if (Versions is not { Length: <= LootRulesInput.MaxVersions } || Awards is not { Length: <= LootRulesInput.MaxDecisions } ||
+            Versions.Length + Awards.Length == 0 || !Versions.All(ValidVersion) || !Versions.SequenceEqual(Versions.OrderBy(version => version.AgreedAt)) ||
             Versions.Select(version => version.AgreedAt).Distinct().Count() != Versions.Length ||
-            Versions.Select(version => version.Id).Distinct().Count() != Versions.Length ||
-            !Awards.All(row => row is { Id.Value: var id, RaidId.Value: var raid, VersionId.Value: var version, Award: not null }
-                && id != Guid.Empty && raid != Guid.Empty && version != Guid.Empty && row.Award.Valid()) ||
-            Awards.Select(row => row.Id).Distinct().Count() != Awards.Length) return false;
+            Versions.Select(version => version.Id).Distinct().Count() != Versions.Length) return false;
         var book = new LootRulesBook(workspace, Versions, []);
-        return Awards.All(row => book.InForce(row.Award.Date) is { } rules && rules.Id == row.VersionId && rules.Terms.Applies(row.Award.ItemId, row.Award.Clause));
+        return Awards.All(row => ValidAward(row, book)) && Awards.Select(row => row.Id).Distinct().Count() == Awards.Length;
     }
+
+    static bool ValidAward(LootAwardBackup? row, LootRulesBook book)
+    {
+        if (row is not { Id.Value: var id, RaidId.Value: var raid, Award: { } award } || id == Guid.Empty || raid == Guid.Empty) return false;
+        var rules = book.InForce(award.Date);
+        return row.Source is { } source
+            ? ValidImportedAward(row, award, source, rules?.Id)
+            : row.Instance is null && award.Valid() && rules is not null && row.VersionId == rules.Id && rules.Terms.Applies(award.ItemId, award.Clause);
+    }
+
+    static bool ValidImportedAward(LootAwardBackup row, LootAward award, LootAwardSource source, LootRulesVersionId? version) =>
+        Enum.IsDefined(source) && LootAddonEntry.KnownInstance(row.Instance) == row.Instance &&
+        (row.VersionId is null || row.VersionId == version) && ValidImportedWinner(award) && ValidCivilDate(award.Date) &&
+        award is { ItemId: > 0, Candidates.Length: 0, Clause: LootClause.Unspecified, Traded: false };
+
+    static bool ValidImportedWinner(LootAward award) => award.Winner is { Value: var id } && id != Guid.Empty;
+    static bool ValidCivilDate(DateTimeOffset date) => date.Offset == TimeSpan.Zero && date.TimeOfDay == TimeSpan.Zero;
 
     static bool ValidVersion(LootRulesVersion? version) => version is { Id.Value: var id, Terms: not null } && id != Guid.Empty &&
         version.AgreedAt > DateTimeOffset.UnixEpoch && (version.RetiredAt is null || version.RetiredAt >= version.AgreedAt) &&
@@ -91,14 +108,20 @@ internal record LootRulesBackup(LootRulesVersion[] Versions, LootAwardBackup[] A
             yield return new(workspace, new LootRulesAgreed(workspace, Version(version.Id), version.AgreedAt, [.. version.AgreedBy.Select(Member)], version.Terms));
             if (version.RetiredAt is { } at) yield return new(workspace, new LootRulesRetired(workspace, Version(version.Id), at));
         }
-        foreach (var row in Awards)
+        LootDecisionId Decision(LootAwardBackup row) => new(ObservationIdentifier.For("restored-loot-decision", workspace, row.Id.Value.ToString("D")));
+        LootRaidId Raid(LootAwardBackup row) => new(ObservationIdentifier.For("restored-loot-raid", workspace, row.RaidId.Value.ToString("D")));
+        foreach (var row in Awards.Where(award => award.Source is null))
         {
             var award = row.Award with { Winner = Member(row.Award.Winner), Candidates = [.. row.Award.Candidates.Select(Member)] };
-            yield return new(workspace, new LootDecisionRecorded(workspace, new(
-                new(ObservationIdentifier.For("restored-loot-decision", workspace, row.Id.Value.ToString("D"))), Version(row.VersionId),
-                new(ObservationIdentifier.For("restored-loot-raid", workspace, row.RaidId.Value.ToString("D"))), Guid.Empty, award)));
+            yield return new(workspace, new LootDecisionRecorded(workspace, new(Decision(row), Version(row.VersionId!), Raid(row), Guid.Empty, award)));
         }
+        var imported = Awards.Where(row => row.Source is not null).Select(row => new ImportedLootAward(Decision(row),
+            row.VersionId is { } version ? Version(version) : null, Raid(row), row.Award.ItemId,
+            DateOnly.FromDateTime(row.Award.Date.UtcDateTime), Member(row.Award.Winner), row.Source!.Value, row.Instance)).ToArray();
+        if (imported.Length > 0) yield return new(workspace, new LootDecisionsImported(workspace, imported));
     }
 }
 
-internal record LootAwardBackup(LootDecisionId Id, LootRulesVersionId VersionId, LootRaidId RaidId, LootAward Award);
+internal record LootAwardBackup(LootDecisionId Id, LootRulesVersionId? VersionId, LootRaidId RaidId, LootAward Award,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAwardSource? Source = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Instance = null);

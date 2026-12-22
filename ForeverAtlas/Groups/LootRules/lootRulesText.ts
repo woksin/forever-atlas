@@ -18,6 +18,21 @@ export const lootRulesText = defineTranslations('en', {
     reason: 'Private reason (optional)', reasonHelp: 'Do not write names. The reason and raid label stay on this device; neither is in backups or exports.',
     traded: 'Traded after award', rulesVersion: 'Rules version agreed on', wins: 'Wins in the last 4 weeks', counter: 'MS+1 counter',
     itemFilter: 'Filter history by item ID', failed: 'Loot rules could not be updated. Try again.',
+    awardImport: 'Import award history', awardAddon: 'Loot addon', awardFile: 'Choose a SavedVariables file',
+    awardImportHelp: 'Choose a file from your own addon install. Only awards that match your private group members by Name-Realm are added.',
+    awardFileTooLarge: 'Choose a SavedVariables file up to 12 MiB.', awardFileUnreadable: 'The file could not be read as UTF-8.',
+    awardImportFailed: 'Award history could not be imported.', awardImportConfirm: 'Confirm import', importedFrom: 'Imported from {addon}',
+    noAgreedRules: 'No agreed rules', unknownInstance: 'Unknown instance',
     raidImpact: 'Raid impact', bis: 'BiS rank / horizon', upgrade: 'Upgrade size', attendance: 'Attendance', recentWins: 'Recent wins',
     ms: 'Main-spec', os: 'Off-spec', reserve: 'Reserve', tieRoll: 'Tie roll', priority: 'Priority',
 }, {});
+
+export const awardImportSummaryText = defineTranslations('en', {
+    preview: '{awards} new awards · {duplicates} already imported · {unmatched} awards with unmatched winners · {future} future-dated awards skipped',
+    done: '{awards} awards added · {duplicates} already imported · {unmatched} awards with unmatched winners · {future} future-dated awards skipped',
+}, {
+    nb: {
+        preview: '{awards} nye tildelinger · {duplicates} allerede importert · {unmatched} tildelinger uten matchende vinner · {future} fremtidige tildelinger hoppet over',
+        done: '{awards} tildelinger lagt til · {duplicates} allerede importert · {unmatched} tildelinger uten matchende vinner · {future} fremtidige tildelinger hoppet over',
+    },
+});

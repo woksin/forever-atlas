@@ -6,6 +6,7 @@ using ForeverAtlas.Accounts.Import.LootAddons;
 using ForeverAtlas.Accounts.Import.SavedVariables;
 using ForeverAtlas.Characters.Performance;
 using ForeverAtlas.Farming.Routes;
+using ForeverAtlas.Groups.Council.Importing;
 
 namespace ForeverAtlas.Security;
 
@@ -28,6 +29,7 @@ internal static class ImportUploadBoundary
             "/api/farming/routes/saving-authored" => Read(http, next, WrappedBodyBytes(FarmRouteFile.MaxBytes), wrapsFiles: false),
             "/api/agenda/lockouts/boss-attempts/importing" => Read(http, next, BossStatsBodyBytes, wrapsFiles: false),
             "/api/characters/performance/importing" => Read(http, next, PerformanceLimits.MaxBodyBytes, wrapsFiles: false),
+            "/api/groups/council/importing" => Read(http, next, WrappedBodyBytes(LootProfileReader.MaxBytes), wrapsFiles: false, wrappedFileProperty: "contents"),
             "/api/settings/addons/report" => Read(http, next, AddonReportBodyBytes, wrapsFiles: false),
             "/api/settings/addons/error-digest" => Read(http, next, 1024 * 1024, wrapsFiles: false),
             _ when FileBytes(path) is { } fileBytes => Read(http, next, WrappedBodyBytes(fileBytes), wrapsFiles: true),
@@ -37,7 +39,7 @@ internal static class ImportUploadBoundary
 
     internal static long WrappedBodyBytes(int fileBytes) => (2L * fileBytes) + 4096;
 
-    internal static async Task Read(HttpContext http, RequestDelegate next, long maximumBytes, bool wrapsFiles)
+    internal static async Task Read(HttpContext http, RequestDelegate next, long maximumBytes, bool wrapsFiles, string? wrappedFileProperty = null)
     {
         var status = LocalRequest.LimitJsonBody(http, maximumBytes);
         if (status == StatusCodes.Status415UnsupportedMediaType)
@@ -67,7 +69,7 @@ internal static class ImportUploadBoundary
             await RefuseBodySize(http, maximumBytes);
             return;
         }
-        var refusal = ImportJsonLimits.Refusal(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), wrapsFiles);
+        var refusal = ImportJsonLimits.Refusal(buffer.GetBuffer().AsSpan(0, (int)buffer.Length), wrapsFiles, wrappedFileProperty: wrappedFileProperty);
         if (refusal is not null)
         {
             await Refuse(http, StatusCodes.Status400BadRequest, refusal);
@@ -102,7 +104,8 @@ internal static class ImportUploadBoundary
     static int? FileBytes(string? path) => path switch
     {
         "/api/farming/routes/previewing-file" or "/api/farming/routes/importing-file" => FarmRouteFile.MaxBytes,
-        "/api/accounts/import/loot-addons/previewing" or "/api/accounts/import/loot-addons/importing" => LootAddonFile.MaxBytes,
+        "/api/accounts/import/loot-addons/previewing" or "/api/accounts/import/loot-addons/importing" or
+        "/api/groups/loot-rules/decisions/previewing-import" or "/api/groups/loot-rules/decisions/importing" => LootAddonFile.MaxBytes,
         "/api/accounts/import/journalator/previewing" or "/api/accounts/import/journalator/importing" => JournalatorFile.MaxInputBytes,
         "/api/accounts/import/data-store/previewing" or "/api/accounts/import/data-store/importing" => DataStoreFiles.MaxBytes,
         "/api/accounts/import/all-the-things/previewing" or "/api/accounts/import/all-the-things/importing" => AllTheThingsFile.MaxBytes,

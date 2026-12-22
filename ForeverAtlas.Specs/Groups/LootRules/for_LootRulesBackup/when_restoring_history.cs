@@ -5,6 +5,7 @@ using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.LootRules.Agreeing;
 using ForeverAtlas.Groups.LootRules.Backup;
+using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
 using ForeverAtlas.Groups.LootRules.Decisions.Revising;
 using ForeverAtlas.Groups.LootRules.Decisions.Voiding;
@@ -47,6 +48,28 @@ public class when_restoring_history : Specification
         award.Decision.Award.ItemId.ShouldEqual(decision.Award.ItemId);
     }
 
+    [Fact]
+    public void should_restore_an_imported_award_without_agreed_rules_or_reattaching_the_member()
+    {
+        var workspace = WorkspaceId.New();
+        var award = new ImportedLootAward(new(Guid.NewGuid()), null, new(Guid.NewGuid()), 19019, new(2026, 12, 9),
+            new(Guid.NewGuid()), LootAwardSource.RCLootCouncil, "Molten Core");
+        var book = LootRulesBook.Reduce(new LootDecisionsImported(workspace, [award]), null);
+        var exported = JsonSerializer.SerializeToElement(LootRulesBackup.From(book), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+        var section = new LootRulesSection(Substitute.For<IReadModels>());
+        var target = WorkspaceId.New();
+
+        var restored = section.Restore(exported, new() { Workspace = target, Character = _ => null });
+
+        var batch = Assert.IsType<LootDecisionsImported>(Assert.Single(restored.Events).Event);
+        var restoredAward = Assert.Single(batch.Awards);
+        batch.WorkspaceId.ShouldEqual(target);
+        restoredAward.Winner.ShouldNotEqual(award.Winner);
+        restoredAward.VersionId.ShouldBeNull();
+        (restoredAward.ItemId, restoredAward.Date, restoredAward.Source, restoredAward.Instance)
+            .ShouldEqual((award.ItemId, award.Date, award.Source, award.Instance));
+    }
+
     [Theory]
     [InlineData("compensated")]
     [InlineData("revised")]
@@ -67,11 +90,11 @@ public class when_restoring_history : Specification
             var id = new LootDecisionId(Guid.NewGuid());
             var oldEdit = Guid.NewGuid();
             var liveEdit = Guid.NewGuid();
-            var current = new WritePrivateLootNote(workspace, change == "voided" ? id : new(Guid.NewGuid()), liveEdit, "Raid", "Latest note");
-            var previous = new WritePrivateLootNote(workspace, id, oldEdit, "Raid", "Original note");
+            var current = new WritePrivateLootNote(workspace, change == "voided" ? id : new(Guid.NewGuid()), liveEdit, "Raid", "Latest note", [oldEdit]);
+            var previous = new WritePrivateLootNote(workspace, id, oldEdit, "Raid", "Original note", []);
             previous.Execute(store);
             current.Execute(store);
-            new WritePrivateLootNote(other, id, liveEdit, "Other raid", "Other note").Execute(store);
+            new WritePrivateLootNote(other, id, liveEdit, "Other raid", "Other note", []).Execute(store);
             var cleanup = new LootRulesCleanup(members.Store, store);
             var context = EventContext.EmptyWithEventSourceId(workspace);
 

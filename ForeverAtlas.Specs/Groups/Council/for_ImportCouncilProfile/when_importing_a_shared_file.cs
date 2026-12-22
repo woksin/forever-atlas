@@ -20,7 +20,7 @@ namespace ForeverAtlas.Specs.Groups.Council.for_ImportCouncilProfile;
 
 public class when_importing_a_shared_file : Specification
 {
-    public enum ImportCase { Valid, Malformed, Oversized, Duplicate, UnknownField, WrongSchema, ForeignMember, RetiredBeforeCommit }
+    public enum ImportCase { Valid, Malformed, Oversized, Duplicate, UnknownField, WrongSchema, ForeignMember, RetiredBeforeCommit, ValidTooLong }
 
     [Theory]
     [InlineData(ImportCase.Valid)]
@@ -31,6 +31,7 @@ public class when_importing_a_shared_file : Specification
     [InlineData(ImportCase.WrongSchema)]
     [InlineData(ImportCase.ForeignMember)]
     [InlineData(ImportCase.RetiredBeforeCommit)]
+    [InlineData(ImportCase.ValidTooLong)]
     public async Task should_commit_only_a_whole_v1_profile_for_a_member_of_the_active_workspace(ImportCase kind)
     {
         using var fixture = new PrivateMembersStore();
@@ -56,6 +57,7 @@ public class when_importing_a_shared_file : Specification
             ImportCase.Duplicate => file.Insert(1, "\"schemaVersion\":1,"),
             ImportCase.UnknownField => file.Insert(1, "\"notConsented\":\"content\","),
             ImportCase.WrongSchema => file.Replace("loot-profile/1", "loot-profile/2", StringComparison.Ordinal),
+            ImportCase.ValidTooLong => file.Insert(1, "\"validUntil\":\"2027-03-02\","),
             _ => file,
         };
 

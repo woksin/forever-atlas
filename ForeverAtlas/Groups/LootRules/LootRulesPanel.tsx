@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button, Surface, TextArea } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
@@ -9,7 +9,11 @@ import { QueryState } from '../../Design/QueryState';
 import { ShareableTextPreview } from '../../Exporting/ExportNotice';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { TradeWindowHintLabel } from '../TradeWindows/TradeWindowHintLabel';
+import { useTradeWindowHints } from '../TradeWindows/useTradeWindowHints';
 import { AgreeLootRules } from './Agreeing/Agreeing';
+import { AwardHistoryImport } from './Decisions/Importing/AwardHistoryImport';
+import { LootAwardSource } from './Decisions/Importing/LootAwardSource';
 import { RecordLootDecision } from './Decisions/Recording/Recording';
 import { ReviseLootDecision } from './Decisions/Revising/Revising';
 import { VoidLootDecision } from './Decisions/Voiding/Voiding';
@@ -131,6 +135,9 @@ const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
     const [clause, setClause] = useState(award?.clause ?? LootClause.unspecified);
     const [reason, setReason] = useState(previous?.reason ?? '');
     const [traded, setTraded] = useState(award?.traded ?? false);
+    const tradeWindowHintId = useId();
+    const matchItemId = Number(itemId);
+    const tradeWindowHint = useTradeWindowHints(workspaceId, Number.isSafeInteger(matchItemId) && matchItemId > 0)(matchItemId);
     const [record, setRecord] = RecordLootDecision.use();
     const [revise, setRevise] = ReviseLootDecision.use();
     const members = [...page.members, ...(award?.candidates ?? []).filter(id => !page.members.some(member => member.id.toString() === id.toString()))
@@ -162,9 +169,45 @@ const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
         <LabeledDropdown label={text.clause} value={clause} onChange={setClause}
             options={[{ value: LootClause.unspecified, label: text.choose, disabled: true }, ...clauses(text)]} />
         <LabeledTextInput label={text.reason} help={text.reasonHelp} maxLength={200} value={reason} onChange={setReason} />
-        <label><input type='checkbox' checked={traded} onChange={event => setTraded(event.target.checked)} /> {text.traded}</label>
+        <div>
+            <label><input type='checkbox' checked={traded} aria-describedby={tradeWindowHint ? tradeWindowHintId : undefined}
+                onChange={event => setTraded(event.target.checked)} /> {text.traded}</label>
+            <TradeWindowHintLabel hint={tradeWindowHint} id={tradeWindowHintId} />
+        </div>
         <div><Button variant='solid' disabled={!winner || !date} onClick={() => void save()}>{previous ? text.revise : text.newAward}</Button>
             <Button variant='ghost' onClick={close}>{text.cancel}</Button></div>
+    </Surface>;
+};
+
+type DecisionCardProps = {
+    row: LootDecisionRow;
+    versions: LootRulesPage['versions'];
+    text: Text;
+    format: ReturnType<typeof useMessageFormat>;
+    civilDate: Intl.DateTimeFormat;
+    member: (id: Guid) => string;
+    disabled: boolean;
+    revise: () => void;
+    voidAward: () => void;
+};
+
+const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled, revise, voidAward }: DecisionCardProps) => {
+    const { decision } = row;
+    const { award } = decision;
+    const rules = versions.find(version => version.id.toString() === decision.versionId?.toString());
+    const imported = decision.source != null;
+    const clause = imported ? format.fill(text.importedFrom, {
+        addon: decision.source === LootAwardSource.gargul ? 'Gargul' : 'RCLootCouncil Classic',
+    }) : clauses(text).find(option => option.value === award.clause)?.label;
+    return <Surface className='agenda-stack'>
+        <strong>#{award.itemId} · {row.raidLabel ?? (imported ? text.unknownInstance : text.privateLabel)} · {imported ? civilDate.format(new Date(award.date)) : format.instant(award.date)}</strong>
+        <div>{text.winner}: {member(award.winner)} · {text.clause}: {clause}</div>
+        {!imported && <div>{text.candidates}: {award.candidates.map(member).join(', ')}</div>}
+        {rules ? <div>{text.rulesVersion} {format.instant(rules.agreedAt)}</div> : imported && <div>{text.noAgreedRules}</div>}
+        {row.reason && <div>{row.reason}</div>}
+        {award.traded && <div>{text.traded}</div>}
+        <div>{!imported && <Button variant='outline' disabled={disabled} onClick={revise}>{text.revise}</Button>}
+            <Button variant='ghost' disabled={disabled} onClick={voidAward}>{text.void}</Button></div>
     </Surface>;
 };
 
@@ -181,8 +224,10 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [retire, setRetire] = RetireLootRules.use();
     const [voidAward, setVoid] = VoidLootDecision.use();
     const page = result.isReady && result.hasData ? result.data : undefined;
+    const awards = page?.awards.filter(row => !item || row.decision.award.itemId === Number(item)) ?? [];
     const member = (id: Guid) => page?.members.find(row => row.id.toString() === id.toString())?.label ?? text.forget;
     const time = (date: Date) => format.instant(new Date(date));
+    const civilDate = new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' });
     const run: Run = async action => {
         setBusy(true);
         setMessage('');
@@ -221,26 +266,15 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             <ul>{page.wins.map(row => <li key={row.memberId.toString()}>{row.label}: {row.wins}
                 {page.activeRules?.terms.template === LootTemplate.mainSpecPlusOne && ` · ${text.counter}: ${row.plusOne}`}</li>)}</ul>
             <h2>{text.decisions}</h2>
+            <AwardHistoryImport workspaceId={workspaceId} onImported={() => { void refresh(); }} />
             <div><Button variant='solid' disabled={!!editing || page.versions.length === 0} onClick={() => setEditing('award')}>{text.newAward}</Button></div>
             {(editing === 'award' || typeof editing === 'object') && <AwardEditor workspaceId={workspaceId} page={page}
                 previous={typeof editing === 'object' ? editing : undefined} run={run} close={() => setEditing(undefined)} />}
             <LabeledTextInput label={text.itemFilter} inputMode='numeric' value={item} onChange={value => setItem(value.replace(/\D/g, ''))} />
-            {page.awards.filter(row => !item || row.decision.award.itemId === Number(item)).map(row => {
-                const { decision } = row;
-                const { award } = decision;
-                const rules = page.versions.find(version => version.id.toString() === decision.versionId.toString());
-                return <Surface key={decision.id.toString()} className='agenda-stack'>
-                    <strong>#{award.itemId} · {row.raidLabel ?? text.privateLabel} · {time(award.date)}</strong>
-                    <div>{text.winner}: {member(award.winner)} · {text.clause}: {clauses(text).find(option => option.value === award.clause)?.label}</div>
-                    <div>{text.candidates}: {award.candidates.map(member).join(', ')}</div>
-                    {rules && <div>{text.rulesVersion} {time(rules.agreedAt)}</div>}
-                    {row.reason && <div>{row.reason}</div>}
-                    {award.traded && <div>{text.traded}</div>}
-                    <div><Button variant='outline' disabled={!!editing} onClick={() => setEditing(row)}>{text.revise}</Button>
-                        <Button variant='ghost' disabled={!!editing} onClick={() => { setVoid({ workspaceId, decisionId: decision.id }); void run(() => voidAward.execute()); }}>{text.void}</Button></div>
-                </Surface>;
-            })}
-            {!page.awards.some(row => !item || row.decision.award.itemId === Number(item)) && <p>{text.empty}</p>}
+            {awards.map(row => <DecisionCard key={row.decision.id.toString()} row={row} versions={page.versions} text={text}
+                format={format} civilDate={civilDate} member={member} disabled={!!editing} revise={() => setEditing(row)}
+                voidAward={() => { setVoid({ workspaceId, decisionId: row.decision.id }); void run(() => voidAward.execute()); }} />)}
+            {awards.length === 0 && <p>{text.empty}</p>}
         </fieldset>
     </>}</QueryState>;
 };

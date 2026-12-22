@@ -10,15 +10,19 @@ static partial class LootAddonFile
         var softRes = Field(root, "SoftRes") as LuaTable;
         var metadata = Field(softRes, "MetaData") as LuaTable;
         var recipients = Rows(Field(softRes, "SoftReserves")).ToLookup(row => roster.ReserveOwner(Text(row.Row, "name")), row => row.Row);
-        return new(GargulAwards(Field(root, "AwardHistory"), roster).Concat(GargulReserves(recipients, ReadReserveSession(metadata))), recipients[null].Count());
+        var awards = GargulAwards(Field(root, "AwardHistory"), roster.QualifiedOwner, includeUnmatched: false)
+            .Select(hit => new MatchedEntry(hit.Owner!, hit.Entry));
+        return new(awards.Concat(GargulReserves(recipients, ReadReserveSession(metadata))), recipients[null].Count());
     }
 
-    static IEnumerable<MatchedEntry> GargulAwards(LuaValue? awards, LootAddonRoster roster)
+    static IEnumerable<(TOwner? Owner, LootAddonEntry Entry)> GargulAwards<TOwner>(LuaValue? awards,
+        Func<string?, string?, TOwner?> resolve, bool includeUnmatched) where TOwner : class
     {
         foreach (var (_, row) in Rows(awards))
         {
-            if (roster.QualifiedOwner(Text(row, "awardedTo")) is { } owner && ReadGargulAward(row) is { } entry)
-                yield return new(owner, entry);
+            var owner = resolve(Text(row, "awardedTo"), null);
+            if (owner is null && !includeUnmatched) continue;
+            if (ReadGargulAward(row) is { } entry) yield return (owner, entry);
         }
     }
 

@@ -31,7 +31,8 @@ public record RecordLootDecision(WorkspaceId WorkspaceId, LootRaidId RaidId, Loo
         if (!LootRulesPrivate.KnownMembers(members, WorkspaceId, Award.Candidates))
             return ValidationResult.Error("Choose candidates from this workspace.", [nameof(Award)]);
         var decision = new LootDecision(new(Guid.NewGuid()), rules!.Id, RaidId, Guid.NewGuid(), Award);
-        return (new LootDecisionRecorded(WorkspaceId, decision), new WritePrivateLootNote(WorkspaceId, decision.Id, decision.EditId, RaidLabel.Trim(), Reason.Trim()));
+        return (new LootDecisionRecorded(WorkspaceId, decision),
+            new WritePrivateLootNote(WorkspaceId, decision.Id, decision.EditId, RaidLabel.Trim(), Reason.Trim(), [.. book!.Decisions.Select(entry => entry.EditId)]));
     }
 }
 

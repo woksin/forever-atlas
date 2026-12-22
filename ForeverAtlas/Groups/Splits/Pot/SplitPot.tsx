@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Button, Surface } from '@cratis/components/Common';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { TradeWindowHintLabel } from '../../TradeWindows/TradeWindowHintLabel';
+import { useTradeWindowHints } from '../../TradeWindows/useTradeWindowHints';
 import type { SplitLootCandidate } from '../Linking/SplitCandidates';
 import { integer, type SplitSectionProps } from '../splitScreenTypes';
 import { AddGroupSplitPotItem, RemoveGroupSplitPotItem } from './Pot';
@@ -11,6 +13,7 @@ export const SplitPot = ({ details, ids, run, candidates }: SplitSectionProps & 
     const [estimate, setEstimate] = useState('');
     const [add] = AddGroupSplitPotItem.use();
     const [remove] = RemoveGroupSplitPotItem.use();
+    const tradeWindowHint = useTradeWindowHints(ids.workspaceId, details.items.length > 0);
     return <Surface className='split-card'>
         <h2>Pot items</h2>
         <p>Choose only group loot. Suggestions may also include your personal loot.</p>
@@ -32,7 +35,9 @@ export const SplitPot = ({ details, ids, run, candidates }: SplitSectionProps & 
                 }}>Add to pot</Button>
         </div>
         <ul className='split-list'>{details.items.map(row => <li className='split-row' key={row.itemId}>
-            <span>Item #{row.itemId}: {row.quantity - row.sold} unsold · {row.sold} sold ({row.vendorSold} vendor)</span>
+            <span>Item #{row.itemId}: {row.quantity - row.sold} unsold · {row.sold} sold ({row.vendorSold} vendor)
+                <TradeWindowHintLabel hint={tradeWindowHint(row.itemId)} />
+            </span>
             <Button variant='ghost' disabled={row.sold > 0} onClick={() => run(() => {
                 Object.assign(remove, { ...ids, itemId: row.itemId });
                 return remove.execute();

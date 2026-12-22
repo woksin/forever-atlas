@@ -11,16 +11,15 @@ static partial class LootAddonFile
     };
     static readonly string[] _councilDates = ["yyyy/MM/dd", "d/M/yy"];
 
-    static IEnumerable<MatchedEntry> CouncilEntries(LuaTable root, LootAddonRoster roster) =>
-        Rows(Field(root, "factionrealm")).SelectMany(bucket => CouncilAwards(bucket.Row, BucketRealm((bucket.Key as LuaString)?.Value), roster));
-
-    static IEnumerable<MatchedEntry> CouncilAwards(LuaTable bucket, string? realm, LootAddonRoster roster)
+    static IEnumerable<(TOwner? Owner, LootAddonEntry Entry)> CouncilAwards<TOwner>(LuaTable bucket, string? realm,
+        Func<string?, string?, TOwner?> resolve, bool includeUnmatched) where TOwner : class
     {
         foreach (var (key, awards) in Rows(bucket))
         {
-            if (roster.QualifiedOwner((key as LuaString)?.Value, realm) is not { } owner) continue;
+            var owner = resolve((key as LuaString)?.Value, realm);
+            if (owner is null && !includeUnmatched) continue;
             foreach (var entry in Rows(awards).Select(award => ReadCouncilAward(award.Row)).OfType<LootAddonEntry>())
-                yield return new(owner, entry);
+                yield return (owner, entry);
         }
     }
 

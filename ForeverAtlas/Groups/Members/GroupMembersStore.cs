@@ -57,17 +57,35 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
             .Select(file => Guid.TryParseExact(file, "D", out var id) ? id : Guid.Empty).Where(id => id != Guid.Empty)
         : [];
 
-    internal GroupMemberRow[] Read(Guid workspace)
+    internal GroupMemberRow[] Read(Guid workspace, bool includeRetired = true)
     {
         using var db = Open(workspace, SqliteOpenMode.ReadOnly);
         if (db is null) return [];
+        // Read-only opens cannot migrate a pre-retirement database. Use one snapshot for the schema check and rows.
+        using var snapshot = includeRetired ? null : db.BeginTransaction(deferred: true);
+        var excludeRetired = snapshot is not null && HasRetiredTable(db, snapshot);
         using var command = db.CreateCommand();
-        command.CommandText = "SELECT Id, Label, LastUsed FROM Members ORDER BY Label COLLATE NOCASE, Id LIMIT $limit";
+        command.Transaction = snapshot;
+        command.CommandText = !excludeRetired
+            ? "SELECT Id, Label, LastUsed FROM Members ORDER BY Label COLLATE NOCASE, Id LIMIT $limit"
+            : """
+                SELECT Id, Label, LastUsed FROM Members
+                WHERE NOT EXISTS (SELECT 1 FROM Retired WHERE Retired.Id = Members.Id)
+                ORDER BY Label COLLATE NOCASE, Id LIMIT $limit
+                """;
         Bind(command, ("$limit", MaxMembers));
         using var reader = command.ExecuteReader();
         var rows = new List<GroupMemberRow>();
         while (reader.Read()) rows.Add(new(new(Guid.Parse(reader.GetString(0))), reader.GetString(1), reader.GetInt64(2)));
         return [.. rows];
+    }
+
+    static bool HasRetiredTable(SqliteConnection db, SqliteTransaction snapshot)
+    {
+        using var command = db.CreateCommand();
+        command.Transaction = snapshot;
+        command.CommandText = "SELECT 1 FROM main.sqlite_schema WHERE type IN ('table', 'view') AND name = 'Retired' COLLATE NOCASE";
+        return command.ExecuteScalar() is not null;
     }
 
     /// <summary>Resolves labels for opaque ids. A member that was forgotten or pruned reads as "Forgotten member".</summary>
@@ -96,14 +114,23 @@ public sealed class GroupMembersStore(IConfiguration configuration) : IDisposabl
     /// Records label-free tombstones for members whose forget or prune fact is about to be recorded. Retired ids cannot
     /// be added again; the rows themselves are deleted by the reactor once the fact is committed.
     /// </summary>
-    internal void Retire(Guid workspace, IEnumerable<GroupMemberId> ids, DateTimeOffset now)
+    internal int Retire(Guid workspace, IEnumerable<GroupMemberId> ids, DateTimeOffset now)
     {
         using var db = Open(workspace);
-        if (db is null) return;
+        if (db is null) return 0;
         using var transaction = db.BeginTransaction();
+        var inserted = 0;
         foreach (var id in ids)
-            Execute(db, "INSERT OR IGNORE INTO Retired(Id, RetiredAt) VALUES ($id, $at)", ("$id", id.Value.ToString("D")), ("$at", now.ToUnixTimeSeconds()));
+            inserted += Execute(db, "INSERT OR IGNORE INTO Retired(Id, RetiredAt) VALUES ($id, $at)", ("$id", id.Value.ToString("D")), ("$at", now.ToUnixTimeSeconds()));
         transaction.Commit();
+        return inserted;
+    }
+
+    internal void UndoRetirement(Guid workspace, GroupMemberId id, DateTimeOffset now)
+    {
+        using var db = Open(workspace);
+        if (db is not null)
+            Execute(db, "DELETE FROM Retired WHERE Id = $id AND RetiredAt = $at", ("$id", id.Value.ToString("D")), ("$at", now.ToUnixTimeSeconds()));
     }
 
     /// <summary>
