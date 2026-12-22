@@ -27,7 +27,10 @@ builder.AddProject<Projects.ForeverAtlas>("backend")
     .WithEnvironment(
         "Cratis__Chronicle__ConnectionString",
         ReferenceExpression.Create($"chronicle://chronicle-dev-client:chronicle-dev-secret@{chronicleGrpc.Property(EndpointProperty.Host)}:{chronicleGrpc.Property(EndpointProperty.Port)}"))
-    .WithEnvironment("ConnectionStrings__Cratis", $"Data Source={Path.Combine(dataFolder, "chronicle+ForeverAtlas.db")}")
+    // Read-only is required, not a preference. With Docker Desktop, Chronicle runs in a virtual machine and SQLite on
+    // this machine cannot see its locks. A read-write connection that closes last would checkpoint and delete the
+    // write-ahead log Chronicle is still using, and everything Chronicle writes after that would be lost.
+    .WithEnvironment("ConnectionStrings__Cratis", $"Data Source={Path.Combine(dataFolder, "chronicle+ForeverAtlas.db")};Mode=ReadOnly")
     .WithEnvironment("Storage__ChronicleDatabasePath", Path.Combine(dataFolder, chronicleDatabaseName))
     .WithEnvironment("Storage__DataDirectory", dataFolder)
     .WithEnvironment("ConnectionStrings__Market", $"Data Source={Path.Combine(dataFolder, "market.db")}")
