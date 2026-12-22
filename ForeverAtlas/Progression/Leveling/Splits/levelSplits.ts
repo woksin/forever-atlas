@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import type { CharacterPlayedTimeRow, LevelTimelineEntry } from '../PlayedTime';
+import type { SplitDocument } from './SplitDocument';
 
 type CompletedSplit = LevelTimelineEntry & { playedSeconds: number };
 
@@ -51,7 +52,17 @@ export const deltas = (timeline: readonly LevelTimelineEntry[], best: ReadonlyMa
 export const possibleSaving = (levelDeltas: ReadonlyMap<number, number>) =>
     levelDeltas.size > 0 ? Array.from(levelDeltas.values()).reduce((total, delta) => total + delta, 0) : undefined;
 
-export const compareLevelSplits = (rows: readonly CharacterPlayedTimeRow[]) => {
+const compareFriend = ({ nickname, ruleset, levels }: SplitDocument, best: ReadonlyMap<number, CompletedSplit>) => {
+    const entries = new Map(levels.map(split => [split.level, split]));
+    const levelDeltas = new Map<number, number>();
+    for (const { level, seconds } of levels) {
+        const benchmark = best.get(level);
+        if (benchmark) levelDeltas.set(level, seconds - benchmark.playedSeconds);
+    }
+    return { nickname, ruleset, entries, levelDeltas };
+};
+
+export const compareLevelSplits = (rows: readonly CharacterPlayedTimeRow[], friends: readonly SplitDocument[] = []) => {
     const characters = rows.filter(hasComparableTimeline);
     const best = bestSplits(characters.map(row => row.timeline));
     let maxLevel = 0;
@@ -64,5 +75,8 @@ export const compareLevelSplits = (rows: readonly CharacterPlayedTimeRow[]) => {
         const levelDeltas = deltas(timeline, best);
         return { id, name, isDemo, entries, levelDeltas, saving: possibleSaving(levelDeltas) };
     });
-    return { columns, best, levels: Array.from({ length: maxLevel }, (_, index) => index + 1), total: sumOfBest(best, maxLevel) };
+    const ownLevels = Array.from({ length: maxLevel }, (_, index) => index + 1);
+    const friendLevels = friends.flatMap(friend => friend.levels.map(split => split.level));
+    const levels = [...new Set([...ownLevels, ...friendLevels])].sort((a, b) => a - b);
+    return { columns, best, levels, total: sumOfBest(best, maxLevel), friendColumns: friends.map(friend => compareFriend(friend, best)) };
 };
