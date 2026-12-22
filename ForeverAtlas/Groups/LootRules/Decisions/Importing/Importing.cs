@@ -20,10 +20,10 @@ public sealed record ImportAwardHistory(WorkspaceId WorkspaceId, [property: NotA
     public override string ToString() => nameof(ImportAwardHistory);
 
     public Result<(AwardHistorySummary Summary, IEnumerable<EventForEventSourceId> Events), ValidationResult> Handle(
-        WorkspaceContents? workspace, LootRulesBook? book, GroupMembersStore members)
+        WorkspaceContents? workspace, LootRulesBook? book, GroupMembersStore members, TimeProvider clock)
     {
         if (!LootRulesInput.Active(workspace, WorkspaceId)) return LootRulesInput.Inactive();
-        var result = AwardHistory.Resolve(WorkspaceId, AdapterId, Content, book, members);
+        var result = AwardHistory.Resolve(WorkspaceId, AdapterId, Content, book, members, clock.GetUtcNow());
         if (!result.TryGetResult(out var plan)) return result.GetError();
         return (plan.Summary, plan.Awards.Length == 0 ? [] : [new(WorkspaceId, new LootDecisionsImported(WorkspaceId, plan.Awards))]);
     }

@@ -12,6 +12,8 @@ using ForeverAtlas.Groups.Members;
 using ForeverAtlas.Specs.Groups.Members;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Creation;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace ForeverAtlas.Specs.Groups.LootRules.for_ImportAwardHistory;
 
@@ -34,6 +36,7 @@ public class when_confirming_addon_awards : Specification
         members.ConfigureCommands(scenario.Services);
         var workspace = WorkspaceId.New();
         var member = new GroupMemberId(Guid.NewGuid());
+        scenario.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(_day.AddDays(3)));
         var first = new LootRulesVersionId(Guid.NewGuid());
         var terms = new LootRulesTerms(LootTemplate.MainSpecPlusOne, [], LootReset.Weekly, 0, false, UnreservedLoot.None, []);
         members.Store.Add(workspace.Value, member, "samplewin-Sample Realm", _day);
@@ -46,7 +49,7 @@ public class when_confirming_addon_awards : Specification
 
         var firstResult = await scenario.Execute(new(workspace, adapter, file), token);
         firstResult.ShouldBeSuccessful();
-        Assert.IsType<AwardHistorySummary>(firstResult.ResponsePayload).ShouldEqual(new(1, 0, 1));
+        Assert.IsType<AwardHistorySummary>(firstResult.ResponsePayload).ShouldEqual(new(1, 0, 1, 0));
         LootDecisionsImported? stored = null;
         await scenario.ShouldHaveAppendedEvent<ImportAwardHistory, LootDecisionsImported>(workspace, fact =>
         {
@@ -68,7 +71,7 @@ public class when_confirming_addon_awards : Specification
 
         var repeat = await scenario.Execute(new(workspace, adapter, file), token);
         repeat.ShouldBeSuccessful();
-        Assert.IsType<AwardHistorySummary>(repeat.ResponsePayload).ShouldEqual(new(0, 1, 1));
+        Assert.IsType<AwardHistorySummary>(repeat.ResponsePayload).ShouldEqual(new(0, 1, 1, 0));
         (await scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, workspace)).Count.ShouldEqual(log.Count);
 
         var book = LootRulesBook.Reduce(stored, null);
@@ -99,6 +102,9 @@ public class when_confirming_addon_awards : Specification
         await using var import = new CommandScenario<ImportAwardHistory>();
         members.ConfigureCommands(preview.Services);
         members.ConfigureCommands(import.Services);
+        var clock = new FakeTimeProvider(_day);
+        preview.Services.AddSingleton<TimeProvider>(clock);
+        import.Services.AddSingleton<TimeProvider>(clock);
         var workspace = WorkspaceId.New();
         var member = new GroupMemberId(Guid.NewGuid());
         members.Store.Add(workspace.Value, member, Winner, _day);
@@ -109,14 +115,50 @@ public class when_confirming_addon_awards : Specification
 
         var review = await preview.Execute(new(workspace, "gargul", file), token);
         review.ShouldBeSuccessful();
-        Assert.IsType<AwardHistorySummary>(review.ResponsePayload).ShouldEqual(new(1, 0, 1));
+        Assert.IsType<AwardHistorySummary>(review.ResponsePayload).ShouldEqual(new(1, 0, 1, 0));
         await preview.ShouldNotHaveAppendedEvents();
         members.Store.Retire(workspace.Value, [member], _day);
 
         var result = await import.Execute(new(workspace, "gargul", file), token);
         result.ShouldBeSuccessful();
-        Assert.IsType<AwardHistorySummary>(result.ResponsePayload).ShouldEqual(new(0, 0, 2));
+        Assert.IsType<AwardHistorySummary>(result.ResponsePayload).ShouldEqual(new(0, 0, 2, 0));
         await import.ShouldNotHaveAppendedEvents();
+    }
+
+    [Fact]
+    public async Task should_skip_a_future_award_until_its_civil_day_without_recording_a_receipt()
+    {
+        using var members = new PrivateMembersStore();
+        await using var preview = new CommandScenario<PreviewAwardHistory>();
+        await using var import = new CommandScenario<ImportAwardHistory>();
+        members.ConfigureCommands(preview.Services);
+        members.ConfigureCommands(import.Services);
+        var clock = new FakeTimeProvider(_day.AddTicks(-1));
+        preview.Services.AddSingleton<TimeProvider>(clock);
+        import.Services.AddSingleton<TimeProvider>(clock);
+        var workspace = WorkspaceId.New();
+        var member = new GroupMemberId(Guid.NewGuid());
+        members.Store.Add(workspace.Value, member, Winner, clock.GetUtcNow());
+        preview.Given.ForEventSource(workspace).Events(new WorkspaceCreated(new("Home"), false));
+        import.Given.ForEventSource(workspace).Events(new WorkspaceCreated(new("Home"), false));
+        var file = GargulFile(otherDay: _day.AddDays(-1));
+        var token = TestContext.Current.CancellationToken;
+
+        var review = await preview.Execute(new(workspace, "gargul", file), token);
+        var skipped = await import.Execute(new(workspace, "gargul", file), token);
+        review.ShouldBeSuccessful();
+        skipped.ShouldBeSuccessful();
+        Assert.IsType<AwardHistorySummary>(review.ResponsePayload).ShouldEqual(new(0, 0, 1, 1));
+        Assert.IsType<AwardHistorySummary>(skipped.ResponsePayload).ShouldEqual(new(0, 0, 1, 1));
+        await preview.ShouldNotHaveAppendedEvents();
+        await import.ShouldNotHaveAppendedEvents();
+
+        clock.SetUtcNow(_day);
+        var accepted = await import.Execute(new(workspace, "gargul", file), token);
+        accepted.ShouldBeSuccessful();
+        Assert.IsType<AwardHistorySummary>(accepted.ResponsePayload).ShouldEqual(new(1, 0, 1, 0));
+        await import.ShouldHaveAppendedEvent<ImportAwardHistory, LootDecisionsImported>(workspace, fact =>
+            fact.Awards.Length == 1 && fact.Awards[0].Winner == member && fact.Awards[0].Date == _date);
     }
 
     [Theory]
@@ -130,6 +172,7 @@ public class when_confirming_addon_awards : Specification
         var workspace = WorkspaceId.New();
         members.Store.Add(workspace.Value, new(Guid.NewGuid()), Winner, _day);
         scenario.Given.ForEventSource(workspace).Events(new WorkspaceCreated(new("Home"), false));
+        scenario.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(_day));
         var file = oversized ? GargulFile() + new string(' ', 12 * 1024 * 1024) : GargulFile().Replace("awardedTo", "recipient");
 
         var result = await scenario.Execute(new(workspace, "gargul", file), TestContext.Current.CancellationToken);
@@ -139,10 +182,10 @@ public class when_confirming_addon_awards : Specification
         await scenario.ShouldNotHaveAppendedEvents();
     }
 
-    static string GargulFile() => FormattableString.Invariant($$"""
+    static string GargulFile(DateTimeOffset? otherDay = null) => FormattableString.Invariant($$"""
         GargulDB = { AwardHistory = {
             ["first"] = { awardedTo = "{{Winner}}", itemID = 19019, timestamp = {{_day.ToUnixTimeSeconds()}}, received = false, OS = true, awardedBy = "{{PrivateText}}" },
-            ["other"] = { awardedTo = "{{Foreign}}", itemID = 19020, timestamp = {{_day.ToUnixTimeSeconds()}}, received = false, OS = false, awardedBy = "{{PrivateText}}" },
+            ["other"] = { awardedTo = "{{Foreign}}", itemID = 19020, timestamp = {{(otherDay ?? _day).ToUnixTimeSeconds()}}, received = false, OS = false, awardedBy = "{{PrivateText}}" },
         } }
         """);
 

@@ -24,7 +24,7 @@ public sealed record ImportedLootAward(LootDecisionId Id, LootRulesVersionId? Ve
 [EventType("loot-decisions-imported")]
 public sealed record LootDecisionsImported(WorkspaceId WorkspaceId, ImportedLootAward[] Awards);
 
-public sealed record AwardHistorySummary(int NewAwards, int AlreadyImported, int UnmatchedWinners);
+public sealed record AwardHistorySummary(int NewAwards, int AlreadyImported, int UnmatchedWinners, int FutureAwards);
 
 internal sealed record AwardHistoryPlan(AwardHistorySummary Summary, ImportedLootAward[] Awards);
 
@@ -33,35 +33,39 @@ internal static class AwardHistory
     internal const int ReceiptLimit = 5000;
 
     internal static Result<AwardHistoryPlan, ValidationResult> Resolve(WorkspaceId workspace, string adapter, string content, LootRulesBook? book,
-        GroupMembersStore members)
+        GroupMembersStore members, DateTimeOffset now)
     {
         var parsed = LootAddonFile.Parse(adapter, content);
         if (!parsed.TryGetResult(out var values)) return parsed.GetError();
         var roster = ReadRoster(workspace, members);
-        return Plan(workspace, book, LootAddonFile.Awards(adapter, values, ResolveWinner, includeUnmatched: true));
+        return Plan(workspace, book, LootAddonFile.Awards(adapter, values, ResolveWinner, includeUnmatched: true), now);
 
         GroupMemberId? ResolveWinner(string? name, string? realm) =>
             LootAddonRoster.QualifiedKey(name, realm) is { } key ? roster.GetValueOrDefault(key) : null;
     }
 
     static Result<AwardHistoryPlan, ValidationResult> Plan(WorkspaceId workspace, LootRulesBook? book,
-        IEnumerable<(GroupMemberId? Winner, LootAddonEntry Entry)> entries)
+        IEnumerable<(GroupMemberId? Winner, LootAddonEntry Entry)> entries, DateTimeOffset now)
     {
         var seen = (book?.ImportedIds ?? []).ToHashSet();
         var remaining = Math.Min(ReceiptLimit - seen.Count, LootRulesInput.MaxDecisions - (book?.Decisions.Length ?? 0));
         var awards = new List<ImportedLootAward>();
         var unmatched = 0;
         var duplicate = 0;
+        var future = 0;
         foreach (var (winner, entry) in entries)
         {
+            // The pinned award readers emit a civil date, not a wall-clock timestamp.
+            var date = DateOnly.ParseExact(entry.Date!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (StartOfDay(date) > now) { future++; continue; }
             if (winner is null) { unmatched++; continue; }
             var id = new LootDecisionId(ObservationIdentifier.For("loot-addon-award", workspace, winner.Value.ToString("D"), entry.RecordId));
             if (!seen.Add(id)) { duplicate++; continue; }
             if (awards.Count >= remaining)
                 return ValidationResult.Error("This import would exceed the workspace's loot decision history limit.", ["Content"]);
-            awards.Add(Decision(workspace, book, winner, entry, id));
+            awards.Add(Decision(workspace, book, winner, entry, id, date));
         }
-        return new AwardHistoryPlan(new(awards.Count, duplicate, unmatched), [.. awards]);
+        return new AwardHistoryPlan(new(awards.Count, duplicate, unmatched, future), [.. awards]);
     }
 
     static Dictionary<string, GroupMemberId> ReadRoster(WorkspaceId workspace, GroupMembersStore members)
@@ -79,10 +83,8 @@ internal static class AwardHistory
         }
     }
 
-    static ImportedLootAward Decision(WorkspaceId workspace, LootRulesBook? book, GroupMemberId winner, LootAddonEntry entry, LootDecisionId id)
+    static ImportedLootAward Decision(WorkspaceId workspace, LootRulesBook? book, GroupMemberId winner, LootAddonEntry entry, LootDecisionId id, DateOnly date)
     {
-        // The pinned award readers emit a civil date, not a wall-clock timestamp.
-        var date = DateOnly.ParseExact(entry.Date!, "yyyy-MM-dd", CultureInfo.InvariantCulture);
         var raid = entry.Instance is { } instance ? ObservationIdentifier.For("loot-addon-raid", workspace, entry.Date!, instance) : id.Value;
         return new(id, book?.InForce(StartOfDay(date))?.Id, new(raid), entry.ItemId, date, winner,
             entry.Source == LootAddonFile.Gargul ? LootAwardSource.Gargul : LootAwardSource.RCLootCouncil, entry.Instance);

@@ -20,10 +20,11 @@ public sealed record PreviewAwardHistory(WorkspaceId WorkspaceId, [property: Not
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
     public override string ToString() => nameof(PreviewAwardHistory);
 
-    public Result<AwardHistorySummary, ValidationResult> Handle(WorkspaceContents? workspace, LootRulesBook? book, GroupMembersStore members)
+    public Result<AwardHistorySummary, ValidationResult> Handle(
+        WorkspaceContents? workspace, LootRulesBook? book, GroupMembersStore members, TimeProvider clock)
     {
         if (!LootRulesInput.Active(workspace, WorkspaceId)) return LootRulesInput.Inactive();
-        var result = AwardHistory.Resolve(WorkspaceId, AdapterId, Content, book, members);
+        var result = AwardHistory.Resolve(WorkspaceId, AdapterId, Content, book, members, clock.GetUtcNow());
         return result.TryGetResult(out var plan) ? plan.Summary : result.GetError();
     }
 }

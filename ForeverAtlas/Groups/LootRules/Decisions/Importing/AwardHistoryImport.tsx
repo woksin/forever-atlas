@@ -8,7 +8,7 @@ import { readUtf8 } from '../../../../Accounts/Import/importOutcome';
 import { refusalMessages } from '../../../../Design/Commands/commandFeedback';
 import { LabeledDropdown } from '../../../../Design/LabeledDropdown';
 import { useMessageFormat } from '../../../../Localization/useMessageFormat';
-import { lootRulesText } from '../../lootRulesText';
+import { awardImportSummaryText, lootRulesText } from '../../lootRulesText';
 import { PreviewAwardHistory } from '../PreviewingImport/PreviewingImport';
 import type { AwardHistorySummary } from './AwardHistory';
 import { ImportAwardHistory } from './Importing';
@@ -18,6 +18,7 @@ type Review = { content?: string; summary: AwardHistorySummary };
 
 export const AwardHistoryImport = ({ workspaceId, onImported }: { workspaceId: Guid; onImported: () => void }) => {
     const text = useTranslation(lootRulesText);
+    const summaryText = useTranslation(awardImportSummaryText);
     const format = useMessageFormat();
     const [preview] = PreviewAwardHistory.use();
     const [record] = ImportAwardHistory.use();
@@ -74,8 +75,9 @@ export const AwardHistoryImport = ({ workspaceId, onImported }: { workspaceId: G
                 options={Object.entries(lootAddonNames).map(([value, label]) => ({ value, label }))} />
             <ImportFilePicker label={text.awardFile} accept='.lua' disabled={busy} onChange={event => void read(event)} />
             {error && <p role='alert'>{error}</p>}
-            {summary && <p role='status'>{format.fill(done ? text.awardImportDone : text.awardImportPreview, {
-                awards: format.number(summary.newAwards), duplicates: format.number(summary.alreadyImported), unmatched: format.number(summary.unmatchedWinners),
+            {summary && <p role='status'>{format.fill(done ? summaryText.done : summaryText.preview, {
+                awards: format.number(summary.newAwards), duplicates: format.number(summary.alreadyImported),
+                unmatched: format.number(summary.unmatchedWinners), future: format.number(summary.futureAwards),
             })}</p>}
             {review && <div>
                 {review.content && <Button variant='solid' disabled={busy} onClick={() => void confirm()}>{text.awardImportConfirm}</Button>}
