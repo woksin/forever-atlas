@@ -85,7 +85,7 @@
 }
 
 .gear-help--error {
-    color: var(--cratis-danger-text);
+    color: var(--cratis-danger-background);
 }
 
 @media (min-width: 600px) {
@@ -145,7 +145,7 @@
 }
 
 .gear-warning {
-    color: var(--cratis-warning-text);
+    color: var(--cratis-warning-background);
 }
 
 .gear-scroll {

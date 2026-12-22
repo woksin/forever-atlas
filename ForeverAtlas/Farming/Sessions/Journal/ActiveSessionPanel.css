@@ -67,11 +67,11 @@
 }
 
 .active-session-panel__chip--paused {
-    color: var(--cratis-warning-text);
+    color: var(--cratis-warning-background);
 }
 
 .active-session-panel__chip--running {
-    color: var(--cratis-success-text);
+    color: var(--cratis-success-background);
 }
 
 .active-session-panel__notes {

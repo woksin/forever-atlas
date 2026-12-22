@@ -84,7 +84,7 @@
 }
 
 .reputation-help--error {
-    color: var(--cratis-danger-text);
+    color: var(--cratis-danger-background);
 }
 
 .reputation-subheading {

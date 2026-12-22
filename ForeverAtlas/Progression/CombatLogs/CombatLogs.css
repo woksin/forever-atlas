@@ -38,7 +38,7 @@
 
 .combat-log-panel__unverified {
     margin: 0;
-    color: var(--cratis-warning-text);
+    color: var(--cratis-warning-background);
 }
 
 .combat-log-panel__raid {
