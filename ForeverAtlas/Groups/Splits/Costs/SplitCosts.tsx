@@ -1,49 +1,60 @@
 import { useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Button, Surface } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
 import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import type { SplitExpiredAuction } from '../Linking/SplitCandidates';
-import { copper, integer, type SplitSectionProps } from '../splitScreenTypes';
+import { money, integer, type SplitSectionProps } from '../splitScreenTypes';
 import { RecordGroupSplitCost, RemoveGroupSplitCost } from './Costs';
 import { SplitCostKind } from './SplitCostKind';
-
-const costNames = {
-    [SplitCostKind.repairs]: 'Repairs', [SplitCostKind.consumables]: 'Consumables',
-    [SplitCostKind.lostDeposit]: 'Lost auction deposit', [SplitCostKind.other]: 'Other agreed cost'
-};
+import { splitText } from '../splitText';
+import '../../../Agenda/agenda.css';
 
 export const SplitCosts = ({ details, ids, run, expired }: SplitSectionProps & { expired: SplitExpiredAuction[] }) => {
+    const text = useTranslation(splitText);
+    const format = useMessageFormat();
+    const amountText = (value: number) => money(value, format.locale);
+    const costNames = {
+        [SplitCostKind.repairs]: text.costNames.repairs, [SplitCostKind.consumables]: text.costNames.consumables,
+        [SplitCostKind.lostDeposit]: text.costNames.lostDeposit, [SplitCostKind.other]: text.costNames.other
+    };
+    const removeNames = {
+        [SplitCostKind.repairs]: text.removeCost.repairs, [SplitCostKind.consumables]: text.removeCost.consumables,
+        [SplitCostKind.lostDeposit]: text.removeCost.lostDeposit, [SplitCostKind.other]: text.removeCost.other
+    };
     const [kind, setKind] = useState(SplitCostKind.repairs);
     const [amount, setAmount] = useState('');
     const [costId, setCostId] = useState(() => Guid.create());
     const [record] = RecordGroupSplitCost.use();
     const [remove] = RemoveGroupSplitCost.use();
     return <Surface className='split-card'>
-        <h2>Costs</h2>
+        <h2 className='agenda-heading'>{text.costs}</h2>
         {expired.length > 0 && <ul className='split-list'>{expired.map(row => <li className='split-row' key={String(row.auctionId)}>
-            <span>Expired auction · item #{row.itemId} · {new Date(row.observedAt).toLocaleString()} · {row.depositCopper ? copper(row.depositCopper) : 'Deposit unknown'}</span>
+            <span>{format.fill(text.expired, { item: row.itemId, time: new Date(row.observedAt).toLocaleString(),
+                deposit: row.depositCopper ? amountText(row.depositCopper) : text.depositUnknown })}</span>
             <Button variant='outline' onClick={() => {
                 setKind(SplitCostKind.lostDeposit); setCostId(row.auctionId); setAmount(row.depositCopper ? String(row.depositCopper) : '');
-            }}>Review lost deposit</Button>
+            }}>{text.reviewDeposit}</Button>
         </li>)}</ul>}
         <div className='split-fields'>
-            <LabeledDropdown label='Cost type' value={kind} onChange={next => { setKind(next); setCostId(Guid.create()); }} options={
+            <LabeledDropdown label={text.costType} value={kind} onChange={next => { setKind(next); setCostId(Guid.create()); }} options={
                 Object.entries(costNames).map(([value, label]) => ({ value: Number(value) as SplitCostKind, label }))} />
-            <LabeledTextInput label='Cost in copper' value={amount} onChange={setAmount} inputMode='numeric' />
+            <LabeledTextInput label={text.costAmount} value={amount} onChange={setAmount} inputMode='numeric' />
             <Button disabled={!integer(amount, 1)} onClick={async () => {
                 if (await run(() => {
                     Object.assign(record, { ...ids, cost: { id: costId, kind, copper: Number(amount) } });
                     return record.execute();
                 })) { setAmount(''); setCostId(Guid.create()); }
-            }}>Record cost</Button>
+            }}>{text.recordCost}</Button>
         </div>
         <ul className='split-list'>{details.split.costs.map(cost => <li className='split-row' key={String(cost.id)}>
-            <span>{costNames[cost.kind]} · {copper(cost.copper)}</span>
+            <span>{costNames[cost.kind]} · {amountText(cost.copper)}</span>
             <Button variant='ghost' onClick={() => run(() => {
                 Object.assign(remove, { ...ids, costId: cost.id });
                 return remove.execute();
-            })}>Remove {costNames[cost.kind].toLowerCase()}</Button>
+            })}>{removeNames[cost.kind]}</Button>
         </li>)}</ul>
     </Surface>;
 };

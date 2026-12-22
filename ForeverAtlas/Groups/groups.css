@@ -1,0 +1,28 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* Layout shared by the loot council and loot rules screens. Headings and panels come from Agenda/agenda.css. */
+
+.groups-fieldset { margin: 0; min-width: 0; padding: 0; border: 0; }
+.groups-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.groups-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+
+.groups-file { display: grid; gap: 4px; justify-items: start; }
+.groups-file > input {
+    max-inline-size: 100%;
+    padding: 8px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 4px;
+}
+
+.groups-scroll { min-width: 0; overflow-x: auto; }
+.groups-scroll:focus-visible { outline: var(--cratis-focus-outline, 2px solid Highlight); outline-offset: var(--cratis-focus-outline-offset, 2px); }
+.groups-table { border-collapse: collapse; }
+.groups-table :is(th, td) {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+    text-align: start;
+    vertical-align: top;
+}
+.groups-table ul { margin: 0; padding-inline-start: 16px; }
+.groups-table__input { min-inline-size: 180px; }
