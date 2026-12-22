@@ -146,7 +146,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [result, refetch] = ForItem.use({ workspaceId, itemId, raidId: raid });
     const [importProfile, setImport, clearImport] = ImportCouncilProfile.use();
     const [forget, setForget] = ForgetCouncilProfiles.use();
-    const board = result.hasData ? result.data : undefined;
+    const board = result.isReady && result.hasData ? result.data : undefined;
     const refresh = async () => { await refetch(); };
     const upload = async (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
