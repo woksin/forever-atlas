@@ -16,7 +16,7 @@ public class when_discovered_sections_cannot_be_ordered
         string firstName, string? firstDependency, string secondName, string? secondDependency, Type exceptionType)
     {
         var registered = new[] { Section(firstName, firstDependency), Section(secondName, secondDependency) };
-        var reader = new WorkspaceExportReader(null!, null!, TimeProvider.System, BackupJson.Options, new KnownInstancesOf<IWorkspaceBackupSection>(BackupOwnerCatalog.With(registered)));
+        var reader = new WorkspaceExportReader(null!, TimeProvider.System, BackupJson.Options, new KnownInstancesOf<IWorkspaceBackupSection>(BackupOwnerCatalog.With(registered)));
 
         var error = await Catch.Exception(() => reader.OverLimitAsync(Guid.NewGuid(), TestContext.Current.CancellationToken));
 
