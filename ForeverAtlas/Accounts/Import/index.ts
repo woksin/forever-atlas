@@ -16,6 +16,7 @@ export * from './ExportedQuickNote';
 export * from './ExportedRealmClock';
 export * from './ExportedRecipeBands';
 export * from './ExportedRecipes';
+export * from './ExportedRepairQuote';
 export * from './ExportedSpecSnapshot';
 export * from './ExportedTalents';
 export * from './ForeverProgressionExport';
