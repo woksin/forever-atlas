@@ -27,7 +27,9 @@ export const useSelectedWorkspace = (): SelectedWorkspace => {
     const wanted = linked ?? localStorage.getItem(storageKey);
     const selected = workspaces.find(w => w.id.toString() === wanted) ?? workspaces[0];
     const selectedId = selected?.id.toString();
-    const isLoading = result.isPerforming && !result.hasData;
+    const isFailed = !result.isSuccess && !result.isPerforming;
+    // An answer that is not ready says nothing about which workspaces exist, so it must not read as none.
+    const isLoading = !isFailed && !result.hasData && (result.isPerforming || !result.isReady);
     // Only a workspace named in the link counts as lost; a saved workspace that no longer exists was erased, so the fallback replaces it.
     const isLost = !!keptChoice(linked, workspaces.map(w => w.id.toString()), selectedId ?? '', !isLoading && workspaces.length > 0).lost;
 
@@ -44,7 +46,7 @@ export const useSelectedWorkspace = (): SelectedWorkspace => {
     return {
         workspaces,
         isLoading,
-        isFailed: !result.isSuccess && !result.isPerforming,
+        isFailed,
         selected,
         isLost,
         select,

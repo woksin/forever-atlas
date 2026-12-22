@@ -3,46 +3,183 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Forever Atlas is a local-first snapshot companion for World of Warcraft: Forever. Developer preview.">
-    <title>Forever Atlas — Developer preview</title>
+    <meta name="description" content="Forever Atlas runs on your own computer and turns addon snapshots into a daily plan, market tools, leveling splits and group loot tools.">
+    <title>Forever Atlas — a local companion for WoW: Forever</title>
     <link rel="stylesheet" href="styles.css">
 </head>
-<body>
+<body class="wide">
+    <a class="skip" href="#content">Skip to content</a>
     <nav aria-label="Site">
-        <a href="index.html">Home</a> · <a href="features.html">Features</a> · <a href="install.html">Install</a> · <a href="docs.html">Documentation</a> · <a href="privacy.html">Privacy</a> · <a href="limitations.html">Known limitations</a> · <a href="faq.html">FAQ</a>
+        <ul>
+            <li><a href="index.html" aria-current="page">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="install.html">Install</a></li>
+            <li><a href="docs.html">Documentation</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="limitations.html">Known limitations</a></li>
+            <li><a href="faq.html">FAQ</a></li>
+        </ul>
     </nav>
     <header>
-        <p class="status">Developer preview · Alpha in preparation</p>
+        <p class="status">Developer preview · not verified in a live game client</p>
         <h1>Forever Atlas</h1>
-        <p class="intro">A local-first character and account overview for World of Warcraft: Forever, based on snapshots you choose to import.</p>
+        <p class="intro">A companion for World of Warcraft: Forever that runs on your own computer. A small addon records what your characters see. The app turns that into a plan for the evening, a view of your gold, leveling splits and fair loot decisions for your group.</p>
+        <p>No cloud account, no game login, no automation. AI features are optional and off by default.</p>
+        <p class="actions"><a class="button" href="install.html#demo">Try the demo workspace</a> <a class="button secondary" href="features.html">See all features</a></p>
+        <figure>
+            <img src="../docs/screenshots/today.png" alt="Today page: a ranked plan for the evening, with the evidence behind each suggestion" width="1440" height="900">
+            <figcaption>Today. All characters and prices in the images on this page are invented.</figcaption>
+        </figure>
     </header>
-    <main>
+    <main id="content">
         <section>
-            <h2>What it does</h2>
-            <p>Review a roster and account observations from a SavedVariables export, or explore with synthetic demo data. Unobserved data stays unknown. The optional addon records supported observations; it does not play the game, automate actions or ask for your Blizzard login. A snapshot may be out of date until you import a new export.</p>
+            <h2>Your daily plan</h2>
+            <p>Know what to do tonight.</p>
+            <ul>
+                <li><strong>Today</strong> ranks activities by your goals and available time, and shows why.</li>
+                <li><strong>Agenda</strong> tracks cooldowns, lockouts and expiring mail across your alts.</li>
+            </ul>
+            <div class="shots">
+                <figure>
+                    <a href="../docs/screenshots/agenda.png"><img src="../docs/screenshots/agenda.png" alt="Agenda of deadlines and timers for demo characters" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Agenda</figcaption>
+                </figure>
+                <figure class="phone">
+                    <a href="../docs/screenshots/today-mobile.png"><img src="../docs/screenshots/today-mobile.png" alt="Today on a phone-width screen" width="390" height="844" loading="lazy"></a>
+                    <figcaption>Today at 390 pixels wide</figcaption>
+                </figure>
+            </div>
         </section>
         <section>
-            <h2>Features</h2>
-            <p>Today, Agenda, Inventory, Market and opportunities, Workshop, Farming, Progression, Collections, an optional Advisor and MCP endpoint, and a Connector. See the <a href="features.html">feature overview</a>. The built-in game catalogs and offline market are synthetic fixtures.</p>
+            <h2>Characters and gear</h2>
+            <p>One roster for your alts. Data you have not collected shows as unknown, never as zero.</p>
+            <ul>
+                <li>Gear, bags, bank, professions, quests and reputations per character.</li>
+                <li>Stat weights, upgrade goals and an advisor based on upgrades your characters have seen.</li>
+            </ul>
+            <div class="shots">
+                <figure>
+                    <a href="../docs/screenshots/characters.png"><img src="../docs/screenshots/characters.png" alt="Roster of demo characters" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Roster</figcaption>
+                </figure>
+                <figure>
+                    <a href="../docs/screenshots/character-gear.png"><img src="../docs/screenshots/character-gear.png" alt="Gear page for one demo character" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Gear</figcaption>
+                </figure>
+            </div>
+        </section>
+        <section>
+            <h2>Leveling splits</h2>
+            <p>Race your own earlier characters.</p>
+            <ul>
+                <li>Played time per level and level splits against your earlier characters.</li>
+                <li>A leveling route with your own pace.</li>
+            </ul>
+            <div class="shots">
+                <figure>
+                    <a href="../docs/screenshots/progression.png"><img src="../docs/screenshots/progression.png" alt="Progression: suggested next steps for a demo character" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Progression</figcaption>
+                </figure>
+            </div>
+        </section>
+        <section>
+            <h2>Gold and market</h2>
+            <p>Work from prices you scanned or imported yourself.</p>
+            <ul>
+                <li>Screener, price history, alerts, deals, your auctions and sell-or-keep advice.</li>
+                <li>A ledger, gold goals and a <strong>Gold Coach</strong>.</li>
+            </ul>
+            <div class="shots">
+                <figure>
+                    <a href="../docs/screenshots/market.png"><img src="../docs/screenshots/market.png" alt="Market screener with sample prices" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Market</figcaption>
+                </figure>
+                <figure>
+                    <a href="../docs/screenshots/market-item.png"><img src="../docs/screenshots/market-item.png" alt="Price history for one item" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Item price history</figcaption>
+                </figure>
+                <figure>
+                    <a href="../docs/screenshots/ledger.png"><img src="../docs/screenshots/ledger.png" alt="Ledger with recorded gold in and out" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Ledger</figcaption>
+                </figure>
+            </div>
+        </section>
+        <section>
+            <h2>Crafting and farming</h2>
+            <p>Decide what to make and whether a route is worth your time.</p>
+            <ul>
+                <li>Craft-or-buy comparison, shopping lists and the cheapest skill-up path.</li>
+                <li>Farm session journal with gold per active hour, loot log, drop attempts and TomTom waypoint export.</li>
+            </ul>
+            <div class="shots">
+                <figure>
+                    <a href="../docs/screenshots/workshop.png"><img src="../docs/screenshots/workshop.png" alt="Workshop comparing crafting with buying" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Workshop</figcaption>
+                </figure>
+                <figure>
+                    <a href="../docs/screenshots/professions.png"><img src="../docs/screenshots/professions.png" alt="Professions and recipes for demo characters" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Professions</figcaption>
+                </figure>
+            </div>
+        </section>
+        <section>
+            <h2>Group loot tools</h2>
+            <p>Agree the rules before the loot drops. The loot council and loot rules need a real workspace, not the demo one.</p>
+            <ul>
+                <li><strong>Group splits</strong>: who is owed what when one player sells the loot.</li>
+                <li><strong>Loot rules</strong> your group agrees on.</li>
+                <li>A <strong>Loot council</strong> board: each candidate’s own ranking of the item, the size of the upgrade, current gear, recent wins and attendance, sorted by the rules you agreed on. There is no hidden score, and your group decides.</li>
+            </ul>
+            <div class="shots">
+                <figure>
+                    <a href="../docs/screenshots/council.png"><img src="../docs/screenshots/council.png" alt="Loot council board with invented candidates" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Loot council</figcaption>
+                </figure>
+                <figure>
+                    <a href="../docs/screenshots/group-splits.png"><img src="../docs/screenshots/group-splits.png" alt="Group splits for sold loot" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Group splits</figcaption>
+                </figure>
+                <figure>
+                    <a href="../docs/screenshots/loot-rules.png"><img src="../docs/screenshots/loot-rules.png" alt="Loot rules a group has agreed on" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Loot rules</figcaption>
+                </figure>
+            </div>
+        </section>
+        <section>
+            <h2>Raid prep and recap</h2>
+            <p>Turn up ready, then see how it went.</p>
+            <ul>
+                <li>Raid plans, preparation checklists, readiness and <code>.ics</code> calendar snapshots.</li>
+                <li>A weekly <strong>Recap</strong> and a wrap-up of each raid night.</li>
+            </ul>
+            <div class="shots">
+                <figure>
+                    <a href="../docs/screenshots/raid-prep.png"><img src="../docs/screenshots/raid-prep.png" alt="Raid preparation checklist" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Raid prep</figcaption>
+                </figure>
+                <figure>
+                    <a href="../docs/screenshots/recap.png"><img src="../docs/screenshots/recap.png" alt="Weekly recap of the demo characters" width="1440" height="900" loading="lazy"></a>
+                    <figcaption>Recap</figcaption>
+                </figure>
+            </div>
+        </section>
+        <section>
+            <h2>What to expect</h2>
+            <ul>
+                <li><strong>The addon only observes.</strong> It never clicks, buys, sells or sends input for you.</li>
+                <li><strong>Snapshots, not live data.</strong> The game writes the file on logout or reload, and you import it or let the Connector send it.</li>
+                <li><strong>Developer preview.</strong> CI builds the app and runs its specs on every change, but nothing has been verified in a live Forever client.</li>
+                <li><strong>Sample data.</strong> The built-in item, market and quest data is invented. See <a href="limitations.html">known limitations</a>.</li>
+            </ul>
         </section>
         <section id="downloads">
             <h2>Downloads</h2>
-            <p>No verified public alpha download is listed here yet. A compatible release will link its exact version, SHA-256 checksums, and test notes here.</p>
-            <ul>
-                <li><strong>App:</strong> Linux x64 Docker bundle planned; no standalone Windows or macOS installer. <a href="install.html">Install guide</a>.</li>
-                <li><strong>Addon:</strong> Live Forever client verification and CurseForge project approval are pending. There is no verified CurseForge link.</li>
-            </ul>
-            <a href="https://github.com/woksin/forever-atlas/releases">GitHub release history</a>
-        </section>
-        <section>
-            <h2>Getting started</h2>
-            <p>Use a trusted machine and keep the app on loopback. Start with the demo workspace; only import real character data when you understand what is stored locally and how to protect it.</p>
-            <p><a href="features.html">Features</a> · <a href="install.html">Install guide</a> · <a href="docs.html">User documentation</a> · <a href="privacy.html">Privacy</a> · <a href="limitations.html">Known limitations</a> · <a href="faq.html">FAQ</a></p>
+            <p>No verified public download is listed yet, and the addon is not on CurseForge. Check the <a href="https://github.com/woksin/forever-atlas/releases">GitHub release history</a>, or <a href="install.html#demo">run from source</a>.</p>
         </section>
     </main>
     <footer>
         <p><a href="https://github.com/woksin/forever-atlas">Source</a> · <a href="https://github.com/woksin/forever-atlas/issues">Support for non-sensitive issues</a> · <a href="https://github.com/woksin/forever-atlas/security">Report a vulnerability privately</a></p>
-        <p>Independent project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
+        <p>Fan project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
     </footer>
 </body>
 </html>

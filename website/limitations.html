@@ -3,49 +3,63 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Known limitations of the Forever Atlas developer preview.">
+    <meta name="description" content="What is and is not verified in the Forever Atlas developer preview: game client, sample data, backups, platforms and access.">
     <title>Known limitations — Forever Atlas</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <a class="skip" href="#content">Skip to content</a>
     <nav aria-label="Site">
-        <a href="index.html">Home</a> · <a href="features.html">Features</a> · <a href="install.html">Install</a> · <a href="docs.html">Documentation</a> · <a href="privacy.html">Privacy</a> · <a href="limitations.html">Known limitations</a> · <a href="faq.html">FAQ</a>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html">Features</a></li>
+            <li><a href="install.html">Install</a></li>
+            <li><a href="docs.html">Documentation</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="limitations.html" aria-current="page">Known limitations</a></li>
+            <li><a href="faq.html">FAQ</a></li>
+        </ul>
     </nav>
     <header>
         <p class="status">Developer preview</p>
         <h1 class="page">Known limitations</h1>
+        <p class="intro">Read this before you rely on anything here.</p>
     </header>
-    <main>
+    <main id="content">
         <section>
-            <h2>Unverified</h2>
+            <h2>What has been verified</h2>
             <ul>
-                <li>The combined source has not been built, tested or run as a release.</li>
-                <li>The addon and its candidate TOC interface number have not been verified in a live Forever client. Cached-advice workflows and in-game helpers are untested.</li>
-                <li>The Docker bundle has not been verified on a clean machine, and no restore drill has been run.</li>
+                <li>CI builds the app, runs its specs, builds and lints the frontend, and checks and packages the addon.</li>
+                <li>Nothing has been verified in a live Forever client: not the addon, its interface number, the game APIs it reads or the in-game helpers.</li>
+                <li>The Compose bundle has not been verified on a clean machine, paired LAN access has not been verified on real devices, and no restore drill has been run.</li>
+                <li>No screen-reader, keyboard or 200% zoom audit has been run.</li>
             </ul>
         </section>
         <section>
             <h2>Data</h2>
             <ul>
                 <li>Snapshots are not live. Unobserved data is unknown, not empty.</li>
-                <li>Built-in catalogs and the offline market are synthetic fixtures. No verified live market source exists.</li>
-                <li>Market data is summary-level: exact purchase cost and market-wide depth are unavailable, and unverified providers supply no opportunity evidence.</li>
-                <li>Recent features (including players met, the support bundle and loopback hardening) are implemented but have no build, spec or runtime verification yet.</li>
+                <li>Built-in catalogs and the offline market are synthetic fixtures. There is no verified live market source.</li>
+                <li>Market data is summary-level: exact purchase cost and market-wide depth are unavailable.</li>
+                <li>Norsk bokmål translation is partial; some text stays in English.</li>
                 <li>Blocked: flip candidates (no per-listing depth) and AllTheThings item-source data (redistribution rights).</li>
             </ul>
         </section>
         <section>
-            <h2>Backup and restore</h2>
+            <h2>Backup, restore and erasure</h2>
             <ul>
                 <li>The portable workspace download is a partial restore, not a full backup. Use the offline volume backup for everything.</li>
-                <li>Connector WTF backups are unencrypted and recovery from an interrupted restore is unexercised.</li>
+                <li>Connector WTF backups are unencrypted, and recovery from an interrupted restore is unexercised.</li>
+                <li>Permanent workspace erasure is for local installations, reports what remains, and does not claim that every copy is gone.</li>
             </ul>
         </section>
         <section>
-            <h2>Platforms</h2>
+            <h2>Platforms and access</h2>
             <ul>
-                <li>Linux x64 Docker bundle only, unverified. Windows needs Docker Desktop with WSL2 (unverified). macOS and ARM are unsupported.</li>
-                <li>Loopback only by default, with no user login. Optional LAN access for a self-hosted install requires pairing each device with a one-time code from the main machine; use HTTPS on a trusted network. Revocation stops new requests but cannot undo changes a device already made.</li>
+                <li>The bundle targets Linux x64 only. Windows needs Docker Desktop with WSL2 (unverified). There is no macOS or ARM bundle.</li>
+                <li>There is no user login. The app is loopback only by default, and anyone with local access to the port can use it.</li>
+                <li>Optional LAN access needs HTTPS and a paired device on a trusted private network. It is not internet hosting. See the <a href="faq.html#other-device">limits</a>.</li>
+                <li>Single machine: no network-share database or replicas, and no automatic updater.</li>
             </ul>
         </section>
         <section>
@@ -54,7 +68,7 @@
     </main>
     <footer>
         <p><a href="https://github.com/woksin/forever-atlas">Source</a> · <a href="https://github.com/woksin/forever-atlas/issues">Support for non-sensitive issues</a> · <a href="https://github.com/woksin/forever-atlas/security">Report a vulnerability privately</a></p>
-        <p>Independent project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
+        <p>Fan project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
     </footer>
 </body>
 </html>

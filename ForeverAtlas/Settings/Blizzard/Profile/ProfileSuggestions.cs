@@ -1,4 +1,6 @@
 using System.Text.Json;
+using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Workspaces;
 using Microsoft.AspNetCore.WebUtilities;
 using static ForeverAtlas.Settings.Blizzard.BlizzardClient;
@@ -31,14 +33,13 @@ internal static class ProfileSuggestions
         return [.. result];
     }
 
-    internal static async Task<ProfileSuggestion[]> Match(ForeverAtlasDbContext db, Guid workspace, string region,
+    internal static async Task<ProfileSuggestion[]> Match(IReadModels readModels, Guid workspace, string region,
         ProfileCharacter[] profile, DateTimeOffset checkedAt, CancellationToken token)
     {
         var id = new WorkspaceId(workspace);
-        var roster = await db.CharacterDirectory.AsNoTracking()
-            .Where(character => character.WorkspaceId == id && !character.IsDemo && character.RetiredAt == null)
-            .Select(character => new { character.Id, character.Name, character.Region })
-            .Take(MaxRoster + 1).ToArrayAsync(token);
+        var roster = (await readModels.Current<CharacterDirectoryEntry>(
+                character => character.WorkspaceId == id && !character.IsDemo && character.RetiredAt == null).WaitAsync(token))
+            .Take(MaxRoster + 1).ToArray();
         if (roster.Length > MaxRoster) return [];
 
         var unique = profile.GroupBy(character => character.Name, StringComparer.OrdinalIgnoreCase)

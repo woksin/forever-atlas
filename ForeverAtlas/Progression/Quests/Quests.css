@@ -54,7 +54,7 @@
 }
 
 .quests-warning {
-    color: var(--cratis-warning-text);
+    color: var(--cratis-warning-background);
 }
 
 .quests-tag-gap {

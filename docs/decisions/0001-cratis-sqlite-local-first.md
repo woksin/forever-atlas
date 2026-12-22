@@ -1,6 +1,6 @@
 # ADR 0001: Cratis and SQLite for a local-first companion
 
-**Status:** Accepted for M0–M1.
+**Status:** Accepted for M0–M1. Where the source run keeps Chronicle's files is amended by [ADR 0361](0361-chronicle-data-in-a-named-volume.md).
 
 ## Context
 

@@ -9,7 +9,7 @@ export const councilText = defineTranslations('en', {
     pickItem: 'Item ID or Wowhead link', show: 'Show candidates', invalidItem: 'Enter an item ID or paste a Wowhead item link.',
     empty: 'No candidates listed the item or reported equipment for its slot.', expired: 'Expired — not ranked',
     reported: 'Self-reported', age: '{days} d since import', evidenceAge: '{days} d since capture', until: 'Valid until', assumed: 'assumed, not stated',
-    label: 'Candidate', bis: 'BiS rank', upgrade: 'Upgrade size', equipped: 'Equipped', wins: 'Recent wins (4 weeks)', attendance: 'Attendance weeks',
+    label: 'Candidate', bis: 'BiS rank', upgrade: 'Upgrade size', equipped: 'Equipped', wins: 'Recent wins (4 weeks)', attendance: 'Attendance weeks', attendanceSummary: 'Raid observed in {observed} of {total} weeks',
     longevity: 'Longevity', replaced: 'Replaced soon by', notListed: 'Not on list', unknown: 'Unknown', none: 'None reported',
     final: 'Final', next: 'Until next tier', stopgap: 'Stopgap', observed: 'Raid observed', capture: 'Capture only', ago: '{days} d ago',
     written: 'Decision log', templates: ['No agreed rules', 'Loot council', 'MS+1', 'Soft reserve', 'Priority list'],

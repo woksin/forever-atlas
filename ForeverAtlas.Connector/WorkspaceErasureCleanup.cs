@@ -14,7 +14,8 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
         ("Mail", "ForeverAtlasMail"), ("RaidPrep", "ForeverAtlasRaidPrep"), ("Recommendations", "ForeverAtlasRecommendations"),
         ("Route", "ForeverAtlasRoute"), ("Sell", "ForeverAtlasSell"), ("SellHints", "ForeverAtlasSellHints"),
         ("Shopping", "ForeverAtlasShopping"), ("Targets", "ForeverAtlasTargets"), ("OpportunityChecklist", "opportunityChecklist"),
-        ("TooltipPrices", "ForeverAtlasTooltipPrices"), ("FarmPace", "ForeverAtlasFarmPace"), ("SessionPlan", "ForeverAtlasSessionPlan")
+        ("TooltipPrices", "ForeverAtlasTooltipPrices"), ("FarmPace", "ForeverAtlasFarmPace"), ("LevelSplits", "ForeverAtlasLevelSplits"),
+        ("SessionPlan", "ForeverAtlasSessionPlan")
     ];
     static readonly TimeSpan _pollInterval = TimeSpan.FromMinutes(1);
     long? _lastPoll;
@@ -76,7 +77,7 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
 
     async Task<CleanupReceipt> Clean(PendingWorkspaceErasure pending, string cursorPath, HashSet<string> removed, CancellationToken token)
     {
-        var skipped = await CleanGeneratedFiles(pending.WorkspaceId, removed, token);
+        var skipped = await CleanGeneratedFiles(settings, pending.WorkspaceId, removed, token);
         await Synchronization.RemoveWorkspaceCursor(settings, cursorPath, token);
         foreach (var name in GeneratedCaches.Names)
             await CacheWriteCursor.RemoveForWorkspace(settings, cursorPath, name, token);
@@ -86,7 +87,7 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
         return new(pending.WorkspaceId, pending.ErasureId, removed.Count, skipped);
     }
 
-    async Task<int> CleanGeneratedFiles(Guid workspace, HashSet<string> removed, CancellationToken token)
+    internal static async Task<int> CleanGeneratedFiles(ConnectorSettings settings, Guid workspace, HashSet<string> removed, CancellationToken token)
     {
         var directory = VerifiedAddonDirectory(settings);
         var skipped = 0;
@@ -212,7 +213,8 @@ internal sealed class CleanupReceiptStore(ConnectorSettings settings, string con
         {
             WorkspaceId = Guid.Empty, AgendaScope = null, AlsoOnScope = null, CraftQueueScope = null, GoalsScope = null, MailScope = null,
             OpportunityChecklistScope = null, RaidPrepScope = null, RecommendationsScope = null, SellScope = null,
-            SellHintsScope = null, ShoppingScope = null, TargetsScope = null, TooltipPricesScope = null, FarmPaceScope = null, SessionPlanScope = null,
+            SellHintsScope = null, ShoppingScope = null, TargetsScope = null, TooltipPricesScope = null, FarmPaceScope = null,
+            LevelSplitsScope = null, SessionPlanScope = null,
             BossStatsSources = [],
             DetailsSources = [],
             ErasureCleanupCredential = removeKey ? null : current.ErasureCleanupCredential

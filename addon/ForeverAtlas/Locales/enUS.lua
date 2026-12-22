@@ -23,6 +23,11 @@ ns.L = {
         expired = "Time is up for %s. Choose Next or Skip when ready.",
         debrief = "Plan: %d min · observed since starting: %s · coin: %s · XP: %s · done: %d · skipped: %d",
     },
+    dingSplit = {
+        elapsed = "Level %d in %s played", comparison = "%s (%s%s vs your best)",
+        hours = "%dh %dm", minutes = "%dm", seconds = "%ds",
+        enable = "Show level-up splits", disable = "Hide level-up splits",
+    },
     quickNote = {
         title = "Private journal note", save = "Save", cancel = "Cancel",
         saved = "Note saved locally. Import it in the app after logging out or reloading.",
@@ -633,6 +638,7 @@ ns.L.options = {
     agenda = "Show the Agenda panel at login", agendaNote = "Shows upcoming dates and reminders from your installed Agenda file. Records nothing new.",
     raidNotice = "Raid prep notice at login", raidNoticeNote = "Prints a reminder about upcoming raids from your installed raid prep file. Records nothing new.",
     playedRequest = "Request played time at login", playedRequestNote = "Asks the game for your character’s played time when the Played time observer is enabled.",
+    dingSplit = "Show level-up splits", dingSplitNote = "Show a local line when a level is reached and played time is known. Waits until combat ends.",
     itemLevel = "Base item level", itemLevelNote = "Shows the item level supplied by the game. Records nothing new.",
     collectionNote = "Turning off a category stops new observations. Turning off Character identity pauses the other categories, except Players met.",
     reset = "Reset to defaults", confirmReset = "Confirm reset", cancelReset = "Cancel",

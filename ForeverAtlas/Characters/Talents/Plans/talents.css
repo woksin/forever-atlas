@@ -55,7 +55,7 @@
 }
 
 .talents__number[aria-invalid='true'] {
-    border-color: var(--cratis-danger-text, currentColor);
+    border-color: var(--cratis-danger-background, currentColor);
 }
 
 .talents__panel[data-cratis-part='root'] {

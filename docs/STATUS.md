@@ -399,7 +399,7 @@ The TypeScript proxies under `Goals/Gold/` are hand-written stand-ins to be repl
 
 ### B-382: Settings → Storage (unverified)
 
-The read-only view shows local SQLite file names and sizes (including the read-model store) and installation-wide Chronicle event counts by type and source metadata. It does not expose directories, source IDs or payloads. Connector status does not supply WTF backup count or size. Workspace deletion removes read models and records a tombstone; it does not erase Chronicle history in this deployment. No runtime checks were run. See [ADR 0188](decisions/0188-read-only-storage-overview.md).
+The read-only view shows local SQLite file names and sizes (including the read-model store) and installation-wide Chronicle event counts by type and source metadata. It does not expose directories, source IDs or payloads. Connector status does not supply WTF backup count or size. Workspace deletion removes read models and records a tombstone; it does not erase Chronicle history in this deployment. No runtime checks were run. See [ADR 0188](decisions/0188-read-only-storage-overview.md). In the source run, Chronicle's data is in a Docker volume ([ADR 0361](decisions/0361-chronicle-data-in-a-named-volume.md)), so Chronicle sizes and event counts are unavailable there. Implemented, unverified.
 
 Before-update backup card (B-441, [ADR 0220](decisions/0220-addon-dependency-review-and-backup-card.md), unverified): paste private `backup-card` output into Settings → Storage for the selected workspace. The English/Bokmål card can be printed or copied as text and shows approved Connector paths, known file sizes and ages, the last workspace export received in this browser, and the manual update routine. No game files are changed; private paths are not sent or retained by the app. No runtime checks were run for B-432/B-441.
 
@@ -1347,3 +1347,7 @@ R7-01 (#283) adds Groups → Splits. The banker selects pot items and confirms s
 ## Ranked BiS targets with horizon (B-630)
 
 R7-02 (#285) extends the gear target board with player-chosen ranks per character and slot. Moving or removing a target keeps the ranks consecutive. Targets can carry a Final, Until next tier, or Stopgap horizon, a short source note, and an HTTPS reference guide link. Atlas supplies no BiS lists and does not fetch the link. Old targets stay unranked, and backups retain the new fields. Browser verification is pending.
+
+## Gear history
+
+R6-08 (#306) adds a History tab to Progression → Gear. It steps through up to 50 different complete equipment readings of one character, with the swaps since the reading before. The level comes from the last identity reading at or before the gear reading in the same import; otherwise it shows as unknown. Partial, undated and older readings are not added. History isn't part of backups, so a restored workspace starts at the restored reading.

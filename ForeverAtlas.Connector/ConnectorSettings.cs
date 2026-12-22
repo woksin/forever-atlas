@@ -42,6 +42,8 @@ internal sealed record ConnectorSettings
     public RecommendationScope? TooltipPricesScope { get; init; }
     public string? FarmPaceInputRoot { get; init; }
     public RecommendationScope? FarmPaceScope { get; init; }
+    public string? LevelSplitsInputRoot { get; init; }
+    public RecommendationScope? LevelSplitsScope { get; init; }
     public string? SessionPlanInputRoot { get; init; }
     public RecommendationScope? SessionPlanScope { get; init; }
     public string? RouteInputRoot { get; init; }

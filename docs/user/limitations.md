@@ -4,10 +4,10 @@ Taken from [docs/STATUS.md](../STATUS.md), the [addon guide](../../addon/Forever
 
 ## Verification
 
-- **The combined `integration` branch has not been built, tested or run.** Tracks were written without builds. The first full build will probably need compile fixes, and generated TypeScript proxies do not exist until a build generates them. A release build, executable specs, frontend build, Aspire startup with Docker and an import-persistence run are all outstanding.
-- **No fresh-install, backup or restore drill has been run.** The Docker bundle has not been verified on a clean machine.
-- **Trust-boundary specs for the advisor and MCP are pending.**
-- **Recent features have no build, spec or runtime verification.** This includes players met ([ADR 0256](../decisions/0256-players-met-opt-in.md)), loopback hardening and the support ZIP ([ADR 0258](../decisions/0258-loopback-hardening-and-support-bundle.md)), training and leveling investment, the catalog coverage report and the raid and scheduling features. Their documentation here describes the source, not observed behavior.
+- **CI checks each change on Linux:** a release build, the executable specs, the frontend build and lint, frontend behavior specs, and Lua syntax checks, addon packaging and a few addon script tests.
+- **CI does not start the app or a game client.** There is no end-to-end run against Chronicle in CI, and a passing build is not proof that a flow works for you.
+- **No fresh-install, backup or restore drill is part of CI.** The Docker bundle has not been verified on a clean machine.
+- Many feature notes and ADRs still say "not runtime-verified". Treat those flows as untried.
 
 ## Game client and addon
 
@@ -30,7 +30,7 @@ Taken from [docs/STATUS.md](../STATUS.md), the [addon guide](../../addon/Forever
 
 ## Backup and restore
 
-- **Partial restore only.** The portable workspace download is not a full backup: it excludes user-entered state (alerts, plans, goals, ledger, farm sessions, preferences, advisor state) and observations such as recipes, mail, auctions, lockouts, talents and quests, which need original files re-imported. Uploads are limited to 64 pages and 16 MiB. Use the offline volume backup for everything.
+- **Partial restore only.** The portable workspace download restores many things you entered, such as goals, gold goals, farm sessions, watchlists, preferences, loot rules and group splits, but not everything. Alert history, raid plans, stat weights, manual ledger entries and portfolio trades are examples of what has no restore section, and observations such as recipes, mail, auctions and lockouts need the original files imported again. Group member labels are never exported. Check the import preview before you rely on it. Uploads are limited to 64 pages and 16 MiB. Use the offline volume backup for a full copy.
 - Deleting a workspace does not erase Chronicle's event history and does not clean workspaces deleted earlier. Deletion replay is not runtime-verified.
 - Connector WTF backups are unencrypted, capped (1,024 files, 128 MiB total), and recovery from an interrupted restore, link rejection and cross-platform confinement are unexercised. `--game-closed` is your acknowledgement, not a process check.
 
@@ -42,7 +42,7 @@ Taken from [docs/STATUS.md](../STATUS.md), the [addon guide](../../addon/Forever
 
 ## Interface
 
-- English is the default; Norsk bokmal covers layout and navigation only. Module text is not translated.
+- English is the default. Most screens also have Norsk bokmål, but some text is still English, for example on the group splits page.
 - No screen-reader, keyboard or 200% zoom audit has been run (accessibility settings exist, the audit does not).
 - Some read screens show raw numbers such as audit action codes; reviewer names in Content are a fixed local label.
 

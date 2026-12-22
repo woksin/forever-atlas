@@ -6,7 +6,8 @@ More detail for the Docker stack is in [operations troubleshooting](../operation
 
 | Symptom | What to check |
 | --- | --- |
-| The app does not load | Run `docker compose ps` and `docker compose logs --tail=100 app chronicle`. `/alive` shows the process is up; `/health` also needs Chronicle healthy. Check storage permissions, certificate expiry and passwords. Do not disable certificate validation |
+| `http://localhost:5000` shows no app when running from source | Build the frontend first: `corepack enable`, then `(cd ForeverAtlas && yarn install --immutable && yarn build)`, then restart |
+| The app does not load (Docker bundle) | Run `docker compose ps` and `docker compose logs --tail=100 app chronicle`. `/alive` shows the process is up; `/health` also needs Chronicle healthy. Check storage permissions, certificate expiry and passwords. Do not disable certificate validation |
 | "Host" error in the browser | Use `localhost` or `127.0.0.1`. Do not widen `AllowedHosts` |
 | Port already in use | Change `FA_PORT` in `.env`; keep it on loopback |
 | Import does not appear | Check you are in the right workspace. Confirm free disk and that the event store and sink are in the same writable volume. A healthy status does not prove read models are caught up; wait and refresh |
@@ -19,6 +20,7 @@ More detail for the Docker stack is in [operations troubleshooting](../operation
 | Sync paused on a conflict | Two sources report the same character name. Review and confirm the right source in the app |
 | Old database will not open | Check bundle and backup versions and the encryption certificate. Restore into a fresh project; do not reset the old volume |
 | Prices look off or invented | You may be on the fixture source. Fixture items are labelled; check the Sources tab. No verified live source exists |
+| A group page or the readiness card is missing or empty | These need a real workspace, not the demo one |
 | Everything says demo or sample | You are in the demo workspace; switch workspace in the switcher |
 
 ## FAQ

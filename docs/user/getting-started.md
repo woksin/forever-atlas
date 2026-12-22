@@ -1,6 +1,6 @@
 # Getting started
 
-You need three pieces. Only the app is required; the addon feeds it real data, and the Connector automates moving files between them.
+The shortest path: run the app from source, try the demo workspace, then add the addon. You don't need the game for the first two steps.
 
 | Piece | What it does | Required |
 | --- | --- | --- |
@@ -8,31 +8,35 @@ You need three pieces. Only the app is required; the addon feeds it real data, a
 | Addon `ForeverAtlas` | Records observations into SavedVariables | For real data |
 | Connector (`ForeverAtlas.Connector`) | Command-line helper: syncs SavedVariables into the app, writes cached advice back to the addon, backs up WTF settings | Optional |
 
-Status: none of this has been run end to end on a clean machine. Where a step is unverified it says so.
+> Developer preview. CI builds the app and runs its specs, but there is no end-to-end run on a clean machine, and nothing has been verified in a live Forever client.
 
-## 1. Install the app
+## 1. Run the app
 
-Platforms (from [install](../operations/install.md)):
+You need the .NET 11 SDK, Docker (running) and Node.js 24 with Corepack. From the repository root:
 
-- Linux x64: the Docker bundle `ForeverAtlas-self-host-linux-x64-<version>.tar.gz` is the single-machine path. Not yet verified on a clean machine.
-- Windows x64 and macOS arm64: [self-contained app binaries can be published from source](../operations/self-host.md#build-from-source). These are not installers and need a separate Chronicle setup. Native startup is unverified. Evaluating the Linux bundle with Docker Desktop (Linux containers, WSL2) on Windows is also unverified.
-- No public alpha download is listed yet. Check the [GitHub releases](https://github.com/woksin/forever-atlas/releases) for a bundle and its `SHA256SUMS`.
+```bash
+corepack enable
+(cd ForeverAtlas && yarn install --immutable && yarn build)
+dotnet run --project ForeverAtlas.Composition
+```
 
-Steps:
+Open `http://localhost:5000`. Build the frontend first: `dotnet run` does not build it. The terminal also prints a link to the Aspire dashboard with logs and traces.
 
-1. Download the bundle and `SHA256SUMS` from the official release. Compare `sha256sum <bundle>` with the matching entry before extracting. There is no automatic updater or package signature.
-2. Extract into a private directory and follow [single-machine setup](../operations/self-host.md). It needs Docker Engine 28+ with Compose v2, Node.js 24 and OpenSSL 3, and has you create a `.env` and local certificates.
-3. Start the stack with `node scripts/local.mjs start`. Open `http://127.0.0.1:8080`, or the port you set in `FA_PORT`. Keep it on loopback; do not forward ports or put it behind a proxy. See [self-hosting](self-hosting.md) for persistence and optional paired LAN access.
+Your data is in two places: Chronicle's databases are in a Docker volume named after this checkout, and `chronicle-data/` holds the app's own files. Back up both, and avoid `docker volume prune -a`, which can delete the volume. If startup finds an older database, it stops and tells you how to move it; see [earlier data in the source run](../operations/troubleshooting.md#earlier-data-in-the-source-run).
 
-Running from source instead (developers): install the .NET 11 SDK, Docker and Node.js 24, then `corepack enable`, `(cd ForeverAtlas && yarn install --immutable)` and `dotnet run --project ForeverAtlas.Composition`. See the [root README](../../README.md).
+The app host uses the Chronicle development container, so run it on a machine you trust.
+
+Working on the frontend? `yarn dev` in `ForeverAtlas/` serves it with hot reload on port 9000.
+
+To self-host with the Docker bundle instead (Linux x64), see [single-machine setup](../operations/self-host.md) and [self-hosting](self-hosting.md). Check the [GitHub releases](https://github.com/woksin/forever-atlas/releases) for a bundle and compare its checksum before extracting.
 
 ## 2. Look around with demo data
 
-In **Settings**, choose **Load demo workspace**. It creates a separate workspace with clearly labelled sample characters. Use it to explore before importing anything real. Demo data is excluded from browser notifications and from the real workspace.
+Open **Settings** and select **Load demo workspace**. It creates a separate workspace with clearly labelled sample characters. Demo data is kept apart from your real workspace and from browser notifications. Some features, such as the group pages and the readiness card, need a real workspace.
 
 ## 3. Install the addon
 
-1. Download `ForeverAtlas-<version>.zip` (and check its checksum). There is no CurseForge listing.
+1. Get `ForeverAtlas-<version>.zip` from a release or from the `ForeverAtlas-addon` artifact of a CI run, and check its checksum. There is no CurseForge listing.
 2. Close the game. Extract the `ForeverAtlas/` folder into the Forever client's `Interface/AddOns` so that `Interface/AddOns/ForeverAtlas/ForeverAtlas.toc` exists.
 3. Start the client, enable Forever Atlas, and log in on each character you want to observe. Check `/fatlas status`.
 
@@ -67,10 +71,11 @@ The Connector never links to game memory, never logs into your account, never fo
 
 For Auctionator scans, add a [named market mapping](../integrations/connector.md#watch-auctionator-scans-b-311), dry-run it with `auctionator --dry-run <name>`, then start `sync` before the game writes its SavedVariables. These are asks only from an unverified format. **Settings → Data coverage** shows the last Connector import in the paired workspace.
 
-Connector commands also write cached advice files into the addon (`write-recommendations`, `write-agenda`, `write-shopping`, `write-raidprep`, `write-sell`, `write-route`, `write-targets`, `write-mail`). Always reload manually afterwards. The write-and-reload flow is unverified in a live client.
+Connector commands also write cached advice files into the addon (`write-recommendations`, `write-agenda`, `write-shopping`, `write-raidprep`, `write-sell`, `write-route`, `write-targets`, `write-mail`, `write-level-splits` and others listed in the Connector guide). Always reload manually afterwards. The write-and-reload flow is unverified in a live client.
 
 ## Next
 
 - [Feature tour](features.md)
 - [Addon guide](addon.md)
+- [Sharing loot fairly](group-loot.md)
 - [Privacy](privacy.md)

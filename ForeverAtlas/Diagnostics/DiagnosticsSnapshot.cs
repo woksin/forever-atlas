@@ -8,6 +8,7 @@ using ForeverAtlas.Accounts.Import.History;
 using ForeverAtlas.Advisor.Mcp.Loopback;
 using ForeverAtlas.Advisor.Providers.Configuration;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Diagnostics.Redaction;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market.Sources.Health;
@@ -23,7 +24,7 @@ namespace ForeverAtlas.Diagnostics;
 /// A failed check reports the exception class, never the exception message.
 /// </summary>
 public sealed class DiagnosticsSnapshot(
-    ForeverAtlasDbContext db, IReadModels readModels, HealthCheckService health, IConfiguration configuration, TimeProvider clock)
+    IReadModels readModels, HealthCheckService health, IConfiguration configuration, TimeProvider clock)
 {
     const int MaxRows = 50;
     const int MaxReadRows = 2_000;
@@ -64,7 +65,8 @@ public sealed class DiagnosticsSnapshot(
         {
             // Read all projected names and account aliases, up to 2,000 rows per projection, not just the 50 displayed.
             // One extra row detects overflow; on overflow or read failure do not include arbitrary text in the checks.
-            var names = await db.CharacterDirectory.Select(character => character.Name).Take(MaxReadRows + 1).ToArrayAsync(cancellationToken);
+            var names = (await readModels.Current<CharacterDirectoryEntry>().WaitAsync(cancellationToken))
+                .Select(character => character.Name).Take(MaxReadRows + 1).ToArray();
             if (names.Length <= MaxReadRows)
             {
                 var terms = names.Select(name => name.Value).ToList();
@@ -136,7 +138,7 @@ public sealed class DiagnosticsSnapshot(
         {
             ["workspaces"] = workspaces.Count(),
             ["demoWorkspaces"] = workspaces.Count(workspace => workspace.IsDemo),
-            ["characters"] = await db.CharacterDirectory.CountAsync(cancellationToken)
+            ["characters"] = (await readModels.Current<CharacterDirectoryEntry>().WaitAsync(cancellationToken)).Count
         };
     }
 
@@ -188,10 +190,11 @@ public sealed class DiagnosticsSnapshot(
 
     async Task<JsonNode> Imports(CancellationToken cancellationToken)
     {
-        // SQLite cannot order these DateTimeOffset columns. Rank timestamps only after a bounded read.
-        var characters = await db.CharacterDirectory.OrderBy(character => character.Id).Take(MaxReadRows + 1)
-            .Select(character => new { character.LastObservedAt, character.IsDemo }).ToArrayAsync(cancellationToken);
-        var batches = await db.ImportBatches.OrderBy(batch => batch.Id).Take(MaxReadRows + 1).ToArrayAsync(cancellationToken);
+        // Rank timestamps only within a bounded scan.
+        var characters = (await readModels.Current<CharacterDirectoryEntry>().WaitAsync(cancellationToken))
+            .OrderBy(character => character.Id.Value).Take(MaxReadRows + 1).ToArray();
+        var batches = (await readModels.Current<ImportBatch>().WaitAsync(cancellationToken))
+            .OrderBy(batch => batch.Id.Value).Take(MaxReadRows + 1).ToArray();
 
         // Characters are labelled by order only, never by name.
         return new JsonObject
@@ -278,8 +281,8 @@ public sealed class DiagnosticsSnapshot(
 
     async Task<JsonNode> Connector(CancellationToken cancellationToken)
     {
-        var timestamps = await db.ImportBatches.Where(batch => batch.ViaConnector == true).OrderBy(batch => batch.Id)
-            .Take(MaxReadRows + 1).Select(batch => (DateTimeOffset?)batch.ImportedAt).ToArrayAsync(cancellationToken);
+        var timestamps = (await readModels.Current<ImportBatch>(batch => batch.ViaConnector == true).WaitAsync(cancellationToken))
+            .Take(MaxReadRows + 1).Select(batch => (DateTimeOffset?)batch.ImportedAt).ToArray();
         return new JsonObject
         {
             ["lastImportedAt"] = timestamps.Length <= MaxReadRows ? timestamps.Max() : null,

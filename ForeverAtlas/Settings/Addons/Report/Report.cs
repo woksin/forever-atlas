@@ -78,12 +78,6 @@ public record ReportedAddon(
     DateTimeOffset? NewestFileAt = null);
 
 /// <summary>
-/// File system metadata of a declared SavedVariables file. For the character scope the newest of the account's
-/// character files is reported and <paramref name="FileCount"/> says how many exist.
-/// </summary>
-public record ReportedSavedVariablesFile(string Name, string Scope, string Account, DateTimeOffset LastWrite, long SizeBytes, int FileCount);
-
-/// <summary>
 /// An addon inventory was reported for a workspace, judged against the target Interface number in effect at the time.
 /// </summary>
 [OwnedBy(EventOwnership.ViaSource)]

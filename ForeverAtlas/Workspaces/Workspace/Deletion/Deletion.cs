@@ -1,5 +1,7 @@
 using ForeverAtlas.Agenda.PlaySessions.Listing;
 using ForeverAtlas.Characters.Preparation;
+using ForeverAtlas.Characters.Roster.Directory;
+using ForeverAtlas.Accounts.Import.History;
 using System.Linq.Expressions;
 using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Commands;
@@ -60,6 +62,7 @@ using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Notifications.AlertHistory.Recording;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Progression.Gear.ItemSets.Listing;
+using ForeverAtlas.Progression.Gear.ReadingHistory;
 using ForeverAtlas.Progression.Gear.UpgradeScales;
 using ForeverAtlas.Professions.Recipes.Bands;
 using ForeverAtlas.Professions.Recipes.Observing;
@@ -83,7 +86,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
     [Unprotected("Workspace-wide stream enumeration is a snapshot: removing a stream twice is harmless, and an item stored between this read and the commit keeps its stream. The injected workspace index still guards the deletion.")]
     public async Task<Result<WorkspaceRemoval, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceAlertIndex? alerts, FarmSessionBackupIndex? farmSessions,
-        ForeverAtlasDbContext db, IReadModels rm, IInstancesOf<IWorkspaceStreamHistory> histories, CancellationToken cancellationToken)
+        IReadModels rm, IInstancesOf<IWorkspaceStreamHistory> histories, CancellationToken cancellationToken)
     {
         if (contents is null || contents.IsDeleted)
         {
@@ -91,10 +94,10 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         }
 
         // Older imports did not append index events. Include their pre-existing read models.
-        var characters = await db.CharacterDirectory.Where(character => character.WorkspaceId == WorkspaceId)
-            .Select(character => character.Id).ToArrayAsync(cancellationToken);
-        var batches = await db.ImportBatches.Where(batch => batch.WorkspaceId == WorkspaceId)
-            .Select(batch => batch.Id).ToArrayAsync(cancellationToken);
+        var characters = (await rm.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == WorkspaceId).WaitAsync(cancellationToken))
+            .Select(character => character.Id).ToArray();
+        var batches = (await rm.Current<ImportBatch>(batch => batch.WorkspaceId == WorkspaceId).WaitAsync(cancellationToken))
+            .Select(batch => batch.Id).ToArray();
         var characterIds = contents.CharacterIds.Union(characters.Select(id => id.Value)).ToArray();
         IEnumerable<RemovedStream> indexed =
         [
@@ -139,6 +142,7 @@ public record DeleteWorkspace(WorkspaceId WorkspaceId, string Confirmation)
         .. await Ids<CharacterGearSets>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         // Played time also lives on the character stream; this covers a character missing from the directory.
         .. await Ids<CharacterPlayedTime>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
+        .. await Ids<CharacterGearHistory>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<CharacterObserverErrors>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<CharacterExperience>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),
         .. await Ids<CharacterDeaths>(rm, row => row.WorkspaceId == WorkspaceId, row => row.Id.Value, new CharacterRemovedWithWorkspace()),

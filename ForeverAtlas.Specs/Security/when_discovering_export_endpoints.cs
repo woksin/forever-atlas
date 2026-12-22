@@ -69,6 +69,8 @@ public class when_discovering_export_endpoints : Specification
         unclassifiedRoutes.ShouldEqual(ReviewedNonExportRoutes(mcpEnabled).Order(StringComparer.Ordinal).ToArray());
         Assert.Contains(routes, endpoint => endpoint.Metadata.GetMetadata<ControllerActionDescriptor>() is not null &&
             IsPrivate(endpoint.Metadata));
+        var levelSplits = Assert.Single(routes, endpoint => RouteSignatures(endpoint).Contains("POST /api/addon/level-splits/export"));
+        Assert.True(IsPrivate(levelSplits.Metadata));
         var mcp = Assert.Single(routes, endpoint => endpoint.RoutePattern.RawText?.Trim('/') == "mcp");
         Assert.Equal(mcpEnabled, IsPrivate(mcp.Metadata));
         Assert.Equal(mcpEnabled, mcp.Metadata.GetMetadata<LocalBoundary>() is { Mcp: true });

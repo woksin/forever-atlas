@@ -87,6 +87,7 @@ Generated/CraftQueue.lua
 Generated/AlsoOn.lua
 Generated/TooltipPrices.lua
 Generated/FarmPace.lua
+Generated/LevelSplits.lua
 Generated/SessionPlan.lua
 Generated/Route.lua
 Generated/Targets.lua
@@ -123,4 +124,5 @@ UI/CompactPanelData.lua
 UI/CompactPanel.lua
 UI/QuickNote.lua
 UI/PlanHud.lua
+UI/DingSplit.lua
 UI/Entry.lua
