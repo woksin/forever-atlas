@@ -1,6 +1,6 @@
 # ADR 0188: Show local storage without offering retention
 
-Status: Accepted (read-only part of B-382)
+Status: Accepted (read-only part of B-382); amended by [ADR 0361](0361-chronicle-data-in-a-named-volume.md)
 
 ## Context
 
@@ -16,4 +16,4 @@ The local install holds Chronicle event databases and a SQLite read-model databa
 
 ## Consequences
 
-Counts reflect stored events, including demo and tombstoned workspace history, not live rows or eligible prune targets. Recheck the SQLite layout when upgrading Chronicle. A deployment without access to the local files cannot report their usage from this page.
+Counts reflect stored events, including demo and tombstoned workspace history, not live rows or eligible prune targets. Recheck the SQLite layout when upgrading Chronicle. A deployment without access to the local files cannot report their usage from this page. The source run is such a deployment: Chronicle's databases are inside its container, so the page lists only the application's own `market.db`, shows event counts as unavailable and ignores any earlier Chronicle files left in the data folder.

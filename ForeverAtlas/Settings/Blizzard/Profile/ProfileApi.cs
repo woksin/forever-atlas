@@ -10,7 +10,7 @@ using Workspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
 namespace ForeverAtlas.Settings.Blizzard.Profile;
 
 internal sealed class ProfileApi(BlizzardConfiguration configuration, BlizzardProbe probe, BlizzardClient client,
-    ProfileFlow flow, ProfileSecrets secrets, IReadModels models, RetiredSources retired, ForeverAtlasDbContext db, TimeProvider clock)
+    ProfileFlow flow, ProfileSecrets secrets, IReadModels models, RetiredSources retired, TimeProvider clock)
 {
     internal static void Map(WebApplication app)
     {
@@ -99,7 +99,7 @@ internal sealed class ProfileApi(BlizzardConfiguration configuration, BlizzardPr
         var reply = await client.FetchProfile(access, http.RequestAborted);
         var checkedAt = clock.GetUtcNow();
         var suggestions = reply.Value is { Length: > 0 } characters
-            ? await ProfileSuggestions.Match(db, workspace, configuration.Region!, characters, checkedAt, http.RequestAborted)
+            ? await ProfileSuggestions.Match(models, workspace, configuration.Region!, characters, checkedAt, http.RequestAborted)
             : [];
         if (!await Active(workspace)) return Results.NotFound();
         return Results.Ok(new

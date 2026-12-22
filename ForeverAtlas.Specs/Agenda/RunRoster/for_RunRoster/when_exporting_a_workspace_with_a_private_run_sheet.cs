@@ -3,8 +3,6 @@ using Cratis.Chronicle.ReadModels;
 using Cratis.Chronicle.Testing;
 using Cratis.Chronicle.Testing.EventSequences;
 using Cratis.Types;
-using ForeverAtlas.Accounts.Import.History;
-using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Agenda.RunRoster;
 using ForeverAtlas.Agenda.RunRoster.AddingSlot;
 using ForeverAtlas.Agenda.RunRoster.Listing;
@@ -16,8 +14,6 @@ using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Workspaces.Workspace.Creation;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ListedWorkspace = ForeverAtlas.Workspaces.Workspace.Listing.Workspace;
 
@@ -46,30 +42,15 @@ public class when_exporting_a_workspace_with_a_private_run_sheet
         models.GetInstanceById<ListedWorkspace>(workspace.Value).Returns(Task.FromResult<ListedWorkspace>(new(workspace, new("Home"), false, DateTimeOffset.UnixEpoch)));
         models.GetInstanceById<WorkspaceContents>(workspace.Value).Returns(Task.FromResult<WorkspaceContents>(new(workspace, false, [], [])));
         models.GetInstanceById<RunRosterBook>(workspace.Value).Returns(Task.FromResult<RunRosterBook>(new(workspace, [new(sheet, run, [slot])])));
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync(token);
-        await using var db = new ExportDatabase(connection);
-        await db.Database.EnsureCreatedAsync(token);
         // The backup sections use the default GetPage method on the real scenario event log.
         await using var services = new ServiceCollection().AddSingleton(models)
             .AddSingleton(events.EventLog).AddSingleton(Defaults.Instance.EventTypes).BuildServiceProvider();
         var sections = new KnownInstancesOf<IWorkspaceBackupSection>(BackupOwnerCatalog.Owners(services));
-        var reader = new WorkspaceExportReader(db, models, TimeProvider.System, BackupJson.Options, sections);
+        var reader = new WorkspaceExportReader(models, TimeProvider.System, BackupJson.Options, sections);
 
         var result = await reader.ReadAsync(workspace.Value, token, includePrivateJournal: !stored, includeAddonSetupVault: stored);
         var download = Encoding.UTF8.GetString(WorkspaceBackupFile.Encode(result.Export!, BackupJson.Options));
 
         new[] { instance, sheetNote, name, bring }.Any(value => download.Contains(value, StringComparison.Ordinal)).ShouldBeFalse();
-    }
-
-    sealed class ExportDatabase(SqliteConnection connection) : ForeverAtlasDbContext(new DbContextOptionsBuilder<ForeverAtlasDbContext>().UseSqlite(connection).Options)
-    {
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Ignore<McpWriteProposal>();
-            modelBuilder.ApplyConfiguration(new CharacterDirectoryEntryMap());
-            modelBuilder.ApplyConfiguration(new ImportBatchMap());
-            base.OnModelCreating(modelBuilder);
-        }
     }
 }

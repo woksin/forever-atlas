@@ -9,7 +9,6 @@ using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Workspaces.Workspace.Exporting.Limits;
 using Microsoft.AspNetCore.Http;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using RunRoster = ForeverAtlas.Agenda.RunRoster.Listing.RunRoster;
 
@@ -87,8 +86,6 @@ public class when_authorizing_a_query : Specification
         requests.HttpContext.Returns(http);
         scenario.Services.AddSingleton(requests);
         scenario.Services.AddSingleton(TimeProvider.System);
-        scenario.Services.AddSingleton(new DbContextOptionsBuilder<ForeverAtlasDbContext>().Options);
-        scenario.Services.AddScoped<ForeverAtlasDbContext>();
         scenario.Services.AddSingleton<IInstancesOf<IWorkspaceBackupSection>>(new KnownInstancesOf<IWorkspaceBackupSection>());
 
         // The stress workspace exits before reading storage, so the two outcomes isolate authorization.

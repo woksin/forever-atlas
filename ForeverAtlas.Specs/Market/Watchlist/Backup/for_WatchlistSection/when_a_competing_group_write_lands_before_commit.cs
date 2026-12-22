@@ -5,8 +5,6 @@ using Cratis.Arc.Commands;
 using Cratis.Arc.Testing.Commands;
 using Cratis.Arc.Validation;
 using Cratis.Types;
-using ForeverAtlas.Accounts.Import.History;
-using ForeverAtlas.Advisor.Mcp.Proposals;
 using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Market.Providers;
 using ForeverAtlas.Market.Watchlist.Groups;
@@ -19,8 +17,6 @@ using ForeverAtlas.Workspaces.Workspace.Exporting;
 using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Workspaces.Workspace.Import.Merging;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.Sqlite;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 
@@ -30,17 +26,11 @@ public class when_a_competing_group_write_lands_before_commit : Specification
 {
     readonly CommandScenario<MergeWorkspaceExport> _scenario = new();
     readonly WorkspaceId _workspace = WorkspaceId.New();
-    readonly SqliteConnection _connection = new("Data Source=:memory:");
-    DestinationRoster _roster = null!;
     MergeWorkspaceExport _command = null!;
     CommandResult _result = null!;
 
     void Establish()
     {
-        _connection.Open();
-        _roster = new(_connection);
-        _roster.Database.EnsureCreated();
-        _scenario.Services.AddSingleton<ForeverAtlasDbContext>(_roster);
         _scenario.Services.AddSingleton(TimeProvider.System);
         _scenario.Services.AddSingleton(new MarketProviderRegistry([]));
         _scenario.Services.AddScoped<IInstancesOf<IWorkspaceBackupSection>>(services =>
@@ -79,19 +69,5 @@ public class when_a_competing_group_write_lands_before_commit : Specification
     async Task Destroy()
     {
         await _scenario.DisposeAsync();
-        await _roster.DisposeAsync();
-        await _connection.DisposeAsync();
-    }
-
-    sealed class DestinationRoster(SqliteConnection connection)
-        : ForeverAtlasDbContext(new DbContextOptionsBuilder<ForeverAtlasDbContext>().UseSqlite(connection).Options)
-    {
-        protected override void OnModelCreating(ModelBuilder modelBuilder)
-        {
-            modelBuilder.Ignore<McpWriteProposal>();
-            modelBuilder.ApplyConfiguration(new CharacterDirectoryEntryMap());
-            modelBuilder.ApplyConfiguration(new ImportBatchMap());
-            base.OnModelCreating(modelBuilder);
-        }
     }
 }

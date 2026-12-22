@@ -1,6 +1,5 @@
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
-using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace ForeverAtlas.Accounts.Import.History;
 
@@ -23,9 +22,4 @@ public record ImportBatch(
 {
     public static ISubject<IEnumerable<ImportBatch>> ImportHistory(WorkspaceId workspaceId, IReadModels rm) =>
         rm.Observe<ImportBatch>(batch => batch.WorkspaceId == workspaceId);
-}
-
-public class ImportBatchMap : IEntityTypeConfiguration<ImportBatch>
-{
-    public void Configure(EntityTypeBuilder<ImportBatch> table) => table.ToTable("ImportBatches");
 }
