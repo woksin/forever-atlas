@@ -6,8 +6,8 @@ import { Button, Surface } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { refusalMessages, type CommandOutcome } from '../../Design/Commands/commandFeedback';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
-import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
+import { PrivatePageQueryState, usePrivatePageAnswer } from '../../Workspaces/PrivatePages/usePrivatePageAnswer';
 import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { CloseLentAndOwed } from './Closing/Closing';
 import { LentAndOwedInWorkspace } from './Listing/Listing';
@@ -28,7 +28,8 @@ const elapsedDays = (now: Date, then: Date) => Math.floor((now.getTime() - new D
 export const LentAndOwedPanel = ({ workspaceId, now }: { workspaceId: Guid; now: Date }) => {
     const text = useTranslation(lentAndOwedText);
     const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-    const [result, refresh] = LentAndOwedInWorkspace.use({ workspaceId, timeZoneId });
+    const [current, refresh] = LentAndOwedInWorkspace.use({ workspaceId, timeZoneId });
+    const { answer: result, rereadFailed } = usePrivatePageAnswer(current, String(workspaceId), timeZoneId);
     useRefreshOn(usePrivatePagesChangeToken(workspaceId), () => { void refresh({ workspaceId, timeZoneId }); }, true);
     const [record, setRecord] = RecordLentAndOwed.use();
     const [revise, setRevise] = ReviseLentAndOwed.use();
@@ -91,8 +92,8 @@ export const LentAndOwedPanel = ({ workspaceId, now }: { workspaceId: Guid; now:
         <p className='agenda-text agenda-secondary'>{text.privacy}</p>
         {!editor && !closing && <Button size='small' variant='outline' className='agenda-start' disabled={busy || !result.isReady || !result.isSuccess || !result.isAuthorized}
             onClick={() => setEditor('new')}>{text.add}</Button>}
-        {editor && <LentAndOwedForm initial={editor === 'new' ? undefined : editor.terms} busy={busy} onSave={save} onCancel={() => setEditor(undefined)} />}
-        {closing && <div className='agenda-stack agenda-stack--tight'>
+        {result.isAuthorized && editor && <LentAndOwedForm initial={editor === 'new' ? undefined : editor.terms} busy={busy} onSave={save} onCancel={() => setEditor(undefined)} />}
+        {result.isAuthorized && closing && <div className='agenda-stack agenda-stack--tight'>
             <LentAndOwedLine entry={closing} />
             <LabeledDropdown label={text.resolution} value={resolution} onChange={setResolution} options={[
                 { value: LoanResolution.returned, label: text.returned }, { value: LoanResolution.forgiven, label: text.forgiven },
@@ -107,12 +108,12 @@ export const LentAndOwedPanel = ({ workspaceId, now }: { workspaceId: Guid; now:
             </div>
         </div>}
         {errors.map((error, index) => <div key={index} role='alert'><Message severity='error' text={error} live={false} /></div>)}
-        <QueryState {...result} hasData={result.hasData} isEmpty={open.length === 0} emptyMessage={text.empty}>
+        <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData} isEmpty={open.length === 0} emptyMessage={text.empty}>
             {open.map(row => <div key={String(row.entry.id)} className='agenda-stack agenda-stack--tight'>
                 <LentAndOwedLine entry={row.entry} row={row} />
                 {controls(row.entry)}
             </div>)}
-        </QueryState>
+        </PrivatePageQueryState>
         {result.isSuccess && result.isAuthorized && closed.length > 0 && <details className='agenda-details'>
             <summary>{text.closed}</summary>
             {closed.map(entry => <div key={String(entry.id)} className='agenda-stack agenda-stack--tight'>

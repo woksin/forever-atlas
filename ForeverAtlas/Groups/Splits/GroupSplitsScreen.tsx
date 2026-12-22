@@ -7,6 +7,7 @@ import type { Guid } from '@cratis/fundamentals';
 import { refusalMessages } from '../../Design/Commands/commandFeedback';
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
+import { PrivatePageQueryState, usePrivatePageAnswer } from '../../Workspaces/PrivatePages/usePrivatePageAnswer';
 import { usePrivatePagesChangeToken } from '../../Workspaces/PrivatePages/usePrivatePagesChangeToken';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { SplitCosts } from './Costs/SplitCosts';
@@ -24,15 +25,17 @@ import { splitText } from './splitText';
 import '../../Agenda/agenda.css';
 import './GroupSplitsScreen.css';
 
-const SplitEditing = ({ changeToken, ...props }: SplitSectionProps & { changeToken?: string }) => {
+const SplitEditing = ({ changeToken, savedRevision, ...props }: SplitSectionProps & { changeToken?: string; savedRevision: number }) => {
     const text = useTranslation(splitText);
-    const [candidates, refresh] = CandidatesForSplit.use(props.ids);
+    const [result, refresh] = CandidatesForSplit.use(props.ids);
+    const { answer: candidates } = usePrivatePageAnswer(result, String(props.ids.workspaceId), String(props.ids.splitId));
     useRefreshOn(changeToken, () => { void refresh(props.ids); }, true);
-    const { loot = [], sales = [], expired = [], vendors = [] } = candidates.data;
+    useRefreshOn(String(savedRevision), () => { void refresh(props.ids); });
+    const { loot = [], sales = [], expired = [], vendors = [] } = candidates.isAuthorized ? candidates.data : {};
     return <>
         <SplitRules {...props} />
         <SplitSeats {...props} />
-        {!candidates.isSuccess && !candidates.isPerforming && <Message severity='warn' text={text.suggestionsFailed} />}
+        {!result.isSuccess && !result.isPerforming && <Message severity='warn' text={text.suggestionsFailed} />}
         <SplitPot {...props} candidates={loot} />
         <SplitSales {...props} candidates={{ loot, sales, expired, vendors }} />
         <SplitCosts {...props} expired={expired} />
@@ -43,34 +46,35 @@ const SelectedSplit = ({ ids, sample, run, onChange, changeToken }: {
     ids: SplitIdentity; sample: boolean; run: RunSplitCommand; onChange: () => Promise<unknown>; changeToken?: string;
 }) => {
     const text = useTranslation(splitText);
-    const [details, refresh] = DetailsForSplit.use(ids);
+    const [result, refresh] = DetailsForSplit.use(ids);
+    const { answer: details, rereadFailed } = usePrivatePageAnswer(result, String(ids.workspaceId), String(ids.splitId));
     useRefreshOn(changeToken, () => { void refresh(ids); }, true);
-    const [revision, setRevision] = useState(0);
+    const [savedRevision, setSavedRevision] = useState(0);
     const runAndRefresh: RunSplitCommand = action => run(async () => {
         const outcome = await action();
         if (outcome.isSuccess) {
             await Promise.all([refresh(ids), onChange()]);
-            setRevision(previous => previous + 1);
+            setSavedRevision(previous => previous + 1);
         }
         return outcome;
     });
     const loaded = details.data?.split;
     const locked = loaded?.closedAt || (loaded?.sent.length ?? 0) > 0;
     const props = { ids, details: details.data, run: runAndRefresh };
-    return <QueryState isReady={details.isReady} isPerforming={details.isPerforming} hasData={details.hasData} isAuthorized={details.isAuthorized}
-        isSuccess={details.isSuccess} isEmpty={!loaded} emptyMessage={text.gone}>
+    return <PrivatePageQueryState {...details} rereadFailed={rereadFailed} hasData={details.hasData} isEmpty={!loaded} emptyMessage={text.gone}>
         {loaded && <>
             <h2 className='agenda-heading'>{loaded.instance} · {loaded.date}</h2>
             {!sample && locked && <p>{loaded.closedAt ? text.closedHint : text.sentHint}</p>}
             <SplitStatement {...props} sample={sample} />
-            {!sample && !locked && <SplitEditing key={revision} {...props} changeToken={changeToken} />}
+            {!sample && !locked && <SplitEditing {...props} changeToken={changeToken} savedRevision={savedRevision} />}
         </>}
-    </QueryState>;
+    </PrivatePageQueryState>;
 };
 
 const SplitWorkspace = ({ workspaceId, demo }: { workspaceId: Guid; demo: boolean }) => {
     const text = useTranslation(splitText);
-    const [rows, refresh] = SplitsInWorkspace.use({ workspaceId });
+    const [result, refresh] = SplitsInWorkspace.use({ workspaceId });
+    const { answer: rows, rereadFailed } = usePrivatePageAnswer(result, String(workspaceId));
     const changeToken = usePrivatePagesChangeToken(workspaceId);
     useRefreshOn(changeToken, () => { void refresh({ workspaceId }); }, true);
     const [selected, choose] = useState<Guid>();
@@ -94,15 +98,14 @@ const SplitWorkspace = ({ workspaceId, demo }: { workspaceId: Guid; demo: boolea
         {demo && <Message severity='info' text={text.sample} />}
         <fieldset className='split-workspace' disabled={busy} aria-busy={busy} aria-label={text.workspaceLabel}>
             {!demo && <SplitForm workspaceId={workspaceId} run={run} onStarted={id => { choose(id); void refresh({ workspaceId }); }} />}
-            <QueryState isReady={rows.isReady} isPerforming={rows.isPerforming} hasData={rows.hasData} isAuthorized={rows.isAuthorized}
-                isSuccess={rows.isSuccess} isEmpty={rows.data.length === 0} emptyMessage={text.none}>
+            <PrivatePageQueryState {...rows} rereadFailed={rereadFailed} hasData={rows.hasData} isEmpty={rows.data.length === 0} emptyMessage={text.none}>
                 <ul className='split-list split-switcher'>{rows.data.map(row => <li key={String(row.id)}>
                     <Button variant={String(row.id) === String(active) ? 'solid' : 'outline'} onClick={() => { setError(''); choose(row.id); }}>
                         {row.instance} · {row.date} · {row.closed ? text.closed : text.open}
                     </Button>
                 </li>)}</ul>
-            </QueryState>
-            {active && <SelectedSplit key={String(active)} ids={{ workspaceId, splitId: active }} sample={demo} run={run}
+            </PrivatePageQueryState>
+            {rows.isAuthorized && active && <SelectedSplit key={String(active)} ids={{ workspaceId, splitId: active }} sample={demo} run={run}
                 onChange={() => refresh({ workspaceId })} changeToken={changeToken} />}
         </fieldset>
     </>;

@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button, Surface } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
@@ -10,19 +9,22 @@ import type { SplitSeat } from '../GroupSplit';
 import { integer, type SplitSectionProps } from '../splitScreenTypes';
 import { AssignGroupSplitSeat, RecordGroupSplitSeatTime } from './Seats';
 import { splitText } from '../splitText';
+import { useSplitDraft } from '../useSplitDraft';
 import '../../../Agenda/agenda.css';
 
 const Minutes = ({ seat, ids, run }: Pick<SplitSectionProps, 'ids' | 'run'> & { seat: SplitSeat }) => {
     const text = useTranslation(splitText);
     const format = useMessageFormat();
-    const [draft, setMinutes] = useState<string>();
-    const minutes = draft ?? String(seat.minutes);
+    const { value: minutes, edit: setMinutes, saved } = useSplitDraft(String(seat.minutes));
     const [record] = RecordGroupSplitSeatTime.use();
     return <>
         <LabeledTextInput label={format.fill(text.minutes, { seat: seat.number })} value={minutes} onChange={setMinutes} inputMode='numeric' />
-        <Button variant='outline' disabled={!integer(minutes, 0, 10_080) || Number(minutes) === seat.minutes} onClick={() => run(() => {
-            Object.assign(record, { ...ids, seat: seat.number, minutes: Number(minutes) });
-            return record.execute();
+        <Button variant='outline' disabled={!integer(minutes, 0, 10_080) || Number(minutes) === seat.minutes} onClick={() => run(async () => {
+            const submitted = Number(minutes);
+            Object.assign(record, { ...ids, seat: seat.number, minutes: submitted });
+            const outcome = await record.execute();
+            if (outcome.isSuccess) saved(String(submitted));
+            return outcome;
         })}>{text.saveMinutes}</Button>
     </>;
 };
