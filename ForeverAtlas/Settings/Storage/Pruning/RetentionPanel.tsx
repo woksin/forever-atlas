@@ -103,7 +103,8 @@ const PrunePreview = withViewModel<PrunePreviewViewModel, { revision: number }>(
     const [result, perform] = PreviewMarketPrune.use();
     const [command] = PruneMarketAnalytics.use();
     const { busy, confirmation, pruning: { errors, succeeded } } = pruning;
-    const preview = result.data;
+    // Until the first answer arrives the data is an empty object, and children are evaluated before QueryState hides them.
+    const preview = result.isReady ? result.data : undefined;
 
     // Saved retention changes what a prune would remove, so the dry run is read again.
     useRefreshOn(String(revision), () => void perform());

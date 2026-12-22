@@ -276,7 +276,7 @@ const SelectedItem = ({ workspaceId, itemId, names, recipients, revision }: { wo
     useRefreshOn(revision, () => { refresh(args); });
     return (
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-            {result.hasData && result.data && <>
+            {result.isReady && result.hasData && result.data && <>
                 <ItemDetail workspaceId={workspaceId} itemId={itemId} names={names} rows={result.data.rows} total={result.data.totals[0]} recipients={recipients} revision={revision} />
                 <InventoryPager page={result.data} count={result.data.rows.length} setOffset={setOffset} />
             </>}
