@@ -8,6 +8,8 @@ export const useSplitDraft = <T>(stored: T, equal: (left: T, right: T) => boolea
     return {
         value: outstanding?.value ?? stored,
         edit: (value: T) => setDraft({ value }),
-        saved: (submitted: T) => setDraft(current => current && Object.is(current.value, draft?.value) ? { ...current, submitted } : current),
+        // `stored` is the value shown when the save started, since the caller holds this render's closure.
+        saved: (submitted: T) => setDraft(current => current && Object.is(current.value, draft?.value)
+            ? { ...current, submission: { value: submitted, storedBefore: stored } } : current),
     };
 };

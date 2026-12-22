@@ -1,5 +1,5 @@
-export type SplitDraft<T> = { value: T; submitted?: T };
+export type SplitDraft<T> = { value: T; submission?: { value: T; storedBefore: T } };
 
-/** A draft follows the stored value only once a successful submission appears in the read model. */
+/** A saved draft gives way once the read model moves on: to the submitted value, or to a newer change from elsewhere. */
 export const settleSplitDraft = <T>(draft: SplitDraft<T> | undefined, stored: T, equal: (left: T, right: T) => boolean) =>
-    draft?.submitted !== undefined && equal(draft.submitted, stored) ? undefined : draft;
+    draft?.submission && (equal(draft.submission.value, stored) || !equal(draft.submission.storedBefore, stored)) ? undefined : draft;
