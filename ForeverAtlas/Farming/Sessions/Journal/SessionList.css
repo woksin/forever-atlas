@@ -47,7 +47,7 @@
 }
 
 .session-list__chip--warning {
-    color: var(--cratis-warning-text);
+    color: var(--cratis-warning-background);
 }
 
 .session-list__chip--inline {

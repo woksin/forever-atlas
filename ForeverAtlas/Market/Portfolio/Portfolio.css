@@ -81,11 +81,11 @@
 }
 
 .portfolio-signed[data-sign='positive'] {
-    color: var(--cratis-success-text);
+    color: var(--cratis-success-background);
 }
 
 .portfolio-signed[data-sign='negative'] {
-    color: var(--cratis-danger-text);
+    color: var(--cratis-danger-background);
 }
 
 .portfolio-cards {

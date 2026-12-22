@@ -33,7 +33,8 @@
     align-self: flex-start;
 }
 
-.entity-card__trigger {
+.entity-card__trigger.entity-card__trigger {
+    min-inline-size: 0;
     margin-inline-start: 0.125rem;
     padding: 0.125rem;
 }
