@@ -7,6 +7,7 @@ using ForeverAtlas.Groups.Splits.Rules;
 using ForeverAtlas.Specs.Infrastructure;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.PrivatePages;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace ForeverAtlas.Specs.Workspaces.PrivatePages.for_PrivatePagesChanged;
 
@@ -18,7 +19,7 @@ public class when_observing_a_workspace : Specification
         var workspace = WorkspaceId.New();
         var models = new InMemoryReadModels();
         var tokens = new List<Guid>();
-        using var subscription = PrivatePagesChanged.PrivatePagesChangedInWorkspace(workspace, models).Subscribe(change => tokens.Add(change.Token));
+        using var subscription = Observe(workspace, models, tokens);
         tokens.Clear();
         var split = SplitFor(workspace);
 
@@ -44,7 +45,7 @@ public class when_observing_a_workspace : Specification
         models.SetRows(split);
         models.SetRows(new LootRulesBook(workspace, [], []));
         var tokens = new List<Guid>();
-        using var subscription = PrivatePagesChanged.PrivatePagesChangedInWorkspace(workspace, models).Subscribe(change => tokens.Add(change.Token));
+        using var subscription = Observe(workspace, models, tokens);
         tokens.Clear();
 
         models.SetRows(new LentAndOwedBook(workspace, []), new LentAndOwedBook(other, []));
@@ -54,6 +55,27 @@ public class when_observing_a_workspace : Specification
 
         tokens.ShouldBeEmpty();
     }
+
+    [Fact]
+    public void should_still_emit_changes_from_other_sources_after_one_source_fails()
+    {
+        var workspace = WorkspaceId.New();
+        var models = new InMemoryReadModels();
+        var tokens = new List<Guid>();
+        using var subscription = Observe(workspace, models, tokens);
+        tokens.Clear();
+
+        models.FailObservation<LentAndOwedBook>(new InvalidOperationException());
+        models.SetRows(new RunRosterBook(workspace, []));
+        models.SetRows(SplitFor(workspace));
+        models.SetRows(new LootRulesBook(workspace, [], []));
+
+        tokens.Count.ShouldEqual(3);
+    }
+
+    static IDisposable Observe(WorkspaceId workspace, InMemoryReadModels models, List<Guid> tokens) =>
+        PrivatePagesChanged.PrivatePagesChangedInWorkspace(workspace, models, NullLogger<PrivatePagesChanged>.Instance)
+            .Subscribe(change => tokens.Add(change.Token));
 
     static GroupSplit SplitFor(WorkspaceId workspace) => new(GroupSplitId.New(), workspace, CharacterId.New(), "Instance", "2031-06-01",
         1, null, SplitRule.Default, [new(1)], [], [], [], []);

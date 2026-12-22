@@ -17,6 +17,8 @@ internal sealed class InMemoryReadModels : IReadModels
 
     public void SetRows<T>(params T[] rows) => Collection<T>().OnNext(rows.ToArray());
 
+    public void FailObservation<T>(Exception error) => Collection<T>().OnError(error);
+
     public void SetInstance<T>(ReadModelKey key, T instance) where T : class => _keyed[(typeof(T), key)] = instance;
 
     public async Task<T> GetInstanceById<T>(ReadModelKey key, ReadModelSessionId? sessionId = null) =>
