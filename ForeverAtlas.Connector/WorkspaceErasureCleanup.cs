@@ -158,10 +158,16 @@ internal sealed class WorkspaceErasureCleanup(ConnectorSettings settings, string
         if (trimmed == $"{binding} = {{ schema = 1 }}" ||
             (binding == "ForeverAtlasTooltipPrices" && trimmed == "ForeverAtlasTooltipPrices = { schema = 2 }")) return null;
         var parsed = LuaDataParser.Parse(lua, LuaParseLimits.Default);
-        if (parsed is { Error: null, Values.Count: 1 } && parsed.Values.GetValueOrDefault(binding) is LuaTable table &&
+        if (parsed is { Error: null, Values: { } values } && values.GetValueOrDefault(binding) is LuaTable table &&
+            (values.Count == 1 || HasTooltipTrends(binding, values, table)) &&
             ReadWorkspaceId(UniqueField(table, "scope")) is { } workspace) return workspace;
         throw new InvalidDataException("The generated file workspace scope could not be verified.");
     }
+
+    static bool HasTooltipTrends(string binding, IReadOnlyDictionary<string, LuaValue> values, LuaTable table) =>
+        binding == "ForeverAtlasTooltipPrices" && values.Count == 2 &&
+        UniqueField(table, "schema") is LuaNumber { Integer: TooltipPrices.TrendSchema } &&
+        values.GetValueOrDefault(TooltipPrices.TrendBinding) is LuaTable;
 
     static string UnwrapChecklist(string lua, string binding)
     {

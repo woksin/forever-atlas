@@ -259,9 +259,11 @@ local function appendBestUse(tooltip, use, age)
     ns.Call(tooltip.AddLine, tooltip, line, 0.84, 0.89, 0.94, true)
 end
 
+local trendArrows = { [-1] = "↓", [0] = "→", [1] = "↑" }
+
 local function appendTooltipPrice(tooltip, itemId)
     if not allowed("tooltipPrices") then return end
-    local row, freshness, use, generatedAt = ns.CachedTooltipPrice(itemId)
+    local row, freshness, use, generatedAt, trend = ns.CachedTooltipPrice(itemId)
     if not row then return end
     local now = ns.Integer(ns.Read(time, "number"), 1, 253402300799)
     if not now or row.observedAt > now then return end
@@ -274,6 +276,7 @@ local function appendTooltipPrice(tooltip, itemId)
     local stale = age > freshness
     local line = string.format(stale and text.stale or text.current, ns.Copper(row.copper),
         ns.RelativeAge(age), text.sources[row.source], depth)
+    if trend then line = line .. string.format(text.trend, trendArrows[trend]) end
     if stale then
         ns.Call(tooltip.AddLine, tooltip, line, 0.63, 0.63, 0.63, true)
     else

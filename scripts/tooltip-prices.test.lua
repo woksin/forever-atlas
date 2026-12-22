@@ -3,7 +3,7 @@ local root = assert(arg[1])
 local now = 1700000000
 _G.time = function() return now end
 
-local function render(schema, bestUse)
+local function render(schema, bestUse, trends, legacyReader)
     local ns, lines, hook = {}, {}, nil
     local function loadSource(path)
         assert(loadfile(root .. path))("ForeverAtlas", ns)
@@ -26,7 +26,12 @@ local function render(schema, bestUse)
         items = { { itemId = 123, copper = 35000, observedAt = now - 3600, source = "own-scan",
             scans = 3, days = 3, warmingUp = false, bestUse = bestUse } },
     }
-    loadSource("Recommendations.lua")
+    ForeverAtlasTooltipPriceTrends = trends
+    if legacyReader then
+        assert(loadfile(legacyReader))("ForeverAtlas", ns)
+    else
+        loadSource("Recommendations.lua")
+    end
     loadSource("UI/Tooltips.lua")
     _G.Enum = { TooltipDataType = { Item = 0 } }
     _G.TooltipDataProcessor = { AddTooltipPostCall = function(_, handle) hook = handle end }
@@ -49,4 +54,22 @@ for _, kind in ipairs({ "keep-for-goal", "vendor", "sell" }) do
 end
 local future = render(3, { kind = "not-yet-supported" })
 assert(#future == 1 and future[1] == legacy[1], "an unknown optional verdict should not hide the cached price")
-print("Tooltip price rendering passed for schema 1, 2 and an unknown future verdict")
+local arrows = { [-1] = "↓", [0] = "→", [1] = "↑" }
+for trend, arrow in pairs(arrows) do
+    local lines = render(3, nil, { [123] = trend })
+    assert(#lines == 1 and lines[1]:find(legacy[1], 1, true) == 1 and lines[1]:find(arrow, 1, true),
+        "schema 3 should add the trend to the existing price and age line")
+end
+for _, trend in ipairs({ -2, 2, 0.5, "1", true, {}, math.huge, 0/0 }) do
+    local lines = render(3, nil, { [123] = trend })
+    assert(#lines == 1 and lines[1] == legacy[1], "invalid trends must not hide the cached price or add an arrow")
+end
+for _, schema in ipairs({ 1, 2 }) do
+    local lines = render(schema, nil, { [123] = 1 })
+    assert(#lines == 1 and lines[1] == legacy[1], "only schema 3 or later can supply a trend")
+end
+if arg[2] then
+    local lines = render(3, nil, { [123] = 1 }, arg[2])
+    assert(#lines == 1 and lines[1] == legacy[1], "the legacy reader must show the price from a schema 3 file")
+end
+print("Tooltip price rendering passed for schema 1, 2 and 3")

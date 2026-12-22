@@ -33,6 +33,10 @@ Left-click the minimap launcher to open the **Atlas hub**, right-click for **Set
 | Targets | Restock and drop-attempt targets on item tooltips | `Connector write-targets` |
 | Mail | Optional mailbox plan helper: planned quantities, copyable recipient name; never fills a field or sends | `Connector write-mail` |
 
+**Cached market price trend.** The tooltip shows ↑, → or ↓ when your own scan history has prices on at least three days in the last seven days: above, within 5% of, or below the median for that source and market. The arrows are unverified in a live client.
+
+**Level-up splits.** When you level, the addon prints how long the level took, if it has a played-time reading from this session. With a level-splits cache from the Connector (`write-level-splits`, [guide](../integrations/connector.md#in-game-level-splits)) it also compares with your best. You can hide the line in Settings. Unverified in a live client.
+
 Generated caches are bound to account, character and game build, and expire (for example 6 hours for Shopping, Raid prep and Mail; up to 7 days for Agenda and Connector recommendations). An expired or non-matching cache is shown as unavailable. A missing price is not zero, and a missing Sell row is not a Keep recommendation. Keep generated caches private: they can contain reminder and goal labels. These cache workflows and the helpers' Classic API calls are unverified on Forever.
 
 Bag gains and net purse movement are estimates of what was observed between snapshots. Moving items between storage can look like a gain. Timers whose time has passed are shown as inferred ready, not confirmed.

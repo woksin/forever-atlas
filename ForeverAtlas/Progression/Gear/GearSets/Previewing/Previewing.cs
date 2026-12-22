@@ -19,13 +19,13 @@ public record PreviewGearSets(WorkspaceId WorkspaceId, CharacterId CharacterId, 
     [Unprotected("Preview appends nothing; import rereads the workspace and character under Chronicle protection.")]
     public async Task<Result<GearSetsPreview, ValidationResult>> Provide(IReadModels readModels, CancellationToken cancellationToken)
     {
-        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value).WaitAsync(cancellationToken);
         if (workspace is not { IsDeleted: false, IsDemo: false })
         {
             return ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
         }
 
-        var character = await readModels.GetInstanceById<CharacterDetail>(CharacterId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var character = await readModels.GetInstanceById<CharacterDetail>(CharacterId.Value).WaitAsync(cancellationToken);
         if (character is not { IsDemo: false } || character.WorkspaceId != WorkspaceId)
         {
             return ValidationResult.Error("Choose a character in this workspace.", [nameof(CharacterId)]);
@@ -37,7 +37,7 @@ public record PreviewGearSets(WorkspaceId WorkspaceId, CharacterId CharacterId, 
             return result.GetError();
         }
 
-        var stored = await readModels.GetInstanceById<CharacterGearSets>(CharacterId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var stored = await readModels.GetInstanceById<CharacterGearSets>(CharacterId.Value).WaitAsync(cancellationToken);
         return new GearSetsPreview(
             character.Name,
             file.Source,

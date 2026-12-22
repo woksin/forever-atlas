@@ -21,8 +21,17 @@ type Status = {
 };
 
 const marker = 'fa.lastDeletedWorkspace';
-export const rememberDeletedWorkspace = (id: string) => sessionStorage.setItem(marker, id);
-export const recentlyDeletedWorkspace = () => sessionStorage.getItem(marker);
+let lastDeletedWorkspace: string | undefined;
+
+export const rememberDeletedWorkspace = (id: string) => {
+    lastDeletedWorkspace = id;
+    try { sessionStorage.setItem(marker, id); } catch { /* Keep the marker in this tab's memory. */ }
+};
+
+export const recentlyDeletedWorkspace = () => {
+    if (lastDeletedWorkspace) return lastDeletedWorkspace;
+    try { return sessionStorage.getItem(marker); } catch { return null; }
+};
 
 const localRead = { headers: { 'X-Forever-Atlas-Request': '1' }, referrerPolicy: 'origin', credentials: 'same-origin', cache: 'no-store' } as const;
 

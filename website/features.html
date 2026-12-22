@@ -3,95 +3,102 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Forever Atlas features grouped by area: Today, Agenda, Inventory, Market, Workshop, Farming, Progression, Collections, Advisor and Connector.">
-    <title>Features — Forever Atlas</title>
+    <meta name="description" content="Every Forever Atlas area: daily plan, characters, leveling, market, crafting, farming, group loot, raids, collections and assistants.">
+    <title>Features by area — Forever Atlas</title>
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+    <a class="skip" href="#content">Skip to content</a>
     <nav aria-label="Site">
-        <a href="index.html">Home</a> · <a href="features.html">Features</a> · <a href="install.html">Install</a> · <a href="docs.html">Documentation</a> · <a href="privacy.html">Privacy</a> · <a href="limitations.html">Known limitations</a> · <a href="faq.html">FAQ</a>
+        <ul>
+            <li><a href="index.html">Home</a></li>
+            <li><a href="features.html" aria-current="page">Features</a></li>
+            <li><a href="install.html">Install</a></li>
+            <li><a href="docs.html">Documentation</a></li>
+            <li><a href="privacy.html">Privacy</a></li>
+            <li><a href="limitations.html">Known limitations</a></li>
+            <li><a href="faq.html">FAQ</a></li>
+        </ul>
     </nav>
     <header>
         <p class="status">Developer preview</p>
         <h1 class="page">Features</h1>
+        <p class="intro">What the app and addon can do, grouped by what you are trying to get done.</p>
     </header>
-    <main>
-            <p>Everything here exists in the source. None of it has been verified as a combined build or in a live Forever client, and the built-in game catalogs and the offline market are synthetic fixtures. See <a href="limitations.html">known limitations</a>. Each feature has a section in the <a href="https://github.com/woksin/forever-atlas/blob/main/docs/user/features.md">feature tour</a>.</p>
+    <main id="content">
+        <p>CI builds the app and runs its specs, but none of this has been verified in a live Forever client, and the built-in game catalogs and offline market are synthetic fixtures. See <a href="limitations.html">known limitations</a> and the <a href="https://github.com/woksin/forever-atlas/blob/main/docs/user/features.md">full feature tour</a>.</p>
         <section>
-            <h2>Today</h2>
+            <h2>Daily plan</h2>
             <ul>
-                <li>A ranked plan of what to do with your time, from your goals, available time and cash reserve. Each pick shows its evidence; you can bookmark, dismiss, snooze or mark it done. Ranking is arithmetic, not a prediction.</li>
-                <li>Characters: a roster with completeness per section and a character hub with holdings, professions, cooldowns, lockouts, mail expiry and an equipment audit.</li>
+                <li>A ranked plan from your goals, available time and cash reserve. Each pick shows its evidence; bookmark, dismiss, snooze or mark it done. Ranking is arithmetic, not a prediction.</li>
+                <li>Agenda: timers, reminders, a week view, lockouts, mail expiry and <code>.ics</code> calendar snapshots. Reset and lockout times are shown as observed, never guessed.</li>
+                <li>Opt-in browser notifications while a tab is open.</li>
             </ul>
         </section>
         <section>
-            <h2>Agenda</h2>
+            <h2>Characters and gear</h2>
             <ul>
-                <li>Timers and reminders, a week view, multi-day scheduling and raid readiness with <code>.ics</code> calendar snapshots. Reset and lockout times are shown as observed, never guessed.</li>
+                <li>Roster with completeness per section, and a page per character with holdings, professions, cooldowns, lockouts and an equipment audit.</li>
+                <li>Inventory across bags, banks and mail, restock targets and mail routing rules. Unknown is not shown as empty.</li>
+                <li>Gear history: what you equipped, removed or swapped between complete equipment readings.</li>
+                <li>Stat weights, upgrade goals, observed upgrades, quests, attunements, reputation goals and training needs.</li>
             </ul>
         </section>
         <section>
-            <h2>Inventory</h2>
+            <h2>Leveling splits</h2>
             <ul>
-                <li>Holdings across characters, banks and mail, storage capacity where observed, claimed versus free stock, restock profiles and mail routing rules. Unobserved data is shown as unknown, not empty.</li>
+                <li>Played time per level, level splits against your earlier characters and a leveling route with a pace panel.</li>
             </ul>
         </section>
         <section>
-            <h2>Market and opportunities</h2>
+            <h2>Gold and market</h2>
             <ul>
-                <li>Prices from asks you import or scan yourself, history, alerts, a deal finder and opportunity evidence from your own scans. The market is summary-level: exact purchase cost and market-wide depth are unavailable, and no verified live market source exists.</li>
+                <li>Prices from asks you import or scan yourself, history, alerts, a deal finder, your auctions and sell-or-keep advice. Asks are not sales; market-wide depth is unavailable.</li>
+                <li>Ledger, gold goals, Gold Coach and price baskets.</li>
             </ul>
         </section>
         <section>
-            <h2>Workshop</h2>
+            <h2>Crafting and farming</h2>
             <ul>
-                <li>Observed professions, recipes and cooldowns, a craft-versus-buy comparison, shopping lists, the cheapest skill-up path and saved production plans. Recipes come from observed data first. Shopping-list export as an Auctionator import string assumes a format not verified for Forever.</li>
+                <li>Observed professions, recipes and cooldowns, craft-versus-buy, shopping lists and saved production plans. The Auctionator import string format is assumed, not verified for Forever.</li>
+                <li>Farm session journal with realized and provisional value kept apart, route ranking with confidence, loot log, drop attempts and TomTom waypoint export.</li>
             </ul>
         </section>
         <section>
-            <h2>Farming</h2>
+            <h2>Group loot tools</h2>
             <ul>
-                <li>A manual farm session journal with realized and provisional value kept apart, route ranking with confidence, a personal loot log and drop attempt tracking.</li>
+                <li>Group members, group splits for sold loot, agreed loot rules and a loot council board. The board sorts candidates by the rules you agreed on; your group decides.</li>
+                <li>Labels you type for other players stay on the app’s machine: not in backups, exports or assistant tools, and removed after 90 days unused.</li>
             </ul>
         </section>
         <section>
-            <h2>Progression</h2>
+            <h2>Raid prep and recap</h2>
             <ul>
-                <li>Gear stat weights and upgrade goals, quests and attunements, reputation goals, a leveling route with a time-played pace panel, training needs and raid prep checklists. Catalog data is a synthetic fixture.</li>
+                <li>Raid plans, preparation checklists and readiness.</li>
+                <li>Raid night wrap and a weekly recap with Markdown export.</li>
             </ul>
         </section>
         <section>
-            <h2>Collections</h2>
+            <h2>Collections and content</h2>
             <ul>
-                <li>Goals for mounts, pets, appearances, achievements and exploration, manual acquisition tracking and a shared-run planner. Observed mount journal entries are shown but not mapped to goals.</li>
+                <li>Goals for mounts, pets, appearances, achievements and exploration, with a shared-run planner. Observed mount journal entries are shown but not mapped to goals.</li>
+                <li>Content timeline with proposed, verified and rejected facts, and forecasts that withhold a result when history is short.</li>
             </ul>
         </section>
         <section>
-            <h2>Advisor and MCP</h2>
+            <h2>Imports, devices and assistants</h2>
             <ul>
-                <li>Optional and off by default. An AI advisor that sends only the categories you pick after you read an exact preview, and a read-only local MCP endpoint for a trusted client. See <a href="privacy.html">privacy</a>.</li>
-            </ul>
-        </section>
-        <section>
-            <h2>Connector</h2>
-            <ul>
-                <li>A command-line helper that syncs SavedVariables into the app from configured paths, writes cached advice back into the addon and backs up addon settings. It talks only to a loopback address and never uploads files. Write-and-reload of cached advice is unverified in game.</li>
-            </ul>
-        </section>
-        <section>
-            <h2>Also included</h2>
-            <ul>
-                <li>Content timeline with proposed, verified and rejected facts and forecasts that withhold a result when history is short.</li>
-                <li>Gold goals, ledger and a weekly recap with Markdown export.</li>
-                <li>Import preview-and-confirm for SavedVariables and several third-party addon files.</li>
-                <li>Players met, off by default (see <a href="privacy.html">privacy</a>).</li>
-                <li>Settings: demo workspace, accessibility options, diagnostics and a redacted support bundle you read before saving.</li>
+                <li>Preview-and-confirm import of SavedVariables and several third-party addon files.</li>
+                <li>Connector: a command-line helper that syncs SavedVariables, writes cached advice back to the addon (unverified in game) and backs up addon settings. It talks only to a loopback address.</li>
+                <li>Optional paired access from another device on your private network. See the <a href="faq.html#other-device">limits</a>.</li>
+                <li>Optional AI advisor and local MCP endpoint, both off by default. See <a href="privacy.html">privacy</a>.</li>
+                <li>Players met (off by default), accessibility settings, diagnostics and a redacted support bundle you read before saving.</li>
             </ul>
         </section>
     </main>
     <footer>
         <p><a href="https://github.com/woksin/forever-atlas">Source</a> · <a href="https://github.com/woksin/forever-atlas/issues">Support for non-sensitive issues</a> · <a href="https://github.com/woksin/forever-atlas/security">Report a vulnerability privately</a></p>
-        <p>Independent project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
+        <p>Fan project, not endorsed by or affiliated with Blizzard Entertainment. World of Warcraft is a trademark of Blizzard Entertainment.</p>
     </footer>
 </body>
 </html>

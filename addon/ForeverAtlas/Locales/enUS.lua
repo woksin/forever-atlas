@@ -582,6 +582,7 @@ ns.L = {
         sources = { ["own-scan"] = "own scan" },
         scan = "%d scan", scans = "%d scans", day = "%d day", days = "%d days",
         depth = "%s over %s", warming = "warming up · %s",
+        trend = " · %s vs. 7-day median",
         bestUse = {
             craft = "Best use: craft %s (+%s) · %s", ["keep-for-goal"] = "Best use: keep for goal · %s",
             vendor = "Best use: vendor · %s", sell = "Best use: sell · %s",

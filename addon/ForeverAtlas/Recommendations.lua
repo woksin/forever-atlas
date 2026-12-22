@@ -20,6 +20,9 @@ local rawAlsoOn = ForeverAtlasAlsoOn
 ForeverAtlasAlsoOn = nil
 local rawTooltipPrices = ForeverAtlasTooltipPrices
 ForeverAtlasTooltipPrices = nil
+local tooltipPriceTrends = ns.Value(ForeverAtlasTooltipPriceTrends, "table")
+ForeverAtlasTooltipPriceTrends = nil
+if tooltipPriceTrends and getmetatable(tooltipPriceTrends) ~= nil then tooltipPriceTrends = nil end
 local rawFarmPace = ForeverAtlasFarmPace
 ForeverAtlasFarmPace = nil
 local rawLevelSplits = ForeverAtlasLevelSplits
@@ -545,7 +548,8 @@ function ns.CachedTooltipPrice(itemId)
     if not data then return end
     local row = tooltipPricesById[itemId]
     local use = row and data.schema >= 2 and tooltipBestUse(row.bestUse)
-    return row, data.freshForSeconds, use, data.generatedAt
+    local trend = row and data.schema >= 3 and tooltipPriceTrends and ns.Integer(tooltipPriceTrends[itemId], -1, 1)
+    return row, data.freshForSeconds, use, data.generatedAt, trend
 end
 
 function ns.CachedLastTrade(itemId)
