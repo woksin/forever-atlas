@@ -45,3 +45,18 @@ test('accepts a faster estimate but leaves out characters with only estimated sp
     assert.deepEqual(Array.from(best.values(), entry => [entry.playedSeconds, entry.isEstimate]), [[60, false], [90, true]]);
     assert.equal(columns[1].saving, 30);
 });
+
+test('shows a faster friend and their later levels without changing your best, total or saving', () => {
+    const rows = [character('first', split(1, 60), split(2, 150)), character('second', split(1, 80), split(2, 100))];
+    const original = compareLevelSplits(rows);
+    const fasterSplit = { level: 1, seconds: 20, estimated: true };
+    const laterSplit = { level: 4, seconds: 60, estimated: false };
+    const { best, columns, levels, total, friendColumns: [friend] } = compareLevelSplits(rows, [
+        { version: 1, nickname: 'Runner', levels: [fasterSplit, laterSplit] },
+    ]);
+
+    assert.deepEqual({ best, columns, total }, { best: original.best, columns: original.columns, total: original.total });
+    assert.deepEqual(levels, [1, 2, 4]);
+    assert.deepEqual([...friend.entries.values()], [fasterSplit, laterSplit]);
+    assert.deepEqual([...friend.levelDeltas], [[1, -40]]);
+});
