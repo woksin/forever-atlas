@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-The pages live under `/groups/…` in the left navigation and need a real workspace, not the demo one.
+The pages live under `/groups/…` in the left navigation and need a real workspace. The demo workspace only has a read-only sample split.
 
 > Developer preview. None of this has been verified in a live Forever client.
 
