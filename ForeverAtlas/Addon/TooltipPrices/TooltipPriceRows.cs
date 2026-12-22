@@ -13,6 +13,7 @@ using ForeverAtlas.Inventory.Restock.Templates;
 using ForeverAtlas.Inventory.Restock.Templates.Listing;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Deals;
+using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Prices.SourceObservations;
 using ForeverAtlas.Market.Sources.WorkspaceScans;
 using ForeverAtlas.Market.Watchlist.Listing;
@@ -26,6 +27,9 @@ internal sealed record TooltipPriceRow(int ItemId, long Copper, long ObservedAt,
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public TooltipBestUse? BestUse { get; init; }
+
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public int? Trend { get; init; }
 }
 
 internal sealed class TooltipPriceRows(IReadModels models, WorkspaceId workspace, MarketKey market)
@@ -52,7 +56,7 @@ internal sealed class TooltipPriceRows(IReadModels models, WorkspaceId workspace
         var scans = await ScansFor(ids, cancellationToken);
         var sources = scans.Select(price => (price.ItemId, Source: Latest(price, now)))
             .Where(row => row.Source is not null).ToDictionary(row => row.ItemId, row => row.Source!);
-        var rows = sources.OrderBy(row => row.Key).Select(row => ToRow(row.Key, row.Value)).ToArray();
+        var rows = sources.OrderBy(row => row.Key).Select(row => ToRow(row.Key, row.Value, now)).ToArray();
         var held = snapshot.AvailableTotals();
         var candidates = rows.Where(row => held.GetValueOrDefault(row.ItemId) > 0).Select(row => row.ItemId).ToHashSet();
         if (candidates.Count == 0) return rows;
@@ -97,7 +101,7 @@ internal sealed class TooltipPriceRows(IReadModels models, WorkspaceId workspace
 
     static TooltipPriceRow[] WithBudget(TooltipPriceRow[] rows, Func<int, TooltipBestUse?> select)
     {
-        // Lua is the larger wire format. Reserve worst-case space for scope, trades, and prices (including CRLF).
+        // Compact price rows leave room for the trend table within the same wire budget (including CRLF).
         var priceBytes = rows.Sum(row => 144 + Digits(row.Scans) + Digits(row.Days));
         var remainingBytes = Math.Min(8 * 1024, 256 * 1024 - 6 * 1024 - 105 * MaximumItems - priceBytes);
         for (var index = 0; index < rows.Length; index++)
@@ -141,10 +145,30 @@ internal sealed class TooltipPriceRows(IReadModels models, WorkspaceId workspace
         price.Sources.Where(scan => IsEligible(scan, now)).OrderByDescending(scan => scan.ObservedAt)
             .ThenBy(scan => scan.ProviderId.Value, StringComparer.Ordinal).FirstOrDefault();
 
-    static TooltipPriceRow ToRow(int itemId, AuctionSourceObservation source)
+    static TooltipPriceRow ToRow(int itemId, AuctionSourceObservation source, DateTimeOffset now)
     {
         var depth = source.HistoryDepth();
-        return new(itemId, source.MinAskCopper!.Value, source.ObservedAt.ToUnixTimeSeconds(), "own-scan", depth.Scans, depth.Days, depth.IsWarmingUp);
+        var ask = source.MinAskCopper!.Value;
+        return new(itemId, ask, source.ObservedAt.ToUnixTimeSeconds(), "own-scan", depth.Scans, depth.Days, depth.IsWarmingUp)
+        {
+            Trend = TrendAgainstRecentAsks(source, ask, now)
+        };
+    }
+
+    static int? TrendAgainstRecentAsks(AuctionSourceObservation source, long ask, DateTimeOffset now)
+    {
+        // The workspace source window already holds the same-market history. A missing median marker denotes undated
+        // or unpriced evidence; compare minimum asks, not the snapshot median used by the app's separate reference.
+        var from = now - ItemPrice.Horizon;
+        var points = (source.Window ?? []).Where(point => point.ObservedAt >= from && point.ObservedAt <= now &&
+            !point.IsInferred && point.AskCopper is > 0 && point.MedianCopper is > 0).ToArray();
+        if (points.DistinctBy(point => point.ObservedAt.UtcDateTime.Date).Take(3).Count() < 3) return null;
+
+        var asks = points.Select(point => point.AskCopper!.Value).Order().ToArray();
+        // Compare against twice the median to keep half-copper medians and the inclusive 5% band exact.
+        var twiceMedian = (Int128)asks[(asks.Length - 1) / 2] + asks[asks.Length / 2];
+        var scaledAsk = (Int128)ask * 200;
+        return scaledAsk < twiceMedian * 95 ? -1 : scaledAsk > twiceMedian * 105 ? 1 : 0;
     }
 
     static bool IsEligible(AuctionSourceObservation scan, DateTimeOffset now) =>

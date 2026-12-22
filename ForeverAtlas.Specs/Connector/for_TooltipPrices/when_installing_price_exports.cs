@@ -42,7 +42,8 @@ public class when_installing_price_exports : Specification
     [Theory]
     [InlineData(1)]
     [InlineData(2)]
-    public async Task should_preserve_the_price_and_install_the_verdict_when_present(int schema)
+    [InlineData(3)]
+    public async Task should_preserve_the_price_and_install_optional_data_for_its_schema(int schema)
     {
         var cancellationToken = TestContext.Current.CancellationToken;
         var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
@@ -51,7 +52,8 @@ public class when_installing_price_exports : Specification
             ["itemId"] = 123, ["copper"] = 35000, ["observedAt"] = now - 120, ["source"] = "own-scan",
             ["scans"] = 3, ["days"] = 3, ["warmingUp"] = false
         };
-        if (schema == 2) row["bestUse"] = new { kind = "craft", recipeName = RecipeName, gainCopper = 25000 };
+        if (schema >= 2) row["bestUse"] = new { kind = "craft", recipeName = RecipeName, gainCopper = 25000 };
+        if (schema == 3) row["trend"] = -1;
         var payload = new { schema, generatedAt = now, expiresAt = now + 3600, scope = _settings.TooltipPricesScope, freshForSeconds = 14400, items = new[] { row } };
         await File.WriteAllTextAsync(Path.Combine(_root.FullName, "prices.json"), JsonSerializer.Serialize(payload, ConnectorSettings.Json), cancellationToken);
 
@@ -59,14 +61,18 @@ public class when_installing_price_exports : Specification
 
         var lua = await File.ReadAllTextAsync(Path.Combine(_addon, "Generated", "TooltipPrices.lua"), cancellationToken);
         WorkspaceErasureCleanup.ReadScope(lua, "ForeverAtlasTooltipPrices").ShouldEqual((Guid?)_settings.WorkspaceId);
-        var document = (LuaTable)LuaDataParser.Parse(lua, LuaParseLimits.Default).Values!["ForeverAtlasTooltipPrices"];
+        var assignments = LuaDataParser.Parse(lua, LuaParseLimits.Default).Values!;
+        var document = (LuaTable)assignments["ForeverAtlasTooltipPrices"];
         document.TryGetField("schema", out var version).ShouldBeTrue();
         version.ShouldEqual(new LuaNumber(schema));
         document.TryGetField("items", out var items).ShouldBeTrue();
         var price = (LuaTable)((LuaTable)items).Entries.Single().Value;
         price.TryGetField("copper", out var copper).ShouldBeTrue();
         copper.ShouldEqual(new LuaNumber(35000L));
-        price.TryGetField("bestUse", out var field).ShouldEqual(schema == 2);
+        price.TryGetField("trend", out _).ShouldBeFalse(); // The legacy reader rejects unknown price row keys.
+        var trend = (assignments.GetValueOrDefault("ForeverAtlasTooltipPriceTrends") as LuaTable)?.Entries.Single();
+        trend.ShouldEqual(schema == 3 ? new KeyValuePair<LuaValue, LuaValue>(new LuaNumber(123), new LuaNumber(-1)) : null);
+        price.TryGetField("bestUse", out var field).ShouldEqual(schema >= 2);
         if (field is LuaTable verdict)
         {
             verdict.TryGetField("recipeName", out var name).ShouldBeTrue();
@@ -74,6 +80,32 @@ public class when_installing_price_exports : Specification
             verdict.TryGetField("gainCopper", out var gain).ShouldBeTrue();
             gain.ShouldEqual(new LuaNumber(25000L));
         }
+    }
+
+    [Fact]
+    public async Task should_install_a_full_cache_without_dropping_any_price_trend_or_trade()
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+        var ids = Enumerable.Range(int.MaxValue - 1000, 1000).ToArray();
+        var items = ids.Select(itemId => new
+        {
+            itemId, copper = 9007199254740991L, observedAt = now, source = "own-scan",
+            scans = int.MaxValue, days = int.MaxValue, warmingUp = false, trend = -1
+        });
+        var lastTrades = ids.Select(itemId => new { itemId, unitCopper = 9007199254740991L, kind = "bought", recordedAt = now });
+        var payload = new { schema = 3, generatedAt = now, expiresAt = now + 3600, scope = _settings.TooltipPricesScope, freshForSeconds = 14400, items, lastTrades };
+        await File.WriteAllTextAsync(Path.Combine(_root.FullName, "prices.json"), JsonSerializer.Serialize(payload, ConnectorSettings.Json), cancellationToken);
+
+        (await TooltipPrices.Write(_settings, "prices.json", cancellationToken)).ShouldBeTrue();
+        var lua = await File.ReadAllTextAsync(Path.Combine(_addon, "Generated", "TooltipPrices.lua"), cancellationToken);
+        var assignments = LuaDataParser.Parse(lua, LuaParseLimits.Default).Values!;
+        var priceFile = (LuaTable)assignments["ForeverAtlasTooltipPrices"];
+        priceFile.TryGetField("items", out var prices).ShouldBeTrue();
+        priceFile.TryGetField("lastTrades", out var trades).ShouldBeTrue();
+        ((LuaTable)prices).Entries.Count.ShouldEqual(1000);
+        ((LuaTable)assignments["ForeverAtlasTooltipPriceTrends"]).Entries.Count.ShouldEqual(1000);
+        ((LuaTable)trades).Entries.Count.ShouldEqual(1000);
     }
 
     [Fact] void should_escape_line_breaks_for_a_quoted_lua_literal()

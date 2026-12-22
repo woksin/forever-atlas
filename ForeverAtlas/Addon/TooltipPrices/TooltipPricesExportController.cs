@@ -56,7 +56,7 @@ public class TooltipPricesExportController(IReadModels models, TimeProvider cloc
         if (await RosterFor(request) is not { } current || ownCharacters.Any(alt => !current.CharacterIds.Contains(alt.Value)))
             return UnprocessableEntity();
 
-        var document = new TooltipPricesDocument(2, generatedAt, generatedAt + LifetimeSeconds, scope, freshForSeconds, prices, lastTrades);
+        var document = new TooltipPricesDocument(3, generatedAt, generatedAt + LifetimeSeconds, scope, freshForSeconds, prices, lastTrades);
         return File(JsonSerializer.SerializeToUtf8Bytes(document, _wire), "application/json", "tooltip-prices.json");
     }
 

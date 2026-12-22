@@ -8,6 +8,8 @@ namespace ForeverAtlas.Connector;
 
 internal static class TooltipPrices
 {
+    internal const string TrendBinding = "ForeverAtlasTooltipPriceTrends";
+    internal const int TrendSchema = 3;
     const int MaximumItems = 1000;
     const int MaximumFreshSeconds = 8 * 3600;
     const long MaximumUnixSecond = 253402300799;
@@ -21,7 +23,7 @@ internal static class TooltipPrices
 
     static bool IsValid(TooltipPricesDocument? document, ConnectorSettings settings, long now) =>
         document is { Items.Length: <= MaximumItems, ExpiresAt: <= MaximumUnixSecond, FreshForSeconds: >= 0 and <= MaximumFreshSeconds } &&
-        document.Schema is 1 or 2 && document.FreshForSeconds % 3600 == 0 &&
+        document.Schema is 1 or 2 or TrendSchema && document.FreshForSeconds % 3600 == 0 &&
         HasCurrentTimestamps(document.GeneratedAt, document.ExpiresAt, now) &&
         MatchesScope(document.Scope, settings.WorkspaceId, settings.TooltipPricesScope) &&
         Plain(document.Scope.AccountAlias, 120) && Plain(document.Scope.CharacterKey, 120) &&
@@ -33,7 +35,7 @@ internal static class TooltipPrices
     static bool IsValidRow(TooltipPriceRow? row, int schema, long generatedAt) =>
         row is { ItemId: > 0, Copper: > 0 and <= MaximumExactInteger, Source: "own-scan", ObservedAt: > 0, Scans: >= 0, Days: >= 0 } &&
         row.ObservedAt <= generatedAt && (row.Scans == 0) == (row.Days == 0) && (row.WarmingUp || (row.Scans >= 3 && row.Days >= 3)) &&
-        (row.BestUse is null || (schema == 2 && ValidBestUse(row.BestUse)));
+        (row.BestUse is null || (schema >= 2 && ValidBestUse(row.BestUse)));
 
     static bool ValidBestUse(TooltipBestUse use) => use switch
     {
@@ -51,12 +53,8 @@ internal static class TooltipPrices
     {
         var lua = AppendScope(_file.OpenTable(document.GeneratedAt, document.ExpiresAt, document.Schema), document.Scope);
         lua.Append(FormattableString.Invariant($"freshForSeconds = {document.FreshForSeconds}, items = {{\n"));
-        foreach (var row in document.Items.OrderBy(row => row.ItemId))
-        {
-            lua.Append(FormattableString.Invariant($"    {{ itemId = {row.ItemId}, copper = {row.Copper}, observedAt = {row.ObservedAt}, source = {Literal(row.Source)}, scans = {row.Scans}, days = {row.Days}, warmingUp = {(row.WarmingUp ? "true" : "false")}"));
-            if (row.BestUse is { } use) AppendBestUse(lua, use);
-            lua.AppendLine(" },");
-        }
+        var rows = document.Items.OrderBy(row => row.ItemId).ToArray();
+        foreach (var row in rows) AppendPrice(lua, row, document.Schema == TrendSchema);
         lua.Append("  }");
         if (document.LastTrades is { } lastTrades)
         {
@@ -66,9 +64,30 @@ internal static class TooltipPrices
             lua.Append("  }");
         }
         lua.Append("\n}\n");
+        if (document.Schema == TrendSchema) AppendTrends(lua, rows);
         // Workspace erasure must be able to read the generated file. Lua literals are ASCII after escaping.
-        if (document.Schema == 2 && lua.Length > 256 * 1024) throw new InvalidDataException(_file.DocumentError);
+        if (document.Schema >= 2 && lua.Length > 256 * 1024) throw new InvalidDataException(_file.DocumentError);
         return lua.ToString();
+    }
+
+    static void AppendPrice(StringBuilder lua, TooltipPriceRow row, bool compact)
+    {
+        var warmingUp = row.WarmingUp ? "true" : "false";
+        lua.Append(compact
+            ? FormattableString.Invariant($"    {{itemId={row.ItemId},copper={row.Copper},observedAt={row.ObservedAt},source={Literal(row.Source)},scans={row.Scans},days={row.Days},warmingUp={warmingUp}")
+            : FormattableString.Invariant($"    {{ itemId = {row.ItemId}, copper = {row.Copper}, observedAt = {row.ObservedAt}, source = {Literal(row.Source)}, scans = {row.Scans}, days = {row.Days}, warmingUp = {warmingUp}"));
+        if (row.BestUse is { } use) AppendBestUse(lua, use);
+        lua.AppendLine(" },");
+    }
+
+    static void AppendTrends(StringBuilder lua, TooltipPriceRow[] rows)
+    {
+        var trends = rows.Where(row => row.Trend is -1 or 0 or 1).ToArray();
+        if (trends.Length == 0) return;
+        // Legacy addons refuse unknown keys in the price table, but ignore a separate binding in the same file.
+        lua.Append(TrendBinding).Append(" = {\n");
+        foreach (var row in trends) lua.Append(FormattableString.Invariant($"[{row.ItemId}]={row.Trend},\n"));
+        lua.Append("}\n");
     }
 
     static void AppendBestUse(StringBuilder lua, TooltipBestUse use)
@@ -81,7 +100,8 @@ internal static class TooltipPrices
 
     sealed record TooltipPricesDocument(int Schema, long GeneratedAt, long ExpiresAt, RecommendationScope Scope,
         int FreshForSeconds, TooltipPriceRow[] Items, LastTradeRow[]? LastTrades = null);
-    sealed record TooltipPriceRow(int ItemId, long Copper, long ObservedAt, string Source, int Scans, int Days, bool WarmingUp, TooltipBestUse? BestUse = null);
+    sealed record TooltipPriceRow(int ItemId, long Copper, long ObservedAt, string Source, int Scans, int Days, bool WarmingUp,
+        TooltipBestUse? BestUse = null, int? Trend = null);
     sealed record TooltipBestUse(string Kind, string? RecipeName = null, long? GainCopper = null);
     sealed record LastTradeRow(int ItemId, long UnitCopper, string Kind, long RecordedAt);
 }
