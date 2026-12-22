@@ -1,75 +1,117 @@
 # Forever Atlas
 
-Forever Atlas is a local-first companion for World of Warcraft: Forever. The M0–M1 foundation is building a character roster and account overview from snapshots you choose to import. The addon observes what the client exposes; it does not play the game or require a Blizzard login. No cloud account or AI service is required.
+**A companion for World of Warcraft: Forever that runs on your own computer.** A small addon records what your characters see. The app turns that into a plan for the evening, a view of your gold, leveling splits and fair loot decisions for your group.
 
-The planned import is local and manual: you choose a SavedVariables file, preview it, and confirm the import into the local Chronicle/SQLite store. Treat SavedVariables as private: they contain character names and observations. The companion does not need your game credentials. See [branch status](docs/STATUS.md) for implementation and verification progress.
+No cloud account, no game login, no automation. AI features are optional and off by default.
 
-For the developer-preview release bundle, see [alpha operations](docs/operations/README.md), [security limitations](SECURITY.md) and the [privacy notice](docs/operations/privacy.md).
+![Today: a ranked plan for the evening, with the evidence behind each suggestion](docs/screenshots/today.png)
 
-## Screenshots
+> **Developer preview.** CI builds the app and runs its specs on every change, but nothing has been verified in a live Forever client yet. The bundled item, market and quest data is invented sample data. See [what works and what doesn't](docs/user/limitations.md).
 
-The images below show the built-in demo workspace (synthetic data, dark theme). The original design mockups are in `docs/design/screenshots/`.
+## What it does for you
+
+| You want to… | Forever Atlas gives you |
+| --- | --- |
+| Know what to do tonight | **Today** ranks activities by your goals and available time, and shows why. **Agenda** tracks cooldowns, lockouts and expiring mail across your alts. |
+| Keep track of your alts | One roster with gear, bags, bank, professions, quests and reputations. Data you haven't collected shows as unknown, never as zero. |
+| Level faster | Played time per level, **level splits** against your own earlier characters, and a leveling route with your pace. |
+| Make gold | Prices from your own scans, craft-or-buy, sell-or-keep, deals, your auctions, and a **Gold Coach**. |
+| Farm smarter | Session journal with gold per active hour, loot log, drop attempts and TomTom waypoint export. |
+| Share loot fairly | **Group splits** for sold loot, agreed **loot rules**, and a **loot council** board that puts everyone's evidence side by side. |
+| Look back | A weekly **Recap** and a wrap-up of each raid night. |
+
+## A closer look
+
+### Your characters and gear
 
 | | |
 | --- | --- |
-| ![Characters roster with demo characters](docs/screenshots/characters.png) | ![Market screener with fixture prices](docs/screenshots/market.png) |
-| ![Progression overview for three demo characters](docs/screenshots/progression.png) | ![Agenda with cooldowns, reminders and expiries](docs/screenshots/agenda.png) |
-| ![Workshop with saved plans and craft-or-buy table](docs/screenshots/workshop.png) | ![Professions matrix](docs/screenshots/professions.png) |
+| ![Roster of demo characters](docs/screenshots/characters.png) | ![Gear page for one demo character](docs/screenshots/character-gear.png) |
 
-Agenda on a phone-sized screen:
+### Leveling
 
-![Agenda on a 390 px wide screen](docs/screenshots/agenda-mobile.png)
+| | |
+| --- | --- |
+| ![Progression overview for the demo characters](docs/screenshots/progression.png) | ![Level splits compared with an earlier character](docs/screenshots/splits.png) |
 
-## User documentation
+### Gold, market and crafting
 
-Start with the [user guide](docs/user/README.md): [getting started](docs/user/getting-started.md), [feature tour](docs/user/features.md), [addon guide](docs/user/addon.md), [privacy](docs/user/privacy.md), [known limitations](docs/user/limitations.md) and [troubleshooting](docs/user/troubleshooting.md). A static [website](website/index.html) links to the same pages.
+| | |
+| --- | --- |
+| ![Market screener with sample prices](docs/screenshots/market.png) | ![Price history for one item](docs/screenshots/market-item.png) |
+| ![Workshop comparing crafting with buying](docs/screenshots/workshop.png) | ![Ledger with recorded gold in and out](docs/screenshots/ledger.png) |
 
-## Run locally
+### Groups and raids
 
-- Install the .NET 11 SDK and start Docker. Aspire runs the Chronicle development container and keeps SQLite data in `chronicle-data/` beside the solution. Use the development container on a trusted machine.
-- Use Node.js 24 (as in CI) with Corepack. The frontend tooling accepts Node.js `^20.19.0` or `>=22.12.0`. Corepack uses the Yarn version declared in `ForeverAtlas/package.json`.
-- If the local Aspire HTTPS certificate is not trusted, follow the .NET development certificate setup for your platform.
+One player sells the dungeon loot: who is owed what? A weapon is best in slot for one raider but a far bigger upgrade for another: who should get it? The council board shows each candidate's own ranking of the item, the size of the upgrade, what they wear now, recent wins and attendance, sorted by the rules your group agreed on beforehand. There is no hidden score, and your group makes the decision.
 
-Install the frontend dependencies once, then start the Aspire app host from the repository root:
+| | |
+| --- | --- |
+| ![Loot council board with invented candidates](docs/screenshots/council.png) | ![Group splits for sold loot](docs/screenshots/group-splits.png) |
+| ![Loot rules a group has agreed on](docs/screenshots/loot-rules.png) | ![Raid preparation checklist](docs/screenshots/raid-prep.png) |
+
+Read more in [sharing loot fairly](docs/user/group-loot.md).
+
+### On your phone
+
+<img src="docs/screenshots/agenda-mobile.png" alt="Agenda on a 390 pixel wide screen" width="280">
+
+All characters and prices in the images are invented. The group pages need a real workspace, so those images use a made-up one instead of the built-in demo.
+
+## How it works
+
+```mermaid
+flowchart LR
+    Game[Game client] -->|you play| Addon[Forever Atlas addon]
+    Addon -->|SavedVariables on logout or reload| File[(File on your disk)]
+    File -->|you preview and import,<br/>or the Connector sends it| App[Local app]
+    App --> Store[(Chronicle and SQLite)]
+    Store --> Web[Web app in your browser]
+    App -.->|optional: plans, prices, routes| Addon
+```
+
+- **The addon only observes.** It never clicks, buys, sells or sends input for you.
+- **Your data stays with you.** Observations are stored as events on your machine, with backup and erasure built in. Treat SavedVariables as private: they contain character names.
+- **Sharing is a choice.** Exports such as a loot profile show you what leaves the app first.
+
+The backend is .NET with [Cratis](https://www.cratis.io) Arc and Chronicle, the frontend is React with Cratis Components, and the addon is Lua. More in the [engineering baseline](docs/engineering/cratis-baseline.md) and [architecture decisions](docs/decisions/).
+
+## Try it in the demo workspace
+
+You need the .NET 11 SDK, Docker (running) and Node.js 24 with Corepack. You don't need the game.
 
 ```bash
+git clone https://github.com/woksin/forever-atlas.git
+cd forever-atlas
 corepack enable
-(cd ForeverAtlas && yarn install --immutable)
+(cd ForeverAtlas && yarn install --immutable && yarn build)
 dotnet run --project ForeverAtlas.Composition
 ```
 
-Open the Aspire dashboard link printed in the terminal. It lists the backend endpoint and resource logs, traces, and metrics. For frontend hot reload, leave the app host running and run `yarn dev` from `ForeverAtlas/`. Vite serves `http://localhost:9000` and proxies `/api`, `/.cratis`, and `/swagger` to the backend on `http://localhost:5000`.
+Open `http://localhost:5000`, go to **Settings** and select **Load demo workspace**. The terminal also prints a link to the Aspire dashboard with logs and traces.
 
-## Verify
+Data is kept in `chronicle-data/` beside the solution. The app host uses the Chronicle development container, so run it on a machine you trust. If the local HTTPS certificate isn't trusted, follow the .NET development certificate setup for your platform.
 
-From the repository root:
+## Use it with your characters
 
-```bash
-dotnet restore
-dotnet build ForeverAtlas.sln -c Release --no-restore
-git diff --exit-code -- 'ForeverAtlas/**/*.ts'
-dotnet ForeverAtlas.Specs/bin/Release/net11.0/ForeverAtlas.Specs.dll
-(cd ForeverAtlas && yarn install --immutable && yarn build && yarn lint)
-node --test 'ForeverAtlas/**/*.test.mjs' scripts/local-backup.test.mjs
-bash scripts/package-addon.sh
-node scripts/verify-addon.mjs dist/ForeverAtlas-[0-9]*.zip
-(cd dist && shasum -a 256 -c ForeverAtlas-*.zip.sha256)
-```
+1. Extract `ForeverAtlas-<version>.zip` into `Interface/AddOns`, so that `Interface/AddOns/ForeverAtlas/ForeverAtlas.toc` exists. The addon isn't on CurseForge.
+2. Enable it in the client, log in and check `/fatlas status`.
+3. Run `/fatlas export`, then log out or `/reload` so the game writes the file.
+4. Import the file in the app. You see a preview before anything is stored.
 
-The build regenerates the Arc TypeScript proxies; update the backend source rather than hand-editing generated files. The specs use the xUnit v3 executable runner, not `dotnet test`. The packaging script checks Lua syntax if a Lua compiler is installed; CI requires Lua 5.1.
+See [getting started](docs/user/getting-started.md) and the [addon guide](docs/user/addon.md).
 
-## Install the addon
+## Documentation
 
-Extract `ForeverAtlas-<version>.zip` into the game's `Interface/AddOns` folder so `Interface/AddOns/ForeverAtlas/ForeverAtlas.toc` exists. Enable Forever Atlas in the client, log in, and use `/fatlas status`. When ready, run `/fatlas export` and log out or `/reload` so the client writes the file. See the [addon guide](addon/ForeverAtlas/README.md) and [format v1](docs/integrations/addon-savedvariables-v1.md).
+| For players | For contributors and operators |
+| --- | --- |
+| [User guide](docs/user/README.md) | [Contributing and verification](CONTRIBUTING.md) |
+| [Feature tour](docs/user/features.md) | [Implementation status](docs/STATUS.md) |
+| [Sharing loot fairly](docs/user/group-loot.md) | [Operations](docs/operations/README.md) |
+| [Privacy](docs/user/privacy.md) | [Addon file format](docs/integrations/addon-savedvariables-v1.md) |
+| [Known limitations](docs/user/limitations.md) | [Security policy](SECURITY.md) |
+| [Troubleshooting](docs/user/troubleshooting.md) | [Product specification](docs/product/MASTER_SPEC.md) |
 
-### Send a waypoint route to the addon
+## License
 
-In **Farming → TomTom waypoint export**, generate a route from imported GatherMate2 nodes and select **Send to addon**. Write the downloaded JSON with `Connector write-route --from <relative-json>`, reload the game manually, then open **Route** in Forever Atlas. With TomTom installed and loaded, select **Add to TomTom** to create pins. See [Route cache setup and limits](docs/integrations/addon-route-v1.md). The text export still works independently.
-
-## Known limitations
-
-- **Unverified in a live Forever client.** The TOC interface number and the available game APIs still need client verification. The addon is not listed on CurseForge; use the zip for testing.
-- Snapshots are not live. Unobserved bank data is unknown, not empty; professions are partial. Missing realm data is not inferred.
-- No file watcher, Alts Forever import, market data, or recommendation generation is included in this milestone.
-
-For framework details, see the [Cratis documentation](https://www.cratis.io) and the [Forever Atlas engineering baseline](docs/engineering/cratis-baseline.md). The addon is MIT-licensed; see its [license](addon/ForeverAtlas/LICENSE).
+[MIT](LICENSE), for both the app and the [addon](addon/ForeverAtlas/LICENSE). Forever Atlas is a fan project and is not affiliated with or endorsed by Blizzard Entertainment.

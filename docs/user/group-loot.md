@@ -1,0 +1,84 @@
+# Group loot: splits, loot rules and the council
+
+These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
+
+The pages live under `/groups/…` in the left navigation and need a real workspace, not the demo one.
+
+> Developer preview. None of this has been verified in a live Forever client.
+
+## Start with group members (`/groups/members`)
+
+A group member is a label you type for someone you play with, such as "Tank Dave". Splits, loot rules and the council all use these labels.
+
+- Labels stay on this device, in this workspace. They are not in backups, exports or assistant tools, so you retype them if you move to another machine.
+- A label is removed 90 days after you last use it, unless an open split or the council still refers to it. You can also forget one at any time. Older records then show "Forgotten member".
+- If you have turned on Players met, you can pick a name from it. Nothing is copied until you pick.
+
+## Agree the rules first (`/groups/loot-rules`)
+
+Agree a version of your rules, note who agreed, and use **Copy rules** to send the terms to the group. Pick one template:
+
+| Template | What you agree on |
+| --- | --- |
+| Loot council | Which criteria the council looks at, and in what order: raid impact, BiS rank / horizon, upgrade size, attendance, recent wins |
+| MS+1 | Main-spec before off-spec, with a win counter that resets weekly (Monday 00:00 UTC) or each raid |
+| Soft reserve | Reserves per person, rolls for ties, and what happens to unreserved drops |
+| Priority list | For chosen items, an order of seats or roles |
+
+A new version replaces the old one from the time it is agreed. Each award in the decision log uses the version in force on the award date. You can record, revise and void awards, and write a private reason. Do not put names in the reason. Reasons and raid labels stay on this device and are not in backups or exports.
+
+To bring in past awards, use **Import award history** with your own Gargul or RCLootCouncil SavedVariables file. Only awards whose winner matches one of your group members by Name-Realm are added, and you confirm after a preview.
+
+## Let members share their own profile
+
+A member who has their own Atlas can choose **Share loot profile** on the Progression page for their character. They tick what to include (identity, equipped items, gear targets, upgrade differences, a typed sim difference, recent wins, attendance, a validity date), preview the complete file, and send it to you themselves. Nothing is uploaded.
+
+Treat every value as self-reported. The council cannot verify it.
+
+## Look at one item together (`/groups/council`)
+
+1. Import each shared file and choose which member it belongs to.
+2. Enter an item ID or paste a Wowhead item link.
+3. Read the table: BiS rank, horizon, upgrade size, what is equipped, higher-ranked items for that slot, recent wins (4 weeks) and attendance weeks.
+
+A profile past its "valid until" date is shown as expired and is not ranked. A file without a date is treated as valid for 14 days and marked "assumed". **Forget profile** removes it from your device. An imported profile is also removed once it is more than 30 days past its "valid until" date.
+
+### How the order works
+
+The app calculates no overall score. It sorts candidates by your agreed criteria, one at a time: the first criterion orders everyone, the next one only separates people who are still tied.
+
+- If someone in a tied group is missing a value the current criterion needs, that group stays tied and the screen names what is missing. Unknown is not treated as low. The exception is upgrade size: a candidate without a number sorts after those who have one.
+- Fewer recent wins sorts first. More observed raid weeks sorts first.
+- **Upgrade size** is each member's own weighted stat sum, using their own stat weights. It is not a simulation, and two members' numbers may not be on the same scale.
+- Without agreed rules there is no sort order.
+
+## Worked example
+
+The characters are invented. Your group agreed on **BiS rank / horizon**, then **upgrade size**, then **recent wins**. A two-handed axe drops.
+
+| Member | Their rank for the axe | Horizon | Upgrade size (own weights) | Wins, 4 weeks |
+| --- | --- | --- | --- | --- |
+| Brannoc | #1, best in slot | Final | +12 | 1 |
+| Sella | #3 | Until next tier | +31 | 0 |
+
+Atlas lists **Brannoc first**, because BiS rank comes first in your order and the later criteria never come into play. It does not hide Sella's case: her larger upgrade is in the next column.
+
+Had the group agreed to put upgrade size first, Sella would be listed first. Neither order is "correct". That is why you agree on it before the drop.
+
+Things worth saying out loud before you decide:
+
+- Brannoc keeps the axe for good ("Final"). Sella expects to replace it.
+- Sella gains more today, but +31 and +12 come from different weights.
+- "Replaced soon by" lists higher-ranked items a member has for that slot. It does not predict what will drop.
+
+Now add a third member, Odo, whose profile does not list the axe. His rank is unknown, so all three show as tied with the BiS rank named as missing. Ask Odo to update his file, or uncheck him from the decision and talk it through.
+
+The council picks a winner and can press **Record decision** to log the candidates, winner, clause applied and reason. The log is what makes the next night fair: everyone can see which rule was used.
+
+## Split the gold (`/groups/splits`)
+
+For gold runs, add seats and minutes present, the pot items and the costs. Choose **Equal** or **Time present** weighting and a banker cut of 0–20%. Confirm each sale yourself: a matching item ID does not prove the sale belongs to the group. Then copy the statement and tick off payouts. Any rounding remainder goes to the first seat.
+
+## Trade windows
+
+Where a matching item was seen in your bags, the split pot and the loot rules pages can show roughly how long it is still tradable to the group. It is an estimate from your last bag read, about a matching bag item and not necessarily the awarded one. No read means "unknown". Check in game.

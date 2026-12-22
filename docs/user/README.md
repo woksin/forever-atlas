@@ -2,15 +2,16 @@
 
 Forever Atlas is a local companion for World of Warcraft: Forever. It reads snapshots that the optional in-game addon writes to your SavedVariables, and it shows rosters, inventory, prices, plans and reminders in a web app on your own machine. No cloud account, Blizzard login or AI service is required.
 
-> **Status: developer preview.** The code on `integration` has not been built, tested or run as a combined release, and the addon has not been verified in a live Forever client. Read [known limitations](limitations.md) before relying on any number. See also [docs/STATUS.md](../STATUS.md).
+> **Status: developer preview.** CI builds the app and runs its specs on every change, but nothing has been verified in a live Forever client, and bundled catalog and market data is invented. Read [known limitations](limitations.md) before relying on any number. See also [docs/STATUS.md](../STATUS.md).
 
 ## Pages
 
 | Page | Read it to |
 | --- | --- |
-| [Getting started](getting-started.md) | Install the app and addon, pair the Connector, run your first import |
+| [Getting started](getting-started.md) | Run the app, try the demo, install the addon, run your first import |
 | [Self-hosting](self-hosting.md) | Run the Compose bundle, keep your data between starts, and opt in to paired LAN access |
 | [Feature tour](features.md) | Learn what each area of the app does and what it never claims |
+| [Sharing loot fairly](group-loot.md) | Use group splits, loot rules and the loot council |
 | [Addon guide](addon.md) | Use the in-game panels, slash commands and understand SavedVariables size limits |
 | [Privacy](privacy.md) | See what is stored, what stays on your machine, AI consent, export and deletion |
 | [Known limitations](limitations.md) | Know what is unverified, blocked or partial |
