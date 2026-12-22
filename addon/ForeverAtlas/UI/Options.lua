@@ -40,6 +40,7 @@ local function addRows(heading, note, toggle)
     toggle(text.agenda, text.agendaNote, accountToggle("agendaLoginPanel", false))
     toggle(text.raidNotice, text.raidNoticeNote, accountToggle("raidPrepLoginNotice", false))
     toggle(text.playedRequest, text.playedRequestNote, accountToggle("requestPlayedOnLogin", false))
+    toggle(text.dingSplit, text.dingSplitNote, accountToggle("hideDingSplit", true))
     toggle(text.launcher, text.launcherNote, accountToggle("hideLauncher", true, ns.UpdateLauncher))
 
     heading(L.settingsPanel.categories)

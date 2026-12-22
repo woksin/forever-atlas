@@ -22,6 +22,8 @@ local rawTooltipPrices = ForeverAtlasTooltipPrices
 ForeverAtlasTooltipPrices = nil
 local rawFarmPace = ForeverAtlasFarmPace
 ForeverAtlasFarmPace = nil
+local rawLevelSplits = ForeverAtlasLevelSplits
+ForeverAtlasLevelSplits = nil
 local rawSessionPlan = ForeverAtlasSessionPlan
 ForeverAtlasSessionPlan = nil
 local rawMail = ForeverAtlasMail
@@ -573,6 +575,33 @@ end
 
 local readFarmPace = scopedCache("farmPace", rawFarmPace, validateFarmPace)
 rawFarmPace = nil
+
+local levelSplitsKeys = { schema = true, scope = true, generatedAt = true, expiresAt = true, splits = true }
+local splitKeys = { level = true, bestSeconds = true }
+local bestByLevel
+
+local function validateLevelSplits(raw)
+    local data = shape(raw, levelSplitsKeys)
+    if not data or not ns.Integer(data.schema, 1, 1) or not validateConnectorHeader(data, 86400)
+        or data.scope.market ~= "level-splits" then return end
+    local index = {}
+    if not array(data.splits, 1000, function(row)
+        if not shape(row, splitKeys) then return end
+        local level, best = ns.Integer(row.level, 1, 1000), ns.Integer(row.bestSeconds, 0, maxSafeInteger)
+        if not level or not best or index[level] then return end
+        index[level] = best
+        return true
+    end) then return end
+    bestByLevel = index
+    return data
+end
+
+local readLevelSplits = scopedCache("levelSplits", rawLevelSplits, validateLevelSplits)
+rawLevelSplits = nil
+
+function ns.CachedBestLevelSplit(level)
+    if readLevelSplits() then return bestByLevel[level] end
+end
 
 function ns.FarmPaceRoutes()
     local data = readFarmPace()

@@ -60,6 +60,11 @@ if ! printf '%s\n' 'ForeverAtlasTooltipPrices = { schema = 2 }' | cmp -s - "$add
     exit 1
 fi
 
+if ! printf '%s\n' 'ForeverAtlasLevelSplits = { schema = 1 }' | cmp -s - "$addon/Generated/LevelSplits.lua"; then
+    printf 'Refusing to package a non-default Generated/LevelSplits.lua. Use a clean release checkout.\n' >&2
+    exit 1
+fi
+
 if ! printf '%s\n' 'ForeverAtlasFarmPace = { schema = 1 }' | cmp -s - "$addon/Generated/FarmPace.lua"; then
     printf 'Refusing to package a non-default Generated/FarmPace.lua. Use a clean release checkout.\n' >&2
     exit 1
