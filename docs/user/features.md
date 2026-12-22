@@ -82,7 +82,9 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 
 ## Look back
 
-**Recap** (`/recap`) is a read-only weekly summary with Markdown export.
+**Recap** (`/recap`) includes a weekly summary with Markdown export.
+
+Under **Time capsules**, write a private note to your future self. Choose either a future date (in the time zone where you seal it) or a character and a level they have not reached. While it is sealed, Recap shows only the target. The note opens on the date or after an import observes the level, and **Today** shows **A capsule opened** for seven days. If the character leaves the workspace, the note stays readable and Recap explains why. You can discard an open or sealed capsule; this removes it from the list and future backups, but not from local event history or earlier backups. Workspace erasure clears the local history. Capsules are included in private workspace backups, not copied or shared recaps.
 
 **Alerts** (`/alerts`) keeps the history of Agenda, Market and undercut browser alerts.
 

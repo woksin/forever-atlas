@@ -27,6 +27,7 @@ using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
+using ForeverAtlas.Recap.TimeCapsules;
 using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 using Microsoft.AspNetCore.Mvc;
@@ -57,11 +58,12 @@ public record PreviewWorkspaceMerge(
         ConsumableGroupBook? consumableGroups = null,
         EncounterPrepBook? encounterNotes = null,
         AddonSetupVault? setupVault = null,
-        TurnInRecipeBook? turnIns = null)
+        TurnInRecipeBook? turnIns = null,
+        TimeCapsuleBook? capsules = null)
     {
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
-                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes, SetupVault: setupVault, TurnIns: turnIns),
+                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes, SetupVault: setupVault, TurnIns: turnIns, Capsules: capsules),
             new WorkspaceExportReader(rm, clock, json.Value.JsonSerializerOptions, sections), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

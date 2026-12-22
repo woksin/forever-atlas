@@ -5,7 +5,9 @@ using Cratis.Execution;
 using Cratis.Types;
 using ForeverAtlas.Accounts.Import.Stress;
 using ForeverAtlas.Agenda.LentAndOwed.Listing;
+using ForeverAtlas.Recap.TimeCapsules.Listing;
 using ForeverAtlas.Security;
+using ForeverAtlas.Today.TimeCapsules;
 using ForeverAtlas.Workspaces.Workspace.Backup;
 using ForeverAtlas.Workspaces.Workspace.Exporting.Limits;
 using Microsoft.AspNetCore.Http;
@@ -23,6 +25,8 @@ public class when_authorizing_a_query : Specification
     [InlineData(typeof(PrivateRead))]
     [InlineData(typeof(OwnerRead))]
     [InlineData(typeof(LentAndOwedLog))]
+    [InlineData(typeof(TimeCapsuleList))]
+    [InlineData(typeof(TimeCapsuleOpening))]
     [InlineData(typeof(RunRoster))]
     public async Task should_refuse_without_proof_of_admission_on_the_non_lan_listener(Type model)
     {
@@ -40,6 +44,8 @@ public class when_authorizing_a_query : Specification
     [InlineData(typeof(OwnerRead))]
     [InlineData(typeof(PrivateOwnerRead))]
     [InlineData(typeof(LentAndOwedLog))]
+    [InlineData(typeof(TimeCapsuleList))]
+    [InlineData(typeof(TimeCapsuleOpening))]
     [InlineData(typeof(RunRoster))]
     public async Task should_refuse_without_owner_session_proof_even_on_the_non_lan_listener(Type model)
     {

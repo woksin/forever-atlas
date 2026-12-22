@@ -614,6 +614,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-628 | [P2, M] Group members — **Delivered (R7-00, #281; browser unverified)**. Groups → Members keeps typed labels for the people you play with in a private local store (never events, exports, snapshots, backups or MCP), with forget, 90-day retention and optional prefill from Players met ([ADR 0360](../decisions/0360-group-members-and-consented-profiles.md)). | M7 | §11.2 | Players met, Workspace erasure |
 | B-629 | [P2, L] Party loot banker and split — **Implemented (R7-01, #283; browser unverified)**. Groups → Splits records a confirmed loot pot, costs and a copper split. Marking a payout sent records a ledger expense without sending anything. Statement copies omit member labels unless explicitly included. | M7 | §11.2 | B-628, Farm Journal, Ledger |
 | B-630 | [P2, M] Ranked BiS targets with horizon — **Implemented (R7-02, #285; browser unverified)**. The gear target board orders player-ranked targets per character and slot, with optional horizon, source note and HTTPS guide link. Backups keep these fields. Atlas does not supply BiS lists or fetch the guide. | M7 | §11.11 | Gear target board |
+| B-631 | [P2, M] Private time capsules — **Implemented (R6-11, #333; browser unverified)**. Recap seals a note until a date or observed character level, with a recent-opening indicator on Today. Private workspace backups retain capsules; copied and shared recaps do not. | M6 | — | Recap / Today |
 
 ## Security review follow-ups (B-026)
 
