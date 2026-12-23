@@ -81,17 +81,3 @@ export const councilPerspectives = (board: CouncilBoard, inputs: CouncilInputs):
         return [{ clause, leaders, unknown: rows.filter(row => !known(row, first)) }];
     });
 };
-
-export const readCouncilItem = (input: string): number | undefined => {
-    const text = input.trim();
-    let candidate = text;
-    if (!/^\d+$/.test(text)) {
-        try {
-            const url = new URL(text);
-            if (!['https:', 'http:'].includes(url.protocol) || !['wowhead.com', 'www.wowhead.com'].includes(url.hostname) || url.username || url.password || url.port) return undefined;
-            candidate = /(?:^|\/)item=(\d+)(?:\/|$)/.exec(url.pathname)?.[1] ?? url.searchParams.get('item') ?? '';
-        } catch { return undefined; }
-    }
-    const item = Number(candidate);
-    return /^\d+$/.test(candidate) && item > 0 && item <= 2147483647 ? item : undefined;
-};

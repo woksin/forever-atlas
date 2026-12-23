@@ -54,10 +54,21 @@ The top of the page shows how many members have a ready profile. Open the line t
 ## Look at one item together (`/groups/council`)
 
 1. Import each shared file and choose which member it belongs to.
-2. Enter an item ID or paste a Wowhead item link.
+2. Enter an item ID, or paste an in-game or Wowhead item link.
 3. Read the table: BiS rank, horizon, upgrade size, what is equipped, higher-ranked items for that slot, recent wins (4 weeks) and attendance weeks.
 
 A profile past its "valid until" date is shown as expired and is not ranked. A file without a date is treated as valid for 14 days and marked "assumed". **Forget profile** removes it from your device. An imported profile is also removed once it is more than 30 days past its "valid until" date.
+
+### Work through several drops
+
+Paste several items at once in the same box, separated by commas, spaces or new lines. In-game links can also follow each other directly. With two or more drops, Atlas lists them in the order you pasted them, each marked open, decided or skipped.
+
+- Choose a drop to open it. **Next drop** goes to the next open one, and **Skip** leaves the current one for later. Choose a skipped drop to reopen it.
+- Recording a decision marks only the drop you have open. Cancelling does not. Two copies of the same item are two drops, and the second starts with empty council inputs.
+- Items you add later go to the end of the list. The list holds up to 40 drops.
+- Atlas does not look up item names here. Text it cannot read stays in the box so you can replace it with a link or ID.
+
+The list is not saved. It disappears when you reload or leave the page, or press **Clear list**. Recorded decisions stay in the log.
 
 ### How the order works
 

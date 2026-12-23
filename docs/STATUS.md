@@ -1371,3 +1371,7 @@ R8-03 (#354) replaces the list of recent wins on Loot rules with one table that 
 ## Council profile readiness (B-635)
 
 R8-07 (#353) adds a readiness line above the profile import on the council page. It lists missing and expired profiles, and those that expire within 7 days, which still count as ready. Copy request copies a message in the app's language and leaves out member names unless you tick a box, which is cleared on reload. Nothing is sent or stored. Browser verification is pending.
+
+## Loot night queue (B-636)
+
+R8-02 (#356) lets the council page take several item links, itemstrings, Wowhead links or IDs at once. Two or more drops are listed in pasted order as open, decided or skipped, with Next drop, Skip and Clear list. Copies of one item are separate drops, and only a recorded decision marks a drop decided. Text that cannot be read is named and stays in the box. The list holds 40 drops and lasts only while the page is open. No new events or stored data. Browser verification is pending.

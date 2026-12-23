@@ -5,7 +5,6 @@ import { Button, Checkbox, NumberInput, Surface } from '@cratis/components/Commo
 import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
 import { Guid } from '@cratis/fundamentals';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
-import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -20,9 +19,11 @@ import { LootRole } from '../LootRules/LootRole';
 import { LootTemplate } from '../LootRules/LootTemplate';
 import { UnreservedLoot } from '../LootRules/UnreservedLoot';
 import { ForItem, type CouncilBoard, type CouncilCandidate, type CouncilItem } from './Board/CouncilBoard';
-import { councilPerspectives, orderCouncil, readCouncilItem, type CouncilInput, type CouncilInputs } from './Board/councilOrder';
+import { decideCouncilDrop, noCouncilDrops } from './Board/councilDrops';
+import { councilPerspectives, orderCouncil, type CouncilInput, type CouncilInputs } from './Board/councilOrder';
 import { ImportCouncilProfile } from './Importing/Importing';
 import { ForgetCouncilProfiles } from './Forgetting/Forgetting';
+import { CouncilDropsPanel } from './CouncilDropsPanel';
 import { CouncilReadinessPanel } from './CouncilReadinessPanel';
 import { councilText } from './councilText';
 import '../../Agenda/agenda.css';
@@ -149,8 +150,8 @@ const Perspectives = ({ board, inputs }: { board: CouncilBoard; inputs: CouncilI
     </section>;
 };
 
-const ItemBoard = ({ board, workspaceId, refresh, changeToken }: {
-    board: CouncilBoard; workspaceId: Guid; refresh: () => Promise<void>; changeToken?: string;
+const ItemBoard = ({ board, workspaceId, recorded, refresh, changeToken }: {
+    board: CouncilBoard; workspaceId: Guid; recorded: () => void; refresh: () => Promise<void>; changeToken?: string;
 }) => {
     const text = useTranslation(councilText);
     const [inputs, setInputs] = useState<CouncilInputs>({});
@@ -185,27 +186,29 @@ const ItemBoard = ({ board, workspaceId, refresh, changeToken }: {
         {selected.length > 40 && <p role='status'>{text.tooMany}</p>}
         {board.rules && <div><Button variant='solid' disabled={record || selected.length === 0 || selected.length > 40} onClick={() => setRecord(true)}>{text.record}</Button></div>}
         {record && <CouncilDecisionEditor workspaceId={workspaceId} itemId={board.itemId} memberIds={selected} raidId={board.raidId}
-            changeToken={changeToken} close={() => { setRecord(false); void refresh(); }} />}
+            changeToken={changeToken} recorded={recorded} close={() => { setRecord(false); void refresh(); }} />}
     </div>;
 };
 
 const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(councilText);
     const format = useMessageFormat();
-    const [itemText, setItemText] = useState('');
-    const [itemId, setItem] = useState(0);
+    const [queue, setQueue] = useState(noCouncilDrops);
+    const drop = queue.drops.find(row => row.key === queue.currentKey);
+    const itemId = drop?.itemId ?? 0;
     const [raid, setRaid] = useState(defaultRaid);
     const [member, setMember] = useState('');
     const [pending, setPending] = useState<Guid | 'all'>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
-    const [invalidItem, setInvalidItem] = useState(false);
     const request = { workspaceId, itemId, raidId: raid };
     const [current, refetch] = ForItem.use(request);
     const { answer: result, rereadFailed } = usePrivatePageAnswer(current, String(workspaceId), itemId, String(raid));
     const [importProfile, setImport, clearImport] = ImportCouncilProfile.use();
     const [forget, setForget] = ForgetCouncilProfiles.use();
     const board = result.isReady && result.hasData ? result.data : undefined;
+    // The drops stay outside the query state, which removes its content while another item loads.
+    const shown = result.isAuthorized && (result.isSuccess || result.isPerforming) ? board : undefined;
     const refresh = async () => { await refetch(request); };
     const changeToken = usePrivatePagesChangeToken(workspaceId);
     useRefreshOn(changeToken, () => { void refresh(); }, true);
@@ -239,7 +242,8 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         } catch { setError(text.failed); return false; }
         finally { setBusy(false); }
     };
-    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={refresh} hasData={result.hasData} isEmpty={!board} emptyMessage={text.workspace}>{board && <>
+    return <>
+    <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={refresh} hasData={result.hasData} isEmpty={!board} emptyMessage={text.workspace}>{board && <>
         {error && <p role='alert'>{error}</p>}
         <CouncilReadinessPanel board={board} workspaceId={workspaceId} />
         <Surface className='agenda-panel agenda-panel--loose'>
@@ -259,21 +263,16 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         <Dialog title={text.confirmForget} visible={pending !== undefined} buttons={DialogButtons.OkCancel} okLabel={text.forgetConfirm} cancelLabel={text.cancel}
             initialFocus={DialogInitialFocus.Cancel} isBusy={busy} dismissable={!busy} onClose={() => { if (!busy) setPending(undefined); }}
             onCancel={() => { setPending(undefined); return !busy; }} onConfirm={async () => { const done = await remove(); if (done) setPending(undefined); return done; }} children={null} />
-        <form className='groups-actions' onSubmit={event => {
-            event.preventDefault();
-            const value = readCouncilItem(itemText);
-            setInvalidItem(value === undefined);
-            if (value !== undefined) setItem(value);
-        }}>
-            <LabeledTextInput label={text.pickItem} value={itemText} maxLength={2048} onChange={setItemText} width='320px' />
-            <Button type='submit' variant='outline'>{text.show}</Button>
-        </form>
-        {invalidItem && <p role='alert'>{text.invalidItem}</p>}
-        {board.rules?.reset === LootReset.perRaid && board.raids.length > 0 && <LabeledDropdown label={text.raid} value={raid.toString()} className='agenda-start' width='240px'
+    </>}</PrivatePageQueryState>
+    <CouncilDropsPanel ready={!!shown} queue={queue} change={setQueue} />
+    {shown && <>
+        {shown.rules?.reset === LootReset.perRaid && shown.raids.length > 0 && <LabeledDropdown label={text.raid} value={raid.toString()} className='agenda-start' width='240px'
             onChange={value => setRaid(Guid.parse(value))} options={[{ value: defaultRaid.toString(), label: text.latest },
-                ...board.raids.map(row => ({ value: row.id.toString(), label: format.dateTime(row.lastAward) }))]} />}
-        {itemId !== 0 && board.itemId === itemId && <ItemBoard key={itemId} board={board} workspaceId={workspaceId} refresh={refresh} changeToken={changeToken} />}
-    </>}</PrivatePageQueryState>;
+                ...shown.raids.map(row => ({ value: row.id.toString(), label: format.dateTime(row.lastAward) }))]} />}
+        {drop && shown.itemId === itemId && <ItemBoard key={drop.key} board={shown} workspaceId={workspaceId}
+            recorded={() => setQueue(latest => decideCouncilDrop(latest, drop.key))} refresh={refresh} changeToken={changeToken} />}
+    </>}
+    </>;
 };
 
 export const CouncilBoardPanel = () => {

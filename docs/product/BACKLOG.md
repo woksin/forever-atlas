@@ -619,6 +619,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-633 | [P2, S] One Groups entry — **Implemented (R8-01; browser unverified)**. The sidebar has one Groups row, with a section bar for loot rules, council, splits and members. Storage is reached from Inventory. URLs and palette results are kept. | M7 | §11.2 | B-628, B-629, B-632 |
 | B-634 | [P2, S] Recorded wins per member — **Implemented (R8-03, #354; browser unverified)**. Loot rules lists every member with their last recorded win, wins in 4 and 12 weeks and wins by clause, plus what the log covers. Forgotten members share one row. No score or recommendation. | M7 | §11.11 | B-632 |
 | B-635 | [P2, S] Council profile readiness — **Implemented (R8-07, #353; browser unverified)**. The council page counts ready profiles, lists missing, expired and soon-expiring ones, and offers a request to copy. Names are left out unless ticked. Nothing is sent or stored. | M7 | §11.11 | B-632 |
+| B-636 | [P2, M] Loot night queue — **Implemented (R8-02, #356; browser unverified)**. The council page takes several pasted items and works through them as open, decided or skipped drops. Copies of one item stay separate. The list is not stored, and item names are not looked up. | M7 | §11.11 | B-632, B-635 |
 
 ## Security review follow-ups (B-026)
 

@@ -315,8 +315,8 @@ export const LootRulesPanel = () => {
     </div>;
 };
 
-export const CouncilDecisionEditor = ({ workspaceId, itemId, memberIds, raidId, close, changeToken }: CouncilPrefill & {
-    workspaceId: Guid; close: () => void; changeToken?: string;
+export const CouncilDecisionEditor = ({ workspaceId, itemId, memberIds, raidId, recorded, close, changeToken }: CouncilPrefill & {
+    workspaceId: Guid; recorded: () => void; close: () => void; changeToken?: string;
 }) => {
     const text = useTranslation(lootRulesText);
     const request = { workspaceId, raidId };
@@ -337,10 +337,16 @@ export const CouncilDecisionEditor = ({ workspaceId, itemId, memberIds, raidId, 
         finally { setBusy(false); }
         return false;
     };
+    // Closing also follows a cancel, so only a successful command reports the decision as recorded.
+    const recordDecision: Run = async action => {
+        const succeeded = await run(action);
+        if (succeeded) recorded();
+        return succeeded;
+    };
     return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={() => refresh(request)} hasData={result.hasData} isEmpty={!page?.activeRules} emptyMessage={text.inactive}>
         {page?.activeRules && <fieldset disabled={busy} className='agenda-stack groups-fieldset'>
             {error && <p role='alert'>{error}</p>}
-            <AwardEditor workspaceId={workspaceId} page={page} prefill={{ itemId, memberIds, raidId }} run={run} close={close} />
+            <AwardEditor workspaceId={workspaceId} page={page} prefill={{ itemId, memberIds, raidId }} run={recordDecision} close={close} />
         </fieldset>}
     </PrivatePageQueryState>;
 };
