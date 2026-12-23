@@ -17,6 +17,7 @@ export const inventoryText = defineTranslations('en', {
         title: 'Inventory',
         loading: 'Loading…',
         noWorkspace: 'No workspace yet.',
+        storage: 'Storage and bag space',
         viewsAria: 'Inventory views',
     },
     tabs: {
@@ -367,6 +368,7 @@ export const inventoryText = defineTranslations('en', {
             title: 'Beholdning',
             loading: 'Laster…',
             noWorkspace: 'Ingen arbeidsområder ennå.',
+            storage: 'Lagring og veskeplass',
             viewsAria: 'Beholdningsvisninger',
         },
         tabs: {

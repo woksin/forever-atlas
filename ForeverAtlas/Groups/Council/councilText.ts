@@ -21,6 +21,11 @@ export const councilText = defineTranslations('en', {
     record: 'Record decision', tooMany: 'The decision editor accepts up to 40 candidates. Uncheck candidates to narrow the decision.', include: 'Include in decision',
     perspectives: 'Who leads on each criterion', perspectivesHint: 'Each agreed criterion on its own, for the candidates included in the decision. This is not a recommendation.',
     leadsTied: '{names} (tied)', leadsEqual: 'No difference', leadsUnknown: 'Not known for anyone', unknownFor: 'not known for {names}',
+    noMembers: 'There are no group members yet.', addMembers: 'Add group members',
+    readiness: '{ready} of {total} profiles ready', readinessMissing: 'Missing', readinessExpired: 'Expired', readinessExpiring: 'Expires within 7 days',
+    readinessAll: 'Every member has a profile that is valid for more than 7 days.',
+    requestCopy: 'Copy request', requestNames: 'Include the names of members whose profile is missing or expired',
+    requestCopied: 'Request copied.', requestCopyFailed: 'Could not copy. Select the text in the preview to copy it.',
 }, {
     nb: {
         title: 'Bytteråd', workspace: 'Velg et ekte arbeidsområde for å åpne bytterådet.',
@@ -43,5 +48,10 @@ export const councilText = defineTranslations('en', {
         record: 'Registrer beslutning', tooMany: 'En beslutning kan ha opptil 40 kandidater. Fjern avkryssingen for noen av dem.', include: 'Ta med i beslutningen',
         perspectives: 'Hvem ligger først på hvert kriterium', perspectivesHint: 'Hvert avtalte kriterium for seg, for kandidatene som er med i beslutningen. Dette er ikke en anbefaling.',
         leadsTied: '{names} (likt)', leadsEqual: 'Ingen forskjell', leadsUnknown: 'Ikke kjent for noen', unknownFor: 'ikke kjent for {names}',
+        noMembers: 'Det er ingen gruppemedlemmer ennå.', addMembers: 'Legg til gruppemedlemmer',
+        readiness: '{ready} av {total} profiler er klare', readinessMissing: 'Mangler', readinessExpired: 'Utløpt', readinessExpiring: 'Utløper innen 7 dager',
+        readinessAll: 'Alle medlemmene har en profil som er gyldig i mer enn 7 dager.',
+        requestCopy: 'Kopier forespørsel', requestNames: 'Ta med navnene på medlemmer som mangler profil eller har en utløpt profil',
+        requestCopied: 'Forespørselen er kopiert.', requestCopyFailed: 'Kunne ikke kopiere. Marker teksten i forhåndsvisningen for å kopiere den.',
     },
 });

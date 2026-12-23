@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useId, useRef, useState } from 'react';
+import { AtlasLink } from '../Design/AtlasLink';
 import { EmptyState } from '../Design/EmptyState';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
@@ -447,6 +448,9 @@ export const InventoryPage = () => {
     return (
         <section className='inventory-stack inventory-stack--page'>
             <h1 className='inventory-page-title'>{page.title}</h1>
+            <div className='inventory-row'>
+                <AtlasLink to={selected ? `/inventory/storage?workspace=${selected.id}` : '/inventory/storage'}>{page.storage}</AtlasLink>
+            </div>
             {selected ? <InventoryView key={selected.id.toString()} workspaceId={selected.id} /> : isLoading ? <p className='inventory-secondary'>{page.loading}</p> : <EmptyState reason='noImport' section='inventory' message={page.noWorkspace} />}
         </section>
     );

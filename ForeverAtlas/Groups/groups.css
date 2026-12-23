@@ -26,3 +26,21 @@
 }
 .groups-table ul { margin: 0; padding-inline-start: 16px; }
 .groups-table__input { min-inline-size: 180px; }
+
+/* Section bar above every group page. The current page is marked by weight and underline as well as colour. */
+.groups-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.groups-navigation { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--cratis-surface-border, CanvasText); }
+.groups-navigation__link {
+    display: block;
+    padding: 8px 12px;
+    border-bottom: 3px solid transparent;
+    color: var(--cratis-text-color-secondary);
+    text-decoration: none;
+}
+.groups-navigation__link:hover { color: var(--cratis-text-color, CanvasText); }
+.groups-navigation__link:focus-visible { outline: var(--cratis-focus-outline, 2px solid Highlight); outline-offset: var(--cratis-focus-outline-offset, 2px); }
+.groups-navigation__link[aria-current='page'] {
+    border-bottom-color: currentColor;
+    color: var(--cratis-primary-color, LinkText);
+    font-weight: 700;
+}

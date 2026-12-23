@@ -20,7 +20,7 @@ export interface SidebarProps {
 
 export const Sidebar = ({ onNavigate }: SidebarProps) => {
     const { shell, navGroup } = useTranslation(layoutText);
-    const { navigationItems } = useNavigation();
+    const { topLevelNavigationItems } = useNavigation();
     const dataQualityActive = !!useMatch(dataQualityPath);
     const { issues } = useDataQuality();
     const { title, countOne, countOther } = useTranslation(dataQualityText);
@@ -42,11 +42,11 @@ export const Sidebar = ({ onNavigate }: SidebarProps) => {
                 <div key={group} className='sidebar__group'>
                     <h2 className='sidebar__group-heading'>{navGroup[group]}</h2>
                     <ul className='sidebar__list'>
-                        {navigationItems.filter(item => item.group === group).map(item => (
+                        {topLevelNavigationItems.filter(item => item.group === group).map(item => (
                             <li key={item.path}>
                                 <NavLink
                                     to={item.path}
-                                    end={item.end || (dataQualityActive && item.path === '/settings')}
+                                    end={dataQualityActive && item.path === '/settings'}
                                     onClick={onNavigate}
                                     aria-label={item.path === dataQualityPath ? qualityLabel : undefined}
                                     className='sidebar__item'>

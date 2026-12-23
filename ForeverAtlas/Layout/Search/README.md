@@ -6,7 +6,7 @@ Results are grouped by category. These categories are matched in the browser and
 
 - **Actions**: add a reminder or gold goal, log a completed farm session, record a ledger entry, switch the character filter, or copy a recap. Enter opens the form or controls in the palette dialog; it does not save or copy anything. Forms can prefill a character from the current filter or character detail page. Unavailable actions are shown with a reason and cannot be activated.
 - **Saved views**: named filters pinned in navigation for this workspace, stored in this browser. Unavailable character views are listed with a reason and cannot be opened.
-- **Pages**: labels and paths of shipped sidebar screens plus Welcome.
+- **Pages**: labels and paths of shipped screens in `navigation.ts`, including those not in the sidebar, plus Welcome.
 - **Characters**: names from the selected workspace's live `CharactersInWorkspace` directory. A result opens the character's detail page.
 
 From two typed characters the palette also asks the server, once per pause in typing, through `SearchWorkspace` (`ForeverAtlas/Workspaces/Search/Finding`, [ADR 0133](../../../docs/decisions/0133-global-search.md)):

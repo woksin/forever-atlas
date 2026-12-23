@@ -23,6 +23,7 @@ import { ReviseLootDecision } from './Decisions/Revising/Revising';
 import { VoidLootDecision } from './Decisions/Voiding/Voiding';
 import { ForLootRules, type LootDecisionRow, type LootRulesPage } from './Listing/Listing';
 import { LootClause } from './LootClause';
+import { LootFairnessTable } from './LootFairnessTable';
 import { LootReset } from './LootReset';
 import { LootRole } from './LootRole';
 import { LootTemplate } from './LootTemplate';
@@ -285,12 +286,12 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
                 {version.retiredAt ? `${text.retired}: ${time(version.retiredAt)}` :
                     <Button variant='ghost' onClick={() => { setRetire({ workspaceId, versionId: version.id }); void run(() => retire.execute()); }}>{text.retire}</Button>}
             </li>)}</ul>
-            <h2 className='agenda-heading'>{text.wins}</h2>
-            {page.activeRules?.terms.reset === LootReset.perRaid && <LabeledDropdown label={text.raid} value={raid} onChange={setRaid} options={[
-                { value: currentRaid.toString(), label: text.choose }, ...distinctRaids(page).map(row => ({ value: row.decision.raidId.toString(), label: row.raidLabel ?? text.privateLabel })),
-            ]} />}
-            <ul>{page.wins.map(row => <li key={row.memberId.toString()}>{row.label}: {row.wins}
-                {page.activeRules?.terms.template === LootTemplate.mainSpecPlusOne && ` · ${text.counter}: ${row.plusOne}`}</li>)}</ul>
+            <LootFairnessTable fairness={page.fairness} showCounter={page.activeRules?.terms.template === LootTemplate.mainSpecPlusOne}
+                clauseLabel={clause => clauses(text).find(option => option.value === clause)?.label ?? text.noClause}>
+                {page.activeRules?.terms.reset === LootReset.perRaid && <LabeledDropdown label={text.raid} value={raid} onChange={setRaid} options={[
+                    { value: currentRaid.toString(), label: text.choose }, ...distinctRaids(page).map(row => ({ value: row.decision.raidId.toString(), label: row.raidLabel ?? text.privateLabel })),
+                ]} />}
+            </LootFairnessTable>
             <h2 className='agenda-heading'>{text.decisions}</h2>
             <AwardHistoryImport workspaceId={workspaceId} onImported={() => { void refresh(request); }} />
             <div><Button variant='solid' disabled={!!editing || page.versions.length === 0} onClick={() => setEditing('award')}>{text.newAward}</Button></div>
