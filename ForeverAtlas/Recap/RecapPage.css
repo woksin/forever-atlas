@@ -67,6 +67,17 @@
     gap: 4px;
 }
 
+.recap-page input[type='date'],
+.recap-field input[type='date'] {
+    min-block-size: 2.25em;
+    padding: 4px 8px;
+    border: 1px solid var(--cratis-surface-border);
+    border-radius: var(--cratis-border-radius);
+    background: var(--cratis-surface-card);
+    color: var(--cratis-text-color);
+    font: inherit;
+}
+
 .recap-help {
     margin: 0;
     font-size: var(--cratis-font-size-xs);
