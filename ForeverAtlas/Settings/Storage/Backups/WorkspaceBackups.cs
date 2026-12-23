@@ -60,10 +60,12 @@ public sealed class WorkspaceBackups(IConfiguration configuration, IServiceScope
     async Task<(bool Success, bool Attempted)> Capture(RestorePoints points, BackupPreferences preferences, Trigger trigger, CancellationToken token)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var source = await BackupSource.Resolve(scope.ServiceProvider, token, beforeStartup: trigger is Trigger.Startup);
+        var (source, workspaces) = trigger is Trigger.Startup
+            ? await ChronicleStart.Read(() => List(scope.ServiceProvider, true, token), clock, token)
+            : await List(scope.ServiceProvider, false, token);
         var success = true;
         var attempted = false;
-        foreach (var workspace in await source.Workspaces(token))
+        foreach (var workspace in workspaces)
         {
             token.ThrowIfCancellationRequested();
             if (trigger is Trigger.Scheduled && !IsDue(points.LastAttempt(workspace), preferences.IntervalDays)) continue;
@@ -74,6 +76,12 @@ public sealed class WorkspaceBackups(IConfiguration configuration, IServiceScope
             }
         }
         return (success, attempted);
+    }
+
+    static async Task<(BackupSource Source, Guid[] Workspaces)> List(IServiceProvider services, bool beforeStartup, CancellationToken token)
+    {
+        var source = await BackupSource.Resolve(services, token, beforeStartup);
+        return (source, await source.Workspaces(token));
     }
 
     bool IsDue(DateTimeOffset? last, int intervalDays) => last is null || clock.GetUtcNow() - last.Value >= TimeSpan.FromDays(intervalDays);
