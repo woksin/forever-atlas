@@ -4,6 +4,8 @@ These tools help a group agree on how loot works before it drops, and remember w
 
 The pages live under `/groups/…` in the left navigation and need a real workspace. The demo workspace only has a read-only sample split.
 
+To see loot rules and the council in Norwegian Bokmål, choose **Norsk bokmål** under **Settings → Display → Language**. The pages are called **Bytteregler** and **Bytteråd**.
+
 > Developer preview. None of this has been verified in a live Forever client.
 
 ## Start with group members (`/groups/members`)
@@ -16,7 +18,9 @@ A group member is a label you type for someone you play with, such as "Tank Dave
 
 ## Agree the rules first (`/groups/loot-rules`)
 
-Agree a version of your rules, note who agreed, and use **Copy rules** to send the terms to the group. Pick one template:
+Agree a version of your rules, note who agreed, and use **Copy rules** to send the terms to the group. The preview and copied text stay in English even when the page is in Norwegian.
+
+Pick one template:
 
 | Template | What you agree on |
 | --- | --- |

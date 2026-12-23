@@ -51,7 +51,7 @@ One player sells the dungeon loot: who is owed what? A weapon is best in slot fo
 | ![Loot council board with invented candidates](docs/screenshots/council.png) | ![Group splits for sold loot](docs/screenshots/group-splits.png) |
 | ![Loot rules a group has agreed on](docs/screenshots/loot-rules.png) | ![Raid preparation checklist](docs/screenshots/raid-prep.png) |
 
-Read more in [sharing loot fairly](docs/user/group-loot.md).
+Loot rules and the council board are available in Norwegian Bokmål. See [sharing loot fairly](docs/user/group-loot.md).
 
 ### A note to your future self
 
