@@ -21,11 +21,12 @@ import '../../Ledger.css';
 
 const LineSummary = ({ line, characters }: { line: LedgerLine; characters: CharacterNames }) => {
     const { categoryLabels, originLabels } = useLedgerLabels();
+    const { locale } = useMessageFormat();
     return (
     <div>
         <p className='ledger-body-small'>{originLabels[line.origin]}: {categoryLabels[line.category]}</p>
         <div className='ledger-caption ledger-caption--secondary'>
-            {formatInstant(line.at)} · {characters.nameOf(line.characterId)}{line.description ? ` · ${line.description}` : ''}
+            {formatInstant(line.at, undefined, locale)} · {characters.nameOf(line.characterId)}{line.description ? ` · ${line.description}` : ''}
         </div>
     </div>
     );
@@ -54,7 +55,7 @@ const UnlinkButton = withViewModel<UnlinkButtonViewModel, { workspaceId: string;
     const format = useMessageFormat();
     const { categoryLabels, originLabels } = useLedgerLabels();
     const error = unlinking.feedback.errors.join(' ');
-    const lineLabel = `${originLabels[line.origin]}, ${categoryLabels[line.category]}, ${formatInstant(line.at)}`;
+    const lineLabel = `${originLabels[line.origin]}, ${categoryLabels[line.category]}, ${formatInstant(line.at, undefined, format.locale)}`;
     return (
         <>
             <Button size='small' variant='ghost' aria-label={format.fill(text.unlinkAria, { line: lineLabel })} disabled={unlinking.feedback.busy} onClick={() => unlinking.unlink(command, workspaceId, line, text.unlinkFailed)}>{text.unlink}</Button>
@@ -89,7 +90,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
                                     <tbody>
                                         {view.candidates.map(candidate => (
                                             <tr key={candidate.pairKey}>
-                                                <td>{formatSignedCopper(candidate.first.signedCopper, true)}</td>
+                                                <td>{formatSignedCopper(candidate.first.signedCopper, true, format.locale)}</td>
                                                 <td><LineSummary line={candidate.first} characters={characters} /></td>
                                                 <td><LineSummary line={candidate.second} characters={characters} /></td>
                                                 <td>{format.fill(text.minutes, { count: Math.round(candidate.apartSeconds / 60) })}</td>
@@ -113,7 +114,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
                                                 <tr key={link.secondary.key}>
                                                     <td>{link.primary ? <LineSummary line={link.primary} characters={characters} /> : text.noLongerRecorded}</td>
                                                     <td><LineSummary line={link.secondary} characters={characters} /></td>
-                                                    <td>{formatInstant(link.linkedAt)}</td>
+                                                    <td>{formatInstant(link.linkedAt, undefined, format.locale)}</td>
                                                     <td><UnlinkButton workspaceId={workspaceId} line={link.secondary} /></td>
                                                 </tr>
                                             ))}

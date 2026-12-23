@@ -47,7 +47,7 @@ const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: (
     const { paths, common } = useTranslation(gearText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
-    const { number } = useMessageFormat();
+    const { locale, number } = useMessageFormat();
     return (
     <Dialog title={candidate?.name ?? ''} placement='end' width='min(460px, 100vw)' visible={!!candidate}
         buttons={null} dismissable initialFocus={DialogInitialFocus.Content} closeAriaLabel={common.close} onClose={() => onClose()}>
@@ -74,7 +74,7 @@ const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: (
                                 {path.attemptsPerWeek != null ? fillTemplate(paths.perWeek, { count: path.attemptsPerWeek }) : ''}
                             </p>
                         )}
-                        <p className='gear-text'>{fillTemplate(paths.cost, { time: minutesRange(path.minutesLow, path.minutesHigh, shared), cost: copperOrUnknown(path.costCopper, shared.unknown) })}{path.affordable === false ? paths.unaffordable : ''}</p>
+                        <p className='gear-text'>{fillTemplate(paths.cost, { time: minutesRange(path.minutesLow, path.minutesHigh, shared, locale), cost: copperOrUnknown(path.costCopper, shared.unknown, locale) })}{path.affordable === false ? paths.unaffordable : ''}</p>
                         {path.prerequisites.map(p => (
                             <div key={p.key} className='gear-row'>
                                 <Tag severity={stateSeverity(p.state, 1, 2)} value={label(labels.prerequisiteStates, p.state, shared.unknown)} />
@@ -213,7 +213,7 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
     const { common, tab } = useTranslation(gearText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
-    const { number } = useMessageFormat();
+    const { locale, number } = useMessageFormat();
     const [result, perform] = UpgradesForCharacter.use({ characterId });
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
     const [setGoal] = SetGearUpgradeGoal.use();
@@ -256,7 +256,7 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                     </Panel>
                     <Panel title={tab.slotsTitle} action={
                         <div className='gear-row'>
-                            <span className='gear-muted'>{fillTemplate(tab.observed, { when: data.equipmentObservedAt ? formatRelative(data.equipmentObservedAt) : tab.never })}</span>
+                            <span className='gear-muted'>{fillTemplate(tab.observed, { when: data.equipmentObservedAt ? formatRelative(data.equipmentObservedAt, undefined, locale) : tab.never })}</span>
                             <CompletenessChip completeness={data.equipmentCompleteness} />
                         </div>
                     }>

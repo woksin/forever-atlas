@@ -163,6 +163,7 @@ const ItemBoard = ({ board, workspaceId, refresh, changeToken }: {
 
 const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(councilText);
+    const format = useMessageFormat();
     const [itemText, setItemText] = useState('');
     const [itemId, setItem] = useState(0);
     const [raid, setRaid] = useState(defaultRaid);
@@ -241,7 +242,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         {invalidItem && <p role='alert'>{text.invalidItem}</p>}
         {board.rules?.reset === LootReset.perRaid && board.raids.length > 0 && <LabeledDropdown label={text.raid} value={raid.toString()} className='agenda-start' width='240px'
             onChange={value => setRaid(Guid.parse(value))} options={[{ value: defaultRaid.toString(), label: text.latest },
-                ...board.raids.map(row => ({ value: row.id.toString(), label: new Date(row.lastAward).toLocaleString() }))]} />}
+                ...board.raids.map(row => ({ value: row.id.toString(), label: format.dateTime(row.lastAward) }))]} />}
         {itemId !== 0 && board.itemId === itemId && <ItemBoard key={itemId} board={board} workspaceId={workspaceId} refresh={refresh} changeToken={changeToken} />}
     </>}</PrivatePageQueryState>;
 };

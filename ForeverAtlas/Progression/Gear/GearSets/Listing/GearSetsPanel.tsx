@@ -8,6 +8,7 @@ import { QueryState } from '../../../../Design/QueryState';
 import { formatRelative } from '../../../../Design/format';
 import { DemoChip, Panel } from '../../../progressionShared';
 import { fillTemplate } from '../../../../Localization/fillTemplate';
+import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { gearText, GearText } from '../../gearText';
 import { GearSetsForCharacter } from './Listing';
 import { GearSetsImport } from './GearSetsImport';
@@ -21,6 +22,7 @@ type SlotView = SetView['slots'][number];
 const itemText = (slot: SlotView, text: GearText['sets']): string => slot.itemId == null ? '—' : slot.itemName ?? fillTemplate(text.itemFallback, { id: slot.itemId });
 
 const GearSetCard = ({ set }: { set: SetView }) => {
+    const { locale } = useMessageFormat();
     const { common, sets: text } = useTranslation(gearText);
     return (
     <section aria-label={fillTemplate(text.gearSet, { name: set.name })} className='gear-stack gear-stack--tight'>
@@ -30,7 +32,7 @@ const GearSetCard = ({ set }: { set: SetView }) => {
             {set.notFound > 0 && <Tag value={fillTemplate(text.notFound, { count: set.notFound })} severity='warn' />}
         </div>
         <span className='gear-muted gear-caption'>
-            {fillTemplate(text.saved, { when: set.observedAt ? formatRelative(set.observedAt) : text.timeUnknown, imported: formatRelative(set.importedAt) })}
+            {fillTemplate(text.saved, { when: set.observedAt ? formatRelative(set.observedAt, undefined, locale) : text.timeUnknown, imported: formatRelative(set.importedAt, undefined, locale) })}
         </span>
         <div className='gear-scroll'>
             <table className='gear-table' aria-label={fillTemplate(text.slotsOf, { name: set.name })}>

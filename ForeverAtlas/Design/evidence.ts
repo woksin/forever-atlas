@@ -62,8 +62,8 @@ export const evidenceAgeMarkers = (assessment: Pick<ReturnType<typeof assessEvid
  * A range as one label: `low–high` for compact values, `low to high` when either end contains an ordinary space (such as a price).
  * Equal ends read as the one value, and a missing end is never invented: the caller shows its own unknown text.
  */
-export const formatRange = (low: string, high: string, locale = 'en'): string => {
+export const formatRange = (low: string, high: string, locale: string | undefined): string => {
     if (low === high) return low;
-    if (low.includes(' ') || high.includes(' ')) return `${low} ${designText.forLocale(locale).evidence.rangeTo} ${high}`;
+    if (low.includes(' ') || high.includes(' ')) return `${low} ${designText.forLocale(locale ?? 'en').evidence.rangeTo} ${high}`;
     return `${low}–${high}`;
 };

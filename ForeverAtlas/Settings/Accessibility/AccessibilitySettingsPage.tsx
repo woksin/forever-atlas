@@ -43,7 +43,7 @@ const DisplayFields = ({ draft, change }: { draft: DisplayPreferences; change: (
             <LabeledDropdown label={text.textSize} value={draft.textScalePercent} onChange={textScalePercent => change({ textScalePercent })} help={text.textSizeHelp}
                 options={textScaleSteps.map(step => ({ value: step, label: `${step}%` }))} />
             <LabeledDropdown label={text.timeFormat} value={draft.timeFormat} onChange={timeFormat => change({ timeFormat })}
-                help={format.fill(text.timeExample, { example: formatDateTime(new Date(2026, 0, 31, 17, 5), draft.timeFormat) })}
+                help={format.fill(text.timeExample, { example: formatDateTime(new Date(2026, 0, 31, 17, 5), draft.timeFormat, format.locale) })}
                 options={[
                     { value: 'system', label: text.followSystem },
                     { value: 'hour24', label: text.hour24 },

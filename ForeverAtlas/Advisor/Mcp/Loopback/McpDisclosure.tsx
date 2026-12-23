@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { request } from '../../advisorApi';
 import { advisorText } from '../../advisorText';
 import '../../advisor.css';
@@ -13,6 +14,7 @@ type Release = { at: string; clientGrantId: string; operation: string; result: s
 
 export const McpDisclosure = ({ workspace }: { workspace: string }) => {
     const { mcpDisclosure: text } = useTranslation(advisorText);
+    const format = useMessageFormat();
     const [releases, setReleases] = useState<Release[]>();
     const [busy, setBusy] = useState(false);
     const [failed, setFailed] = useState(false);
@@ -38,7 +40,7 @@ export const McpDisclosure = ({ workspace }: { workspace: string }) => {
             {failed && <Message severity='error' text={text.failed} />}
             {releases?.length === 0 && <p className='advisor-text'>{text.empty}</p>}
             {releases?.map((release, index) => <details key={`${release.at}:${release.clientGrantId}:${index}`}>
-                <summary>{release.operation} · {new Date(release.at).toLocaleString()} · {release.clientGrantId}</summary>
+                <summary>{release.operation} · {format.dateTime(release.at)} · {release.clientGrantId}</summary>
                 <pre className='advisor-pre'>{release.result}</pre>
             </details>)}
         </div>

@@ -115,7 +115,7 @@ const toRepairItem = ({ id, equipment, repairQuote }: CharacterEquipment, thresh
         type: 'repair',
         characterId: id.toString(),
         title: text.items.repairTitle,
-        detail: `${fillTemplate(text.items.repairDetail, { durability: formatDurability(lowest), threshold, when: new Date(observedAt).toLocaleString(locale), partial })} · ${quoteLabel}`,
+        detail: `${fillTemplate(text.items.repairDetail, { durability: formatDurability(lowest, locale), threshold, when: new Date(observedAt).toLocaleString(locale), partial })} · ${quoteLabel}`,
         repairQuoteLabel: quoteLabel,
         evidenceAt: asDate(observedAt),
         state: isStale(observedAt, now) ? 'stale' : 'due',

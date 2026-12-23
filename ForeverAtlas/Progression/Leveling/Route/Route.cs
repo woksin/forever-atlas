@@ -311,7 +311,7 @@ public static class LevelingRouter
 
         why.Add(rate is null
             ? "XP or duration is unknown, so it ranks after steps with known values."
-            : $"About {rate} XP per minute by the catalog's estimate.");
+            : FormattableString.Invariant($"About {rate} XP per minute by the catalog's estimate."));
 
         return new(
             StepKeyFor(quest),

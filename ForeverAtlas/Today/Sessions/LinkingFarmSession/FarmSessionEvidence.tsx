@@ -92,7 +92,7 @@ export const FarmSessionEvidence = ({ workspaceId, recommendationId }: FarmSessi
         const source = session.source === FarmSessionSource.lootAppraiserReloaded
             ? 'LootAppraiser Reloaded' : session.source === FarmSessionSource.addonTelemetry ? text.sourceAddon : text.sourceManual;
         return format.fill(text.sessionLabel, {
-            started: formatInstant(session.startedAt), ended: formatInstant(session.endedAt), character, route: session.route ?? text.noRoute, source,
+            started: formatInstant(session.startedAt, undefined, format.locale), ended: formatInstant(session.endedAt, undefined, format.locale), character, route: session.route ?? text.noRoute, source,
         });
     };
 

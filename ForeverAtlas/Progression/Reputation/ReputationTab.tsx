@@ -19,6 +19,7 @@ import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { CatalogNotice, DemoChip, Panel, RunError, label, useProgressionLabels, useRunner } from '../progressionShared';
 import { CommandRunViewModel } from '../CommandRunViewModel';
 import { progressionText } from '../progressionText';
@@ -62,6 +63,7 @@ const ObservedStandings = ({ rows }: { rows: ReputationProgress['standings'] }) 
 
 /** Standing, goals and repeatable sources per faction for one character. */
 export const ReputationTab = withViewModel<CommandRunViewModel, { workspaceId: Guid; characterId: Guid }>(CommandRunViewModel, ({ viewModel, props: { workspaceId, characterId } }) => {
+    const { locale } = useMessageFormat();
     const { tab: text } = useTranslation(reputationText);
     const turnIn = useTranslation(turnInText);
     const { common: shared } = useTranslation(progressionText);
@@ -109,7 +111,7 @@ export const ReputationTab = withViewModel<CommandRunViewModel, { workspaceId: G
                     <Panel title={text.title} action={
                         <div className='reputation-row'>
                             <DemoChip isDemo={data.isDemo} />
-                            <span className='reputation-body reputation-muted'>{fillTemplate(text.observedAt, { when: data.observedAt ? formatRelative(data.observedAt) : text.never })}</span>
+                            <span className='reputation-body reputation-muted'>{fillTemplate(text.observedAt, { when: data.observedAt ? formatRelative(data.observedAt, undefined, locale) : text.never })}</span>
                             <CompletenessChip completeness={data.completeness} />
                         </div>
                     }>

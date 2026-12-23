@@ -38,7 +38,7 @@ export const JournalatorEvidencePanel = ({ statement, characterId, characters }:
                     <tbody>
                         {visible.map(row => (
                             <tr key={row.key.toString()}>
-                                <td>{formatInstant(row.at)}</td>
+                                <td>{formatInstant(row.at, undefined, format.locale)}</td>
                                 <td>{characters.nameOf(row.characterId)}</td>
                                 <td>{row.description}</td>
                                 <td>{row.source}</td>
