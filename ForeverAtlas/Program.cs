@@ -145,7 +145,7 @@ static async Task RunApplication(string[] commandLine)
     app.Use(ImportUploadBoundary.Invoke);
 
     app.UseDefaultFiles();
-    app.UseStaticFiles();
+    app.UseStaticFiles(ShellCaching.Options);
 
     app.UseCratis();
 
