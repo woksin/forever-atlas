@@ -67,7 +67,7 @@ public class when_setting_the_rule_for_imported_awards : Specification
         members.ConfigureCommands(scenario.Services);
         scenario.Given.ForEventSource(_workspace).Events(new WorkspaceCreated(new("Home"), false), _mainSpec, _priority, _recorded, _imported);
 
-        var result = await scenario.Execute(new(_workspace, ids, LootClause.MainSpec), TestContext.Current.CancellationToken);
+        var result = await scenario.Execute(new(_workspace, ids, LootClause.Unspecified, LootClause.MainSpec), TestContext.Current.CancellationToken);
 
         result.IsSuccess.ShouldEqual(accepted);
         if (accepted)
@@ -76,16 +76,38 @@ public class when_setting_the_rule_for_imported_awards : Specification
         else await scenario.ShouldNotHaveAppendedEvents();
     }
 
+    [Theory]
+    [InlineData(LootClause.MainSpec, LootClause.OffSpec, true)]
+    [InlineData(LootClause.Unspecified, LootClause.OffSpec, false)]
+    [InlineData(LootClause.OffSpec, LootClause.MainSpec, false)]
+    [InlineData(LootClause.MainSpec, LootClause.MainSpec, false)]
+    [InlineData(LootClause.MainSpec, LootClause.Priority, false)]
+    [InlineData(LootClause.MainSpec, LootClause.Unspecified, false)]
+    public async Task should_correct_a_rule_only_when_the_player_saw_the_one_it_has_now(LootClause seen, LootClause corrected, bool accepted)
+    {
+        using var members = new PrivateMembersStore();
+        await using var scenario = new CommandScenario<ClassifyLootAwards>();
+        members.ConfigureCommands(scenario.Services);
+        scenario.Given.ForEventSource(_workspace).Events(new WorkspaceCreated(new("Home"), false), _mainSpec, _imported,
+            new LootAwardsClassified(_workspace, [_underMainSpec.Id], LootClause.MainSpec));
+
+        var result = await scenario.Execute(new(_workspace, [_underMainSpec.Id], seen, corrected), TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldEqual(accepted);
+        if (accepted) await scenario.ShouldHaveAppendedEvent<ClassifyLootAwards, LootAwardsClassified>(_workspace, fact => fact.Clause == corrected);
+        else await scenario.ShouldNotHaveAppendedEvents();
+    }
+
     [Fact]
-    public void should_change_only_imported_awards_without_a_rule_and_survive_another_import()
+    public void should_let_the_latest_rule_win_on_imported_awards_only_and_survive_another_import()
     {
         var before = Book();
         var classified = LootRulesBook.Reduce(new LootAwardsClassified(_workspace, [_underMainSpec.Id, _recorded.Decision.Id], LootClause.MainSpec), before)!;
-        var again = LootRulesBook.Reduce(new LootAwardsClassified(_workspace, [_underMainSpec.Id], LootClause.OffSpec), classified)!;
+        var again = LootRulesBook.Reduce(new LootAwardsClassified(_workspace, [_underMainSpec.Id, _recorded.Decision.Id], LootClause.OffSpec), classified)!;
         var reimported = LootRulesBook.Reduce(_imported, again);
 
         var changed = reimported.Decisions.Single(decision => decision.Id == _underMainSpec.Id);
-        changed.Award.Clause.ShouldEqual(LootClause.MainSpec);
+        changed.Award.Clause.ShouldEqual(LootClause.OffSpec);
         changed.Award.Candidates.ShouldBeEmpty();
         changed.VersionId.ShouldEqual(_mainSpec.VersionId);
         reimported.Decisions.Where(decision => decision.Id != changed.Id).ShouldEqual(before.Decisions.Where(decision => decision.Id != changed.Id));
@@ -114,7 +136,7 @@ public class when_setting_the_rule_for_imported_awards : Specification
         await using var scenario = new CommandScenario<PreviewLootAwardClassification>();
         members.ConfigureCommands(scenario.Services);
         scenario.Given.ForEventSource(_workspace).Events(new WorkspaceCreated(new("Home"), false), _mainSpec, _priority, _recorded, _imported);
-        var result = await scenario.Execute(new(_workspace, ids, clause), TestContext.Current.CancellationToken);
+        var result = await scenario.Execute(new(_workspace, ids, LootClause.Unspecified, clause), TestContext.Current.CancellationToken);
         result.ShouldBeSuccessful();
         await scenario.ShouldNotHaveAppendedEvents();
         return Assert.IsType<AwardClassification>(result.ResponsePayload);

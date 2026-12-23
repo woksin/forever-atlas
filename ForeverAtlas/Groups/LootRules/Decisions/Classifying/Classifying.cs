@@ -14,7 +14,7 @@ namespace ForeverAtlas.Groups.LootRules.Decisions.Classifying;
 
 [Command]
 [LocalOperation(LocalAccess.DirectLoopback)]
-public sealed record ClassifyLootAwards(WorkspaceId WorkspaceId, LootDecisionId[] DecisionIds, LootClause Clause)
+public sealed record ClassifyLootAwards(WorkspaceId WorkspaceId, LootDecisionId[] DecisionIds, LootClause CurrentClause, LootClause Clause)
     : ICanProvideEventSourceId, ILootRulesCommand
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
@@ -23,7 +23,7 @@ public sealed record ClassifyLootAwards(WorkspaceId WorkspaceId, LootDecisionId[
     public Result<LootAwardsClassified, ValidationResult> Handle(WorkspaceContents? workspace, LootRulesBook? book)
     {
         if (!LootRulesInput.Active(workspace, WorkspaceId)) return LootRulesInput.Inactive();
-        if (AwardClassification.Resolve(book, DecisionIds, Clause).Mismatched.Length > 0)
+        if (AwardClassification.Resolve(book, DecisionIds, CurrentClause, Clause).Mismatched.Length > 0)
             return ValidationResult.Error("The loot rule does not fit every selected award. Check the awards again.", ["DecisionIds"]);
         return new LootAwardsClassified(WorkspaceId, DecisionIds, Clause);
     }
@@ -36,6 +36,8 @@ public sealed class ClassifyLootAwardsValidator : CommandValidator<ClassifyLootA
         RuleFor(command => command.WorkspaceId).NotNull().NotEqual(WorkspaceId.NotSet);
         RuleFor(command => command.DecisionIds).Must(AwardClassification.ValidSelection).WithMessage("Choose one or more different awards.");
         RuleFor(command => command.Clause).Must(AwardClassification.ValidClause).WithMessage("Choose a loot rule.");
+        RuleFor(command => command.CurrentClause).Must((command, current) => AwardClassification.ValidChange(current, command.Clause))
+            .WithMessage("Choose a different loot rule from the one the awards have now.");
     }
 }
 

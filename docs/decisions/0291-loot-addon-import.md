@@ -41,6 +41,8 @@ The decision ID digests the existing addon record key (Classic entry ID or Gargu
 
 ### Setting the rule afterwards (#359)
 
-The player can set the clause on imported awards that have none. The clause must apply under the version in force at the start of the award's civil day; without a version none can be set. We never infer a clause or add candidates. `LootAwardsClassified` records the decision IDs and one clause, and the command refuses the whole selection if any award does not fit. The rule citation stays as imported, so MS+1 counters do not change. A repeated upload keeps the clause because its ID is already known. The backup's existing clause field carries it; restore checks it against the rules in the file and appends the event after the import. Older backups restore as before. A clause cannot be changed once set.
+The player can set the clause on imported awards that have none. The clause must apply under the version in force at the start of the award's civil day; without a version none can be set. We never infer a clause or add candidates. `LootAwardsClassified` records the decision IDs and one clause, and the command refuses the whole selection if any award does not fit. The rule citation stays as imported, so MS+1 counters do not change. A repeated upload keeps the clause because its ID is already known. The backup's existing clause field carries it; restore checks it against the rules in the file and appends the event after the import. Older backups restore as before.
+
+A wrong clause can be corrected to another one that applies, but not cleared. The command carries the clause the player saw and refuses the awards if it has changed since. A correction is another `LootAwardsClassified` event, and the latest one wins.
 
 Follow-up: verify both adapters with consented, minimized live samples, especially the realm qualification of Classic winner keys. No backfill or rewrite of existing evidence is performed.

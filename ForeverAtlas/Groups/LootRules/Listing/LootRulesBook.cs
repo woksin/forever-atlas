@@ -14,11 +14,7 @@ namespace ForeverAtlas.Groups.LootRules.Listing;
 
 public record LootRulesVersion(LootRulesVersionId Id, DateTimeOffset AgreedAt, DateTimeOffset? RetiredAt, GroupMemberId[] AgreedBy, LootRulesTerms Terms);
 public record LootDecision(LootDecisionId Id, LootRulesVersionId? VersionId, LootRaidId RaidId, Guid EditId, LootAward Award,
-    LootAwardSource? Source = null, string? Instance = null)
-{
-    // Internal, so it is neither stored nor sent to the client.
-    internal bool CanBeClassified => Source is not null && Award.Clause == LootClause.Unspecified;
-}
+    LootAwardSource? Source = null, string? Instance = null);
 
 [ReadModel]
 public record LootRulesBook(WorkspaceId Id, LootRulesVersion[] Versions, LootDecision[] Decisions)
@@ -72,7 +68,7 @@ public record LootRulesBook(WorkspaceId Id, LootRulesVersion[] Versions, LootDec
         var ids = classified.DecisionIds.ToHashSet();
         return current with
         {
-            Decisions = [.. current.Decisions.Select(decision => decision.CanBeClassified && ids.Contains(decision.Id)
+            Decisions = [.. current.Decisions.Select(decision => decision.Source is not null && ids.Contains(decision.Id)
                 ? decision with { Award = decision.Award with { Clause = classified.Clause } } : decision)],
         };
     }

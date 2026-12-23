@@ -19,15 +19,17 @@ type ClassifyImportedAwardsProps = {
     rows: LootDecisionRow[];
     clauseOptions: { value: LootClause; label: string }[];
     describe: (row: LootDecisionRow) => string;
-    card: (row: LootDecisionRow, selection: AwardSelection) => ReactNode;
+    card: (row: LootDecisionRow, selection?: AwardSelection) => ReactNode;
     onClassified: () => void;
+    /** Corrects the rule the one given award already has, instead of setting a first rule on several. */
+    correction?: { from: LootClause; cancel: () => void };
 };
 
 const keyOf = (row: LootDecisionRow) => row.decision.id.toString();
-const checkKey = (ids: string[], clause: LootClause) => [clause, ...[...ids].sort()].join(' ');
+const checkKey = (ids: string[], from: LootClause, clause: LootClause) => [from, clause, ...[...ids].sort()].join(' ');
 
-/** Sets one loot rule on several imported awards. The server decides which awards the rule fits. */
-export const ClassifyImportedAwards = ({ workspaceId, rows, clauseOptions, describe, card, onClassified }: ClassifyImportedAwardsProps) => {
+/** Sets one loot rule on several imported awards, or corrects it on one. The server decides which awards the rule fits. */
+export const ClassifyImportedAwards = ({ workspaceId, rows, clauseOptions, describe, card, onClassified, correction }: ClassifyImportedAwardsProps) => {
     const text = useTranslation(classifyAwardsText);
     const shared = useTranslation(lootRulesText);
     const format = useMessageFormat();
@@ -35,18 +37,19 @@ export const ClassifyImportedAwards = ({ workspaceId, rows, clauseOptions, descr
     const feedback = useRef<HTMLDivElement>(null);
     const [preview] = PreviewLootAwardClassification.use();
     const [classify] = ClassifyLootAwards.use();
-    const [selected, setSelected] = useState<string[]>([]);
+    const [selected, setSelected] = useState<string[]>(() => correction ? rows.map(keyOf) : []);
     const [clause, setClause] = useState<LootClause>(LootClause.unspecified);
     const [checked, setChecked] = useState<{ key: string; result: AwardClassification }>();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState('');
     const [done, setDone] = useState('');
 
+    const from = correction?.from ?? LootClause.unspecified;
     const chosen = rows.filter(row => selected.includes(keyOf(row)));
-    const key = checkKey(chosen.map(keyOf), clause);
+    const key = checkKey(chosen.map(keyOf), from, clause);
     // A check only holds for the exact awards and rule it was made for.
     const result = checked?.key === key ? checked.result : undefined;
-    const ready = !busy && chosen.length > 0 && clause !== LootClause.unspecified;
+    const ready = !busy && chosen.length > 0 && clause !== LootClause.unspecified && clause !== from;
     const reasons: Record<AwardMismatch, string> = {
         [AwardMismatch.notEligible]: text.notEligible,
         [AwardMismatch.noRulesInForce]: text.noRulesInForce,
@@ -65,6 +68,7 @@ export const ClassifyImportedAwards = ({ workspaceId, rows, clauseOptions, descr
     const check = () => attempt(async () => {
         preview.workspaceId = workspaceId;
         preview.decisionIds = chosen.map(row => row.decision.id);
+        preview.currentClause = from;
         preview.clause = clause;
         const outcome = await preview.execute();
         if (outcome.isSuccess && outcome.response) setChecked({ key, result: outcome.response });
@@ -73,6 +77,7 @@ export const ClassifyImportedAwards = ({ workspaceId, rows, clauseOptions, descr
     const confirm = ({ fitting, mismatched }: AwardClassification) => attempt(async () => {
         classify.workspaceId = workspaceId;
         classify.decisionIds = fitting;
+        classify.currentClause = from;
         classify.clause = clause;
         const outcome = await classify.execute();
         // The confirm button goes away either way, so keep keyboard focus next to the outcome.
@@ -84,21 +89,27 @@ export const ClassifyImportedAwards = ({ workspaceId, rows, clauseOptions, descr
         }
         const left = mismatched.map(award => award.id.toString());
         setSelected(left);
-        setChecked({ key: checkKey(left, clause), result: { fitting: [], mismatched } });
+        setChecked({ key: checkKey(left, from, clause), result: { fitting: [], mismatched } });
         setDone(format.fill(text.done, { count: fitting.length }));
         onClassified();
     });
+    const labels = correction ? {
+        title: format.fill(text.changeFor, { award: rows.map(describe).join(', ') }), help: text.changeHelp, check: text.checkOne, confirm: text.confirmOne,
+    } : {
+        title: text.title, help: text.help, check: format.fill(text.check, { count: chosen.length }), confirm: format.fill(text.confirm, { count: result?.fitting.length ?? 0 }),
+    };
     const allChosen = rows.length > 0 && chosen.length === rows.length;
     return <section className='agenda-stack' aria-labelledby={headingId}>
         <Surface className='agenda-panel'>
-            <h3 id={headingId} className='agenda-heading agenda-heading--sub'>{text.title}</h3>
-            <p>{text.help}</p>
+            <h3 id={headingId} className='agenda-heading agenda-heading--sub'>{labels.title}</h3>
+            <p>{labels.help}</p>
             {rows.length > 0 && <>
-                <label><input type='checkbox' checked={allChosen} onChange={() => select(allChosen ? [] : rows.map(keyOf))} /> {format.fill(text.selectAll, { count: rows.length })}</label>
-                <LabeledDropdown label={shared.clause} value={clause} onChange={value => { setClause(value); clearFeedback(); }}
-                    options={[{ value: LootClause.unspecified, label: shared.choose, disabled: true }, ...clauseOptions]} />
+                {rows.length > 1 && <label><input type='checkbox' checked={allChosen} onChange={() => select(allChosen ? [] : rows.map(keyOf))} /> {format.fill(text.selectAll, { count: rows.length })}</label>}
+                <LabeledDropdown label={shared.clause} autoFocus={!!correction} value={clause} onChange={value => { setClause(value); clearFeedback(); }}
+                    options={[{ value: LootClause.unspecified, label: shared.choose, disabled: true }, ...clauseOptions.filter(option => option.value !== from)]} />
                 <div className='groups-actions'>
-                    <Button variant='outline' aria-disabled={!ready} onClick={() => { if (ready) void check(); }}>{format.fill(text.check, { count: chosen.length })}</Button>
+                    <Button variant='outline' aria-disabled={!ready} onClick={() => { if (ready) void check(); }}>{labels.check}</Button>
+                    {correction && <Button variant='ghost' aria-disabled={busy} onClick={() => { if (!busy) correction.cancel(); }}>{shared.cancel}</Button>}
                 </div>
             </>}
             <div ref={feedback} tabIndex={-1}>
@@ -114,10 +125,10 @@ export const ClassifyImportedAwards = ({ workspaceId, rows, clauseOptions, descr
                 return row && <li key={id.toString()}>{describe(row)}: {reasons[reason]}</li>;
             })}</ul>}
             {result && result.fitting.length > 0 && <div className='groups-actions'>
-                <Button variant='solid' aria-disabled={busy} onClick={() => { if (!busy) void confirm(result); }}>{format.fill(text.confirm, { count: result.fitting.length })}</Button>
+                <Button variant='solid' aria-disabled={busy} onClick={() => { if (!busy) void confirm(result); }}>{labels.confirm}</Button>
             </div>}
         </Surface>
-        {rows.map(row => {
+        {correction ? rows.map(row => card(row)) : rows.map(row => {
             const id = keyOf(row);
             const isChosen = selected.includes(id);
             return card(row, { checked: isChosen, toggle: () => select(isChosen ? selected.filter(other => other !== id) : [...selected, id]) });

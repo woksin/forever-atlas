@@ -13,17 +13,19 @@ public sealed record AwardClassification(LootDecisionId[] Fitting, MismatchedAwa
 
     internal static bool ValidClause(LootClause clause) => Enum.IsDefined(clause) && clause != LootClause.Unspecified;
 
-    internal static AwardClassification Resolve(LootRulesBook? book, LootDecisionId[] ids, LootClause clause)
+    internal static bool ValidChange(LootClause current, LootClause clause) => Enum.IsDefined(current) && current != clause;
+
+    internal static AwardClassification Resolve(LootRulesBook? book, LootDecisionId[] ids, LootClause current, LootClause clause)
     {
         var decisions = (book?.Decisions ?? []).ToDictionary(decision => decision.Id);
-        var checkedAwards = ids.Select(id => (Id: id, Mismatch: Check(book, decisions.GetValueOrDefault(id), clause))).ToArray();
+        var checkedAwards = ids.Select(id => (Id: id, Mismatch: Check(book, decisions.GetValueOrDefault(id), current, clause))).ToArray();
         return new([.. checkedAwards.Where(award => award.Mismatch is null).Select(award => award.Id)],
             [.. checkedAwards.Where(award => award.Mismatch is not null).Select(award => new MismatchedAward(award.Id, award.Mismatch!.Value))]);
     }
 
-    static AwardMismatch? Check(LootRulesBook? book, LootDecision? decision, LootClause clause)
+    static AwardMismatch? Check(LootRulesBook? book, LootDecision? decision, LootClause current, LootClause clause)
     {
-        if (decision is not { CanBeClassified: true }) return AwardMismatch.NotEligible;
+        if (decision is not { Source: not null } || decision.Award.Clause != current) return AwardMismatch.NotEligible;
         if (book?.InForce(decision.Award.Date)?.Terms is not { } terms) return AwardMismatch.NoRulesInForce;
         if (terms.Applies(decision.Award.ItemId, clause)) return null;
         return terms.Template == LootTemplate.PriorityList && clause == LootClause.Priority
