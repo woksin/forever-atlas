@@ -238,7 +238,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         } catch { setError(text.failed); return false; }
         finally { setBusy(false); }
     };
-    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData} isEmpty={!board} emptyMessage={text.workspace}>{board && <>
+    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={refresh} hasData={result.hasData} isEmpty={!board} emptyMessage={text.workspace}>{board && <>
         {error && <p role='alert'>{error}</p>}
         <Surface className='agenda-panel agenda-panel--loose'>
             <form onSubmit={event => void upload(event)}><fieldset disabled={busy} className='agenda-stack groups-fieldset'>

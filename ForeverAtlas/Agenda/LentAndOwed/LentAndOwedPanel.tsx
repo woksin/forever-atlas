@@ -108,7 +108,7 @@ export const LentAndOwedPanel = ({ workspaceId, now }: { workspaceId: Guid; now:
             </div>
         </div>}
         {errors.map((error, index) => <div key={index} role='alert'><Message severity='error' text={error} live={false} /></div>)}
-        <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData} isEmpty={open.length === 0} emptyMessage={text.empty}>
+        <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={() => refresh({ workspaceId, timeZoneId })} hasData={result.hasData} isEmpty={open.length === 0} emptyMessage={text.empty}>
             {open.map(row => <div key={String(row.entry.id)} className='agenda-stack agenda-stack--tight'>
                 <LentAndOwedLine entry={row.entry} row={row} />
                 {controls(row.entry)}

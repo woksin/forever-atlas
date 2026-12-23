@@ -61,7 +61,7 @@ const SelectedSplit = ({ ids, sample, run, onChange, changeToken }: {
     const loaded = details.data?.split;
     const locked = loaded?.closedAt || (loaded?.sent.length ?? 0) > 0;
     const props = { ids, details: details.data, run: runAndRefresh };
-    return <PrivatePageQueryState {...details} rereadFailed={rereadFailed} hasData={details.hasData} isEmpty={!loaded} emptyMessage={text.gone}>
+    return <PrivatePageQueryState {...details} rereadFailed={rereadFailed} retry={() => refresh(ids)} hasData={details.hasData} isEmpty={!loaded} emptyMessage={text.gone}>
         {loaded && <>
             <h2 className='agenda-heading'>{loaded.instance} · {loaded.date}</h2>
             {!sample && locked && <p>{loaded.closedAt ? text.closedHint : text.sentHint}</p>}
@@ -98,7 +98,7 @@ const SplitWorkspace = ({ workspaceId, demo }: { workspaceId: Guid; demo: boolea
         {demo && <Message severity='info' text={text.sample} />}
         <fieldset className='split-workspace' disabled={busy} aria-busy={busy} aria-label={text.workspaceLabel}>
             {!demo && <SplitForm workspaceId={workspaceId} run={run} onStarted={id => { choose(id); void refresh({ workspaceId }); }} />}
-            <PrivatePageQueryState {...rows} rereadFailed={rereadFailed} hasData={rows.hasData} isEmpty={rows.data.length === 0} emptyMessage={text.none}>
+            <PrivatePageQueryState {...rows} rereadFailed={rereadFailed} retry={() => refresh({ workspaceId })} hasData={rows.hasData} isEmpty={rows.data.length === 0} emptyMessage={text.none}>
                 <ul className='split-list split-switcher'>{rows.data.map(row => <li key={String(row.id)}>
                     <Button variant={String(row.id) === String(active) ? 'solid' : 'outline'} onClick={() => { setError(''); choose(row.id); }}>
                         {row.instance} · {row.date} · {row.closed ? text.closed : text.open}

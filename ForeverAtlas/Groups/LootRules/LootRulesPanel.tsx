@@ -274,7 +274,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         try { await navigator.clipboard.writeText(rules); setStatus(text.copied); }
         catch { setStatus(text.copyFailed); }
     };
-    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData} isEmpty={!page} emptyMessage={text.workspace}>{page && <>
+    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={() => refresh(request)} hasData={result.hasData} isEmpty={!page} emptyMessage={text.workspace}>{page && <>
         {message && <p role='alert'>{message}</p>}
         <RulesCard terms={page.activeRules?.terms} status={status} copy={copy} languageChanged={() => setStatus('')} editDisabled={busy || !!editing} edit={() => setEditing('rules')} />
         <fieldset disabled={busy} className='agenda-stack groups-fieldset'>
@@ -336,7 +336,7 @@ export const CouncilDecisionEditor = ({ workspaceId, itemId, memberIds, raidId, 
         finally { setBusy(false); }
         return false;
     };
-    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData} isEmpty={!page?.activeRules} emptyMessage={text.inactive}>
+    return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={() => refresh(request)} hasData={result.hasData} isEmpty={!page?.activeRules} emptyMessage={text.inactive}>
         {page?.activeRules && <fieldset disabled={busy} className='agenda-stack groups-fieldset'>
             {error && <p role='alert'>{error}</p>}
             <AwardEditor workspaceId={workspaceId} page={page} prefill={{ itemId, memberIds, raidId }} run={run} close={close} />

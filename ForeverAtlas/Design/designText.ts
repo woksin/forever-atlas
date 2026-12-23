@@ -7,6 +7,7 @@ export const designText = defineTranslations('en', {
     query: {
         unauthorized: 'You are not authorized to view this.',
         failure: 'This could not be loaded. Try again shortly.',
+        retry: 'Try again',
         loading: 'Loading',
         empty: 'Nothing here yet.',
     },
@@ -77,6 +78,7 @@ export const designText = defineTranslations('en', {
         query: {
             unauthorized: 'Du har ikke tilgang til å se dette.',
             failure: 'Dette kunne ikke lastes inn. Prøv igjen om litt.',
+            retry: 'Prøv igjen',
             loading: 'Laster inn',
             empty: 'Ingenting her ennå.',
         },

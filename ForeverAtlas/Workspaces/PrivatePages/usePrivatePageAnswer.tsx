@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { QueryResultWithState } from '@cratis/arc/queries';
+import { Button } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { designText } from '../../Design/designText';
 import { QueryState, type QueryStateProps } from '../../Design/QueryState';
@@ -14,10 +15,13 @@ export const usePrivatePageAnswer = <T,>(current: QueryResultWithState<T>, ...ar
     return { answer, rereadFailed };
 };
 
-export const PrivatePageQueryState = ({ rereadFailed, ...props }: QueryStateProps & { rereadFailed: boolean }) => {
+/** These one-shot reads do not retry by themselves, so every failure offers one. */
+export const PrivatePageQueryState = ({ rereadFailed, retry, ...props }: QueryStateProps & { rereadFailed: boolean; retry: () => Promise<unknown> }) => {
     const { query } = useTranslation(designText);
+    const failed = rereadFailed || (props.isAuthorized && !props.isSuccess && !props.isPerforming);
     return <>
         {rereadFailed && <Message severity='error'>{query.failure}</Message>}
         <QueryState {...props} isPerforming={!rereadFailed && props.isPerforming} />
+        {failed && <div><Button type='button' variant='outline' onClick={() => void retry()}>{query.retry}</Button></div>}
     </>;
 };

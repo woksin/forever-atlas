@@ -115,7 +115,7 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
         }}>{text.plan}</Button>}
         {errors.map((error, index) => <div key={index} role='alert'><Message severity='error' text={error} live={false} /></div>)}
         {available && editor?.kind === 'plan' && <RunDetailsForm today={today} busy={busy} onSave={planRun} onCancel={() => setEditor(undefined)} />}
-        <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData}
+        <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={() => refresh({ workspaceId, timeZoneId })} hasData={result.hasData}
             isEmpty={upcoming.length === 0} emptyMessage={text.empty}>{list(upcoming)}</PrivatePageQueryState>
         {available && recent.length > 0 && <details className='agenda-details'><summary>{text.recent}</summary>{list(recent)}</details>}
         {available && selected && <section className='agenda-stack agenda-stack--tight'>
