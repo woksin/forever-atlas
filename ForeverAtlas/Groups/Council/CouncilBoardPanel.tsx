@@ -226,7 +226,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             </li>)}</ul>
             {board.profiles.length > 0 && <div><Button variant='outline' disabled={busy} onClick={() => setPending('all')}>{text.forgetAll}</Button></div>}
         </Surface>
-        <Dialog title={text.confirmForget} visible={pending !== undefined} buttons={DialogButtons.OkCancel} cancelLabel={text.cancel}
+        <Dialog title={text.confirmForget} visible={pending !== undefined} buttons={DialogButtons.OkCancel} okLabel={text.forgetConfirm} cancelLabel={text.cancel}
             initialFocus={DialogInitialFocus.Cancel} isBusy={busy} dismissable={!busy} onClose={() => { if (!busy) setPending(undefined); }}
             onCancel={() => { setPending(undefined); return !busy; }} onConfirm={async () => { const done = await remove(); if (done) setPending(undefined); return done; }} children={null} />
         <form className='groups-actions' onSubmit={event => {
