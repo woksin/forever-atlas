@@ -1363,3 +1363,11 @@ R6-11 (#333) adds Recap → Time capsules in English and Norwegian Bokmål. A pr
 ## One Groups entry (B-633)
 
 R8-01 replaces the four group rows in the sidebar with one Groups row and moves Storage under Inventory, so the sidebar has 21 rows instead of 25. Groups opens Loot rules, and a section bar links Loot rules, Loot council, Group splits and Group members. Inventory links to Storage. All page URLs are unchanged, and the command palette still finds every page. No new events or stored data. Browser verification is pending.
+
+## Recorded wins per member (B-634)
+
+R8-03 (#354) replaces the list of recent wins on Loot rules with one table that has a row for every current member: last recorded win, wins in the last 4 and 12 weeks, 12-week wins by clause, and the MS+1 counter under that template. Winners who are no longer members share one row. The page also shows the first and last award date and how many awards have no loot rule. Voided and future-dated awards do not count. The 4-week count used by the council is unchanged. No score, new events or stored data. Browser verification is pending.
+
+## Council profile readiness (B-635)
+
+R8-07 (#353) adds a readiness line above the profile import on the council page. It lists missing and expired profiles, and those that expire within 7 days, which still count as ready. Copy request copies a message in the app's language and leaves out member names unless you tick a box, which is cleared on reload. Nothing is sent or stored. Browser verification is pending.

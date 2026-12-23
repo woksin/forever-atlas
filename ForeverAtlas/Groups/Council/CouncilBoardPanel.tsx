@@ -23,6 +23,7 @@ import { ForItem, type CouncilBoard, type CouncilCandidate, type CouncilItem } f
 import { councilPerspectives, orderCouncil, readCouncilItem, type CouncilInput, type CouncilInputs } from './Board/councilOrder';
 import { ImportCouncilProfile } from './Importing/Importing';
 import { ForgetCouncilProfiles } from './Forgetting/Forgetting';
+import { CouncilReadinessPanel } from './CouncilReadinessPanel';
 import { councilText } from './councilText';
 import '../../Agenda/agenda.css';
 import '../groups.css';
@@ -240,6 +241,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     };
     return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={refresh} hasData={result.hasData} isEmpty={!board} emptyMessage={text.workspace}>{board && <>
         {error && <p role='alert'>{error}</p>}
+        <CouncilReadinessPanel board={board} workspaceId={workspaceId} />
         <Surface className='agenda-panel agenda-panel--loose'>
             <form onSubmit={event => void upload(event)}><fieldset disabled={busy} className='agenda-stack groups-fieldset'>
                 <LabeledDropdown label={text.member} value={member} onChange={setMember} required disabled={busy} className='agenda-start' width='240px'

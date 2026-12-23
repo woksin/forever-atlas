@@ -617,6 +617,8 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-631 | [P2, M] Private time capsules — **Implemented (R6-11, #333; browser unverified)**. Recap seals a note until a date or observed character level, with a recent-opening indicator on Today. Private workspace backups retain capsules; copied and shared recaps do not. | M6 | — | Recap / Today |
 | B-632 | [P2, S] Council criteria side by side — **Implemented (#348)**. Under the council table, each agreed criterion names who leads on it alone, with ties and unknown values. No score or recommendation. Loot rules can also be copied in English or Norwegian Bokmål regardless of the app language. | M7 | §11.11 | Loot rules / council |
 | B-633 | [P2, S] One Groups entry — **Implemented (R8-01; browser unverified)**. The sidebar has one Groups row, with a section bar for loot rules, council, splits and members. Storage is reached from Inventory. URLs and palette results are kept. | M7 | §11.2 | B-628, B-629, B-632 |
+| B-634 | [P2, S] Recorded wins per member — **Implemented (R8-03, #354; browser unverified)**. Loot rules lists every member with their last recorded win, wins in 4 and 12 weeks and wins by clause, plus what the log covers. Forgotten members share one row. No score or recommendation. | M7 | §11.11 | B-632 |
+| B-635 | [P2, S] Council profile readiness — **Implemented (R8-07, #353; browser unverified)**. The council page counts ready profiles, lists missing, expired and soon-expiring ones, and offers a request to copy. Names are left out unless ticked. Nothing is sent or stored. | M7 | §11.11 | B-632 |
 
 ## Security review follow-ups (B-026)
 

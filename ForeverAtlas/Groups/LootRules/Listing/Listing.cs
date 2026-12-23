@@ -9,11 +9,17 @@ namespace ForeverAtlas.Groups.LootRules.Listing;
 
 public record LootDecisionRow(LootDecision Decision, string? RaidLabel, string? Reason);
 public record LootWinRow(GroupMemberId MemberId, string Label, int Wins, int PlusOne);
+public record LootClauseWins(LootClause Clause, int Wins);
+public record LootFairnessRow(GroupMemberId? MemberId, string Label, LootDecision? LastWin, int WinsIn4Weeks, int WinsIn12Weeks,
+    LootClauseWins[] Clauses, int PlusOne);
+
+// Forgotten is one summary of every winner who is no longer a member. An empty log has no fairness at all.
+public record LootFairness(LootDecision First, LootDecision Last, int WithoutClause, LootFairnessRow[] Members, LootFairnessRow? Forgotten);
 
 [ReadModel]
 [LocalOperation(LocalAccess.DirectLoopback | LocalAccess.PrivateRead)]
 public record LootRulesPage(LootRulesVersion? ActiveRules, LootRulesVersion[] Versions, LootDecisionRow[] Awards,
-    GroupMemberRow[] Members, LootWinRow[] Wins)
+    GroupMemberRow[] Members, LootWinRow[] Wins, LootFairness? Fairness)
 {
     [NotAnExport("Private local UI, including member labels and decision notes.")]
     public static async Task<LootRulesPage> ForLootRules(Guid workspaceId, Guid raidId, GroupMembersStore members,
@@ -44,16 +50,39 @@ public record LootRulesPage(LootRulesVersion? ActiveRules, LootRulesVersion[] Ve
         var recentStart = now.AddDays(-28);
         var labels = members.ToDictionary(member => member.Id, member => member.Label);
         var weeklyStart = new DateTimeOffset(now.UtcDateTime.Date.AddDays(-((int)now.UtcDateTime.DayOfWeek + 6) % 7), TimeSpan.Zero);
-        var wins = awards.Where(decision => decision.Award.Date <= now).GroupBy(decision => decision.Award.Winner).Select(group => new LootWinRow(group.Key,
+        LootWinRow[] wins = [.. awards.Where(decision => decision.Award.Date <= now).GroupBy(decision => decision.Award.Winner).Select(group => new LootWinRow(group.Key,
             labels.GetValueOrDefault(group.Key, GroupMembersStore.ForgottenLabel), group.Count(decision => decision.Award.Date > recentStart), group.Count(decision =>
                 active is not null && decision.VersionId == active.Id && (active.Terms.Reset switch
                 {
                     LootReset.Weekly => decision.Award.Date >= weeklyStart,
                     LootReset.PerRaid => decision.RaidId == raid,
                     _ => false,
-                })))).Where(row => row.Wins > 0 || row.PlusOne > 0).OrderByDescending(row => row.Wins).ThenBy(row => row.Label, StringComparer.OrdinalIgnoreCase);
+                })))).Where(row => row.Wins > 0 || row.PlusOne > 0).OrderByDescending(row => row.Wins).ThenBy(row => row.Label, StringComparer.OrdinalIgnoreCase)];
         return new(active, book?.Versions ?? [],
-            [.. awards.Select(decision => AwardRow(decision, notes.GetValueOrDefault(decision.EditId)))], members, [.. wins]);
+            [.. awards.Select(decision => AwardRow(decision, notes.GetValueOrDefault(decision.EditId)))], members, wins,
+            FairnessOf([.. awards.Where(decision => decision.Award.Date <= now)], members, wins, now));
+    }
+
+    static LootFairness? FairnessOf(LootDecision[] newestFirst, GroupMemberRow[] members, LootWinRow[] counters, DateTimeOffset now)
+    {
+        if (newestFirst.Length == 0) return null;
+        var known = members.Select(member => member.Id).ToHashSet();
+        var plusOne = counters.ToLookup(row => row.MemberId, row => row.PlusOne);
+        var byWinner = newestFirst.ToLookup(decision => decision.Award.Winner);
+        var forgotten = byWinner.Where(group => !known.Contains(group.Key)).ToArray();
+        return new(newestFirst[^1], newestFirst[0], newestFirst.Count(decision => decision.Award.Clause == LootClause.Unspecified),
+            [.. members.Select(member => FairnessRow(member.Id, member.Label, [.. byWinner[member.Id]], plusOne[member.Id].Sum(), now))
+                .OrderBy(row => row.LastWin?.Award.Date).ThenBy(row => row.Label, StringComparer.OrdinalIgnoreCase)],
+            forgotten.Length == 0 ? null : FairnessRow(null, GroupMembersStore.ForgottenLabel,
+                [.. newestFirst.Where(decision => !known.Contains(decision.Award.Winner))], forgotten.Sum(group => plusOne[group.Key].Sum()), now));
+    }
+
+    static LootFairnessRow FairnessRow(GroupMemberId? member, string label, LootDecision[] newestFirst, int plusOne, DateTimeOffset now)
+    {
+        var within12Weeks = newestFirst.Where(decision => decision.Award.Date > now.AddDays(-84)).ToArray();
+        return new(member, label, newestFirst.FirstOrDefault(), within12Weeks.Count(decision => decision.Award.Date > now.AddDays(-28)), within12Weeks.Length,
+            [.. within12Weeks.GroupBy(decision => decision.Award.Clause).OrderBy(group => group.Key).Select(group => new LootClauseWins(group.Key, group.Count()))],
+            plusOne);
     }
 
     static LootDecisionRow AwardRow(LootDecision decision, PrivateLootNote? note) =>

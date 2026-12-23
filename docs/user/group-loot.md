@@ -33,11 +33,23 @@ A new version replaces the old one from the time it is agreed. Each award in the
 
 To bring in past awards, use **Import award history** with your own Gargul or RCLootCouncil SavedVariables file. Only awards whose winner matches one of your group members by Name-Realm are added, and you confirm after a preview.
 
+### Recorded wins
+
+The **Recorded wins** table has a row for every current member: last recorded win, wins in the last 4 and 12 weeks, and which clauses those 12-week wins used. Under MS+1 it also shows the counter. Members with no recorded win come first, then those whose last win is longest ago. That is a sort order, not advice about who should get the next item.
+
+The text above the table says which dates the log covers and how many awards have no loot rule. "None recorded" only means the log has no win for that member. Voided and future-dated awards do not count, and winners you have forgotten are added together in one row.
+
 ## Let members share their own profile
 
 A member who has their own Atlas can choose **Share loot profile** on the Progression page for their character. They tick what to include (identity, equipped items, gear targets, upgrade differences, a typed sim difference, recent wins, attendance, a validity date), preview the complete file, and send it to you themselves. Nothing is uploaded.
 
 Treat every value as self-reported. The council cannot verify it.
+
+## Check who still needs to send a profile (`/groups/council`)
+
+The top of the page shows how many members have a ready profile. Open the line to see who is missing one, whose has expired, and whose expires within 7 days. A profile that expires soon still counts as ready.
+
+**Copy request** copies a short message you can paste in your group chat. Atlas does not send it. The message has no names unless you tick the box, and the box is cleared when you reload the page.
 
 ## Look at one item together (`/groups/council`)
 
