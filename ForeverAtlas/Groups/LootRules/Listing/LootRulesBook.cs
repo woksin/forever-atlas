@@ -1,5 +1,6 @@
 using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Groups.LootRules.Agreeing;
+using ForeverAtlas.Groups.LootRules.Decisions.Classifying;
 using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
 using ForeverAtlas.Groups.LootRules.Decisions.Revising;
@@ -59,6 +60,18 @@ public record LootRulesBook(WorkspaceId Id, LootRulesVersion[] Versions, LootDec
     {
         Decisions = [.. current.Decisions.Select(decision => decision.Id == revised.Decision.Id ? revised.Decision : decision)],
     };
+
+    // The import already set the rules version, so a rule never changes which MS+1 counter an award belongs to.
+    public static LootRulesBook? Reduce(LootAwardsClassified classified, LootRulesBook? current)
+    {
+        if (current is null) return null;
+        var ids = classified.DecisionIds.ToHashSet();
+        return current with
+        {
+            Decisions = [.. current.Decisions.Select(decision => decision.Source is not null && ids.Contains(decision.Id)
+                ? decision with { Award = decision.Award with { Clause = classified.Clause } } : decision)],
+        };
+    }
 
     public static LootRulesBook? Reduce(LootDecisionVoided voided, LootRulesBook? current) => current is null ? null : current with
     {

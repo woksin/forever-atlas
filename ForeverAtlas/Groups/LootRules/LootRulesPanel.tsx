@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Button, Surface, TextArea } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
@@ -16,6 +16,7 @@ import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSele
 import { TradeWindowHintLabel } from '../TradeWindows/TradeWindowHintLabel';
 import { useTradeWindowHints } from '../TradeWindows/useTradeWindowHints';
 import { AgreeLootRules } from './Agreeing/Agreeing';
+import { ClassifyImportedAwards, type AwardSelection } from './Decisions/Classifying/ClassifyImportedAwards';
 import { AwardHistoryImport } from './Decisions/Importing/AwardHistoryImport';
 import { LootAwardSource } from './Decisions/Importing/LootAwardSource';
 import { RecordLootDecision } from './Decisions/Recording/Recording';
@@ -31,7 +32,7 @@ import type { LootRulesTerms } from './LootRulesTerms';
 import { RetireLootRules } from './Retiring/Retiring';
 import { UnreservedLoot } from './UnreservedLoot';
 import { formatLootRules } from './lootRulesCard';
-import { lootRulesText } from './lootRulesText';
+import { classifyAwardsText, lootRulesText } from './lootRulesText';
 import '../../Agenda/agenda.css';
 import '../groups.css';
 
@@ -188,6 +189,9 @@ const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
     </Surface>;
 };
 
+const awardTitle = ({ raidLabel, decision: { award, source } }: LootDecisionRow, text: Text, format: ReturnType<typeof useMessageFormat>, civilDate: Intl.DateTimeFormat) =>
+    `#${award.itemId} · ${raidLabel ?? (source != null ? text.unknownInstance : text.privateLabel)} · ${source != null ? civilDate.format(new Date(award.date)) : format.instant(award.date)}`;
+
 type DecisionCardProps = {
     row: LootDecisionRow;
     versions: LootRulesPage['versions'];
@@ -196,26 +200,32 @@ type DecisionCardProps = {
     civilDate: Intl.DateTimeFormat;
     member: (id: Guid) => string;
     disabled: boolean;
+    selection?: AwardSelection;
     revise: () => void;
     voidAward: () => void;
+    changeRule?: ReactNode;
 };
 
-const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled, revise, voidAward }: DecisionCardProps) => {
+const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled, selection, revise, voidAward, changeRule }: DecisionCardProps) => {
     const { decision } = row;
     const { award } = decision;
     const rules = versions.find(version => version.id.toString() === decision.versionId?.toString());
     const imported = decision.source != null;
-    const clause = imported ? format.fill(text.importedFrom, {
+    const importedFrom = imported && format.fill(text.importedFrom, {
         addon: decision.source === LootAwardSource.gargul ? 'Gargul' : 'RCLootCouncil Classic',
-    }) : clauses(text).find(option => option.value === award.clause)?.label;
+    });
+    const clause = [clauses(text).find(option => option.value === award.clause)?.label, importedFrom].filter(Boolean).join(' · ');
+    const name = awardTitle(row, text, format, civilDate);
+    const title = <strong>{name}</strong>;
     return <Surface className='agenda-panel'>
-        <strong>#{award.itemId} · {row.raidLabel ?? (imported ? text.unknownInstance : text.privateLabel)} · {imported ? civilDate.format(new Date(award.date)) : format.instant(award.date)}</strong>
+        {selection ? <label><input type='checkbox' aria-label={`${name} · ${member(award.winner)}`} checked={selection.checked} onChange={selection.toggle} /> {title}</label> : title}
         <div>{text.winner}: {member(award.winner)} · {text.clause}: {clause}</div>
         {!imported && <div>{text.candidates}: {award.candidates.map(member).join(', ')}</div>}
         {rules ? <div>{text.rulesVersion} {format.instant(rules.agreedAt)}</div> : imported && <div>{text.noAgreedRules}</div>}
         {row.reason && <div>{row.reason}</div>}
         {award.traded && <div>{text.traded}</div>}
         <div className='agenda-inline'>{!imported && <Button variant='outline' disabled={disabled} onClick={revise}>{text.revise}</Button>}
+            {changeRule}
             <Button variant='ghost' disabled={disabled} onClick={voidAward}>{text.void}</Button></div>
     </Surface>;
 };
@@ -240,6 +250,66 @@ const RulesCard = ({ terms, status, copy, languageChanged, editDisabled, edit }:
     </Surface>;
 };
 
+const isWithoutRule = ({ decision }: LootDecisionRow) => decision.source != null && decision.award.clause === LootClause.unspecified;
+const hasImportedRule = ({ decision }: LootDecisionRow) => decision.source != null && decision.award.clause !== LootClause.unspecified;
+
+type DecisionLogProps = {
+    workspaceId: Guid;
+    page: LootRulesPage;
+    member: (id: Guid) => string;
+    disabled: boolean;
+    item: string;
+    filterItem: (item: string) => void;
+    revise: (row: LootDecisionRow) => void;
+    voidAward: (row: LootDecisionRow) => void;
+    onClassified: () => void;
+};
+
+const DecisionLog = ({ workspaceId, page, member, disabled, item, filterItem, revise, voidAward, onClassified }: DecisionLogProps) => {
+    const text = useTranslation(lootRulesText);
+    const classifyText = useTranslation(classifyAwardsText);
+    const format = useMessageFormat();
+    const [withoutRule, setWithoutRule] = useState(false);
+    const [changing, setChanging] = useState<string>();
+    const [status, setStatus] = useState('');
+    const focusOn = useRef<string>(undefined);
+    const civilDate = new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' });
+    const awards = page.awards.filter(row => (!item || row.decision.award.itemId === Number(item)) && (!withoutRule || isWithoutRule(row)));
+    const countWithoutRule = page.awards.filter(isWithoutRule).length;
+    const describe = (row: LootDecisionRow) => `${awardTitle(row, text, format, civilDate)} · ${member(row.decision.award.winner)}`;
+    const closeChange = () => {
+        focusOn.current = changing;
+        setChanging(undefined);
+    };
+    const changeButton = (row: LootDecisionRow) => {
+        const id = row.decision.id.toString();
+        // The button is replaced by the form while the rule is changed, so it takes focus once when it comes back.
+        const takeFocus = (button: HTMLButtonElement | null) => {
+            if (!button || focusOn.current !== id) return;
+            focusOn.current = undefined;
+            button.focus();
+        };
+        return hasImportedRule(row) && <Button ref={takeFocus} variant='outline' disabled={disabled} aria-label={format.fill(classifyText.changeFor, { award: describe(row) })}
+            onClick={() => { setStatus(''); setChanging(id); }}>{classifyText.change}</Button>;
+    };
+    const card = (row: LootDecisionRow, selection?: AwardSelection, changeRule?: ReactNode) => <DecisionCard key={row.decision.id.toString()} row={row} versions={page.versions} text={text}
+        format={format} civilDate={civilDate} member={member} disabled={disabled} selection={selection} revise={() => revise(row)} voidAward={() => voidAward(row)} changeRule={changeRule} />;
+    const logRow = (row: LootDecisionRow) => row.decision.id.toString() === changing
+        ? <ClassifyImportedAwards key={changing} workspaceId={workspaceId} rows={[row]} clauseOptions={clauses(text)} card={card} describe={describe}
+            correction={{ from: row.decision.award.clause, cancel: closeChange }}
+            onClassified={() => { setStatus(classifyText.changed); closeChange(); onClassified(); }} />
+        : card(row, undefined, changeButton(row));
+    return <>
+        <LabeledTextInput label={text.itemFilter} inputMode='numeric' value={item} onChange={value => filterItem(value.replace(/\D/g, ''))} />
+        {(countWithoutRule > 0 || withoutRule) && <label><input type='checkbox' checked={withoutRule}
+            onChange={event => { setWithoutRule(event.target.checked); setChanging(undefined); setStatus(''); }} /> {format.fill(classifyText.filter, { count: countWithoutRule })}</label>}
+        <div role='status'>{status}</div>
+        {withoutRule ? <ClassifyImportedAwards workspaceId={workspaceId} rows={awards} clauseOptions={clauses(text)} card={card} onClassified={onClassified}
+            describe={describe} /> : awards.map(logRow)}
+        {awards.length === 0 && <p>{text.empty}</p>}
+    </>;
+};
+
 const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(lootRulesText);
     const format = useMessageFormat();
@@ -256,10 +326,8 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const [retire, setRetire] = RetireLootRules.use();
     const [voidAward, setVoid] = VoidLootDecision.use();
     const page = result.isReady && result.hasData ? result.data : undefined;
-    const awards = page?.awards.filter(row => !item || row.decision.award.itemId === Number(item)) ?? [];
     const member = (id: Guid) => page?.members.find(row => row.id.toString() === id.toString())?.label ?? text.forget;
     const time = (date: Date) => format.instant(new Date(date));
-    const civilDate = new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' });
     const run: Run = async action => {
         setBusy(true);
         setMessage('');
@@ -297,11 +365,9 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             <div><Button variant='solid' disabled={!!editing || page.versions.length === 0} onClick={() => setEditing('award')}>{text.newAward}</Button></div>
             {(editing === 'award' || typeof editing === 'object') && <AwardEditor workspaceId={workspaceId} page={page}
                 previous={typeof editing === 'object' ? editing : undefined} run={run} close={() => setEditing(undefined)} />}
-            <LabeledTextInput label={text.itemFilter} inputMode='numeric' value={item} onChange={value => setItem(value.replace(/\D/g, ''))} />
-            {awards.map(row => <DecisionCard key={row.decision.id.toString()} row={row} versions={page.versions} text={text}
-                format={format} civilDate={civilDate} member={member} disabled={!!editing} revise={() => setEditing(row)}
-                voidAward={() => { setVoid({ workspaceId, decisionId: row.decision.id }); void run(() => voidAward.execute()); }} />)}
-            {awards.length === 0 && <p>{text.empty}</p>}
+            <DecisionLog workspaceId={workspaceId} page={page} member={member} disabled={!!editing} item={item} filterItem={setItem} revise={setEditing}
+                voidAward={row => { setVoid({ workspaceId, decisionId: row.decision.id }); void run(() => voidAward.execute()); }}
+                onClassified={() => { void refresh(request); }} />
         </fieldset>
     </>}</PrivatePageQueryState>;
 };

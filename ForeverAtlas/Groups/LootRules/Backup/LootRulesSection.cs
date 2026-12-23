@@ -7,6 +7,7 @@ using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.LootAddons;
 using ForeverAtlas.Groups.LootRules.Agreeing;
+using ForeverAtlas.Groups.LootRules.Decisions.Classifying;
 using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
 using ForeverAtlas.Groups.LootRules.Listing;
@@ -83,14 +84,15 @@ internal record LootRulesBackup(LootRulesVersion[] Versions, LootAwardBackup[] A
         if (row is not { Id.Value: var id, RaidId.Value: var raid, Award: { } award } || id == Guid.Empty || raid == Guid.Empty) return false;
         var rules = book.InForce(award.Date);
         return row.Source is { } source
-            ? ValidImportedAward(row, award, source, rules?.Id)
+            ? ValidImportedAward(row, award, source, rules)
             : row.Instance is null && award.Valid() && rules is not null && row.VersionId == rules.Id && rules.Terms.Applies(award.ItemId, award.Clause);
     }
 
-    static bool ValidImportedAward(LootAwardBackup row, LootAward award, LootAwardSource source, LootRulesVersionId? version) =>
+    static bool ValidImportedAward(LootAwardBackup row, LootAward award, LootAwardSource source, LootRulesVersion? rules) =>
         Enum.IsDefined(source) && LootAddonEntry.KnownInstance(row.Instance) == row.Instance &&
-        (row.VersionId is null || row.VersionId == version) && ValidImportedWinner(award) && ValidCivilDate(award.Date) &&
-        award is { ItemId: > 0, Candidates.Length: 0, Clause: LootClause.Unspecified, Traded: false };
+        (row.VersionId is null || row.VersionId == rules?.Id) && ValidImportedWinner(award) && ValidCivilDate(award.Date) &&
+        award is { ItemId: > 0, Candidates.Length: 0, Traded: false } &&
+        (award.Clause == LootClause.Unspecified || rules?.Terms.Applies(award.ItemId, award.Clause) is true);
 
     static bool ValidImportedWinner(LootAward award) => award.Winner is { Value: var id } && id != Guid.Empty;
     static bool ValidCivilDate(DateTimeOffset date) => date.Offset == TimeSpan.Zero && date.TimeOfDay == TimeSpan.Zero;
@@ -119,6 +121,9 @@ internal record LootRulesBackup(LootRulesVersion[] Versions, LootAwardBackup[] A
             row.VersionId is { } version ? Version(version) : null, Raid(row), row.Award.ItemId,
             DateOnly.FromDateTime(row.Award.Date.UtcDateTime), Member(row.Award.Winner), row.Source!.Value, row.Instance)).ToArray();
         if (imported.Length > 0) yield return new(workspace, new LootDecisionsImported(workspace, imported));
+        // The import carries no loot rule, so the rules set afterwards follow it.
+        foreach (var classified in Awards.Where(row => row.Source is not null && row.Award.Clause != LootClause.Unspecified).GroupBy(row => row.Award.Clause))
+            yield return new(workspace, new LootAwardsClassified(workspace, [.. classified.Select(Decision)], classified.Key));
     }
 }
 
