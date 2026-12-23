@@ -8,6 +8,7 @@ import { TrainingNeedsForCharacter } from './Needs';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { CatalogNotice, Notes, Panel, copperOrUnknown, label, stateColor, useProgressionLabels } from '../../progressionShared';
 import { progressionText } from '../../progressionText';
 import { trainingText } from '../trainingText';
@@ -17,6 +18,7 @@ const severities = { success: 'success', error: 'danger', warning: 'warn', info:
 
 /** Trainer and riding needs of one character. */
 export const TrainingTab = ({ characterId }: { characterId: Guid }) => {
+    const { locale } = useMessageFormat();
     const { tab: text } = useTranslation(trainingText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
@@ -33,9 +35,9 @@ export const TrainingTab = ({ characterId }: { characterId: Guid }) => {
                     <Panel title={text.title}>
                         <p className='training-body training-muted'>
                             {fillTemplate(text.money, {
-                                money: copperOrUnknown(data.observedCopper, text.notObservedMoney),
-                                when: data.copperObservedAt ? fillTemplate(text.moneyWhen, { when: formatRelative(data.copperObservedAt) }) : '',
-                                cost: copperOrUnknown(data.availableKnownCostCopper, shared.unknown),
+                                money: copperOrUnknown(data.observedCopper, text.notObservedMoney, locale),
+                                when: data.copperObservedAt ? fillTemplate(text.moneyWhen, { when: formatRelative(data.copperObservedAt, undefined, locale) }) : '',
+                                cost: copperOrUnknown(data.availableKnownCostCopper, shared.unknown, locale),
                                 unknownCost: data.availableWithUnknownCost > 0 ? fillTemplate(text.unknownCost, { count: data.availableWithUnknownCost }) : '',
                             })}
                         </p>
@@ -52,8 +54,8 @@ export const TrainingTab = ({ characterId }: { characterId: Guid }) => {
                                                 <td>{label(labels.trainingKinds, need.kind, shared.unknown)}</td>
                                                 <td>{need.requiredLevel}{need.levelsAway != null ? fillTemplate(text.levelsAway, { count: need.levelsAway }) : ''}</td>
                                                 <td>
-                                                    {copperOrUnknown(need.costCopper, text.costUnknown)}
-                                                    {need.affordable === false && <div className='training-caption training-error'>{fillTemplate(text.shortBy, { amount: copperOrUnknown(need.shortfallCopper, shared.unknown) })}</div>}
+                                                    {copperOrUnknown(need.costCopper, text.costUnknown, locale)}
+                                                    {need.affordable === false && <div className='training-caption training-error'>{fillTemplate(text.shortBy, { amount: copperOrUnknown(need.shortfallCopper, shared.unknown, locale) })}</div>}
                                                 </td>
                                                 <td>
                                                     <Tag severity={severities[stateColor(need.state, 1, -1)]} value={label(labels.trainingStates, need.state, shared.unknown)} />

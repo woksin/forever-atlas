@@ -27,7 +27,7 @@ const scenarioLine = ({ source, sourceUrl, entriesPerHour, entriesPerDay }: CapE
 const slotRange = ({ earliestSlotAt, latestSlotAt, evaluatedAt }: CapEstimate) => {
     if (!earliestSlotAt || !latestSlotAt) return 'unknown without a recent dated log';
     const iso = (value: Date | string) => new Date(value) <= new Date(evaluatedAt) ? 'now' : at(value);
-    return formatRange(iso(earliestSlotAt), iso(latestSlotAt));
+    return formatRange(iso(earliestSlotAt), iso(latestSlotAt), 'en');
 };
 
 const instanceCapLines = (activity: Activity): string[] => {

@@ -28,7 +28,7 @@ export const TransferButton = withViewModel<TransferButtonViewModel, { workspace
 
     return (
         <>
-            <Button size='small' variant='ghost' aria-label={format.fill(text.lineAria, { action: isTransfer ? text.notTransfer : text.internal, line: `${formatInstant(line.at)}${line.description ? `, ${line.description}` : ''}` })} disabled={transfer.feedback.busy} onClick={() => transfer.toggle(isTransfer, mark, unmark, workspaceId, line, text.failed)}>{isTransfer ? text.notTransfer : text.internal}</Button>
+            <Button size='small' variant='ghost' aria-label={format.fill(text.lineAria, { action: isTransfer ? text.notTransfer : text.internal, line: `${formatInstant(line.at, undefined, format.locale)}${line.description ? `, ${line.description}` : ''}` })} disabled={transfer.feedback.busy} onClick={() => transfer.toggle(isTransfer, mark, unmark, workspaceId, line, text.failed)}>{isTransfer ? text.notTransfer : text.internal}</Button>
             {error && <div role='alert' className='ledger-caption ledger-caption--error'>{error}</div>}
         </>
     );

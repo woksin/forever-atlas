@@ -17,5 +17,5 @@ export const observedDurability = (slots: readonly EquippedSlot[]): SlotDurabili
 export const lowestDurability = (durability: readonly SlotDurability[]): number | undefined =>
     durability.reduce<number | undefined>((lowest, { percent }) => lowest === undefined ? percent : Math.min(lowest, percent), undefined);
 
-export const formatDurability = (percent: number, locale?: string): string =>
+export const formatDurability = (percent: number, locale: string | undefined): string =>
     `${percent.toLocaleString(locale, { maximumFractionDigits: 2 })}%`;

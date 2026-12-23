@@ -6,11 +6,11 @@ import { designText } from './designText.ts';
 import { isOlderThanLimit } from './evidence.ts';
 
 /** Presentation only: formats a copper amount as gold/silver/copper. Summation happens server-side. */
-export const formatCopper = (copper: number, locale = 'en-US'): string => {
+export const formatCopper = (copper: number, locale: string | undefined): string => {
     const gold = Math.floor(copper / 10000);
     const silver = Math.floor((copper % 10000) / 100);
     const rest = copper % 100;
-    return `${new Intl.NumberFormat(locale).format(gold)}g ${silver}s ${rest}c`;
+    return `${new Intl.NumberFormat(locale ?? 'en-US').format(gold)}g ${silver}s ${rest}c`;
 };
 
 const relativeUnits = [
@@ -20,7 +20,8 @@ const relativeUnits = [
 ] as const;
 
 /** Relative time such as "3d ago"; "just now" below a minute. */
-export const formatRelative = (value: Date | string | undefined, now: Date = new Date(), locale = 'en'): string => {
+export const formatRelative = (value: Date | string | undefined, now: Date = new Date(), activeLocale: string | undefined): string => {
+    const locale = activeLocale ?? 'en';
     const { time } = designText.forLocale(locale);
     if (!value) return time.never;
     const seconds = Math.max(0, Math.floor((now.getTime() - new Date(value).getTime()) / 1000));

@@ -77,7 +77,7 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
     const { tab: text } = useTranslation(levelingText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
-    const { number } = useMessageFormat();
+    const { locale, number } = useMessageFormat();
     const [result, perform] = LevelingRouteForCharacter.use({ characterId });
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
     const [skip] = SkipLevelingStep.use();
@@ -115,7 +115,7 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
                     <Panel title={text.nextSteps} action={
                         <div className='leveling-tab__row'>
                             <span className='progression-text progression-text--small progression-muted'>
-                                {fillTemplate(text.questsObserved, { level: data.level != null ? fillTemplate(text.level, { level: data.level }) : text.levelUnknown, when: data.questsObservedAt ? formatRelative(data.questsObservedAt) : text.never })}
+                                {fillTemplate(text.questsObserved, { level: data.level != null ? fillTemplate(text.level, { level: data.level }) : text.levelUnknown, when: data.questsObservedAt ? formatRelative(data.questsObservedAt, undefined, locale) : text.never })}
                             </span>
                             <CompletenessChip completeness={data.questCompleteness} />
                         </div>
@@ -139,7 +139,7 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
                                 </div>
                                 <p className='progression-text progression-text--small'>{step.why.join(' ')}</p>
                                 <p className='progression-text progression-text--small progression-muted'>
-                                    {step.minutes != null ? fillTemplate(text.minutes, { minutes: step.minutes }) : text.durationUnknown} · {step.experience != null ? fillTemplate(text.experience, { xp: step.experience }) : text.experienceUnknown} · {fillTemplate(text.reward, { reward: copperOrUnknown(step.rewardCopper, shared.unknown) })}
+                                    {step.minutes != null ? fillTemplate(text.minutes, { minutes: step.minutes }) : text.durationUnknown} · {step.experience != null ? fillTemplate(text.experience, { xp: step.experience }) : text.experienceUnknown} · {fillTemplate(text.reward, { reward: copperOrUnknown(step.rewardCopper, shared.unknown, locale) })}
                                     {step.experiencePerMinute != null ? fillTemplate(text.pace, { xp: number(Number(step.experiencePerMinute), 0) }) : ''}
                                 </p>
                                 <span className='progression-caption'>{step.confidenceReason} {step.completionSignal}</span>

@@ -11,6 +11,7 @@ import { freshnessOf } from '../../../Characters/Hub/freshness';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
+import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { foreverText } from '../foreverText';
 import { CharacterForeverProgression, ForeverProgressionForCharacter } from './Observing';
 import './ForeverProgressionPanel.css';
@@ -26,6 +27,7 @@ interface ReadingProps {
 }
 
 const Reading = ({ title, origin, reading, children }: ReadingProps) => {
+    const { locale } = useMessageFormat();
     const { reading: text } = useTranslation(foreverText);
     const observedAt = reading?.observedAt;
     return (
@@ -36,7 +38,7 @@ const Reading = ({ title, origin, reading, children }: ReadingProps) => {
             </div>
             {reading ? <>
                 {children}
-                <span className='forever-reading__caption'>{fillTemplate(text.line, { source: origin?.source?.toString() ?? text.unknownSource, when: observedAt ? formatRelative(observedAt) : text.captureUnknown, partial: text.partial })}</span>
+                <span className='forever-reading__caption'>{fillTemplate(text.line, { source: origin?.source?.toString() ?? text.unknownSource, when: observedAt ? formatRelative(observedAt, undefined, locale) : text.captureUnknown, partial: text.partial })}</span>
             </> : <p className='forever-reading__text forever-reading__muted'>{text.notObserved}</p>}
         </div>
     );

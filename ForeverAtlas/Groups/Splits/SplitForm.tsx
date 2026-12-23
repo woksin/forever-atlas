@@ -6,6 +6,7 @@ import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directo
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { SessionsInWorkspace } from '../../Farming/Sessions/Journal/Journal';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { StartGroupSplit } from './Starting/Starting';
 import { splitText } from './splitText';
 import '../../Agenda/agenda.css';
@@ -13,6 +14,7 @@ import type { RunSplitCommand } from './splitScreenTypes';
 
 export const SplitForm = ({ workspaceId, run, onStarted }: { workspaceId: Guid; run: RunSplitCommand; onStarted: (id: Guid) => void }) => {
     const text = useTranslation(splitText);
+    const format = useMessageFormat();
     const [characters] = CharactersInWorkspace.use({ workspaceId });
     const [sessions] = SessionsInWorkspace.use({ workspaceId });
     const [character, setCharacter] = useState('');
@@ -32,7 +34,7 @@ export const SplitForm = ({ workspaceId, run, onStarted }: { workspaceId: Guid; 
             <LabeledTextInput label={text.seats} value={seats} onChange={setSeats} inputMode='numeric' />
             <LabeledDropdown label={text.farm} value={farm} onChange={setFarm} disabled={!character} options={[
                 { value: '', label: text.noFarm }, ...sessions.data.filter(row => !row.isSample && String(row.characterId) === character)
-                    .map(row => ({ value: String(row.id), label: `${new Date(row.startedAt).toLocaleString()} · ${row.routeName ?? text.farmSession}` }))
+                    .map(row => ({ value: String(row.id), label: `${format.dateTime(row.startedAt)} · ${row.routeName ?? text.farmSession}` }))
             ]} />
             <Button disabled={!character || !instance.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d+$/.test(seats) || Number(seats) < 2 || Number(seats) > 40}
                 onClick={() => run(async () => {

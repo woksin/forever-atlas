@@ -15,6 +15,7 @@ import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { CatalogNotice, Panel, RunError, label, stateColor, useProgressionLabels, useRunner } from '../progressionShared';
 import { CommandRunViewModel } from '../CommandRunViewModel';
 import { progressionText } from '../progressionText';
@@ -25,6 +26,7 @@ const severities = { success: 'success', error: 'danger', warning: 'warn', info:
 
 /** Quest journal and attunement chains of one character, with observed and manual state kept apart. */
 export const QuestsTab = withViewModel<CommandRunViewModel, { characterId: Guid }>(CommandRunViewModel, ({ viewModel, props: { characterId } }) => {
+    const { locale } = useMessageFormat();
     const { tab: text } = useTranslation(questsText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
@@ -71,7 +73,7 @@ export const QuestsTab = withViewModel<CommandRunViewModel, { characterId: Guid 
             <QuestObservations characterId={characterId} />
             <Panel title={text.journal} action={
                 <div className='quests-row'>
-                    <span className='quests-muted'>{fillTemplate(text.observedAt, { when: log.data?.observedAt ? formatRelative(log.data.observedAt) : text.never })}</span>
+                    <span className='quests-muted'>{fillTemplate(text.observedAt, { when: log.data?.observedAt ? formatRelative(log.data.observedAt, undefined, locale) : text.never })}</span>
                     <CompletenessChip completeness={log.data?.completeness} />
                 </div>
             }>
@@ -91,7 +93,7 @@ export const QuestsTab = withViewModel<CommandRunViewModel, { characterId: Guid 
                                         <td>{entry.minLevel ?? text.unknown}</td>
                                         <td>
                                             <Tag severity={entry.countsAsComplete ? 'success' : 'secondary'} value={label(labels.questEvidences, entry.evidence, shared.unknown)} />
-                                            {entry.manuallyMarked && Number(entry.evidence) !== 4 && <Tag className='quests-tag-gap' severity='secondary' value={entry.markedAt ? fillTemplate(text.alsoMarkedAt, { when: formatRelative(entry.markedAt) }) : text.alsoMarked} />}
+                                            {entry.manuallyMarked && Number(entry.evidence) !== 4 && <Tag className='quests-tag-gap' severity='secondary' value={entry.markedAt ? fillTemplate(text.alsoMarkedAt, { when: formatRelative(entry.markedAt, undefined, locale) }) : text.alsoMarked} />}
                                             {entry.conflict && <Tag className='quests-tag-gap' severity='warn' value={text.conflict} />}
                                         </td>
                                         <td>

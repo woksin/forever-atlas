@@ -32,7 +32,7 @@ export const formatPercent = (percent: number | undefined | null, locale = 'en-U
     return `${rounded > 0 ? '+' : rounded < 0 ? '−' : ''}${new Intl.NumberFormat(locale, { minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false }).format(Math.abs(rounded))}%`;
 };
 
-export const formatDateTime = (value: Date | string | undefined, locale?: string, never = 'Never'): string =>
+export const formatDateTime = (value: Date | string | undefined, locale: string | undefined, never = 'Never'): string =>
     value ? new Date(value).toLocaleString(locale, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : never;
 
 const categoryLabels: Record<string, string> = {

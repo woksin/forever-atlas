@@ -54,16 +54,16 @@ export const stateColor = (value: unknown, good: number, bad: number): ChipColor
 export const stateSeverity = (value: unknown, good: number, bad: number): TagSeverity =>
     Number(value) === good ? 'success' : Number(value) === bad ? 'danger' : 'secondary';
 
-export const copperOrUnknown = (copper: number | undefined | null, unknown = 'Unknown'): string =>
-    copper === undefined || copper === null ? unknown : formatCopper(Number(copper));
+export const copperOrUnknown = (copper: number | undefined | null, unknown = 'Unknown', locale: string | undefined): string =>
+    copper === undefined || copper === null ? unknown : formatCopper(Number(copper), locale);
 
-export const minutesRange = (low: number | undefined | null, high: number | undefined | null, text: ProgressionText['common']): string => {
+export const minutesRange = (low: number | undefined | null, high: number | undefined | null, text: ProgressionText['common'], locale: string | undefined): string => {
     if (low == null && high == null) return text.timeUnknown;
-    if (low != null && high != null && low !== high) return fillTemplate(text.minutesRange, { range: formatRange(String(low), String(high)) });
+    if (low != null && high != null && low !== high) return fillTemplate(text.minutesRange, { range: formatRange(String(low), String(high), locale) });
     return fillTemplate(text.minutesSingle, { minutes: low ?? high ?? 0 });
 };
 
-export const formatInstant = (value: Date | string, timeZone?: string | null, locale?: string): string => {
+export const formatInstant = (value: Date | string, timeZone: string | null | undefined, locale: string | undefined): string => {
     const date = new Date(value);
     try {
         return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: timeZone ?? undefined, timeZoneName: 'short' }).format(date);

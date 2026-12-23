@@ -18,6 +18,7 @@ import { ScaleAssignmentViewModel } from './ScaleAssignmentViewModel';
 import { GearUpgradesForCharacter } from './Comparing';
 import { GearSetsForCharacter } from '../../GearSets/Listing/Listing';
 import { fillTemplate } from '../../../../Localization/fillTemplate';
+import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { gearText, GearText } from '../../gearText';
 import '../../Gear.css';
 
@@ -30,10 +31,10 @@ type Evidence = Slot['equipmentEvidence'];
 export const itemLabel = (item: Candidate['item'], fallback = 'Item {id}'): string => item.name ?? fillTemplate(fallback, { id: item.itemId });
 export const scoreLabel = (score: number | null | undefined, unknown = 'Unknown'): string => score == null ? unknown : String(score);
 
-const evidenceLabel = (evidence: Evidence, text: GearText['advisor']): string => {
+const evidenceLabel = (evidence: Evidence, text: GearText['advisor'], locale: string | undefined): string => {
     if (!evidence.observedAt) return fillTemplate(text.evidenceUnknown, { source: evidence.source });
     const partial = evidence.completeness === SectionCompleteness.partial ? text.partial : '';
-    return `${evidence.source}${partial} · ${evidence.freshness === 'stale' ? text.stale : ''}${formatRelative(evidence.observedAt)}`;
+    return `${evidence.source}${partial} · ${evidence.freshness === 'stale' ? text.stale : ''}${formatRelative(evidence.observedAt, undefined, locale)}`;
 };
 
 /** Names of this character's gear sets by item id. */
@@ -41,6 +42,7 @@ type SetNames = Map<number, string[]>;
 const inSets = (sets: SetNames, itemId: number, text: GearText['advisor']): string => sets.has(itemId) ? fillTemplate(text.inSet, { names: sets.get(itemId)!.join(', ') }) : '';
 
 const CandidateRow = ({ candidate, sets }: { candidate: Candidate; sets: SetNames }) => {
+    const { locale } = useMessageFormat();
     const { advisor } = useTranslation(gearText);
     return (
     <li className='gear-candidate'>
@@ -50,13 +52,14 @@ const CandidateRow = ({ candidate, sets }: { candidate: Candidate; sets: SetName
             {candidate.mayBeSoulbound && advisor.soulbound}
         </span>
         <div className='gear-muted gear-caption'>
-            {evidenceLabel(candidate.holdingEvidence, advisor)} · {evidenceLabel(candidate.item.statsEvidence, advisor)}
+            {evidenceLabel(candidate.holdingEvidence, advisor, locale)} · {evidenceLabel(candidate.item.statsEvidence, advisor, locale)}
         </div>
     </li>
     );
 };
 
 const SlotComparison = ({ slot, sets }: { slot: Slot; sets: SetNames }) => {
+    const { locale } = useMessageFormat();
     const { advisor } = useTranslation(gearText);
     return (
     <Surface as='section' className='gear-card gear-card--compact'>
@@ -65,7 +68,7 @@ const SlotComparison = ({ slot, sets }: { slot: Slot; sets: SetNames }) => {
             {fillTemplate(advisor.equippedLine, { item: slot.equipped ? `${itemLabel(slot.equipped, advisor.itemFallback)}${inSets(sets, slot.equipped.itemId, advisor)}` : slot.observedEmpty ? advisor.observedEmpty : advisor.equippedUnknown, score: scoreLabel(slot.equippedScore, advisor.unknown) })}
         </p>
         <span className='gear-muted gear-caption'>
-            {evidenceLabel(slot.equipmentEvidence, advisor)}{slot.equipped && ` · ${evidenceLabel(slot.equipped.statsEvidence, advisor)}`}
+            {evidenceLabel(slot.equipmentEvidence, advisor, locale)}{slot.equipped && ` · ${evidenceLabel(slot.equipped.statsEvidence, advisor, locale)}`}
         </span>
         {slot.candidates.length > 0 ? (
             <ul className='gear-list'>

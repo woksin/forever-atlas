@@ -25,7 +25,7 @@ const holdings = (character: DataStorePreviewCharacter, text: DataStoreText, for
     character.bankStacks != null && format.fill(text.bank, { count: character.bankStacks }),
     character.mailStacks != null && format.fill(text.mail, { count: character.mailStacks }),
     character.auctionListings != null && format.fill(text.auctions, { count: character.auctionListings }),
-    character.money != null && formatCopper(Number(character.money)),
+    character.money != null && formatCopper(Number(character.money), format.locale),
     character.currencies != null && format.fill(text.currencies, { count: character.currencies }),
 ].filter(Boolean).join(' · ');
 

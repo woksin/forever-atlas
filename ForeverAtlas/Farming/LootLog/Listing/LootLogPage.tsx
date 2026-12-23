@@ -47,7 +47,7 @@ const Window = ({ row, names }: { row: LootWindow; names: ItemNames }) => {
     const { observation, provenance } = row;
     return (
         <Surface as='article' className='loot-log-page__window'>
-            <p className='loot-log-page__window-title'>{formatDateTime(observation.observedAt, preferences.timeFormat)} · {lootMapLabel(whereToGet, observation.mapId)}</p>
+            <p className='loot-log-page__window-title'>{formatDateTime(observation.observedAt, preferences.timeFormat, locale)} · {lootMapLabel(whereToGet, observation.mapId)}</p>
             <span className='loot-log-page__caption'>
                 {fillTemplate(lootLog.provenance, { version: provenance.addonVersion.toString(), build: provenance.gameBuild.toString() })}
                 {!observation.isRateSample && lootLog.incomplete}

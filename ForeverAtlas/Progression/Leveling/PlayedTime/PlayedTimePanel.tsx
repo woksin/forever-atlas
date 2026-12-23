@@ -137,8 +137,8 @@ export const PlayedTimePanel = ({ workspaceId, characterId }: { workspaceId: Gui
                                     {formatPlayed(row.levelPlayedSeconds, text)}
                                     {row.levelPlayedSeconds != null && row.playedAtLevel != null && row.playedAtLevel !== row.level && fillTemplate(text.atLevel, { level: row.playedAtLevel })}
                                 </td>
-                                <td>{row.playedObservedAt ? formatRelative(row.playedObservedAt) : text.never}</td>
-                                <td>{row.lastLoginAt ? formatRelative(row.lastLoginAt) : text.unknown}</td>
+                                <td>{row.playedObservedAt ? formatRelative(row.playedObservedAt, undefined, locale) : text.never}</td>
+                                <td>{row.lastLoginAt ? formatRelative(row.lastLoginAt, undefined, locale) : text.unknown}</td>
                                 <td>
                                     <div className='progression-row'>
                                         {pace(row, text, locale)}

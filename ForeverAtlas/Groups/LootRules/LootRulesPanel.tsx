@@ -3,6 +3,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Button, Surface, TextArea } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
 import { refusalMessages, type CommandOutcome } from '../../Design/Commands/commandFeedback';
+import { AtlasLink } from '../../Design/AtlasLink';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { QueryState } from '../../Design/QueryState';
@@ -112,8 +113,10 @@ const RuleEditor = ({ workspaceId, page, run, close }: { workspaceId: Guid; page
         </>}
         {draft.template === LootTemplate.priorityList && <label>{text.priorities}<TextArea value={priorities} onChange={setPriorities} rows={4} />
             <small>{text.prioritiesHelp}</small></label>}
-        <MemberPick legend={text.agreement} members={page.members} selected={agreedBy} change={id => setAgreed(toggle(agreedBy, id))} />
-        <div className='agenda-inline'><Button variant='solid' onClick={() => void save()}>{text.agree}</Button><Button variant='ghost' onClick={close}>{text.cancel}</Button></div>
+        {page.members.length > 0
+            ? <MemberPick legend={text.agreement} members={page.members} selected={agreedBy} change={id => setAgreed(toggle(agreedBy, id))} />
+            : <p>{text.noMembers} <AtlasLink to='/groups/members'>{text.addMembers}</AtlasLink></p>}
+        <div className='agenda-inline'><Button variant='solid' disabled={agreedBy.length === 0} onClick={() => void save()}>{text.agree}</Button><Button variant='ghost' onClick={close}>{text.cancel}</Button></div>
     </Surface>;
 };
 

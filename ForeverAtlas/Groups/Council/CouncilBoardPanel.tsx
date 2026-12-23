@@ -163,6 +163,7 @@ const ItemBoard = ({ board, workspaceId, refresh, changeToken }: {
 
 const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(councilText);
+    const format = useMessageFormat();
     const [itemText, setItemText] = useState('');
     const [itemId, setItem] = useState(0);
     const [raid, setRaid] = useState(defaultRaid);
@@ -226,7 +227,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             </li>)}</ul>
             {board.profiles.length > 0 && <div><Button variant='outline' disabled={busy} onClick={() => setPending('all')}>{text.forgetAll}</Button></div>}
         </Surface>
-        <Dialog title={text.confirmForget} visible={pending !== undefined} buttons={DialogButtons.OkCancel} cancelLabel={text.cancel}
+        <Dialog title={text.confirmForget} visible={pending !== undefined} buttons={DialogButtons.OkCancel} okLabel={text.forgetConfirm} cancelLabel={text.cancel}
             initialFocus={DialogInitialFocus.Cancel} isBusy={busy} dismissable={!busy} onClose={() => { if (!busy) setPending(undefined); }}
             onCancel={() => { setPending(undefined); return !busy; }} onConfirm={async () => { const done = await remove(); if (done) setPending(undefined); return done; }} children={null} />
         <form className='groups-actions' onSubmit={event => {
@@ -241,7 +242,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         {invalidItem && <p role='alert'>{text.invalidItem}</p>}
         {board.rules?.reset === LootReset.perRaid && board.raids.length > 0 && <LabeledDropdown label={text.raid} value={raid.toString()} className='agenda-start' width='240px'
             onChange={value => setRaid(Guid.parse(value))} options={[{ value: defaultRaid.toString(), label: text.latest },
-                ...board.raids.map(row => ({ value: row.id.toString(), label: new Date(row.lastAward).toLocaleString() }))]} />}
+                ...board.raids.map(row => ({ value: row.id.toString(), label: format.dateTime(row.lastAward) }))]} />}
         {itemId !== 0 && board.itemId === itemId && <ItemBoard key={itemId} board={board} workspaceId={workspaceId} refresh={refresh} changeToken={changeToken} />}
     </>}</PrivatePageQueryState>;
 };

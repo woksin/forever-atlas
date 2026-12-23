@@ -19,7 +19,7 @@ import '../Scorecard/ScorecardPanel.css';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
 
-const signed = (value: number) => `${value < 0 ? '−' : value > 0 ? '+' : ''}${Math.abs(value).toLocaleString()}`;
+const signed = (value: number, locale: string) => `${value < 0 ? '−' : value > 0 ? '+' : ''}${Math.abs(value).toLocaleString(locale)}`;
 
 /** Observed changes of each character between two dates. Every figure and its observation time come from the server. */
 export const GainsPanel = ({ workspaceId, timeZone, now }: { workspaceId: Guid; timeZone: string; now: Date }) => {
@@ -31,6 +31,7 @@ export const GainsPanel = ({ workspaceId, timeZone, now }: { workspaceId: Guid; 
     const valid = isDate(from) && isDate(to) && from < to;
     const [result] = GainsBetweenDates.use({ workspaceId, fromDate: valid ? from : '', toDate: valid ? to : '', timeZoneId: timeZone });
     const characters = valid ? result.data ?? [] : [];
+    const formatCopper = (value: number) => formatSignedCopper(value, false, locale);
 
     const figure = (point: number | undefined | null, at: Date | undefined | null, format: (value: number) => string) =>
         at === undefined || at === null || point === undefined || point === null ? text.notObserved : format(point);
@@ -43,7 +44,7 @@ export const GainsPanel = ({ workspaceId, timeZone, now }: { workspaceId: Guid; 
                 <th scope='row'>{label}</th>
                 <td>{figure(value.from, value.fromAt, format)}</td>
                 <td>{figure(value.to, value.toAt, format)}</td>
-                <td>{change(value, change => (format === formatCopper ? formatSignedCopper(change, true, locale) : signed(change)))}</td>
+                <td>{change(value, change => (format === formatCopper ? formatSignedCopper(change, true, locale) : signed(change, locale)))}</td>
             </tr>
         );
         const section = (label: string, rows: { label: string; value: ObservedChange }[]) => rows.length === 0
@@ -79,7 +80,7 @@ export const GainsPanel = ({ workspaceId, timeZone, now }: { workspaceId: Guid; 
                                         <td colSpan={2} />
                                         <td>{faction.fromValue === undefined && faction.fromStanding === undefined || faction.toStanding === undefined && faction.toValue === undefined
                                             ? text.notObserved
-                                            : faction.change === undefined || faction.change === null ? text.noChange : signed(faction.change)}</td>
+                                            : faction.change === undefined || faction.change === null ? text.noChange : signed(faction.change, locale)}</td>
                                     </tr>))}
                         {section(text.professions, character.professions.map(profession => ({
                             label: fillTemplate(text.professionSkill, { name: profession.name }), value: profession.skill,
@@ -113,5 +114,3 @@ export const GainsPanel = ({ workspaceId, timeZone, now }: { workspaceId: Guid; 
         </Panel>
     );
 };
-
-const formatCopper = (value: number) => formatSignedCopper(value);

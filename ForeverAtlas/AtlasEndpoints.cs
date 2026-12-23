@@ -20,6 +20,6 @@ internal static class AtlasEndpoints
         app.MapControllers();
         app.MapDefaultEndpoints();
         app.MapPairing();
-        app.MapFallbackToFile("/index.html").WithMetadata(new PairingShell());
+        app.MapFallbackToFile("/index.html", ShellCaching.Options).WithMetadata(new PairingShell());
     }
 }

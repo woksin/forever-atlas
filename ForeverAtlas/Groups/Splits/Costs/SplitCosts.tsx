@@ -32,7 +32,7 @@ export const SplitCosts = ({ details, ids, run, expired }: SplitSectionProps & {
     return <Surface className='split-card'>
         <h2 className='agenda-heading'>{text.costs}</h2>
         {expired.length > 0 && <ul className='split-list'>{expired.map(row => <li className='split-row' key={String(row.auctionId)}>
-            <span>{format.fill(text.expired, { item: row.itemId, time: new Date(row.observedAt).toLocaleString(),
+            <span>{format.fill(text.expired, { item: row.itemId, time: format.dateTime(row.observedAt),
                 deposit: row.depositCopper ? amountText(row.depositCopper) : text.depositUnknown })}</span>
             <Button variant='outline' onClick={() => {
                 setKind(SplitCostKind.lostDeposit); setCostId(row.auctionId); setAmount(row.depositCopper ? String(row.depositCopper) : '');

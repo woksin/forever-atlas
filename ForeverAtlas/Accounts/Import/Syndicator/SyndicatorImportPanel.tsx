@@ -25,7 +25,7 @@ const holdings = (character: SyndicatorPreviewCharacter, text: SourceText, forma
     character.bankStacks != null && format.fill(text.bank, { count: character.bankStacks }),
     character.mailStacks != null && format.fill(text.mail, { count: character.mailStacks }),
     character.auctionListings != null && format.fill(text.auctions, { count: character.auctionListings }),
-    character.money != null && formatCopper(Number(character.money)),
+    character.money != null && formatCopper(Number(character.money), format.locale),
 ].filter(Boolean).join(' · ');
 
 /** What the chosen character already knows, so the undated Syndicator section will not replace it. */

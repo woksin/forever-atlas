@@ -28,7 +28,7 @@ const holdings = (character: BagSyncPreviewCharacter, text: SourceText, format: 
         ? format.fill(text.auctionsScanned, { count: character.auctionListings, date: new Date(character.auctionsScannedAt).toLocaleDateString(format.locale) })
         : format.fill(text.auctions, { count: character.auctionListings })),
     character.currencies != null && format.fill(text.currencies, { count: character.currencies }),
-    character.money != null && formatCopper(Number(character.money)),
+    character.money != null && formatCopper(Number(character.money), format.locale),
 ].filter(Boolean).join(' · ');
 
 /** What the chosen character already knows, so the undated BagSync section will not replace it. */
