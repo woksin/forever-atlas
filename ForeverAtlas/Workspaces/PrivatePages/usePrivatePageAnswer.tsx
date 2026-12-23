@@ -20,21 +20,22 @@ const firstReadRetryDelays = [1000, 2000, 4000, 8000];
 
 /** Repeats a failed first read a few times; true while another attempt is coming or running. */
 const useFirstReadRetry = (failed: boolean, answered: boolean, retry: () => Promise<unknown>) => {
-    const [attempt, setAttempt] = useState(0);
+    const [{ attempt, running }, setRetries] = useState({ attempt: 0, running: false });
     const latestRetry = useRef(retry);
     useEffect(() => { latestRetry.current = retry; });
-    if (answered && attempt > 0) setAttempt(0);
-    const delay = failed ? firstReadRetryDelays[attempt] : undefined;
+    if (answered && !running && attempt > 0) setRetries({ attempt: 0, running: false });
+    const delay = failed && !running ? firstReadRetryDelays[attempt] : undefined;
     useEffect(() => {
         if (delay === undefined) return;
-        let stopped = false;
-        // Arc keeps the failed result while a refresh runs, and a new refresh replaces one still running: wait for each to end.
-        const timer = setTimeout(() => void latestRetry.current().catch(() => undefined).then(() => {
-            if (!stopped) setAttempt(count => count + 1);
-        }), delay);
-        return () => { stopped = true; clearTimeout(timer); };
-    }, [delay]);
-    return delay !== undefined;
+        // A new refresh replaces one still running, so the next wait starts only when this read has ended.
+        const timer = setTimeout(() => {
+            setRetries({ attempt: attempt + 1, running: true });
+            const ended = () => setRetries(current => ({ ...current, running: false }));
+            void latestRetry.current().then(ended, ended);
+        }, delay);
+        return () => clearTimeout(timer);
+    }, [attempt, delay]);
+    return (running && !answered) || delay !== undefined;
 };
 
 /** These one-shot reads are not live. A failed first read is repeated briefly; every failure that remains offers a retry. */
