@@ -83,8 +83,8 @@ public record ImportPreview(AccountExport Export, bool AlreadyImported, IEnumera
     {
         // Both preview callers are advisory. The batch key is derived from the normalized export.
         var batchId = ImportBatchId.For(workspaceId, export.BatchId);
-        // A session read folds the batch's events instead of waiting for its materialized row.
-        var alreadyImported = await rm.GetInstanceById<ImportBatch>(batchId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken) is not null;
+        // No session: a session read answers with a batch that was never recorded (#330).
+        var alreadyImported = await rm.GetInstanceById<ImportBatch>(batchId.Value).WaitAsync(cancellationToken) is not null;
         // Archived and linked entries are known too: an import adds to them, or to the character a link names (ADR 0160).
         var known = await rm.Current<CharacterDirectoryEntry>(character => character.WorkspaceId == workspaceId).WaitAsync(cancellationToken);
         var route = IdentityRoutes.Resolver((await rm.GetInstanceById<WorkspaceContents>(workspaceId.Value))?.IdentityRoutes);

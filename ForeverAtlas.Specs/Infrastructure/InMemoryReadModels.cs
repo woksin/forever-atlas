@@ -17,13 +17,17 @@ internal sealed class InMemoryReadModels : IReadModels
 
     public void SetRows<T>(params T[] rows) => Collection<T>().OnNext(rows.ToArray());
 
+    public void FailObservation<T>(Exception error) => Collection<T>().OnError(error);
+
     public void SetInstance<T>(ReadModelKey key, T instance) where T : class => _keyed[(typeof(T), key)] = instance;
 
     public async Task<T> GetInstanceById<T>(ReadModelKey key, ReadModelSessionId? sessionId = null) =>
         (T)await GetInstanceById(typeof(T), key, sessionId);
 
     public Task<object> GetInstanceById(Type readModelType, ReadModelKey key, ReadModelSessionId? sessionId = null) =>
-        Task.FromResult(_keyed.GetValueOrDefault((readModelType, key))!);
+        sessionId is null
+            ? Task.FromResult(_keyed.GetValueOrDefault((readModelType, key))!)
+            : throw new NotSupportedException("Chronicle does not answer a session read of a missing record with null (#330). Read without a session.");
 
     public Task<IEnumerable<T>> GetInstances<T>(EventCount? eventCount = null)
     {

@@ -27,7 +27,7 @@ public record PreviewShoppingLists(WorkspaceId WorkspaceId, [property: NotAudite
     [Unprotected("Preview does not append events; each destination validates the later edit.")]
     public async Task<Result<ShoppingListPreview, ValidationResult>> Provide(IReadModels models, CancellationToken cancellationToken)
     {
-        var workspace = await models.GetInstanceById<WorkspaceContents>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var workspace = await models.GetInstanceById<WorkspaceContents>(WorkspaceId.Value).WaitAsync(cancellationToken);
         if (workspace is not { IsDeleted: false, IsDemo: false })
             return ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
 

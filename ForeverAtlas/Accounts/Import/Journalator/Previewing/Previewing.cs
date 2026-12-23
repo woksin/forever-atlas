@@ -18,7 +18,7 @@ public record PreviewJournalatorLog(WorkspaceId WorkspaceId, [property: NotAudit
     [Unprotected("Preview writes nothing; the import revalidates the file and mappings under Chronicle protection.")]
     public async Task<Result<JournalatorLogPreview, ValidationResult>> Provide(IReadModels readModels, TimeProvider clock, CancellationToken cancellationToken)
     {
-        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var workspace = await readModels.GetInstanceById<WorkspaceContents>(WorkspaceId.Value).WaitAsync(cancellationToken);
         if (workspace is not { IsDeleted: false, IsDemo: false })
         {
             return ValidationResult.Error("Choose an existing non-demo workspace.", [nameof(WorkspaceId)]);
@@ -27,7 +27,7 @@ public record PreviewJournalatorLog(WorkspaceId WorkspaceId, [property: NotAudit
         var result = JournalatorFile.Parse(Content, WorkspaceId, clock.GetUtcNow());
         if (!result.TryGetResult(out var file)) return result.GetError();
 
-        var book = await readModels.GetInstanceById<JournalatorLogBook>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var book = await readModels.GetInstanceById<JournalatorLogBook>(WorkspaceId.Value).WaitAsync(cancellationToken);
         var known = (await CharacterDirectoryEntry.CharactersInWorkspace(WorkspaceId, readModels).FirstAsync().ToTask(cancellationToken))
             .Where(character => !character.IsDemo && workspace.CharacterIds.Contains(character.Id.Value))
             .OrderBy(character => character.Name.Value, StringComparer.OrdinalIgnoreCase).ToArray();

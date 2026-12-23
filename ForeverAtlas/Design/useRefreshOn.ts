@@ -4,17 +4,17 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Reruns a computed query when a live observation changes. The signature is a string built from the observed
- * data; the refresh runs only when it differs from the previous one, never on mount.
+ * Reruns a computed query when a live observation changes. Missing signatures are ignored.
+ * Opt in to refreshing on the first signature, including one already cached on mount.
  */
-export const useRefreshOn = (signature: string, refresh: () => void) => {
+export const useRefreshOn = (signature: string | undefined, refresh: () => void, refreshOnFirst = false) => {
     const latest = useRef(refresh);
-    const previous = useRef(signature);
+    const previous = useRef(refreshOnFirst ? undefined : signature);
 
     useEffect(() => { latest.current = refresh; });
 
     useEffect(() => {
-        if (previous.current === signature) return;
+        if (signature === undefined || previous.current === signature) return;
         previous.current = signature;
         latest.current();
     }, [signature]);

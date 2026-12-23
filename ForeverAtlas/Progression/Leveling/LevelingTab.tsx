@@ -180,7 +180,7 @@ export const LevelingTab = ({ characterId }: { characterId: Guid }) => {
     return (
         <Tabs aria-label={splits.tabGroup} value={tab} onChange={setTab} tabs={[
             { id: 'route', label: route.nextSteps, content: <LevelingRoutePanel characterId={characterId} /> },
-            { id: 'splits', label: splits.tab, content: selected && <LevelSplitsPanel workspaceId={selected.id} /> },
+            { id: 'splits', label: splits.tab, content: selected && <LevelSplitsPanel key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} /> },
         ]} />
     );
 };

@@ -213,6 +213,7 @@ public static class WorkspaceImportWarnings
     /// <summary>Assigned roles belong to a character the file does not identify.</summary>
     public const string CharacterRolesCharacterNotFound = "characterRolesCharacterNotFound";
     public const string TrackedWeaponTypeCharacterUnavailable = "trackedWeaponTypeCharacterUnavailable";
+    public const string TimeCapsuleCharacterNotFound = "timeCapsuleCharacterNotFound";
     public const string CharacterGoldReserveCharacterNotFound = "characterGoldReserveCharacterNotFound";
 
     /// <summary>A saved production plan names a character the file does not identify, so it is left out whole (ADR 0200).</summary>

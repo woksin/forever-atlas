@@ -83,6 +83,7 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddScoped<IGroupMemberReferences, OpenSplitMemberReferences>();
     builder.Services.AddScoped<IGroupMemberReferences, ActiveLootRulesMembers>();
     builder.Services.AddSingleton<LootRulesPrivate>();
+    builder.Services.AddSingleton<CouncilProfileChanges>();
     builder.Services.AddSingleton<ProfileStore>();
     builder.Services.AddHostedService<CouncilProfileRetention>();
     builder.Services.AddScoped<IGroupMemberReferences, ActiveCouncilMembers>();

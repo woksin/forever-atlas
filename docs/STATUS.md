@@ -1351,3 +1351,7 @@ R7-02 (#285) extends the gear target board with player-chosen ranks per characte
 ## Gear history
 
 R6-08 (#306) adds a History tab to Progression → Gear. It steps through up to 50 different complete equipment readings of one character, with the swaps since the reading before. The level comes from the last identity reading at or before the gear reading in the same import; otherwise it shows as unknown. Partial, undated and older readings are not added. History isn't part of backups, so a restored workspace starts at the restored reading.
+
+## Time capsules (B-631)
+
+R6-11 (#333) adds Recap → Time capsules in English and Norwegian Bokmål. A private note opens when a future date arrives or the chosen character is observed at the target level. The sealed response withholds the note, and Today shows only an indicator for a recent opening date or dated played-time observation. Linking or archiving does not reveal the note early. A full restore with no matching character keeps the note readable. Private workspace backups carry capsules; workspace erasure clears them. See [ADR 0365](decisions/0365-time-capsules.md). Checked in a browser on a local build: sealing by date and level, refusals, an opened note from a restored backup, discarding, the Today card, a second tab, a 390 px screen, the light theme and Norwegian. Opening after an import that observes the level was not checked in a browser.

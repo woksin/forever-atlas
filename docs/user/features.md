@@ -29,6 +29,10 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 **Progression** (`/progression`) has gear stat weights, upgrade goals, an observed-upgrade advisor and a gear history that shows what changed between complete equipment readings, Pawn tag exchange, quests and attunements, reputation goals, a leveling route with a time-played and pace panel, and training needs.
 
 - **Level splits** (Progression, leveling, **Splits**): time per level for a character, compared with your best from retained observations, with a sum of best and possible saving. Italic times are estimates. Levels before you installed the addon are unknown.
+- **Race a friend**: use **Export my splits** to preview and save a file for one character under a nickname you choose. Import up to three friends to compare times without changing your bests. Imported splits stay in this browser and can be removed from the table.
+
+![Level splits: two characters next to an imported friend](../screenshots/level-splits.png)
+
 - **Live splits in game**: on level-up the addon prints the time the level took, once it has a played-time reading from this session. To compare against your best, generate the level-splits cache with the Connector (`write-level-splits`, see the [Connector guide](../integrations/connector.md#in-game-level-splits)). You can turn the line off in the addon settings.
 - **Dungeon splits**: a **Splits** view on the Progression page's instance section.
 
@@ -81,7 +85,11 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 
 ## Look back
 
-**Recap** (`/recap`) is a read-only weekly summary with Markdown export.
+**Recap** (`/recap`) includes a weekly summary with Markdown export.
+
+Under **Time capsules**, write a private note to your future self. Choose either a future date (in the time zone where you seal it) or a character and a level they have not reached. While it is sealed, Recap shows only the target. The note opens on the date or after an import observes the level, even if the character is archived. If you link the character to another roster entry, the capsule follows the character you keep. If you undo the link, a note you have already read can be sealed again until the level is seen on that entry. **Today** shows **A capsule opened** for seven days after the opening date or a dated played-time snapshot that shows the target level. A roster level without a dated snapshot opens the note in Recap but does not show the Today card. If a full backup restore cannot match the character, the note is readable and Recap explains why. A selective merge leaves out capsules for characters that are absent and not being imported. Merging the same file again does not bring them back, so import those characters first or merge from a new export. You can discard an open or sealed capsule; this removes it from the list and future backups, but not from local event history or earlier backups. Workspace erasure clears the local history. Capsules are included in private workspace backups, not copied or shared recaps.
+
+![Time capsules: one opened note and two sealed ones](../screenshots/time-capsules.png)
 
 **Alerts** (`/alerts`) keeps the history of Agenda, Market and undercut browser alerts.
 

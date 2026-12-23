@@ -15,7 +15,7 @@ public sealed record PreviewLootAddon(WorkspaceId WorkspaceId, ImportAdapterId A
     [Unprotected("Preview is advisory; the import reads the active workspace again before writing.")]
     public async Task<Result<LootAddonPreview, ValidationResult>> Provide(IReadModels models, CancellationToken cancellationToken)
     {
-        var workspace = await models.GetInstanceById<WorkspaceContents>(WorkspaceId.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var workspace = await models.GetInstanceById<WorkspaceContents>(WorkspaceId.Value).WaitAsync(cancellationToken);
         var selection = await LootAddonSelection.Read(WorkspaceId, workspace, AdapterId.Value, Content, models, cancellationToken);
         if (!selection.TryGetResult(out var matched)) return selection.GetError();
         return new LootAddonPreview(LootAddonFile.Version(AdapterId.Value), LuaDataParser.Utf8.GetByteCount(Content),

@@ -23,9 +23,9 @@ public record PreviewWorkspaceImport([property: NotAudited] string Content)
         if (WorkspaceImportFile.Read(Content, json.Value.JsonSerializerOptions, out var refusal, sections) is not { } document)
             return ValidationResult.Error(refusal!, [nameof(Content)]);
 
-        // A session read folds the workspace's events instead of waiting for its materialized row.
+        // No session: a session read fails for a workspace that was never recorded (#330).
         var workspace = WorkspaceImportPlan.WorkspaceFor(document.Fingerprint);
-        var existing = await rm.GetInstanceById<WorkspaceContents>(workspace.Value, ReadModelSessionId.New()).WaitAsync(cancellationToken);
+        var existing = await rm.GetInstanceById<WorkspaceContents>(workspace.Value).WaitAsync(cancellationToken);
         var destination = new WorkspaceImportDestination(WorkspaceImportReading.PreviewName, existing,
             Preloads: await WorkspaceImportReading.LoadPreloadsAsync(document, workspace, cancellationToken));
         if (WorkspaceImportPlan.BuildForDestination(document, destination, out refusal, providers) is not { } plan)

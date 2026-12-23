@@ -15,11 +15,11 @@ No cloud account, no game login, no automation. AI features are optional and off
 | Know what to do tonight | **Today** ranks activities by your goals and available time, and shows why. **Agenda** tracks cooldowns, lockouts and expiring mail across your alts. |
 | Keep track of your alts | One roster with gear, bags, bank, professions, quests and reputations. Data you haven't collected shows as unknown, never as zero. |
 | See how your gear changed | **Gear history** steps through your equipment readings and shows what you equipped, removed or swapped since the previous one. |
-| Level faster | Played time per level, **level splits** against your own earlier characters, and a leveling route with your pace. |
+| Level faster | Played time per level, **level splits** against your own earlier characters or a friend, and a leveling route with your pace. |
 | Make gold | Prices from your own scans, craft-or-buy, sell-or-keep, deals, your auctions, and a **Gold Coach**. |
 | Farm smarter | Session journal with gold per active hour, loot log, drop attempts and TomTom waypoint export. |
 | Share loot fairly | **Group splits** for sold loot, agreed **loot rules**, and a **loot council** board that puts everyone's evidence side by side. |
-| Look back | A weekly **Recap** and a wrap-up of each raid night. |
+| Look back | A weekly **Recap**, a wrap-up of each raid night, and **time capsules**: notes to your future self that open on a date or at a level. |
 
 ## A closer look
 
@@ -53,11 +53,17 @@ One player sells the dungeon loot: who is owed what? A weapon is best in slot fo
 
 Read more in [sharing loot fairly](docs/user/group-loot.md).
 
+### A note to your future self
+
+Seal a private note until a date, or until a character reaches a level. While it is sealed, Forever Atlas shows only what it is waiting for.
+
+![Time capsules: one opened note and two sealed ones](docs/screenshots/time-capsules.png)
+
 ### On your phone
 
 <img src="docs/screenshots/today-mobile.png" alt="Today on a 390 pixel wide screen" width="280">
 
-All characters and prices in the images are invented. The loot council and loot rules need a real workspace, so those two images use a made-up one instead of the built-in demo.
+All characters and prices in the images are invented. The loot council, loot rules and time capsules need a real workspace, so those images use a made-up one instead of the built-in demo.
 
 ## How it works
 

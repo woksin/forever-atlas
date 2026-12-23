@@ -17,6 +17,8 @@ This page summarises the [privacy notice](../operations/privacy.md) and the trus
 | Advisor provider key | The backend OS user's local application data, encrypted with ASP.NET Data Protection | Ciphertext only; the key is never sent back to the browser. On macOS and Linux, only file permissions protect the key ring. Startup and workspace deletion check for unreferenced keys older than ten minutes |
 | Browser-local settings | Your browser | Theme, language, notification and some per-workspace preferences |
 
+A friend’s imported level splits stay in this browser, separate for each workspace. They are never sent to the server or included in workspace exports or backups. Remove them from the splits table or clear site data; deleting the workspace also clears its imported splits in the browser you used to delete it.
+
 When running with Aspire, `chronicle-data/` holds the app's own files, such as the market database and private stores. If it also contains an old Chronicle database, see [how to move it into the Docker volume](../operations/troubleshooting.md#earlier-data-in-the-source-run).
 
 The app does not ask for your Battle.net password and does not read game memory. The addon does not use an external network, read private chat, or store mail text or sender names.
