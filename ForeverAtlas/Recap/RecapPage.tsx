@@ -52,6 +52,7 @@ import { rhythmText } from './Rhythm/rhythmText';
 import { ScorecardPanel } from './Scorecard/ScorecardPanel';
 import { ScreenshotIndexPanel } from './Screenshots/ScreenshotIndexPanel';
 import { formatRange } from '../Design/evidence';
+import { TimeCapsulesPanel } from './TimeCapsules/TimeCapsulesPanel';
 import { WeeklyReviewPanel } from './WeeklyReview/WeeklyReviewPanel';
 import { weeklyReviewText } from './WeeklyReview/weeklyReviewText';
 import './RecapPage.css';
@@ -312,6 +313,7 @@ export const RecapPage = () => {
                 <>
                     <p className='recap-text'>{page.intro}</p>
                     <RecapWorkspace key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
+                    {!selected.isDemo && <TimeCapsulesPanel key={`capsules:${selected.id}`} workspaceId={selected.id} />}
                 </>
             ) : (
                 isLoading || isFailed ? <p className='recap-text recap-muted'>{isLoading ? page.loadingWorkspaces : page.workspacesFailed}</p> : <EmptyState reason='noImport' section='recap' message={page.noWorkspace} />

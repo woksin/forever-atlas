@@ -35,6 +35,7 @@ using ForeverAtlas.Notifications.Delivery.GoalDeadline;
 using ForeverAtlas.Notifications.Delivery.Preferences;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
+using ForeverAtlas.Recap.TimeCapsules;
 using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 using Microsoft.AspNetCore.Mvc;
@@ -49,7 +50,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 /// workspace-wide settings a merge can replace (notification delivery, planning, accessibility, goal deadline lead),
 /// the wanted list, the identity ledger, the restock template book (ADR 0191), the place note book (ADR 0209), the
 /// PvP bonus week note (ADR 0214), the gear target list (ADR 0221), the event prep window book (ADR 0222), the farm
-/// session backup index (ADR 0226), the guild points book (ADR 0254), and the weekly reflection book (ADR 0301)
+/// session backup index (ADR 0226), the guild points book (ADR 0254), the weekly reflection book (ADR 0301), and the time capsule book (ADR 0365)
 /// are injected, so Chronicle guards the append against a change to any of them. Nested commands inject the projections
 /// that guard talent and roster plans, profession specialization notes, watchlist entries and discovered backup sections.
 /// Everything else the comparison reads is an advisory snapshot, and a merge only ever adds to it.
@@ -60,7 +61,7 @@ namespace ForeverAtlas.Workspaces.Workspace.Import.Merging;
 [Command]
 public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudited] string Content, IEnumerable<WorkspaceMergeSectionChoice> Choices)
 {
-    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, consumable group book, place note book, gear target list, PvP bonus week note, event prep window, farm session backup index, player farm route book, guild points book, weekly reflection book, encounter prep note book and reputation turn-in book reads, plus projections injected by the nested merge checks, guard the append.")]
+    [Unprotected("Characters, observations and add-only settings are advisory snapshot inputs for the comparison; the injected workspace, merge ledger, goal book, replaceable setting, wanted list, identity ledger, restock template book, consumable group book, place note book, gear target list, PvP bonus week note, event prep window, farm session backup index, player farm route book, guild points book, weekly reflection book, encounter prep note book, reputation turn-in book and time capsule book reads, plus projections injected by the nested merge checks, guard the append.")]
     public async Task<Result<MergePreparation, ValidationResult>> Provide(
         WorkspaceContents? contents, WorkspaceMergeLedger? ledger, GoalTree? tree, GoldGoalBook? goldGoals, CollectionGoalBook? collectionGoals,
         NotificationDeliveryPreferences? delivery, PlanningPreferences? planning, AccessibilityPreferences? accessibility, GoalDeadlineLead? deadlineLead,
@@ -72,14 +73,15 @@ public record MergeWorkspaceExport(WorkspaceId WorkspaceId, [property: NotAudite
         ConsumableGroupBook? consumableGroups = null,
         EncounterPrepBook? encounterNotes = null,
         AddonSetupVault? setupVault = null,
-        TurnInRecipeBook? turnIns = null)
+        TurnInRecipeBook? turnIns = null,
+        TimeCapsuleBook? capsules = null)
     {
         if (contents is not { IsDeleted: false })
             return ValidationResult.Error("Choose an active workspace to merge the file into.", [nameof(WorkspaceId)]);
 
         var (merge, refusal) = await WorkspaceMerge.ReadAsync(
             WorkspaceId, Content, new(contents, ledger, tree, goldGoals, collectionGoals, delivery, planning, accessibility, deadlineLead, wanted, identities, restockTemplates, places, BonusWeekNote: bonusWeekNote,
-                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes, SetupVault: setupVault, TurnIns: turnIns),
+                GearTargets: gearTargets, PrepWindows: prepWindows, FarmSessions: farmSessions, SoftReserves: softReserves, GuildPoints: guildPoints, PlayWindows: playWindows, Reflections: reflections, FarmRoutes: farmRoutes, ConsumableGroups: consumableGroups, EncounterNotes: encounterNotes, SetupVault: setupVault, TurnIns: turnIns, Capsules: capsules),
             new WorkspaceExportReader(rm, clock, json.Value.JsonSerializerOptions, sections), rm,
             json.Value.JsonSerializerOptions, providers, cancellationToken);
         if (merge is null) return ValidationResult.Error(refusal!, [nameof(Content)]);

@@ -48,6 +48,7 @@ using ForeverAtlas.Progression.CombatLogs;
 using ForeverAtlas.Progression.Gear.GearSets;
 using ForeverAtlas.Settings.Accessibility.Preferences;
 using ForeverAtlas.Today.Preferences.Setting;
+using ForeverAtlas.Recap.TimeCapsules;
 using ForeverAtlas.Recap.WeeklyReview.Reflection;
 using ForeverAtlas.Workspaces.Workspace.Exporting;
 
@@ -177,6 +178,7 @@ internal sealed record WorkspaceMergeSeed(
 /// <param name="Reflections">The workspace’s private weekly reflections (ADR 0301).</param>
 /// <param name="EncounterNotes">The destination encounter note book (ADR 0339).</param>
 /// <param name="TurnIns">The destination reputation turn-in recipe book (ADR 0346).</param>
+/// <param name="Capsules">The destination time capsule book.</param>
 internal sealed record WorkspaceMergeGuards(
     WorkspaceContents? Contents, WorkspaceMergeLedger? Ledger, GoalTree? Tree, GoldGoalBook? GoldGoals, CollectionGoalBook? CollectionGoals,
     NotificationDeliveryPreferences? Delivery, PlanningPreferences? Planning, AccessibilityPreferences? Accessibility, GoalDeadlineLead? DeadlineLead,
@@ -186,7 +188,8 @@ internal sealed record WorkspaceMergeGuards(
     ConsumableGroupBook? ConsumableGroups = null,
     EncounterPrepBook? EncounterNotes = null,
     AddonSetupVault? SetupVault = null,
-    TurnInRecipeBook? TurnIns = null)
+    TurnInRecipeBook? TurnIns = null,
+    TimeCapsuleBook? Capsules = null)
 {
     /// <summary>The protected reads by the type of each, for a section's <see cref="IWorkspaceBackupSection.Guarded"/>. The reads stay on the
     /// commands for the append protection; a section only chooses how it presents one.</summary>

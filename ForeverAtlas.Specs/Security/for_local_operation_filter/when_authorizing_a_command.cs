@@ -15,6 +15,8 @@ using ForeverAtlas.Agenda.RunRoster.Removing;
 using ForeverAtlas.Agenda.RunRoster.RemovingSlot;
 using ForeverAtlas.Agenda.RunRoster.Revising;
 using ForeverAtlas.Agenda.RunRoster.RevisingSlot;
+using ForeverAtlas.Recap.TimeCapsules.Discarding;
+using ForeverAtlas.Recap.TimeCapsules.Sealing;
 using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces;
 using Microsoft.AspNetCore.Http;
@@ -61,6 +63,28 @@ public class when_authorizing_a_command : Specification
             "close" => new CloseLentAndOwed(workspace, id, LoanResolution.Returned),
             "reopen" => new ReopenLentAndOwed(workspace, id),
             _ => new RemoveLentAndOwed(workspace, id),
+        };
+        var http = MutationRequest("http://localhost:5000");
+        http.Features.Set(new LoopbackListenerRequest());
+        http.Features.Set(new AuthorizedBrowserMutation());
+
+        var result = await Authorize(command, http);
+
+        result.IsAuthorized.ShouldBeFalse();
+    }
+
+    [Theory]
+    [InlineData("date")]
+    [InlineData("level")]
+    [InlineData("discard")]
+    public async Task should_refuse_time_capsule_mutations_without_owner_session_proof(string action)
+    {
+        var workspace = WorkspaceId.New();
+        object command = action switch
+        {
+            "date" => new SealTimeCapsuleForDate(workspace, new("Fixture"), new DateOnly(2031, 5, 16), "UTC"),
+            "level" => new SealTimeCapsuleForLevel(workspace, new("Fixture"), new(Guid.NewGuid()), new(60)),
+            _ => new DiscardTimeCapsule(workspace, new(Guid.NewGuid())),
         };
         var http = MutationRequest("http://localhost:5000");
         http.Features.Set(new LoopbackListenerRequest());
