@@ -1,9 +1,12 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.LentAndOwed.Listing;
 using ForeverAtlas.Agenda.RunRoster.Listing;
+using ForeverAtlas.Groups.Council;
 using ForeverAtlas.Groups.LootRules.Listing;
+using ForeverAtlas.Groups.Members;
 using ForeverAtlas.Groups.Splits;
 using ForeverAtlas.Groups.Splits.Rules;
+using ForeverAtlas.Specs.Groups.Council.for_ImportCouncilProfile;
 using ForeverAtlas.Specs.Infrastructure;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.PrivatePages;
@@ -73,8 +76,30 @@ public class when_observing_a_workspace : Specification
         tokens.Count.ShouldEqual(3);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task should_emit_a_token_when_a_council_profile_is_saved_or_forgotten(bool forget)
+    {
+        var workspace = WorkspaceId.New();
+        var member = new GroupMemberId(Guid.NewGuid());
+        using var directory = new CouncilTestDirectory();
+        var profile = new StoredProfile(member, 0, new DateOnly(2026, 12, 15), false, "{}");
+        if (forget) directory.Store.Save(workspace.Value, profile);
+        var changed = new TaskCompletionSource();
+        var ready = false;
+        using var subscription = PrivatePagesChanged.PrivatePagesChangedInWorkspace(workspace, new InMemoryReadModels(), directory.Changes,
+            NullLogger<PrivatePagesChanged>.Instance).Subscribe(_ => { if (ready) changed.TrySetResult(); });
+        ready = true;
+
+        if (forget) directory.Store.Forget(workspace.Value, [member]);
+        else directory.Store.Save(workspace.Value, profile);
+
+        await changed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
+    }
+
     static IDisposable Observe(WorkspaceId workspace, InMemoryReadModels models, List<Guid> tokens) =>
-        PrivatePagesChanged.PrivatePagesChangedInWorkspace(workspace, models, NullLogger<PrivatePagesChanged>.Instance)
+        PrivatePagesChanged.PrivatePagesChangedInWorkspace(workspace, models, new(), NullLogger<PrivatePagesChanged>.Instance)
             .Subscribe(change => tokens.Add(change.Token));
 
     static GroupSplit SplitFor(WorkspaceId workspace) => new(GroupSplitId.New(), workspace, CharacterId.New(), "Instance", "2031-06-01",
