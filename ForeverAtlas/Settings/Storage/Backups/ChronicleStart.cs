@@ -14,15 +14,25 @@ internal static class ChronicleStart
 {
     internal static readonly TimeSpan BetweenAttempts = TimeSpan.FromMilliseconds(500);
 
-    /// <summary>Reads until Chronicle answers. The token is the only time limit; any other error is thrown at once.</summary>
-    internal static async Task<T> Read<T>(Func<Task<T>> read, TimeProvider clock, CancellationToken token)
+    /// <summary>A start without Chronicle is not delayed longer than this.</summary>
+    internal static readonly TimeSpan AnswerLimit = TimeSpan.FromSeconds(45);
+
+    /// <summary>The whole startup capture, including the wait. The first reads after a start are slow.</summary>
+    internal static readonly TimeSpan CaptureLimit = TimeSpan.FromMinutes(3);
+
+    /// <summary>Reads until Chronicle answers or <see cref="AnswerLimit"/> is reached. Any other error is thrown at once.</summary>
+    internal static async Task<T> Read<T>(Func<CancellationToken, Task<T>> read, TimeProvider clock, CancellationToken token)
     {
+        using var limit = new CancellationTokenSource(AnswerLimit, clock);
+        using var either = CancellationTokenSource.CreateLinkedTokenSource(limit.Token, token);
         while (true)
         {
-            try { return await read(); }
-            catch (Exception error) when (IsStarting(error)) { await Task.Delay(BetweenAttempts, clock, token); }
+            try { return await read(either.Token).WaitAsync(either.Token); }
+            catch (Exception error) when (IsStarting(error)) { await Task.Delay(BetweenAttempts, clock, either.Token); }
         }
     }
 
-    static bool IsStarting(Exception error) => error is ConnectionTimedOut or RpcException { StatusCode: StatusCode.Unavailable };
+    // The client disposes its channel and its open calls when it reconnects, so those errors also mean "not yet".
+    static bool IsStarting(Exception error) => error is ConnectionTimedOut or ObjectDisposedException or
+        RpcException { StatusCode: StatusCode.Unavailable or StatusCode.Cancelled or StatusCode.DeadlineExceeded };
 }

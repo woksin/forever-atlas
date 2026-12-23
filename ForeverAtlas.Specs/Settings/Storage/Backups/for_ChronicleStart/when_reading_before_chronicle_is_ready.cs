@@ -14,40 +14,46 @@ public class when_reading_before_chronicle_is_ready : Specification
     readonly FakeTimeProvider _clock = new();
     int _attempts;
 
-    [Fact]
-    public async Task should_read_again_until_chronicle_answers()
+    public static TheoryData<Exception> StartingErrors =>
+    [
+        new ConnectionTimedOut(),
+        new ObjectDisposedException("GrpcChannel"),
+        new RpcException(new Status(StatusCode.Unavailable, "Chronicle is not ready.")),
+        new RpcException(new Status(StatusCode.Cancelled, "gRPC call disposed.")),
+        new RpcException(new Status(StatusCode.DeadlineExceeded, string.Empty))
+    ];
+
+    [Theory]
+    [MemberData(nameof(StartingErrors), DisableDiscoveryEnumeration = true)]
+    public async Task should_read_again_until_chronicle_answers(Exception error)
     {
         var read = ChronicleStart.Read(
-            () => ++_attempts switch
-            {
-                1 => Task.FromException<string>(new ConnectionTimedOut()),
-                2 => Task.FromException<string>(new RpcException(new Status(StatusCode.Unavailable, "Chronicle is not ready."))),
-                _ => Task.FromResult("workspaces")
-            },
+            _ => ++_attempts == 1 ? Task.FromException<string>(error) : Task.FromResult("workspaces"),
             _clock,
             TestContext.Current.CancellationToken);
 
         await AdvanceUntilDone(read);
 
-        (await read, _attempts).ShouldEqual(("workspaces", 3));
+        (await read, _attempts).ShouldEqual(("workspaces", 2));
     }
 
     [Fact]
-    public async Task should_stop_when_the_time_limit_is_reached()
+    public async Task should_stop_when_chronicle_does_not_answer_in_time()
     {
-        using var budget = new CancellationTokenSource(TimeSpan.FromSeconds(45), _clock);
-        var read = ChronicleStart.Read(() => Task.FromException<string>(new ConnectionTimedOut()), _clock, budget.Token);
+        var started = _clock.GetUtcNow();
+        var read = ChronicleStart.Read(_ => Task.FromException<string>(new ConnectionTimedOut()), _clock, TestContext.Current.CancellationToken);
 
         await AdvanceUntilDone(read);
 
         read.IsCanceled.ShouldBeTrue();
+        (_clock.GetUtcNow() - started < ChronicleStart.CaptureLimit).ShouldBeTrue();
     }
 
     [Fact]
     public async Task should_fail_at_once_for_another_error()
     {
         var error = await Catch.Exception(() => ChronicleStart.Read(
-            () =>
+            _ =>
             {
                 _attempts++;
                 return Task.FromException<string>(new InvalidDataException());

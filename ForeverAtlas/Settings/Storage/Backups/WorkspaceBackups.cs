@@ -61,7 +61,7 @@ public sealed class WorkspaceBackups(IConfiguration configuration, IServiceScope
     {
         await using var scope = scopes.CreateAsyncScope();
         var (source, workspaces) = trigger is Trigger.Startup
-            ? await ChronicleStart.Read(() => List(scope.ServiceProvider, true, token), clock, token)
+            ? await ChronicleStart.Read(limit => List(scope.ServiceProvider, true, limit), clock, token)
             : await List(scope.ServiceProvider, false, token);
         var success = true;
         var attempted = false;
