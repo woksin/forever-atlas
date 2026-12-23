@@ -2,6 +2,7 @@ using System.Reactive.Linq;
 using System.Text.Json;
 using ForeverAtlas.Agenda.LentAndOwed.Listing;
 using ForeverAtlas.Agenda.RunRoster.Listing;
+using ForeverAtlas.Groups.Council;
 using ForeverAtlas.Groups.LootRules.Listing;
 using ForeverAtlas.Groups.Splits;
 
@@ -11,7 +12,7 @@ namespace ForeverAtlas.Workspaces.PrivatePages;
 public record PrivatePagesChanged(Guid Token)
 {
     // No LocalOperation: the signal carries no private content. The pages still read through their protected queries.
-    public static ISubject<PrivatePagesChanged> PrivatePagesChangedInWorkspace(WorkspaceId workspaceId, IReadModels models, ILogger<PrivatePagesChanged> logger)
+    public static ISubject<PrivatePagesChanged> PrivatePagesChangedInWorkspace(WorkspaceId workspaceId, IReadModels models, CouncilProfileChanges councilProfiles, ILogger<PrivatePagesChanged> logger)
     {
         if (workspaceId == WorkspaceId.NotSet) return Observable.Empty<PrivatePagesChanged>().AsLiveQuery();
 
@@ -20,7 +21,8 @@ public record PrivatePagesChanged(Guid Token)
             ObserveChanges(() => models.Observe<RunRosterBook>(book => book.Id == workspaceId), logger),
             ObserveChanges(() => models.Observe<GroupSplit>(split => split.WorkspaceId == workspaceId)
                 .Select(splits => splits.OrderBy(split => split.Id.Value)), logger),
-            ObserveChanges(() => models.Observe<LootRulesBook>(book => book.Id == workspaceId), logger))
+            ObserveChanges(() => models.Observe<LootRulesBook>(book => book.Id == workspaceId), logger),
+            councilProfiles.In(workspaceId.Value).Select(_ => new PrivatePagesChanged(Guid.NewGuid())))
             .AsLiveQuery();
     }
 

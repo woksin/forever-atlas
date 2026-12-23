@@ -21,7 +21,7 @@ internal record StoredProfile(GroupMemberId MemberId, long ImportedAt, DateOnly 
 }
 
 // A local group store, not a read model. All callers share the group-member lock, including erasure and retention.
-public sealed class ProfileStore(IConfiguration configuration)
+public sealed class ProfileStore(IConfiguration configuration, CouncilProfileChanges changes)
 {
     const UnixFileMode DirectoryMode = UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute;
     readonly string _root = DirectoryFor(configuration);
@@ -45,7 +45,24 @@ public sealed class ProfileStore(IConfiguration configuration)
         return rows.ToArray();
     });
 
-    internal void Save(Guid workspace, params StoredProfile[] rows) => Access(workspace, SqliteOpenMode.ReadWriteCreate, db =>
+    internal void Save(Guid workspace, params StoredProfile[] rows)
+    {
+        if (Write(workspace, rows)) changes.Publish(workspace);
+    }
+
+    internal void Forget(Guid workspace, IEnumerable<GroupMemberId> members)
+    {
+        if (Remove(workspace, members)) changes.Publish(workspace);
+    }
+
+    internal bool Erase(Guid workspace)
+    {
+        var erased = DeleteFiles(workspace);
+        changes.Publish(workspace);
+        return erased;
+    }
+
+    bool Write(Guid workspace, StoredProfile[] rows) => Access(workspace, SqliteOpenMode.ReadWriteCreate, db =>
     {
         using var transaction = db!.BeginTransaction();
         foreach (var row in rows)
@@ -57,24 +74,25 @@ public sealed class ProfileStore(IConfiguration configuration)
             command.ExecuteNonQuery();
         }
         transaction.Commit();
-        return true;
+        return rows.Length > 0;
     });
 
-    internal void Forget(Guid workspace, IEnumerable<GroupMemberId> members) => Access(workspace, SqliteOpenMode.ReadWrite, db =>
+    bool Remove(Guid workspace, IEnumerable<GroupMemberId> members) => Access(workspace, SqliteOpenMode.ReadWrite, db =>
     {
         if (db is null) return false;
+        var removed = 0;
         using var transaction = db.BeginTransaction();
         foreach (var member in members)
         {
             using var command = Statement(db, "DELETE FROM Profiles WHERE Member = $member", ("$member", member.Value.ToString("D")));
             command.Transaction = transaction;
-            command.ExecuteNonQuery();
+            removed += command.ExecuteNonQuery();
         }
         transaction.Commit();
-        return true;
+        return removed > 0;
     });
 
-    internal bool Erase(Guid workspace) => Redacted(() =>
+    bool DeleteFiles(Guid workspace) => Redacted(() =>
     {
         if (!Directory.Exists(_root)) return true;
         CheckDirectory();

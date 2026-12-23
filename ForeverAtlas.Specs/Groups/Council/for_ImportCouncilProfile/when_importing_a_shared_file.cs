@@ -87,12 +87,13 @@ public class when_importing_a_shared_file : Specification
 internal sealed class CouncilTestDirectory : IDisposable
 {
     readonly DirectoryInfo _directory = Directory.CreateTempSubdirectory();
+    internal CouncilProfileChanges Changes { get; } = new();
     internal ProfileStore Store { get; }
 
     internal CouncilTestDirectory() => Store = new(new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
     {
         ["Storage:ChronicleDatabasePath"] = Path.Combine(_directory.FullName, "chronicle.db"),
-    }).Build());
+    }).Build(), Changes);
 
     public void Dispose() => _directory.Delete(recursive: true);
 }
