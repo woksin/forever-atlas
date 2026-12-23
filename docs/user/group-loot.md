@@ -18,7 +18,7 @@ A group member is a label you type for someone you play with, such as "Tank Dave
 
 ## Agree the rules first (`/groups/loot-rules`)
 
-Agree a version of your rules, note who agreed, and use **Copy rules** to send the terms to the group. The preview and copied text stay in English even when the page is in Norwegian.
+Agree a version of your rules, note who agreed, and use **Copy rules** to send the terms to the group. The text starts in the app's language. If your group speaks another one, pick English or Norsk bokmål under **Language of the text** before you copy.
 
 Pick one template:
 
@@ -56,6 +56,10 @@ The app calculates no overall score. It sorts candidates by your agreed criteria
 - **Upgrade size** is each member's own weighted stat sum, using their own stat weights. It is not a simulation, and two members' numbers may not be on the same scale.
 - Without agreed rules there is no sort order.
 
+### Who leads on each criterion
+
+With loot council rules and at least two criteria, a short list under the table takes each agreed criterion on its own and names who comes first. It shows when the criteria point to different people, which is usually what the argument is about. It counts only candidates ticked **Include in decision**, says who a value is not known for, and recommends nobody.
+
 ## Worked example
 
 The characters are invented. Your group agreed on **BiS rank / horizon**, then **upgrade size**, then **recent wins**. A two-handed axe drops.
@@ -66,6 +70,8 @@ The characters are invented. Your group agreed on **BiS rank / horizon**, then *
 | Sella | #3 | Until next tier | +31 | 0 |
 
 Atlas lists **Brannoc first**, because BiS rank comes first in your order and the later criteria never come into play. It does not hide Sella's case: her larger upgrade is in the next column.
+
+The list under the table puts both cases side by side: Brannoc leads on BiS rank / horizon, while Sella leads on upgrade size and recent wins.
 
 Had the group agreed to put upgrade size first, Sella would be listed first. Neither order is "correct". That is why you agree on it before the drop.
 

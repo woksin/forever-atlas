@@ -9,6 +9,7 @@ export type CouncilInputs = Record<string, CouncilInput>;
 type CriterionName = 'bis' | 'longevity' | 'upgrade' | 'attendance' | 'wins' | 'impact' | 'mainSpec' | 'reserved' | 'priority' | 'plusOne';
 interface Criterion { name: CriterionName; value: (row: CouncilCandidate) => number | undefined }
 export interface CouncilGroup { rows: CouncilCandidate[]; missing?: CriterionName }
+export interface CouncilPerspective { clause: LootClause; leaders: CouncilCandidate[]; unknown: CouncilCandidate[] }
 
 const council = (order: LootClause[], input: (row: CouncilCandidate) => CouncilInput): Criterion[] => order.flatMap<Criterion>(clause => {
     switch (clause) {
@@ -61,6 +62,24 @@ export const orderCouncil = (board: CouncilBoard, inputs: CouncilInputs): Counci
         }
         default: return [{ rows }];
     }
+};
+
+/** Who leads under each agreed council criterion taken alone. Unknown values are listed, never ranked. */
+export const councilPerspectives = (board: CouncilBoard, inputs: CouncilInputs): CouncilPerspective[] => {
+    const rows = board.candidates.filter(row => !row.status.expired);
+    if (board.rules?.template !== LootTemplate.council || rows.length < 2) return [];
+    return board.rules.criteria.flatMap(clause => {
+        const [first, ...rest] = council([clause], row => inputs[row.status.memberId.toString()] ?? {});
+        if (!first) return [];
+        const known = (row: CouncilCandidate, criterion: Criterion) => Number.isFinite(criterion.value(row));
+        const best = (candidates: CouncilCandidate[], criterion: Criterion) => {
+            const top = Math.max(...candidates.map(row => criterion.value(row) ?? -Infinity));
+            return candidates.filter(row => criterion.value(row) === top);
+        };
+        const leaders = rest.reduce((tied, criterion) => tied.every(row => known(row, criterion)) ? best(tied, criterion) : tied,
+            best(rows.filter(row => known(row, first)), first));
+        return [{ clause, leaders, unknown: rows.filter(row => !known(row, first)) }];
+    });
 };
 
 export const readCouncilItem = (input: string): number | undefined => {

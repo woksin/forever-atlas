@@ -20,7 +20,7 @@ import { LootRole } from '../LootRules/LootRole';
 import { LootTemplate } from '../LootRules/LootTemplate';
 import { UnreservedLoot } from '../LootRules/UnreservedLoot';
 import { ForItem, type CouncilBoard, type CouncilCandidate, type CouncilItem } from './Board/CouncilBoard';
-import { orderCouncil, readCouncilItem, type CouncilInput, type CouncilInputs } from './Board/councilOrder';
+import { councilPerspectives, orderCouncil, readCouncilItem, type CouncilInput, type CouncilInputs } from './Board/councilOrder';
 import { ImportCouncilProfile } from './Importing/Importing';
 import { ForgetCouncilProfiles } from './Forgetting/Forgetting';
 import { councilText } from './councilText';
@@ -68,13 +68,15 @@ const CandidateInputs = ({ rules, row, value, change, include, toggle }: {
     </div>;
 };
 
+const clauseLabels = (text: Text): Partial<Record<LootClause, string>> => ({
+    [LootClause.raidImpact]: text.impact, [LootClause.bestInSlot]: `${text.bis} / ${text.longevity}`, [LootClause.upgradeSize]: text.upgrade,
+    [LootClause.attendance]: text.attendance, [LootClause.recentWins]: text.wins,
+});
+
 const sortLabel = (rules: CouncilBoard['rules'], text: Text): string | undefined => {
     switch (rules?.template) {
         case LootTemplate.council: {
-            const criteria: Partial<Record<LootClause, string>> = {
-                [LootClause.raidImpact]: text.impact, [LootClause.bestInSlot]: `${text.bis} / ${text.longevity}`, [LootClause.upgradeSize]: text.upgrade,
-                [LootClause.attendance]: text.attendance, [LootClause.recentWins]: text.wins,
-            };
+            const criteria = clauseLabels(text);
             return rules.criteria.map(clause => criteria[clause]).filter(Boolean).join(' → ');
         }
         case LootTemplate.mainSpecPlusOne: return `${text.mainSpec} → ${text.plusOne}`;
@@ -122,6 +124,30 @@ const CandidateRow = ({ row, children }: { row: CouncilCandidate; children?: Rea
     </tr>;
 };
 
+/** Each agreed criterion on its own, so a disagreement between criteria is visible before the council decides. */
+const Perspectives = ({ board, inputs }: { board: CouncilBoard; inputs: CouncilInputs }) => {
+    const text = useTranslation(councilText);
+    const format = useMessageFormat();
+    const perspectives = councilPerspectives(board, inputs);
+    if (perspectives.length < 2) return null;
+    const labels = clauseLabels(text);
+    const names = (rows: CouncilCandidate[]) => rows.map(row => row.status.label).join(', ');
+    const leading = ({ leaders }: (typeof perspectives)[number]) => {
+        if (!leaders.length) return text.leadsUnknown;
+        if (leaders.length === 1) return names(leaders);
+        return leaders.length === board.candidates.filter(row => !row.status.expired).length
+            ? text.leadsEqual : format.fill(text.leadsTied, { names: names(leaders) });
+    };
+    return <section className='agenda-stack'>
+        <h3 className='agenda-heading'>{text.perspectives}</h3>
+        <p className='agenda-secondary'>{text.perspectivesHint}</p>
+        <ul className='groups-list'>{perspectives.map(row => <li key={row.clause}>
+            {labels[row.clause]}: <strong>{leading(row)}</strong>
+            {row.leaders.length > 0 && row.unknown.length > 0 && ` · ${format.fill(text.unknownFor, { names: names(row.unknown) })}`}
+        </li>)}</ul>
+    </section>;
+};
+
 const ItemBoard = ({ board, workspaceId, refresh, changeToken }: {
     board: CouncilBoard; workspaceId: Guid; refresh: () => Promise<void>; changeToken?: string;
 }) => {
@@ -154,6 +180,7 @@ const ItemBoard = ({ board, workspaceId, refresh, changeToken }: {
             })}</tbody>
             <tbody>{expired.map(row => <CandidateRow row={row} key={row.status.memberId.toString()} />)}</tbody>
         </table></div>
+        <Perspectives inputs={inputs} board={{ ...board, candidates: board.candidates.filter(row => !excluded[row.status.memberId.toString()]) }} />
         {selected.length > 40 && <p role='status'>{text.tooMany}</p>}
         {board.rules && <div><Button variant='solid' disabled={record || selected.length === 0 || selected.length > 40} onClick={() => setRecord(true)}>{text.record}</Button></div>}
         {record && <CouncilDecisionEditor workspaceId={workspaceId} itemId={board.itemId} memberIds={selected} raidId={board.raidId}

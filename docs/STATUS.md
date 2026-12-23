@@ -1355,3 +1355,7 @@ R6-08 (#306) adds a History tab to Progression → Gear. It steps through up to 
 ## Time capsules (B-631)
 
 R6-11 (#333) adds Recap → Time capsules in English and Norwegian Bokmål. A private note opens when a future date arrives or the chosen character is observed at the target level. The sealed response withholds the note, and Today shows only an indicator for a recent opening date or dated played-time observation. Linking or archiving does not reveal the note early. A full restore with no matching character keeps the note readable. Private workspace backups carry capsules; workspace erasure clears them. See [ADR 0365](decisions/0365-time-capsules.md). Checked in a browser on a local build: sealing by date and level, refusals, an opened note from a restored backup, discarding, the Today card, a second tab, a 390 px screen, the light theme and Norwegian. Opening after an import that observes the level was not checked in a browser.
+
+## Council criteria side by side (B-632)
+
+#348 adds Who leads on each criterion under the council table: each agreed criterion on its own, with ties and the candidates whose value is not known. The sort order is unchanged and there is no score. The loot rules text a group copies is now built in the browser from the agreed terms, in English or Norwegian Bokmål, and contains no member labels or notes. No new events or stored data. Browser verification is pending.
