@@ -7,7 +7,7 @@ import { Message } from '@cratis/components/Display';
 import { DateOnly, Guid } from '@cratis/fundamentals';
 import { useLocation } from 'react-router-dom';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
-import { fillTemplate } from '../../Localization/fillTemplate';
+import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { DiscardTimeCapsule } from './Discarding/Discarding';
 import { TimeCapsulesInWorkspace } from './Listing/Listing';
 import { SealTimeCapsuleForDate, SealTimeCapsuleForLevel } from './Sealing/Sealing';
@@ -18,6 +18,8 @@ type Outcome = { isSuccess: boolean; validationResults?: readonly { reasonDetail
 
 export const TimeCapsulesPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(timeCapsuleText);
+    const format = useMessageFormat();
+    const displayDate = new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' });
     const timeZoneId = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
     const [result] = TimeCapsulesInWorkspace.use({ workspaceId });
     const [directory] = CharactersInWorkspace.use({ workspaceId });
@@ -115,8 +117,8 @@ export const TimeCapsulesPanel = ({ workspaceId }: { workspaceId: Guid }) => {
         </form>}
         {!result.isReady ? <p role='status'>{text.loading}</p> : !ready ? <Message severity='error' text={text.failedToRead} /> : rows.length === 0 ?
             <p className='recap-text'>{text.empty}</p> : <ul>{rows.map(row => <li key={row.id.toString()}>
-                <strong>{row.opensOn ? fillTemplate(text.dateTarget, { date: row.opensOn.toString() }) :
-                    fillTemplate(text.levelTarget, { character: row.characterName ?? '', level: row.level ?? '' })}</strong>
+                <strong>{row.opensOn ? format.fill(row.isOpen ? text.dateOpened : text.dateTarget, { date: displayDate.format(new Date(`${row.opensOn}T00:00:00Z`)) }) :
+                    format.fill(text.levelTarget, { character: row.characterName ?? '', level: row.level ?? '' })}</strong>
                 <p className='recap-text'>{row.characterRemoved ? text.characterRemoved : row.isOpen ? text.opened : text.sealed}</p>
                 {row.isOpen && <p className='time-capsules__note'>{row.note}</p>}
                 <Button variant='ghost' size='small' disabled={busy || editing} onClick={() => void remove(row.id)}>{text.discard}</Button>

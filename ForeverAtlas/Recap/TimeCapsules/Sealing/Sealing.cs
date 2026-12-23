@@ -4,9 +4,7 @@ using Cratis.Arc.Validation;
 using Cratis.Monads;
 using FluentValidation;
 using ForeverAtlas.Accounts.Import;
-using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Progression.Leveling;
-using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
@@ -41,17 +39,24 @@ public record SealTimeCapsuleForLevel(WorkspaceId WorkspaceId, [property: NotAud
 {
     public EventSourceId GetEventSourceId() => WorkspaceId is null ? EventSourceId.Unspecified : WorkspaceId;
 
-    public Result<TimeCapsuleSealed, ValidationResult> Handle(WorkspaceContents? workspace, TimeCapsuleBook? book,
-        [LookUpBy(nameof(CharacterId))] CharacterDirectoryEntry? character, [LookUpBy(nameof(CharacterId))] CharacterPlayedTime? played)
+    public async Task<Result<TimeCapsuleSealed, ValidationResult>> Handle(WorkspaceContents? workspace, TimeCapsuleBook? book,
+        ICommandPipeline pipeline, CancellationToken cancellationToken)
     {
         if (!CapsuleRules.Active(workspace, WorkspaceId)) return CapsuleSealing.Inactive();
         if (Level is not { IsSupported: true })
             return ValidationResult.Error("Choose a level from 1 to 60.", [nameof(Level)], reasonDetail: "invalidLevel");
-        if (character is not { RetiredAt: null } || !CapsuleRules.InWorkspace(workspace, character, CharacterId))
+
+        var roster = new CapsuleRoster(workspace!);
+        var reads = new Dictionary<CharacterId, CapsuleCharacterRead>();
+        foreach (var member in roster.Members(CharacterId))
+            reads.Add(member, await new ReadCapsuleCharacter(member).Read(pipeline, cancellationToken));
+
+        var evidence = roster.Evidence(CharacterId, member => reads[member]);
+        if (evidence is not { Kept.RetiredAt: null })
             return ValidationResult.Error("Choose a character in this workspace.", [nameof(CharacterId)], reasonDetail: "missingCharacter");
-        if (CapsuleRules.ReachedAt(Level.Value, character, played) is not null)
+        if (evidence.HasReached(Level.Value))
             return ValidationResult.Error("That character has already reached this level.", [nameof(Level)], reasonDetail: "reachedLevel");
-        var target = new CapsuleLevelTarget(CharacterId, character.Name.Value, Level.Value);
+        var target = new CapsuleLevelTarget(CharacterId, evidence.Kept.Name.Value, Level.Value);
         return CapsuleSealing.Seal(WorkspaceId, workspace, book, new(new(Guid.NewGuid()), Note, null, target));
     }
 }

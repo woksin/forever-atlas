@@ -1354,4 +1354,4 @@ R6-08 (#306) adds a History tab to Progression → Gear. It steps through up to 
 
 ## Time capsules (B-631)
 
-R6-11 (#333) adds Recap → Time capsules in English and Norwegian Bokmål. A private note opens when a future date arrives or the chosen character is observed at the target level. The sealed response withholds the note, and Today shows only a recent-opening indicator. Capsules for removed characters stay readable. Private workspace backups carry capsules; workspace erasure clears them. See [ADR 0365](decisions/0365-time-capsules.md). Browser verification is pending.
+R6-11 (#333) adds Recap → Time capsules in English and Norwegian Bokmål. A private note opens when a future date arrives or the chosen character is observed at the target level. The sealed response withholds the note, and Today shows only an indicator for a recent opening date or dated played-time observation. Linking or archiving does not reveal the note early. A full restore with no matching character keeps the note readable. Private workspace backups carry capsules; workspace erasure clears them. See [ADR 0365](decisions/0365-time-capsules.md). Browser verification is pending.

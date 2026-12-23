@@ -1,7 +1,5 @@
 using ForeverAtlas.Accounts.Import;
-using ForeverAtlas.Characters.Roster.Directory;
 using ForeverAtlas.Progression.Leveling;
-using ForeverAtlas.Progression.Leveling.PlayedTime;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -22,11 +20,11 @@ public record TimeCapsule(TimeCapsuleId Id, TimeCapsuleNote Note, DateOnly? Open
 {
     internal bool IsValid() => Id is { Value: var id } && id != Guid.Empty && Note?.IsValid() == true &&
         (OpensOn is not null
-            ? LevelTarget is null && (OpeningTimeZone is null || CapsuleRules.FindZone(OpeningTimeZone) is not null)
+            ? LevelTarget is null && (OpeningTimeZone is null or { Length: > 0 and <= CapsuleRules.MaximumZoneLength })
             : OpeningTimeZone is null && LevelTarget?.IsValid() == true);
 }
 
-// A missing character id represents a removed character whose identity was not in a restored backup.
+// Only a full restore may turn an unmapped character into a missing id; projection lag is not removal.
 public record CapsuleLevelTarget(CharacterId? CharacterId, string CharacterName, int Level)
 {
     internal bool IsValid() => CharacterId?.Value != Guid.Empty && !string.IsNullOrWhiteSpace(CharacterName) &&
@@ -61,16 +59,9 @@ internal static class CapsuleRules
     internal static bool Active(WorkspaceContents? workspace, WorkspaceId id) =>
         workspace is { IsDeleted: false, IsDemo: false } && workspace.Id == id;
 
-    internal static bool InWorkspace(WorkspaceContents? workspace, CharacterDirectoryEntry? character, CharacterId? id) =>
-        character is { IsDemo: false } && character.Id == id && workspace?.Id == character.WorkspaceId &&
-        WorkspaceContents.OwnsCharacter(workspace, id);
+    internal const int MaximumZoneLength = 128;
 
-    internal static DateTimeOffset? ReachedAt(int level, CharacterDirectoryEntry character, CharacterPlayedTime? played) =>
-        (played?.Id == character.Id && played.WorkspaceId == character.WorkspaceId
-            ? played.Snapshots.Where(snapshot => snapshot.Level >= level).Select(snapshot => (DateTimeOffset?)snapshot.At).Min()
-            : null) ?? (character.Level >= level ? character.LastObservedAt : null);
-
-    internal static TimeZoneInfo? FindZone(string? id) => id is { Length: > 0 and <= 128 } &&
+    internal static TimeZoneInfo? FindZone(string? id) => id is { Length: > 0 and <= MaximumZoneLength } &&
         TimeZoneInfo.TryFindSystemTimeZoneById(id, out var zone) && (zone.HasIanaId || id == "UTC") ? zone : null;
 
     internal static DateOnly Day(DateTimeOffset now, TimeZoneInfo zone) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(now, zone).DateTime);
