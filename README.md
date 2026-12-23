@@ -44,14 +44,14 @@ No cloud account, no game login, no automation. AI features are optional and off
 
 ### Groups and raids
 
-One player sells the dungeon loot: who is owed what? A weapon is best in slot for one raider but a far bigger upgrade for another: who should get it? The council board shows each candidate's own ranking of the item, the size of the upgrade, what they wear now, recent wins and attendance, sorted by the rules your group agreed on beforehand. There is no hidden score, and your group makes the decision.
+One player sells the dungeon loot: who is owed what? A weapon is best in slot for one raider but a far bigger upgrade for another: who should get it? The council board shows each candidate's own ranking of the item, the size of the upgrade, what they wear now, recent wins and attendance, sorted by the rules your group agreed on beforehand. Below the table, each agreed criterion names who leads on it, so you can see when they point to different people. There is no hidden score, and your group makes the decision.
 
 | | |
 | --- | --- |
 | ![Loot council board with invented candidates](docs/screenshots/council.png) | ![Group splits for sold loot](docs/screenshots/group-splits.png) |
 | ![Loot rules a group has agreed on](docs/screenshots/loot-rules.png) | ![Raid preparation checklist](docs/screenshots/raid-prep.png) |
 
-Read more in [sharing loot fairly](docs/user/group-loot.md).
+Loot rules and the council board are available in Norwegian Bokmål. See [sharing loot fairly](docs/user/group-loot.md).
 
 ### A note to your future self
 

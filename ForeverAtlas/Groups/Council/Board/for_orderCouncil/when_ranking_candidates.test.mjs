@@ -17,7 +17,7 @@ const { LootClause } = await import('../../../LootRules/LootClause.ts');
 const { LootRole } = await import('../../../LootRules/LootRole.ts');
 const { LootTemplate } = await import('../../../LootRules/LootTemplate.ts');
 const { UnreservedLoot } = await import('../../../LootRules/UnreservedLoot.ts');
-const { orderCouncil, readCouncilItem } = await import('../councilOrder.ts');
+const { councilPerspectives, orderCouncil, readCouncilItem } = await import('../councilOrder.ts');
 hook.deregister();
 
 const row = (memberId, fields = {}) => ({ status: { memberId, expired: false }, ...fields });
@@ -59,6 +59,26 @@ test('missing session inputs leave a visible tie rather than skipping to a later
     const ranked = orderCouncil(board, { a: { impact: 1 } });
     assert.deepEqual(groups(ranked), [['a', 'b']]);
     assert.equal(ranked[0].missing, 'impact');
+});
+
+test('each council criterion names its own leaders and lists unknown values without ranking them', () => {
+    const board = { candidates: [row('axe', { rank: 1, horizon: 1, delta: 12, wins: [{}] }), row('upgrade', { rank: 3, horizon: 2, delta: 31, wins: [] }),
+        row('unlisted', { wins: [] }), row('expired', { rank: 1, horizon: 1, delta: 90, wins: [], status: { memberId: 'expired', expired: true } })],
+    rules: { template: LootTemplate.council, criteria: [LootClause.bestInSlot, LootClause.upgradeSize, LootClause.recentWins, LootClause.raidImpact] } };
+    const ids = rows => rows.map(candidate => candidate.status.memberId);
+    assert.deepEqual(councilPerspectives(board, {}).map(entry => [entry.clause, ids(entry.leaders), ids(entry.unknown)]), [
+        [LootClause.bestInSlot, ['axe'], ['unlisted']],
+        [LootClause.upgradeSize, ['upgrade'], ['unlisted']],
+        [LootClause.recentWins, ['upgrade', 'unlisted'], []],
+        [LootClause.raidImpact, [], ['axe', 'upgrade', 'unlisted']],
+    ]);
+});
+
+test('an equal BiS rank is separated by horizon only when every leader has one', () => {
+    const leaders = horizon => councilPerspectives({ candidates: [row('final', { rank: 1, horizon: 1 }), row('other', { rank: 1, horizon })],
+        rules: { template: LootTemplate.council, criteria: [LootClause.bestInSlot] } }, {})[0].leaders.length;
+    assert.equal(leaders(3), 1);
+    assert.equal(leaders(undefined), 2);
 });
 
 test('item lookup accepts an item ID and Wowhead links, not other hosts or invalid IDs', () => {

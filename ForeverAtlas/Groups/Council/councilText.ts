@@ -19,6 +19,8 @@ export const councilText = defineTranslations('en', {
     priority: 'Priority seat/role', seat: 'Seat (0 if none)', role: 'Role', tank: 'Tank', healer: 'Healer', damage: 'Damage', noRole: 'No role',
     impact: 'Raid impact (higher first)', plusOne: 'MS+1 counter', raid: 'Raid for MS+1', latest: 'Latest raid',
     record: 'Record decision', tooMany: 'The decision editor accepts up to 40 candidates. Uncheck candidates to narrow the decision.', include: 'Include in decision',
+    perspectives: 'Who leads on each criterion', perspectivesHint: 'Each agreed criterion on its own, for the candidates included in the decision. This is not a recommendation.',
+    leadsTied: '{names} (tied)', leadsEqual: 'No difference', leadsUnknown: 'Not known for anyone', unknownFor: 'not known for {names}',
 }, {
     nb: {
         title: 'Bytteråd', workspace: 'Velg et ekte arbeidsområde for å åpne bytterådet.',
@@ -39,5 +41,7 @@ export const councilText = defineTranslations('en', {
         priority: 'Prioritert plass/rolle', seat: 'Plass (0 hvis ingen)', role: 'Rolle', tank: 'Tank', healer: 'Healer', damage: 'Skade', noRole: 'Ingen rolle',
         impact: 'Betydning for raidet (høyest først)', plusOne: 'MS+1-teller', raid: 'Raid for MS+1', latest: 'Siste raid',
         record: 'Registrer beslutning', tooMany: 'En beslutning kan ha opptil 40 kandidater. Fjern avkryssingen for noen av dem.', include: 'Ta med i beslutningen',
+        perspectives: 'Hvem ligger først på hvert kriterium', perspectivesHint: 'Hvert avtalte kriterium for seg, for kandidatene som er med i beslutningen. Dette er ikke en anbefaling.',
+        leadsTied: '{names} (likt)', leadsEqual: 'Ingen forskjell', leadsUnknown: 'Ikke kjent for noen', unknownFor: 'ikke kjent for {names}',
     },
 });

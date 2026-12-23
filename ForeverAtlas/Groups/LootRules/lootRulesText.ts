@@ -2,7 +2,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const lootRulesText = defineTranslations('en', {
     title: 'Loot rules', workspace: 'Choose a real workspace to agree rules and record awards.',
-    card: 'Rules card', inactive: 'No rules are in force.', versions: 'Agreed versions',
+    card: 'Rules card', cardLanguage: 'Language of the text', inactive: 'No rules are in force.', versions: 'Agreed versions',
     agreed: 'Agreed on', by: 'by', retired: 'Retired', forget: 'Forgotten member',
     edit: 'Agree a new version', agree: 'Agree rules', retire: 'Retire version', cancel: 'Cancel',
     template: 'Template', council: 'Loot council', plusOne: 'MS+1', softReserve: 'Soft reserve', priorityList: 'Priority list',
@@ -28,7 +28,7 @@ export const lootRulesText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Bytteregler', workspace: 'Velg et ekte arbeidsområde for å avtale regler og registrere tildelinger.',
-        card: 'Regelkort', inactive: 'Ingen regler gjelder nå.', versions: 'Avtalte versjoner',
+        card: 'Regelkort', cardLanguage: 'Språk i teksten', inactive: 'Ingen regler gjelder nå.', versions: 'Avtalte versjoner',
         agreed: 'Avtalt', by: 'av', retired: 'Avsluttet', forget: 'Glemt medlem',
         edit: 'Avtal en ny versjon', agree: 'Avtal reglene', retire: 'Avslutt versjonen', cancel: 'Avbryt',
         template: 'Mal', council: 'Bytteråd', plusOne: 'MS+1', softReserve: 'Myk reservering', priorityList: 'Prioritetsliste',

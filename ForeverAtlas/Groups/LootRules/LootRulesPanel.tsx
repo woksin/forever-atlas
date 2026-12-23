@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useTranslation } from '@cratis/arc.react';
+import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Button, Surface, TextArea } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
 import { refusalMessages, type CommandOutcome } from '../../Design/Commands/commandFeedback';
@@ -29,6 +29,7 @@ import { LootTemplate } from './LootTemplate';
 import type { LootRulesTerms } from './LootRulesTerms';
 import { RetireLootRules } from './Retiring/Retiring';
 import { UnreservedLoot } from './UnreservedLoot';
+import { formatLootRules } from './lootRulesCard';
 import { lootRulesText } from './lootRulesText';
 import '../../Agenda/agenda.css';
 import '../groups.css';
@@ -218,11 +219,17 @@ const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled
     </Surface>;
 };
 
-const RulesCard = ({ rulesText, status, copy, editDisabled, edit }: {
-    rulesText?: string; status: string | undefined; copy: (value: string) => unknown; editDisabled: boolean; edit: () => void;
+const RulesCard = ({ terms, status, copy, languageChanged, editDisabled, edit }: {
+    terms?: LootRulesTerms; status: string | undefined; copy: (value: string) => unknown; languageChanged: () => void; editDisabled: boolean; edit: () => void;
 }) => {
     const text = useTranslation(lootRulesText);
+    const appLanguage = useLocale()?.formatLocale?.startsWith('nb') ? 'nb' : 'en';
+    const [chosenLanguage, setChosenLanguage] = useState<'en' | 'nb'>();
+    const language = chosenLanguage ?? appLanguage;
+    const rulesText = terms && formatLootRules(terms, language);
     return <Surface className='agenda-panel'><h2 className='agenda-heading'>{text.card}</h2>
+        {rulesText && <LabeledDropdown label={text.cardLanguage} value={language} onChange={value => { setChosenLanguage(value); languageChanged(); }}
+            options={[{ value: 'en', label: 'English' }, { value: 'nb', label: 'Norsk bokmål' }]} />}
         {rulesText ? <ShareableTextPreview value={rulesText} /> : <p>{text.inactive}</p>}
         <div className='agenda-inline'>
             {rulesText && <Button variant='outline' onClick={() => { void copy(rulesText); }}>{text.copy}</Button>}
@@ -269,7 +276,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     };
     return <PrivatePageQueryState {...result} rereadFailed={rereadFailed} hasData={result.hasData} isEmpty={!page} emptyMessage={text.workspace}>{page && <>
         {message && <p role='alert'>{message}</p>}
-        <RulesCard rulesText={page.rulesText} status={status} copy={copy} editDisabled={busy || !!editing} edit={() => setEditing('rules')} />
+        <RulesCard terms={page.activeRules?.terms} status={status} copy={copy} languageChanged={() => setStatus('')} editDisabled={busy || !!editing} edit={() => setEditing('rules')} />
         <fieldset disabled={busy} className='agenda-stack groups-fieldset'>
             {editing === 'rules' && <RuleEditor workspaceId={workspaceId} page={page} run={run} close={() => setEditing(undefined)} />}
             <h2 className='agenda-heading'>{text.versions}</h2>
