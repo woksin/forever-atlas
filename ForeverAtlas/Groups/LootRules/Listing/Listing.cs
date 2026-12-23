@@ -12,7 +12,7 @@ public record LootWinRow(GroupMemberId MemberId, string Label, int Wins, int Plu
 
 [ReadModel]
 [LocalOperation(LocalAccess.DirectLoopback | LocalAccess.PrivateRead)]
-public record LootRulesPage(LootRulesVersion? ActiveRules, string? RulesText, LootRulesVersion[] Versions, LootDecisionRow[] Awards,
+public record LootRulesPage(LootRulesVersion? ActiveRules, LootRulesVersion[] Versions, LootDecisionRow[] Awards,
     GroupMemberRow[] Members, LootWinRow[] Wins)
 {
     [NotAnExport("Private local UI, including member labels and decision notes.")]
@@ -52,37 +52,10 @@ public record LootRulesPage(LootRulesVersion? ActiveRules, string? RulesText, Lo
                     LootReset.PerRaid => decision.RaidId == raid,
                     _ => false,
                 })))).Where(row => row.Wins > 0 || row.PlusOne > 0).OrderByDescending(row => row.Wins).ThenBy(row => row.Label, StringComparer.OrdinalIgnoreCase);
-        return new(active, active is null ? null : LootRulesCard.Copy(active.Terms), book?.Versions ?? [],
+        return new(active, book?.Versions ?? [],
             [.. awards.Select(decision => AwardRow(decision, notes.GetValueOrDefault(decision.EditId)))], members, [.. wins]);
     }
 
     static LootDecisionRow AwardRow(LootDecision decision, PrivateLootNote? note) =>
         new(decision, decision.Instance ?? note?.RaidLabel, note?.Reason);
-}
-
-// Shareable: intentionally accepts only typed rules. Agreement metadata, IDs and all private text are outside this boundary.
-internal static class LootRulesCard
-{
-    internal static string Copy(LootRulesTerms terms) => terms.Template switch
-    {
-        LootTemplate.Council => "Loot council: " + string.Join(" → ", terms.Criteria.Select(Label)),
-        LootTemplate.MainSpecPlusOne => "MS+1: Main-spec before off-spec; +1 per win. " + (terms.Reset == LootReset.Weekly
-            ? "Reset weekly on Monday at 00:00 UTC." : "Reset each raid."),
-        LootTemplate.SoftReserve => FormattableString.Invariant($"Soft reserve: {terms.Reserves} per person. Roll to break ties. Unreserved drops: ") +
-            (terms.Unreserved == UnreservedLoot.OpenRoll ? "open roll." : "main-spec before off-spec."),
-        LootTemplate.PriorityList => "Priority list (first eligible wins):\n" + string.Join('\n', terms.Priorities.Select(item =>
-            FormattableString.Invariant($"Item {item.ItemId}: ") + string.Join(" → ", item.Order.Select(choice => choice.Role == LootRole.None
-                ? FormattableString.Invariant($"Seat {choice.Seat}") : choice.Role.ToString())))),
-        _ => "",
-    };
-
-    static string Label(LootClause clause) => clause switch
-    {
-        LootClause.RaidImpact => "raid impact",
-        LootClause.BestInSlot => "BiS rank / horizon",
-        LootClause.UpgradeSize => "upgrade size",
-        LootClause.Attendance => "attendance",
-        LootClause.RecentWins => "recent wins",
-        _ => "",
-    };
 }
