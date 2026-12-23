@@ -76,7 +76,7 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 | --- | --- |
 | **Group splits** (`/groups/splits`) | Who was there, what went in the pot, costs, confirmed sales, a banker cut, a copyable statement and a payout checklist |
 | **Loot rules** (`/groups/loot-rules`) | Versioned rules (loot council, MS+1, soft reserve or priority list), who agreed, copyable terms, and a decision log |
-| **Loot council** (`/groups/council`) | Members' self-reported profiles side by side for one item, ordered by your agreed criteria. No overall score; the council decides |
+| **Loot council** (`/groups/council`) | Members' self-reported profiles side by side for one item, ordered by your agreed criteria. Paste several drops to work through them in turn. No overall score; the council decides |
 | **Share loot profile** (on Progression) | A member picks what to include about one character, previews the file and sends it themselves |
 | **Award history import** (on Loot rules) | Bring past awards from your own Gargul or RCLootCouncil file, after a preview |
 | **Trade windows** (on Group splits and Loot rules) | A rough estimate of how long a matching bag item is still tradable, from your last bag read. Check in game |

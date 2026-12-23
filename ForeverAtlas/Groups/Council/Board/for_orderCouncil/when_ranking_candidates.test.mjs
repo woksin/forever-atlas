@@ -17,7 +17,8 @@ const { LootClause } = await import('../../../LootRules/LootClause.ts');
 const { LootRole } = await import('../../../LootRules/LootRole.ts');
 const { LootTemplate } = await import('../../../LootRules/LootTemplate.ts');
 const { UnreservedLoot } = await import('../../../LootRules/UnreservedLoot.ts');
-const { councilPerspectives, orderCouncil, readCouncilItem } = await import('../councilOrder.ts');
+const { readCouncilItem } = await import('../councilDrops.ts');
+const { councilPerspectives, orderCouncil } = await import('../councilOrder.ts');
 hook.deregister();
 
 const row = (memberId, fields = {}) => ({ status: { memberId, expired: false }, ...fields });

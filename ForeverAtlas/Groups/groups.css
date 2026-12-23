@@ -7,6 +7,11 @@
 .groups-actions { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
 .groups-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 
+.groups-actions .groups-drops-input { box-sizing: border-box; inline-size: 100%; min-block-size: 0; max-block-size: 12em; resize: vertical; }
+.groups-drops { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.groups-drops [aria-current='true'] { border-color: currentColor; font-weight: 700; text-decoration: underline; }
+.groups-actions [aria-disabled='true'] { cursor: not-allowed; opacity: 0.6; }
+
 .groups-file { display: grid; gap: 4px; justify-items: start; }
 .groups-file > input {
     max-inline-size: 100%;
