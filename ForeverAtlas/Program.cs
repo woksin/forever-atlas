@@ -147,6 +147,7 @@ static async Task RunApplication(string[] commandLine)
     app.UseDefaultFiles();
     app.UseStaticFiles(ShellCaching.Options);
 
+    app.UseMiddleware<LiveQueryStart>();
     app.UseCratis();
 
     app.UseSwagger();
