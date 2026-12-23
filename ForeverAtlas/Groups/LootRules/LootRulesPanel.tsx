@@ -215,9 +215,10 @@ const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled
         addon: decision.source === LootAwardSource.gargul ? 'Gargul' : 'RCLootCouncil Classic',
     });
     const clause = [clauses(text).find(option => option.value === award.clause)?.label, importedFrom].filter(Boolean).join(' · ');
-    const title = <strong>{awardTitle(row, text, format, civilDate)}</strong>;
+    const name = awardTitle(row, text, format, civilDate);
+    const title = <strong>{name}</strong>;
     return <Surface className='agenda-panel'>
-        {selection ? <label><input type='checkbox' checked={selection.checked} onChange={selection.toggle} /> {title}</label> : title}
+        {selection ? <label><input type='checkbox' aria-label={`${name} · ${member(award.winner)}`} checked={selection.checked} onChange={selection.toggle} /> {title}</label> : title}
         <div>{text.winner}: {member(award.winner)} · {text.clause}: {clause}</div>
         {!imported && <div>{text.candidates}: {award.candidates.map(member).join(', ')}</div>}
         {rules ? <div>{text.rulesVersion} {format.instant(rules.agreedAt)}</div> : imported && <div>{text.noAgreedRules}</div>}

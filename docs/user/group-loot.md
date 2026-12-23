@@ -33,9 +33,9 @@ A new version replaces the old one from the time it is agreed. Each award in the
 
 To bring in past awards, use **Import award history** with your own Gargul or RCLootCouncil SavedVariables file. Only awards whose winner matches one of your group members by Name-Realm are added, and you confirm after a preview.
 
-Imported awards arrive with no loot rule. To set it, tick **Show only imported awards with no loot rule** in the decision log, select the awards, and choose the rule that was used. **Check selected awards** shows which awards the rule fits, and why it does not fit the others. Atlas never guesses the rule. It can only be set if it was part of the rules in force on the award date, so awards from before your first agreed rules stay without one. Importing the same file again keeps the rule, and so do backups.
+Imported awards arrive with no loot rule. To set it, tick **Show only imported awards with no loot rule** in the decision log, select the awards, and choose the rule that was used. **Check selected awards** shows which awards the rule fits, and why it does not fit the others. Atlas never guesses the rule. Imported awards have a date but no time, so Atlas uses the rules in force at the start of that day (UTC). Rules you agree during a day count for imported awards from the next day. Awards from before that stay without a rule. Importing the same file again keeps the rule, and so do backups.
 
-If you set the wrong rule, use **Change loot rule** on that award in the decision log. The new rule must also have been part of the rules in force on the award date.
+If you set the wrong rule, use **Change loot rule** on that award in the decision log. The new rule must also have been part of the rules in force at the start of the award date (UTC).
 
 ### Recorded wins
 
