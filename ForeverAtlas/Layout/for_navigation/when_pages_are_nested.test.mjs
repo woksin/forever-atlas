@@ -1,0 +1,44 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { registerHooks } from 'node:module';
+import { test } from 'node:test';
+import ts from 'typescript';
+
+// Node's strip-only mode cannot run enums. Transform only the one the catalog uses.
+const navGroup = new URL('../NavGroup.ts', import.meta.url).href;
+const hook = registerHooks({ load(url, context, next) {
+    if (url !== navGroup) return next(url, context);
+    const source = ts.transpileModule(readFileSync(new URL(url), 'utf8'), {
+        compilerOptions: { module: ts.ModuleKind.ESNext, target: ts.ScriptTarget.ES2020 },
+    }).outputText;
+    return { format: 'module', source, shortCircuit: true };
+} });
+const { navigationItems, shippedNavigationItems, topLevelNavigationItems } = await import('../navigation.ts');
+hook.deregister();
+
+const topLevel = topLevelNavigationItems.map(item => item.path);
+
+for (const [path, parent] of [
+    ['/groups/loot-rules', '/groups'],
+    ['/groups/council', '/groups'],
+    ['/groups/splits', '/groups'],
+    ['/groups/members', '/groups'],
+    ['/inventory/storage', '/inventory'],
+]) {
+    test(`${path} is reached through ${parent} and stays searchable`, () => {
+        assert.equal(shippedNavigationItems.find(item => item.path === path)?.parent, parent);
+        assert.ok(!topLevel.includes(path));
+    });
+}
+
+test('every nested page has a top-level parent', () => {
+    for (const { path, parent } of navigationItems.filter(item => item.parent)) assert.ok(topLevel.includes(parent), path);
+});
+
+test('no two pages share a label in the palette', () => {
+    const labels = shippedNavigationItems.map(item => item.label);
+    assert.equal(new Set(labels).size, labels.length);
+});

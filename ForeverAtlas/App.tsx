@@ -58,6 +58,7 @@ import { ProfessionsPage } from './Professions/ProfessionsPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
 import { SavedPlanPage } from './Workshop/Production/Listing/SavedPlanPage';
 import { ProgressionPage } from './Progression/ProgressionPage';
+import { GroupsIndex, GroupsLayout } from './Groups/Navigation/GroupsLayout';
 import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
 import { CouncilBoardPanel } from './Groups/Council/CouncilBoardPanel';
 import { LootRulesPanel } from './Groups/LootRules/LootRulesPanel';
@@ -122,10 +123,13 @@ function App() {
                         <Route path='/alerts' element={<AlertHistoryPage />} />
                         <Route path='/recap' element={<RecapPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
-                        <Route path='/groups/council' element={<CouncilBoardPanel />} />
-                        <Route path='/groups/loot-rules' element={<LootRulesPanel />} />
-                        <Route path='/groups/members' element={<GroupMembersScreen />} />
-                        <Route path='/groups/splits' element={<GroupSplitsScreen />} />
+                        <Route path='/groups' element={<GroupsLayout />}>
+                            <Route index element={<GroupsIndex />} />
+                            <Route path='council' element={<CouncilBoardPanel />} />
+                            <Route path='loot-rules' element={<LootRulesPanel />} />
+                            <Route path='members' element={<GroupMembersScreen />} />
+                            <Route path='splits' element={<GroupSplitsScreen />} />
+                        </Route>
                         <Route path='/raid-prep' element={<RaidPrepPage />} />
                         <Route path='/guide' element={<GuidePage />} />
                         <Route path='/goals' element={<GoalTreePage />} />

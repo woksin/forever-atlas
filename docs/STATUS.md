@@ -1359,3 +1359,7 @@ R6-11 (#333) adds Recap → Time capsules in English and Norwegian Bokmål. A pr
 ## Council criteria side by side (B-632)
 
 #348 adds Who leads on each criterion under the council table: each agreed criterion on its own, with ties and the candidates whose value is not known. The sort order is unchanged and there is no score. The loot rules text a group copies is now built in the browser from the agreed terms, in English or Norwegian Bokmål, and contains no member labels or notes. No new events or stored data. Checked in a browser on a local build with invented members: the list in English and Norwegian, unticking a candidate, a 390 px screen, and the rules text in both languages. Pressing Copy rules was not checked.
+
+## One Groups entry (B-633)
+
+R8-01 replaces the four group rows in the sidebar with one Groups row and moves Storage under Inventory, so the sidebar has 21 rows instead of 25. Groups opens Loot rules, and a section bar links Loot rules, Loot council, Group splits and Group members. Inventory links to Storage. All page URLs are unchanged, and the command palette still finds every page. No new events or stored data. Browser verification is pending.

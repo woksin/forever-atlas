@@ -18,7 +18,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 **Characters** (`/characters`) is a roster with completeness per section. Each character has a hub with recommendations, holdings, professions and cooldowns, quests, lockouts, instance entries, mail expiry, cash flows, an equipment audit (durability, empty slots, missing enchants where the addon observed an enchant ID of zero), observed gear-upgrade deltas, gear sets from ItemRack or Outfitter, and an AutoBiographer journey timeline. Sections say "No data imported" or "Stale" (older than 7 days).
 
-**Inventory** (`/inventory`): holdings per character and location (bags, bank, equipped, mail) with known, stale and unknown states and account totals marked as lower bounds when something is unknown. You can set a reserve per item, restock targets, and mail routing rules (which character should receive which items). Binding is shown only when the addon reported it; absent means unknown. A per-workspace policy decides whether non-bag stock such as a fresh mailbox counts as available.
+**Inventory** (`/inventory`): holdings per character and location (bags, bank, equipped, mail) with known, stale and unknown states and account totals marked as lower bounds when something is unknown. You can set a reserve per item, restock targets, and mail routing rules (which character should receive which items). Binding is shown only when the addon reported it; absent means unknown. A per-workspace policy decides whether non-bag stock such as a fresh mailbox counts as available. **Storage and bag space** at the top of the page opens **Storage** (`/inventory/storage`), with observed bag space, vendor candidates and stacks you could combine.
 
 **Collections and Guide** (`/guide`, `/goals`): Collection goals (mounts, pets, appearances, achievements, exploration) with manual acquisition and a shared-run planner within a time budget. Observed mount journal entries from the addon are shown but not mapped to goals. The demo collectible catalog is demo only.
 
@@ -68,16 +68,18 @@ Price sources: local addon price snapshots and your own imports. The built-in of
 
 ## Run a group
 
+Choose **Groups** in the left navigation. It opens Loot rules, and the links at the top of the page lead to the other group pages.
+
 Start by typing labels for the people you play with in **Group members** (`/groups/members`). The [group loot guide](group-loot.md) walks through the whole flow with an example.
 
 | Page | What you get |
 | --- | --- |
-| **Splits** (`/groups/splits`) | Who was there, what went in the pot, costs, confirmed sales, a banker cut, a copyable statement and a payout checklist |
+| **Group splits** (`/groups/splits`) | Who was there, what went in the pot, costs, confirmed sales, a banker cut, a copyable statement and a payout checklist |
 | **Loot rules** (`/groups/loot-rules`) | Versioned rules (loot council, MS+1, soft reserve or priority list), who agreed, copyable terms, and a decision log |
 | **Loot council** (`/groups/council`) | Members' self-reported profiles side by side for one item, ordered by your agreed criteria. No overall score; the council decides |
 | **Share loot profile** (on Progression) | A member picks what to include about one character, previews the file and sends it themselves |
 | **Award history import** (on Loot rules) | Bring past awards from your own Gargul or RCLootCouncil file, after a preview |
-| **Trade windows** (on Splits and Loot rules) | A rough estimate of how long a matching bag item is still tradable, from your last bag read. Check in game |
+| **Trade windows** (on Group splits and Loot rules) | A rough estimate of how long a matching bag item is still tradable, from your last bag read. Check in game |
 
 ## Prepare for raids and wrap them up
 
