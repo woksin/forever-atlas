@@ -5,6 +5,7 @@ using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.LootRules.Agreeing;
 using ForeverAtlas.Groups.LootRules.Backup;
+using ForeverAtlas.Groups.LootRules.Decisions.Classifying;
 using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
 using ForeverAtlas.Groups.LootRules.Decisions.Revising;
@@ -68,6 +69,41 @@ public class when_restoring_history : Specification
         restoredAward.VersionId.ShouldBeNull();
         (restoredAward.ItemId, restoredAward.Date, restoredAward.Source, restoredAward.Instance)
             .ShouldEqual((award.ItemId, award.Date, award.Source, award.Instance));
+    }
+
+    [Theory]
+    [InlineData(LootClause.MainSpec, 0, true)]
+    [InlineData(LootClause.Reserve, 0, false)]
+    [InlineData((LootClause)99, 0, false)]
+    [InlineData(LootClause.MainSpec, -7, false)]
+    public void should_restore_a_rule_set_on_an_imported_award_only_when_it_was_in_force(LootClause clause, int days, bool accepted)
+    {
+        var workspace = WorkspaceId.New();
+        var member = new GroupMemberId(Guid.NewGuid());
+        var date = new DateOnly(2026, 12, 9);
+        var rules = new LootRulesAgreed(workspace, new(Guid.NewGuid()), AwardHistory.StartOfDay(date), [member],
+            new(LootTemplate.MainSpecPlusOne, [], LootReset.Weekly, 0, false, UnreservedLoot.None, []));
+        ImportedLootAward Imported() => new(new(Guid.NewGuid()), days == 0 ? rules.VersionId : null, new(Guid.NewGuid()), 19019, date.AddDays(days),
+            member, LootAwardSource.Gargul, null);
+        var award = Imported();
+        var book = LootRulesBook.Reduce(new LootAwardsClassified(workspace, [award.Id], clause),
+            LootRulesBook.Reduce(new LootDecisionsImported(workspace, [award, Imported()]), LootRulesBook.Reduce(rules, null)));
+        var exported = JsonSerializer.SerializeToElement(LootRulesBackup.From(book!), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        var restored = new LootRulesSection(Substitute.For<IReadModels>()).Restore(exported, new() { Workspace = WorkspaceId.New(), Character = _ => null });
+
+        string.IsNullOrEmpty(restored.Refusal).ShouldEqual(accepted);
+        if (!accepted) { restored.Events.ShouldBeEmpty(); return; }
+        LootRulesBook? replayed = null;
+        foreach (var fact in restored.Events.Select(row => row.Event))
+            replayed = fact switch
+            {
+                LootRulesAgreed agreed => LootRulesBook.Reduce(agreed, replayed),
+                LootDecisionsImported imported => LootRulesBook.Reduce(imported, replayed),
+                LootAwardsClassified classified => LootRulesBook.Reduce(classified, replayed),
+                _ => throw new InvalidOperationException($"Unexpected event {fact.GetType().Name}."),
+            };
+        replayed!.Decisions.Select(decision => decision.Award.Clause).ToArray().ShouldEqual([clause, LootClause.Unspecified]);
     }
 
     [Theory]

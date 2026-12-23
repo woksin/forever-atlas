@@ -74,3 +74,25 @@ export const awardImportSummaryText = defineTranslations('en', {
         done: '{awards} tildelinger lagt til · {duplicates} allerede importert · {unmatched} tildelinger uten matchende vinner · {future} fremtidige tildelinger hoppet over',
     },
 });
+
+export const classifyAwardsText = defineTranslations('en', {
+    filter: 'Show only imported awards with no loot rule ({count})',
+    title: 'Set the loot rule for imported awards',
+    help: 'Select awards and choose the rule that was used. A rule can only be set if it was part of the rules in force on the award date. It cannot be changed afterwards.',
+    selectAll: 'Select all shown ({count})', check: 'Check selected awards ({count})', confirm: 'Set the rule on awards that fit ({count})',
+    fits: 'Awards the rule fits: {count}.', doesNotFit: 'Awards left without a loot rule: {count}.', done: 'Awards given the rule: {count}.',
+    failed: 'The loot rule could not be set. Try again.',
+    noRulesInForce: 'No rules were in force on that date.', ruleNotInVersion: 'This rule was not part of the rules in force on that date.',
+    itemNotOnPriorityList: 'The item was not on the priority list in force on that date.', notEligible: 'The award has been voided or already has a rule.',
+}, {
+    nb: {
+        filter: 'Vis bare importerte tildelinger uten bytteregel ({count})',
+        title: 'Angi bytteregel for importerte tildelinger',
+        help: 'Velg tildelinger og regelen som ble brukt. En regel kan bare angis hvis den var med i reglene som gjaldt på tildelingsdatoen. Den kan ikke endres etterpå.',
+        selectAll: 'Velg alle som vises ({count})', check: 'Sjekk valgte tildelinger ({count})', confirm: 'Angi regelen på tildelinger som passer ({count})',
+        fits: 'Tildelinger regelen passer for: {count}.', doesNotFit: 'Tildelinger som fortsatt er uten bytteregel: {count}.', done: 'Tildelinger som fikk regelen: {count}.',
+        failed: 'Bytteregelen kunne ikke angis. Prøv igjen.',
+        noRulesInForce: 'Ingen regler gjaldt på den datoen.', ruleNotInVersion: 'Denne regelen var ikke med i reglene som gjaldt på den datoen.',
+        itemNotOnPriorityList: 'Gjenstanden sto ikke på prioritetslisten som gjaldt på den datoen.', notEligible: 'Tildelingen er annullert eller har allerede en regel.',
+    },
+});

@@ -33,6 +33,8 @@ A new version replaces the old one from the time it is agreed. Each award in the
 
 To bring in past awards, use **Import award history** with your own Gargul or RCLootCouncil SavedVariables file. Only awards whose winner matches one of your group members by Name-Realm are added, and you confirm after a preview.
 
+Imported awards arrive with no loot rule. To set it, tick **Show only imported awards with no loot rule** in the decision log, select the awards, and choose the rule that was used. **Check selected awards** shows which awards the rule fits, and why it does not fit the others. Atlas never guesses the rule. It can only be set if it was part of the rules in force on the award date, so awards from before your first agreed rules stay without one. The rule cannot be changed afterwards. Importing the same file again keeps it, and so do backups.
+
 ### Recorded wins
 
 The **Recorded wins** table has a row for every current member: last recorded win, wins in the last 4 and 12 weeks, and which clauses those 12-week wins used. Under MS+1 it also shows the counter. Members with no recorded win come first, then those whose last win is longest ago. That is a sort order, not advice about who should get the next item.
