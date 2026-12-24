@@ -1,0 +1,57 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+/** Sentences the server sends with the upgrade comparison, keyed as in `GearNotes` and the fixture catalog. */
+export const gearNoteText = defineTranslations('en', {
+    'gear.catalog.synthetic': 'Synthetic fixture catalog. Nothing in it describes the real game; replace it with permitted factual data per build.',
+    'gear.equipment-not-observed': 'Equipment was not observed, so no slot can be compared. Import an addon export that includes equipment.',
+    'gear.equipment-partly-observed': 'Equipment was only partly observed; a slot shown as empty may not be empty.',
+    'gear.weight-set-missing': 'The weight set of the active build could not be found, so nothing is scored.',
+    'gear.no-target-build': 'No target build is selected, so there are no weights to score with. Items are listed without a score.',
+    'gear.weight-set-edited': 'The weight set was edited after the build was selected (version {0} then, {1} now). Scores use the current version.',
+    'gear.not-scored-no-weights': 'Not scored: no weights.',
+    'gear.worn-item-not-in-catalog': 'The item worn in this slot is not in the catalog, so the change cannot be computed.',
+    'gear.worn-item-unknown': 'What is worn in this slot is unknown, so the change cannot be computed.',
+    'gear.not-an-upgrade': 'Not an upgrade under these weights.',
+    'gear.level-required-unobserved': 'Requires level {0}; the character\'s level was not observed.',
+    'gear.level-required': 'Requires level {0}; observed level is {1}.',
+    'gear.class-restricted-unobserved': 'Restricted to {0}; the character\'s class was not observed.',
+    'gear.class-restricted': 'Restricted to {0}.',
+    'gear.unique-equipped': 'Unique-equipped and already worn in the other slot.',
+    'gear.two-handed': 'Two-handed: the off hand would be emptied, and that loss is not part of the score.',
+    'gear.not-modeled.set-bonuses': 'Set bonuses',
+    'gear.not-modeled.enchants-gems': 'Enchants and gems',
+    'gear.not-modeled.talents': 'Talents that change stat value',
+    'gear.not-modeled.hit-resistance-caps': 'Hit and resistance caps (not verified for this build)',
+    'gear.not-modeled.weapon-skill': 'Weapon skill and proficiency',
+    'gear.not-modeled.conditional-effects': 'Conditional and on-use effects',
+    'gear.not-modeled.simulated-output': 'Simulated damage or healing output',
+}, {
+    nb: {
+        'gear.catalog.synthetic': 'Syntetisk testdatakatalog. Ingenting i den beskriver det virkelige spillet; erstatt den med tillatte faktadata per build.',
+        'gear.equipment-not-observed': 'Utstyret er ikke observert, så ingen plasser kan sammenlignes. Importer en addon-eksport som inneholder utstyr.',
+        'gear.equipment-partly-observed': 'Utstyret er bare delvis observert; en plass som vises som tom, er ikke nødvendigvis tom.',
+        'gear.weight-set-missing': 'Fant ikke vektsettet til den aktive builden, så ingenting får poeng.',
+        'gear.no-target-build': 'Ingen mål-build er valgt, så det finnes ingen vekter å regne poeng med. Gjenstandene listes uten poeng.',
+        'gear.weight-set-edited': 'Vektsettet ble endret etter at builden ble valgt (versjon {0} da, {1} nå). Poengene bruker den nåværende versjonen.',
+        'gear.not-scored-no-weights': 'Ingen poeng: det finnes ingen vekter.',
+        'gear.worn-item-not-in-catalog': 'Gjenstanden som brukes på denne plassen, finnes ikke i katalogen, så endringen kan ikke beregnes.',
+        'gear.worn-item-unknown': 'Det er ukjent hva som brukes på denne plassen, så endringen kan ikke beregnes.',
+        'gear.not-an-upgrade': 'Ikke en oppgradering med disse vektene.',
+        'gear.level-required-unobserved': 'Krever nivå {0}; karakterens nivå er ikke observert.',
+        'gear.level-required': 'Krever nivå {0}; observert nivå er {1}.',
+        'gear.class-restricted-unobserved': 'Bare for {0}; karakterens klasse er ikke observert.',
+        'gear.class-restricted': 'Bare for {0}.',
+        'gear.unique-equipped': 'Unik utrustning (unique-equipped): brukes allerede på den andre plassen.',
+        'gear.two-handed': 'Tohåndsvåpen: bihånden ville blitt tømt, og det tapet er ikke med i poengberegningen.',
+        'gear.not-modeled.set-bonuses': 'Settbonuser',
+        'gear.not-modeled.enchants-gems': 'Enchants og gems',
+        'gear.not-modeled.talents': 'Talenter som endrer verdien av stats',
+        'gear.not-modeled.hit-resistance-caps': 'Grenser for treff og motstand (ikke verifisert for denne builden)',
+        'gear.not-modeled.weapon-skill': 'Våpenferdighet og våpenkompetanse',
+        'gear.not-modeled.conditional-effects': 'Betingede effekter og effekter ved bruk',
+        'gear.not-modeled.simulated-output': 'Simulert skade eller helbredelse',
+    },
+});

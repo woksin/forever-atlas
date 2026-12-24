@@ -113,9 +113,25 @@
         overflow-wrap: anywhere;
     }
 
+    /* The label floats in the cell's start padding, so the content beside it flows as in a normal cell. */
+    .native-card-table[data-layout='cards'] tbody :is(td, th)[data-label] {
+        --native-card-label: min(8rem, 30vw);
+
+        display: flow-root;
+        padding-inline-start: calc(32px + var(--native-card-label));
+    }
+
+    /* Blocks such as chip rows keep to the end edge like the text around them. */
+    .native-card-table[data-layout='cards'] tbody :is(td, th)[data-label] > :is(div, ul, ol, p) {
+        width: fit-content;
+        margin-inline-start: auto;
+    }
+
     .native-card-table[data-layout='cards'] tbody :is(td, th)[data-label]::before {
         content: attr(data-label);
-        flex: 0 0 40%;
+        float: inline-start;
+        width: var(--native-card-label);
+        margin-inline-start: calc(-16px - var(--native-card-label));
         text-align: left;
         color: var(--cratis-text-color-secondary);
         font-weight: var(--cratis-type-weight-semibold, 600);

@@ -1,4 +1,5 @@
 using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Localization;
 
 namespace ForeverAtlas.Progression.Catalog;
 
@@ -32,11 +33,18 @@ public static class FixtureCatalog
     /// <summary>
     /// Mechanics the score does not model. They are listed with every comparison instead of being guessed.
     /// </summary>
-    public static readonly IReadOnlyList<string> NotModeled =
+    public static readonly IReadOnlyList<EvidenceNote> NotModeledNotes =
     [
-        "Set bonuses", "Enchants and gems", "Talents that change stat value", "Hit and resistance caps (not verified for this build)",
-        "Weapon skill and proficiency", "Conditional and on-use effects", "Simulated damage or healing output"
+        new("gear.not-modeled.set-bonuses", "Set bonuses", []),
+        new("gear.not-modeled.enchants-gems", "Enchants and gems", []),
+        new("gear.not-modeled.talents", "Talents that change stat value", []),
+        new("gear.not-modeled.hit-resistance-caps", "Hit and resistance caps (not verified for this build)", []),
+        new("gear.not-modeled.weapon-skill", "Weapon skill and proficiency", []),
+        new("gear.not-modeled.conditional-effects", "Conditional and on-use effects", []),
+        new("gear.not-modeled.simulated-output", "Simulated damage or healing output", [])
     ];
+
+    public static readonly IReadOnlyList<string> NotModeled = [.. NotModeledNotes.Select(note => note.Text)];
 
     public static readonly IReadOnlyList<WeightSetDefinition> WeightSets =
     [
