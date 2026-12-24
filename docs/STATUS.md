@@ -37,7 +37,7 @@ CI does not verify, so the notes below mark as unverified:
 
 ## Norwegian upgrade comparison (B-638, #373)
 
-With Bokmål selected, the gear page's upgrade comparison shows its blocking notes, reasons, not-modelled list and fixture catalog notice in Norwegian. The server sends a key with the unchanged English sentence ([ADR 0373](decisions/0373-translatable-server-explanations.md)). Class names, acquisition texts and other server text stay English. Browser verification is pending, and a Bokmål speaker has not reviewed the wording.
+With Bokmål selected, the gear page's upgrade comparison shows its blocking notes, reasons, not-modelled list and fixture catalog notice in Norwegian. The server sends a key with the unchanged English sentence ([ADR 0373](decisions/0373-translatable-server-explanations.md)). Class names, acquisition texts and other server text stay English. Checked in Chrome with the demo character at 1440 px and 390 px; explanations that character does not trigger were not seen, and a Bokmål speaker has not reviewed the wording. On phones, table cards now stack a cell's badge, text and notes instead of squeezing them side by side.
 
 ## Notification delivery log (R4-09, B-565 partial)
 

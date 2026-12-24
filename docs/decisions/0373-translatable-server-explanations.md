@@ -1,6 +1,6 @@
 # ADR 0373: Server explanations carry a translation key
 
-Status: Implemented for the upgrade comparison (B-638, #373); browser verification pending. Extends [ADR 0124](0124-arc-web-localization.md).
+Status: Implemented for the upgrade comparison (B-638, #373). Extends [ADR 0124](0124-arc-web-localization.md).
 
 ## Context
 
