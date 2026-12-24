@@ -1,0 +1,36 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* The current section is marked by weight and underline as well as colour. */
+.section-nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 8px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+}
+
+.section-nav__link {
+    display: block;
+    padding: 8px 12px;
+    border-bottom: 3px solid transparent;
+    color: var(--cratis-text-color-secondary);
+    text-decoration: none;
+}
+
+.section-nav__link:hover {
+    color: var(--cratis-text-color, CanvasText);
+}
+
+.section-nav__link:focus-visible {
+    outline: var(--cratis-focus-outline, 2px solid Highlight);
+    outline-offset: var(--cratis-focus-outline-offset, 2px);
+}
+
+.section-nav__link[aria-current='page'] {
+    border-bottom-color: currentColor;
+    color: var(--cratis-primary-color, LinkText);
+    font-weight: 700;
+}

@@ -20,7 +20,9 @@ export const progressionText = defineTranslations('en', {
         title: 'Progression',
         character: 'Character',
         demoSuffix: ' · demo',
-        sections: 'Progression sections',
+        sectionsAria: 'Progression sections',
+        sections: { roster: 'All characters', character: 'This character' },
+        tabsAria: 'Views in this section',
         selectWorkspace: 'Select a workspace first.',
         noCharacters: 'No characters yet. Load the demo workspace or import SavedVariables from Settings.',
         tabs: {
@@ -80,7 +82,9 @@ export const progressionText = defineTranslations('en', {
             title: 'Progresjon',
             character: 'Karakter',
             demoSuffix: ' · demo',
-            sections: 'Progresjonsseksjoner',
+            sectionsAria: 'Progresjonsseksjoner',
+            sections: { roster: 'Alle karakterer', character: 'Denne karakteren' },
+            tabsAria: 'Visninger i denne delen',
             selectWorkspace: 'Velg et arbeidsområde først.',
             noCharacters: 'Ingen karakterer ennå. Last inn demoarbeidsområdet eller importer SavedVariables fra Innstillinger.',
             tabs: {

@@ -45,27 +45,10 @@ import { TrainingAssistantPanel } from './Training/Assistant/TrainingAssistantPa
 import { TrainingTab } from './Training/Needs/TrainingTab';
 import { TrainingVisitsPanel } from './Training/Visits/TrainingVisitsPanel';
 import { PvpProgressPanel } from './Pvp/Overview/PvpProgressPanel';
+import { SectionNav } from '../Design/SectionNav';
+import { progressionSections, progressionTab, sectionOf, tabsBeside } from './Navigation/progressionSections';
 import { progressionText } from './progressionText';
 import './ProgressionPage.css';
-
-const tabs = [
-    { key: 'hub', perCharacter: false },
-    { key: 'gear', perCharacter: true },
-    { key: 'itemSets', perCharacter: false },
-    { key: 'upgrades', perCharacter: true },
-    { key: 'leveling', perCharacter: true },
-    { key: 'quests', perCharacter: true },
-    { key: 'questOverlap', perCharacter: false },
-    { key: 'reputation', perCharacter: true },
-    { key: 'raids', perCharacter: false },
-    { key: 'sightings', perCharacter: false },
-    { key: 'hunterPets', perCharacter: false },
-    { key: 'talentBuilds', perCharacter: false },
-    { key: 'recaps', perCharacter: false },
-    { key: 'training', perCharacter: true },
-    { key: 'forever', perCharacter: true },
-    { key: 'pvp', perCharacter: false },
-] as const;
 
 /** Progression: hub overview plus per-character gear, leveling, quests, reputation training and Forever observations, and workspace raid plans. */
 export const ProgressionPage = () => {
@@ -75,15 +58,16 @@ export const ProgressionPage = () => {
     const [params, setParams] = useSearchParams();
     const [directory] = CharactersInWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
     const characters = [...directory.data].sort((a, b) => String(a.name).localeCompare(String(b.name)));
-    const tab = tabs.find(candidate => candidate.key === params.get('tab')) ?? tabs[0];
+    const tab = progressionTab(params.get('tab'));
     const character = characters.find(candidate => candidate.id.toString() === params.get('character')) ?? characters[0];
 
-    const open = (nextTab: string, characterId?: string) => setParams(previous => {
-        const next = new URLSearchParams(previous);
+    const tabSearch = (current: URLSearchParams, nextTab: string, characterId?: string) => {
+        const next = new URLSearchParams(current);
         next.set('tab', nextTab);
         if (characterId) next.set('character', characterId);
         return next;
-    });
+    };
+    const open = (nextTab: string, characterId?: string) => setParams(previous => tabSearch(previous, nextTab, characterId));
 
     const content = <>
             {!selected && <EmptyState reason='noImport' section='progression' message={page.selectWorkspace} />}
@@ -153,8 +137,10 @@ export const ProgressionPage = () => {
                     </div>
                 )}
             </div>
-            <Tabs value={tab.key} onChange={value => open(value)} aria-label={page.sections} pt={{ list: { className: 'progression-page__tabs' } }}
-                tabs={tabs.map(candidate => ({ id: candidate.key, label: page.tabs[candidate.key], content: candidate.key === tab.key ? content : null }))} />
+            <SectionNav label={page.sectionsAria} active={sectionOf(tab)}
+                sections={progressionSections.map(section => ({ key: section.key, label: page.sections[section.key], to: { search: `?${tabSearch(params, section.first)}` } }))} />
+            <Tabs value={tab.key} onChange={value => { if (value !== tab.key) open(value); }} aria-label={page.tabsAria}
+                tabs={tabsBeside(tab, characters.map(c => c.class)).map(candidate => ({ id: candidate.key, label: page.tabs[candidate.key], content: candidate.key === tab.key ? content : null }))} />
         </section>
     );
 };
