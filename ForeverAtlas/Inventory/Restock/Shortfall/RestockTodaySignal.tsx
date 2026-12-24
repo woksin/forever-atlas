@@ -29,7 +29,7 @@ export const RestockTodaySignal = ({ workspaceId }: { workspaceId: Guid }) => {
                 {next
                     ? format.fill(text.beforeRaid, { names, raid: next.nextRaidName ?? text.raidFallback, time: format.dateTime(next.nextRaidAt!) })
                     : format.fill(text.below, { names })}{' '}
-                <AtlasLink to={`/inventory?workspace=${workspaceId}`}>{text.open}</AtlasLink>
+                <AtlasLink to={`/inventory?workspace=${workspaceId}&tab=restock`}>{text.open}</AtlasLink>
             </>} />
         </div>
     );
