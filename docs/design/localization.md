@@ -31,6 +31,17 @@ export const ImportHeading = () => {
 
 Arc checks the exact locale, then the language (for example, `nb-NO` → `nb`), then the module's `en` base. A module without a Bokmål pack can pass `{}` as the third argument and still display its English base. With `defineTranslations`, a pack you do register must be complete; incomplete packs are caught at compile time. Register any future supported regional locale in `Localization/AtlasLocaleProvider.tsx` and keep its language pack as the parent fallback. Locale tags are BCP 47, such as `en`, `nb` and `nb-NO`, not addon client IDs.
 
+## Server explanations
+
+A sentence built by C# can be translated if the server sends it as an `EvidenceNote` (`Localization/EvidenceNote.cs`): a stable `key`, the complete English `text` and the inserted `values` ([ADR 0373](../decisions/0373-translatable-server-explanations.md)). To move another area:
+
+1. Add one method per message in a small notes class beside the query, as `Progression/Gear/Upgrades/GearNotes.cs` does. Keep the English wording exactly; format numbers invariantly.
+2. Add a `*NoteText.ts` catalog with `defineTranslations`, keyed like the server, with `{0}`, `{1}` for the values.
+3. In the page, call `translateNote(note, catalog)` from `Localization/translateNote.ts`. It returns the English `text` for an unknown key or a missing value.
+4. Keep a Node spec that compares the backend keys with the catalog (`Progression/Gear/for_gearNoteText`).
+
+Text-only consumers use `text`. Values are not translated, so class names in gear restrictions stay English. A sentence that needs plural forms does not fit this shape yet.
+
 ## Addon locales
 
 The in-game addon has a separate Lua table: `addon/ForeverAtlas/ForeverAtlas.toc` loads `Locales/enUS.lua` before the UI. It defines `ns.L`, the default English labels and `string.format` templates. `Locales/nbNO.lua` overrides only the observed sell hint strings if the client reports `nbNO` or `nb`; clients without that locale use English. Addon packs follow client locale identifiers and fall back to `enUS`, without changes to web catalogs or SavedVariables fields. Selecting Norsk bokmål in the web app does not change the game client or its addon.
@@ -43,7 +54,7 @@ What genuinely remains:
 
 | Area | State |
 | --- | --- |
-| Server-supplied text | Refusals, notes, scope blockers, rule problems, registry policy text and source labels from C# read models and commands are shown as the server sent them (English). |
+| Server-supplied text | Refusals, notes, scope blockers, rule problems, registry policy text and source labels from C# read models and commands are shown as the server sent them (English). The exception is the gear page's upgrade comparison (see Server explanations); its acquisition paths are still English. |
 | Exports | CSV (Portfolio, Sell advice headers), TSV (auction relist) and ICS calendar files stay English by design. |
 | Item labels | `ItemLabel` and the Workshop reagent label fall back to the English `Item #<id>` when no name was observed. |
 | Game data | Item, zone, NPC, faction, realm, provider and world-buff names are shown as observed or authored; they are not translated. |

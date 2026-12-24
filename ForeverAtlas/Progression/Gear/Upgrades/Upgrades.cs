@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Gear.Acquisition;
 using ForeverAtlas.Progression.Gear.Plan;
@@ -23,9 +24,10 @@ public record UpgradeCandidates(
     ActiveWeights? Weights,
     long? ObservedCopper,
     IEnumerable<SlotComparison> Slots,
-    IEnumerable<string> Blocking,
-    IEnumerable<string> NotModeled,
-    CatalogVersion Catalog)
+    IEnumerable<EvidenceNote> Blocking,
+    IEnumerable<EvidenceNote> NotModeled,
+    CatalogVersion Catalog,
+    EvidenceNote CatalogNote)
 {
     public static async Task<UpgradeCandidates?> UpgradesForCharacter(CharacterId characterId, IReadModels rm)
     {
@@ -79,7 +81,7 @@ public record UpgradeCandidate(
     decimal? Significance,
     UpgradeBucket Bucket,
     bool Recommended,
-    IEnumerable<string> NotRecommendedReasons,
+    IEnumerable<EvidenceNote> NotRecommendedReasons,
     bool IsGoal,
     bool HeldByCharacter,
     BindRule Bind,
@@ -133,25 +135,25 @@ public static class GearComparison
     public static UpgradeCandidates Build(CharacterFacts facts, IReadOnlyList<CharacterDetail> alts, ActiveWeights? weights)
     {
         var character = facts.Character;
-        var blocking = new List<string>();
+        var blocking = new List<EvidenceNote>();
         if (facts.EquipmentCompleteness == SectionCompleteness.Unknown)
         {
-            blocking.Add("Equipment was not observed, so no slot can be compared. Import an addon export that includes equipment.");
+            blocking.Add(GearNotes.EquipmentNotObserved());
         }
         else if (facts.EquipmentCompleteness == SectionCompleteness.Partial)
         {
-            blocking.Add("Equipment was only partly observed; a slot shown as empty may not be empty.");
+            blocking.Add(GearNotes.EquipmentPartlyObserved());
         }
 
         if (weights is null)
         {
             blocking.Add(facts.GearPlan?.Builds.Any(build => build.Active && !build.Retired) == true
-                ? "The weight set of the active build could not be found, so nothing is scored."
-                : "No target build is selected, so there are no weights to score with. Items are listed without a score.");
+                ? GearNotes.WeightSetMissing()
+                : GearNotes.NoTargetBuild());
         }
         else if (weights.Version != weights.PinnedVersion)
         {
-            blocking.Add($"The weight set was edited after the build was selected (version {weights.PinnedVersion} then, {weights.Version} now). Scores use the current version.");
+            blocking.Add(GearNotes.WeightSetEdited(weights.PinnedVersion, weights.Version));
         }
 
         var slots = FixtureCatalog.Items
@@ -174,8 +176,9 @@ public static class GearComparison
             facts.ObservedCopper,
             slots,
             blocking,
-            FixtureCatalog.NotModeled,
-            FixtureCatalog.Version);
+            FixtureCatalog.NotModeledNotes,
+            FixtureCatalog.Version,
+            GearNotes.SyntheticCatalog());
     }
 
     static SlotComparison SlotFor(int slot, CharacterFacts facts, IReadOnlyList<CharacterDetail> alts, ActiveWeights? weights)
@@ -222,17 +225,17 @@ public static class GearComparison
         var reasons = Ineligible(item, slot, facts).ToList();
         if (weights is null)
         {
-            reasons.Add("Not scored: no weights.");
+            reasons.Add(GearNotes.NotScored());
         }
         else if (delta is null)
         {
             reasons.Add(equippedId is not null && equippedItem is null
-                ? "The item worn in this slot is not in the catalog, so the change cannot be computed."
-                : "What is worn in this slot is unknown, so the change cannot be computed.");
+                ? GearNotes.WornItemNotInCatalog()
+                : GearNotes.WornItemUnknown());
         }
         else if (delta <= 0m)
         {
-            reasons.Add("Not an upgrade under these weights.");
+            reasons.Add(GearNotes.NotAnUpgrade());
         }
 
         var paths = AcquisitionPlanner.PathsFor(item, facts, alts);
@@ -275,18 +278,18 @@ public static class GearComparison
             .Where(change => change.Value != 0m)];
     }
 
-    static IEnumerable<string> Ineligible(CatalogItem item, int slot, CharacterFacts facts)
+    static IEnumerable<EvidenceNote> Ineligible(CatalogItem item, int slot, CharacterFacts facts)
     {
         var character = facts.Character;
         if (item.RequiredLevel is { } required)
         {
             if (character.Level is null)
             {
-                yield return $"Requires level {required}; the character's level was not observed.";
+                yield return GearNotes.LevelRequiredButUnobserved(required);
             }
             else if (character.Level < required)
             {
-                yield return $"Requires level {required}; observed level is {character.Level}.";
+                yield return GearNotes.LevelRequired(required, character.Level.Value);
             }
         }
 
@@ -294,22 +297,22 @@ public static class GearComparison
         {
             if (character.Class is null)
             {
-                yield return $"Restricted to {string.Join(", ", classes)}; the character's class was not observed.";
+                yield return GearNotes.ClassRestrictedButUnobserved(classes);
             }
             else if (!classes.Contains(character.Class, StringComparer.OrdinalIgnoreCase))
             {
-                yield return $"Restricted to {string.Join(", ", classes)}.";
+                yield return GearNotes.ClassRestricted(classes);
             }
         }
 
         if (item.UniqueEquipped && FixtureCatalog.SlotsFor(item.SlotType).Any(other => other != slot && facts.EquippedIn(other) == item.Key.Value))
         {
-            yield return "Unique-equipped and already worn in the other slot.";
+            yield return GearNotes.UniqueEquipped();
         }
 
         if (item.SlotType == GearSlotType.TwoHand && facts.EquippedIn(17) is not null)
         {
-            yield return "Two-handed: the off hand would be emptied, and that loss is not part of the score.";
+            yield return GearNotes.TwoHanded();
         }
     }
 }

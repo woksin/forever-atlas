@@ -10,6 +10,7 @@ import { Dropdown } from '@cratis/components/Dropdown';
 import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
 import { Guid } from '@cratis/fundamentals';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import { ServerNote, translateNote } from '../../Localization/translateNote';
 import { UpgradesForCharacter } from './Upgrades/Upgrades';
 import { SelectTargetBuild } from './BuildSelection/BuildSelection';
 import { SetGearUpgradeGoal } from './GoalSetting/GoalSetting';
@@ -26,6 +27,7 @@ import {
 import { CommandRunViewModel } from '../CommandRunViewModel';
 import { progressionText } from '../progressionText';
 import { gearText, GearText } from './gearText';
+import { gearNoteText } from './gearNoteText';
 import { gearTargetText } from './Targets/gearTargetText';
 import { NativeCardTable } from '../../Design/NativeCardTable';
 import { GearHistoryView } from './ReadingHistory/GearHistoryView';
@@ -215,6 +217,8 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
     const { common, tab, stats: names } = useTranslation(gearText);
     const { slots } = useTranslation(gearTargetText);
     const { common: shared } = useTranslation(progressionText);
+    const noteCatalog = useTranslation(gearNoteText);
+    const note = (value: ServerNote) => translateNote(value, noteCatalog);
     const labels = useProgressionLabels();
     const { locale, number } = useMessageFormat();
     const [result, perform] = UpgradesForCharacter.use({ characterId });
@@ -245,8 +249,8 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={tab.notFound}>
             {data && (
                 <div className='gear-stack gear-stack--roomy'>
-                    <CatalogNotice catalog={data.catalog} />
-                    <Notes title={tab.blocking} items={data.blocking} severity='warning' />
+                    <CatalogNotice catalog={{ ...data.catalog, note: note(data.catalogNote) }} />
+                    <Notes title={tab.blocking} items={data.blocking.map(note)} severity='warning' />
                     <Panel title={tab.targetBuild} action={<DemoChip isDemo={data.isDemo} />}>
                         {data.weights ? (
                             <p className='gear-text'>
@@ -303,7 +307,7 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                                             <td>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</td>
                                             <td>
                                                 <Tag severity={candidate.recommended ? 'success' : 'secondary'} value={label(labels.upgradeBuckets, candidate.bucket, shared.unknown)} />
-                                                {candidate.notRecommendedReasons.map(reason => <div key={reason} className='gear-muted gear-caption'>{reason}</div>)}
+                                                {candidate.notRecommendedReasons.map(reason => <div key={reason.key} className='gear-muted gear-caption'>{note(reason)}</div>)}
                                             </td>
                                             <td>
                                                 {candidate.sourceUnknown ? tab.sourceUnknown : candidate.paths.map(path => label(labels.acquisitionKinds, path.kind, shared.unknown)).join(', ')}
@@ -321,7 +325,7 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                             </tbody>
                         </NativeCardTable>
                     </Panel>
-                    <Notes title={tab.notModeled} items={data.notModeled} />
+                    <Notes title={tab.notModeled} items={data.notModeled.map(note)} />
                     <PathsDrawer candidate={open} onClose={() => setOpen(undefined)} />
                 </div>
             )}
