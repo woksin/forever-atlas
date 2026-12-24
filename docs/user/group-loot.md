@@ -55,6 +55,18 @@ The top of the page shows how many members have a ready profile. Open the line t
 
 **Copy request** copies a short message you can paste in your group chat. Atlas does not send it. The message has no names unless you tick the box, and the box is cleared when you reload the page.
 
+## See who wants what before the raid (`/groups/council`)
+
+Open **Who wants what tonight** and choose **Show wanted items**. Items that two or more members want come first; items wanted by one member are in a closed list below. Each line gives the member's own BiS rank, longevity and upgrade size, and says when one of them is unknown.
+
+Choose an item to open it on the board below. It is added to your drop list once; choosing it again opens the same drop.
+
+- Only profiles that can be read and have not expired count.
+- Items a member already wears are left out, unless their profile asks for another copy.
+- A recorded win is noted, but the item stays on the list.
+- Upgrade sizes are not compared. Each one uses the member's own scale, so a bigger number for one member does not mean a bigger upgrade than a smaller number for another.
+- Atlas does not know which boss drops an item.
+
 ## Look at one item together (`/groups/council`)
 
 1. Import each shared file and choose which member it belongs to.

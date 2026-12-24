@@ -4,6 +4,7 @@ using ForeverAtlas.Groups.Council;
 using ForeverAtlas.Groups.Council.Board;
 using ForeverAtlas.Groups.Council.Forgetting;
 using ForeverAtlas.Groups.Council.Importing;
+using ForeverAtlas.Groups.Council.Wanted;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
 
 namespace ForeverAtlas.Specs.Groups.Council;
@@ -45,5 +46,6 @@ public class when_checking_who_can_read_the_profiles : Specification
 
     static bool Private(Type type) => type == typeof(ProfileStore) || type == typeof(StoredProfile) || type == typeof(CouncilBoard) ||
         type == typeof(CouncilCandidate) || type == typeof(CouncilProfileStatus) || type == typeof(CouncilWin) || type == typeof(CouncilAttendanceWeek) ||
+        type == typeof(CouncilWantedItems) || type == typeof(CouncilWantedItem) || type == typeof(CouncilWant) ||
         (type.IsGenericType && type.GetGenericArguments().Any(Private)) || (type.HasElementType && Private(type.GetElementType()!));
 }

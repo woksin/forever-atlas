@@ -3,6 +3,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Groups.Council.Importing;
+using ForeverAtlas.Groups.LootProfile;
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.LootRules.Listing;
 using ForeverAtlas.Groups.Members;
@@ -97,13 +98,19 @@ internal static class CouncilBoardView
             .Concat((profile.UpgradeDeltas?.Targets ?? []).Where(row => row.ItemId == item).Select(row => row.Slot))
             .Concat((profile.Equipped?.Slots ?? []).Where(row => row.ItemId == item).Select(row => row.Slot));
 
+    // The member's best-ranked target (unknown rank last), else the lowest slot the profile reports the item for; 0 when none.
+    internal static (LootProfileTarget? Target, int Slot) ReportedChoice(int item, Profile profile)
+    {
+        var target = (profile.Targets ?? []).Where(row => row.ItemId == item).OrderBy(row => row.Rank ?? int.MaxValue).ThenBy(row => row.Slot).FirstOrDefault();
+        return (target, target?.Slot ?? SlotsFor(item, profile).Order().FirstOrDefault());
+    }
+
     static CouncilCandidate? Candidate(int item, int[] slots, CouncilProfileStatus status, Profile profile,
         IEnumerable<LootDecision> awards, int counter, DateOnly today)
     {
         var targets = profile.Targets ?? [];
         var equipment = profile.Equipped?.Slots ?? [];
-        var target = targets.Where(row => row.ItemId == item).OrderBy(row => row.Rank ?? int.MaxValue).ThenBy(row => row.Slot).FirstOrDefault();
-        var slot = target?.Slot ?? SlotsFor(item, profile).Order().FirstOrDefault();
+        var (target, slot) = ReportedChoice(item, profile);
         if (slot == 0) slot = equipment.Where(row => slots.Contains(row.Slot)).Select(row => row.Slot).DefaultIfEmpty().Min();
         if (slot == 0) return null;
 

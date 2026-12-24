@@ -1,4 +1,4 @@
-import { useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons } from '@cratis/arc.react/dialogs';
 import { Button, Checkbox, NumberInput, Surface } from '@cratis/components/Common';
@@ -19,12 +19,13 @@ import { LootRole } from '../LootRules/LootRole';
 import { LootTemplate } from '../LootRules/LootTemplate';
 import { UnreservedLoot } from '../LootRules/UnreservedLoot';
 import { ForItem, type CouncilBoard, type CouncilCandidate, type CouncilItem } from './Board/CouncilBoard';
-import { decideCouncilDrop, noCouncilDrops } from './Board/councilDrops';
+import { chooseCouncilItem, decideCouncilDrop, noCouncilDrops } from './Board/councilDrops';
 import { councilPerspectives, orderCouncil, type CouncilInput, type CouncilInputs } from './Board/councilOrder';
 import { ImportCouncilProfile } from './Importing/Importing';
 import { ForgetCouncilProfiles } from './Forgetting/Forgetting';
 import { CouncilDropsPanel } from './CouncilDropsPanel';
 import { CouncilReadinessPanel } from './CouncilReadinessPanel';
+import { CouncilWantedPanel } from './CouncilWantedPanel';
 import { councilText } from './councilText';
 import '../../Agenda/agenda.css';
 import '../groups.css';
@@ -242,6 +243,16 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         } catch { setError(text.failed); return false; }
         finally { setBusy(false); }
     };
+    const area = useRef<HTMLDivElement>(null);
+    const dropsVisible = !!shown || queue.nextKey > 1;
+    const choose = (chosenItem: number) => {
+        const chosen = chooseCouncilItem(queue, chosenItem);
+        if (chosen.full) return false;
+        setQueue(chosen.queue);
+        // The board is below the list, far below it on a phone.
+        area.current?.focus();
+        return true;
+    };
     return <>
     <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={refresh} hasData={result.hasData} isEmpty={!board} emptyMessage={text.workspace}>{board && <>
         {error && <p role='alert'>{error}</p>}
@@ -264,14 +275,18 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             initialFocus={DialogInitialFocus.Cancel} isBusy={busy} dismissable={!busy} onClose={() => { if (!busy) setPending(undefined); }}
             onCancel={() => { setPending(undefined); return !busy; }} onConfirm={async () => { const done = await remove(); if (done) setPending(undefined); return done; }} children={null} />
     </>}</PrivatePageQueryState>
-    <CouncilDropsPanel ready={!!shown} queue={queue} change={setQueue} />
-    {shown && <>
-        {shown.rules?.reset === LootReset.perRaid && shown.raids.length > 0 && <LabeledDropdown label={text.raid} value={raid.toString()} className='agenda-start' width='240px'
-            onChange={value => setRaid(Guid.parse(value))} options={[{ value: defaultRaid.toString(), label: text.latest },
-                ...shown.raids.map(row => ({ value: row.id.toString(), label: format.dateTime(row.lastAward) }))]} />}
-        {drop && shown.itemId === itemId && <ItemBoard key={drop.key} board={shown} workspaceId={workspaceId}
-            recorded={() => setQueue(latest => decideCouncilDrop(latest, drop.key))} refresh={refresh} changeToken={changeToken} />}
-    </>}
+    {dropsVisible && <CouncilWantedPanel workspaceId={workspaceId} changeToken={changeToken} choose={choose} />}
+    {/* Always mounted, so the item box keeps its text while the query state changes. */}
+    <div ref={area} {...(dropsVisible && { role: 'group', tabIndex: -1, 'aria-label': text.wanted.area, className: 'agenda-stack agenda-stack--loose' })}>
+        <CouncilDropsPanel ready={!!shown} queue={queue} change={setQueue} />
+        {shown && <>
+            {shown.rules?.reset === LootReset.perRaid && shown.raids.length > 0 && <LabeledDropdown label={text.raid} value={raid.toString()} className='agenda-start' width='240px'
+                onChange={value => setRaid(Guid.parse(value))} options={[{ value: defaultRaid.toString(), label: text.latest },
+                    ...shown.raids.map(row => ({ value: row.id.toString(), label: format.dateTime(row.lastAward) }))]} />}
+            {drop && shown.itemId === itemId && <ItemBoard key={drop.key} board={shown} workspaceId={workspaceId}
+                recorded={() => setQueue(latest => decideCouncilDrop(latest, drop.key))} refresh={refresh} changeToken={changeToken} />}
+        </>}
+    </div>
     </>;
 };
 
