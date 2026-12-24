@@ -111,6 +111,35 @@
     line-height: 1.2;
 }
 
+/* A phone has room for the workspace selector, the DEMO DATA tag and the two buttons only. */
+@media (max-width: 599.95px) {
+    .topbar__end {
+        flex-shrink: 0;
+    }
+
+    .topbar__end > .topbar__demo-note {
+        display: none;
+    }
+
+    .topbar__start > .workspace-selector {
+        flex-shrink: 1;
+    }
+
+    /* On its own line below the bar, with page content moved down to make room for it. */
+    .topbar__start > .workspace-selector__status--lost {
+        position: absolute;
+        inset-block-start: 100%;
+        inset-inline: 0;
+        padding: 8px 16px;
+        background-color: var(--atlas-canvas);
+        border-block-end: 1px solid var(--atlas-border);
+    }
+
+    .topbar:has(.workspace-selector__status--lost) {
+        margin-block-end: 40px;
+    }
+}
+
 /* The DEMO DATA tag already says "example data"; the prefix returns when there is room. */
 .topbar__demo-prefix {
     display: none;

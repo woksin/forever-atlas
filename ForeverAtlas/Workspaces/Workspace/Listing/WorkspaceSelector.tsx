@@ -28,7 +28,7 @@ export const WorkspaceSelector = withViewModel<WorkspaceSelectorViewModel>(Works
         <>
             <Dropdown<string> className='workspace-selector' value={selected.id.toString()} onChange={select} aria-label={text.ariaLabel}
                 options={workspaces.map(workspace => ({ value: workspace.id.toString(), label: workspace.name }))} optionLabel='label' optionValue='value' />
-            {isLost && <span role='status' className='workspace-selector__status'>{text.linkedGone}</span>}
+            {isLost && <span role='status' className='workspace-selector__status workspace-selector__status--lost'>{text.linkedGone}</span>}
         </>
     );
 });
