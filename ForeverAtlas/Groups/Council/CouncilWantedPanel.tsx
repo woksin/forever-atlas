@@ -8,7 +8,7 @@ import { ItemLabel, itemName, useItemNames, type ItemNames } from '../../Invento
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { GearTargetHorizon } from '../../Progression/Gear/Targets/GearTargetHorizon';
 import { PrivatePageQueryState, usePrivatePageAnswer } from '../../Workspaces/PrivatePages/usePrivatePageAnswer';
-import { maxCouncilDrops } from './Board/councilDrops';
+import { maxCouncilDrops, type CouncilDrops } from './Board/councilDrops';
 import { orderWanted } from './councilWanted';
 import { councilText } from './councilText';
 import { WantedInCouncil, type CouncilWant, type CouncilWantedItem, type CouncilWantedItems } from './Wanted/Wanted';
@@ -97,20 +97,21 @@ const WantedBody = ({ workspaceId, changeToken, choose }: { workspaceId: Guid; c
 };
 
 /** What the imported profiles list, per item. The profiles are read only once the reader opens it. */
-export const CouncilWantedPanel = ({ workspaceId, changeToken, choose }: {
-    workspaceId: Guid; changeToken?: string; choose: (itemId: number) => boolean;
+export const CouncilWantedPanel = ({ workspaceId, changeToken, queue, choose }: {
+    workspaceId: Guid; changeToken?: string; queue: CouncilDrops; choose: (itemId: number) => boolean;
 }) => {
     const text = useTranslation(councilText);
     const format = useMessageFormat();
     const [open, setOpen] = useState(false);
-    const [full, setFull] = useState(false);
+    // The list that had no room: any change to the list withdraws the message.
+    const [fullQueue, setFullQueue] = useState<CouncilDrops>();
     return <Surface className='agenda-panel agenda-panel--loose'>
         <h2 className='agenda-heading'>{text.wanted.heading}</h2>
         <details className='agenda-details' open={open} onToggle={event => { if (event.target === event.currentTarget) setOpen(event.currentTarget.open); }}>
             <summary>{text.wanted.show}</summary>
-            {open && <WantedBody workspaceId={workspaceId} changeToken={changeToken} choose={itemId => setFull(!choose(itemId))} />}
+            {open && <WantedBody workspaceId={workspaceId} changeToken={changeToken} choose={itemId => setFullQueue(choose(itemId) ? undefined : queue)} />}
         </details>
-        {full && <p role='alert'>{format.fill(text.tooManyDrops, { max: maxCouncilDrops, count: 1 })}</p>}
+        {fullQueue === queue && <p role='alert'>{format.fill(text.tooManyDrops, { max: maxCouncilDrops, count: 1 })}</p>}
         <AboutNumbers>{text.wanted.about}</AboutNumbers>
     </Surface>;
 };

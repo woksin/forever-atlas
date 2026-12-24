@@ -5,6 +5,7 @@ using ForeverAtlas.Groups.Council.Board;
 using ForeverAtlas.Groups.Council.Forgetting;
 using ForeverAtlas.Groups.Council.Importing;
 using ForeverAtlas.Groups.Council.Wanted;
+using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Erasing;
 
 namespace ForeverAtlas.Specs.Groups.Council;
@@ -23,6 +24,12 @@ public class when_checking_who_can_read_the_profiles : Specification
 
         outsideCouncil.Where(type => type.GetMembers(Members).Any(MentionsPrivateType)).ShouldBeEmpty();
     }
+
+    [Theory]
+    [InlineData(typeof(CouncilBoard))]
+    [InlineData(typeof(CouncilWantedItems))]
+    public void should_require_a_direct_local_private_read(Type view) =>
+        view.GetCustomAttribute<LocalOperationAttribute>()!.Access.ShouldEqual(LocalAccess.DirectLoopback | LocalAccess.PrivateRead);
 
     [Theory]
     [InlineData(typeof(CouncilProfilesImported), "council-profiles-imported")]

@@ -2,7 +2,6 @@ using Cratis.Arc.Queries.ModelBound;
 using Cratis.Chronicle;
 using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Exporting;
-using ForeverAtlas.Groups.Council.Board;
 using ForeverAtlas.Groups.Council.Importing;
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.LootRules.Listing;
@@ -62,7 +61,8 @@ internal static class CouncilWantedView
             .Select(member => (Member: member, Profile: LootProfileReader.Read(byMember[member.Id].Contents)))
             .Where(report => report.Profile is not null).Select(report => (report.Member, Profile: report.Profile!)).ToArray();
         // Members stay in the given order within an item: nothing here orders them by what they reported.
-        var items = reports.SelectMany(report => Wants(report.Member, report.Profile, book?.Decisions ?? [], today))
+        var decisions = (book?.Decisions ?? []).Where(row => row.Award.Date <= now).ToArray();
+        var items = reports.SelectMany(report => Wants(report.Member, report.Profile, decisions, today))
             .GroupBy(row => row.ItemId, row => row.Want)
             .Select(group => new CouncilWantedItem(group.Key, [.. group]))
             .OrderByDescending(item => item.Members.Length).ThenBy(item => item.ItemId).ToArray();
@@ -84,7 +84,7 @@ internal static class CouncilWantedView
             var worn = (profile.Equipped?.Slots ?? []).Count(row => row.ItemId == item);
             if (wanted <= worn) continue;
 
-            var (target, slot) = CouncilBoardView.ReportedChoice(item, profile);
+            var (target, slot) = CouncilItemChoice.For(item, profile);
             var delta = profile.UpgradeDeltas?.Targets.FirstOrDefault(row => row.Slot == slot && row.ItemId == item)?.Delta;
             yield return (item, new(member.Id, member.Label, target?.Rank, target?.Horizon, delta,
                 delta is null ? null : profile.UpgradeDeltas?.ScaleName, wanted > 1, worn > 0, WonDaysAgo(item, member.Id, profile, decisions, today)));

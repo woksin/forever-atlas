@@ -275,7 +275,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             initialFocus={DialogInitialFocus.Cancel} isBusy={busy} dismissable={!busy} onClose={() => { if (!busy) setPending(undefined); }}
             onCancel={() => { setPending(undefined); return !busy; }} onConfirm={async () => { const done = await remove(); if (done) setPending(undefined); return done; }} children={null} />
     </>}</PrivatePageQueryState>
-    {dropsVisible && <CouncilWantedPanel workspaceId={workspaceId} changeToken={changeToken} choose={choose} />}
+    {dropsVisible && <CouncilWantedPanel workspaceId={workspaceId} changeToken={changeToken} queue={queue} choose={choose} />}
     {/* Always mounted, so the item box keeps its text while the query state changes. */}
     <div ref={area} {...(dropsVisible && { role: 'group', tabIndex: -1, 'aria-label': text.wanted.area, className: 'agenda-stack agenda-stack--loose' })}>
         <CouncilDropsPanel ready={!!shown} queue={queue} change={setQueue} />

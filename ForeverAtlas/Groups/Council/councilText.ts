@@ -55,7 +55,7 @@ export const councilText = defineTranslations('en', {
         showFewer: 'Show fewer',
         limited: 'Showing {shown} of {count}.',
         area: 'Items and candidates',
-        about: 'A member counts once per item, even when it is listed for two slots. The line shows the slot they rank highest, as on the board. Items a member already wears are left out, unless they want another copy. A recorded win is shown but does not remove the item. Each upgrade size uses the member\'s own scale, so do not compare them between members. Items are sorted by how many want them, then by name. Members are sorted by name. Atlas does not know which boss drops an item.',
+        about: 'A member counts once per item, even when it is listed for two slots. The line shows the slot they rank highest, as on the board. Items a member already wears are left out, unless they want another copy; the line then shows the slot that still needs one. A recorded win is shown but does not remove the item. Each upgrade size uses the member\'s own scale, so do not compare them between members. Items are sorted by how many want them, then by name. Members are sorted by name. Atlas does not know which boss drops an item.',
     },
 }, {
     nb: {
@@ -113,7 +113,7 @@ export const councilText = defineTranslations('en', {
             showFewer: 'Vis færre',
             limited: 'Viser {shown} av {count}.',
             area: 'Gjenstander og kandidater',
-            about: 'Et medlem teller én gang per gjenstand, også når den er satt opp for to plasser. Linjen viser plassen medlemmet rangerer høyest, som i kandidatoversikten. Gjenstander medlemmet allerede bruker, er utelatt, med mindre medlemmet vil ha én til. En registrert gevinst vises, men fjerner ikke gjenstanden. Størrelsen på oppgraderingen følger medlemmets egen skala, så ikke sammenlign den mellom medlemmer. Gjenstander er sortert etter hvor mange som vil ha dem, deretter etter navn. Medlemmer er sortert etter navn. Atlas vet ikke hvilken boss som gir gjenstanden.',
+            about: 'Et medlem teller én gang per gjenstand, også når den er satt opp for to plasser. Linjen viser plassen medlemmet rangerer høyest, som i kandidatoversikten. Gjenstander medlemmet allerede bruker, er utelatt, med mindre medlemmet vil ha én til. Da viser linjen plassen som fortsatt mangler gjenstanden. En registrert gevinst vises, men fjerner ikke gjenstanden. Størrelsen på oppgraderingen følger medlemmets egen skala, så ikke sammenlign den mellom medlemmer. Gjenstander er sortert etter hvor mange som vil ha dem, deretter etter navn. Medlemmer er sortert etter navn. Atlas vet ikke hvilken boss som gir gjenstanden.',
         },
     },
 });

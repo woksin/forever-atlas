@@ -88,21 +88,24 @@ public class when_listing_what_members_want : Specification
     {
         var view = View(Received(_first, new Profile
         {
-            Targets = [new(11, 10, null, null), new(13, 20, null, null), new(14, 20, null, null)],
+            Targets = [new(11, 10, null, null), new(13, 20, 1, null), new(14, 20, 2, null)],
+            UpgradeDeltas = new(null, "Scale", [], [new(13, 20, 0m), new(14, 20, 14m)]),
             Equipped = new(null, null, [new(12, 10), new(13, 20)]),
         }));
 
         var item = view.Single.Single();
         item.ItemId.ShouldEqual(20);
-        item.Members.Single().WearsOne.ShouldBeTrue();
+        var want = item.Members.Single();
+        want.WearsOne.ShouldBeTrue();
+        want.Rank.ShouldEqual(2);
+        want.Delta.ShouldEqual(14m);
     }
 
     [Fact]
     public void should_show_a_recorded_win_without_removing_the_item()
     {
         var winner = _second.Id;
-        var book = new LootRulesBook(default!, [], [new LootDecision(default!, null, default!, Guid.NewGuid(),
-            new LootAward(10, _now.AddDays(-40), [winner], winner, LootClause.BestInSlot, false), default, default)]);
+        var book = new LootRulesBook(default!, [], [Won(_now.AddDays(-40)), Won(_now.AddHours(1))]);
 
         var view = CouncilWantedView.For([_first, _second],
             [
@@ -111,6 +114,9 @@ public class when_listing_what_members_want : Specification
             ], book, _now);
 
         view.Shared.Single().Members.Select(member => member.WonDaysAgo).ShouldEqual(new int?[] { 3, 40 });
+
+        LootDecision Won(DateTimeOffset at) => new(default!, null, default!, Guid.NewGuid(),
+            new LootAward(10, at, [winner], winner, LootClause.BestInSlot, false), default, default);
     }
 
     static CouncilWantedItems View(params StoredProfile[] profiles) => CouncilWantedView.For([_first, _second], profiles, null, _now);
