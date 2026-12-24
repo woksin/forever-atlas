@@ -366,3 +366,8 @@ body {
     outline: 2px solid var(--atlas-focus);
     outline-offset: 2px;
 }
+
+/* Tabs that do not fit on one row wrap instead of making the page scroll sideways. */
+.cratis-tabs__list {
+    flex-wrap: wrap;
+}

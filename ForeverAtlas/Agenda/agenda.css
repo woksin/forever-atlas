@@ -74,8 +74,9 @@
 
 .agenda-clock-link { max-inline-size: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-@media (width < 600px) {
-    .agenda-clock-link { max-inline-size: 19vw; }
+@media (width < 1024px) {
+    /* No room in the top bar; Agenda shows the realm time. */
+    .agenda-clock-link { display: none; }
 }
 
 .labeled-field > input[type='date'],

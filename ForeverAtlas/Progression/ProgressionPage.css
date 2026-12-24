@@ -34,9 +34,3 @@
         min-width: 220px;
     }
 }
-
-/* Sixteen tabs: keep them on one line and scroll, as the previous scrollable tab strip did. */
-.progression-page__tabs {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-}
