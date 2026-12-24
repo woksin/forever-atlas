@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
@@ -6,8 +6,8 @@ import { Button, Surface } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { DateOnly, Guid } from '@cratis/fundamentals';
 import { MdLockOpen, MdLockOutline } from 'react-icons/md';
-import { useLocation } from 'react-router-dom';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
+import { useScrollToAnchor } from '../../Design/useScrollToAnchor';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { DiscardTimeCapsule } from './Discarding/Discarding';
 import { TimeCapsulesInWorkspace } from './Listing/Listing';
@@ -38,10 +38,7 @@ export const TimeCapsulesPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const [errors, setErrors] = useState<string[]>([]);
     const errorId = useId();
     const heading = useRef<HTMLHeadingElement>(null);
-    const { hash } = useLocation();
-    useEffect(() => {
-        if (hash === '#time-capsules') heading.current?.focus();
-    }, [hash]);
+    useScrollToAnchor('time-capsules');
     const characters = (directory.data ?? []).filter(row => !row.retiredAt);
     const capsules = result.data?.capsules ?? [];
     const rows = [...capsules.filter(row => row.isOpen), ...capsules.filter(row => !row.isOpen)];
@@ -95,7 +92,7 @@ export const TimeCapsulesPanel = ({ workspaceId }: { workspaceId: Guid }) => {
         if (await run(() => { setDiscard({ workspaceId, capsuleId }); return discard.execute(); })) heading.current?.focus();
     };
 
-    return <Surface as='section' id='time-capsules' aria-labelledby='time-capsules-heading' className='recap-section time-capsules atlas-no-print'>
+    return <Surface as='section' id='time-capsules' tabIndex={-1} aria-labelledby='time-capsules-heading' className='recap-section time-capsules atlas-no-print'>
         <h2 ref={heading} id='time-capsules-heading' className='recap-heading' tabIndex={-1}>{text.heading}</h2>
         <p className='recap-text'>{text.privacy}</p>
         {errors.length > 0 && <div id={errorId}><Message severity='error' text={[...new Set(errors)].join(' ')} /></div>}

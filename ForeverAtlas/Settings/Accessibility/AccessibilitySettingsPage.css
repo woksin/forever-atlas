@@ -56,10 +56,6 @@
     inline-size: 100%;
 }
 
-.accessibility-settings__anchor {
-    scroll-margin-top: 72px;
-}
-
 @media (min-width: 600px) {
     .accessibility-settings__actions {
         flex-direction: row;
@@ -67,11 +63,5 @@
 
     .accessibility-settings__actions > button {
         inline-size: auto;
-    }
-}
-
-@media (min-width: 900px) {
-    .accessibility-settings__anchor {
-        scroll-margin-top: 80px;
     }
 }

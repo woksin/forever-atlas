@@ -13,7 +13,7 @@ import { AtlasLinkButton } from '../../Design/AtlasLink';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { settingsText } from '../settingsText';
 import { settingsChangesText } from '../Changes/settingsChangesText';
-import { useSettingsAnchor } from '../Search/useSettingsAnchor';
+import { useScrollToAnchor } from '../../Design/useScrollToAnchor';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { QueryState } from '../../Design/QueryState';
 import { AccessibilityFormViewModel } from './AccessibilityFormViewModel';
@@ -92,7 +92,7 @@ const DeviceForm = () => {
     const { accessibility: { device: text } } = useTranslation(settingsText);
     const { device, preferences, resolved, setDevice } = useAccessibility();
     return (
-        <section className='accessibility-settings__form accessibility-settings__anchor' id='device-display' tabIndex={-1} aria-label={text.title}>
+        <section className='accessibility-settings__form' id='device-display' tabIndex={-1} aria-label={text.title}>
             <h2 className='accessibility-settings__heading'>{text.title}</h2>
             <p className='accessibility-settings__note'>{text.intro}</p>
             {device ? <>
@@ -109,7 +109,7 @@ export const AccessibilitySettingsPage = () => {
     const { workspaceDisplay } = useTranslation(settingsChangesText);
     const { selected } = useSelectedWorkspace();
     const workspaceId = selected?.id;
-    useSettingsAnchor(workspaceId?.toString());
+    useScrollToAnchor();
 
     return (
         <div className='accessibility-settings'>
@@ -117,7 +117,7 @@ export const AccessibilitySettingsPage = () => {
             <div><AtlasLinkButton variant='ghost' to='/settings'>{text.back}</AtlasLinkButton></div>
             <p className='accessibility-settings__note'>{text.intro}</p>
             {workspaceId
-                ? <section className='accessibility-settings__anchor' id='workspace-display' tabIndex={-1} aria-label={workspaceDisplay}>
+                ? <section id='workspace-display' tabIndex={-1} aria-label={workspaceDisplay}>
                     <WorkspaceForm key={workspaceId.toString()} workspaceId={workspaceId} />
                 </section>
                 : <div role='alert'><Message severity='info' text={text.noWorkspace} live={false} /></div>}

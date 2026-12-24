@@ -35,6 +35,10 @@ CI does not verify, so the notes below mark as unverified:
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Browser behavior is not verified.
 
+## Links that land on their section (B-640, #378)
+
+Links to a section now keep that section in view while the content above it loads, for up to 10 seconds or until you scroll, tap or type. Settings, Glossary, received loot, source comparison, committed gold, time capsules and calendar export use the same hook as the realm clock. Keyboard focus moves once, to sections that accept it. Sections stop below the top bar on every page. No new events or stored data. Browser verification is pending.
+
 ## Aligned form fields and buttons (B-639, #376)
 
 Text, date and time inputs now use the Components control height, 44 px on phones, and date and time inputs share one style. A small `Design/FormRow` puts labels, controls, help text and buttons on shared lines in the instance tracker, the gear build selector and the gear target form. The layout of other forms is unchanged. Checked in Chrome at 1440 and 390 px with demo data: the edges of the controls and buttons in the instance tracker, the gear build selector and the gear target form match, and no checked page scrolls sideways.
