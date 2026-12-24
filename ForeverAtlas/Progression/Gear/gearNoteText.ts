@@ -49,7 +49,7 @@ export const gearNoteText = defineTranslations('en', {
         'gear.not-modeled.set-bonuses': 'Settbonuser',
         'gear.not-modeled.enchants-gems': 'Enchants og gems',
         'gear.not-modeled.talents': 'Talenter som endrer verdien av stats',
-        'gear.not-modeled.hit-resistance-caps': 'Tak for treff og motstand (ikke verifisert for denne builden)',
+        'gear.not-modeled.hit-resistance-caps': 'Grenser for treff og motstand (ikke verifisert for denne builden)',
         'gear.not-modeled.weapon-skill': 'Våpenferdighet og våpenkompetanse',
         'gear.not-modeled.conditional-effects': 'Betingede effekter og effekter ved bruk',
         'gear.not-modeled.simulated-output': 'Simulert skade eller helbredelse',

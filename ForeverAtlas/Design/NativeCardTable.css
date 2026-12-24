@@ -113,9 +113,19 @@
         overflow-wrap: anywhere;
     }
 
+    /* The label spans every implicit row, so a badge, text and notes in one cell stack beside it. */
+    .native-card-table[data-layout='cards'] tbody :is(td, th)[data-label] {
+        display: grid;
+        grid-template-columns: 40% minmax(0, 1fr);
+        justify-items: end;
+        gap: 0 16px;
+    }
+
     .native-card-table[data-layout='cards'] tbody :is(td, th)[data-label]::before {
         content: attr(data-label);
-        flex: 0 0 40%;
+        grid-column: 1;
+        grid-row: 1 / span 20;
+        justify-self: start;
         text-align: left;
         color: var(--cratis-text-color-secondary);
         font-weight: var(--cratis-type-weight-semibold, 600);
