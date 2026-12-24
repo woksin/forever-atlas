@@ -32,6 +32,8 @@ import { gearTargetText } from './Targets/gearTargetText';
 import { NativeCardTable } from '../../Design/NativeCardTable';
 import { GearHistoryView } from './ReadingHistory/GearHistoryView';
 import { gearHistoryText } from './ReadingHistory/gearHistoryText';
+import '../../Design/LabeledField.css';
+import { FormAction, FormRow } from '../../Design/FormRow';
 import './Gear.css';
 
 type Upgrades = NonNullable<ReturnType<typeof UpgradesForCharacter.use>[0]['data']>;
@@ -138,23 +140,23 @@ const BuildSelector = withViewModel<CommandRunViewModel, { characterId: Guid; wo
 
     return (
         <div className='gear-stack'>
-            <div className='gear-form-row gear-form-row--wrap'>
-                <div className='gear-field gear-field--role'>
+            <FormRow columnWidth='260px'>
+                <div className='labeled-field'>
                     <label id={`${roleId}-label`} htmlFor={roleId}>{build.role}</label>
                     <Dropdown id={roleId} aria-labelledby={`${roleId}-label`} options={roleOptions} optionValue='value' optionLabel='label' value={role}
                         onChange={next => { if (next != null) setRole(Number(next)); }} />
                 </div>
-                <div className='gear-field gear-field--auto'>
+                <div className='labeled-field'>
                     <label htmlFor={stageId}>{build.stage}</label>
                     <TextInput id={stageId} value={stage} onChange={setStage} maxLength={60} />
                 </div>
-                <div className='gear-field gear-field--weights'>
+                <div className='labeled-field'>
                     <label id={`${weightSetId}-label`} htmlFor={weightSetId}>{build.weightSet}</label>
                     <Dropdown id={weightSetId} aria-labelledby={`${weightSetId}-label`} options={options} optionValue='key' optionLabel='name' value={chosen ? weightSet : undefined}
                         onChange={next => { if (next != null) setWeightSet(String(next)); }} />
                 </div>
-                <Button onClick={submit} disabled={busy || !chosen || !stage.trim()}>{build.select}</Button>
-            </div>
+                <FormAction><Button onClick={submit} disabled={busy || !chosen || !stage.trim()}>{build.select}</Button></FormAction>
+            </FormRow>
             <RunError error={error} />
         </div>
     );

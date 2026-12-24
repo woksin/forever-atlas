@@ -34,6 +34,10 @@
     align-items: flex-end;
 }
 
+.gear-row--fields > button {
+    min-block-size: var(--cratis-control-height, 2.75rem);
+}
+
 .gear-text,
 .gear-heading,
 .gear-list {
@@ -123,23 +127,6 @@
     padding: 0;
 }
 
-.gear-form-row {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-}
-
-@media (min-width: 600px) {
-    .gear-form-row {
-        flex-direction: row;
-        align-items: flex-start;
-    }
-
-    .gear-form-row > .gear-field--item {
-        flex: 1;
-    }
-}
-
 .gear-card--compact {
     padding: 12px;
 }
@@ -200,11 +187,6 @@
     }
 }
 
-.gear-field--slot {
-    min-inline-size: 160px;
-    inline-size: auto;
-}
-
 .gear-field--scale {
     max-inline-size: 360px;
 }
@@ -213,22 +195,7 @@
     gap: 16px;
 }
 
-.gear-form-row--wrap {
-    flex-wrap: wrap;
-    align-items: flex-end;
-}
-
-.gear-field--role {
-    min-inline-size: 130px;
-    inline-size: auto;
-}
-
 .gear-field--auto {
-    inline-size: auto;
-}
-
-.gear-field--weights {
-    min-inline-size: 260px;
     inline-size: auto;
 }
 

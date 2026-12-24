@@ -145,17 +145,7 @@
     gap: 8px;
 }
 
-.ledger-form__native {
-    min-block-size: 2.25em;
-    padding: 4px 8px;
-    border: 1px solid var(--cratis-surface-border);
-    border-radius: var(--cratis-border-radius);
-    background: var(--cratis-surface-card);
-    color: var(--cratis-text-color);
-    font: inherit;
-}
-
-.ledger-form__native[aria-invalid='true'] {
+.ledger-form input[aria-invalid='true'] {
     border-color: var(--cratis-red-500);
 }
 

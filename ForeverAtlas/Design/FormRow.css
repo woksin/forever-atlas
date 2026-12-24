@@ -1,0 +1,69 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/*
+ * Every item spans four tracks (label, control, help, error) and takes them over with subgrid, so each wrapped
+ * line shares them. The parent has no row gap, because a stretched button would grow into it; items carry
+ * the spacing as margins and the row takes back the last one.
+ */
+.form-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--form-row-column, 220px), 100%), 1fr));
+    column-gap: 8px;
+    row-gap: 0;
+    margin-block-end: -8px;
+}
+
+.form-row > .labeled-field,
+.form-row > .form-row__action {
+    display: grid;
+    grid-row: span 4;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 0;
+    margin-block-end: 8px;
+}
+
+.form-row > .labeled-field > * {
+    grid-column: 1;
+    grid-row: 2;
+}
+
+.form-row > .labeled-field > label {
+    grid-row: 1;
+    align-self: end;
+    margin-block-end: 4px;
+}
+
+.form-row > .labeled-field > input {
+    box-sizing: border-box;
+    inline-size: 100%;
+}
+
+.form-row > .labeled-field > .labeled-field__help {
+    grid-row: 3;
+    margin-block-start: 4px;
+}
+
+.form-row > .labeled-field > .labeled-field__error {
+    grid-row: 4;
+    margin-block-start: 4px;
+}
+
+.form-row > .form-row__action > * {
+    grid-row: 2;
+    justify-self: stretch;
+    min-block-size: var(--cratis-control-height, 2.75rem);
+}
+
+@media (min-width: 600px) {
+    .form-row > .form-row__action > * {
+        justify-self: start;
+    }
+}
+
+@media (width < 600px) {
+    .form-row {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

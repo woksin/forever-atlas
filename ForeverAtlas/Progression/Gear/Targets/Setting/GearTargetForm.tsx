@@ -13,6 +13,8 @@ import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { gearTargetText } from '../gearTargetText';
 import { GearTargetFormViewModel, type ItemOption } from './GearTargetFormViewModel';
 import { SetGearTarget } from './Setting';
+import '../../../../Design/LabeledField.css';
+import { FormAction, FormRow } from '../../../../Design/FormRow';
 import '../../Gear.css';
 
 type GearTargetFormProps = { workspaceId: Guid; characterId: Guid; names: ItemNames };
@@ -22,6 +24,7 @@ const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, name
     const { fill } = useMessageFormat();
     const slotId = useId();
     const itemFieldId = useId();
+    const itemHelpId = `${itemFieldId}-help`;
     // React restores controlled inputs at event exit, before Arc's deferred observation, so the typed text is mirrored here.
     const [input, setInput] = useState(() => viewModel.input);
     const [command] = SetGearTarget.use();
@@ -41,22 +44,23 @@ const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, name
 
     return <form className='gear-stack' onSubmit={save}>
         {!!saving.errors.length && <Message severity='error' text={text.saveFailed} />}
-        <div className='gear-form-row'>
-            <div className='gear-field gear-field--slot'>
+        <FormRow columnWidth='280px'>
+            <div className='labeled-field'>
                 <label id={`${slotId}-label`} htmlFor={slotId}>{text.slot}</label>
                 <Dropdown<number | null> id={slotId} aria-labelledby={`${slotId}-label`} placeholder='' value={viewModel.slot} disabled={saving.busy}
                     onChange={value => { viewModel.slot = value ?? viewModel.slot; }}
                     options={Object.entries(text.slots).map(([id, label]) => ({ value: Number(id), label }))} />
             </div>
-            <div className='gear-field gear-field--item'>
+            <div className='labeled-field'>
                 <label htmlFor={itemFieldId}>{text.item}</label>
                 <ComboBox id={itemFieldId} filter='none' options={options} disabled={saving.busy}
                     value={viewModel.picked === undefined ? null : String(viewModel.picked)} inputValue={input}
                     onInputChange={type} onChange={key => viewModel.pick(key)}
-                    description={names.get(itemId)?.name ?? text.idHint} />
+                    aria-describedby={itemHelpId} />
+                <small id={itemHelpId} className='labeled-field__help'>{names.get(itemId)?.name ?? text.idHint}</small>
             </div>
-            <Button type='submit' disabled={!viewModel.canSave}>{text.add}</Button>
-        </div>
+            <FormAction><Button type='submit' disabled={!viewModel.canSave}>{text.add}</Button></FormAction>
+        </FormRow>
     </form>;
 };
 

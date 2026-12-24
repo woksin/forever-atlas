@@ -299,6 +299,31 @@ body {
     background-color: var(--cratis-control-background);
 }
 
+/* The root font size is 14px, so the default 2.75rem is below a 44px touch target. */
+@media (width < 600px) {
+    :root:root {
+        --cratis-control-height: 44px;
+    }
+}
+
+/* Single-line inputs match the height of the other Components controls. */
+:root .cratis-mui-text-input {
+    min-height: var(--cratis-control-height, 2.75rem);
+}
+
+/* Components has no date or time field. The low specificity lets a page's own class override this. */
+input:where([type='date'], [type='time'], [type='datetime-local']) {
+    box-sizing: border-box;
+    max-inline-size: 100%;
+    min-block-size: var(--cratis-control-height, 2.75rem);
+    padding: 0 0.75rem;
+    border: 1px solid var(--cratis-control-border);
+    border-radius: var(--cratis-border-radius);
+    background-color: var(--cratis-control-background);
+    color: var(--cratis-text-color);
+    font: inherit;
+}
+
 :root .cratis-mui-text-input:focus-visible,
 :root .cratis-mui-text-area:focus-visible {
     outline: 2px solid var(--atlas-focus);
