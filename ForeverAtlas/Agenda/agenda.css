@@ -22,7 +22,8 @@
 .agenda-inline--tight { gap: 4px; }
 .agenda-weekday { min-width: 110px; font-size: var(--cratis-font-size-md); }
 .agenda-list--flush { margin: 0; padding-inline-start: 16px; }
-.agenda-panel--anchor { justify-items: start; scroll-margin-top: 80px; overflow-wrap: anywhere; }
+.agenda-panel[id] { scroll-margin-top: 80px; }
+.agenda-panel--anchor { justify-items: start; overflow-wrap: anywhere; }
 .agenda-stack--loose { gap: 16px; }
 .agenda-title { margin: 0; font-size: 2em; font-weight: var(--cratis-type-weight-medium, 500); }
 .agenda-divided { padding-top: 8px; border-top: 1px solid var(--cratis-surface-border, CanvasText); }

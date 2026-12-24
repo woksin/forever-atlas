@@ -1,8 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
 import type { Guid } from '@cratis/fundamentals';
@@ -11,6 +10,7 @@ import { Message } from '@cratis/components/Display';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { AtlasLinkButton } from '../../Design/AtlasLink';
 import { QueryState } from '../../Design/QueryState';
+import { useScrollToAnchor } from '../../Design/useScrollToAnchor';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useWantedItems } from '../../Market/Watchlist/ListingWantedItems/useWantedItems';
@@ -42,10 +42,7 @@ const Editor = ({ workspaceId, window, now, onClose }: Props & { window?: PrepWi
 
 export const PrepWindowsPanel = withViewModel<PrepWindowsPanelViewModel, Props>(PrepWindowsPanelViewModel, ({ viewModel: runner, props: { workspaceId, now } }) => {
     const text = useTranslation(prepWindowText);
-    const { hash, key } = useLocation();
-    useEffect(() => {
-        if (hash === '#event-prep') document.getElementById('event-prep')?.scrollIntoView();
-    }, [hash, key]);
+    useScrollToAnchor('event-prep');
     const format = useMessageFormat();
     const { result, windows } = usePrepWindows(workspaceId);
     const [form, setForm] = useState<PrepWindow | 'new'>();

@@ -1,8 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { useState } from 'react';
+import { Link as RouterLink } from 'react-router-dom';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Surface, Tooltip } from '@cratis/components/Common';
@@ -12,6 +12,7 @@ import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { QueryState } from '../../../Design/QueryState';
 import { designText } from '../../../Design/designText';
 import { formatRelative } from '../../../Design/format';
+import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
 import { formatInstant } from '../../../Farming/money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -109,10 +110,7 @@ const RealmTimeConverter = ({ readings, now }: { readings: CharacterRealmClock[]
 export const RealmClockSection = ({ workspaceId, now }: { workspaceId: string; now: Date }) => {
     const { result, readings } = useRealmClocks(workspaceId);
     const text = useTranslation(realmClockText);
-    const { hash, key } = useLocation();
-    useEffect(() => {
-        if (hash === `#${clockAnchor}`) document.getElementById(clockAnchor)?.scrollIntoView();
-    }, [hash, key]);
+    useScrollToAnchor(clockAnchor);
 
     return (
         <Surface as='section' id={clockAnchor} aria-labelledby='realm-clock-title' className='agenda-panel agenda-panel--anchor'>

@@ -9,6 +9,7 @@
 }
 
 .pvp-progress__heading {
+    scroll-margin-top: 96px;
     margin: 0;
     font-size: 1.285em;
     font-weight: var(--cratis-type-weight-semibold);

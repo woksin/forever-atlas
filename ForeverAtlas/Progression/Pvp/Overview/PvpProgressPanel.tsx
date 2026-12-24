@@ -6,12 +6,12 @@ import { Guid } from '@cratis/fundamentals';
 import { Surface } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
 import { PvpWeeklyResetWindows } from '../../../Agenda/Resets/Upcoming/Upcoming';
 import { useNow } from '../../../Agenda/useNow';
 import { AtlasLinkButton } from '../../../Design/AtlasLink';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
+import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
 import { PvpProgressInWorkspace } from './Overview';
 import { PvpProgressTableRow } from './PvpProgressTableRow';
 import { pvpText } from '../pvpText';
@@ -25,8 +25,6 @@ interface PvpProgressPanelProps {
 
 export const PvpProgressPanel = ({ workspaceId, agenda = false, characterId }: PvpProgressPanelProps) => {
     const now = useNow();
-    const { hash } = useLocation();
-    const panel = useRef<HTMLElement>(null);
     const focusedRow = useRef<HTMLTableRowElement>(null);
     const [result] = PvpProgressInWorkspace.use({ workspaceId });
     const [resets] = PvpWeeklyResetWindows.use();
@@ -38,14 +36,12 @@ export const PvpProgressPanel = ({ workspaceId, agenda = false, characterId }: P
     const heading = agenda ? 'pvp-weekly' : 'pvp-progress';
     const hasFocusedRow = !agenda && rows.some(row => row.id.toString() === characterId);
 
-    useEffect(() => {
-        if (hash === `#${heading}`) panel.current?.scrollIntoView({ block: 'start' });
-    }, [hash, heading]);
+    useScrollToAnchor(heading);
     useEffect(() => {
         if (hasFocusedRow) focusedRow.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }, [characterId, hasFocusedRow]);
 
-    return <Surface ref={panel} as='section' className='pvp-progress' aria-labelledby={heading}>
+    return <Surface as='section' className='pvp-progress' aria-labelledby={heading}>
         <h2 id={heading} className='pvp-progress__heading'>{agenda ? text.agendaTitle : text.title}</h2>
         <div role='alert'><Message severity='warn' text={text.caution} live={false} /></div>
         <AtlasLinkButton className='pvp-progress__action' to={agenda ? progressionLink : `/agenda/events?workspace=${workspaceId}#pvp-weekly`}>
