@@ -123,6 +123,17 @@
     }
 }
 
+/* Below 1280px the demo note, not the workspace selector, gives up its room. */
+@media (min-width: 600px) and (max-width: 1279.95px) {
+    .topbar__start {
+        flex-shrink: 0;
+    }
+
+    .topbar__start > .workspace-selector {
+        max-inline-size: 220px;
+    }
+}
+
 /* On its own line below the bar at every width, with page content moved down to make room for it. */
 .topbar__start > .workspace-selector__status--lost {
     position: absolute;
