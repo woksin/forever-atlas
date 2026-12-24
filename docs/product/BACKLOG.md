@@ -623,7 +623,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-637 | [P2, S] Content first — **Implemented (R9-01, #372)**. Today, Inventory, Characters and Market show their main content first; links, the stock policy and four Market columns move out of the way without being removed. | M7 | §11.2 | |
 | B-638 | [P2, S] Norwegian upgrade comparison — **Delivered (R9-02, #373)**. The gear page translates the upgrade comparison's explanations by key and falls back to the English sentence. Class names and acquisition texts stay English. | M7 | §11.2 | |
 | B-639 | [P2, S] Aligned form fields and buttons — **Implemented (R9-03, #376)**. Inputs use one control height, and three forms line up labels, controls, help text and buttons. Checked in Chrome at 1440 and 390 px. | M7 | §11.2 | |
-| B-640 | [P2, S] Links that land on their section — **Implemented (R9-05, #378)**. One hook follows the section while the page loads and moves focus once; sections stop below the top bar. Browser verification is pending. | M7 | §11.2 | |
+| B-640 | [P2, S] Links that land on their section — **Implemented (R9-05, #378)**. One hook follows the section while the page loads and moves focus once; sections stop below the top bar. Checked in a browser at 1440 and 390 px for Settings, Glossary, realm clock, event prep, committed gold, time capsules and calendar export; received loot and source comparison are not browser-checked. | M7 | §11.2 | |
 
 ## Security review follow-ups (B-026)
 

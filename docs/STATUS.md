@@ -37,7 +37,7 @@ CI does not verify, so the notes below mark as unverified:
 
 ## Links that land on their section (B-640, #378)
 
-Links to a section now keep that section in view while the content above it loads, for up to 10 seconds or until you scroll, tap or type. Settings, Glossary, received loot, source comparison, committed gold, time capsules and calendar export use the same hook as the realm clock. Keyboard focus moves once, to sections that accept it. Sections stop below the top bar on every page. No new events or stored data. Browser verification is pending.
+Links to a section now keep that section in view while the content above it loads, for up to 10 seconds or until you scroll, tap or type. Settings, Glossary, received loot, source comparison, committed gold, time capsules and calendar export use the same hook as the realm clock. Keyboard focus moves once, to sections that accept it. Sections stop below the top bar on every page. No new events or stored data. Checked in a browser at 1440 and 390 px for Settings, Glossary, realm clock, event prep, committed gold, time capsules and calendar export; received loot and source comparison are not browser-checked.
 
 ## Aligned form fields and buttons (B-639, #376)
 
