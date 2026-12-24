@@ -1,8 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useId, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
@@ -10,6 +9,7 @@ import { Button, Surface } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { formatCopper, formatRelative, isStale } from '../../../Design/format';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
+import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { CharactersText, charactersText } from '../../charactersText';
 import { PinSectionSource, SourcesForCharacter } from './Sources';
@@ -89,21 +89,16 @@ const ComparisonRows = ({ row, busy, onPin }: PinProps & { row: Comparison }) =>
 export const SectionSourcesPanel = withViewModel<SectionSourcesViewModel, { characterId: Guid; onChanged?: () => void }>(SectionSourcesViewModel, ({ viewModel: sources, props: { characterId, onChanged } }) => {
     const { sources: text } = useTranslation(charactersText);
     const heading = useId();
-    const { hash } = useLocation();
-    const panel = useRef<HTMLElement>(null);
+    useScrollToAnchor('section-sources');
     const [result] = SourcesForCharacter.use({ characterId });
     const [command] = PinSectionSource.use();
     const rows = result.isReady && result.hasData ? result.data ?? [] : [];
-    const hasRows = rows.length > 0;
-    useEffect(() => {
-        if (hasRows && hash === '#section-sources') panel.current?.scrollIntoView();
-    }, [hasRows, hash]);
-    if (!hasRows) return null;
+    if (!rows.length) return null;
 
     const pin = (section: Comparison['section'], source: string | undefined) => sources.pin(command, characterId, section, source, onChanged);
 
     return (
-        <Surface as='section' ref={panel} id='section-sources' aria-labelledby={heading} className='section-sources'>
+        <Surface as='section' id='section-sources' aria-labelledby={heading} className='section-sources'>
             <h2 id={heading} className='section-sources__title'>{text.title}</h2>
             <p className='section-sources__note'>{text.note}</p>
             {sources.failed && <Message severity='error' text={text.failed} />}

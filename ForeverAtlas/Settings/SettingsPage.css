@@ -7,11 +7,6 @@
     gap: 32px;
 }
 
-.settings-page > #browser-notifications,
-.settings-section {
-    scroll-margin-top: 72px;
-}
-
 .settings-page__title {
     margin: 0;
     font-size: 2em;
@@ -59,12 +54,5 @@
     .settings-section > .MuiTextField-root,
     .settings-section > .MuiButton-root {
         width: auto;
-    }
-}
-
-@media (min-width: 1024px) {
-    .settings-page > #browser-notifications,
-    .settings-section {
-        scroll-margin-top: 80px;
     }
 }

@@ -3,13 +3,10 @@
     gap: 0.75rem;
     min-width: 0;
     padding: 1rem;
-    scroll-margin-block-start: 5rem;
     overflow-wrap: anywhere;
 }
 
 .time-capsules > button { justify-self: start; }
-
-.time-capsules h2 { scroll-margin-block-start: 6rem; }
 
 .time-capsules h2,
 .time-capsules p { margin: 0; }

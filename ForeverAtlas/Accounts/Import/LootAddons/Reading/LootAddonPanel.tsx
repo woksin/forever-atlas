@@ -1,12 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useRef } from 'react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Surface } from '@cratis/components/Common';
 import { QueryState } from '../../../../Design/QueryState';
+import { useScrollToAnchor } from '../../../../Design/useScrollToAnchor';
 import { ItemLabel, ItemNames, useItemNames } from '../../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { lootAddonText } from '../lootAddonText';
@@ -27,11 +27,9 @@ export const LootAddonPanel = ({ workspaceId, characterId }: { workspaceId: Guid
     const [result] = LootAddonHistoryForCharacter.use({ workspaceId, characterId });
     const entries = result.data.find(row => row.workspaceId.toString() === workspaceId.toString() && row.id.toString() === characterId.toString())?.entries ?? [];
     const reserves = entries.filter(entry => entry.isSoftReserve);
-    const { hash } = useLocation();
-    const panel = useRef<HTMLElement>(null);
-    useEffect(() => { if (hash === '#loot-received') panel.current?.scrollIntoView(); }, [characterId, hash]);
+    useScrollToAnchor('loot-received');
 
-    return <Surface as='section' id='loot-received' aria-labelledby='loot-received-title' className='loot-addon__panel' ref={panel}>
+    return <Surface as='section' id='loot-received' aria-labelledby='loot-received-title' className='loot-addon__panel'>
         <h2 id='loot-received-title' className='loot-addon__title'>{text.received}</h2>
         <p className='loot-addon__text loot-addon__text--muted'>{text.evidenceOnly}</p>
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}

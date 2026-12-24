@@ -1,12 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useState } from 'react';
-import { useLocation } from 'react-router-dom';
+import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Button, Checkbox, Surface } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { downloadCalendarLines } from '../../../Design/icsCalendar';
+import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
 import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { agendaText } from '../../agendaText';
 import { agendaCalendarLines, type CalendarKind } from './agendaCalendar';
@@ -34,10 +34,7 @@ export const AgendaCalendarExport = ({ snapshot, sources }: Props) => {
     const kinds = Object.keys(text.kinds) as CalendarKind[];
     const [selected, setSelected] = useState<ReadonlySet<CalendarKind>>(() => new Set(kinds));
     const [failed, setFailed] = useState(false);
-    const { hash, key } = useLocation();
-    useEffect(() => {
-        if (hash === `#${agendaCalendarAnchor}`) document.getElementById(agendaCalendarAnchor)?.focus();
-    }, [hash, key]);
+    useScrollToAnchor(agendaCalendarAnchor);
     const queries = [...selected].flatMap(kind => sources[kind]);
     const unavailable = queries.some(query => !query.isPerforming && (!query.isAuthorized || (query.isReady && !query.isSuccess)));
     const loading = queries.some(query => !query.isReady || query.isPerforming);

@@ -11,7 +11,7 @@ import { BeforeUpdateBackupCard } from '../BackupCard/BeforeUpdateBackupCard';
 import { LocalBackupsCard } from '../Backups/LocalBackupsCard';
 import { RetentionPanel } from '../Pruning/RetentionPanel';
 import { storageText } from './storageText';
-import { useSettingsAnchor } from '../../Search/useSettingsAnchor';
+import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
 import './StoragePage.css';
 
 const StoreSizes = ({ stores, number }: { stores: StorageOverview['stores']; number: Intl.NumberFormat }) => {
@@ -73,7 +73,7 @@ export const StoragePage = () => {
     const overview = result.data;
     const { selected, workspaces, select } = useSelectedWorkspace();
     const workspaceId = selected?.id.toString();
-    useSettingsAnchor();
+    useScrollToAnchor();
 
     return (
         <div className='storage-page'>
@@ -92,7 +92,7 @@ export const StoragePage = () => {
                     <h2 className='storage-page__heading'>{text.connector}</h2>
                     <p className='storage-page__note'>{text.connectorUnavailable}</p>
                 </section>
-                <section id='retention' tabIndex={-1} aria-labelledby='retention-heading' className='storage-page__anchor'>
+                <section id='retention' tabIndex={-1} aria-labelledby='retention-heading'>
                     <h2 id='retention-heading' className='storage-page__heading'>{text.retention}</h2>
                     <RetentionPanel />
                     <p className='storage-page__deletion'>{text.deletion}</p>

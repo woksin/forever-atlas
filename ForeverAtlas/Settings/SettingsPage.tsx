@@ -61,7 +61,7 @@ import { AdvisorSettings } from '../Advisor/Providers/AdvisorSettings';
 import { hasDirectLoopbackSession } from '../Security/localSession';
 import { pairingText } from '../Security/Pairing/pairingText';
 import { SettingsSearch } from './Search/SettingsSearch';
-import { useSettingsAnchor } from './Search/useSettingsAnchor';
+import { useScrollToAnchor } from '../Design/useScrollToAnchor';
 import { SettingsChanges } from './Changes/SettingsChanges';
 import { licencesPath } from './Licences/LicencesPage';
 import { licencesText } from './Licences/licencesText';
@@ -106,7 +106,7 @@ export const SettingsPage = () => {
     const setupVault = useTranslation(setupVaultText);
     const workspaceId = selected?.id.toString();
     const deletedWorkspace = recentlyDeletedWorkspace();
-    useSettingsAnchor(workspaceId);
+    useScrollToAnchor();
 
     return (
         <div className='settings-page'>

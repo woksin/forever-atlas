@@ -44,14 +44,3 @@
     margin: 16px 0 0;
     color: var(--cratis-text-color-secondary);
 }
-
-/* Section links move focus here; keep the heading clear of the sticky app bar. */
-.storage-page__anchor {
-    scroll-margin-top: 72px;
-}
-
-@media (min-width: 900px) {
-    .storage-page__anchor {
-        scroll-margin-top: 80px;
-    }
-}

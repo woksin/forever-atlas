@@ -1,8 +1,6 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useEffect, useRef } from 'react';
-import { useLocation } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Button, Surface } from '@cratis/components/Common';
@@ -11,6 +9,7 @@ import { designText } from '../../../Design/designText';
 import { type EvidenceSource, formatRange, isOlderThanLimit } from '../../../Design/evidence';
 import { completenessLabel, formatCopper, formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
+import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 import type { EntityRef } from '../../../Layout/Cards/entityDestinations';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -128,14 +127,10 @@ export const CommittedGoldPanel = ({ workspaceId, goalCards }: { workspaceId: st
     const request = { workspaceId: Guid.parse(workspaceId) };
     const [result, refresh] = CommittedGoldInWorkspace.use(request);
     const data = result.data?.workspaceId?.toString() === workspaceId ? result.data : undefined;
-    const heading = useRef<HTMLHeadingElement>(null);
-    const location = useLocation();
-    useEffect(() => {
-        if (location.hash === `#${committedGoldAnchor}`) heading.current?.focus();
-    }, [location.hash, workspaceId]);
+    useScrollToAnchor(committedGoldAnchor);
     return <Surface as='section' aria-labelledby={committedGoldAnchor} className='goals-panel'>
         <div className='goals-column goals-column--gap-1-5'>
-            <h2 id={committedGoldAnchor} ref={heading} tabIndex={-1} className='goals-h2'>{text.title}</h2>
+            <h2 id={committedGoldAnchor} tabIndex={-1} className='goals-h2'>{text.title}</h2>
             <p className='goals-body goals-secondary'>{text.intro}</p>
             <p className='goals-body goals-secondary'>{text.rules}</p>
             <Button type='button' variant='ghost' size='small' className='goals-start' disabled={result.isPerforming} onClick={() => refresh(request)}>{text.refresh}</Button>
