@@ -37,7 +37,7 @@ CI does not verify, so the notes below mark as unverified:
 
 ## Start a loot split from a run (B-642, #381)
 
-Group splits lists the 10 latest finished dungeon and raid runs. Choosing one fills in the instance and the run's local entry day, and only the ticked items reach the pot, with the recorded quantity and no estimate. Items that cannot be added are named. Repeating the start for the same run opens the existing split ([ADR 0374](decisions/0374-split-identity-from-a-run.md)). No new event types, addon change or backup format change. A restored split is not recognised as already split, and an open page may need a revisit to show newly imported runs. Browser verification is pending.
+Group splits lists the 10 latest finished dungeon and raid runs. Choosing one fills in the instance and the run's local entry day, and only the ticked items reach the pot, with the recorded quantity and no estimate. Items that cannot be added are named. Repeating the start for the same run opens the existing split ([ADR 0374](decisions/0374-split-identity-from-a-run.md)). No new event types, addon change or backup format change. A restored split is not recognised as already split, and an open page may need a revisit to show newly imported runs. Checked in a browser with imported runs, in English and Norwegian at desktop and phone widths.
 
 ## Shorter explanations beside figures (B-641, #380)
 
