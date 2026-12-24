@@ -1,27 +1,25 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useRef, useState } from 'react';
-import { AtlasLink } from '../Design/AtlasLink';
+import { useRef, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
-import { Button, Tabs, TextInput } from '@cratis/components/Common';
-import { Dropdown } from '@cratis/components/Dropdown';
+import { Button, Tabs } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { inventoryText } from './inventoryText';
-import { GuildBankChangesPanel } from './GuildBank/Changes/GuildBankChangesPanel';
-import { GuildBankReference } from './GuildBank/Reference/GuildBankReference';
+import { InventorySectionNav } from './Navigation/InventorySectionNav';
+import { type InventoryTab, inventoryTab, isHoldingLocation, sectionOf, tabSearch, viewOf } from './Navigation/inventorySections';
+import { InventoryControls } from './Navigation/InventoryControls';
+import { isPanelTab, PanelView } from './Navigation/PanelView';
 import { useInventoryLabels } from './useInventoryLabels';
 import { ItemCostBasisPanel } from './Valuation/CostBasis/ItemCostBasisPanel';
-import { LiquidationPanel } from './Valuation/Liquidation/LiquidationPanel';
 import { useSelectedMarket } from '../Market/useSelectedMarket';
 import { VendorCapturePanel } from '../Market/Selling/VendorCaptures/VendorCapturePanel';
 import { InventoryForWorkspace, InventoryOverview } from './Holdings/Search/Search';
 import { ItemLabel, type ItemNames, itemName, useItemNames } from './ItemCatalog/Listing/ItemLabel';
 import { ItemMerchantEvidence } from './ItemCatalog/MerchantSightings/ItemMerchantEvidence';
-import { UnnamedItems } from './ItemCatalog/UnnamedItems/UnnamedItems';
 import { ItemTimelineTrigger } from './ItemTimeline/Reviewing/ItemTimelineTrigger';
 import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
 import { useAccountRevision } from './Holdings/useAccountRevision';
@@ -29,7 +27,6 @@ import { AlsoOnDownload } from './Holdings/AlsoOn/AlsoOnDownload';
 import { TooltipPricesDownload } from '../Addon/TooltipPrices/TooltipPricesDownload';
 import { DirectTransferPlanner } from './Transfers/Plan/DirectTransferPlanner';
 import { TransferChecklistPanel } from './Transfers/Checklist/TransferChecklistPanel';
-import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
 import { ReserveEditor } from './Reservations/Reserve/ReserveEditor';
 import { RestockSection } from './Restock/RestockSection';
 import { VendorRunSection } from './Restock/VendorRun/VendorRunSection';
@@ -38,12 +35,11 @@ import { InTransitSection } from './OutgoingMail/Transit/InTransitSection';
 import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CompletenessChip } from '../Design/CompletenessChip';
-import { DemoChip, FixtureNotice, KnowledgeChip, Money, Panel, observedLabel } from '../Design/Planning';
+import { KnowledgeChip, Money, Panel, observedLabel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
-import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import './inventory.css';
 import { RowPageControls, usePageOffset, VirtualTableBody } from '../Design/RowWindow';
 import { NativeCardTable } from '../Design/NativeCardTable';
@@ -59,10 +55,6 @@ type Row = InventoryOverview['rows'][number];
 type Total = InventoryOverview['totals'][number];
 type Location = InventoryOverview['locations'][number];
 type Currency = InventoryOverview['currencies'][number];
-
-const tabKeys = ['all', 'explore', 'bags', 'bank', 'equipped', 'mail', 'auction', 'totals', 'restock', 'vendorRun', 'currencies', 'sources', 'routing', 'checklist'] as const;
-
-type TabKey = typeof tabKeys[number];
 
 const pageSize = 100;
 const guidPattern = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -289,18 +281,15 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const summaryArgs = { workspaceId, view: 'summary', offset: 0, limit: 1 };
     const [overview, refresh] = InventoryForWorkspace.use(summaryArgs);
     const { text, format, locationLabel } = useInventoryLabels();
-    const searchId = useId();
-    const stateId = useId();
     const explorerText = useTranslation(bagExplorerText);
-    const tabs = tabKeys.map(key => ({ key, label: key === 'explore' ? explorerText.tab : text.tabs[key] }));
     const { revision } = useAccountRevision(workspaceId);
     const [params, setParams] = useSearchParams();
-    const tab = tabKeys.find(key => key === params.get('tab')) ?? 'all';
-    const setTab = (value: TabKey) => setParams(previous => {
-        const next = new URLSearchParams(previous);
-        if (value === 'all') next.delete('tab'); else next.set('tab', value);
-        return next;
-    });
+    const tab = inventoryTab(params.get('tab'));
+    const setTab = (value: InventoryTab) => setParams(previous => tabSearch(previous, value));
+    const view = viewOf(tab);
+    const tabs = sectionOf(tab).views.map(key => ({
+        key, label: key === 'all' ? text.holdingsView : key === 'explore' ? explorerText.tab : text.tabs[key],
+    }));
     const [search, setSearch] = useState('');
     const [state, setState] = useState('any');
     const [selectedItemId, setSelectedItemId] = useState<number>();
@@ -308,8 +297,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const filter = useCharacterFilter(characters);
 
     const term = useDebounced(search.trim().slice(0, 128), 100);
-    const showsRows = tab === 'all' || tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction';
-    const showsInventoryControls = tab !== 'vendorRun' && tab !== 'explore';
+    const showsRows = isHoldingLocation(tab);
     const table = useTablePreferences(workspaceId.toString(), tab === 'totals' ? TableId.InventoryTotals : TableId.InventoryHoldings);
     const hasPreferences = showsRows || tab === 'totals';
     const { rowLimit, sortBy, direction } = table.preferences;
@@ -343,102 +331,79 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const unknownForTab = shownLocations.filter(location => location.location === tab && location.knowledge === 'unknown');
     const pageData = page.hasData && page.data?.offset === args.offset ? page.data : undefined;
 
-    const holdings = (
+    const hasLocations = !!data && locations.length > 0;
+    const content = isPanelTab(tab) ? (
+        <PanelView tab={tab} workspaceId={workspaceId} revision={revision} characters={characters} names={names} inventory={data} />
+    ) : (
         <QueryState isReady={overview.isReady} isPerforming={overview.isPerforming} hasData={overview.hasData} isAuthorized={overview.isAuthorized} isSuccess={overview.isSuccess}>
             {data && locations.length === 0 && <NoHoldingsYet what='are no holdings' />}
-            {data && !(locations.length === 0) && (
-                <>
-                    <div className='inventory-row'>
-                        {data.isDemo && <DemoChip />}
-                        <p className='inventory-body inventory-secondary'>{text.view.observedNote}</p>
+            {hasLocations && <>
+                <InTransitSection tab={tab} workspaceId={workspaceId} names={names} characterId={filter.characterId} search={search} />
+                {(tab === 'mail' || tab === 'auction') && (
+                    <div role='alert'>
+                        <Message severity='info' live={false} text={(tab === 'mail' ? text.view.mailNotice : text.view.auctionNotice) + text.view.escrowNotice} />
                     </div>
-                    <FixtureNotice version={data.catalogVersion} />
-                    {showsInventoryControls && <div className='inventory-form-actions'>
-                        <div className='inventory-field inventory-field--grow'>
-                            <label className='inventory-field__label' htmlFor={searchId}>{text.view.searchLabel}</label>
-                            <TextInput id={searchId} value={search} onChange={setSearch} />
-                        </div>
-                        <div className='inventory-field inventory-field--select'>
-                            <label className='inventory-field__label' id={`${stateId}-label`} htmlFor={stateId}>{text.view.stateLabel}</label>
-                            <Dropdown<string | null> id={stateId} aria-labelledby={`${stateId}-label`} placeholder=''
-                                value={state} onChange={value => { if (value != null) setState(value); }}
-                                options={[
-                                    { value: 'any', label: text.view.stateAny },
-                                    { value: 'known', label: text.view.stateKnown },
-                                    { value: 'stale', label: text.view.stateStale },
-                                ]} />
-                        </div>
-                    </div>}
-                    {tab !== 'explore' && <CharacterFilterSelect characters={characters} filter={filter} />}
-                    {showsInventoryControls && <AvailabilityPolicyEditor workspaceId={workspaceId} />}
-                    <Tabs value={tab} onChange={value => setTab(value as TabKey)} aria-label={text.page.viewsAria}
-                        tabs={tabs.map(entry => ({ id: entry.key, label: entry.label, content: entry.key === tab ? <>
-                    <InTransitSection tab={tab} workspaceId={workspaceId} names={names} characterId={filter.characterId} search={search} />
-                    {(tab === 'mail' || tab === 'auction') && (
-                        <div role='alert'>
-                            <Message severity='info' live={false} text={(tab === 'mail' ? text.view.mailNotice : text.view.auctionNotice) + text.view.escrowNotice} />
-                        </div>
-                    )}
-                    {(tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction') && unknownForTab.length > 0 && (
-                        <div role='alert'>
-                            <Message severity='warn' live={false}
-                                text={format.fill(text.view.unknownFor, { characters: unknownForTab.map(location => location.characterName).join(', '), location: locationLabel(tab).toLowerCase() })} />
-                        </div>
-                    )}
-                    {hasPreferences && <TablePreferenceControls key={tab === 'totals' ? 'totals' : 'holdings'}
-                        table={table} headings={tab === 'totals' ? text.totals.headings : text.holdings.headings} />}
-                    {hasPage && (
-                        <QueryState isReady={page.isReady} isPerforming={page.isPerforming} hasData={page.hasData} isAuthorized={page.isAuthorized} isSuccess={page.isSuccess}>
-                            {pageData && showsRows && <>
-                                {pageData.rows.length > 0
-                                    ? <HoldingsTable scope={`${pageKey}:${args.offset}`} rows={pageData.rows} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} table={table} />
-                                    : <p className='inventory-secondary'>{data.hasHoldings ? text.view.noMatches : text.view.noHoldings}</p>}
-                            </>}
-                            {pageData && tab === 'totals' && <>
-                                <p className='inventory-body inventory-secondary'>{text.view.totalsIntro}</p>
-                                {filter.characterId && <div role='alert'><Message severity='info' live={false} text={text.view.totalsUnfiltered} /></div>}
-                                {pageData.totals.length > 0
-                                    ? <TotalsTable totals={pageData.totals} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} table={table} />
-                                    : <p className='inventory-secondary'>{text.view.noItems}</p>}
-                                <InventoryPager page={pageData} count={pageData.totals.length} setOffset={setOffset} limit={limit} />
-                            </>}
-                            {pageData && tab === 'restock' && <>
-                                <InventoryPager page={pageData} count={pageData.observedItems.length} setOffset={setOffset} />
-                                <RestockSection workspaceId={workspaceId} names={names} observedItems={pageData.observedItems} characters={characters} characterId={filter.characterId} />
-                            </>}
-                        </QueryState>
-                    )}
-                    {showsRows && <RowPageControls offset={args.offset} limit={limit} count={pageData?.rows.length ?? 0}
-                        total={pageData?.totalRowCount} hasNext={!!pageData && args.offset + pageData.rows.length < pageData.totalRowCount}
-                        ready={page.isAuthorized && page.isSuccess && !!pageData} setOffset={setOffset} />}
-                    {tab === 'explore' && <BagExplorer workspaceId={workspaceId} revision={revision} />}
-                    {tab === 'vendorRun' && <VendorRunSection key={selectedCharacter?.toString()} workspaceId={workspaceId} characterId={selectedCharacter} names={names} />}
-                    {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
-                    {tab === 'sources' && (
-                        <>
-                            <SourcesTable locations={shownLocations} />
-                            {!data.isDemo && <>
-                                <AlsoOnDownload workspaceId={workspaceId} />
-                                <TooltipPricesDownload workspaceId={workspaceId} />
-                            </>}
-                        </>
-                    )}
-                    {tab === 'routing' && <MailRoutingSection workspaceId={workspaceId} characters={characters} names={names} />}
-                    {tab === 'checklist' && <TransferChecklistPanel workspaceId={workspaceId} characters={characters} names={names} />}
-                    {selectedItemId !== undefined && (showsRows || tab === 'totals') && (
-                        <SelectedItem key={selectedItemId} names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} />
-                    )}
-                        </> : null }))} />
-                </>
-            )}
+                )}
+                {(tab === 'bags' || tab === 'bank' || tab === 'equipped' || tab === 'mail' || tab === 'auction') && unknownForTab.length > 0 && (
+                    <div role='alert'>
+                        <Message severity='warn' live={false}
+                            text={format.fill(text.view.unknownFor, { characters: unknownForTab.map(location => location.characterName).join(', '), location: locationLabel(tab).toLowerCase() })} />
+                    </div>
+                )}
+                {hasPreferences && <TablePreferenceControls key={tab === 'totals' ? 'totals' : 'holdings'}
+                    table={table} headings={tab === 'totals' ? text.totals.headings : text.holdings.headings} />}
+                {hasPage && (
+                    <QueryState isReady={page.isReady} isPerforming={page.isPerforming} hasData={page.hasData} isAuthorized={page.isAuthorized} isSuccess={page.isSuccess}>
+                        {pageData && showsRows && <>
+                            {pageData.rows.length > 0
+                                ? <HoldingsTable scope={`${pageKey}:${args.offset}`} rows={pageData.rows} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} table={table} />
+                                : <p className='inventory-secondary'>{data.hasHoldings ? text.view.noMatches : text.view.noHoldings}</p>}
+                        </>}
+                        {pageData && tab === 'totals' && <>
+                            <p className='inventory-body inventory-secondary'>{text.view.totalsIntro}</p>
+                            {filter.characterId && <div role='alert'><Message severity='info' live={false} text={text.view.totalsUnfiltered} /></div>}
+                            {pageData.totals.length > 0
+                                ? <TotalsTable totals={pageData.totals} names={names} selectedItemId={selectedItemId} onSelect={setSelectedItemId} table={table} />
+                                : <p className='inventory-secondary'>{text.view.noItems}</p>}
+                            <InventoryPager page={pageData} count={pageData.totals.length} setOffset={setOffset} limit={limit} />
+                        </>}
+                        {pageData && tab === 'restock' && <>
+                            <InventoryPager page={pageData} count={pageData.observedItems.length} setOffset={setOffset} />
+                            <RestockSection workspaceId={workspaceId} names={names} observedItems={pageData.observedItems} characters={characters} characterId={filter.characterId} />
+                        </>}
+                    </QueryState>
+                )}
+                {showsRows && <RowPageControls offset={args.offset} limit={limit} count={pageData?.rows.length ?? 0}
+                    total={pageData?.totalRowCount} hasNext={!!pageData && args.offset + pageData.rows.length < pageData.totalRowCount}
+                    ready={page.isAuthorized && page.isSuccess && !!pageData} setOffset={setOffset} />}
+                {tab === 'explore' && <BagExplorer workspaceId={workspaceId} revision={revision} />}
+                {tab === 'vendorRun' && <VendorRunSection key={selectedCharacter?.toString()} workspaceId={workspaceId} characterId={selectedCharacter} names={names} />}
+                {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
+                {tab === 'sources' && (
+                    <>
+                        <SourcesTable locations={shownLocations} />
+                        {!data.isDemo && <>
+                            <AlsoOnDownload workspaceId={workspaceId} />
+                            <TooltipPricesDownload workspaceId={workspaceId} />
+                        </>}
+                    </>
+                )}
+                {tab === 'routing' && <MailRoutingSection workspaceId={workspaceId} characters={characters} names={names} />}
+                {tab === 'checklist' && <TransferChecklistPanel workspaceId={workspaceId} characters={characters} names={names} />}
+                {selectedItemId !== undefined && (showsRows || tab === 'totals') && (
+                    <SelectedItem key={selectedItemId} names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} />
+                )}
+            </>}
         </QueryState>
     );
     return <>
-        <LiquidationPanel workspaceId={workspaceId} revision={revision} />
-        <UnnamedItems inventory={data} workspaceId={workspaceId} revision={revision} characters={characters} />
-        {holdings}
-        <GuildBankReference workspaceId={workspaceId} names={names} characters={characters} />
-        <GuildBankChangesPanel workspaceId={workspaceId} names={names} characters={characters} />
+        <InventorySectionNav tab={tab} workspaceId={workspaceId.toString()} />
+        {hasLocations && !isPanelTab(tab) && (
+            <InventoryControls tab={tab} onTab={setTab} workspaceId={workspaceId} overview={data} characters={characters} filter={filter}
+                search={search} onSearch={setSearch} state={state} onState={setState} />
+        )}
+        <Tabs value={view} onChange={value => { if (value !== view) setTab(inventoryTab(value)); }} aria-label={text.page.viewsAria}
+            tabs={tabs.map(entry => ({ id: entry.key, label: entry.label, content: entry.key === view ? content : null }))} />
     </>;
 };
 
@@ -448,9 +413,6 @@ export const InventoryPage = () => {
     return (
         <section className='inventory-stack inventory-stack--page'>
             <h1 className='inventory-page-title'>{page.title}</h1>
-            <div className='inventory-row'>
-                <AtlasLink to={selected ? `/inventory/storage?workspace=${selected.id}` : '/inventory/storage'}>{page.storage}</AtlasLink>
-            </div>
             {selected ? <InventoryView key={selected.id.toString()} workspaceId={selected.id} /> : isLoading ? <p className='inventory-secondary'>{page.loading}</p> : <EmptyState reason='noImport' section='inventory' message={page.noWorkspace} />}
         </section>
     );

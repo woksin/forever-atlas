@@ -19,7 +19,15 @@ export const inventoryText = defineTranslations('en', {
         noWorkspace: 'No workspace yet.',
         storage: 'Storage and bag space',
         viewsAria: 'Inventory views',
+        sectionsAria: 'Inventory sections',
     },
+    sections: {
+        items: 'Items',
+        move: 'Move',
+        restock: 'Restock',
+        sources: 'Sources',
+    },
+    holdingsView: 'Holdings',
     tabs: {
         all: 'All holdings',
         bags: 'Bags',
@@ -34,6 +42,9 @@ export const inventoryText = defineTranslations('en', {
         sources: 'Observation state',
         routing: 'Mail routing',
         checklist: 'Transfer checklist',
+        sellDown: 'Sell-down',
+        unnamed: 'Unnamed items',
+        guildBank: 'Guild bank',
     },
     transferable: {
         yes: 'Yes',
@@ -115,6 +126,8 @@ export const inventoryText = defineTranslations('en', {
     view: {
         observedNote: 'Quantities are what the addon observed. A location that was never observed is unknown, not empty.',
         searchLabel: 'Search item name, item ID or character',
+        locationLabel: 'Location',
+        unnamedDemo: 'Unnamed items are not listed for demo data.',
         stateLabel: 'Quantity state',
         stateAny: 'Known and stale',
         stateKnown: 'Known only',
@@ -370,7 +383,15 @@ export const inventoryText = defineTranslations('en', {
             noWorkspace: 'Ingen arbeidsområder ennå.',
             storage: 'Lagring og veskeplass',
             viewsAria: 'Beholdningsvisninger',
+            sectionsAria: 'Deler av beholdningen',
         },
+        sections: {
+            items: 'Gjenstander',
+            move: 'Flytt',
+            restock: 'Påfyll',
+            sources: 'Kilder',
+        },
+        holdingsView: 'Beholdninger',
         tabs: {
             all: 'Alle beholdninger',
             bags: 'Vesker',
@@ -385,6 +406,9 @@ export const inventoryText = defineTranslations('en', {
             sources: 'Observasjonsstatus',
             routing: 'Postruting',
             checklist: 'Sjekkliste for overføring',
+            sellDown: 'Salgsanslag',
+            unnamed: 'Uten navn',
+            guildBank: 'Laugslager',
         },
         transferable: {
             yes: 'Ja',
@@ -466,6 +490,8 @@ export const inventoryText = defineTranslations('en', {
         view: {
             observedNote: 'Antallene er det addonen har observert. En plassering som aldri er observert, er ukjent, ikke tom.',
             searchLabel: 'Søk etter gjenstandsnavn, gjenstands-ID eller karakter',
+            locationLabel: 'Plassering',
+            unnamedDemo: 'Gjenstander uten navn vises ikke for demodata.',
             stateLabel: 'Antallsstatus',
             stateAny: 'Kjent og utdatert',
             stateKnown: 'Bare kjent',

@@ -33,7 +33,7 @@ export const MailRoutingTodaySignal = ({ workspaceId }: { workspaceId: Guid }) =
             {waiting.length > 1 && format.fill(waiting.length === 2 ? text.moreOne : text.moreOther, { count: waiting.length - 1 })}{' '}
             <AtlasLink to={`/workshop/plans/${first.planId}?workspace=${workspaceId}`}>{text.openPlan}</AtlasLink>
             {' · '}
-            <AtlasLink to={`/inventory?workspace=${workspaceId}`}>{text.inventory}</AtlasLink>
+            <AtlasLink to={`/inventory?workspace=${workspaceId}&tab=routing`}>{text.inventory}</AtlasLink>
             </>} />
         </div>
     );
