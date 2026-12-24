@@ -5,6 +5,7 @@ import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Surface } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
+import { AboutNumbers } from '../../../Design/AboutNumbers';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRelative } from '../../../Design/format';
@@ -32,6 +33,7 @@ export const AltQuestOverlapPanel = ({ workspaceId }: { workspaceId: Guid }) => 
         <Surface as='section' className='quests-panel' aria-labelledby='alt-quest-overlap'>
             <h2 id='alt-quest-overlap' className='quests-title'>{text.title}</h2>
             <div role='alert'><Message severity='info' text={text.caution} live={false} /></div>
+            <AboutNumbers summary={text.aboutLabel}>{text.cautionDetails}</AboutNumbers>
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={rows.length === 0} emptyMessage={text.empty}>
                 {[...zones.entries()].map(([zone, quests]) => {

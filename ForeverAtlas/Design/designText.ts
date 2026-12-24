@@ -73,8 +73,14 @@ export const designText = defineTranslations('en', {
         previousPage: 'Previous page',
         nextPage: 'Next page',
     },
+    about: {
+        numbers: 'About these numbers',
+    },
 }, {
     nb: {
+        about: {
+            numbers: 'Om disse tallene',
+        },
         query: {
             unauthorized: 'Du har ikke tilgang til å se dette.',
             failure: 'Dette kunne ikke lastes inn. Prøv igjen om litt.',

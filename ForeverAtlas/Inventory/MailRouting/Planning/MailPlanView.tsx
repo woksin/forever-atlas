@@ -13,6 +13,7 @@ import { MailCapacityStatus } from './MailCapacityStatus';
 import { MailCapacitySummary } from './MailCapacitySummary';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { ItemLabel, itemName, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
+import { AboutNumbers } from '../../../Design/AboutNumbers';
 import { DemoChip } from '../../../Design/Planning';
 import { PrintActions } from '../../../Design/PrintActions';
 import { formatRelative } from '../../../Design/format';
@@ -191,6 +192,7 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
                     {text.explanation}
                 </p>
             </div>
+            <AboutNumbers>{text.explanationDetails}</AboutNumbers>
             {anyBindingUnknown && (
                 <div role='alert'>
                     <Message severity='info' live={false} text={text.bindingUnknown} />

@@ -8,6 +8,7 @@ import { useLocale, useTranslation } from '@cratis/arc.react';
 import { useLocation } from 'react-router-dom';
 import { Button, Surface } from '@cratis/components/Common';
 import { Message, Tag, type TagSeverity } from '@cratis/components/Display';
+import { AboutNumbers } from '../../Design/AboutNumbers';
 import '../../Design/LabeledField.css';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import '../agenda.css';
@@ -197,6 +198,7 @@ const Week = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) =
     return (
         <>
             <div role='alert'><Message severity='info' text={text.week.note} live={false} /></div>
+            <AboutNumbers summary={text.week.aboutLabel}>{text.week.noteDetails}</AboutNumbers>
             {!isDemo && <AgendaCalendarExport snapshot={{ workspaceId: String(workspaceId), regions: ownRegions,
                 resets: resets.isAuthorized && resets.isSuccess ? resets.data : [], items: agendaItems,
                 blocks: blockQuery.data, windows: prepWindows.windows, now }}

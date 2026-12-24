@@ -2,6 +2,7 @@ import { ExportAudience, ExportNotice } from '../../../Exporting/ExportNotice';
 import { useState } from 'react';
 import { Button, ToggleGroup } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
+import { AboutNumbers } from '../../../Design/AboutNumbers';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
@@ -116,7 +117,8 @@ export const TradePerformancePanel = ({ workspaceId, isDemo }: { workspaceId: Gu
                 <ExportNotice audience={ExportAudience.Private} />
                 <Button variant='outline' size='small' disabled={!canExport} onClick={() => { if (data) downloadTradingCsv(data, timeZone, isDemo); }}>{text.download}</Button>
             </div>
-            <p className='portfolio-secondary'>{format.fill(text.explanation, { timeZone })}</p>
+            <p className='portfolio-secondary'>{text.explanation}</p>
+            <AboutNumbers>{format.fill(text.explanationDetails, { timeZone })}</AboutNumbers>
             <QueryState {...result} hasData={result.hasData} isEmpty={!data?.inputError && !hasRows} emptyMessage={text.empty}>
                 {data?.inputError ? <div role='alert'><Message severity='warn' text={data.inputError} live={false} /></div> : data && <PerformanceTable data={data} names={names} />}
             </QueryState>

@@ -228,7 +228,9 @@ export const agendaText = defineTranslations('en', {
     week: {
         title: 'Agenda: week',
         sevenDays: 'Seven days',
-        note: 'A read-only view of what you already track: cooldowns, lockouts and reminders from Agenda and Professions, regional resets, raid plans and deadlines for account and gold goals. Each entry keeps the status its own feature gives it; nothing is predicted. Days follow the time zone you choose, so a daylight saving change moves entries by their real instants. Resets show only the occurrences the reset schedule reports. Entries with no known time, including repair needs, are listed separately.',
+        note: 'This shows only what you already track; nothing is predicted.',
+        aboutLabel: 'About this overview',
+        noteDetails: 'A read-only view of cooldowns, lockouts and reminders from Agenda and Professions, regional resets, raid plans and deadlines for account and gold goals. Each entry keeps the status its own feature gives it. Days follow the time zone you choose, so a daylight saving change moves entries by their real instants. Resets show only the occurrences the reset schedule reports. Entries with no known time, including repair needs, are listed separately.',
         startDate: 'Start date',
         sharedNote: 'Regional resets and raid plans are shared across characters and stay listed.',
         dateInvalid: 'Enter a valid date.',
@@ -627,7 +629,9 @@ export const agendaText = defineTranslations('en', {
         week: {
             title: 'Agenda: uke',
             sevenDays: 'Sju dager',
-            note: 'En skrivebeskyttet oversikt over det du allerede følger med på: cooldowns, lockouts og påminnelser fra Agenda og Yrker, regionale resets, raidplaner og frister for konto- og gullmål. Hver oppføring beholder statusen funksjonen den kommer fra gir den; ingenting forutsies. Dagene følger tidssonen du velger, så en endring til eller fra sommertid flytter oppføringer etter de faktiske tidspunktene. Resets viser bare forekomstene resetplanen melder. Oppføringer uten kjent tid, inkludert reparasjonsbehov, er listet separat.',
+            note: 'Her vises bare det du allerede følger med på; ingenting forutsies.',
+            aboutLabel: 'Om denne oversikten',
+            noteDetails: 'En skrivebeskyttet oversikt over cooldowns, lockouts og påminnelser fra Agenda og Yrker, regionale resets, raidplaner og frister for konto- og gullmål. Hver oppføring beholder statusen funksjonen den kommer fra gir den. Dagene følger tidssonen du velger, så en endring til eller fra sommertid flytter oppføringer etter de faktiske tidspunktene. Resets viser bare forekomstene resetplanen melder. Oppføringer uten kjent tid, inkludert reparasjonsbehov, er listet separat.',
             startDate: 'Startdato',
             sharedNote: 'Regionale resets og raidplaner deles på tvers av karakterer og vises fortsatt.',
             dateInvalid: 'Skriv inn en gyldig dato.',

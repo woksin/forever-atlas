@@ -6,6 +6,7 @@ import { Guid } from '@cratis/fundamentals';
 import { Button } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { charactersText } from '../../../Characters/charactersText';
+import { AboutNumbers } from '../../../Design/AboutNumbers';
 import { QueryState } from '../../../Design/QueryState';
 import { CharacterNames, useCharacterNames } from '../../../Farming/useCharacterNames';
 import { ItemNames, useItemNames } from '../../../Inventory/ItemCatalog/Listing/ItemLabel';
@@ -197,6 +198,7 @@ export const RecentChangesPanel = ({ workspaceId }: { workspaceId?: Guid }) => {
     return (
         <div className='recent-changes'>
             <p className='recent-changes__text recent-changes__secondary'>{format.fill(text.intro, { count: listLength, days: windowDays })}</p>
+            <AboutNumbers summary={text.aboutLabel}>{text.introDetails}</AboutNumbers>
             <p className='recent-changes__text recent-changes__secondary recent-changes__small'>{text.notCovered}</p>
             {workspaceId
                 ? <Changes key={workspaceId.toString()} workspaceId={workspaceId} />

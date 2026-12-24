@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import { AboutNumbers } from '../Design/AboutNumbers';
 import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
@@ -127,6 +128,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     return (
         <>
             <div role='alert'><Message severity='info' text={text.intro} live={false} /></div>
+            <AboutNumbers>{text.introDetails}</AboutNumbers>
             <div className='ledger-toolbar'>
                 <RulesetFilterSelect ruleset={ruleset} set={setRuleset} />
                 <CharacterFilterSelect characters={characters} filter={filter} />

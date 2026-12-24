@@ -35,6 +35,10 @@ CI does not verify, so the notes below mark as unverified:
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Browser behavior is not verified.
 
+## Shorter explanations beside figures (B-641, #380)
+
+Six panels (ledger, recent changes, seven-day agenda, mail routing plan, trade performance and shared quests) now show one short sentence, with the rest of the explanation under **About these numbers** or a similar line, closed until opened. Printed pages still include the full explanation. No new events or stored data. Browser verification is pending.
+
 ## Links that land on their section (B-640, #378)
 
 Links to a section now keep that section in view while the content above it loads, for up to 10 seconds or until you scroll, tap or type. Settings, Glossary, received loot, source comparison, committed gold, time capsules and calendar export use the same hook as the realm clock. Keyboard focus moves once, to sections that accept it. Sections stop below the top bar on every page. No new events or stored data. Checked in a browser at 1440 and 390 px for Settings, Glossary, realm clock, event prep, committed gold, time capsules and calendar export; received loot and source comparison are not browser-checked.
