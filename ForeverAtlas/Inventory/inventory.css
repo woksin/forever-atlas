@@ -85,3 +85,10 @@
 .inventory-table__selectable:hover { background-color: var(--cratis-surface-hover, transparent); }
 .inventory-table__selectable[data-selected='true'] { background-color: var(--cratis-surface-hover, transparent); box-shadow: inset 3px 0 0 currentColor; }
 .inventory-select-button { min-width: 0; padding: 0; text-align: left; justify-content: flex-start; }
+
+/* Section bar. The current section is marked by weight and underline as well as colour. */
+.inventory-sections { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--cratis-surface-border, CanvasText); }
+.inventory-sections__link { display: block; padding: 8px 12px; border-bottom: 3px solid transparent; color: var(--cratis-text-color-secondary); text-decoration: none; }
+.inventory-sections__link:hover { color: var(--cratis-text-color, CanvasText); }
+.inventory-sections__link:focus-visible { outline: var(--cratis-focus-outline, 2px solid Highlight); outline-offset: var(--cratis-focus-outline-offset, 2px); }
+.inventory-sections__link[aria-current='page'] { border-bottom-color: currentColor; color: var(--cratis-primary-color, LinkText); font-weight: 700; }
