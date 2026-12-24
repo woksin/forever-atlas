@@ -17,6 +17,7 @@ public class when_reading_before_chronicle_is_ready : Specification
     public static TheoryData<Exception> StartingErrors =>
     [
         new ConnectionTimedOut(),
+        new ConnectionUnavailable("chronicle://localhost"),
         new ObjectDisposedException("GrpcChannel"),
         new RpcException(new Status(StatusCode.Unavailable, "Chronicle is not ready.")),
         new RpcException(new Status(StatusCode.Cancelled, "gRPC call disposed.")),
@@ -40,13 +41,13 @@ public class when_reading_before_chronicle_is_ready : Specification
     [Fact]
     public async Task should_stop_when_chronicle_does_not_answer_in_time()
     {
-        var started = _clock.GetUtcNow();
-        var read = ChronicleStart.Read(_ => Task.FromException<string>(new ConnectionTimedOut()), _clock, TestContext.Current.CancellationToken);
+        var read = ChronicleStart.Read(_ => new TaskCompletionSource<string>().Task, _clock, TestContext.Current.CancellationToken);
 
-        await AdvanceUntilDone(read);
+        _clock.Advance(ChronicleStart.AnswerLimit - TimeSpan.FromTicks(1));
+        read.IsCompleted.ShouldBeFalse();
+        _clock.Advance(TimeSpan.FromTicks(1));
 
-        read.IsCanceled.ShouldBeTrue();
-        (_clock.GetUtcNow() - started < ChronicleStart.CaptureLimit).ShouldBeTrue();
+        (await Catch.Exception(() => read)).ShouldBeOfExactType<TaskCanceledException>();
     }
 
     [Fact]
