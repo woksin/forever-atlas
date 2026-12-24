@@ -26,6 +26,7 @@ import {
 import { CommandRunViewModel } from '../CommandRunViewModel';
 import { progressionText } from '../progressionText';
 import { gearText, GearText } from './gearText';
+import { gearTargetText } from './Targets/gearTargetText';
 import { NativeCardTable } from '../../Design/NativeCardTable';
 import { GearHistoryView } from './ReadingHistory/GearHistoryView';
 import { gearHistoryText } from './ReadingHistory/gearHistoryText';
@@ -40,8 +41,9 @@ type Num = (value: number, fractionDigits?: number) => string;
 const score = (value: number | undefined | null, num: Num): string => value == null ? '—' : num(Number(value), 1);
 const signed = (value: number | undefined | null, num: Num, unknown: string): string => value == null ? unknown : `${Number(value) > 0 ? '+' : ''}${num(Number(value), 1)}`;
 const percent = (value: number | undefined | null, num: Num, text: GearText['tab']): string => value == null ? '' : fillTemplate(text.ofSlot, { percent: num(Number(value) * 100, 1) });
-const stats = (values: { stat: unknown; value: number }[], withSign = false): string =>
-    values.length === 0 ? '—' : values.map(v => `${withSign && Number(v.value) > 0 ? '+' : ''}${v.value} ${String(v.stat)}`).join(', ');
+const statName = (stat: unknown, names: GearText['stats']): string => names[String(stat) as keyof GearText['stats']] ?? String(stat);
+const statLine = (values: { stat: unknown; value: number }[], names: GearText['stats'], withSign = false): string =>
+    values.length === 0 ? '—' : values.map(v => `${withSign && Number(v.value) > 0 ? '+' : ''}${v.value} ${statName(v.stat, names)}`).join(', ');
 
 const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: () => void }) => {
     const { paths, common } = useTranslation(gearText);
@@ -158,7 +160,7 @@ const BuildSelector = withViewModel<CommandRunViewModel, { characterId: Guid; wo
 
 const WeightEditor = withViewModel<CommandRunViewModel, { workspaceId: Guid }>(CommandRunViewModel, ({ viewModel, props: { workspaceId } }) => {
     const [catalog] = ActiveCatalog.use();
-    const { weights: text } = useTranslation(gearText);
+    const { weights: text, stats: names } = useTranslation(gearText);
     const [save] = SaveCustomStatWeights.use();
     const nameId = useId();
     const [name, setName] = useState('');
@@ -179,14 +181,14 @@ const WeightEditor = withViewModel<CommandRunViewModel, { workspaceId: Guid }>(C
     return (
         <div className='gear-stack'>
             <p className='gear-text gear-muted'>{text.intro}</p>
-            <div className='gear-row'>
+            <div className='gear-row gear-row--fields'>
                 <div className='gear-field gear-field--auto'>
                     <label htmlFor={nameId}>{text.name}</label>
                     <TextInput id={nameId} value={name} onChange={setName} maxLength={80} />
                 </div>
                 {statKeys.map(stat => (
                     <div key={stat} className='gear-field gear-field--stat'>
-                        <label htmlFor={`${nameId}-${stat}`}>{stat}</label>
+                        <label htmlFor={`${nameId}-${stat}`}>{statName(stat, names)}</label>
                         <NumberInput id={`${nameId}-${stat}`} value={values[stat] ?? null} onChange={next => setValues(previous => ({ ...previous, [stat]: next }))} maximumFractionDigits={20} />
                     </div>
                 ))}
@@ -210,7 +212,8 @@ export function GearTab(props: GearTabProps) {
 
 /** Slots, build selector, weights and the upgrade table of one character. */
 const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRunViewModel, ({ viewModel, props: { characterId, workspaceId } }) => {
-    const { common, tab } = useTranslation(gearText);
+    const { common, tab, stats: names } = useTranslation(gearText);
+    const { slots } = useTranslation(gearTargetText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
     const { locale, number } = useMessageFormat();
@@ -248,7 +251,7 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                         {data.weights ? (
                             <p className='gear-text'>
                                 {fillTemplate(tab.buildLine, { role: label(labels.gearRoles, data.weights.role, shared.unknown), stage: data.weights.stage, name: data.weights.name, version: data.weights.version, source: data.weights.sourceLabel, build: String(data.weights.gameBuild) })}
-                                {' '}{fillTemplate(tab.weightsLine, { weights: stats(data.weights.weights) })}
+                                {' '}{fillTemplate(tab.weightsLine, { weights: statLine(data.weights.weights, names) })}
                             </p>
                         ) : <p className='gear-text gear-muted'>{tab.noBuild}</p>}
                         <BuildSelector key={data.weights?.key ?? 'none'} characterId={characterId} workspaceId={workspaceId} current={data.weights} onChanged={refresh} />
@@ -268,9 +271,9 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                             <tbody>
                                 {data.slots.flatMap(slot => [
                                     <tr key={`slot-${slot.slot}`} className='gear-slot-row'>
-                                        <th scope='row'><strong>{slot.slotName}</strong></th>
+                                        <th scope='row'><strong>{slots[slot.slot as keyof typeof slots] ?? slot.slotName}</strong></th>
                                         <td>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved}</td>
-                                        <td>{slot.equipped ? stats(slot.equipped.stats) : '—'}</td>
+                                        <td>{slot.equipped ? statLine(slot.equipped.stats, names) : '—'}</td>
                                         <td>{score(slot.currentScore, number)}</td>
                                         <td>{tab.worn}</td>
                                         <td />
@@ -293,8 +296,8 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                                                 {candidate.heldByCharacter && <span className='gear-tag'><Tag severity='success' value={tab.heldChip} /></span>}
                                             </td>
                                             <td>
-                                                {stats(candidate.stats)}
-                                                {candidate.statDeltas.length > 0 && <div className='gear-muted gear-caption'>{stats(candidate.statDeltas, true)}</div>}
+                                                {statLine(candidate.stats, names)}
+                                                {candidate.statDeltas.length > 0 && <div className='gear-muted gear-caption'>{statLine(candidate.statDeltas, names, true)}</div>}
                                             </td>
                                             <td>{score(candidate.score, number)}</td>
                                             <td>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</td>

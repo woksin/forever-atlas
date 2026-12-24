@@ -10,6 +10,7 @@ import { DemoChip, Panel } from '../../../progressionShared';
 import { fillTemplate } from '../../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { gearText, GearText } from '../../gearText';
+import { gearTargetText } from '../../Targets/gearTargetText';
 import { GearSetsForCharacter } from './Listing';
 import { GearSetsImport } from './GearSetsImport';
 import { gearSetAddons, notFoundPlace, placeLabel } from './gearSetLabels';
@@ -24,6 +25,7 @@ const itemText = (slot: SlotView, text: GearText['sets']): string => slot.itemId
 const GearSetCard = ({ set }: { set: SetView }) => {
     const { locale } = useMessageFormat();
     const { common, sets: text } = useTranslation(gearText);
+    const { slots } = useTranslation(gearTargetText);
     return (
     <section aria-label={fillTemplate(text.gearSet, { name: set.name })} className='gear-stack gear-stack--tight'>
         <div className='gear-row'>
@@ -46,7 +48,7 @@ const GearSetCard = ({ set }: { set: SetView }) => {
                 <tbody>
                     {set.slots.map(slot => (
                         <tr key={slot.slot}>
-                            <th scope='row'>{slot.slotName}</th>
+                            <th scope='row'>{slots[slot.slot as keyof typeof slots] ?? slot.slotName}</th>
                             <td>{itemText(slot, text)}</td>
                             <td>
                                 {Number(slot.place) === notFoundPlace

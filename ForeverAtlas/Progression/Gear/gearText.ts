@@ -33,6 +33,10 @@ export const gearText = defineTranslations('en', {
         weightSet: 'Weight set',
         select: 'Select build',
     },
+    stats: {
+        stamina: 'stamina', intellect: 'intellect', spirit: 'spirit', strength: 'strength', agility: 'agility',
+        spellPower: 'spell power', healingPower: 'healing power', attackPower: 'attack power', armor: 'armor', defense: 'defense',
+    },
     weights: {
         intro: 'A custom weight set is your own data. Only the stats below are accepted, as plain numbers.',
         name: 'Name',
@@ -213,6 +217,10 @@ export const gearText = defineTranslations('en', {
             stage: 'Fase',
             weightSet: 'Vektsett',
             select: 'Velg build',
+        },
+        stats: {
+            stamina: 'utholdenhet', intellect: 'intellekt', spirit: 'ånd', strength: 'styrke', agility: 'smidighet',
+            spellPower: 'magikraft', healingPower: 'helbredelseskraft', attackPower: 'angrepskraft', armor: 'rustning', defense: 'forsvar',
         },
         weights: {
             intro: 'Et eget vektsett er dine egne data. Bare statene under godtas, som vanlige tall.',

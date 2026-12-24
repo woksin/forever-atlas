@@ -18,6 +18,8 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 **Characters** (`/characters`) is a roster with completeness per section. Each character has a hub with recommendations, holdings, professions and cooldowns, quests, lockouts, instance entries, mail expiry, cash flows, an equipment audit (durability, empty slots, missing enchants where the addon observed an enchant ID of zero), observed gear-upgrade deltas, gear sets from ItemRack or Outfitter, and an AutoBiographer journey timeline. Sections say "No data imported" or "Stale" (older than 7 days).
 
+![Inventory: holdings across demo characters](../screenshots/inventory.png)
+
 **Inventory** (`/inventory`) has four sections. **Items** holds one holdings table with a location filter, plus Explore, totals and currencies. **Move** holds mail routing, the transfer checklist, sell-down and the link to Storage. **Restock** holds restock targets and the vendor run. **Sources** holds observation state, unnamed items and the guild bank. It shows holdings per character and location (bags, bank, equipped, mail) with known, stale and unknown states and account totals marked as lower bounds when something is unknown. You can set a reserve per item, restock targets, and mail routing rules (which character should receive which items). Binding is shown only when the addon reported it; absent means unknown. A per-workspace policy decides whether non-bag stock such as a fresh mailbox counts as available. **Storage and bag space** under Move opens **Storage** (`/inventory/storage`), with observed bag space, vendor candidates and stacks you could combine.
 
 **Collections and Guide** (`/guide`, `/goals`): Collection goals (mounts, pets, appearances, achievements, exploration) with manual acquisition and a shared-run planner within a time budget. Observed mount journal entries from the addon are shown but not mapped to goals. The demo collectible catalog is demo only.
@@ -86,6 +88,8 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 **Raid prep** (`/raid-prep`): raid plans, assigned checklists, restock needs, readiness and `.ics` calendar snapshots. The **readiness card** lets you copy a short summary of one character's readiness to share. Progression also shows a **raid night wrap** and cost per night: priced consumable uses, recorded repairs and GDKP payments against priced loot and coin. Unknown amounts stay unknown, so neither side is a complete total. The built-in catalog is a synthetic fixture and does not describe the real game.
 
 ## Look back
+
+![Recap of the last seven days](../screenshots/recap.png)
 
 **Recap** (`/recap`) includes a weekly summary with Markdown export.
 
