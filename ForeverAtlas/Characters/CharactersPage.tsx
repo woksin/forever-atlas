@@ -24,8 +24,10 @@ export const CharactersPage = () => {
         <section className='characters-page'>
             <h1 className='characters-page__title'>{page.title}</h1>
             {selected ? <>
-                <AtlasLinkButton to={journalLink(selected.id)} variant='ghost' style={{ alignSelf: 'flex-start' }}>{journal.title}</AtlasLinkButton>
-                <CharacterComparisonLink workspaceId={selected.id} />
+                <nav className='characters-page__links' aria-label={page.linksLabel}>
+                    <AtlasLinkButton to={journalLink(selected.id)} variant='outline' size='small'>{journal.title}</AtlasLinkButton>
+                    <CharacterComparisonLink workspaceId={selected.id} />
+                </nav>
                 <CharacterDirectory workspaceId={selected.id.toString()} />
                 <PlannedAltsPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <RosterPlanPanel key={selected.id.toString()} workspaceId={selected.id} />

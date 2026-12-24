@@ -8,6 +8,7 @@ export const charactersText = defineTranslations('en', {
         title: 'Characters',
         loading: 'Loading…',
         noWorkspace: 'No workspace yet.',
+        linksLabel: 'Character pages',
     },
     currencies: {
         title: 'Currencies',
@@ -354,6 +355,7 @@ export const charactersText = defineTranslations('en', {
             title: 'Karakterer',
             loading: 'Laster inn…',
             noWorkspace: 'Ingen arbeidsområde ennå.',
+            linksLabel: 'Karaktersider',
         },
         currencies: {
             title: 'Valutaer',

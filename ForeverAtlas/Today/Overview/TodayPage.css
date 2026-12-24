@@ -46,6 +46,17 @@
     align-self: flex-start;
 }
 
+.today-page__actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.today-page__actions .html-snapshot__open {
+    align-self: center;
+}
+
 .today-page__notice {
     display: flex;
     flex-wrap: wrap;

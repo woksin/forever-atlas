@@ -21,7 +21,8 @@ export interface AvailabilityPolicyEditorProps {
 
 /**
  * Chooses which non-bag stock the workspace counts as available. The choice is stored per workspace and read by
- * Inventory totals, transfers, Workshop, the shopping list and Today, so they always agree.
+ * Inventory totals, transfers, Workshop, the shopping list and Today, so they always agree. Closed by default;
+ * the summary says when the saved choice differs from the default, so a rule in effect is never hidden.
  */
 export const AvailabilityPolicyEditor = withViewModel<AvailabilityPolicyEditorViewModel, AvailabilityPolicyEditorProps>(AvailabilityPolicyEditorViewModel, ({ viewModel: editor, props: { workspaceId } }) => {
     const { policy: text } = useTranslation(inventoryText);
@@ -29,23 +30,31 @@ export const AvailabilityPolicyEditor = withViewModel<AvailabilityPolicyEditorVi
     const [command] = SetAvailabilityPolicy.use();
     const current = policies.data[0] ?? defaultAvailabilityPolicy;
 
+    const isCustom = current.countMailAttachments !== defaultAvailabilityPolicy.countMailAttachments
+        || current.countUnsoldListings !== defaultAvailabilityPolicy.countUnsoldListings;
+
     const save = (countMailAttachments: boolean, countUnsoldListings: boolean) =>
         editor.save(command, workspaceId, countMailAttachments, countUnsoldListings, text.saveFailed);
 
     return (
-        <div className='inventory-stack inventory-stack--tight'>
-            <h6 className='inventory-subtitle'>{text.title}</h6>
-            <Switch label={text.mailLabel} checked={current.countMailAttachments} disabled={editor.busy}
-                onChange={checked => save(checked, current.countUnsoldListings)} />
-            <span className='inventory-caption'>
-                {text.mailHelp}
-            </span>
-            <Switch label={text.listingsLabel} checked={current.countUnsoldListings} disabled={editor.busy}
-                onChange={checked => save(current.countMailAttachments, checked)} />
-            <span className='inventory-caption'>
-                {text.listingsHelp}
-            </span>
-            {editor.errors.map(error => <Message key={error} severity='error' text={error} />)}
-        </div>
+        <details className='inventory-disclosure'>
+            <summary className='inventory-disclosure__summary'>
+                <span className='inventory-subtitle'>{text.title}</span>
+                {isCustom && <span className='inventory-secondary'> · {text.customInUse}</span>}
+            </summary>
+            <div className='inventory-disclosure__body inventory-stack inventory-stack--tight'>
+                <Switch label={text.mailLabel} checked={current.countMailAttachments} disabled={editor.busy}
+                    onChange={checked => save(checked, current.countUnsoldListings)} />
+                <span className='inventory-caption'>
+                    {text.mailHelp}
+                </span>
+                <Switch label={text.listingsLabel} checked={current.countUnsoldListings} disabled={editor.busy}
+                    onChange={checked => save(current.countMailAttachments, checked)} />
+                <span className='inventory-caption'>
+                    {text.listingsHelp}
+                </span>
+                {editor.errors.map(error => <Message key={error} severity='error' text={error} />)}
+            </div>
+        </details>
     );
 });

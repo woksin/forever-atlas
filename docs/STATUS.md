@@ -1375,3 +1375,7 @@ R8-07 (#353) adds a readiness line above the profile import on the council page.
 ## Loot night queue (B-636)
 
 R8-02 (#356) lets the council page take several item links, itemstrings, Wowhead links or IDs at once. Two or more drops are listed in pasted order as open, decided or skipped, with Next drop, Skip and Clear list. Copies of one item are separate drops, and only a recorded decision marks a drop decided. Text that cannot be read is named and stays in the box. The list holds 40 drops and lasts only while the page is open. No new events or stored data. Browser verification is pending.
+
+## Content first (B-637)
+
+R9-01 (#372) moves the companion window link and the HTML snapshot export below Today's content, puts the Inventory availability policy in a closed section below the table that says when custom rules are in use, groups the Characters journal and comparison links in one row, and hides four Market screener columns by default. Saved column choices are kept. No control, URL, event or stored data is removed. Browser verification is pending, and README screenshots are not yet retaken.

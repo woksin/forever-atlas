@@ -17,5 +17,5 @@ const openWindow = (event: MouseEvent<HTMLAnchorElement>) => {
 export const CompanionStripLink = ({ workspaceId }: { workspaceId: string }) => {
     const text = useTranslation(companionText);
     const url = `${companionPath}?${new URLSearchParams({ workspace: workspaceId })}`;
-    return <AtlasLink href={url} target='_blank' rel='noopener noreferrer' onClick={openWindow} style={{ alignSelf: 'flex-start' }}>{text.open}</AtlasLink>;
+    return <AtlasLink href={url} target='_blank' rel='noopener noreferrer' onClick={openWindow}>{text.open}</AtlasLink>;
 };

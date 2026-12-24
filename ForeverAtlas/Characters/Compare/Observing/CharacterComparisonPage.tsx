@@ -27,7 +27,7 @@ type LabelOf = (character: Pick<CharacterComparison, 'name' | 'class' | 'region'
 
 export const CharacterComparisonLink = ({ workspaceId }: { workspaceId: Guid }) => {
     const { title } = useTranslation(characterComparisonText);
-    return <AtlasLinkButton to={`${characterComparisonPath}?workspace=${workspaceId.toString()}`} variant='ghost' style={{ alignSelf: 'flex-start' }}>{title}</AtlasLinkButton>;
+    return <AtlasLinkButton to={`${characterComparisonPath}?workspace=${workspaceId.toString()}`} variant='outline' size='small'>{title}</AtlasLinkButton>;
 };
 
 const ComparisonResults = ({ workspaceId, ids, labelOf }: { workspaceId: Guid; ids: string[]; labelOf: LabelOf }) => {
