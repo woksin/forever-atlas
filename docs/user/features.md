@@ -2,6 +2,8 @@
 
 What Forever Atlas does, grouped by what you want to get done. Pages open from the left navigation. The command palette (Ctrl/Cmd+K) searches pages and characters and, from two typed characters, items, recipes, gold goals, quests, reputation factions, content facts and watchlist items in the selected workspace.
 
+Some panels show one short sentence about their figures and keep the longer explanation under **About these numbers** or a similar line. Printed pages include it.
+
 CI builds the app and runs its specs on every change. **Nothing has been verified in a live Forever client**, and bundled catalog, market and quest data is invented sample data. See [limitations](limitations.md).
 
 ## Plan your evening

@@ -1,0 +1,35 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.about-numbers {
+    color: var(--atlas-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
+.about-numbers__summary {
+    cursor: pointer;
+    padding-block: 4px;
+}
+
+.about-numbers__text {
+    margin: 4px 0 0;
+    max-width: 70ch;
+}
+
+.about-numbers__print {
+    display: none;
+}
+
+@media (max-width: 599.95px) {
+    .about-numbers__summary {
+        box-sizing: border-box;
+        min-height: 44px;
+        padding-block: 12px;
+    }
+}
+
+@media print {
+    .about-numbers__print {
+        display: block;
+    }
+}

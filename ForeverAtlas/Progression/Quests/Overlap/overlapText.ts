@@ -5,7 +5,9 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const overlapText = defineTranslations('en', {
     title: 'Quests your alts share',
-    caution: 'Lists quest ids that are in the active quest log of two or more of your characters. Names are only those the client reported. Zones come from the built-in catalog where it knows the quest, otherwise they are unknown. A character whose quest log was not observed is shown as not observed, not as not having the quest.',
+    caution: 'A character whose quest log was not observed is shown as not observed, not as not having the quest.',
+    aboutLabel: 'About this list',
+    cautionDetails: 'Lists quest ids that are in the active quest log of two or more of your characters. Names are only those the client reported. Zones come from the built-in catalog where it knows the quest, otherwise they are unknown.',
     empty: 'No quest is in the observed quest logs of two or more of your characters.',
     unknownZone: 'Zone unknown',
     unknownName: 'Quest #{id} — name not reported',
@@ -21,7 +23,9 @@ export const overlapText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Oppdrag altene dine deler',
-        caution: 'Viser oppdrags-ID-er som står i den aktive oppdragsloggen til to eller flere av karakterene dine. Navn er bare de klienten har oppgitt. Soner kommer fra den innebygde katalogen når den kjenner oppdraget, ellers er de ukjente. En karakter hvis oppdragslogg ikke er observert vises som ikke observert, ikke som at den mangler oppdraget.',
+        caution: 'En karakter hvis oppdragslogg ikke er observert vises som ikke observert, ikke som at den mangler oppdraget.',
+        aboutLabel: 'Om denne listen',
+        cautionDetails: 'Viser oppdrags-ID-er som står i den aktive oppdragsloggen til to eller flere av karakterene dine. Navn er bare de klienten har oppgitt. Soner kommer fra den innebygde katalogen når den kjenner oppdraget, ellers er de ukjente.',
         empty: 'Ingen oppdrag står i de observerte oppdragsloggene til to eller flere av karakterene dine.',
         unknownZone: 'Ukjent sone',
         unknownName: 'Oppdrag #{id} — navn ikke oppgitt',
