@@ -96,7 +96,7 @@ export const StartFromRunPanel = ({ workspaceId, run, onStarted, changeToken }: 
             {answer.data?.leftCount > runs.length && <p>{format.fill(text.fromRun.latest, { shown: runs.length, count: answer.data.leftCount })}</p>}
             {chosen && (chosen.splitId ? <>
                 <p>{text.fromRun.used}</p>
-                <div><Button variant='outline' onClick={() => onStarted(chosen.splitId!)}>{text.fromRun.openSplit}</Button></div>
+                <div><Button autoFocus={!!started} variant='outline' onClick={() => onStarted(chosen.splitId!)}>{text.fromRun.openSplit}</Button></div>
             </> : <RunForm key={chosen.runId} workspaceId={workspaceId} chosen={chosen} names={names} run={run}
                 onStarted={response => { setStarted(response); onStarted(response.splitId); void refresh({ workspaceId }); }} />)}
         </PrivatePageQueryState>

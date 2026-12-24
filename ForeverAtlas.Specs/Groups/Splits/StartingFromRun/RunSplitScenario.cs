@@ -39,11 +39,11 @@ sealed class RunSplitScenario
     internal StartGroupSplitFromRun Command(string runId, params int[] items) =>
         new(WorkspaceId, CharacterId, runId, "Dungeon", "2026-01-17", 5, items);
 
-    internal async Task<(StartedRunSplit? Response, object[] Events, bool Refused)> Start(StartGroupSplitFromRun command, WorkspaceContents? workspace = null)
+    internal async Task<(StartedRunSplit? Response, EventForEventSourceId[] Events, bool Refused)> Start(StartGroupSplitFromRun command, WorkspaceContents? workspace = null)
     {
         var provided = await command.Provide(workspace ?? Workspace, Models, CancellationToken.None);
         if (!provided.TryGetResult(out var preparation)) return (null, [], true);
         var (response, events) = command.Handle(preparation);
-        return (response, [.. events.Select(entry => entry.Event)], false);
+        return (response, [.. events], false);
     }
 }

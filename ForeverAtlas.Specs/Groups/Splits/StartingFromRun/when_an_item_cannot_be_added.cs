@@ -13,7 +13,7 @@ public class when_an_item_cannot_be_added : Specification
         var (response, events, _) = await scenario.Start(scenario.Command("run-1", 10, 20, 30));
 
         response!.MissingItemIds.ShouldContainOnly(20, 30);
-        events.OfType<GroupSplitStarted>().ShouldNotBeEmpty();
-        events.OfType<GroupSplitPotItemAdded>().Single().Item.ItemId.ShouldEqual(10);
+        events.Select(entry => entry.Event).OfType<GroupSplitStarted>().ShouldNotBeEmpty();
+        events.Select(entry => entry.Event).OfType<GroupSplitPotItemAdded>().Single().Item.ItemId.ShouldEqual(10);
     }
 }

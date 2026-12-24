@@ -15,7 +15,9 @@ public class when_starting_from_a_run_you_have_left : Specification
 
         refused.ShouldBeFalse();
         response!.MissingItemIds.ShouldBeEmpty();
-        events.OfType<GroupSplitStarted>().Single().SeatCount.ShouldEqual(5);
-        events.OfType<GroupSplitPotItemAdded>().Single().Item.ShouldEqual(new SplitItem(10, 3, 0));
+        var split = events.Where(entry => entry.EventSourceId == GroupSplitId.ForRun(scenario.WorkspaceId, "run-1")).Select(entry => entry.Event).ToArray();
+        split.OfType<GroupSplitStarted>().Single().SeatCount.ShouldEqual(5);
+        split.OfType<GroupSplitPotItemAdded>().Single().Item.ShouldEqual(new SplitItem(10, 3, 0));
+        events.Single(entry => entry.EventSourceId == scenario.WorkspaceId).Event.ShouldEqual(new WorkspaceGroupSplitIndexed(response.SplitId.Value));
     }
 }
