@@ -37,7 +37,7 @@ CI does not verify, so the notes below mark as unverified:
 
 ## Aligned form fields and buttons (B-639, #376)
 
-Text and date inputs now use the Components control height. A small `Design/FormRow` puts labels, controls, help text and buttons on shared lines in the instance tracker, the gear build selector and the gear target form. Other forms are unchanged. Browser verification is pending.
+Text, date and time inputs now use the Components control height, 44 px on phones, and date and time inputs share one style. A small `Design/FormRow` puts labels, controls, help text and buttons on shared lines in the instance tracker, the gear build selector and the gear target form. The layout of other forms is unchanged. Checked in Chrome at 1440 and 390 px with demo data: the edges of the controls and buttons in the instance tracker, the gear build selector and the gear target form match, and no checked page scrolls sideways.
 
 ## Norwegian upgrade comparison (B-638, #373)
 
