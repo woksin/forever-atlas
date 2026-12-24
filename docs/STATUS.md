@@ -41,7 +41,7 @@ Group splits lists the 10 latest finished dungeon and raid runs. Choosing one fi
 
 ## Shorter explanations beside figures (B-641, #380)
 
-Six panels (ledger, recent changes, seven-day agenda, mail routing plan, trade performance and shared quests) now show one short sentence, with the rest of the explanation under **About these numbers** or a similar line, closed until opened. Printed pages still include the full explanation. No new events or stored data. Browser verification is pending.
+Six panels (ledger, recent changes, seven-day agenda, mail routing plan, trade performance and shared quests) now show one short sentence, with the rest of the explanation under **About these numbers** or a similar line, closed until opened. Printed pages still include the full explanation. No new events or stored data. Checked in a browser in English and Norwegian at desktop and phone widths, including keyboard use and the printed copy.
 
 ## Links that land on their section (B-640, #378)
 
