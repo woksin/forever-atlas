@@ -64,7 +64,7 @@ const WorkspaceRealmClockLink = ({ workspaceId }: { workspaceId: string }) => {
 
     return (
         <Tooltip content={detail}>
-            <RouterLink to={`/agenda?workspace=${workspaceId}#${clockAnchor}`} className='agenda-link agenda-caption agenda-clock-link'>
+            <RouterLink to={`/agenda/lockouts?workspace=${workspaceId}#${clockAnchor}`} className='agenda-link agenda-caption agenda-clock-link'>
                 {ready ? header : detail}
             </RouterLink>
         </Tooltip>

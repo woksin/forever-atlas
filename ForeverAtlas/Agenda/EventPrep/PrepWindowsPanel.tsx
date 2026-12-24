@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
 import type { Guid } from '@cratis/fundamentals';
@@ -41,6 +42,10 @@ const Editor = ({ workspaceId, window, now, onClose }: Props & { window?: PrepWi
 
 export const PrepWindowsPanel = withViewModel<PrepWindowsPanelViewModel, Props>(PrepWindowsPanelViewModel, ({ viewModel: runner, props: { workspaceId, now } }) => {
     const text = useTranslation(prepWindowText);
+    const { hash, key } = useLocation();
+    useEffect(() => {
+        if (hash === '#event-prep') document.getElementById('event-prep')?.scrollIntoView();
+    }, [hash, key]);
     const format = useMessageFormat();
     const { result, windows } = usePrepWindows(workspaceId);
     const [form, setForm] = useState<PrepWindow | 'new'>();
@@ -95,7 +100,7 @@ export const PrepWindowsTodayCard = ({ workspaceId }: { workspaceId: Guid }) => 
         <div className='agenda-stack agenda-stack--tight'>
             <h2 className='agenda-heading' id='today-event-prep-title'>{text.heading}</h2>
             <PrepWindowCards workspaceId={workspaceId} windows={active} now={now} />
-            <AtlasLinkButton size='small' variant='ghost' to={`/agenda?workspace=${workspaceId}#event-prep`} className='agenda-start'>{text.goToAgenda}</AtlasLinkButton>
+            <AtlasLinkButton size='small' variant='ghost' to={`/agenda/events?workspace=${workspaceId}#event-prep`} className='agenda-start'>{text.goToAgenda}</AtlasLinkButton>
         </div>
     </Surface>;
 };

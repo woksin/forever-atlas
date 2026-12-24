@@ -48,7 +48,7 @@ export const PvpProgressPanel = ({ workspaceId, agenda = false, characterId }: P
     return <Surface ref={panel} as='section' className='pvp-progress' aria-labelledby={heading}>
         <h2 id={heading} className='pvp-progress__heading'>{agenda ? text.agendaTitle : text.title}</h2>
         <div role='alert'><Message severity='warn' text={text.caution} live={false} /></div>
-        <AtlasLinkButton className='pvp-progress__action' to={agenda ? progressionLink : `/agenda?workspace=${workspaceId}#pvp-weekly`}>
+        <AtlasLinkButton className='pvp-progress__action' to={agenda ? progressionLink : `/agenda/events?workspace=${workspaceId}#pvp-weekly`}>
             {agenda ? text.openProgression : text.openAgenda}
         </AtlasLinkButton>
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}

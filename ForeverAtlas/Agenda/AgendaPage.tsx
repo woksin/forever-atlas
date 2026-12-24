@@ -4,6 +4,7 @@
 import { assessEvidenceAge, evidenceAgeMarkers, type EvidenceSource } from '../Design/evidence';
 import { useEvidenceAgeLimits } from '../Design/EvidenceAgeContext';
 import { useMemo, useState } from 'react';
+import { Navigate, useLocation } from 'react-router-dom';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
@@ -11,42 +12,27 @@ import { Button, Checkbox, Surface, ToggleGroup } from '@cratis/components/Commo
 import { Message, Tag, type TagSeverity } from '@cratis/components/Display';
 import { AtlasLink, AtlasLinkButton } from '../Design/AtlasLink';
 import './agenda.css';
-import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { CharactersInWorkspace } from '../Characters/Roster/Directory/Directory';
 import { forActiveGoalOwners, treeGoalProgress, workspaceGoalOverview } from '../Goals/goalProgress';
 import { GoalTreeInWorkspace } from '../Goals/Tree/Overview/Overview';
 import { goalTreeText } from '../Goals/Tree/goalTreeText';
 import { useAgendaItems } from './useAgendaItems';
+import { AgendaSectionPage } from './Navigation/AgendaSectionPage';
+import { movedAnchorPath } from './Navigation/agendaSections';
 import { AgendaDownload } from './Export/Upcoming/AgendaDownload';
 import { agendaCalendarAnchor } from './Export/Calendar/AgendaCalendarExport';
 import { agendaCalendarText } from './Export/Calendar/agendaCalendarText';
-import { RaidPrepDownload } from '../Progression/RaidPrep/Export/RaidPrepDownload';
 import { RemoveCharacterTimer } from './Timers/Removing/Removing';
 import { SnoozeReminder } from './Reminders/Snoozing/Snoozing';
 import { CompleteReminder } from './Reminders/Completing/Completing';
 import { AdvanceReminder } from './Reminders/Advancing/Advancing';
 import { Reminder } from './Reminders/Listing/Listing';
 import { TimerSource } from './Timers/TimerSource';
-import { InstanceTracker } from './Instances/InstanceTracker';
-import { dungeonPartyPath } from './DungeonParty/Planning/DungeonPartyPage';
-import { dungeonPartyText } from './DungeonParty/Planning/dungeonPartyText';
-import { LockoutMatrixPanel } from './Lockouts/Matrix/LockoutMatrixPanel';
-import { BossAttemptsPanel } from './Lockouts/BossAttempts/BossAttemptsPanel';
-import { WorldBuffsSection } from './WorldBuffs/WorldBuffsSection';
 import { SetTimerForm } from './Timers/Setting/SetTimerForm';
 import { CreateReminderForm } from './Reminders/Creating/CreateReminderForm';
 import { ReminderBulkEdit } from './Reminders/ReminderBulkEdit';
 import { BulkSelection, useBulkSelection } from '../Design/BulkEdit/bulkEdit';
-import { RealmClockSection } from './RealmClock/Reading/RealmClock';
-import { RegionalResets } from './Resets/Upcoming/RegionalResets';
-import { PvpProgressPanel } from '../Progression/Pvp/Overview/PvpProgressPanel';
-import { PrepWindowsPanel } from './EventPrep/PrepWindowsPanel';
-import { LentAndOwedPanel } from './LentAndOwed/LentAndOwedPanel';
-import { RunRosterPanel } from './RunRoster/RunRosterPanel';
-import { hasDirectLoopbackSession, hasHostCodeSession } from '../Security/localSession';
-import { PvpBonusWeekNotePanel } from './Pvp/NoteSetting/PvpBonusWeekNotePanel';
 import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, reminderDueAt } from './agendaItems';
-import { repeatablesText } from './Repeatables/repeatablesText';
 import { agendaText, AgendaText } from './agendaText';
 import { toAccountGoalAgendaItems } from './goalAgendaItems';
 import { fillTemplate } from '../Localization/fillTemplate';
@@ -182,8 +168,6 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
     const calendarText = useTranslation(agendaCalendarText);
     const text = useTranslation(agendaText);
     const { page } = text;
-    const repeatables = useTranslation(repeatablesText);
-    const { title: dungeonPartyTitle } = useTranslation(dungeonPartyText);
     const { emptyState } = useTranslation(designText);
     const characters = useCharacterNames(workspaceId);
     const now = useNow();
@@ -204,15 +188,9 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
     const items = characterId ? allItems.filter(item => item.characterId === characterId || item.ownerIds?.includes(characterId)) : allItems;
     const shownReminders = items.flatMap(item => item.reminder ? [item.reminder] : []);
     const groups = grouping === 'time' ? groupByTime(items, now, text) : groupByCharacter(items, id => characters.nameOf(id));
-    const regions = useMemo(() => [...new Set(directory.data.map(character => character.region.toString()))], [directory.data]);
 
     return (
         <>
-            <div role='alert'><Message severity='info' text={page.timersNote} live={false} /></div>
-            <AtlasLink to='/agenda/week' className='agenda-start'>{page.weekLink}</AtlasLink>
-            {!isDemo && <AtlasLink to={`/agenda/week#${agendaCalendarAnchor}`} className='agenda-start'>{calendarText.title}</AtlasLink>}
-            <AtlasLink to={`${dungeonPartyPath}?workspace=${workspaceId}`} className='agenda-start'>{dungeonPartyTitle}</AtlasLink>
-            <AtlasLink to={`/agenda/repeatables?workspace=${workspaceId}`} className='agenda-start'>{repeatables.title}</AtlasLink>
             <Surface as='section' aria-labelledby='agenda-list-title' className='agenda-panel agenda-stack agenda-stack--tight'>
                 <div className='agenda-inline agenda-inline--wide'>
                     <h2 id='agenda-list-title' className='agenda-heading agenda-grow'>{page.listTitle}</h2>
@@ -255,38 +233,26 @@ const Agenda = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: boolean 
                     : <SetTimerForm workspaceId={workspaceId} characters={characters} />}
                 <CreateReminderForm workspaceId={workspaceId} characters={characters} />
             </Surface>
-            {!isDemo && <PrepWindowsPanel workspaceId={id} now={now} />}
-            {!isDemo && (hasDirectLoopbackSession() || hasHostCodeSession()) && <>
-                <LentAndOwedPanel workspaceId={id} now={now} />
-                <RunRosterPanel key={String(id)} workspaceId={id} now={now} />
-            </>}
+            <div role='alert'><Message severity='info' text={page.timersNote} live={false} /></div>
             <AgendaDownload workspaceId={workspaceId} />
-            <RaidPrepDownload workspaceId={workspaceId} />
+            {!isDemo && <AtlasLink to={`/agenda/week#${agendaCalendarAnchor}`} className='agenda-start'>{calendarText.title}</AtlasLink>}
             <AtlasLink to='/settings#browser-notifications' className='agenda-start'>{page.notificationSettings}</AtlasLink>
-            <LockoutMatrixPanel workspaceId={id} now={now} />
-            {!isDemo && <BossAttemptsPanel key={workspaceId} workspaceId={id} characterId={characters.options.find(option => option.id === characterId)?.id}
-                characters={characters.options} />}
-            <InstanceTracker workspaceId={workspaceId} characters={characters} now={now} />
-            <WorldBuffsSection workspaceId={workspaceId} characters={characters} now={now} />
-            <RealmClockSection workspaceId={workspaceId} now={now} />
-            <RegionalResets regions={regions} now={now} />
-            {!isDemo && <>
-                <PvpProgressPanel workspaceId={id} agenda />
-                <PvpBonusWeekNotePanel workspaceId={id} />
-            </>}
         </>
     );
 };
 
-export const AgendaPage = () => {
+const UpNextPage = () => {
     const { page } = useTranslation(agendaText);
-    const { selected, isLoading } = useSelectedWorkspace();
     return (
-        <section className='agenda-stack agenda-stack--loose'>
-            <h1 className='agenda-title'>{page.title}</h1>
-            {selected
-                ? <Agenda key={selected.id.toString()} workspaceId={selected.id.toString()} isDemo={selected.isDemo} />
-                : <p className='agenda-text agenda-secondary'>{isLoading ? page.loading : page.noWorkspace}</p>}
-        </section>
+        <AgendaSectionPage section='upNext' title={page.title}>
+            {(workspaceId, isDemo) => <Agenda key={workspaceId} workspaceId={workspaceId} isDemo={isDemo} />}
+        </AgendaSectionPage>
     );
+};
+
+export const AgendaPage = () => {
+    const { search, hash } = useLocation();
+    // Saved links to anchors that moved to another section keep working.
+    const moved = movedAnchorPath(hash);
+    return moved ? <Navigate to={{ pathname: moved, search, hash }} replace /> : <UpNextPage />;
 };

@@ -27,6 +27,10 @@ for (const [path, parent] of [
     ['/groups/splits', '/groups'],
     ['/groups/members', '/groups'],
     ['/inventory/storage', '/inventory'],
+    ['/agenda/week', '/agenda'],
+    ['/agenda/lockouts', '/agenda'],
+    ['/agenda/events', '/agenda'],
+    ['/agenda/repeatables', '/agenda'],
 ]) {
     test(`${path} is reached through ${parent} and stays searchable`, () => {
         assert.equal(shippedNavigationItems.find(item => item.path === path)?.parent, parent);

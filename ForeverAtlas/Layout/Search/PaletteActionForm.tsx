@@ -22,7 +22,7 @@ import { copperToGoldText, QuickEntry } from './quickEntry';
 import './Search.css';
 
 // Only these screens currently consume the ?character= filter.
-const filterPaths = new Set(['/agenda', '/agenda/week', '/inventory', '/ledger', '/professions']);
+const filterPaths = new Set(['/agenda', '/agenda/lockouts', '/agenda/week', '/inventory', '/ledger', '/professions']);
 
 const SwitchCharacterFilter = ({ workspaceId, characters, onDone }: { workspaceId: string; characters: CharacterNames; onDone: () => void }) => {
     const { search: { actions } } = useTranslation(layoutText);

@@ -18,6 +18,7 @@ import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useS
 import { instanceCapText } from '../../Instances/instanceCapText';
 import { maximumBlockTitle } from '../../Week/weekPlan';
 import '../../agenda.css';
+import { AgendaSectionNav } from '../../Navigation/AgendaSectionNav';
 import { dungeonPartyText } from './dungeonPartyText';
 import { DungeonPartyForCharacters } from './Planning';
 import { usePartyEvidence } from './usePartyEvidence';
@@ -135,10 +136,11 @@ const PartySelection = ({ workspaceId }: { workspaceId: Guid }) => {
 export const DungeonPartyPage = () => {
     const text = useTranslation(dungeonPartyText);
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
-    const back = selected ? `/agenda?workspace=${selected.id.toString()}` : '/agenda';
+    const back = selected ? `/agenda/events?workspace=${selected.id.toString()}` : '/agenda/events';
     return <section className='agenda-stack agenda-stack--loose'>
         <AtlasLinkButton to={back} variant='ghost' className='agenda-start'>{text.back}</AtlasLinkButton>
         <h1 className='agenda-title'>{text.title}</h1>
+        <AgendaSectionNav active='events' />
         <p className='agenda-text agenda-secondary'>{text.intro}</p>
         <QueryState isReady isPerforming={isLoading} hasData={!!selected} isAuthorized isSuccess={!isFailed} isEmpty={!selected} emptyMessage={text.workspace}>
             {selected && <PartySelection key={selected.id.toString()} workspaceId={selected.id} />}

@@ -84,7 +84,7 @@ internal static class InstanceAdvice
                 new("Agenda", FactTypes.Estimated, "No matching evidence for the upcoming characters.", null, isDemo)],
             Assumptions = ["Sources are separate and may overlap. Do not add counts or assume a lower count guarantees entry.", WorkspaceAdvice.TimeAssumption],
             HasPlayerText = true,
-            Link = "/agenda"
+            Link = "/agenda/lockouts"
         };
 
     sealed record LogEstimate(string Source, InstanceCapEstimate Comparison, DateTimeOffset? ObservedAt, bool IsManual = false)

@@ -24,7 +24,7 @@ export const InstanceEntriesSection = ({ characterId, workspaceId }: HubProps) =
             freshness={mine.length > 0 ? 'fresh' : 'none'}
             observedAt={mine[0]?.enteredAt}
             howToImport={text.howToImport}
-            link={{ to: `/agenda?character=${characterId}`, label: text.open }}>
+            link={{ to: `/agenda/lockouts?character=${characterId}`, label: text.open }}>
             {cap && <>
                 <p className='hub-section__text'>{format.fill(text.summary, { used: cap.entriesInLastHour, mine: mine.length })}</p>
                 <InstanceCapSummary estimate={cap.estimate} />
