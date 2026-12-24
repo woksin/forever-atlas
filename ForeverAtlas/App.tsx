@@ -45,6 +45,8 @@ import { DropAttemptsPage } from './Farming/DropAttempts/Tracking/DropAttemptsPa
 import { GuidePage } from './Guide/GuidePage';
 import { GoalTreePage } from './Goals/Tree/GoalTreePage';
 import { AgendaPage } from './Agenda/AgendaPage';
+import { LockoutsPage } from './Agenda/Lockouts/LockoutsPage';
+import { EventsPage } from './Agenda/Events/EventsPage';
 import { DungeonPartyPage, dungeonPartyPath } from './Agenda/DungeonParty/Planning/DungeonPartyPage';
 import { WeekPage } from './Agenda/Week/WeekPage';
 import { RepeatablesPage } from './Agenda/Repeatables/Listing/RepeatablesPage';
@@ -117,6 +119,8 @@ function App() {
                         <Route path='/agenda' element={<AgendaPage />} />
                         <Route path={dungeonPartyPath} element={<DungeonPartyPage />} />
                         <Route path='/agenda/week' element={<WeekPage />} />
+                        <Route path='/agenda/lockouts' element={<LockoutsPage />} />
+                        <Route path='/agenda/events' element={<EventsPage />} />
                         <Route path='/agenda/repeatables' element={<RepeatablesPage />} />
                         <Route path='/economy/coach' element={<GoldCoachPage />} />
                         <Route path='/ledger' element={<LedgerPage />} />

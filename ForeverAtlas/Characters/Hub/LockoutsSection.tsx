@@ -25,7 +25,7 @@ export const LockoutsSection = ({ characterId, workspaceId }: HubProps) => {
             freshness={freshnessOf(mine?.observedAt, mine?.completeness)}
             observedAt={mine?.observedAt}
             howToImport={text.howToImport}
-            link={{ to: `/agenda?character=${characterId}`, label: text.open }}>
+            link={{ to: `/agenda/lockouts?character=${characterId}`, label: text.open }}>
             {rows.length === 0
                 ? <p className='hub-section__text'>{text.none}</p>
                 : (

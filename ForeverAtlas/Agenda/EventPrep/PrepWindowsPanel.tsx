@@ -10,6 +10,7 @@ import { Message } from '@cratis/components/Display';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { AtlasLinkButton } from '../../Design/AtlasLink';
 import { QueryState } from '../../Design/QueryState';
+import { useScrollToAnchor } from '../../Design/useScrollToAnchor';
 import { useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useWantedItems } from '../../Market/Watchlist/ListingWantedItems/useWantedItems';
@@ -41,6 +42,7 @@ const Editor = ({ workspaceId, window, now, onClose }: Props & { window?: PrepWi
 
 export const PrepWindowsPanel = withViewModel<PrepWindowsPanelViewModel, Props>(PrepWindowsPanelViewModel, ({ viewModel: runner, props: { workspaceId, now } }) => {
     const text = useTranslation(prepWindowText);
+    useScrollToAnchor('event-prep');
     const format = useMessageFormat();
     const { result, windows } = usePrepWindows(workspaceId);
     const [form, setForm] = useState<PrepWindow | 'new'>();
@@ -95,7 +97,7 @@ export const PrepWindowsTodayCard = ({ workspaceId }: { workspaceId: Guid }) => 
         <div className='agenda-stack agenda-stack--tight'>
             <h2 className='agenda-heading' id='today-event-prep-title'>{text.heading}</h2>
             <PrepWindowCards workspaceId={workspaceId} windows={active} now={now} />
-            <AtlasLinkButton size='small' variant='ghost' to={`/agenda?workspace=${workspaceId}#event-prep`} className='agenda-start'>{text.goToAgenda}</AtlasLinkButton>
+            <AtlasLinkButton size='small' variant='ghost' to={`/agenda/events?workspace=${workspaceId}#event-prep`} className='agenda-start'>{text.goToAgenda}</AtlasLinkButton>
         </div>
     </Surface>;
 };

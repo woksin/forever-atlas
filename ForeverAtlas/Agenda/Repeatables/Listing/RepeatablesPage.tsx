@@ -5,13 +5,13 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Surface } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
-import { AtlasLink } from '../../../Design/AtlasLink';
 import { DemoChip } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { formatCopper } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { ResetCadence } from '../../Resets/ResetCadence';
+import { AgendaSectionNav } from '../../Navigation/AgendaSectionNav';
 import { repeatablesText } from '../repeatablesText';
 import { RepeatableQuestState } from './RepeatableQuestState';
 import { RepeatableAlt, RepeatablesInWorkspace } from './Listing';
@@ -77,7 +77,7 @@ export const RepeatablesPage = () => {
     return (
         <div className='agenda-stack agenda-stack--loose'>
             <h1 className='agenda-title'>{text.title}</h1>
-            <AtlasLink to={selected ? `/agenda?workspace=${selected.id}` : '/agenda'} className='agenda-start'>{text.back}</AtlasLink>
+            <AgendaSectionNav active='repeatables' />
             <div role='alert'><Message severity='info' text={`${text.schedule} ${text.assumptions}`} live={false} /></div>
             {selected
                 ? <WorkspaceRepeatables key={selected.id.toString()} workspaceId={selected.id} />

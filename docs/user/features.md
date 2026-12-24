@@ -10,7 +10,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ![Agenda: upcoming items across characters](../screenshots/agenda.png)
 
-**Agenda** (`/agenda`, `/agenda/week`): deadlines and timers: profession cooldowns, lockouts, instance entries (with an hourly-cap estimate that is **unverified**), world buffs as observed (never counted down or predicted), gold goal deadlines, and raid plans. Opt-in browser notifications cover Agenda, Market and undercut categories while a tab is open. Reset times are never guessed.
+**Agenda** (`/agenda`) has five sections. **Up next** (`/agenda`) holds the list, adding timers and reminders, and the addon export. **Seven days** (`/agenda/week`) holds the week and the calendar export. **Lockouts and resets** (`/agenda/lockouts`), **Events and groups** (`/agenda/events`) and **Repeatable quests** (`/agenda/repeatables`) hold the rest. Together they cover deadlines and timers: profession cooldowns, lockouts, instance entries (with an hourly-cap estimate that is **unverified**), world buffs as observed (never counted down or predicted), gold goal deadlines, and raid plans. Opt-in browser notifications cover Agenda, Market and undercut categories while a tab is open. Reset times are never guessed.
 
 ## Know your characters and gear
 

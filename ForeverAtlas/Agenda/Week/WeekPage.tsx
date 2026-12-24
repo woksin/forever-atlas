@@ -5,7 +5,7 @@ import { ExportAudience, ExportNotice } from '../../Exporting/ExportNotice';
 import { useEffect, useId, useMemo, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Link as RouterLink, useLocation } from 'react-router-dom';
+import { useLocation } from 'react-router-dom';
 import { Button, Surface } from '@cratis/components/Common';
 import { Message, Tag, type TagSeverity } from '@cratis/components/Display';
 import '../../Design/LabeledField.css';
@@ -39,6 +39,7 @@ import { GoalSchedulePanel } from './GoalSchedulePanel';
 import { WeekLevelingTargets } from './WeekLevelingTargets';
 import type { PlannedBlock } from './weekPlan';
 import { agendaText } from '../agendaText';
+import { AgendaSectionNav } from '../Navigation/AgendaSectionNav';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { PlayReceiptsPanel } from '../PlaySessions/Listing/PlayReceiptsPanel';
 import { dungeonPartyWeekDraft } from '../DungeonParty/Planning/dungeonPartyWeekDraft';
@@ -295,7 +296,7 @@ export const WeekPage = () => {
     return (
         <section className='agenda-stack agenda-stack--loose'>
             <h1 className='agenda-title'>{text.week.title}</h1>
-            <RouterLink to='/agenda' className='agenda-link agenda-start'>{text.week.back}</RouterLink>
+            <AgendaSectionNav active='week' />
             {selected
                 ? <Week key={selected.id.toString()} workspaceId={selected.id} isDemo={selected.isDemo} />
                 : <p className='agenda-text agenda-secondary'>{isLoading ? text.page.loading : text.page.noWorkspace}</p>}

@@ -4,12 +4,19 @@
 import { defineTranslations } from '@cratis/arc/localization';
 
 export const agendaText = defineTranslations('en', {
+    sections: {
+        aria: 'Agenda sections',
+        upNext: 'Up next',
+        week: 'Seven days',
+        lockouts: 'Lockouts and resets',
+        events: 'Events and groups',
+        repeatables: 'Repeatable quests',
+    },
     page: {
         title: 'Agenda',
         loading: 'Loading…',
         noWorkspace: 'No workspace yet.',
         timersNote: 'Timers reflect what you recorded in Agenda or Professions, not live game data. A Professions record takes precedence over an Agenda cooldown with the same character and shared group. "Ready (inferred)" means the ready time passed after your last entry; "Stale" means more than seven days have passed since the later of the ready time and the recorded time. Repair needs reflect the last equipment snapshot and your repair threshold preference; these snapshots go stale after seven days.',
-        weekLink: 'See the next seven days',
         listTitle: 'Cooldowns, lockouts, reminders and goal deadlines',
         groupBy: 'Group agenda by',
         byTime: 'By time',
@@ -220,7 +227,6 @@ export const agendaText = defineTranslations('en', {
     },
     week: {
         title: 'Agenda: week',
-        back: 'Back to the agenda',
         sevenDays: 'Seven days',
         note: 'A read-only view of what you already track: cooldowns, lockouts and reminders from Agenda and Professions, regional resets, raid plans and deadlines for account and gold goals. Each entry keeps the status its own feature gives it; nothing is predicted. Days follow the time zone you choose, so a daylight saving change moves entries by their real instants. Resets show only the occurrences the reset schedule reports. Entries with no known time, including repair needs, are listed separately.',
         startDate: 'Start date',
@@ -397,12 +403,19 @@ export const agendaText = defineTranslations('en', {
     },
 }, {
     nb: {
+        sections: {
+            aria: 'Seksjoner i agendaen',
+            upNext: 'Kommende',
+            week: 'Sju dager',
+            lockouts: 'Lockouts og resets',
+            events: 'Arrangementer og grupper',
+            repeatables: 'Gjentakende oppdrag',
+        },
         page: {
             title: 'Agenda',
             loading: 'Laster …',
             noWorkspace: 'Ingen arbeidsområder ennå.',
             timersNote: 'Tidtakerne viser det du har registrert i Agenda eller Yrker, ikke live spilldata. En registrering i Yrker går foran en cooldown i Agenda med samme karakter og felles gruppe. «Klar (anslått)» betyr at klartidspunktet har passert siden din siste registrering; «Utdatert» betyr at det er gått mer enn sju dager siden det seneste av klartidspunktet og registreringstidspunktet. Reparasjonsbehov bygger på det siste utstyrsbildet og innstillingen din for reparasjonsgrense; disse øyeblikksbildene blir utdaterte etter sju dager.',
-            weekLink: 'Se de neste sju dagene',
             listTitle: 'Cooldowns, lockouts, påminnelser og målfrister',
             groupBy: 'Grupper agendaen etter',
             byTime: 'Etter tid',
@@ -613,7 +626,6 @@ export const agendaText = defineTranslations('en', {
         },
         week: {
             title: 'Agenda: uke',
-            back: 'Tilbake til agendaen',
             sevenDays: 'Sju dager',
             note: 'En skrivebeskyttet oversikt over det du allerede følger med på: cooldowns, lockouts og påminnelser fra Agenda og Yrker, regionale resets, raidplaner og frister for konto- og gullmål. Hver oppføring beholder statusen funksjonen den kommer fra gir den; ingenting forutsies. Dagene følger tidssonen du velger, så en endring til eller fra sommertid flytter oppføringer etter de faktiske tidspunktene. Resets viser bare forekomstene resetplanen melder. Oppføringer uten kjent tid, inkludert reparasjonsbehov, er listet separat.',
             startDate: 'Startdato',

@@ -5,7 +5,6 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const repeatablesText = defineTranslations('en', {
     title: 'Repeatable quests',
-    back: 'Back to Agenda',
     emptyWorkspace: 'Choose a workspace to see repeatable quests.',
     emptyRoster: 'Import an addon export to see repeatable quests by character.',
     emptyCharacter: 'No repeatable quests in this character’s latest observation.',
@@ -33,7 +32,6 @@ export const repeatablesText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Gjentakende oppdrag',
-        back: 'Tilbake til agendaen',
         emptyWorkspace: 'Velg et arbeidsområde for å se gjentakende oppdrag.',
         emptyRoster: 'Importer en utvidelseseksport for å se gjentakende oppdrag per karakter.',
         emptyCharacter: 'Ingen gjentakende oppdrag i karakterens siste observasjon.',
