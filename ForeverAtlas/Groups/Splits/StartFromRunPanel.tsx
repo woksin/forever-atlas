@@ -54,13 +54,18 @@ const RunForm = ({ workspaceId, chosen, names, run, onStarted }: {
         </NativeCardTable>}
         <div>
             <Button disabled={!instance.trim() || !/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d+$/.test(seats) || Number(seats) < 2 || Number(seats) > 40}
-                onClick={() => run(async () => {
-                    Object.assign(start, { workspaceId, characterId: chosen.characterId, runId: chosen.runId, instance, date,
-                        seatCount: Number(seats), itemIds: ticked });
-                    const outcome = await start.execute();
-                    if (outcome.isSuccess && outcome.response) onStarted(outcome.response);
-                    return outcome;
-                })}>{ticked.length === 1 ? text.fromRun.startOne : format.fill(text.fromRun.start, { count: ticked.length })}</Button>
+                onClick={async () => {
+                    let response: StartedRunSplit | undefined;
+                    const succeeded = await run(async () => {
+                        Object.assign(start, { workspaceId, characterId: chosen.characterId, runId: chosen.runId, instance, date,
+                            seatCount: Number(seats), itemIds: ticked });
+                        const outcome = await start.execute();
+                        response = outcome.response;
+                        return outcome;
+                    });
+                    // After the run, so the page is enabled again and "Open split" can take focus.
+                    if (succeeded && response) onStarted(response);
+                }}>{ticked.length === 1 ? text.fromRun.startOne : format.fill(text.fromRun.start, { count: ticked.length })}</Button>
         </div>
     </>;
 };
@@ -76,8 +81,12 @@ export const StartFromRunPanel = ({ workspaceId, run, onStarted, changeToken }: 
     const names = useItemNames(workspaceId);
     const [runId, setRunId] = useState('');
     const [started, setStarted] = useState<StartedRunSplit>();
+    // The workspace's split index can lag behind the start and has no change signal, so keep what the command answered.
+    const [startedHere, setStartedHere] = useState<Record<string, Guid>>({});
+    const splitOf = (row: SplitRun) => row.splitId ?? startedHere[row.runId];
     const runs = answer.isAuthorized ? answer.data?.runs ?? [] : [];
     const chosen = runs.find(row => row.runId === runId);
+    const chosenSplit = chosen && splitOf(chosen);
     const missing = started?.missingItemIds.map(item => itemName(item, names, format.fill(text.item, { item }))).join(', ');
     return <Surface className='split-card split-run'>
         <h2 className='agenda-heading'>{text.fromRun.heading}</h2>
@@ -91,14 +100,14 @@ export const StartFromRunPanel = ({ workspaceId, run, onStarted, changeToken }: 
             <LabeledDropdown label={text.fromRun.run} value={chosen?.runId ?? ''} onChange={value => { setRunId(value); setStarted(undefined); }} options={[
                 { value: '', label: text.fromRun.choose },
                 ...runs.map(row => ({ value: row.runId, label: [row.instance ?? text.fromRun.unnamed, format.dateTime(row.enteredAt), row.characterName,
-                    ...(row.splitId ? [text.fromRun.alreadySplit] : [])].join(' · ') }))
+                    ...(splitOf(row) ? [text.fromRun.alreadySplit] : [])].join(' · ') }))
             ]} />
             {answer.data?.leftCount > runs.length && <p>{format.fill(text.fromRun.latest, { shown: runs.length, count: answer.data.leftCount })}</p>}
-            {chosen && (chosen.splitId ? <>
+            {chosen && (chosenSplit ? <>
                 <p>{text.fromRun.used}</p>
-                <div><Button autoFocus={!!started} variant='outline' onClick={() => onStarted(chosen.splitId!)}>{text.fromRun.openSplit}</Button></div>
+                <div><Button autoFocus={!!started} variant='outline' onClick={() => onStarted(chosenSplit)}>{text.fromRun.openSplit}</Button></div>
             </> : <RunForm key={chosen.runId} workspaceId={workspaceId} chosen={chosen} names={names} run={run}
-                onStarted={response => { setStarted(response); onStarted(response.splitId); void refresh({ workspaceId }); }} />)}
+                onStarted={response => { setStarted(response); setStartedHere(current => ({ ...current, [chosen.runId]: response.splitId })); onStarted(response.splitId); void refresh({ workspaceId }); }} />)}
         </PrivatePageQueryState>
         <AboutNumbers>{text.fromRun.about}</AboutNumbers>
     </Surface>;
