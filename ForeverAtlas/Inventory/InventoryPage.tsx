@@ -338,7 +338,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     ) : (
         <QueryState isReady={overview.isReady} isPerforming={overview.isPerforming} hasData={overview.hasData} isAuthorized={overview.isAuthorized} isSuccess={overview.isSuccess}>
             {data && locations.length === 0 && <NoHoldingsYet what='are no holdings' />}
-            {hasLocations && <>
+            {hasLocations && <div className='inventory-stack inventory-stack--page'>
                 <InTransitSection tab={tab} workspaceId={workspaceId} names={names} characterId={filter.characterId} search={search} />
                 {(tab === 'mail' || tab === 'auction') && (
                     <div role='alert'>
@@ -394,7 +394,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                 {selectedItemId !== undefined && (showsRows || tab === 'totals') && (
                     <SelectedItem key={selectedItemId} names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} />
                 )}
-            </>}
+            </div>}
         </QueryState>
     );
     return <>

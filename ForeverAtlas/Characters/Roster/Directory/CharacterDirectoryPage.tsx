@@ -96,7 +96,6 @@ const FilteredDirectory = ({ workspaceId, roster }: { workspaceId?: string; rost
     const visible = role === anyRole ? roster : roster.filter(character => character.roles?.includes(role as CharacterRole));
 
     return <>
-        <CharacterRolesEditor roster={roster} />
         <div className='directory-filter'>
             <label id={`${filterId}-label`} htmlFor={filterId}>{text.filter}</label>
             <Dropdown<number | null> id={filterId} aria-labelledby={`${filterId}-label`} placeholder='' value={role}
@@ -107,6 +106,7 @@ const FilteredDirectory = ({ workspaceId, roster }: { workspaceId?: string; rost
         {visible.length > 0
             ? <DirectoryRows rows={visible} selection={selection} />
             : <p role='status' className='directory-empty'>{text.noMatches}</p>}
+        <CharacterRolesEditor roster={roster} />
     </>;
 };
 

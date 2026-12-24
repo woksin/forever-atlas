@@ -40,8 +40,9 @@ const freshnessTerm: Record<Freshness, GlossaryTermKey> = {
 /**
  * Age of an observation with its state in words, so the state never depends on colour alone.
  * An inferred time is the latest the value can have been observed, so it is never shown as fresh.
+ * Compact puts the age-limit note on a line below the chip, for narrow table columns.
  */
-export const FreshnessChip = ({ observedAt, factType }: { observedAt: Date | string | undefined; factType?: string }) => {
+export const FreshnessChip = ({ observedAt, factType, compact = false }: { observedAt: Date | string | undefined; factType?: string; compact?: boolean }) => {
     const { text, format, dateTime, relative } = useMarketFormat();
     const freshnessLabel: Record<Freshness, string> = {
         [Freshness.Fresh]: text.freshness.fresh,
@@ -54,21 +55,23 @@ export const FreshnessChip = ({ observedAt, factType }: { observedAt: Date | str
     const freshness = isUpperBound && byAge === Freshness.Fresh ? Freshness.Aging : byAge;
     const icon = useStateIcon(freshnessShape[freshness]);
     const label = observedAt ? format.fill(text.freshness.label, { state: freshnessLabel[freshness], age: relative(observedAt) }) : text.freshness.neverObserved;
-    return (
+    const markers = evidenceAgeMarkers(assessment, format.locale);
+    const chip = (
         <WithGlossary term={isUpperBound ? 'inferred' : freshnessTerm[freshness]}>
             <Tooltip content={format.fill(isUpperBound ? text.freshness.observedNoLaterThan : text.freshness.observed, { time: dateTime(observedAt) })}>
                 <span>
-                    <Tag icon={icon} severity={freshnessSeverity[freshness]} value={[label, ...evidenceAgeMarkers(assessment, format.locale)].join(' · ')} />
+                    <Tag icon={icon} severity={freshnessSeverity[freshness]} value={(compact ? [label] : [label, ...markers]).join(' · ')} />
                 </span>
             </Tooltip>
         </WithGlossary>
     );
+    return compact && markers.length > 0 ? <>{chip}<div className='prices-muted-caption'>{markers.join(' · ')}</div></> : chip;
 };
 
 const confidenceSeverity: Record<string, TagSeverity> = { high: 'success', medium: 'secondary', low: 'warn', none: 'secondary' };
 
-/** Evidence class of a price. It rates how much was observed, not how fresh it is. */
-export const ConfidenceChip = ({ confidence }: { confidence: string }) => {
+/** Evidence class of a price. It rates how much was observed, not how fresh it is. Compact shows only the level, under a heading that names it. */
+export const ConfidenceChip = ({ confidence, compact = false }: { confidence: string; compact?: boolean }) => {
     const { text, format } = useMarketFormat();
     const key = (confidence in confidenceSeverity ? confidence : 'none') as 'high' | 'medium' | 'low' | 'none';
     const icon = useStateIcon(confidenceShape[key]);
@@ -76,7 +79,7 @@ export const ConfidenceChip = ({ confidence }: { confidence: string }) => {
         <WithGlossary term='confidence'>
             <Tooltip content={text.confidence[`${key}Why` as const]}>
                 <span>
-                    <Tag icon={icon} severity={confidenceSeverity[key]} value={format.fill(text.confidence.label, { level: text.confidence[key] })} />
+                    <Tag icon={icon} severity={confidenceSeverity[key]} value={compact ? text.confidence[key] : format.fill(text.confidence.label, { level: text.confidence[key] })} />
                 </span>
             </Tooltip>
         </WithGlossary>

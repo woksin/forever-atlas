@@ -161,8 +161,8 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                                         {shows('change24hPercent') && <ChangeCell percent={price.change24hPercent} />}
                                         {shows('change7dPercent') && <ChangeCell percent={price.change7dPercent} />}
                                         {shows('volatilityPercent') && <td className='prices-number'>{price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)}</td>}
-                                        <td><FreshnessChip observedAt={price.observedAt} factType={price.factType} /></td>
-                                        <td><ConfidenceChip confidence={price.confidence} /></td>
+                                        <td><FreshnessChip observedAt={price.observedAt} factType={price.factType} compact /></td>
+                                        <td><ConfidenceChip confidence={price.confidence} compact /></td>
                                         <td><span className={price.isFixture ? 'prices-warning' : 'prices-muted'}>{price.isFixture ? format.fill(text.screener.fixtureSource, { provider: price.providerId }) : price.providerId}</span></td>
                                         {renderWatch && <td onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, price.itemName)}</td>}
                                     </tr>
