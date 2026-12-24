@@ -35,6 +35,10 @@ CI does not verify, so the notes below mark as unverified:
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Browser behavior is not verified.
 
+## Aligned form fields and buttons (B-639, #376)
+
+Text and date inputs now use the Components control height. A small `Design/FormRow` puts labels, controls, help text and buttons on shared lines in the instance tracker, the gear build selector and the gear target form. Other forms are unchanged. Browser verification is pending.
+
 ## Norwegian upgrade comparison (B-638, #373)
 
 With Bokmål selected, the gear page's upgrade comparison shows its blocking notes, reasons, not-modelled list and fixture catalog notice in Norwegian. The server sends a key with the unchanged English sentence ([ADR 0373](decisions/0373-translatable-server-explanations.md)). Class names, acquisition texts and other server text stay English. Checked in Chrome with the demo character at 1440 px and 390 px; explanations that character does not trigger were not seen, and a Bokmål speaker has not reviewed the wording. On phones, table cards now stack a cell's badge, text and notes instead of squeezing them side by side.

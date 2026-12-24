@@ -11,6 +11,7 @@ import { AccountCapsInWorkspace } from './Observing/Observing';
 import { SetInstanceEntryCap } from './Capping/Capping';
 import { SetInstanceEntryDailyCap } from './DailyCapping/DailyCapping';
 import '../../Design/LabeledField.css';
+import { FormAction, FormRow } from '../../Design/FormRow';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { InstanceExitWindows } from './Exits/InstanceExitWindows';
@@ -88,30 +89,32 @@ export const InstanceTracker = withViewModel<InstanceTrackerViewModel, { workspa
                     <InstanceCapSummary estimate={cap.estimate} />
                 </div>
             )}
-            <div className='agenda-fields'>
-                <LabeledDropdown label={text.character} value={characterId} onChange={setCharacterId} width='170px'
+            <FormRow>
+                <LabeledDropdown label={text.character} value={characterId} onChange={setCharacterId}
                     options={characters.options.map(option => ({ value: option.id, label: option.name }))} />
-                <LabeledTextInput label={text.instance} value={instance} onChange={setInstance} width='200px' maxLength={96} />
+                <LabeledTextInput label={text.instance} value={instance} onChange={setInstance} maxLength={96} />
                 <div className='labeled-field'>
                     <label htmlFor={`${fieldId}-entered`}>{text.enteredAt}</label>
                     <input id={`${fieldId}-entered`} type='datetime-local' value={enteredText} onChange={e => setEnteredText(e.target.value)}
                         aria-describedby={`${fieldId}-entered-help`} />
                     <small id={`${fieldId}-entered-help`} className='labeled-field__help'>{fillTemplate(text.enteredAtHint, { now: toLocalInput(now).replace('T', ' ') })}</small>
                 </div>
-                <Button variant='solid' disabled={runner.busy || !characterId || !instance.trim()} onClick={logEntry}>{text.log}</Button>
-            </div>
-            <div className='agenda-fields'>
-                <div className='labeled-field' style={{ minInlineSize: 220 }}>
+                <FormAction><Button variant='solid' disabled={runner.busy || !characterId || !instance.trim()} onClick={logEntry}>{text.log}</Button></FormAction>
+            </FormRow>
+            <FormRow>
+                <div className='labeled-field'>
                     <label htmlFor={`${fieldId}-cap`}>{text.capLabel}</label>
-                    <NumberInput id={`${fieldId}-cap`} value={capValueInput} onChange={setCapValueInput} maximumFractionDigits={20} useGrouping={false} placeholder={player?.entriesPerHour?.toString()} description={text.capHint} />
+                    <NumberInput id={`${fieldId}-cap`} value={capValueInput} onChange={setCapValueInput} maximumFractionDigits={20} useGrouping={false} placeholder={player?.entriesPerHour?.toString()} aria-describedby={`${fieldId}-cap-help`} />
+                    <small id={`${fieldId}-cap-help`} className='labeled-field__help'>{text.capHint}</small>
                 </div>
-                <Button variant='outline' disabled={runner.busy || !validCap(capValue)} onClick={saveCap}>{text.saveCap}</Button>
-                <div className='labeled-field' style={{ minInlineSize: 220 }}>
+                <FormAction><Button variant='outline' disabled={runner.busy || !validCap(capValue)} onClick={saveCap}>{text.saveCap}</Button></FormAction>
+                <div className='labeled-field'>
                     <label htmlFor={`${fieldId}-daily`}>{text.dailyCapLabel}</label>
-                    <NumberInput id={`${fieldId}-daily`} value={dailyInput} onChange={setDailyInput} maximumFractionDigits={20} useGrouping={false} placeholder={player?.entriesPerDay?.toString()} description={text.capHint} />
+                    <NumberInput id={`${fieldId}-daily`} value={dailyInput} onChange={setDailyInput} maximumFractionDigits={20} useGrouping={false} placeholder={player?.entriesPerDay?.toString()} aria-describedby={`${fieldId}-daily-help`} />
+                    <small id={`${fieldId}-daily-help`} className='labeled-field__help'>{text.capHint}</small>
                 </div>
-                <Button variant='outline' disabled={runner.busy || !validCap(dailyValue)} onClick={saveDailyCap}>{text.saveDailyCap}</Button>
-            </div>
+                <FormAction><Button variant='outline' disabled={runner.busy || !validCap(dailyValue)} onClick={saveDailyCap}>{text.saveDailyCap}</Button></FormAction>
+            </FormRow>
             {runner.error && <div role='alert'><Message severity='error' text={runner.error} live={false} /></div>}
         </Surface>
     );

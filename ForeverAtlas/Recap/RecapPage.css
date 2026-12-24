@@ -69,7 +69,7 @@
 
 .recap-page input[type='date'],
 .recap-field input[type='date'] {
-    min-block-size: 2.25em;
+    min-block-size: var(--cratis-control-height, 2.75rem);
     padding: 4px 8px;
     border: 1px solid var(--cratis-surface-border);
     border-radius: var(--cratis-border-radius);

@@ -83,7 +83,7 @@
 .labeled-field > input[type='date'],
 .labeled-field > input[type='time'],
 .labeled-field > input[type='datetime-local'] {
-    min-block-size: 44px;
+    min-block-size: var(--cratis-control-height, 2.75rem);
     padding-inline: 8px;
     color: inherit;
     font: inherit;
