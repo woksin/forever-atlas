@@ -105,7 +105,7 @@ export const CouncilWantedPanel = ({ workspaceId, changeToken, queue, choose }: 
     const [open, setOpen] = useState(false);
     // The list that had no room: any change to the list withdraws the message.
     const [fullQueue, setFullQueue] = useState<CouncilDrops>();
-    return <Surface className='agenda-panel agenda-panel--loose'>
+    return <Surface className='agenda-panel agenda-panel--loose council-wanted'>
         <h2 className='agenda-heading'>{text.wanted.heading}</h2>
         <details className='agenda-details' open={open} onToggle={event => { if (event.target === event.currentTarget) setOpen(event.currentTarget.open); }}>
             <summary>{text.wanted.show}</summary>
