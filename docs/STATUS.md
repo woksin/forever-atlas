@@ -37,7 +37,7 @@ CI does not verify, so the notes below mark as unverified:
 
 ## Who wants what tonight (B-643, #384)
 
-The council page has a closed panel that lists, per item, which members' valid imported profiles ask for it, with each member's own rank, longevity and upgrade size. Unknown values stay unknown. Items are ordered by how many want them and then by name, and members by name; there is no score and no boss. Choosing an item opens it on the board without adding a second copy. Nothing is stored and no event types were added. Specs cover the query, the access boundary and the list logic. Browser verification is pending.
+The council page has a closed panel that lists, per item, which members' valid imported profiles ask for it, with each member's own rank, longevity and upgrade size. Unknown values stay unknown. Items are ordered by how many want them and then by name, and members by name; there is no score and no boss. Choosing an item opens it on the board without adding a second copy. Nothing is stored and no event types were added. Specs cover the query, the access boundary and the list logic. Checked in a browser in English and Norwegian at desktop and phone widths, including keyboard use, a full drop list, and profiles forgotten and imported while the panel is open.
 
 ## Start a loot split from a run (B-642, #381)
 

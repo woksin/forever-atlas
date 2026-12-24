@@ -1,9 +1,10 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useId, useState, type FormEvent, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { DialogButtons } from '@cratis/arc.react/dialogs';
 import { Button, Checkbox, NumberInput, Surface } from '@cratis/components/Common';
 import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
 import { Guid } from '@cratis/fundamentals';
+import { followAnchor } from '../../Design/followAnchor';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
@@ -191,6 +192,8 @@ const ItemBoard = ({ board, workspaceId, recorded, refresh, changeToken }: {
     </div>;
 };
 
+const boardArea = 'council-board';
+
 const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(councilText);
     const format = useMessageFormat();
@@ -243,14 +246,13 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
         } catch { setError(text.failed); return false; }
         finally { setBusy(false); }
     };
-    const area = useRef<HTMLDivElement>(null);
     const dropsVisible = !!shown || queue.nextKey > 1;
     const choose = (chosenItem: number) => {
         const chosen = chooseCouncilItem(queue, chosenItem);
         if (chosen.full) return false;
         setQueue(chosen.queue);
-        // The board is below the list, far below it on a phone.
-        area.current?.focus();
+        // The board is below the list, and the profiles above it reload for the new item.
+        followAnchor(boardArea);
         return true;
     };
     return <>
@@ -277,7 +279,7 @@ const CouncilWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
     </>}</PrivatePageQueryState>
     {dropsVisible && <CouncilWantedPanel workspaceId={workspaceId} changeToken={changeToken} queue={queue} choose={choose} />}
     {/* Always mounted, so the item box keeps its text while the query state changes. */}
-    <div ref={area} {...(dropsVisible && { role: 'group', tabIndex: -1, 'aria-label': text.wanted.area, className: 'agenda-stack agenda-stack--loose' })}>
+    <div id={boardArea} {...(dropsVisible && { role: 'group', tabIndex: -1, 'aria-label': text.wanted.area, className: 'agenda-stack agenda-stack--loose' })}>
         <CouncilDropsPanel ready={!!shown} queue={queue} change={setQueue} />
         {shown && <>
             {shown.rules?.reset === LootReset.perRaid && shown.raids.length > 0 && <LabeledDropdown label={text.raid} value={raid.toString()} className='agenda-start' width='240px'
