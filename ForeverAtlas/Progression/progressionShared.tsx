@@ -11,6 +11,7 @@ import { formatCopper } from '../Design/format';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { CommandRunViewModel } from './CommandRunViewModel';
 import { progressionText, ProgressionText } from './progressionText';
+import { formatRaidTime } from './Raids/raidTime';
 import './progressionShared.css';
 
 /** The enum label lists for the active locale, indexed by the numeric wire value in the order the backend enums declare their members. */
@@ -63,14 +64,8 @@ export const minutesRange = (low: number | undefined | null, high: number | unde
     return fillTemplate(text.minutesSingle, { minutes: low ?? high ?? 0 });
 };
 
-export const formatInstant = (value: Date | string, timeZone: string | null | undefined, locale: string | undefined): string => {
-    const date = new Date(value);
-    try {
-        return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short', timeZone: timeZone ?? undefined, timeZoneName: 'short' }).format(date);
-    } catch {
-        return date.toISOString();
-    }
-};
+export const formatInstant = (value: Date | string, timeZone: string | null | undefined, locale: string | undefined): string =>
+    formatRaidTime(value, timeZone, locale);
 
 export interface CatalogVersionLike {
     version: string;
