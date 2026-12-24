@@ -157,6 +157,7 @@ export const inventoryText = defineTranslations('en', {
     policy: {
         saveFailed: 'The availability setting could not be saved.',
         title: 'What counts as available stock',
+        customInUse: 'Custom rules in use',
         mailLabel: 'Count my mail attachments for the receiving character (in mailbox (snapshot))',
         mailHelp: 'Only from a fresh mail snapshot and never for cash on delivery. A mailbox is never offered to other characters without a transfer step.',
         listingsLabel: 'Count unsold listings as recoverable',
@@ -521,6 +522,7 @@ export const inventoryText = defineTranslations('en', {
         policy: {
             saveFailed: 'Tilgjengelighetsinnstillingen kunne ikke lagres.',
             title: 'Hva som regnes som tilgjengelig beholdning',
+            customInUse: 'Egne regler er i bruk',
             mailLabel: 'Regn med mine postvedlegg for mottakerkarakteren (i postkassen (øyeblikksbilde))',
             mailHelp: 'Bare fra et ferskt postøyeblikksbilde og aldri for postoppkrav. En postkasse tilbys aldri til andre karakterer uten et overføringstrinn.',
             listingsLabel: 'Regn usolgte oppføringer som mulig å hente tilbake',

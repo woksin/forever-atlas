@@ -111,11 +111,11 @@ export const TodayPage = () => {
     return (
         <section className='today-page'>
             <h1 className='today-page__title'>{page.title}</h1>
-            {selected && <>
+            {selected ? <TodayAdvisor workspaceId={selected.id}>{content}</TodayAdvisor> : content}
+            {selected && <div className='today-page__actions'>
                 <CompanionStripLink workspaceId={selected.id.toString()} />
                 <HtmlSnapshotDownload key={selected.id.toString()} workspaceId={selected.id} />
-            </>}
-            {selected ? <TodayAdvisor workspaceId={selected.id}>{content}</TodayAdvisor> : content}
+            </div>}
         </section>
     );
 };

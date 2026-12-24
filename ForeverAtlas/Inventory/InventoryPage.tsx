@@ -11,6 +11,7 @@ import { Guid } from '@cratis/fundamentals';
 import { inventoryText } from './inventoryText';
 import { InventorySectionNav } from './Navigation/InventorySectionNav';
 import { type InventoryTab, inventoryTab, isHoldingLocation, sectionOf, tabSearch, viewOf } from './Navigation/inventorySections';
+import { AvailabilityPolicyEditor } from './Availability/Policy/AvailabilityPolicyEditor';
 import { InventoryControls } from './Navigation/InventoryControls';
 import { isPanelTab, PanelView } from './Navigation/PanelView';
 import { useInventoryLabels } from './useInventoryLabels';
@@ -337,7 +338,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     ) : (
         <QueryState isReady={overview.isReady} isPerforming={overview.isPerforming} hasData={overview.hasData} isAuthorized={overview.isAuthorized} isSuccess={overview.isSuccess}>
             {data && locations.length === 0 && <NoHoldingsYet what='are no holdings' />}
-            {hasLocations && <>
+            {hasLocations && <div className='inventory-stack inventory-stack--page'>
                 <InTransitSection tab={tab} workspaceId={workspaceId} names={names} characterId={filter.characterId} search={search} />
                 {(tab === 'mail' || tab === 'auction') && (
                     <div role='alert'>
@@ -393,17 +394,18 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                 {selectedItemId !== undefined && (showsRows || tab === 'totals') && (
                     <SelectedItem key={selectedItemId} names={names} recipients={locations.filter(location => location.location === 'bags')} revision={revision} workspaceId={workspaceId} itemId={selectedItemId} />
                 )}
-            </>}
+            </div>}
         </QueryState>
     );
     return <>
         <InventorySectionNav tab={tab} workspaceId={workspaceId.toString()} />
         {hasLocations && !isPanelTab(tab) && (
-            <InventoryControls tab={tab} onTab={setTab} workspaceId={workspaceId} overview={data} characters={characters} filter={filter}
+            <InventoryControls tab={tab} onTab={setTab} overview={data} characters={characters} filter={filter}
                 search={search} onSearch={setSearch} state={state} onState={setState} />
         )}
         <Tabs value={view} onChange={value => { if (value !== view) setTab(inventoryTab(value)); }} aria-label={text.page.viewsAria}
             tabs={tabs.map(entry => ({ id: entry.key, label: entry.label, content: entry.key === view ? content : null }))} />
+        {hasLocations && !isPanelTab(tab) && tab !== 'vendorRun' && tab !== 'explore' && <AvailabilityPolicyEditor workspaceId={workspaceId} />}
     </>;
 };
 

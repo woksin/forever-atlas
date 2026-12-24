@@ -26,7 +26,7 @@ export const MarketPresets = ({ marketKey, active, preferences, onChange }: Mark
     const [copying, setCopying] = useState(false);
     const labels = text.screener.presets;
     const copy = (preset: MarketPreset, name: string) => create(name, SavedViewPath.Market, new URLSearchParams({ market: marketKey }).toString(),
-        tablePreferenceSnapshot(TableId.MarketScreener, { ...preferences, sortBy: preset.sortBy, direction: preset.direction }));
+        tablePreferenceSnapshot(TableId.MarketScreener, { ...preferences, visibleColumns: [...preferences.visibleColumns, preset.sortBy], sortBy: preset.sortBy, direction: preset.direction }));
 
     return (
         <div className='prices-screener__presets' role='group' aria-label={labels.label}>

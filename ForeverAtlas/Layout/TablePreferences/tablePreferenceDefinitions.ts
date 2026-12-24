@@ -8,11 +8,15 @@ const rowLimits = [25, 50, 100, 200];
 export const marketSortKeys = ['itemName', 'askCopper', 'referenceCopper', 'depthNearAskQuantity', 'listings', 'spreadCopper',
     'change24hPercent', 'change7dPercent', 'volatilityPercent', 'observedAt'] as const;
 
+const marketColumns = [...marketSortKeys, 'confidence', 'source'];
+/** Left to the column chooser so that Age fits without scrolling sideways; a saved choice still wins. */
+const marketHiddenByDefault = ['depthNearAskQuantity', 'spreadCopper', 'change7dPercent', 'volatilityPercent'];
+
 const defineTable = (columnIds: readonly string[], required: readonly string[], sortKeys: readonly string[],
-    rowLimit: number, sortBy = '', direction: TablePreferences['direction'] = 'asc') => ({
+    rowLimit: number, sortBy = '', direction: TablePreferences['direction'] = 'asc', visibleColumns = columnIds) => ({
     columnIds, required, sortKeys,
     rowLimits: rowLimits.includes(rowLimit) ? rowLimits : [...rowLimits, rowLimit],
-    defaults: { visibleColumns: columnIds, sortBy, direction, rowLimit },
+    defaults: { visibleColumns, sortBy, direction, rowLimit },
 });
 
 export const tablePreferenceDefinitions = {
@@ -24,6 +28,7 @@ export const tablePreferenceDefinitions = {
         ['item'], ['known', 'available', 'holders'], 100),
     [TableId.LedgerStatement]: defineTable(['at', 'character', 'category', 'description', 'origin', 'amount', 'actions'],
         ['at', 'origin', 'actions'], ['at', 'character', 'category', 'amount'], 500, 'at', 'desc'),
-    [TableId.MarketScreener]: defineTable([...marketSortKeys, 'confidence', 'source'],
-        ['itemName', 'observedAt', 'confidence', 'source'], marketSortKeys, 200, 'itemName'),
+    [TableId.MarketScreener]: defineTable(marketColumns,
+        ['itemName', 'observedAt', 'confidence', 'source'], marketSortKeys, 200, 'itemName', 'asc',
+        marketColumns.filter(column => !marketHiddenByDefault.includes(column))),
 };

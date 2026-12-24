@@ -67,6 +67,8 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
     const presetSort = preset?.sortBy;
     const sortKey = marketSortKeys.find(key => key === (presetSort ?? preferences.sortBy)) ?? (presetSort ? undefined : 'itemName');
     const descending = (preset?.direction ?? preferences.direction) === 'desc';
+    // A preset shows the column it sorts by, even one hidden by default; the stored column choice is not changed.
+    const shows = (id: string) => table.isVisible(id) || id === presetSort;
 
     const ageLimits = useEvidenceAgeLimits();
     const watched = useMemo(() => new Map(watchlist.map(item => [item.itemId, item])), [watchlist]);
@@ -126,7 +128,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                     <NativeCardTable observeRows aria-label={text.screener.tableLabel} regionRef={viewport} regionClassName='market-screener__viewport'>
                             <thead>
                                 <tr>
-                                    {columns.filter(column => table.isVisible(column.key)).map(column => (
+                                    {columns.filter(column => shows(column.key)).map(column => (
                                         <th key={column.key} scope='col' className={column.numeric ? 'prices-number' : undefined}
                                             aria-sort={sortKey === column.key ? (descending ? 'descending' : 'ascending') : undefined} title={column.hint}>
                                             <button type='button' className='market-screener__sort' data-active={sortKey === column.key ? 'true' : undefined} onClick={() => sortBy(column.key)}>
@@ -141,7 +143,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                                 </tr>
                             </thead>
                             <VirtualTableBody rows={rows} scope={`${scope}:${offset}`} viewport={viewport}
-                                columns={table.preferences.visibleColumns.length + (renderWatch ? 1 : 0)} rowKey={price => String(price.itemId)}
+                                columns={table.definition.columnIds.filter(shows).length + (renderWatch ? 1 : 0)} rowKey={price => String(price.itemId)}
                                 renderRow={(price, key) => (
                                     <tr data-window-row={key} className='market-screener__row' tabIndex={0} onClick={() => open(price.itemId)} onKeyDown={event => { if ((event.key === 'Enter' || event.key === ' ') && event.target === event.currentTarget) { event.preventDefault(); open(price.itemId); } }}>
                                         <th scope='row'>
@@ -151,16 +153,16 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
                                             <span className='prices-muted-caption'>{format.fill(text.screener.categoryLine, { category: categoryLabel(price.category), id: price.itemId })}</span>
                                             {' '}<AlertChip askCopper={price.askCopper} watched={watched.get(price.itemId)} />
                                         </th>
-                                        {table.isVisible('askCopper') && <td className='prices-number'>{price.askCopper == null ? <span className='prices-muted'>{text.screener.noneListed}</span> : formatPrice(price.askCopper)}</td>}
-                                        {table.isVisible('referenceCopper') && <td className='prices-number'><ReferencePrice price={price} /></td>}
-                                        {table.isVisible('depthNearAskQuantity') && <td className='prices-number'>{formatQuantity(price.depthNearAskQuantity)}</td>}
-                                        {table.isVisible('listings') && <td className='prices-number'>{formatQuantity(price.listings)}</td>}
-                                        {table.isVisible('spreadCopper') && <td className='prices-number'>{formatPrice(price.spreadCopper)}</td>}
-                                        {table.isVisible('change24hPercent') && <ChangeCell percent={price.change24hPercent} />}
-                                        {table.isVisible('change7dPercent') && <ChangeCell percent={price.change7dPercent} />}
-                                        {table.isVisible('volatilityPercent') && <td className='prices-number'>{price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)}</td>}
-                                        <td><FreshnessChip observedAt={price.observedAt} factType={price.factType} /></td>
-                                        <td><ConfidenceChip confidence={price.confidence} /></td>
+                                        {shows('askCopper') && <td className='prices-number'>{price.askCopper == null ? <span className='prices-muted'>{text.screener.noneListed}</span> : formatPrice(price.askCopper)}</td>}
+                                        {shows('referenceCopper') && <td className='prices-number'><ReferencePrice price={price} /></td>}
+                                        {shows('depthNearAskQuantity') && <td className='prices-number'>{formatQuantity(price.depthNearAskQuantity)}</td>}
+                                        {shows('listings') && <td className='prices-number'>{formatQuantity(price.listings)}</td>}
+                                        {shows('spreadCopper') && <td className='prices-number'>{formatPrice(price.spreadCopper)}</td>}
+                                        {shows('change24hPercent') && <ChangeCell percent={price.change24hPercent} />}
+                                        {shows('change7dPercent') && <ChangeCell percent={price.change7dPercent} />}
+                                        {shows('volatilityPercent') && <td className='prices-number'>{price.volatilityPercent == null ? '—' : plainPercent(price.volatilityPercent)}</td>}
+                                        <td><FreshnessChip observedAt={price.observedAt} factType={price.factType} compact /></td>
+                                        <td><ConfidenceChip confidence={price.confidence} compact /></td>
                                         <td><span className={price.isFixture ? 'prices-warning' : 'prices-muted'}>{price.isFixture ? format.fill(text.screener.fixtureSource, { provider: price.providerId }) : price.providerId}</span></td>
                                         {renderWatch && <td onClick={event => event.stopPropagation()}>{renderWatch(price.itemId, price.itemName)}</td>}
                                     </tr>

@@ -5,12 +5,10 @@ import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { TextInput } from '@cratis/components/Common';
 import { Dropdown } from '@cratis/components/Dropdown';
-import type { Guid } from '@cratis/fundamentals';
 import { CharacterFilterSelect } from '../../Characters/Filter/CharacterFilterSelect';
 import type { CharacterFilter } from '../../Characters/Filter/useCharacterFilter';
 import { DemoChip, FixtureNotice } from '../../Design/Planning';
 import type { CharacterNames } from '../../Farming/useCharacterNames';
-import { AvailabilityPolicyEditor } from '../Availability/Policy/AvailabilityPolicyEditor';
 import type { InventoryOverview } from '../Holdings/Search/Search';
 import { inventoryText } from '../inventoryText';
 import { type InventoryTab, isHoldingLocation } from './inventorySections';
@@ -19,7 +17,6 @@ import { LocationFilter } from './LocationFilter';
 interface InventoryControlsProps {
     tab: InventoryTab;
     onTab: (tab: InventoryTab) => void;
-    workspaceId: Guid;
     overview: Pick<InventoryOverview, 'isDemo' | 'catalogVersion'>;
     characters: CharacterNames;
     filter: CharacterFilter;
@@ -30,7 +27,7 @@ interface InventoryControlsProps {
 }
 
 /** The controls above the views of observed holdings; each shows only where it changes what the view lists. */
-export const InventoryControls = ({ tab, onTab, workspaceId, overview, characters, filter, search, onSearch, state, onState }: InventoryControlsProps) => {
+export const InventoryControls = ({ tab, onTab, overview, characters, filter, search, onSearch, state, onState }: InventoryControlsProps) => {
     const { view: text } = useTranslation(inventoryText);
     const searchId = useId();
     const stateId = useId();
@@ -63,6 +60,5 @@ export const InventoryControls = ({ tab, onTab, workspaceId, overview, character
             </>}
         </div>}
         {showsCharacterFilter && <CharacterFilterSelect characters={characters} filter={filter} />}
-        {tab !== 'vendorRun' && tab !== 'explore' && <AvailabilityPolicyEditor workspaceId={workspaceId} />}
     </>;
 };
