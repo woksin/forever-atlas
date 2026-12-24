@@ -30,6 +30,10 @@
     gap: 16px;
 }
 
+.gear-row--fields {
+    align-items: flex-end;
+}
+
 .gear-text,
 .gear-heading,
 .gear-list {
