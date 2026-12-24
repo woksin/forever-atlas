@@ -57,7 +57,7 @@ export const GdkpCashForm = withViewModel<GdkpCashFormViewModel, GdkpCashFormPro
             <LabeledTextInput autoFocus={!!entry} label={text.raid} value={form.raid} onChange={value => { form.raid = value; }} required maxLength={120} />
             <div className='labeled-field'>
                 <label htmlFor={dateId}>{text.date}<span className='labeled-field__required' aria-hidden='true'> *</span></label>
-                <input id={dateId} className='ledger-form__native' type='date' value={form.raidDate} onChange={event => { form.raidDate = event.target.value; }} required />
+                <input id={dateId} type='date' value={form.raidDate} onChange={event => { form.raidDate = event.target.value; }} required />
             </div>
             <CharacterPicker characters={characters} value={form.characterId} change={value => { form.characterId = value; }} />
             <LabeledDropdown width='170px' label={text.direction} value={String(form.direction)} onChange={next => { form.direction = Number(next) as CashDirection; }} options={[

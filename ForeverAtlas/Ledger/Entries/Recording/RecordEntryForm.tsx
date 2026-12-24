@@ -55,7 +55,7 @@ export const RecordEntryForm = withViewModel<RecordEntryFormViewModel, RecordEnt
             <LabeledTextInput autoFocus={autoFocus} label={text.amount} value={form.amountText} onChange={value => { form.amountText = value; }} invalid={!!form.amountText && !form.amount} width='140px' help={text.amountHelp} inputMode='decimal' />
             <div className='labeled-field'>
                 <label htmlFor={whenId}>{text.happened}</label>
-                <input id={whenId} className='ledger-form__native' type='datetime-local' value={form.whenText} onChange={e => { form.whenText = e.target.value; }}
+                <input id={whenId} type='datetime-local' value={form.whenText} onChange={e => { form.whenText = e.target.value; }}
                     aria-invalid={!form.happenedAt || undefined} />
             </div>
             <LabeledTextInput label={text.description} value={form.description} onChange={value => { form.description = value; }} className='ledger-form__description' maxLength={300} />
