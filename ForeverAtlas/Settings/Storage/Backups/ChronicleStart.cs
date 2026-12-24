@@ -33,6 +33,6 @@ internal static class ChronicleStart
     }
 
     // The client disposes its channel and its open calls when it reconnects, so those errors also mean "not yet".
-    static bool IsStarting(Exception error) => error is ConnectionTimedOut or ObjectDisposedException or
+    static bool IsStarting(Exception error) => error is ConnectionTimedOut or ConnectionUnavailable or ObjectDisposedException or
         RpcException { StatusCode: StatusCode.Unavailable or StatusCode.Cancelled or StatusCode.DeadlineExceeded };
 }
