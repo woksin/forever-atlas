@@ -157,7 +157,7 @@ static async Task RunApplication(string[] commandLine)
     var version = typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
     var backups = app.Services.GetRequiredService<WorkspaceBackups>();
     bool checkpoint;
-    using (var startupBudget = new CancellationTokenSource(TimeSpan.FromSeconds(45)))
+    using (var startupBudget = new CancellationTokenSource(ChronicleStart.CaptureLimit))
         checkpoint = !string.IsNullOrWhiteSpace(version) && await backups.CheckStartup(version, startupBudget.Token);
 
     await app.StartAsync();
