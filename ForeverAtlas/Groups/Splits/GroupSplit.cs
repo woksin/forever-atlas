@@ -17,6 +17,9 @@ namespace ForeverAtlas.Groups.Splits;
 public record GroupSplitId(Guid Value) : EventSourceId<Guid>(Value), IGeneratable<GroupSplitId>
 {
     public static GroupSplitId New() => new(Guid.NewGuid());
+
+    /// <summary>One split per run: the character is left out so linking characters later keeps the ID.</summary>
+    internal static GroupSplitId ForRun(WorkspaceId workspace, string runId) => new(ObservationIdentifier.For("group-split-run", workspace, runId));
 }
 
 public record SplitSeat(int Number, GroupMemberId? MemberId = null, int Minutes = 0);

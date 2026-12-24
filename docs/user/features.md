@@ -78,7 +78,7 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 
 | Page | What you get |
 | --- | --- |
-| **Group splits** (`/groups/splits`) | Who was there, what went in the pot, costs, confirmed sales, a banker cut, a copyable statement and a payout checklist |
+| **Group splits** (`/groups/splits`) | Who was there, what went in the pot, costs, confirmed sales, a banker cut, a copyable statement and a payout checklist; can start from a finished run with the items you tick |
 | **Loot rules** (`/groups/loot-rules`) | Versioned rules (loot council, MS+1, soft reserve or priority list), who agreed, copyable terms, and a decision log |
 | **Loot council** (`/groups/council`) | Members' self-reported profiles side by side for one item, ordered by your agreed criteria. Paste several drops to work through them in turn. No overall score; the council decides |
 | **Share loot profile** (on Progression) | A member picks what to include about one character, previews the file and sends it themselves |

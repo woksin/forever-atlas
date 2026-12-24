@@ -116,6 +116,14 @@ The council picks a winner and can press **Record decision** to log the candidat
 
 For gold runs, add seats and minutes present, the pot items and the costs. Choose **Equal** or **Time present** weighting and a banker cut of 0–20%. Confirm each sale yourself: a matching item ID does not prove the sale belongs to the group. Then copy the statement and tick off payouts. Any rounding remainder goes to the first seat.
 
+**Start from a run.** Choose one of your finished runs under **Start from a run** (the 10 latest are listed). Atlas fills in the instance and the date; check them and the seats, then tick the items that were group loot. Nothing is ticked for you, and estimates start empty. A run already used this way offers **Open split** instead.
+
+- A run recap lists only what your own character received, not what others in the group got.
+- A run means you left the instance, not that it was cleared. Leaving and entering again makes two runs.
+- Looted gold is not added, because a split counts confirmed sales.
+- Items with a quantity above 10,000 cannot be added. To set an estimate, remove the item and add it again.
+- Only splits started from this list are recognised as already split. A split typed by hand is not, and neither is a split restored from a backup, because restoring gives it a new identity.
+
 ## Trade windows
 
 Where a matching item was seen in your bags, the split pot and the loot rules pages can show roughly how long it is still tradable to the group. It is an estimate from your last bag read, about a matching bag item and not necessarily the awarded one. No read means "unknown". Check in game.
