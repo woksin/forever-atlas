@@ -17,6 +17,7 @@ import { SplitPot } from './Pot/SplitPot';
 import { SplitRules } from './Rules/SplitRules';
 import { SplitSeats } from './Seats/SplitSeats';
 import { SplitForm } from './SplitForm';
+import { StartFromRunPanel } from './StartFromRunPanel';
 import { SplitsInWorkspace } from './Statement/SplitQueries';
 import { DetailsForSplit } from './Statement/Statement';
 import { SplitStatement } from './Statement/SplitStatement';
@@ -97,6 +98,7 @@ const SplitWorkspace = ({ workspaceId, demo }: { workspaceId: Guid; demo: boolea
         {error && <Message severity='error' text={error} />}
         {demo && <Message severity='info' text={text.sample} />}
         <fieldset className='split-workspace' disabled={busy} aria-busy={busy} aria-label={text.workspaceLabel}>
+            {!demo && <StartFromRunPanel workspaceId={workspaceId} run={run} onStarted={id => { choose(id); void refresh({ workspaceId }); }} changeToken={changeToken} />}
             {!demo && <SplitForm workspaceId={workspaceId} run={run} onStarted={id => { choose(id); void refresh({ workspaceId }); }} />}
             <PrivatePageQueryState {...rows} rereadFailed={rereadFailed} retry={() => refresh({ workspaceId })} hasData={rows.hasData} isEmpty={rows.data.length === 0} emptyMessage={text.none}>
                 <ul className='split-list split-switcher'>{rows.data.map(row => <li key={String(row.id)}>

@@ -40,6 +40,16 @@ export const splitText = defineTranslations('en', {
     unmark: 'Unmark', markSent: 'Mark sent', unmarkSeat: 'Unmark seat {seat}', markSentSeat: 'Mark sent seat {seat}', reopen: 'Reopen split', close: 'Close split',
     statementTitle: 'Group split statement', copyHeading: 'Copy statement', includeLabels: 'Include member labels in this copy only', preview: 'Preview statement',
     copyPreview: 'Copy preview', prepareFailed: 'Could not prepare the statement.', copied: 'Statement copied.', copyFailed: 'Could not copy the statement.',
+    fromRun: {
+        heading: 'Start from a run', ownOnly: 'A run recap lists only what your own character received, not what others in the group got.',
+        none: 'No finished runs imported yet. Leave the instance, then import your addon data.', run: 'Run', choose: 'Choose run',
+        unnamed: 'Unnamed instance', alreadySplit: 'already split', latest: 'Showing the {shown} latest of {count} runs.',
+        used: 'This run already has a split.', openSplit: 'Open split', items: 'Items from the run', item: 'Item',
+        noItems: 'No items were recorded for this run.', tooMany: 'More than 10,000, so it cannot be added.', start: 'Start split with {count} items', startOne: 'Start split with 1 item',
+        started: 'Split started.', notAdded: 'Not added: {items}. Add them under Pot items.',
+        repeated: 'This run already has a split, so Atlas opened it.', notInPot: 'Not in the pot: {items}.',
+        about: 'A run means you left the instance, not that it was cleared. Leaving and entering again makes two runs. Looted gold is not added, because a split counts confirmed sales. Estimates start empty; to set one, remove the item and add it again. Only splits started from this list are recognised as already split.',
+    },
 }, {
     nb: {
         title: 'Grupper · Delinger', members: 'Gruppemedlemmer', workspace: 'Velg et arbeidsområde først.', workspaceLabel: 'Deling av gruppebytte',
@@ -78,5 +88,15 @@ export const splitText = defineTranslations('en', {
         unmark: 'Fjern merking', markSent: 'Merk som sendt', unmarkSeat: 'Fjern merking for plass {seat}', markSentSeat: 'Merk plass {seat} som sendt', reopen: 'Åpne delingen på nytt', close: 'Lukk delingen',
         statementTitle: 'Oppgjør for gruppedeling', copyHeading: 'Kopier oppgjør', includeLabels: 'Ta med medlemsnavn bare i denne kopien', preview: 'Forhåndsvis oppgjør',
         copyPreview: 'Kopier forhåndsvisning', prepareFailed: 'Kunne ikke klargjøre oppgjøret.', copied: 'Oppgjøret er kopiert.', copyFailed: 'Kunne ikke kopiere oppgjøret.',
+        fromRun: {
+            heading: 'Start fra en tur', ownOnly: 'En turoppsummering viser bare det din egen karakter fikk, ikke det andre i gruppen fikk.',
+            none: 'Ingen fullførte turer er importert ennå. Forlat instansen, og importer deretter addon-dataene.', run: 'Tur', choose: 'Velg tur',
+            unnamed: 'Instans uten navn', alreadySplit: 'allerede delt', latest: 'Viser de {shown} siste av {count} turer.',
+            used: 'Denne turen har allerede en deling.', openSplit: 'Åpne deling', items: 'Gjenstander fra turen', item: 'Gjenstand',
+            noItems: 'Ingen gjenstander ble registrert for denne turen.', tooMany: 'Mer enn 10 000, så den kan ikke legges til.', start: 'Start deling med {count} gjenstander', startOne: 'Start deling med 1 gjenstand',
+            started: 'Delingen er startet.', notAdded: 'Ikke lagt til: {items}. Legg dem til under Gjenstander i potten.',
+            repeated: 'Denne turen har allerede en deling, så Atlas åpnet den.', notInPot: 'Ikke i potten: {items}.',
+            about: 'En tur betyr at du forlot instansen, ikke at den ble fullført. Går du ut og inn igjen, blir det to turer. Plyndret gull legges ikke til, fordi en deling teller bekreftede salg. Anslag starter tomme; for å sette et, fjern gjenstanden og legg den til på nytt. Bare delinger startet fra denne listen gjenkjennes som allerede delt.',
+        },
     },
 });

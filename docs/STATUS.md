@@ -35,6 +35,10 @@ CI does not verify, so the notes below mark as unverified:
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Browser behavior is not verified.
 
+## Start a loot split from a run (B-642, #381)
+
+Group splits lists the 10 latest finished dungeon and raid runs. Choosing one fills in the instance and the run's local entry day, and only the ticked items reach the pot, with the recorded quantity and no estimate. Items that cannot be added are named. Repeating the start for the same run opens the existing split ([ADR 0374](decisions/0374-split-identity-from-a-run.md)). No new event types, addon change or backup format change. A restored split is not recognised as already split, and an open page may need a revisit to show newly imported runs. Browser verification is pending.
+
 ## Shorter explanations beside figures (B-641, #380)
 
 Six panels (ledger, recent changes, seven-day agenda, mail routing plan, trade performance and shared quests) now show one short sentence, with the rest of the explanation under **About these numbers** or a similar line, closed until opened. Printed pages still include the full explanation. No new events or stored data. Browser verification is pending.

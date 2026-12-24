@@ -25,3 +25,9 @@
 }
 .split-copy { justify-items: start; }
 .split-copy pre { white-space: pre-wrap; overflow-wrap: anywhere; max-width: 100%; }
+.split-run .cratis-choice__label { overflow-wrap: anywhere; }
+.split-run small { display: block; }
+/* The root font size is 14px, so touch targets are set in px. */
+@media (width < 600px) {
+    .split-run :is(button, input:not([type='checkbox']), .cratis-choice) { min-block-size: 44px; }
+}
