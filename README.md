@@ -42,6 +42,10 @@ No cloud account, no game login, no automation. AI features are optional and off
 | ![Market screener with sample prices](docs/screenshots/market.png) | ![Price history for one item](docs/screenshots/market-item.png) |
 | ![Workshop comparing crafting with buying](docs/screenshots/workshop.png) | ![Ledger with recorded gold in and out](docs/screenshots/ledger.png) |
 
+Higher or lower turns your own scans into a quick guessing game.
+
+![Higher or lower: guess which of two items had the higher asking price, shown with invented prices](docs/screenshots/price-game.png)
+
 ### Groups and raids
 
 One player sells the dungeon loot: who is owed what? A weapon is best in slot for one raider but a far bigger upgrade for another: who should get it? The council board shows each candidate's own ranking of the item, the size of the upgrade, what they wear now, recent wins and attendance, sorted by the rules your group agreed on beforehand. Below the table, each agreed criterion names who leads on it, so you can see when they point to different people. There is no hidden score, and your group makes the decision.
