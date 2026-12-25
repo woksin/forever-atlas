@@ -41,7 +41,9 @@
     padding: 4px 2px;
     justify-content: center;
     border: 1px solid var(--cratis-surface-border, CanvasText);
+    color: var(--cratis-text-color, CanvasText);
     font-size: var(--cratis-font-size-xs);
+    letter-spacing: normal;
     line-height: 1.25;
     text-align: center;
     white-space: normal;
