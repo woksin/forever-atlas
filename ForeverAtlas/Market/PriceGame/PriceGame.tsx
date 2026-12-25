@@ -6,7 +6,6 @@ import { useTranslation } from '@cratis/arc.react';
 import { Button } from '@cratis/components/Common';
 import type { Guid } from '@cratis/fundamentals';
 import { AtlasLinkButton } from '../../Design/AtlasLink';
-import { useEvidenceAgeLimits } from '../../Design/EvidenceAgeContext';
 import { QueryState } from '../../Design/QueryState';
 import { isItemIdLabel, ItemLabel, useItemNames, type ItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { fillTemplate } from '../../Localization/fillTemplate';
@@ -14,7 +13,7 @@ import { FreshnessChip } from '../MarketChips';
 import { ScreenerPricesInWorkspace } from '../Prices/Current/Screener';
 import { useMarketFormat } from '../useMarketFormat';
 import { readBestStreak, writeBestStreak } from './bestStreakStorage';
-import { buildGame, minimumItems, roundsPerGame, usableItems, type GameItem, type Round } from './priceGame';
+import { buildGame, minimumItems, oldestPriceDays, roundsPerGame, usableItems, type GameItem, type Round } from './priceGame';
 import { priceGameText } from './priceGameText';
 
 interface Game {
@@ -32,9 +31,8 @@ export const PriceGame = ({ workspaceId, marketKey }: { workspaceId: Guid; marke
     const { price: formatPrice } = useMarketFormat();
     const [prices] = ScreenerPricesInWorkspace.use({ workspaceId, marketKey });
     const names = useItemNames(workspaceId);
-    const limits = useEvidenceAgeLimits();
     const items = usableItems(prices.data.filter(price => price.marketKey === marketKey), price =>
-        names.get(price.itemId)?.name ?? (isItemIdLabel(price.itemId, price.itemName) ? undefined : price.itemName), limits);
+        names.get(price.itemId)?.name ?? (isItemIdLabel(price.itemId, price.itemName) ? undefined : price.itemName));
     const [game, setGame] = useState<Game>();
     // Whether ten pairs exist does not depend on the seed.
     const canPlay = !game && !!buildGame(items, 0);
@@ -125,7 +123,7 @@ export const PriceGame = ({ workspaceId, marketKey }: { workspaceId: Guid; marke
                     {canPlay
                         ? <Button className='price-game__action' onClick={start}>{text.start}</Button>
                         : <>
-                            <p role='status' className='price-game__text'>{fillTemplate(text.tooFew, { minimum: minimumItems, rounds: roundsPerGame, count: items.length })}</p>
+                            <p role='status' className='price-game__text'>{fillTemplate(text.tooFew, { minimum: minimumItems, days: oldestPriceDays, rounds: roundsPerGame, count: items.length })}</p>
                             <AtlasLinkButton to='/market?tab=sources' className='price-game__action'>{text.howToImport}</AtlasLinkButton>
                         </>}
                 </QueryState>

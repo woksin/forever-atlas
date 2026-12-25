@@ -24,7 +24,8 @@ for (const [label, overrides, expected] of [
     ['an own recent scan price', {}, 1],
     ['another source', { providerId: 'auctionhousetk' }, 0],
     ['fixture data', { isFixture: true }, 0],
-    ['a stale price', { observedAt: '2026-05-09T11:00:00Z' }, 0],
+    ['a price exactly seven days old', { observedAt: '2026-05-03T12:00:00Z' }, 1],
+    ['a price older than seven days', { observedAt: '2026-05-03T11:59:59Z' }, 0],
     ['a time that is only the file time', { factType: 'inferred' }, 0],
     ['an unreadable time', { observedAt: 'never' }, 0],
     ['a future time', { observedAt: '2026-05-11T10:00:00Z' }, 0],
@@ -33,7 +34,7 @@ for (const [label, overrides, expected] of [
     ['no known name', { itemName: '' }, 0],
 ]) {
     test(`usable items with ${label}`, () => {
-        assert.equal(usableItems([price(overrides)], row => row.itemName || undefined, undefined, now).length, expected);
+        assert.equal(usableItems([price(overrides)], row => row.itemName || undefined, now).length, expected);
     });
 }
 

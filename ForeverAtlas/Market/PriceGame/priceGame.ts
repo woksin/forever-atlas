@@ -1,10 +1,15 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { assessEvidenceAge, type EvidenceAgeHours } from '../../Design/evidence.ts';
-
 export const roundsPerGame = 10;
 export const minimumItems = 20;
+
+/**
+ * Longer than the market's own stale limit: Auctionator dates a price by its scan day only, so yesterday's scan is often past 24 hours.
+ * The game asks what a price was, and shows its age, so a week is close enough.
+ */
+export const oldestPriceDays = 7;
+const oldestPriceMilliseconds = oldestPriceDays * 24 * 60 * 60 * 1000;
 
 /** The scan files the player imported from their own client. Mirrors Market/Deals/OwnScanSources.cs; change both together. */
 const ownScanProviders: ReadonlySet<string> = new Set(['auctionator-scan', 'ahdb-scan', 'auctioneer-classic-era-scan']);
@@ -33,17 +38,16 @@ export type Round = readonly [GameItem, GameItem];
  * An inferred time is the file time, the latest the scan can have happened, so how old that price is stays unknown.
  * Market/Deals/Finding/ScanQuote.cs treats it as stale for the same reason.
  */
-const isCurrent = ({ observedAt, factType }: ScannedPrice, limits: EvidenceAgeHours | undefined, now: Date) => {
-    const at = new Date(observedAt).getTime();
-    return factType !== 'inferred' && factType !== 'fixture' && at > 0 && at <= now.getTime()
-        && !assessEvidenceAge(observedAt, 'marketStale', limits, now).stale;
+const isRecent = ({ observedAt, factType }: ScannedPrice, now: Date) => {
+    const age = now.getTime() - new Date(observedAt).getTime();
+    return factType !== 'inferred' && factType !== 'fixture' && age >= 0 && age <= oldestPriceMilliseconds;
 };
 
-/** The player's own, current, priced and named items. */
+/** The player's own, recent, priced and named items. */
 export const usableItems = (prices: readonly ScannedPrice[], nameOf: (price: ScannedPrice) => string | undefined,
-    limits?: EvidenceAgeHours, now: Date = new Date()): GameItem[] => prices.flatMap(price => {
+    now: Date = new Date()): GameItem[] => prices.flatMap(price => {
     const { itemId, askCopper: copper, observedAt, factType } = price;
-    if (price.isFixture || !ownScanProviders.has(price.providerId) || !copper || copper < 0 || !isCurrent(price, limits, now)) return [];
+    if (price.isFixture || !ownScanProviders.has(price.providerId) || !copper || copper < 0 || !isRecent(price, now)) return [];
     const name = nameOf(price);
     return name ? [{ itemId, name, copper, observedAt, factType }] : [];
 });
