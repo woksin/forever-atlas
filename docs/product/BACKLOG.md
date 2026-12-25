@@ -629,6 +629,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-643 | [P2, M] Who wants what tonight — **Implemented (R9-07, #384)**. The council page lists, per item, the members whose valid imported profile asks for it, and opens an item on the board. No score and no upgrade comparison. Nothing is stored. Checked in a browser in English and Norwegian at desktop and phone widths. | M7 | §11.11 | B-635, B-636 |
 | B-644 | [P3, S] Copy who got what — **Implemented (R9-08, #387)**. One raid's awards as plain text to copy, in English or Norwegian, with or without winners' names. Private reasons and candidates are never included. The browser is unverified. | M7 | §11.11 | B-635 |
 | B-645 | [P3, S] Higher or lower price game — **Implemented (#388)**. A ten round game under Market on the player's own recent scan prices, with a best streak kept in the browser. Nothing is sent or stored on the server. Browser behavior is unverified. | M7 | §11.2 | |
+| B-647 | [P3, S] Raid night bingo — **Implemented (#389; browser unverified)**. Groups → Bingo gives each player a card from 48 harmless situations and their own lines, with ticks and completed lines. The same word, name and list give the same card. Everything stays in the browser; nothing is sent. | M7 | §11.11 | B-633 |
 
 ## Security review follow-ups (B-026)
 
