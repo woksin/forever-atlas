@@ -8,6 +8,7 @@ import { Message } from '@cratis/components/Display';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
+import { useCurrentInView } from '../Design/useCurrentInView';
 import { useItemNames } from '../Inventory/ItemCatalog/Listing/ItemLabel';
 import { tableViewParam } from '../Layout/SavedViews/tableForSavedView';
 import { ListingReview } from './Auctions/ListingReview/ListingReview';
@@ -87,6 +88,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const opportunity = useTranslation(opportunitiesText);
     const scanCoach = useTranslation(scanCoachText);
     const [scanCadenceHours, setScanCadenceHours] = useState(24);
+    const menu = useCurrentInView();
     const requestedTab = opportunityId ? MarketTab.Opportunities : params.get('tab');
     const [selectedTab, setTab] = useState(() => linkedMarketTab(requestedTab));
     const linkedScreener = !opportunityId && requestedTab === MarketTab.Screener;
@@ -117,7 +119,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     }));
 
     return (
-        <section className='market-page'>
+        <section ref={menu} className='market-page'>
             <UnscopedCharactersNotice workspaceId={workspace?.id} />
             <div className='market-page__header'>
                 <h1 className='market-page__title'>{text.title}</h1>
@@ -136,7 +138,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
 
             {workspaceId && <MarketChangeFeed key={workspaceId} workspaceId={workspaceId} marketKey={market?.key} marketLoading={isLoading} />}
 
-            <Tabs value={tab} onChange={value => selectTab(value as MarketTab)} aria-label={text.sections} pt={{ list: { className: 'market-page__tabs' } }} tabs={inTabOrder({
+            <Tabs value={tab} onChange={value => selectTab(value as MarketTab)} aria-label={text.sections} pt={{ list: { className: 'market-page__tabs atlas-scroll-menu' } }} tabs={inTabOrder({
                 [MarketTab.Screener]: { label: text.tabs.screener, content:
                     tab === MarketTab.Screener && (
                         <>

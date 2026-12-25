@@ -4,6 +4,7 @@
 import { useRef, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useSearchParams } from 'react-router-dom';
+import { useCurrentInView } from '../Design/useCurrentInView';
 import { useTranslation } from '@cratis/arc.react';
 import { Button, Tabs } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
@@ -403,7 +404,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
             <InventoryControls tab={tab} onTab={setTab} overview={data} characters={characters} filter={filter}
                 search={search} onSearch={setSearch} state={state} onState={setState} />
         )}
-        <Tabs value={view} onChange={value => { if (value !== view) setTab(inventoryTab(value)); }} aria-label={text.page.viewsAria}
+        <Tabs value={view} onChange={value => { if (value !== view) setTab(inventoryTab(value)); }} aria-label={text.page.viewsAria} pt={{ list: { className: 'atlas-scroll-menu' } }}
             tabs={tabs.map(entry => ({ id: entry.key, label: entry.label, content: entry.key === view ? content : null }))} />
         {hasLocations && !isPanelTab(tab) && tab !== 'vendorRun' && tab !== 'explore' && <AvailabilityPolicyEditor workspaceId={workspaceId} />}
     </>;
@@ -412,8 +413,9 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
 export const InventoryPage = () => {
     const { selected, isLoading } = useSelectedWorkspace();
     const { page } = useTranslation(inventoryText);
+    const menu = useCurrentInView();
     return (
-        <section className='inventory-stack inventory-stack--page'>
+        <section ref={menu} className='inventory-stack inventory-stack--page'>
             <h1 className='inventory-page-title'>{page.title}</h1>
             {selected ? <InventoryView key={selected.id.toString()} workspaceId={selected.id} /> : isLoading ? <p className='inventory-secondary'>{page.loading}</p> : <EmptyState reason='noImport' section='inventory' message={page.noWorkspace} />}
         </section>
