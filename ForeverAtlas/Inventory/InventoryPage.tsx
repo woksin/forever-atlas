@@ -325,7 +325,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     });
 
     const data = overview.isReady && overview.hasData ? overview.data : undefined;
-    const names = useItemNames(data?.isDemo ? undefined : workspaceId);
+    const names = useItemNames(workspaceId);
     const locations = data?.locations ?? [];
     const ofCharacter = (characterId: { toString(): string }) => !filter.characterId || characterId.toString() === filter.characterId;
     const shownLocations = locations.filter(location => ofCharacter(location.characterId));
