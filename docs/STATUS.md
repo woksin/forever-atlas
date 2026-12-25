@@ -38,6 +38,9 @@ CI does not verify, so the notes below mark as unverified:
 ## Copy who got what (B-644, #387)
 
 The loot rules page has a closed panel that writes one raid's awards as plain text to copy, in English or Norwegian: item, winner and loot rule, oldest first. Winners' names can be left out, and the private raid label is only included when chosen. Private reasons and candidates are never in the text. No event, command or query was added. Specs cover the text; the browser is unverified.
+## Higher or lower price game (B-645, #388)
+
+`/market/higher-or-lower` asks which of two items had the higher asking price, over ten rounds. It reads the existing screener query without paging and keeps only named, priced items from the player's own scan sources that are neither example data, older than seven days nor dated by the file time alone. A game needs 20 such items and pairs more than 10 % apart. Prices are fixed when a game starts, and the best streak stays in browser storage. No C#, events or addon changes. Specs cover the pair rules, exclusions, seeded order and stored streak. The page has not been verified in a browser.
 
 ## Who wants what tonight (B-643, #384)
 

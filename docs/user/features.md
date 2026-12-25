@@ -53,6 +53,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 - Sell or keep: advice per stack that respects saved plans, raid prep, reserves and a keep-list. Estimates show their evidence, and unknown proceeds stay separate.
 - **Deals**: below-vendor, below-typical and craft-spread opportunities, with watch and exclude actions. Flip candidates are not offered because no source retains per-listing depth. The deposit is not subtracted from the gap.
 - Price index (`/market/index`): fixed baskets of up to 20 weighted items using daily median asks.
+- Higher or lower (`/market/higher-or-lower`): a ten round game on prices from your own imported Auctionator, AHDB or Auctioneer scans. Guess which of two items had the higher asking price. Only items with a name and a price from the last seven days count: example data, older prices and prices dated by the file time alone are left out. It needs at least 20 such items. Your best streak stays in this browser. These are prices seen at your last scan, not advice about buying or selling. Browser behavior is not verified.
 - What-if exit calculator on the item page. It does not model depth or sale likelihood.
 - Alert history (`/alerts`) of Agenda, Market and undercut browser alerts, with acknowledge and snooze.
 
