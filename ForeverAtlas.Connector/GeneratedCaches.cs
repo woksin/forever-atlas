@@ -29,19 +29,34 @@ internal sealed class GeneratedCaches(ConnectorSettings settings, string cursorP
         .Where(input => input.Value is not null).Select(input => (input.Key, input.Value!)).ToArray();
     readonly Stopwatch _sinceRefresh = new();
     readonly TimeSpan _interval = TimeSpan.FromMinutes(settings.CacheRefreshMinutes);
+    readonly PlayCaches _play = new(settings, cursorPath);
+    readonly Stopwatch _sincePlay = new();
 
     internal static IEnumerable<string> Names => _writers.Keys.Order(StringComparer.Ordinal);
     internal static bool Supports(string name) => _writers.ContainsKey(name);
 
     internal TimeSpan LimitWait(TimeSpan maxWait)
     {
-        if (_enabled.Length == 0) return maxWait;
-        var remaining = _interval - _sinceRefresh.Elapsed;
+        if (_enabled.Length > 0) maxWait = LimitWait(maxWait, _sinceRefresh);
+        return settings.PlayCharacter is null ? maxWait : LimitWait(maxWait, _sincePlay);
+    }
+
+    TimeSpan LimitWait(TimeSpan maxWait, Stopwatch since)
+    {
+        var remaining = _interval - since.Elapsed;
         return remaining <= TimeSpan.Zero ? TimeSpan.Zero : remaining < maxWait ? remaining : maxWait;
     }
 
-    internal Task RefreshIfDue(AppClient app, CancellationToken cancellationToken) => !_sinceRefresh.IsRunning || _sinceRefresh.Elapsed >= _interval
-        ? Refresh(app, cancellationToken) : Task.CompletedTask;
+    internal async Task RefreshIfDue(AppClient app, CancellationToken cancellationToken)
+    {
+        if (IsDue(_sinceRefresh)) await Refresh(app, cancellationToken);
+        // Only the interval starts this one, not an import, so a failure cannot repeat faster.
+        if (settings.PlayCharacter is not { } character || !IsDue(_sincePlay)) return;
+        await _play.Write(app, character, cancellationToken);
+        _sincePlay.Restart();
+    }
+
+    bool IsDue(Stopwatch since) => !since.IsRunning || since.Elapsed >= _interval;
 
     internal async Task Refresh(AppClient app, CancellationToken cancellationToken)
     {

@@ -4,6 +4,7 @@ namespace ForeverAtlas.Connector;
 
 internal sealed record ConnectorSettings
 {
+    const int MaxPlayCharacterLength = 120;
     internal static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { MaxDepth = 16 };
 
     public Uri? AppUrl { get; init; }
@@ -55,6 +56,7 @@ internal sealed record ConnectorSettings
     public RecommendationScope? MailScope { get; init; }
     public Dictionary<string, string?> CacheRefreshInputs { get; init; } = [];
     public int CacheRefreshMinutes { get; init; } = 10;
+    public string? PlayCharacter { get; init; }
     public WtfBackupSettings? WtfBackup { get; init; }
 
     internal static async Task<ConnectorSettings> Load(string path, CancellationToken cancellationToken)
@@ -113,6 +115,12 @@ internal sealed record ConnectorSettings
             throw new InvalidDataException("Use a cache refresh interval of at least one minute.");
         if (CacheRefreshInputs is null || !CacheRefreshInputs.Keys.All(GeneratedCaches.Supports))
             throw new InvalidDataException("Use known cache names for refresh inputs.");
+        if (PlayCharacter is null) return;
+        if (string.IsNullOrWhiteSpace(PlayCharacter) || PlayCharacter.Length > MaxPlayCharacterLength || PlayCharacter.Any(char.IsControl))
+            throw new InvalidDataException($"Use a playCharacter name of at most {MaxPlayCharacterLength} characters without control characters.");
+        // Two writers would otherwise replace each other's file.
+        if (CacheRefreshInputs.Any(input => input.Value is not null && PlayCaches.Writes(input.Key)))
+            throw new InvalidDataException("Remove goals, targets, tooltip-prices, farm-pace and level-splits from cacheRefreshInputs, or remove playCharacter.");
     }
 
     static bool ValidAuctionatorSources(AuctionatorSource[]? sources, int rootCount) =>
