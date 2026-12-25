@@ -41,6 +41,7 @@ internal static class DemoObservations
                     Stats: [new("ITEM_MOD_STAMINA_SHORT", 5)]),
                 new(Wand, now.AddHours(-2), WandName, EquipSlot: "INVTYPE_RANGEDRIGHT"),
                 new(SampleBuckle, now.AddHours(-2), "Sample cracked buckle", Quality: 0, VendorSellCopper: 7),
+                new(SilkCloth, now.AddHours(-2), "Silk Cloth"),
                 new(BoltOfMageweave, now.AddHours(-2), "Bolt of Mageweave", StackSize: 10),
                 new(HealingDraught, now.AddHours(-2), HealingDraughtName),
                 new(HealingTonic, now.AddHours(-2), HealingTonicName),
