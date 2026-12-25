@@ -155,6 +155,8 @@ Where a matching item was seen in your bags, the split pot and the loot rules pa
 
 A game for the evening, with no loot in it. Type **Tonight's word** and **Your name**, then choose **Make my card**. You get 24 squares about harmless things that happen in a group, and a free one in the middle. Tap a square when it happens. A full row, column or diagonal is a bingo.
 
+![Raid night bingo card with two completed lines, made for an invented player](../screenshots/bingo.png)
+
 - The same word, name and list give the same card, also after a language change. Capitals and spaces at the ends do not matter. Friends who type the same word get their own cards from the same list, because their names differ.
 - Compare the **list code** under the inputs. The same code means the same list.
 - **Your own squares** takes one square per line, up to 60 of them with 60 characters each. They are added to the built-in ones, or replace them if you choose **Use only my own squares** (you then need at least 24). Longer lines are left out, and the page says so. **Copy my square list** gives friends your lines.
