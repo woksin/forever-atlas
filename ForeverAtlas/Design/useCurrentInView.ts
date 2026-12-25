@@ -7,7 +7,9 @@ import './ScrollMenu.css';
 const current = '.atlas-scroll-menu [aria-selected="true"], .atlas-scroll-menu [aria-current="page"]';
 
 /** Scrolls the menu only, so the page stays where it is and nothing animates. */
-const reveal = (menu: Element, item: Element) => {
+const reveal = (item: Element) => {
+    const menu = item.closest('.atlas-scroll-menu');
+    if (!menu) return;
     const bounds = menu.getBoundingClientRect();
     const box = item.getBoundingClientRect();
     const padding = Number.parseFloat(getComputedStyle(menu).paddingInlineStart) || 0;
@@ -24,11 +26,10 @@ export const useCurrentInView = () => useCallback((holder: HTMLElement | null) =
     let shown: Element | null = null;
     const show = () => {
         const item = holder.querySelector(current);
-        const menu = item?.closest('.atlas-scroll-menu');
         // Only on a change, so that later updates never undo the player's own scrolling.
-        if (!item || !menu || item === shown) return;
+        if (!item || item === shown) return;
         shown = item;
-        reveal(menu, item);
+        reveal(item);
     };
     const observer = new MutationObserver(show);
     observer.observe(holder, { subtree: true, childList: true, attributeFilter: ['aria-selected', 'aria-current'] });
