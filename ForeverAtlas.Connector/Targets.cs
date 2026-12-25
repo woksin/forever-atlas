@@ -15,20 +15,23 @@ internal static class Targets
 
     internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<TargetsDocument>(settings, settings.TargetsInputRoot, input,
-            (document, now) => IsValid(document, settings, now), Render, cancellationToken);
+            (document, now) => IsValid(document, scope => MatchesScope(scope, settings.WorkspaceId, settings.TargetsScope), now), Render, cancellationToken);
 
-    static bool IsValid(TargetsDocument? document, ConnectorSettings settings, long now) =>
+    internal static Task<bool> Write(ConnectorSettings settings, ReadOnlyMemory<byte> json, ExpectedScope expected, CancellationToken cancellationToken) =>
+        _file.Write<TargetsDocument>(settings, json, expected, IsValid, Render, cancellationToken);
+
+    static bool IsValid(TargetsDocument? document, Predicate<RecommendationScope?> matchesScope, long now) =>
         document is { Restock.Length: <= 100, Drops.Length: <= 300, ExpiresAt: <= MaxUnixSecond } &&
         IsCurrent(document.Schema, document.GeneratedAt, document.ExpiresAt, now) &&
-        document.ExpiresAt - document.GeneratedAt <= MaxLifetimeSeconds && ValidScope(document.Scope, settings) &&
+        document.ExpiresAt - document.GeneratedAt <= MaxLifetimeSeconds && ValidScope(document.Scope, matchesScope) &&
         document.Restock.All(ValidRestock) && document.Restock.Select(row => row.ItemId).Distinct().Count() == document.Restock.Length &&
         document.Drops.All(ValidDrop) && ValidWanted(document.Wanted);
 
     static bool ValidWanted(int[]? wanted) => wanted is null ||
         (wanted.Length <= 500 && wanted.All(id => id > 0) && wanted.Distinct().Count() == wanted.Length);
 
-    static bool ValidScope(RecommendationScope? scope, ConnectorSettings settings) =>
-        scope is { Market: "targets" } && MatchesScope(scope, settings.WorkspaceId, settings.TargetsScope) &&
+    static bool ValidScope(RecommendationScope? scope, Predicate<RecommendationScope?> matchesScope) =>
+        scope is { Market: "targets" } && matchesScope(scope) &&
         Plain(scope.AccountAlias, 120) && Plain(scope.CharacterKey, 120) && Plain(scope.Build, 40);
 
     static bool ValidRestock(RestockRow? row) =>

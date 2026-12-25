@@ -16,16 +16,19 @@ internal static class LevelSplits
 
     internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<LevelSplitsDocument>(settings, settings.LevelSplitsInputRoot, input,
-            (document, now) => IsValid(document, settings, now), Render, cancellationToken);
+            (document, now) => IsValid(document, scope => MatchesScope(scope, settings.WorkspaceId, settings.LevelSplitsScope), now), Render, cancellationToken);
 
-    static bool IsValid(LevelSplitsDocument? document, ConnectorSettings settings, long now) =>
+    internal static Task<bool> Write(ConnectorSettings settings, ReadOnlyMemory<byte> json, ExpectedScope expected, CancellationToken cancellationToken) =>
+        _file.Write<LevelSplitsDocument>(settings, json, expected, IsValid, Render, cancellationToken);
+
+    static bool IsValid(LevelSplitsDocument? document, Predicate<RecommendationScope?> matchesScope, long now) =>
         document is { Splits.Length: <= MaximumLevel, ExpiresAt: <= MaximumUnixSecond } &&
         IsCurrent(document.Schema, document.GeneratedAt, document.ExpiresAt, now) && document.ExpiresAt - document.GeneratedAt <= LifetimeSeconds &&
-        ValidScope(document.Scope, settings) && document.Splits.All(ValidSplit) &&
+        ValidScope(document.Scope, matchesScope) && document.Splits.All(ValidSplit) &&
         document.Splits.Select(row => row.Level).Distinct().Count() == document.Splits.Length;
 
-    static bool ValidScope(RecommendationScope? scope, ConnectorSettings settings) =>
-        scope is { Market: "level-splits" } && MatchesScope(scope, settings.WorkspaceId, settings.LevelSplitsScope) &&
+    static bool ValidScope(RecommendationScope? scope, Predicate<RecommendationScope?> matchesScope) =>
+        scope is { Market: "level-splits" } && matchesScope(scope) &&
         Plain(scope.AccountAlias, 120) && Plain(scope.CharacterKey, 120) && Plain(scope.Build, 40);
 
     static bool ValidSplit(LevelSplitRow? row) => row is { Level: >= 1 and <= MaximumLevel, BestSeconds: >= 0 and <= MaximumExactInteger };

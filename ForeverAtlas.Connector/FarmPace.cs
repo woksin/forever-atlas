@@ -17,16 +17,19 @@ internal static class FarmPace
 
     internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<FarmPaceDocument>(settings, settings.FarmPaceInputRoot, input,
-            (document, now) => IsValid(document, settings, now), Render, cancellationToken);
+            (document, now) => IsValid(document, scope => MatchesScope(scope, settings.WorkspaceId, settings.FarmPaceScope), now), Render, cancellationToken);
 
-    static bool IsValid(FarmPaceDocument? document, ConnectorSettings settings, long now) =>
+    internal static Task<bool> Write(ConnectorSettings settings, ReadOnlyMemory<byte> json, ExpectedScope expected, CancellationToken cancellationToken) =>
+        _file.Write<FarmPaceDocument>(settings, json, expected, IsValid, Render, cancellationToken);
+
+    static bool IsValid(FarmPaceDocument? document, Predicate<RecommendationScope?> matchesScope, long now) =>
         document is { Routes.Length: <= MaximumRoutes, ExpiresAt: <= MaximumUnixSecond } &&
         IsCurrent(document.Schema, document.GeneratedAt, document.ExpiresAt, now) && document.ExpiresAt - document.GeneratedAt <= LifetimeSeconds &&
-        ValidScope(document.Scope, settings) && document.Routes.All(ValidRoute) &&
+        ValidScope(document.Scope, matchesScope) && document.Routes.All(ValidRoute) &&
         document.Routes.Select(route => route.Name).Distinct(StringComparer.OrdinalIgnoreCase).Count() == document.Routes.Length;
 
-    static bool ValidScope(RecommendationScope? scope, ConnectorSettings settings) =>
-        scope is { Market: "farm-pace" } && MatchesScope(scope, settings.WorkspaceId, settings.FarmPaceScope) &&
+    static bool ValidScope(RecommendationScope? scope, Predicate<RecommendationScope?> matchesScope) =>
+        scope is { Market: "farm-pace" } && matchesScope(scope) &&
         Plain(scope.AccountAlias, 120) && Plain(scope.CharacterKey, 120) && Plain(scope.Build, 40);
 
     static bool ValidRoute(FarmPaceRow? row) => row is { MedianCopperPerHour: >= -MaximumExactInteger, BestCopperPerHour: <= MaximumExactInteger } &&
