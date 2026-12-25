@@ -1,0 +1,117 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.bingo-page,
+.bingo-own {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+}
+
+.bingo-page {
+    max-width: 720px;
+}
+
+.bingo-text,
+.bingo-status {
+    margin: 0;
+}
+
+.bingo-text {
+    color: var(--cratis-text-color-secondary);
+}
+
+.bingo-status {
+    font-size: 1.25em;
+    font-weight: 700;
+}
+
+.bingo-card {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+}
+
+/* Marks and border styles carry the state; the tint only helps. */
+.bingo-card .bingo-square[data-cratis-part='root'] {
+    position: relative;
+    min-width: 0;
+    min-height: 72px;
+    padding: 4px 2px;
+    justify-content: center;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    font-size: var(--cratis-font-size-xs);
+    line-height: 1.25;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    hyphens: auto;
+}
+
+.bingo-card .bingo-square [data-cratis-part='label'] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.bingo-card .bingo-square[aria-pressed='true'] {
+    border: 2px solid currentColor;
+    background: color-mix(in srgb, var(--cratis-primary-color, Highlight) 18%, transparent);
+    font-weight: 700;
+}
+
+.bingo-card .bingo-square.bingo-square--line[aria-pressed='true'] {
+    border: 5px double currentColor;
+}
+
+.bingo-card .bingo-square[aria-disabled='true'] {
+    cursor: default;
+}
+
+.bingo-square__mark {
+    min-height: 1.25em;
+}
+
+.bingo-square__hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.bingo-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.bingo-action {
+    align-self: flex-start;
+    min-height: 44px;
+}
+
+.bingo-own {
+    padding-block-start: 8px;
+}
+
+.bingo-own__summary {
+    min-height: 44px;
+    align-content: center;
+}
+
+@media (min-width: 600px) {
+    .bingo-card {
+        gap: 8px;
+    }
+
+    .bingo-card .bingo-square[data-cratis-part='root'] {
+        min-height: 96px;
+        padding: 8px;
+        font-size: var(--cratis-font-size-sm);
+    }
+}
