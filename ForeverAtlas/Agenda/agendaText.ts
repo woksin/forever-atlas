@@ -226,7 +226,7 @@ export const agendaText = defineTranslations('en', {
         verifyChip: 'Verify',
     },
     week: {
-        title: 'Agenda: week',
+        title: 'Seven days',
         sevenDays: 'Seven days',
         note: 'This shows only what you already track; nothing is predicted.',
         aboutLabel: 'About this overview',
@@ -627,7 +627,7 @@ export const agendaText = defineTranslations('en', {
             verifyChip: 'Verifiser',
         },
         week: {
-            title: 'Agenda: uke',
+            title: 'Sju dager',
             sevenDays: 'Sju dager',
             note: 'Her vises bare det du allerede følger med på; ingenting forutsies.',
             aboutLabel: 'Om denne oversikten',

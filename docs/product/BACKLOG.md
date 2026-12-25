@@ -631,6 +631,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-645 | [P3, S] Higher or lower price game — **Implemented (#388)**. A ten round game under Market on the player's own recent scan prices, with a best streak kept in the browser. Nothing is sent or stored on the server. Browser behavior is unverified. | M7 | §11.2 | |
 | B-646 | [P1, M] Send advice to the game with one command — **Implemented (R10-01, #390)**. `Connector play <name>` writes goals, targets, tooltip prices, farm pace and level splits for one character; `playCharacter` does it during sync, off by default. No new endpoint, event or addon format. A live game client is unverified. | M7 | §11.11 | |
 | B-647 | [P3, S] Raid night bingo — **Implemented (#389; browser unverified)**. Groups → Bingo gives each player a card from 48 harmless situations and their own lines, with ticks and completed lines. The same word, name and list give the same card. Everything stays in the browser; nothing is sent. | M7 | §11.11 | B-633 |
+| B-648 | [P3, S] Small fixes — **Implemented (#392)**. Market tab links, two form rows, the Seven days heading, one-row menus on phones, mail in transit below holdings, the demo Silk Cloth name and the empty split button. Browser unverified. | M7 | §11.2 | |
 
 ## Security review follow-ups (B-026)
 

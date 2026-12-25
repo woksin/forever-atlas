@@ -4,6 +4,7 @@ using Cratis.Arc.Testing.Commands;
 using Cratis.Types;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Accounts.Import.Demo;
+using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Specs.Accounts.Import.Demo.given;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Creation;
@@ -49,6 +50,14 @@ public class when_loading_the_demo : Specification
     public void should_record_one_unknown_bank() => _scenario.AppendedEvents.Select(entry => entry.Event.Content)
         .OfType<InventorySectionObserved>().Count(fact => fact.Container == InventoryContainer.Bank && fact.Completeness == SectionCompleteness.Unknown)
         .ShouldEqual(1);
+
+    [Fact]
+    public void should_name_the_mailed_cloth_in_the_demo_workspace_only() => _scenario.AppendedEvents.Select(entry => entry.Event.Content)
+        .OfType<ItemInfoObserved>().Where(fact => fact.Observation.Name == "Silk Cloth").Select(fact => (fact.WorkspaceId, fact.Observation.ItemId))
+        .ShouldContainOnly((_workspace, 4306));
+
+    [Fact]
+    public void should_keep_the_name_out_of_the_importable_sample() => DemoAccountFixture.Build(_now).Items.ShouldBeNull();
 
     [Fact]
     public void should_leave_one_character_stale() => _scenario.AppendedEvents.Select(entry => entry.Event.Content)

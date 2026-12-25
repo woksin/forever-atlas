@@ -50,6 +50,9 @@ The loot rules page has a closed panel that writes one raid's awards as plain te
 ## Higher or lower price game (B-645, #388)
 
 `/market/higher-or-lower` asks which of two items had the higher asking price, over ten rounds. It reads the existing screener query without paging and keeps only named, priced items from the player's own scan sources that are neither example data, older than seven days nor dated by the file time alone. A game needs 20 such items and pairs more than 10 % apart. Prices are fixed when a game starts, and the best streak stays in browser storage. No C#, events or addon changes. Specs cover the pair rules, exclusions, seeded order and stored streak. Checked in a browser in English and Norwegian at desktop and phone widths.
+## Small fixes (B-648, #392)
+
+Every in-page Market tab now opens from `?tab=`. The GDKP cash and gold goal forms line their buttons up with the fields, the week view is headed **Seven days**, and mail in transit sits below the holdings tables. Below 600 px the Groups section bar and the Market and Inventory tabs stay on one row, scroll sideways and show the current item. The demo names its mailed Silk Cloth, and a split with nothing ticked says that it starts empty. Covered by node and backend specs where there is behaviour to check; browser unverified.
 
 ## Who wants what tonight (B-643, #384)
 

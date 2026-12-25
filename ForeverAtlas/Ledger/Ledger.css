@@ -149,7 +149,8 @@
     border-color: var(--cratis-red-500);
 }
 
-.ledger-form__wide {
+.ledger-form__wide,
+.ledger-form > .form-row {
     inline-size: 100%;
 }
 
