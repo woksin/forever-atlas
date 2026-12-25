@@ -184,6 +184,71 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
             workspaces.Any(workspace => workspace is { IsDemo: false } && workspace.Id == settings.WorkspaceId);
     }
 
+    /// <summary>Whether the player confirmed that this entry is another character. A failed lookup throws; it never means unlinked.</summary>
+    internal async Task<AddonExportTarget> ExportTargetFor(AddonCharacter character, CancellationToken cancellationToken)
+    {
+        using var deadline = Deadline(cancellationToken);
+        await OpenLocalSession(deadline.Token);
+        using var request = new HttpRequestMessage(HttpMethod.Get,
+            $"/api/characters/identity/review/identity-review-for-workspace?workspaceId={settings.WorkspaceId:D}&waitForFirstResult=true&waitForFirstResultTimeout=5");
+        AddLocalRequestHeaders(request);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException("The local app refused the operation.", null, response.StatusCode);
+        using var document = await ReadJson(response, MaxListingBytes, deadline.Token);
+        if (document.Deserialize<IdentityReviewListing>(_responseJson) is not { IsSuccess: true, Data.Links: { } links } ||
+            links.Any(link => link is not { Kept: { } kept, Alias: { } alias } || kept.Id == Guid.Empty || alias.Id == Guid.Empty))
+            throw new InvalidDataException("The local app did not return valid character links.");
+        return links.FirstOrDefault(link => link!.Alias!.Id == character.Id) is { Kept: { } target }
+            ? new AddonExportTarget.Linked(target.Id) : new AddonExportTarget.Own(character.Id);
+    }
+
+    internal async Task<AddonExport> Export(AddonExportKind kind, Guid characterId, string characterKey, CancellationToken cancellationToken)
+    {
+        using var deadline = Deadline(cancellationToken);
+        var route = AddonExport.RouteFor(kind);
+        await OpenLocalSession(deadline.Token);
+        using var request = new HttpRequestMessage(HttpMethod.Post, route)
+        {
+            Content = JsonContent.Create(new { settings.WorkspaceId, CharacterId = characterId, CharacterKey = characterKey })
+        };
+        AddLocalRequestHeaders(request);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
+        if (response.StatusCode == HttpStatusCode.UnprocessableEntity)
+            return new AddonExport.Refused(await RefusalReasons(response, characterKey, deadline.Token));
+        if (response.StatusCode != HttpStatusCode.OK) throw new HttpRequestException("The local app refused the operation.", null, response.StatusCode);
+        if (response.Content.Headers.ContentType?.MediaType is not "application/json")
+            throw new InvalidDataException("The local app did not return an addon export.");
+        return new AddonExport.Document(await ReadExport(response.Content, deadline.Token));
+    }
+
+    static async Task<byte[]> ReadExport(HttpContent content, CancellationToken cancellationToken)
+    {
+        try
+        {
+            // Counts the bytes as they arrive; Content-Length can only refuse earlier.
+            await content.LoadIntoBufferAsync(AddonExport.MaxBytes, cancellationToken);
+        }
+        catch (HttpRequestException error) when (error.HttpRequestError == HttpRequestError.ConfigurationLimitExceeded)
+        {
+            throw new InvalidDataException("The addon export exceeded the size limit.");
+        }
+        return await content.ReadAsByteArrayAsync(cancellationToken);
+    }
+
+    // Some refusals carry no reasons, and an unreadable one is still a refusal.
+    static async Task<string[]> RefusalReasons(HttpResponseMessage response, string characterKey, CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var document = await ReadJson(response, AddonExport.MaxRefusalBytes, cancellationToken);
+            return AddonExport.ReasonsFrom(document.RootElement, characterKey);
+        }
+        catch (Exception error) when (error is JsonException or InvalidDataException or InvalidOperationException)
+        {
+            return [];
+        }
+    }
+
     static bool IsPreview(JsonElement response) => response.ValueKind == JsonValueKind.Object &&
         response.TryGetProperty("export", out var export) && export.ValueKind == JsonValueKind.Object &&
         response.TryGetProperty("characters", out var characters) && characters.ValueKind == JsonValueKind.Array &&
@@ -263,6 +328,10 @@ internal sealed class AppClient(ConnectorSettings settings) : IDisposable
 
     sealed record ClientChangeListing([property: JsonRequired] bool IsSuccess, ClientChangeData? Data);
     sealed record ClientChangeData([property: JsonRequired] Guid WorkspaceId, ConnectorClientChangeNotice?[]? Notices);
+    sealed record IdentityReviewListing([property: JsonRequired] bool IsSuccess, IdentityReviewData? Data);
+    sealed record IdentityReviewData(IdentityLinkRow?[]? Links);
+    sealed record IdentityLinkRow(LinkedCharacter? Kept, LinkedCharacter? Alias);
+    sealed record LinkedCharacter([property: JsonRequired] Guid Id);
     sealed record WorkspaceListing([property: JsonRequired] bool IsSuccess, WorkspaceRow?[]? Data);
     sealed record WorkspaceRow([property: JsonRequired] Guid Id, [property: JsonRequired] bool? IsDemo);
 }
