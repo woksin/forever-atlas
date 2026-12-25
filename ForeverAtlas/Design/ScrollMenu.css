@@ -1,0 +1,26 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/*
+ * A long menu stays on one row on phones and scrolls sideways. The padding leaves room for focus outlines,
+ * which a scroll container would otherwise clip.
+ */
+@media (width < 600px) {
+    .cratis-tabs__list.atlas-scroll-menu,
+    .groups-navigation.atlas-scroll-menu {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        padding: 4px;
+    }
+
+    .atlas-scroll-menu > * {
+        flex-shrink: 0;
+        white-space: nowrap;
+    }
+
+    /* The root font size is 14px, so touch targets are set in px. */
+    .atlas-scroll-menu :is(a, [role='tab']) {
+        min-block-size: 44px;
+        align-content: center;
+    }
+}

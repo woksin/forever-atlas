@@ -12,6 +12,7 @@
         <Compile Include="../ForeverAtlas/Agenda/Lockouts/BossAttempts/BossAttemptRow.cs" Link="BossAttemptRow.cs" />
         <Compile Include="../ForeverAtlas/Characters/Performance/PerformanceRow.cs" Link="PerformanceRow.cs" />
         <Compile Include="../ForeverAtlas/Market/Providers/Auctionator/AuctionatorShoppingLists.cs" Link="AuctionatorShoppingLists.cs" />
+        <Compile Include="../ForeverAtlas/Accounts/Import/ObservationIdentifier.cs" Link="ObservationIdentifier.cs" />
         <Compile Include="../ForeverAtlas/Accounts/Import/SavedVariables/Lua*.cs" Link="SavedVariables/%(Filename)%(Extension)" />
         <Compile Include="../ForeverAtlas/Accounts/Import/SavedVariables/AtlasPrivateSavedVariables.cs" Link="SavedVariables/AtlasPrivateSavedVariables.cs" />
         <Compile Include="../ForeverAtlas/Diagnostics/Logging/ProcessFailure.cs" Link="Diagnostics/ProcessFailure.cs" />

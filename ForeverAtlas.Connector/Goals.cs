@@ -17,12 +17,15 @@ internal static class Goals
 
     internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<GoalsDocument>(settings, settings.GoalsInputRoot, input,
-            (document, now) => IsValid(document, settings, now), Render, cancellationToken);
+            (document, now) => IsValid(document, scope => MatchesScope(scope, settings.WorkspaceId, settings.GoalsScope), now), Render, cancellationToken);
 
-    static bool IsValid(GoalsDocument? document, ConnectorSettings settings, long now) =>
+    internal static Task<bool> Write(ConnectorSettings settings, ReadOnlyMemory<byte> json, ExpectedScope expected, CancellationToken cancellationToken) =>
+        _file.Write<GoalsDocument>(settings, json, expected, IsValid, Render, cancellationToken);
+
+    static bool IsValid(GoalsDocument? document, Predicate<RecommendationScope?> matchesScope, long now) =>
         document is { Goals.Length: <= 200, ExpiresAt: <= MaxUnixSecond } && document.CharacterId != Guid.Empty &&
         document.Schema is 1 or 2 && HasCurrentTimestamps(document.GeneratedAt, document.ExpiresAt, now) &&
-        document.ExpiresAt - document.GeneratedAt <= MaxLifetimeSeconds && ValidScope(document.Scope, settings) &&
+        document.ExpiresAt - document.GeneratedAt <= MaxLifetimeSeconds && ValidScope(document.Scope, matchesScope) &&
         document.Goals.All(ValidGoal) && (document.Schema == 1
             ? document.ItemNeeds is null && document.Goals.All(row => row.ItemId is null)
             : (document.ItemNeeds is null or { Length: <= 500 }) && (document.ItemNeeds?.All(ValidNeed) ?? true));
@@ -34,8 +37,8 @@ internal static class Goals
         _ => false
     });
 
-    static bool ValidScope(RecommendationScope? scope, ConnectorSettings settings) =>
-        scope is { Market: "goals" } && MatchesScope(scope, settings.WorkspaceId, settings.GoalsScope) &&
+    static bool ValidScope(RecommendationScope? scope, Predicate<RecommendationScope?> matchesScope) =>
+        scope is { Market: "goals" } && matchesScope(scope) &&
         Plain(scope.AccountAlias, 120) && Plain(scope.CharacterKey, 120) && Plain(scope.Build, 40);
 
     static bool ValidGoal(GoalRow? row) => row is

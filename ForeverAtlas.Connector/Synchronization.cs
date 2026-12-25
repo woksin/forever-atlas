@@ -307,7 +307,7 @@ internal sealed class Synchronization(ConnectorSettings settings, string cursorP
         return file.Exists ? (file.Length, file.LastWriteTimeUtc) : (-1, default);
     }
 
-    static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
+    internal static string Hash(byte[] bytes) => Convert.ToHexStringLower(SHA256.HashData(bytes));
 
     sealed record WatchEntry(string Path, string Key, SavedFile? Source, AuctionatorSource? Auctionator)
     {

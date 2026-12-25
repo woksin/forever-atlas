@@ -19,13 +19,16 @@ internal static class TooltipPrices
 
     internal static Task<bool> Write(ConnectorSettings settings, string input, CancellationToken cancellationToken) =>
         _file.Write<TooltipPricesDocument>(settings, settings.TooltipPricesInputRoot, input,
-            (document, now) => IsValid(document, settings, now), Render, cancellationToken);
+            (document, now) => IsValid(document, scope => MatchesScope(scope, settings.WorkspaceId, settings.TooltipPricesScope), now), Render, cancellationToken);
 
-    static bool IsValid(TooltipPricesDocument? document, ConnectorSettings settings, long now) =>
+    internal static Task<bool> Write(ConnectorSettings settings, ReadOnlyMemory<byte> json, ExpectedScope expected, CancellationToken cancellationToken) =>
+        _file.Write<TooltipPricesDocument>(settings, json, expected, IsValid, Render, cancellationToken);
+
+    static bool IsValid(TooltipPricesDocument? document, Predicate<RecommendationScope?> matchesScope, long now) =>
         document is { Items.Length: <= MaximumItems, ExpiresAt: <= MaximumUnixSecond, FreshForSeconds: >= 0 and <= MaximumFreshSeconds } &&
         document.Schema is 1 or 2 or TrendSchema && document.FreshForSeconds % 3600 == 0 &&
         HasCurrentTimestamps(document.GeneratedAt, document.ExpiresAt, now) &&
-        MatchesScope(document.Scope, settings.WorkspaceId, settings.TooltipPricesScope) &&
+        matchesScope(document.Scope) &&
         Plain(document.Scope.AccountAlias, 120) && Plain(document.Scope.CharacterKey, 120) &&
         Plain(document.Scope.Market, 120) && Plain(document.Scope.Build, 40) &&
         document.Items.All(row => IsValidRow(row, document.Schema, document.GeneratedAt)) &&

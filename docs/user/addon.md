@@ -24,6 +24,7 @@ Left-click the minimap launcher to open the **Atlas hub**, right-click for **Set
 | Panel | Shows | Needs |
 | --- | --- | --- |
 | Atlas hub | Last local export generation and time; status, age and expiry of the Agenda, Shopping, Raid prep, Sell, Route, Targets and Mail caches | Nothing |
+| Goals, targets, tooltip prices, farm pace and level splits | Fresh advice for the character you are about to play, in one step | [`Connector play <name>`](../integrations/connector.md#send-advice-to-the-game-for-one-character) |
 | Today | Cached item suggestions for this account, character and build | `Connector write-recommendations`, manual reload |
 | Agenda | Upcoming items in your local time, with recorded source and status; optional login notice for items due in 24 hours (off by default) | `Connector write-agenda` |
 | Shopping | Planned purchases minus bag gains; a reminder highlight at the auction house, never a query or purchase | `Connector write-shopping` |

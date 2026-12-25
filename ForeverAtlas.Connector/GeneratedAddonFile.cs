@@ -6,6 +6,12 @@ using System.Text.Json.Serialization;
 
 namespace ForeverAtlas.Connector;
 
+/// <summary>The scope an in-memory document must have been made for.</summary>
+/// <param name="WorkspaceId">The workspace the document must belong to.</param>
+/// <param name="CharacterKey">The character the document must belong to.</param>
+/// <param name="Market">The market the document must name, or null to take it from the document. A writer with a fixed market still requires that one.</param>
+internal sealed record ExpectedScope(Guid WorkspaceId, string CharacterKey, string? Market = null);
+
 internal sealed record GeneratedAddonFile(string OutputPath, string TableName, string ManifestError, string DocumentError)
 {
     const int MaxJsonBytes = 256 * 1024;
@@ -16,11 +22,34 @@ internal sealed record GeneratedAddonFile(string OutputPath, string TableName, s
     {
         if (sourceRoot is null || ConfinedAddonDirectory(settings) is not { } addon)
             throw new InvalidDataException("Configure a JSON input root and your ForeverAtlas addon directory.");
+        await RequireDeclaration(addon, cancellationToken);
+        var json = await LocalFiles.Read(LocalFiles.Confined(sourceRoot, input), MaxJsonBytes, cancellationToken);
+        return await Install(addon, json, isValid, render, cancellationToken);
+    }
+
+    internal async Task<bool> Write<TDocument>(ConnectorSettings settings, ReadOnlyMemory<byte> json, ExpectedScope expected,
+        Func<TDocument?, Predicate<RecommendationScope?>, long, bool> isValid, Func<TDocument, string> render, CancellationToken cancellationToken) where TDocument : class
+    {
+        if (ConfinedAddonDirectory(settings) is not { } addon)
+            throw new InvalidDataException("Configure your ForeverAtlas addon directory.");
+        await RequireDeclaration(addon, cancellationToken);
+        if (json.Length > MaxJsonBytes) throw new InvalidDataException("The document exceeds the supported size.");
+        return await Install<TDocument>(addon, json,
+            (document, now) => isValid(document, scope => MatchesScope(scope, settings.WorkspaceId, expected), now), render, cancellationToken);
+    }
+
+    async Task RequireDeclaration(string addon, CancellationToken cancellationToken)
+    {
         var toc = LocalFiles.Confined(addon, "ForeverAtlas.toc");
         var manifest = LocalFiles.Utf8.GetString(await LocalFiles.Read(toc, 64 * 1024, cancellationToken));
         if (!manifest.Split('\n').Any(line => line.Trim().Replace('\\', '/') == OutputPath))
             throw new InvalidDataException(ManifestError);
-        var document = JsonSerializer.Deserialize<TDocument>(await LocalFiles.Read(LocalFiles.Confined(sourceRoot, input), MaxJsonBytes, cancellationToken), _json);
+    }
+
+    async Task<bool> Install<TDocument>(string addon, ReadOnlyMemory<byte> json,
+        Func<TDocument?, long, bool> isValid, Func<TDocument, string> render, CancellationToken cancellationToken) where TDocument : class
+    {
+        var document = JsonSerializer.Deserialize<TDocument>(json.Span, _json);
         if (!isValid(document, DateTimeOffset.UtcNow.ToUnixTimeSeconds()))
             throw new InvalidDataException(DocumentError);
         var output = LocalFiles.Confined(addon, OutputPath);
@@ -53,6 +82,15 @@ internal sealed record GeneratedAddonFile(string OutputPath, string TableName, s
         scope is { WorkspaceId: var workspace, AccountAlias.Length: > 0 and <= 120,
             CharacterKey.Length: > 0 and <= 120, Market.Length: > 0 and <= 120, Build.Length: > 0 and <= 40 } &&
         workspace != Guid.Empty && workspace == workspaceId && scope == configured;
+
+    // Only the app knows the account alias and build, and a market left out here. They must still be present and within the limits.
+    static bool MatchesScope(RecommendationScope? scope, Guid workspaceId, ExpectedScope expected) =>
+        scope is not null && MatchesScope(scope, workspaceId, scope with
+        {
+            WorkspaceId = expected.WorkspaceId,
+            CharacterKey = expected.CharacterKey,
+            Market = expected.Market ?? scope.Market
+        });
 
     internal StringBuilder OpenTable(long generatedAt, long expiresAt, int schema = 1) =>
         new(FormattableString.Invariant($"{TableName} = {{ schema = {schema}, generatedAt = {generatedAt}, expiresAt = {expiresAt},\n"));
