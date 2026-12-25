@@ -627,6 +627,8 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-641 | [P2, S] Shorter explanations beside figures — **Implemented (R9-04, #380)**. Six panels show one short sentence and keep the rest under a closed disclosure that is still printed. Checked in a browser in English and Norwegian at desktop and phone widths, including keyboard use and the printed copy. | M7 | §11.2 | |
 | B-642 | [P2, S] Start a loot split from a run — **Implemented (R9-06, #381)**. A finished run fills in instance and date, ticked items go to the pot, and the same run opens the same split. Checked in a browser with imported runs, in English and Norwegian at desktop and phone widths. | M7 | §11.2 | |
 | B-643 | [P2, M] Who wants what tonight — **Implemented (R9-07, #384)**. The council page lists, per item, the members whose valid imported profile asks for it, and opens an item on the board. No score and no upgrade comparison. Nothing is stored. Checked in a browser in English and Norwegian at desktop and phone widths. | M7 | §11.11 | B-635, B-636 |
+| B-644 | [P3, S] Copy who got what — **Implemented (R9-08, #387)**. One raid's awards as plain text to copy, in English or Norwegian, with or without winners' names. Private reasons and candidates are never included. Checked in a browser in English and Norwegian at desktop and phone widths. | M7 | §11.11 | B-635 |
+| B-645 | [P3, S] Higher or lower price game — **Implemented (#388)**. A ten round game under Market on the player's own recent scan prices, with a best streak kept in the browser. Nothing is sent or stored on the server. Checked in a browser in English and Norwegian at desktop and phone widths. | M7 | §11.2 | |
 
 ## Security review follow-ups (B-026)
 

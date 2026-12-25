@@ -54,6 +54,7 @@ import { useScreenerWatchlist } from './Watchlist/ListingWantedItems/useWantedIt
 import { wantedText } from './Watchlist/wantedText';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { fillTemplate } from '../Localization/fillTemplate';
+import { priceGameText } from './PriceGame/priceGameText';
 import './MarketPage.css';
 
 const fixtureProviderId = 'fixture';
@@ -73,6 +74,7 @@ enum MarketTab {
     Portfolio = 'portfolio',
     Sources = 'sources',
     Index = 'index',
+    HigherOrLower = 'higher-or-lower',
     Opportunities = 'opportunities',
 }
 
@@ -104,6 +106,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const appraisal = useTranslation(appraisalText);
     const opportunity = useTranslation(opportunitiesText);
     const scanCoach = useTranslation(scanCoachText);
+    const priceGame = useTranslation(priceGameText);
     const [scanCadenceHours, setScanCadenceHours] = useState(24);
     const requestedTab = opportunityId ? MarketTab.Opportunities : params.get('tab');
     const [selectedTab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
@@ -111,8 +114,8 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const linkedWanted = !opportunityId && requestedTab === MarketTab.Wanted;
     const tab = linkedScreener ? MarketTab.Screener : linkedWanted ? MarketTab.Wanted : selectedTab;
     const selectTab = (next: MarketTab) => {
-        if (next === MarketTab.Index) {
-            navigate('/market/index');
+        if (next === MarketTab.Index || next === MarketTab.HigherOrLower) {
+            navigate(`/market/${next}`);
             return;
         }
         setTab(next);
@@ -279,6 +282,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                         </div>
                     ) },
                 { id: MarketTab.Index, label: text.tabs.index, content: null },
+                { id: MarketTab.HigherOrLower, label: priceGame.title, content: null },
                 { id: MarketTab.Opportunities, label: opportunity.title, content:
                     tab === MarketTab.Opportunities && (market && workspace
                         ? <OpportunityScreener key={`${workspace.id}:${market.key}:${opportunityId ?? ''}:${params.get('v') ?? ''}`}

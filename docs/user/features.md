@@ -53,6 +53,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 - Sell or keep: advice per stack that respects saved plans, raid prep, reserves and a keep-list. Estimates show their evidence, and unknown proceeds stay separate.
 - **Deals**: below-vendor, below-typical and craft-spread opportunities, with watch and exclude actions. Flip candidates are not offered because no source retains per-listing depth. The deposit is not subtracted from the gap.
 - Price index (`/market/index`): fixed baskets of up to 20 weighted items using daily median asks.
+- Higher or lower (`/market/higher-or-lower`): a ten round game on prices from your own imported Auctionator, AHDB or Auctioneer scans. Guess which of two items had the higher asking price. Only items with a name and a price from the last seven days count: example data, older prices and prices dated by the file time alone are left out. It needs at least 20 such items. Your best streak stays in this browser. These are prices seen at your last scan, not advice about buying or selling.
 - What-if exit calculator on the item page. It does not model depth or sale likelihood.
 - Alert history (`/alerts`) of Agenda, Market and undercut browser alerts, with acknowledge and snooze.
 
@@ -83,6 +84,7 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 | **Loot council** (`/groups/council`) | Members' self-reported profiles side by side for one item, ordered by your agreed criteria. Paste several drops to work through them in turn. **Who wants what tonight** lists the items members' profiles ask for and opens one on the board. No overall score; the council decides |
 | **Share loot profile** (on Progression) | A member picks what to include about one character, previews the file and sends it themselves |
 | **Award history import** (on Loot rules) | Bring past awards from your own Gargul or RCLootCouncil file, after a preview |
+| **Copy awards** (on Loot rules) | A text of who got what in one raid, to paste in your group's chat. Names can be left out |
 | **Trade windows** (on Group splits and Loot rules) | A rough estimate of how long a matching bag item is still tradable, from your last bag read. Check in game |
 
 ## Prepare for raids and wrap them up

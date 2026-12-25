@@ -1,0 +1,83 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.price-game-page,
+.price-game {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.price-game-page {
+    max-width: 720px;
+}
+
+.price-game-page__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.price-game-page__title,
+.price-game__heading,
+.price-game__text,
+.price-game__result {
+    margin: 0;
+}
+
+.price-game-page__title {
+    font-size: 1.5em;
+    font-weight: 400;
+}
+
+.price-game__heading {
+    font-size: 1.25em;
+    font-weight: 500;
+}
+
+.price-game__text {
+    color: var(--cratis-text-color-secondary);
+}
+
+.price-game-page__back {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+}
+
+.price-game__choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.price-game__choice,
+.price-game__reveal {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.price-game__reveal {
+    align-items: center;
+    text-align: center;
+}
+
+.price-game__button[data-cratis-part='root'] {
+    min-height: 96px;
+    justify-content: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.price-game__action {
+    align-self: flex-start;
+    min-height: 44px;
+}
+
+@media (max-width: 480px) {
+    .price-game__choices {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
