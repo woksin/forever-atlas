@@ -37,6 +37,15 @@ Imported awards arrive with no loot rule. To set it, tick **Show only imported a
 
 If you set the wrong rule, use **Change loot rule** on that award in the decision log. The new rule must also have been part of the rules in force at the start of the award date (UTC).
 
+### Copy who got what
+
+After the raid, open **Copy the awards from one raid** above the decision log. Choose the raid and the language, read the preview, and press **Copy awards**. The text lists each item with its winner and the loot rule, oldest first. Paste it wherever your group talks; Atlas sends nothing.
+
+- Untick **Include the names of the winners** to list only items and rules.
+- The raid label is private, so it is left out unless you tick **Include the private raid label**.
+- Private reasons and candidates are never in the text, and voided awards are left out.
+- An item Atlas has no name for is shown with its ID.
+
 ### Recorded wins
 
 The **Recorded wins** table has a row for every current member: last recorded win, wins in the last 4 and 12 weeks, and which clauses those 12-week wins used. Under MS+1 it also shows the counter. Members with no recorded win come first, then those whose last win is longest ago. That is a sort order, not advice about who should get the next item.

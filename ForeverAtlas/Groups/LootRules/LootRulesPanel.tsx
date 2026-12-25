@@ -25,18 +25,19 @@ import { VoidLootDecision } from './Decisions/Voiding/Voiding';
 import { ForLootRules, type LootDecisionRow, type LootRulesPage } from './Listing/Listing';
 import { LootClause } from './LootClause';
 import { LootFairnessTable } from './LootFairnessTable';
+import { LootNightSummaryPanel } from './LootNightSummaryPanel';
 import { LootReset } from './LootReset';
 import { LootRole } from './LootRole';
 import { LootTemplate } from './LootTemplate';
 import type { LootRulesTerms } from './LootRulesTerms';
 import { RetireLootRules } from './Retiring/Retiring';
 import { UnreservedLoot } from './UnreservedLoot';
+import { lootClauses, type LootRulesText } from './lootClauses';
 import { formatLootRules } from './lootRulesCard';
 import { classifyAwardsText, lootRulesText } from './lootRulesText';
 import '../../Agenda/agenda.css';
 import '../groups.css';
 
-type Text = ReturnType<typeof lootRulesText.forLocale>;
 type Run = (run: () => Promise<CommandOutcome>) => Promise<boolean>;
 type MemberOption = { id: Guid; label: string };
 const currentRaid = Guid.parse('00000000-0000-0000-0000-000000000000');
@@ -44,15 +45,6 @@ const toggle = (values: Guid[], id: Guid) => values.some(value => value.toString
     ? values.filter(value => value.toString() !== id.toString()) : [...values, id];
 const defaults: LootRulesTerms = { template: LootTemplate.council, criteria: [LootClause.raidImpact], reset: LootReset.none,
     reserves: 0, tieRoll: false, unreserved: UnreservedLoot.none, priorities: [] };
-
-const clauses = (text: Text) => [
-    { value: LootClause.raidImpact, label: text.raidImpact }, { value: LootClause.bestInSlot, label: text.bis },
-    { value: LootClause.upgradeSize, label: text.upgrade }, { value: LootClause.attendance, label: text.attendance },
-    { value: LootClause.recentWins, label: text.recentWins }, { value: LootClause.mainSpec, label: text.ms },
-    { value: LootClause.offSpec, label: text.os }, { value: LootClause.reserve, label: text.reserve },
-    { value: LootClause.tieRoll, label: text.tieRoll }, { value: LootClause.openRoll, label: text.openRoll },
-    { value: LootClause.priority, label: text.priority },
-];
 
 const MemberPick = ({ legend, members, selected, change }: { legend: string; members: MemberOption[]; selected: Guid[]; change: (id: Guid) => void }) =>
     <fieldset className='agenda-fieldset'><legend>{legend}</legend>{members.map(member => <label key={member.id.toString()}>
@@ -88,7 +80,7 @@ const RuleEditor = ({ workspaceId, page, run, close }: { workspaceId: Guid; page
         setAgree({ workspaceId, agreedBy, terms });
         if (await run(() => agree.execute())) close();
     };
-    const criteria = clauses(text).slice(0, 5);
+    const criteria = lootClauses(text).slice(0, 5);
     return <Surface className='agenda-panel'>
         <LabeledDropdown label={text.template} value={draft.template} onChange={changeTemplate} options={[
             { value: LootTemplate.council, label: text.council }, { value: LootTemplate.mainSpecPlusOne, label: text.plusOne },
@@ -177,7 +169,7 @@ const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
         <LabeledDropdown label={text.winner} value={winner} onChange={setWinner} options={[{ value: '', label: text.choose, disabled: true },
             ...members.filter(member => candidates.some(id => id.toString() === member.id.toString())).map(member => ({ value: member.id.toString(), label: member.label }))]} />
         <LabeledDropdown label={text.clause} value={clause} onChange={setClause}
-            options={[{ value: LootClause.unspecified, label: text.choose, disabled: true }, ...clauses(text)]} />
+            options={[{ value: LootClause.unspecified, label: text.choose, disabled: true }, ...lootClauses(text)]} />
         <LabeledTextInput label={text.reason} help={text.reasonHelp} maxLength={200} value={reason} onChange={setReason} />
         <div>
             <label><input type='checkbox' checked={traded} aria-describedby={tradeWindowHint ? tradeWindowHintId : undefined}
@@ -189,13 +181,13 @@ const AwardEditor = ({ workspaceId, page, previous, prefill, run, close }: {
     </Surface>;
 };
 
-const awardTitle = ({ raidLabel, decision: { award, source } }: LootDecisionRow, text: Text, format: ReturnType<typeof useMessageFormat>, civilDate: Intl.DateTimeFormat) =>
+const awardTitle = ({ raidLabel, decision: { award, source } }: LootDecisionRow, text: LootRulesText, format: ReturnType<typeof useMessageFormat>, civilDate: Intl.DateTimeFormat) =>
     `#${award.itemId} · ${raidLabel ?? (source != null ? text.unknownInstance : text.privateLabel)} · ${source != null ? civilDate.format(new Date(award.date)) : format.instant(award.date)}`;
 
 type DecisionCardProps = {
     row: LootDecisionRow;
     versions: LootRulesPage['versions'];
-    text: Text;
+    text: LootRulesText;
     format: ReturnType<typeof useMessageFormat>;
     civilDate: Intl.DateTimeFormat;
     member: (id: Guid) => string;
@@ -214,7 +206,7 @@ const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled
     const importedFrom = imported && format.fill(text.importedFrom, {
         addon: decision.source === LootAwardSource.gargul ? 'Gargul' : 'RCLootCouncil Classic',
     });
-    const clause = [clauses(text).find(option => option.value === award.clause)?.label, importedFrom].filter(Boolean).join(' · ');
+    const clause = [lootClauses(text).find(option => option.value === award.clause)?.label, importedFrom].filter(Boolean).join(' · ');
     const name = awardTitle(row, text, format, civilDate);
     const title = <strong>{name}</strong>;
     return <Surface className='agenda-panel'>
@@ -295,7 +287,7 @@ const DecisionLog = ({ workspaceId, page, member, disabled, item, filterItem, re
     const card = (row: LootDecisionRow, selection?: AwardSelection, changeRule?: ReactNode) => <DecisionCard key={row.decision.id.toString()} row={row} versions={page.versions} text={text}
         format={format} civilDate={civilDate} member={member} disabled={disabled} selection={selection} revise={() => revise(row)} voidAward={() => voidAward(row)} changeRule={changeRule} />;
     const logRow = (row: LootDecisionRow) => row.decision.id.toString() === changing
-        ? <ClassifyImportedAwards key={changing} workspaceId={workspaceId} rows={[row]} clauseOptions={clauses(text)} card={card} describe={describe}
+        ? <ClassifyImportedAwards key={changing} workspaceId={workspaceId} rows={[row]} clauseOptions={lootClauses(text)} card={card} describe={describe}
             correction={{ from: row.decision.award.clause, cancel: closeChange }}
             onClassified={() => { setStatus(classifyText.changed); closeChange(); onClassified(); }} />
         : card(row, undefined, changeButton(row));
@@ -304,7 +296,7 @@ const DecisionLog = ({ workspaceId, page, member, disabled, item, filterItem, re
         {(countWithoutRule > 0 || withoutRule) && <label><input type='checkbox' checked={withoutRule}
             onChange={event => { setWithoutRule(event.target.checked); setChanging(undefined); setStatus(''); }} /> {format.fill(classifyText.filter, { count: countWithoutRule })}</label>}
         <div role='status'>{status}</div>
-        {withoutRule ? <ClassifyImportedAwards workspaceId={workspaceId} rows={awards} clauseOptions={clauses(text)} card={card} onClassified={onClassified}
+        {withoutRule ? <ClassifyImportedAwards workspaceId={workspaceId} rows={awards} clauseOptions={lootClauses(text)} card={card} onClassified={onClassified}
             describe={describe} /> : awards.map(logRow)}
         {awards.length === 0 && <p>{text.empty}</p>}
     </>;
@@ -355,7 +347,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
                     <Button variant='ghost' onClick={() => { setRetire({ workspaceId, versionId: version.id }); void run(() => retire.execute()); }}>{text.retire}</Button>}
             </li>)}</ul>
             <LootFairnessTable fairness={page.fairness} showCounter={page.activeRules?.terms.template === LootTemplate.mainSpecPlusOne}
-                clauseLabel={clause => clauses(text).find(option => option.value === clause)?.label ?? text.noClause}>
+                clauseLabel={clause => lootClauses(text).find(option => option.value === clause)?.label ?? text.noClause}>
                 {page.activeRules?.terms.reset === LootReset.perRaid && <LabeledDropdown label={text.raid} value={raid} onChange={setRaid} options={[
                     { value: currentRaid.toString(), label: text.choose }, ...distinctRaids(page).map(row => ({ value: row.decision.raidId.toString(), label: row.raidLabel ?? text.privateLabel })),
                 ]} />}
@@ -365,6 +357,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             <div><Button variant='solid' disabled={!!editing || page.versions.length === 0} onClick={() => setEditing('award')}>{text.newAward}</Button></div>
             {(editing === 'award' || typeof editing === 'object') && <AwardEditor workspaceId={workspaceId} page={page}
                 previous={typeof editing === 'object' ? editing : undefined} run={run} close={() => setEditing(undefined)} />}
+            <LootNightSummaryPanel workspaceId={workspaceId} awards={page.awards} member={member} />
             <DecisionLog workspaceId={workspaceId} page={page} member={member} disabled={!!editing} item={item} filterItem={setItem} revise={setEditing}
                 voidAward={row => { setVoid({ workspaceId, decisionId: row.decision.id }); void run(() => voidAward.execute()); }}
                 onClassified={() => { void refresh(request); }} />

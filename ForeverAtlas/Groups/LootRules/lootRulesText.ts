@@ -102,3 +102,17 @@ export const classifyAwardsText = defineTranslations('en', {
         checkOne: 'Sjekk regelen', confirmOne: 'Endre regelen', changed: 'Bytteregelen er endret.',
     },
 });
+
+export const nightSummaryText = defineTranslations('en', {
+    title: 'Copy the awards from one raid',
+    help: 'Lists each item with its winner and loot rule. Private reasons and candidates are never included, and nothing is sent.',
+    winners: 'Include the names of the winners', raidLabel: 'Include the private raid label',
+    copy: 'Copy awards', copied: 'Awards copied.',
+}, {
+    nb: {
+        title: 'Kopier tildelingene fra ett raid',
+        help: 'Viser hver gjenstand med vinner og bytteregel. Private begrunnelser og kandidater er aldri med, og ingenting blir sendt.',
+        winners: 'Ta med navnene på vinnerne', raidLabel: 'Ta med det private navnet på raidet',
+        copy: 'Kopier tildelingene', copied: 'Tildelingene er kopiert.',
+    },
+});
