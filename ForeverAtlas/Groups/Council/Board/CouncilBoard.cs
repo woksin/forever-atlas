@@ -3,6 +3,7 @@ using Cratis.Chronicle;
 using Cratis.Chronicle.ReadModels;
 using ForeverAtlas.Exporting;
 using ForeverAtlas.Groups.Council.Importing;
+using ForeverAtlas.Groups.LootProfile;
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.LootRules.Listing;
 using ForeverAtlas.Groups.Members;
@@ -80,7 +81,7 @@ internal static class CouncilBoardView
         var reports = profiles.Select(status => (Status: status, Data: LootProfileReader.Read(byMember[status.MemberId].Contents)))
             .Where(report => report.Data is not null).Select(report => (report.Status, Data: report.Data!)).ToArray();
         var slots = catalogSlots.Length > 0 ? catalogSlots : reports.Where(report => !report.Status.Expired)
-            .SelectMany(report => SlotsFor(item, report.Data)).Distinct().Order().ToArray();
+            .SelectMany(report => CouncilItemChoice.SlotsFor(item, report.Data)).Distinct().Order().ToArray();
         var counters = LootRulesPage.View(book, members, new Dictionary<Guid, PrivateLootNote>(), new(raidId), now).Wins.ToDictionary(row => row.MemberId);
         var rows = reports.Select(report => Candidate(item, slots, report.Status, report.Data,
                 awards.Where(row => row.Award.Winner == report.Status.MemberId), counters.GetValueOrDefault(report.Status.MemberId)?.PlusOne ?? 0, today))
@@ -92,18 +93,12 @@ internal static class CouncilBoardView
         Math.Max(0, today.DayNumber - UtcDay(DateTimeOffset.FromUnixTimeSeconds(profile.ImportedAt)).DayNumber),
         DayText(profile.ValidUntil), profile.AssumedValidity, profile.Expired(today));
 
-    static IEnumerable<int> SlotsFor(int item, Profile profile) =>
-        (profile.Targets ?? []).Where(row => row.ItemId == item).Select(row => row.Slot)
-            .Concat((profile.UpgradeDeltas?.Targets ?? []).Where(row => row.ItemId == item).Select(row => row.Slot))
-            .Concat((profile.Equipped?.Slots ?? []).Where(row => row.ItemId == item).Select(row => row.Slot));
-
     static CouncilCandidate? Candidate(int item, int[] slots, CouncilProfileStatus status, Profile profile,
         IEnumerable<LootDecision> awards, int counter, DateOnly today)
     {
         var targets = profile.Targets ?? [];
         var equipment = profile.Equipped?.Slots ?? [];
-        var target = targets.Where(row => row.ItemId == item).OrderBy(row => row.Rank ?? int.MaxValue).ThenBy(row => row.Slot).FirstOrDefault();
-        var slot = target?.Slot ?? SlotsFor(item, profile).Order().FirstOrDefault();
+        var (target, slot) = CouncilItemChoice.For(item, profile);
         if (slot == 0) slot = equipment.Where(row => slots.Contains(row.Slot)).Select(row => row.Slot).DefaultIfEmpty().Min();
         if (slot == 0) return null;
 

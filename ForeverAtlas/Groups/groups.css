@@ -49,3 +49,11 @@
     color: var(--cratis-primary-color, LinkText);
     font-weight: 700;
 }
+
+.council-wanted details > .agenda-stack { padding-block-start: 8px; }
+.council-wanted li > ul { margin-block-start: 4px; }
+/* The root font size is 14px, so touch targets are set in px. */
+@media (width < 600px) {
+    .council-wanted .agenda-details button { min-block-size: 44px; }
+    .council-wanted .agenda-details > summary { padding-block: 12px; }
+}

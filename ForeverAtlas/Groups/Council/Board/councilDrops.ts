@@ -93,6 +93,16 @@ export const openCouncilDrop = (queue: CouncilDrops, key: number): CouncilDrops 
     return currentDrop(opened)?.status === 'skipped' ? withStatus(opened, key, 'open') : opened;
 };
 
+/** Opens the item's drop, preferring an open one, then a skipped one; adds it when it is not on the list and there is room. */
+export const chooseCouncilItem = (queue: CouncilDrops, itemId: number): { queue: CouncilDrops; full: boolean } => {
+    const listed = (['open', 'skipped', 'decided'] as const)
+        .flatMap(status => queue.drops.filter(drop => drop.itemId === itemId && drop.status === status))[0];
+    if (listed) return { queue: openCouncilDrop(queue, listed.key), full: false };
+    if (queue.drops.length >= maxCouncilDrops) return { queue, full: true };
+    const added: CouncilDrop = { key: queue.nextKey, itemId, status: 'open' };
+    return { queue: { drops: [...queue.drops, added], currentKey: added.key, nextKey: added.key + 1 }, full: false };
+};
+
 export const skipCouncilDrop = (queue: CouncilDrops): CouncilDrops =>
     currentDrop(queue)?.status === 'open' ? withStatus(queue, queue.currentKey, 'skipped') : queue;
 
