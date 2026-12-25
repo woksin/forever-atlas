@@ -44,9 +44,9 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ![Market](../screenshots/market.png)
 
-**Market** (`/market`):
+**Market** (`/market`) has five tabs, each with a second row for its pages. **Prices** holds the screener, the price index and the appraisal. **Sell** holds Sell or keep, My auctions, the listing review and trade chat. **Buy** holds deals, wanted items, watchlist alerts and opportunities. **My trades** is the portfolio. **Sources and more** holds the sources, the scan coach and Higher or lower. Choosing a tab opens its first page, or the one you last had open there; the browser's Back button returns to the previous page. Existing links still open the same place.
 
-- Screener with watchlist, materials, consumables, gear and recipes views, freshness and confidence chips, and a Sources tab with provider health. Depth near ask, spread, 7 day change and volatility are hidden until you turn them on under Table preferences; a column choice you have already saved is kept.
+- Screener with watchlist, materials, consumables, gear and recipes views, freshness and confidence chips, and a Sources page with provider health. Depth near ask, spread, 7 day change and volatility are hidden until you turn them on under Table preferences; a column choice you have already saved is kept.
 - Item pages (`/market/items/:id`) with price history, provider coverage, watch toggle and alert thresholds. Minimum asks are asks, not sales.
 - Portfolio with manual trades, weighted-average cost and trading profit and loss from counted auction sales.
 - My auctions: your listings compared with fresh asks, with relist suggestions.
