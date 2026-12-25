@@ -13,6 +13,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { PrivatePageQueryState, usePrivatePageAnswer } from '../../Workspaces/PrivatePages/usePrivatePageAnswer';
 import { RunsForSplits, StartGroupSplitFromRun, type SplitRun, type StartedRunSplit } from './StartingFromRun/StartingFromRun';
 import { splitText } from './splitText';
+import { startFromRunLabel } from './startFromRunLabel';
 import '../../Agenda/agenda.css';
 import type { RunSplitCommand } from './splitScreenTypes';
 
@@ -65,7 +66,7 @@ const RunForm = ({ workspaceId, chosen, names, run, onStarted }: {
                     });
                     // After the run, so the page is enabled again and "Open split" can take focus.
                     if (succeeded && response) onStarted(response);
-                }}>{ticked.length === 1 ? text.fromRun.startOne : format.fill(text.fromRun.start, { count: ticked.length })}</Button>
+                }}>{startFromRunLabel(ticked.length, text.fromRun, format.fill)}</Button>
         </div>
     </>;
 };
