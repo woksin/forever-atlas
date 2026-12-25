@@ -166,6 +166,35 @@ Use the approved `addonsInstall` client folder. `Connector screenshots --send` l
 
 On the local app's Recap page, the index displays these times in the selected time zone. It suggests the nearest play session, instance run, timestamped boss encounter observation, or journal entry. The window defaults to 30 minutes and is adjustable on that browser. Untimed DBM/BigWigs aggregate statistics aren't used for matching. The listing is not in workspace exports or backups; run the scan again to restore it.
 
+## Send advice to the game for one character
+
+With the app running, one command fetches fresh advice and writes it to the addon:
+
+```text
+Connector play Aster
+```
+
+It writes goals, restock and drop targets, tooltip prices, farm pace and level splits. No JSON exports, input roots or scopes are needed. You need a paired non-demo workspace, `addonDirectory`, and your `ForeverAtlas.lua` among the configured `sources`. Import that file once first, so the app knows the character.
+
+- The Connector prints one line per file: written, unchanged, or not written with the reason. One failure does not stop the others. An old file stays in place when its replacement fails.
+- Upper and lower case do not matter in the name. If several characters share a name, nothing is written and they are listed as `Aster#1`, `Aster#2`. Put quotes around the numbered name in shells that treat `#` as a comment.
+- **Each file holds one character.** Playing another character replaces the advice of the previous one. Run the command again when you switch.
+- Log in or type `/reload` afterwards. The addon does not poll the files, and the advice expires as usual.
+- The exit code is 0 when all five files are written or unchanged, otherwise 1.
+
+To keep the files fresh while `sync` or `watch` runs, add the character to `connector.json` and restart it:
+
+```json
+{
+  "cacheRefreshMinutes": 10,
+  "playCharacter": "Aster"
+}
+```
+
+This is off by default. It runs at startup and every `cacheRefreshMinutes`, not after each import. The five caches may then not also be in `cacheRefreshInputs`, because two sources would overwrite each other. Erasing the paired workspace clears the setting.
+
+If two characters are confirmed as the same one in the app, the app only accepts the one it saw last. Import the latest addon data if it refuses. The other caches still use the exports below. This command has not been tried with a live Forever client.
+
 ## Refresh generated caches during sync
 
 Cache refresh is off by default. Export JSON from the app as usual, then save each export to a trusted local directory. Set `addonDirectory` and each cache's usual input root and scope (where required). Add the relative export path under that cache's input root to `cacheRefreshInputs` in `connector.json`:
@@ -182,7 +211,7 @@ Cache refresh is off by default. Export JSON from the app as usual, then save ea
 
 The cache names are `agenda`, `also-on`, `goals`, `level-splits`, `mail`, `raidprep`, `recommendations`, `route`, `sell`, `sell-hints`, `shopping`, `targets`, and `tooltip-prices`. Omit a name or set it to `null` to skip that cache. `cacheRefreshMinutes` defaults to 10 and must be a whole number of at least 1. Restart `sync` after changing the configuration. At startup, after each accepted import, and on the interval when idle, `sync` confirms the paired workspace is non-demo and passes the selected files to the same writers used by `write-*`. Each writer still requires its configured scope, size limits and a current export. An unavailable app or workspace skips cache refresh. A missing, expired or refused export leaves the previous cache in place and does not stop the other writers or imports.
 
-Refresh copies current exports; it does not request new exports, change their expiry, or automate anything in game. Export again to update stale or changed plans. If the rendered bytes match the installed cache, no file is replaced. `status` and `doctor` show the last recorded replacement for every cache (including standalone writes) for this configuration and addon directory. An unchanged or failed refresh does not advance that time. The standalone commands still work offline. Use `/reload` or log in to pick up changes; the addon does not poll the files.
+`cacheRefreshInputs` copies current exports; it does not request new exports, change their expiry, or automate anything in game. Export again to update stale or changed plans. If the rendered bytes match the installed cache, no file is replaced. `status` and `doctor` show the last recorded replacement for every cache (including standalone writes) for this configuration and addon directory. An unchanged or failed refresh does not advance that time. The standalone commands still work offline. Use `/reload` or log in to pick up changes; the addon does not poll the files.
 
 ## Generated recommendations
 

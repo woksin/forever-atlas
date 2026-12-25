@@ -35,6 +35,10 @@ CI does not verify, so the notes below mark as unverified:
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Browser behavior is not verified.
 
+## Send advice to the game with one command (B-646, #390)
+
+`Connector play <name>` asks the local app for goals, targets, tooltip prices, farm pace and level splits for one character and writes them through the existing generated-file writers. The optional `playCharacter` setting does the same during sync. The Connector derives the app's character ID from the player's own `ForeverAtlas.lua`; the app stores nothing new and has no new endpoint. Demo workspaces, unclear names and documents for another character or workspace are refused, and the old file stays. Specs run against a stand-in app. It has not been tried in a live game client. See [ADR 0375](decisions/0375-connector-asks-the-app-for-one-character.md).
+
 ## Copy who got what (B-644, #387)
 
 The loot rules page has a closed panel that writes one raid's awards as plain text to copy, in English or Norwegian: item, winner and loot rule, oldest first. Winners' names can be left out, and the private raid label is only included when chosen. Private reasons and candidates are never in the text. No event, command or query was added. Specs cover the text; the browser is unverified.

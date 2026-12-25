@@ -629,6 +629,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-643 | [P2, M] Who wants what tonight — **Implemented (R9-07, #384)**. The council page lists, per item, the members whose valid imported profile asks for it, and opens an item on the board. No score and no upgrade comparison. Nothing is stored. Checked in a browser in English and Norwegian at desktop and phone widths. | M7 | §11.11 | B-635, B-636 |
 | B-644 | [P3, S] Copy who got what — **Implemented (R9-08, #387)**. One raid's awards as plain text to copy, in English or Norwegian, with or without winners' names. Private reasons and candidates are never included. The browser is unverified. | M7 | §11.11 | B-635 |
 | B-645 | [P3, S] Higher or lower price game — **Implemented (#388)**. A ten round game under Market on the player's own recent scan prices, with a best streak kept in the browser. Nothing is sent or stored on the server. Browser behavior is unverified. | M7 | §11.2 | |
+| B-646 | [P1, M] Send advice to the game with one command — **Implemented (R10-01, #390)**. `Connector play <name>` writes goals, targets, tooltip prices, farm pace and level splits for one character; `playCharacter` does it during sync, off by default. No new endpoint, event or addon format. A live game client is unverified. | M7 | §11.11 | |
 
 ## Security review follow-ups (B-026)
 
