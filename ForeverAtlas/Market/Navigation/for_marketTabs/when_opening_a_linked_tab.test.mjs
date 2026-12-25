@@ -3,12 +3,10 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { inTabOrder, linkedMarketTab, MarketTab, separatePages } from '../marketTabs.ts';
+import { linkedMarketTab, MarketTab, separatePages } from '../marketTabs.ts';
 
-const panels = Object.fromEntries(Object.values(MarketTab).map(tab => [tab, {}]));
-
-test('every in-page tab that is shown opens from the URL', () => {
-    for (const { id } of inTabOrder(panels).filter(tab => !separatePages.includes(tab.id))) {
+test('every in-page tab opens from the URL', () => {
+    for (const id of Object.values(MarketTab).filter(tab => !separatePages.includes(tab))) {
         const query = new URLSearchParams({ tab: id }).toString();
         assert.equal(linkedMarketTab(new URLSearchParams(query).get('tab')), id);
     }

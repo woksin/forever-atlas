@@ -47,6 +47,14 @@ export const marketText = defineTranslations('en', {
     page: {
         title: 'Market',
         sections: 'Market sections',
+        groups: {
+            prices: 'Prices',
+            selling: 'Sell',
+            buying: 'Buy',
+            trades: 'My trades',
+            more: 'Sources and more',
+        },
+        groupSections: '{group} pages',
         tabs: {
             screener: 'Screener',
             myAuctions: 'My auctions',
@@ -139,6 +147,14 @@ export const marketText = defineTranslations('en', {
         page: {
             title: 'Marked',
             sections: 'Markedsdeler',
+            groups: {
+                prices: 'Priser',
+                selling: 'Selg',
+                buying: 'Kjøp',
+                trades: 'Mine handler',
+                more: 'Kilder og mer',
+            },
+            groupSections: 'Sider under {group}',
             tabs: {
                 screener: 'Oversikt',
                 myAuctions: 'Mine auksjoner',
