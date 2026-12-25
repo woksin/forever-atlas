@@ -20,6 +20,7 @@ import { MarketOpportunitiesLink } from './Opportunities/Lab/PriceGapLab';
 import { opportunitiesText } from './Opportunities/opportunitiesText';
 import { OpportunityScreener } from './Opportunities/Screener/OpportunityScreener';
 import { MarketSelector } from './MarketSelector';
+import { inTabOrder, linkedMarketTab, MarketTab } from './Navigation/marketTabs';
 import { UnscopedCharactersNotice } from './UnscopedCharactersNotice';
 import { FixtureChip } from './MarketChips';
 import { useSelectedMarket } from './useSelectedMarket';
@@ -59,25 +60,6 @@ import './MarketPage.css';
 const fixtureProviderId = 'fixture';
 const auctionatorScanProviderId = 'auctionator-scan';
 
-enum MarketTab {
-    Screener = 'screener',
-    MyAuctions = 'my-auctions',
-    ListingReview = 'listing-review',
-    Sell = 'sell',
-    Deals = 'deals',
-    ScanCoach = 'scan-coach',
-    Alerts = 'alerts',
-    Wanted = 'wanted',
-    Appraise = 'appraise',
-    TradeChat = 'trade-chat',
-    Portfolio = 'portfolio',
-    Sources = 'sources',
-    Index = 'index',
-    Opportunities = 'opportunities',
-}
-
-const deepLinkedTabs = [MarketTab.Sources, MarketTab.Sell, MarketTab.Deals, MarketTab.ScanCoach, MarketTab.MyAuctions, MarketTab.ListingReview, MarketTab.Wanted, MarketTab.TradeChat, MarketTab.Opportunities];
-
 const WorkspaceAuctions = ({ workspaceId }: { workspaceId?: string }) => {
     const { text } = useMarketFormat();
     const id = workspaceId ? Guid.parse(workspaceId) : undefined;
@@ -106,7 +88,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const scanCoach = useTranslation(scanCoachText);
     const [scanCadenceHours, setScanCadenceHours] = useState(24);
     const requestedTab = opportunityId ? MarketTab.Opportunities : params.get('tab');
-    const [selectedTab, setTab] = useState(() => deepLinkedTabs.find(tab => tab === requestedTab) ?? MarketTab.Screener);
+    const [selectedTab, setTab] = useState(() => linkedMarketTab(requestedTab));
     const linkedScreener = !opportunityId && requestedTab === MarketTab.Screener;
     const linkedWanted = !opportunityId && requestedTab === MarketTab.Wanted;
     const tab = linkedScreener ? MarketTab.Screener : linkedWanted ? MarketTab.Wanted : selectedTab;
@@ -154,8 +136,8 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
 
             {workspaceId && <MarketChangeFeed key={workspaceId} workspaceId={workspaceId} marketKey={market?.key} marketLoading={isLoading} />}
 
-            <Tabs value={tab} onChange={value => selectTab(value as MarketTab)} aria-label={text.sections} pt={{ list: { className: 'market-page__tabs' } }} tabs={[
-                { id: MarketTab.Screener, label: text.tabs.screener, content:
+            <Tabs value={tab} onChange={value => selectTab(value as MarketTab)} aria-label={text.sections} pt={{ list: { className: 'market-page__tabs' } }} tabs={inTabOrder({
+                [MarketTab.Screener]: { label: text.tabs.screener, content:
                     tab === MarketTab.Screener && (
                         <>
                             {isFailed && <div role='alert'><Message severity='error' text={text.marketsFailed} live={false} /></div>}
@@ -184,23 +166,23 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                             )}
                         </>
                     ) },
-                { id: MarketTab.MyAuctions, label: text.tabs.myAuctions, content:
+                [MarketTab.MyAuctions]: { label: text.tabs.myAuctions, content:
                     tab === MarketTab.MyAuctions && <WorkspaceAuctions workspaceId={workspaceId} /> },
-                { id: MarketTab.ListingReview, label: review.title, content:
+                [MarketTab.ListingReview]: { label: review.title, content:
                     tab === MarketTab.ListingReview && (workspace
                         ? <ListingReview key={workspaceId} workspaceId={workspace.id} names={reviewNames} />
                         : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceListings} />) },
-                { id: MarketTab.Sell, label: text.tabs.sell, content:
+                [MarketTab.Sell]: { label: text.tabs.sell, content:
                     tab === MarketTab.Sell && (workspace
                         ? <SellAdvisorPanel key={workspaceId} workspaceId={workspace.id} isDemo={workspace.isDemo} />
                         : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceSell} />) },
-                { id: MarketTab.Deals, label: text.tabs.deals, content:
+                [MarketTab.Deals]: { label: text.tabs.deals, content:
                     tab === MarketTab.Deals && (
                         market && workspace
                             ? <DealsPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />
                             : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceDeals} />
                     ) },
-                { id: MarketTab.ScanCoach, label: scanCoach.tab, content:
+                [MarketTab.ScanCoach]: { label: scanCoach.tab, content:
                     tab === MarketTab.ScanCoach && (
                         market && workspace
                             ? <ScanCoachPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key}
@@ -208,26 +190,26 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                                 marketItemNames={new Map(marks.map(item => [item.itemId, item.itemName]))} />
                             : <EmptyState reason='noImport' section='market' message={scanCoach.selectScope} />
                     ) },
-                { id: MarketTab.Alerts, label: text.tabs.alerts, content:
+                [MarketTab.Alerts]: { label: text.tabs.alerts, content:
                     tab === MarketTab.Alerts && (
                         market && workspaceId
                             ? <AlertInbox key={`${workspaceId}:${market.key}`} workspaceId={workspaceId} marketKey={market.key} />
                             : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceAlerts} />
                     ) },
-                { id: MarketTab.Wanted, label: wanted.title, content:
+                [MarketTab.Wanted]: { label: wanted.title, content:
                     tab === MarketTab.Wanted && <div className='market-page__stack'>
                         <WorkspaceWantedPanel workspace={workspace} />
                         {workspace && !workspace.isDemo && <ShoppingListImportPanel key={workspaceId} workspaceId={workspace.id} markets={markets} />}
                     </div> },
-                { id: MarketTab.Appraise, label: appraisal.title, content:
+                [MarketTab.Appraise]: { label: appraisal.title, content:
                     tab === MarketTab.Appraise && (market && workspace
                         ? <AppraisalPanel key={`${workspaceId}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} isDemo={workspace.isDemo} />
                         : <EmptyState reason='noImport' section='market' message={appraisal.selectScope} />) },
-                { id: MarketTab.TradeChat, label: tradeChat.title, content:
+                [MarketTab.TradeChat]: { label: tradeChat.title, content:
                     tab === MarketTab.TradeChat && (workspace && !workspace.isDemo
                         ? <TradeChatPanel key={workspaceId} workspaceId={workspace.id} />
                         : <EmptyState reason='noImport' section='market' message={tradeChat.selectWorkspace} />) },
-                { id: MarketTab.Portfolio, label: text.tabs.portfolio, content:
+                [MarketTab.Portfolio]: { label: text.tabs.portfolio, content:
                     tab === MarketTab.Portfolio && (
                         <div className='market-page__group'>
                             {!market || !workspaceId
@@ -247,7 +229,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                             {workspace && <TradePerformancePanel key={workspace.id.toString()} workspaceId={workspace.id} isDemo={workspace.isDemo} />}
                         </div>
                     ) },
-                { id: MarketTab.Sources, label: text.tabs.sources, content:
+                [MarketTab.Sources]: { label: text.tabs.sources, content:
                     tab === MarketTab.Sources && (
                         <div className='market-page__group'>
                             <section aria-labelledby='source-coverage-title'>
@@ -278,13 +260,13 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                             </section>
                         </div>
                     ) },
-                { id: MarketTab.Index, label: text.tabs.index, content: null },
-                { id: MarketTab.Opportunities, label: opportunity.title, content:
+                [MarketTab.Index]: { label: text.tabs.index, content: null },
+                [MarketTab.Opportunities]: { label: opportunity.title, content:
                     tab === MarketTab.Opportunities && (market && workspace
                         ? <OpportunityScreener key={`${workspace.id}:${market.key}:${opportunityId ?? ''}:${params.get('v') ?? ''}`}
                             workspaceId={workspace.id} marketKey={market.key} candidateId={opportunityId} expectedVersion={params.get('v') ?? undefined} />
                         : <EmptyState reason='noImport' section='market' message={opportunity.selectScope} />) },
-            ]} />
+            })} />
         </section>
     );
 };
