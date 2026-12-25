@@ -27,6 +27,7 @@ import { SetGoldGoal } from './Setting/Setting';
 import '../Goals.css';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
+import { FormAction, FormRow } from '../../Design/FormRow';
 
 const statusKeys: Record<GoldGoalStatus, 'unknown' | 'reached' | 'overdue' | 'noPace' | 'onTrack' | 'behind' | 'projected'> = {
     [GoldGoalStatus.unknown]: 'unknown',
@@ -74,8 +75,8 @@ const copperToGoldText = (copper: number): string => {
 const DeadlineField = ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => {
     const id = useId();
     return (
-        <div className='goals-field goals-field--compact'>
-            <label htmlFor={id} className='goals-field__label'>{label}</label>
+        <div className='labeled-field'>
+            <label htmlFor={id}>{label}</label>
             <input id={id} type='date' value={value} onChange={event => onChange(event.target.value)} />
         </div>
     );
@@ -88,19 +89,19 @@ interface DaysFieldProps {
     onChange: (value: string) => void;
     min: number;
     max: number;
-    width: number;
 }
 
 /** A whole number within a range, held as the draft's text: empty while unanswered. */
-const WholeNumberField = ({ label, help, value, onChange, min, max, width }: DaysFieldProps) => {
+const WholeNumberField = ({ label, help, value, onChange, min, max }: DaysFieldProps) => {
     const id = useId();
     const parsed = Number(value);
     const outOfRange = value.trim() !== '' && !(Number.isInteger(parsed) && parsed >= min && parsed <= max);
     return (
-        <div className='goals-field goals-field--compact' style={{ inlineSize: width }}>
-            <label htmlFor={id} className='goals-field__label'>{label}</label>
-            <NumberInput id={id} maximumFractionDigits={20} useGrouping={false} description={help} invalid={outOfRange}
+        <div className='labeled-field'>
+            <label htmlFor={id}>{label}</label>
+            <NumberInput id={id} maximumFractionDigits={20} useGrouping={false} aria-describedby={`${id}-help`} invalid={outOfRange}
                 value={value.trim() === '' || Number.isNaN(parsed) ? null : parsed} onChange={next => onChange(next === null ? '' : String(next))} />
+            <small id={`${id}-help`} className='labeled-field__help'>{help}</small>
         </div>
     );
 };
@@ -306,17 +307,17 @@ export const GoldGoalsPanel = withViewModel<GoldGoalsPanelViewModel, GoldGoalsPa
     const form = (
         <>
             {!formOnly && <h3 className='goals-h3'>{draft.goalId ? text.editTitle : text.setTitle}</h3>}
-            <div className='goals-form'>
+            <FormRow>
                 <LabeledTextInput autoFocus={formOnly} label={text.goalName} value={draft.name} onChange={name => change({ name })} className='goals-field--name' maxLength={80} />
                 <LabeledTextInput label={text.target} value={draft.target} onChange={target => change({ target })} invalid={!!draft.target && (targetCopper === undefined || targetCopper <= 0)} help={text.targetHelp} width='170px' />
                 <LabeledDropdown width='180px' label={text.countsGoldOf} value={draft.characterId} onChange={characterId => change({ characterId })} className='gold-goals__character'
                     options={[{ value: '', label: text.allCharacters }, ...characters.options.map(option => ({ value: option.id, label: option.name }))]} />
                 <DeadlineField label={text.deadlineOptional} value={draft.deadline} onChange={deadline => change({ deadline })} />
-                <WholeNumberField label={text.paceWindow} help={text.paceWindowHelp} value={draft.paceWindowDays} onChange={paceWindowDays => change({ paceWindowDays })} min={1} max={90} width={170} />
-                <WholeNumberField label={text.dailyMinutes} help={text.dailyMinutesHelp} value={draft.dailyMinutes} onChange={dailyMinutes => change({ dailyMinutes })} min={1} max={1440} width={230} />
-                <Button type='button' variant='solid' disabled={runner.busy || !valid} onClick={save}>{draft.goalId ? text.saveChanges : text.setGoal}</Button>
-                {draft.goalId && <Button type='button' variant='ghost' disabled={runner.busy} onClick={() => setDraft(emptyDraft)}>{text.cancel}</Button>}
-            </div>
+                <WholeNumberField label={text.paceWindow} help={text.paceWindowHelp} value={draft.paceWindowDays} onChange={paceWindowDays => change({ paceWindowDays })} min={1} max={90} />
+                <WholeNumberField label={text.dailyMinutes} help={text.dailyMinutesHelp} value={draft.dailyMinutes} onChange={dailyMinutes => change({ dailyMinutes })} min={1} max={1440} />
+                <FormAction><Button type='button' variant='solid' disabled={runner.busy || !valid} onClick={save}>{draft.goalId ? text.saveChanges : text.setGoal}</Button></FormAction>
+                {draft.goalId && <FormAction><Button type='button' variant='ghost' disabled={runner.busy} onClick={() => setDraft(emptyDraft)}>{text.cancel}</Button></FormAction>}
+            </FormRow>
             {runner.error && <Message severity='error' text={runner.error} />}
         </>
     );

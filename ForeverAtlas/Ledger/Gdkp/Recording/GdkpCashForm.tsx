@@ -8,6 +8,7 @@ import { Button } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { CashDirection } from '../../CashDirection';
+import { FormAction, FormRow } from '../../../Design/FormRow';
 import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { gdkpText } from '../gdkpText';
@@ -54,20 +55,22 @@ export const GdkpCashForm = withViewModel<GdkpCashFormViewModel, GdkpCashFormPro
 
     return (
         <form aria-label={entry ? text.editTitle : text.add} onSubmit={submit} className='ledger-form'>
-            <LabeledTextInput autoFocus={!!entry} label={text.raid} value={form.raid} onChange={value => { form.raid = value; }} required maxLength={120} />
-            <div className='labeled-field'>
-                <label htmlFor={dateId}>{text.date}<span className='labeled-field__required' aria-hidden='true'> *</span></label>
-                <input id={dateId} type='date' value={form.raidDate} onChange={event => { form.raidDate = event.target.value; }} required />
-            </div>
-            <CharacterPicker characters={characters} value={form.characterId} change={value => { form.characterId = value; }} />
-            <LabeledDropdown width='170px' label={text.direction} value={String(form.direction)} onChange={next => { form.direction = Number(next) as CashDirection; }} options={[
-                { value: String(CashDirection.income), label: text.received },
-                { value: String(CashDirection.expense), label: text.paid },
-            ]} />
-            <LabeledTextInput required label={text.amount} value={form.gold} onChange={value => { form.gold = value; }} invalid={!!form.gold && !form.hasValidAmount}
-                help={text.amountHint} inputMode='decimal' />
-            <Button type='submit' variant='solid' disabled={!form.isValid || form.feedback.busy}>{entry ? text.save : text.add}</Button>
-            {close && <Button variant='ghost' disabled={form.feedback.busy} onClick={close}>{text.cancel}</Button>}
+            <FormRow>
+                <LabeledTextInput autoFocus={!!entry} label={text.raid} value={form.raid} onChange={value => { form.raid = value; }} required maxLength={120} />
+                <div className='labeled-field'>
+                    <label htmlFor={dateId}>{text.date}<span className='labeled-field__required' aria-hidden='true'> *</span></label>
+                    <input id={dateId} type='date' value={form.raidDate} onChange={event => { form.raidDate = event.target.value; }} required />
+                </div>
+                <CharacterPicker characters={characters} value={form.characterId} change={value => { form.characterId = value; }} />
+                <LabeledDropdown width='170px' label={text.direction} value={String(form.direction)} onChange={next => { form.direction = Number(next) as CashDirection; }} options={[
+                    { value: String(CashDirection.income), label: text.received },
+                    { value: String(CashDirection.expense), label: text.paid },
+                ]} />
+                <LabeledTextInput required label={text.amount} value={form.gold} onChange={value => { form.gold = value; }} invalid={!!form.gold && !form.hasValidAmount}
+                    help={text.amountHint} inputMode='decimal' />
+                <FormAction><Button type='submit' variant='solid' disabled={!form.isValid || form.feedback.busy}>{entry ? text.save : text.add}</Button></FormAction>
+                {close && <FormAction><Button variant='ghost' disabled={form.feedback.busy} onClick={close}>{text.cancel}</Button></FormAction>}
+            </FormRow>
             {error && <Message severity='error' text={error} className='ledger-form__wide' />}
             {form.saved && <p role='status' className='ledger-body-small ledger-form__wide'>{text.saved}</p>}
         </form>
