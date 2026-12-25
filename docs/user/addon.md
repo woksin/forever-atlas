@@ -12,7 +12,7 @@ Extract `ForeverAtlas/` into `Interface/AddOns` so that `Interface/AddOns/Foreve
 
 | Command | Action |
 | --- | --- |
-| `/fatlas` | Open Today. Drag the title bar to move the window |
+| `/fatlas` | Open Now. Drag the title bar to move the window |
 | `/fatlas status` | Schema, generation, collection coverage and age for the current character |
 | `/fatlas session` | Start, pause, resume or end a manual farm session; add costs and notes |
 | `/fatlas export` | Prepare an export and show instructions; does not reload or sync |

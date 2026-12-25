@@ -8,7 +8,7 @@ ns.L.slashCommands = {
     cacheRequired = "Krever lagret eksport", cacheOptional = "Krever ikke lagret eksport",
     suggest = "Ukjent Atlas-kommando. Mente du %s? Bruk %s for å se alle kommandoene.",
     unknown = "Ukjent Atlas-kommando. Bruk %s for å se alle kommandoene.",
-    open = "Åpne I dag-vinduet.", help = "Vis tilgjengelige kommandoer.",
+    open = "Åpne Nå-siden.", help = "Vis tilgjengelige kommandoer.",
     status = "Vis status for lokal eksport og innsamling.", stale = "Vis manglende eller gamle observasjoner og hvordan de kan oppdateres.",
     cost = "Vis målt ressursbruk for dette tillegget.", due = "Vis kommende lagrede agendafrister for deg eller en navngitt figur.",
     panel = "Vis eller skjul det kompakte panelet for agenda og innkjøp.",
@@ -186,6 +186,9 @@ ns.L.opportunityChecklist = {
 
 ns.L.noAdviceReason = "%s — %s."
 ns.L.tabs = { now = "Nå", inventory = "Vesker", goals = "Mål", session = "Økt", more = "Mer" }
+ns.L.today, ns.L.agenda, ns.L.shopping, ns.L.raidPrep, ns.L.sell = "I dag", "Agenda", "Handleliste", "Raidforberedelser", "Selg"
+ns.L.characters, ns.L.professions, ns.L.timers = "Karakterer", "Yrker", "Tidtakere"
+ns.L.guide, ns.L.settings, ns.L.hub, ns.L.route = "Guide / handleliste", "Innstillinger", "Atlas-oversikt", "Rute"
 ns.L.moreBack = "< Tilbake til Mer"
 ns.L.now = {
     due = "Neste frist: %s", mail = "Post utløper: %s", mailSeen = "%s (innboks sett %s)", goal = "Neste steg mot mål: %s",

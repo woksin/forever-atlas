@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- 0.2.29 replaces the window's sixteen tabs with Now, Bags, Goals, Session and More (B-650). Now shows up to five lines from cached data; every other page is a row under More, and slash commands and launchers open the same pages as before. Forever client unverified.
+- 0.2.29 replaces the window's sixteen tabs with Now, Bags, Goals, Session and More (B-650). Now shows up to five lines from cached data; every other page is a row under More, and `/fatlas` opens Now, and the other commands and launchers open the same pages as before. The page names are translated to Norwegian. Forever client unverified.
 
 - 0.2.28 adds **AddOns → Atlas** with account-wide observer, login, minimap launcher and tooltip settings in English and Norwegian Bokmål (B-548). Reset restores the defaults for the controls shown and leaves character overrides alone. Forever client unverified.
 

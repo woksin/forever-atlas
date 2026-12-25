@@ -7,7 +7,7 @@ ns.L = {
         cacheRequired = "Cached export required", cacheOptional = "No cached export required",
         suggest = "Unknown Atlas command. Did you mean %s? Use %s to list all commands.",
         unknown = "Unknown Atlas command. Use %s to list all commands.",
-        open = "Open the Today window.", help = "List the available commands.",
+        open = "Open the Now page.", help = "List the available commands.",
         status = "Show local export and collection status.", stale = "Show missing or old observations and how to refresh them.",
         cost = "Report this addon's measured resource use.", due = "Show upcoming cached Agenda dates for you or a named alt.",
         panel = "Show or hide the compact Agenda and Shopping panel.",
