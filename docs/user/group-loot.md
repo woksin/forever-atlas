@@ -73,6 +73,8 @@ Choose an item to open it on the board below. It is added to your drop list once
 2. Enter an item ID, or paste an in-game or Wowhead item link.
 3. Read the table: BiS rank, horizon, upgrade size, what is equipped, higher-ranked items for that slot, recent wins (4 weeks) and attendance weeks.
 
+**Not on list** means the member shared a target list and the item is not on it. **Rank unknown** means the item has no rank on the list, or the member did not share one.
+
 A profile past its "valid until" date is shown as expired and is not ranked. A file without a date is treated as valid for 14 days and marked "assumed". **Forget profile** removes it from your device. An imported profile is also removed once it is more than 30 days past its "valid until" date.
 
 ### Work through several drops
