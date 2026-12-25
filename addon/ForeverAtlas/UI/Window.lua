@@ -4,9 +4,7 @@ local width, height = 616, 490
 local window, scroll, inner, header
 local buttons, rows = {}, {}
 local selected, used, top = "today", 0, 0
-local tabs = { "today", "agenda", "shopping", "raidPrep", "sell", "characters", "inventory", "professions", "timers", "session", "guide", "settings", "hub", "route", "goals", "craftQueue" }
-local tabsPerRow = 5
-local contentTop = -70 - math.ceil(#tabs / tabsPerRow) * 28
+local contentTop = -98
 local colors = {
     title = { 0.89, 0.72, 0.43 }, text = { 0.91, 0.94, 0.97 }, secondary = { 0.69, 0.76, 0.83 },
     status = { 0.47, 0.82, 0.72 }, satisfied = { 0.51, 0.87, 0.54 },
@@ -170,9 +168,9 @@ local function build()
     header:SetPoint("BOTTOMLEFT", 17, 12)
     local close = ns.Button(banner, 24, 24, "×", function() window:Hide() end)
     close:SetPoint("TOPRIGHT", -9, -8)
-    for i, tab in ipairs(tabs) do
-        local button = ns.Button(window, 114, 24, L[tab], function() ns.Open(tab) end)
-        button:SetPoint("TOPLEFT", 13 + (i - 1) % tabsPerRow * 119, -66 - math.floor((i - 1) / tabsPerRow) * 28)
+    for i, tab in ipairs(ns.tabs) do
+        local button = ns.Button(window, 114, 24, L.tabs[tab], function() ns.Open(tab) end)
+        button:SetPoint("TOPLEFT", 13 + (i - 1) * 119, -66)
         buttons[tab] = button
     end
     scroll = CreateFrame("ScrollFrame", nil, window)
@@ -198,12 +196,14 @@ end
 
 local adviceElapsed = 0
 local adviceReaders = { agenda = ns.CachedAgenda, shopping = function() return ns.ShoppingCachesCurrent() end, raidPrep = ns.CachedRaidPrep,
-    sell = function() return ns.SellCachesCurrent() end, route = ns.CachedRoute, goals = ns.CachedGoals, craftQueue = ns.CachedCraftQueue }
+    sell = function() return ns.SellCachesCurrent() end, route = ns.CachedRoute, goals = ns.CachedGoals, craftQueue = ns.CachedCraftQueue,
+    now = function() return ns.NowUnchanged() end }
 local function checkVisibleAdvice(self, elapsed)
     adviceElapsed = adviceElapsed + elapsed
     if adviceElapsed < (selected == "hub" and 5 or 1) then return end
     adviceElapsed = 0
-    if selected == "hub" or selected == "session" then ns.RefreshUI(); return end
+    -- Now shows ages, so it is redrawn outside combat even when nothing else changed.
+    if selected == "hub" or selected == "session" or (selected == "now" and not ns.InCombat()) then ns.RefreshUI(); return end
     local read = adviceReaders[selected] or ns.TodayAdvice
     if read() then return end
     if ns.InCombat() then self:Hide() else ns.RefreshUI() end
@@ -217,6 +217,7 @@ function ns.RefreshUI(resetScroll)
     header:SetText((ns.character and ns.CharacterLabel(ns.characterKey) or L.noCharacter) .. "   |   " .. ns.db.gameBuild)
     used, top = 0, 0
     local draw = ns.Panels[selected]
+    if selected ~= "more" and ns.TabFor(selected) == "more" then view.Action(L.moreBack, function() ns.Open("more") end) end
     local watchAdvice = draw and draw(view) == true
     window:SetScript("OnUpdate", watchAdvice and checkVisibleAdvice or nil)
     for i = used + 1, #rows do rows[i]:Hide() end
@@ -233,7 +234,7 @@ function ns.Open(tab)
         scroll:SetVerticalScroll(0)
     end
     for key, button in pairs(buttons) do
-        if selected == key then button.face:SetColorTexture(0.31, 0.24, 0.14, 1)
+        if ns.TabFor(selected) == key then button.face:SetColorTexture(0.31, 0.24, 0.14, 1)
         else button.face:SetColorTexture(0.16, 0.19, 0.22, 1) end
     end
     window:Show()

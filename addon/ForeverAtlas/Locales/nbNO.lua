@@ -185,6 +185,15 @@ ns.L.opportunityChecklist = {
 }
 
 ns.L.noAdviceReason = "%s — %s."
+ns.L.tabs = { now = "Nå", inventory = "Vesker", goals = "Mål", session = "Økt", more = "Mer" }
+ns.L.moreBack = "< Tilbake til Mer"
+ns.L.now = {
+    due = "Neste frist: %s", mail = "Post utløper: %s", mailSeen = "%s (innboks sett %s)", goal = "Neste steg mot mål: %s",
+    route = "Rute, første stopp: %s", advice = "Råd laget %s", unknown = "ukjent", nothing = "ingen oppført",
+    oldCache = "ukjent (lagret eksport er gammel)",
+    oldAdvice = "Rådene er gamle (laget %s): eksporter nye råd i appen, og skriv /reload.",
+    noAdvice = "%s: eksporter nye råd i appen, og skriv /reload.",
+}
 ns.L.adviceReasons = {
     invalidScope = "Ugyldig omfang for rådene", invalidTimestamps = "Ugyldige tidspunkter i rådene", unsupportedSchema = "Rådene bruker et skjema som ikke støttes",
     invalidContent = "Ugyldig innhold i rådene", none = "Ingen råd fra følgeappen", duplicateStep = "Gjentatt guidetrinn",

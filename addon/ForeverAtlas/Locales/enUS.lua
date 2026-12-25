@@ -475,6 +475,15 @@ ns.L = {
         up = "Up", down = "Down", footer = "LOCAL SNAPSHOTS  /  CACHE IS NOT LIVE  /  /fatlas export",
         afterCombat = "Open Forever Atlas after combat.", unavailable = "The Forever Atlas window is unavailable.",
     },
+    tabs = { now = "Now", inventory = "Bags", goals = "Goals", session = "Session", more = "More" },
+    moreBack = "< Back to More",
+    now = {
+        due = "Next due: %s", mail = "Mail expires: %s", mailSeen = "%s (inbox seen %s)", goal = "Next goal step: %s",
+        route = "Route, first stop: %s", advice = "Advice made %s", unknown = "unknown", nothing = "none listed",
+        oldCache = "unknown (cached export is old)",
+        oldAdvice = "Advice is old (made %s): export new advice in the app, then type /reload.",
+        noAdvice = "%s: export new advice in the app, then type /reload.",
+    },
     chat = {
         noExport = "No observed characters or export time unavailable.", writtenOnLogout = "data is written on logout or /reload",
         selectImport = "Select ForeverAtlas.lua in the companion's manual import. No data has been sent.",

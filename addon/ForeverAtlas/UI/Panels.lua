@@ -78,6 +78,26 @@ local function recommendations(view, advice)
     end
 end
 
+local drawnNow = {}
+function panels.now(view)
+    drawnNow = ns.NowLines()
+    for _, line in ipairs(drawnNow) do view.Text(line.text) end
+    return true
+end
+
+function ns.NowUnchanged()
+    for i, line in ipairs(ns.NowLines()) do
+        if not drawnNow[i] or drawnNow[i].mark ~= line.mark then return false end
+    end
+    return true
+end
+
+function panels.more(view)
+    for _, page in ipairs(ns.morePages) do
+        view.Action(L[page], function() ns.Open(page) end)
+    end
+end
+
 function panels.today(view)
     local advice, reason = ns.TodayAdvice()
     local text = L.commandCenter
@@ -130,14 +150,6 @@ function panels.agenda(view)
     return true
 end
 
-local function goalApplies(owners, characterId)
-    if #owners == 0 then return true end
-    for _, owner in ipairs(owners) do
-        if owner.characterId == characterId then return true end
-    end
-    return false
-end
-
 local function goalValue(measure, value, isShortfall)
     if value == nil then return L.goalUnknown end
     if measure == "Gold" then return string.format(L.goalCopper, value) end
@@ -178,7 +190,7 @@ function panels.goals(view)
     view.Secondary(L.goalsCacheNotice)
     local goals = {}
     for _, goal in ipairs(cache.goals) do
-        if goalApplies(goal.owners, cache.characterId) then goals[#goals + 1] = goal end
+        if ns.GoalApplies(goal.owners, cache.characterId) then goals[#goals + 1] = goal end
     end
     if #goals == 0 then view.Text(L.goalsEmpty) end
     local first, last = page(view, "goals", #goals, 6)
