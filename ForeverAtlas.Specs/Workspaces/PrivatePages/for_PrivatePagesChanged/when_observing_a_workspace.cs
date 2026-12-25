@@ -6,6 +6,7 @@ using ForeverAtlas.Groups.LootRules.Listing;
 using ForeverAtlas.Groups.Members;
 using ForeverAtlas.Groups.Splits;
 using ForeverAtlas.Groups.Splits.Rules;
+using ForeverAtlas.Groups.SupplyDrives.Listing;
 using ForeverAtlas.Specs.Groups.Council.for_ImportCouncilProfile;
 using ForeverAtlas.Specs.Infrastructure;
 using ForeverAtlas.Workspaces;
@@ -31,8 +32,9 @@ public class when_observing_a_workspace : Specification
         models.SetRows(split);
         models.SetRows(split with { Instance = "Another instance" });
         models.SetRows(new LootRulesBook(workspace, [], []));
+        models.SetRows(new SupplyDriveBook(workspace, []));
 
-        tokens.Count.ShouldEqual(5);
+        tokens.Count.ShouldEqual(6);
         tokens.Distinct().Count().ShouldEqual(tokens.Count);
     }
 
@@ -47,6 +49,7 @@ public class when_observing_a_workspace : Specification
         models.SetRows(new RunRosterBook(workspace, []));
         models.SetRows(split);
         models.SetRows(new LootRulesBook(workspace, [], []));
+        models.SetRows(new SupplyDriveBook(workspace, []));
         var tokens = new List<Guid>();
         using var subscription = Observe(workspace, models, tokens);
         tokens.Clear();
@@ -55,6 +58,7 @@ public class when_observing_a_workspace : Specification
         models.SetRows(new RunRosterBook(workspace, []), new RunRosterBook(other, []));
         models.SetRows(SplitFor(other), split with { Seats = [new(1)] });
         models.SetRows(new LootRulesBook(workspace, [], []), new LootRulesBook(other, [], []));
+        models.SetRows(new SupplyDriveBook(workspace, []), new SupplyDriveBook(other, []));
 
         tokens.ShouldBeEmpty();
     }
