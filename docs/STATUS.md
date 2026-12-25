@@ -37,7 +37,7 @@ CI does not verify, so the notes below mark as unverified:
 
 ## Five tabs in Market (B-649, #394)
 
-Market's fifteen tabs are grouped into Prices, Sell, Buy, My trades and Sources and more, with a second row for the pages of a group; My trades has none. The price index and Higher or lower show the same two rows. The `?tab=` values and routes are unchanged. The chosen tab is now in the address, so Back returns to the previous one. A group opens the page last open in it until the app is reloaded. No C#, events, queries or new packages. The grouping and addresses have Node specs; type check and lint of the touched files pass. **Browser unverified**: layout at phone and desktop widths, keyboard use and focus across the separate pages have not been checked.
+Market's fifteen tabs are grouped into Prices, Sell, Buy, My trades and Sources and more, with a second row for the pages of a group; My trades has none. The price index and Higher or lower show the same two rows. The `?tab=` values and routes are unchanged. The chosen tab is now in the address, so Back returns to the previous one. A group opens the page last open in it until the app is reloaded. No C#, events, queries or new packages. The grouping and addresses have Node specs; type check and lint of the touched files pass. Checked in a browser in English and Norwegian at desktop and phone widths, including old links, Back and keyboard use.
 
 ## Send advice to the game with one command (B-646, #390)
 

@@ -632,7 +632,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-646 | [P1, M] Send advice to the game with one command — **Implemented (R10-01, #390)**. `Connector play <name>` writes goals, targets, tooltip prices, farm pace and level splits for one character; `playCharacter` does it during sync, off by default. No new endpoint, event or addon format. A live game client is unverified. | M7 | §11.11 | |
 | B-647 | [P3, S] Raid night bingo — **Implemented (#389)**. Groups → Bingo gives each player a card from 48 harmless situations and their own lines, with ticks and completed lines. The same word, name and list give the same card. Everything stays in the browser; nothing is sent. Checked in a browser in English and Norwegian at desktop and phone widths. | M7 | §11.11 | B-633 |
 | B-648 | [P3, S] Small fixes — **Implemented (#392)**. Market tab links, two form rows, the Seven days heading, one-row menus on phones, mail in transit below holdings, the demo Silk Cloth name and the empty split button. Checked in a browser in English and Norwegian at desktop and phone widths. | M7 | §11.2 | |
-| B-649 | [P2, S] Five tabs in Market — **Implemented (#394)**. The fifteen Market tabs are grouped into Prices, Sell, Buy, My trades and Sources and more, with a second row per group. Old links keep working. Not yet checked in a browser. | M7 | §11.2 | |
+| B-649 | [P2, S] Five tabs in Market — **Implemented (#394)**. The fifteen Market tabs are grouped into Prices, Sell, Buy, My trades and Sources and more, with a second row per group. Old links keep working. Checked in a browser in English and Norwegian at desktop and phone widths, including old links, Back and keyboard use. | M7 | §11.2 | |
 
 ## Security review follow-ups (B-026)
 
