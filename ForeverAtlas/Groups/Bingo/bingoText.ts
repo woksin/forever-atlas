@@ -159,7 +159,7 @@ const norwegian: typeof english = {
     oneMore: 'Vi venter på sistemann',
     regroup: 'Gruppene stokkes om',
     buffAgain: '«Kan jeg få buffen på nytt?»',
-    lootRules: '«Hva er lootreglene?»',
+    lootRules: '«Hva er reglene for loot?»',
     grats: 'Chatten fylles med «grats»',
     thatAgain: '«Ikke den igjen»',
     wrongRoll: 'Noen ruller ved en feil',

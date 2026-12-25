@@ -40,7 +40,9 @@ public class TooltipPricesExportController(IReadModels models, TimeProvider cloc
 
         var snapshot = await AccountSnapshot.Load(workspace, models, clock);
         var character = snapshot.Characters.FirstOrDefault(row => row.Id.Value == request.CharacterId);
-        if (character is null || snapshot.IsDemo || OwnAuction.MarketOf(character) is not { } market) return UnprocessableEntity();
+        if (character is null || snapshot.IsDemo) return UnprocessableEntity();
+        if (OwnAuction.MarketOf(character) is not { } market)
+            return UnprocessableEntity(new[] { "The character's region, ruleset or faction is not known, so no auction house can be chosen." });
 
         var scope = new RecommendationScope(request.WorkspaceId, identity.AccountToken.Value, request.CharacterKey, market.Value, build.Value);
         if (!ValidScope(scope)) return UnprocessableEntity();

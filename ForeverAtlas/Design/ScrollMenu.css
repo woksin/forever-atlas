@@ -17,4 +17,10 @@
         flex-shrink: 0;
         white-space: nowrap;
     }
+
+    /* The root font size is 14px, so touch targets are set in px. */
+    .atlas-scroll-menu :is(a, [role='tab']) {
+        min-block-size: 44px;
+        align-content: center;
+    }
 }
