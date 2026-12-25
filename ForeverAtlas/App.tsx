@@ -37,6 +37,7 @@ import { EvidenceAgeProvider } from './Settings/Evidence/EvidenceAgeProvider';
 import { MarketPage } from './Market/MarketPage';
 import { MarketItemPage } from './Market/MarketItemPage';
 import { MarketIndexPage } from './Market/MarketIndexPage';
+import { PriceGamePage } from './Market/PriceGame/PriceGamePage';
 import { PriceGapLab, priceGapLabPath } from './Market/Opportunities/Lab/PriceGapLab';
 import { FarmingPage } from './Farming/FarmingPage';
 import { PlaceNotesPage } from './Farming/Places/Listing/PlaceNotesPage';
@@ -97,6 +98,7 @@ function App() {
                         <Route path='/market' element={<MarketPage />} />
                         <Route path='/market/items/:itemId' element={<MarketItemPage />} />
                         <Route path='/market/index' element={<MarketIndexPage />} />
+                        <Route path='/market/higher-or-lower' element={<PriceGamePage />} />
                         <Route path={priceGapLabPath} element={<PriceGapLab />} />
                         <Route path='/market/opportunities/:opportunityId' element={<OpportunityEvidenceRoute />} />
                         <Route path='/content' element={<ContentPage />} />

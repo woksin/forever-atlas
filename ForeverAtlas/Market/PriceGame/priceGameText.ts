@@ -1,0 +1,50 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const priceGameText = defineTranslations('en', {
+    title: 'Higher or lower',
+    back: 'Back to market',
+    intro: 'Guess which of two items from your scans had the higher asking price. Ten rounds.',
+    caveat: 'These are prices seen at your last scan, not advice about buying or selling.',
+    selectWorkspace: 'Select a workspace to play with prices from your own scans.',
+    noMarket: 'There are no prices for a market yet. Import a scan to play.',
+    tooFew: 'The game needs at least {minimum} items from your own recent scans, with prices far enough apart for {rounds} rounds. You have {count} usable items. Old, undated, unnamed and example prices are left out.',
+    howToImport: 'How to import a scan',
+    start: 'Start',
+    round: 'Round {round} of {rounds}',
+    question: 'Which had the higher price?',
+    streak: 'Current streak: {streak}. Best streak: {best}.',
+    right: 'Right. {higher} was higher: {higherPrice}. {lower} was {lowerPrice}.',
+    wrong: 'Not this time. {higher} was higher: {higherPrice}. {lower} was {lowerPrice}.',
+    higher: 'Higher price',
+    chosen: 'Your choice',
+    next: 'Next',
+    seeScore: 'See score',
+    score: 'You got {score} of {rounds}.',
+    again: 'Play again',
+}, {
+    nb: {
+        title: 'Høyere eller lavere',
+        back: 'Tilbake til markedet',
+        intro: 'Gjett hvilken av to gjenstander fra skanningene dine som hadde høyest salgspris. Ti runder.',
+        caveat: 'Dette er priser fra den siste skanningen din, ikke råd om kjøp eller salg.',
+        selectWorkspace: 'Velg et arbeidsområde for å spille med priser fra dine egne skanninger.',
+        noMarket: 'Det finnes ingen priser for et marked ennå. Importer en skanning for å spille.',
+        tooFew: 'Spillet trenger minst {minimum} gjenstander fra dine egne nylige skanninger, med priser som er ulike nok til {rounds} runder. Du har {count} gjenstander som kan brukes. Gamle og udaterte priser, eksempelpriser og gjenstander uten navn er ikke med.',
+        howToImport: 'Slik importerer du en skanning',
+        start: 'Start',
+        round: 'Runde {round} av {rounds}',
+        question: 'Hvilken hadde høyest pris?',
+        streak: 'Rekke nå: {streak}. Beste rekke: {best}.',
+        right: 'Riktig. {higher} var dyrest: {higherPrice}. {lower} kostet {lowerPrice}.',
+        wrong: 'Ikke denne gangen. {higher} var dyrest: {higherPrice}. {lower} kostet {lowerPrice}.',
+        higher: 'Høyest pris',
+        chosen: 'Ditt valg',
+        next: 'Neste',
+        seeScore: 'Se resultatet',
+        score: 'Du fikk {score} av {rounds}.',
+        again: 'Spill igjen',
+    },
+});
