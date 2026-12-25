@@ -61,7 +61,7 @@ export const LootNightSummaryPanel = (props: { workspaceId: Guid; awards: LootDe
     const text = useTranslation(nightSummaryText);
     const [open, setOpen] = useState(false);
     if (props.awards.length === 0) return null;
-    return <Surface className='agenda-panel'>
+    return <Surface className='agenda-panel loot-night-summary'>
         <details className='agenda-details' open={open} onToggle={event => setOpen(event.currentTarget.open)}>
             <summary>{text.title}</summary>
             {open && <div className='agenda-stack'><NightSummary {...props} /></div>}
