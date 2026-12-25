@@ -33,6 +33,7 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/groups/council', label: 'council', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/groups/splits', label: 'splits', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/groups/members', label: 'groupMembers', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
+    { path: '/groups/bingo', label: 'bingo', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/alerts', label: 'alerts', group: NavGroup.Play, icon: MdNotifications },
     { path: '/recap', label: 'recap', group: NavGroup.Play, icon: MdArticle },
     { path: '/market', label: 'market', group: NavGroup.Economy, icon: MdShowChart, shortcutKey: 'm' },

@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Loot rules**, and the links at the top of the page lead to **Loot council**, **Group splits** and **Group members**. The pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Loot rules**, and the links at the top of the page lead to **Loot council**, **Group splits**, **Group members** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
 To see loot rules and the council in Norwegian Bokmål, choose **Norsk bokmål** under **Settings → Display → Language**. The pages are called **Bytteregler** and **Bytteråd**.
 
@@ -150,3 +150,16 @@ For gold runs, add seats and minutes present, the pot items and the costs. Choos
 ## Trade windows
 
 Where a matching item was seen in your bags, the split pot and the loot rules pages can show roughly how long it is still tradable to the group. It is an estimate from your last bag read, about a matching bag item and not necessarily the awarded one. No read means "unknown". Check in game.
+
+## Raid night bingo (`/groups/bingo`)
+
+A game for the evening, with no loot in it. Type **Tonight's word** and **Your name**, then choose **Make my card**. You get 24 squares about harmless things that happen in a group, and a free one in the middle. Tap a square when it happens. A full row, column or diagonal is a bingo.
+
+- The same word, name and list give the same card, also after a language change. Capitals and spaces at the ends do not matter. Friends who type the same word get their own cards from the same list, because their names differ.
+- Compare the **list code** under the inputs. The same code means the same list.
+- **Your own squares** takes one square per line, up to 60 of them with 60 characters each. They are added to the built-in ones, or replace them if you choose **Use only my own squares** (you then need at least 24). Longer lines are left out, and the page says so. **Copy my square list** gives friends your lines.
+- Changing the word, name or list starts the card with no ticks.
+- **Copy card as text** gives a text for a friend without Atlas.
+
+Word, name, ticks and your own squares stay in this browser, separately for each workspace. Atlas sends nothing, so nobody else sees your ticks. It also works without a workspace.
+
