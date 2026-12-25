@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- 0.2.29 replaces the window's sixteen tabs with Now, Bags, Goals, Session and More (B-650). Now shows up to five lines from cached data; every other page is a row under More, and slash commands and launchers open the same pages as before. Forever client unverified.
+
 - 0.2.28 adds **AddOns → Atlas** with account-wide observer, login, minimap launcher and tooltip settings in English and Norwegian Bokmål (B-548). Reset restores the defaults for the controls shown and leaves character overrides alone. Forever client unverified.
 
 - Lets each character override the addon's login notices (including the Agenda panel's timers and resets), launcher, tooltips, helpers, window scale and diagnostics (B-593). Turning character settings off restores the account defaults without deleting the overrides. Live Forever behavior is unverified.

@@ -19,6 +19,8 @@ Extract `ForeverAtlas/` into `Interface/AddOns` so that `Interface/AddOns/Foreve
 
 ## Panels
 
+The window has five tabs. **Now** shows at most five lines: the next due time, mail that expires, the next goal step, the first stop of the cached route (no route progress is tracked) and the age of the advice. Old advice, or advice for another character, is marked and not shown as current; anything Atlas does not know stays unknown. **Bags** is the inventory page, then **Goals** and **Session**. **More** lists every other page (Today, Agenda, Shopping, Raid prep, Sell, Characters, Professions, Timers, Guide, Settings, Atlas hub, Route and Craft queue); on those pages the More tab is highlighted and **< Back to More** returns to the list.
+
 Left-click the minimap launcher to open the **Atlas hub**, right-click for **Settings**. You can drag or hide the launcher. LibDataBroker and LibDBIcon are used only if already present; nothing is bundled or required.
 
 | Panel | Shows | Needs |

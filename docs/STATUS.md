@@ -55,6 +55,10 @@ The loot rules page has a closed panel that writes one raid's awards as plain te
 
 Every in-page Market tab now opens from `?tab=`. The GDKP cash and gold goal forms line their buttons up with the fields, the week view is headed **Seven days**, and mail in transit sits below the holdings tables. Below 600 px the Groups section bar and the Market and Inventory tabs stay on one row, scroll sideways and show the current item. The demo names its mailed Silk Cloth, Inventory shows observed item names in demo workspaces, and a split with nothing ticked says that it starts empty. Covered by node and backend specs where there is behaviour to check. Checked in a browser in English and Norwegian at desktop and phone widths.
 
+## Calm addon window (B-650, #395)
+
+Addon 0.2.29 draws five tabs (Now, Bags, Goals, Session, More) in one row instead of sixteen in four, and gives the space to the page. A Lua script covers the page-to-tab mapping and the Now lines (no advice, old advice, another character). Unverified in a live Forever client: the layout, label widths in both languages, scrolling, and how Now behaves in combat.
+
 ## Who wants what tonight (B-643, #384)
 
 The council page has a closed panel that lists, per item, which members' valid imported profiles ask for it, with each member's own rank, longevity and upgrade size. Unknown values stay unknown. Items are ordered by how many want them and then by name, and members by name; there is no score and no boss. Choosing an item opens it on the board without adding a second copy. Nothing is stored and no event types were added. Specs cover the query, the access boundary and the list logic. Checked in a browser in English and Norwegian at desktop and phone widths, including keyboard use, a full drop list, and profiles forgotten and imported while the panel is open.
