@@ -21,7 +21,7 @@ import { MarketOpportunitiesLink } from './Opportunities/Lab/PriceGapLab';
 import { opportunitiesText } from './Opportunities/opportunitiesText';
 import { OpportunityScreener } from './Opportunities/Screener/OpportunityScreener';
 import { MarketSelector } from './MarketSelector';
-import { inTabOrder, linkedMarketTab, MarketTab } from './Navigation/marketTabs';
+import { inTabOrder, linkedMarketTab, MarketTab, separatePages } from './Navigation/marketTabs';
 import { UnscopedCharactersNotice } from './UnscopedCharactersNotice';
 import { FixtureChip } from './MarketChips';
 import { useSelectedMarket } from './useSelectedMarket';
@@ -97,7 +97,7 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
     const linkedWanted = !opportunityId && requestedTab === MarketTab.Wanted;
     const tab = linkedScreener ? MarketTab.Screener : linkedWanted ? MarketTab.Wanted : selectedTab;
     const selectTab = (next: MarketTab) => {
-        if (next === MarketTab.Index || next === MarketTab.HigherOrLower) {
+        if (separatePages.includes(next)) {
             navigate(`/market/${next}`);
             return;
         }
