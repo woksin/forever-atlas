@@ -18,10 +18,11 @@ using Profile = ForeverAtlas.Groups.LootProfile.LootProfile;
 namespace ForeverAtlas.Groups.Council.Board;
 
 public record CouncilProfileStatus(GroupMemberId MemberId, string Label, int ProfileAgeDays, string ValidUntil, bool AssumedValidity, bool Expired);
-public record CouncilItem(int ItemId, int? Rank);
+/// <summary>NotListed is true only when the member shared a target list without the item. Otherwise a missing rank is unknown.</summary>
+public record CouncilItem(int ItemId, int? Rank, bool NotListed);
 public record CouncilWin(int ItemId, string? ItemName, int? Rank, int DaysAgo, bool Reported, bool InDecisionLog);
 public record CouncilAttendanceWeek(string StartsOn, string EndsOn, string? Evidence);
-public record CouncilCandidate(CouncilProfileStatus Status, int? Rank, GearTargetHorizon? Horizon, decimal? Delta, string? DeltaMethod,
+public record CouncilCandidate(CouncilProfileStatus Status, int? Rank, bool NotListed, GearTargetHorizon? Horizon, decimal? Delta, string? DeltaMethod,
     CouncilItem? Equipped, int? EquipmentAgeDays, CouncilItem[] ReplacedSoonBy, CouncilWin[] Wins, CouncilAttendanceWeek[]? Attendance, int PlusOne);
 public record CouncilRaid(Guid Id, DateTimeOffset LastAward);
 
@@ -104,12 +105,14 @@ internal static class CouncilBoardView
 
         var slotTargets = targets.Where(row => row.Slot == slot).ToArray();
         var equipped = equipment.FirstOrDefault(row => row.Slot == slot);
-        var current = equipped is null ? null : new CouncilItem(equipped.ItemId, slotTargets.FirstOrDefault(row => row.ItemId == equipped.ItemId)?.Rank);
+        bool NotListed(int itemId) => profile.Targets?.All(row => row.ItemId != itemId) == true;
+        var current = equipped is null ? null : new CouncilItem(equipped.ItemId, slotTargets.FirstOrDefault(row => row.ItemId == equipped.ItemId)?.Rank,
+            NotListed(equipped.ItemId));
         var delta = profile.UpgradeDeltas?.Targets.FirstOrDefault(row => row.Slot == slot && row.ItemId == item)?.Delta;
         var replacement = slotTargets.Where(row => row.ItemId != item && row.Rank < (target is null ? int.MaxValue : target.Rank))
             .OrderBy(row => row.Rank).ThenBy(row => row.ItemId);
-        return new(status, target?.Rank, target?.Horizon, delta, delta is null ? null : profile.UpgradeDeltas?.Method, current,
-            EquipmentAge(profile, today), [.. replacement.Select(row => new CouncilItem(row.ItemId, row.Rank))], Wins(profile, awards, today), Attendance(profile), counter);
+        return new(status, target?.Rank, NotListed(item), target?.Horizon, delta, delta is null ? null : profile.UpgradeDeltas?.Method, current,
+            EquipmentAge(profile, today), [.. replacement.Select(row => new CouncilItem(row.ItemId, row.Rank, false))], Wins(profile, awards, today), Attendance(profile), counter);
     }
 
     static int? EquipmentAge(Profile profile, DateOnly today) => profile.Equipped?.ObservedAt is { } at

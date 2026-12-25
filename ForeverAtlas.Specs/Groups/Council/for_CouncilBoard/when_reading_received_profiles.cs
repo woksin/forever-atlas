@@ -1,6 +1,7 @@
 using System.Text;
 using ForeverAtlas.Groups.Council;
 using ForeverAtlas.Groups.Council.Board;
+using ForeverAtlas.Groups.LootProfile;
 using ForeverAtlas.Groups.Members;
 using ForeverAtlas.Progression.Gear.Targets;
 using Profile = ForeverAtlas.Groups.LootProfile.LootProfile;
@@ -35,9 +36,27 @@ public class when_reading_received_profiles : Specification
         row.Status.ProfileAgeDays.ShouldEqual(40);
         row.Delta.ShouldEqual(0m);
         row.DeltaMethod.ShouldEqual("Raider's method");
-        row.Equipped.ShouldEqual(new CouncilItem(11, 5));
+        row.Equipped.ShouldEqual(new CouncilItem(11, 5, false));
         row.EquipmentAgeDays.ShouldEqual(7);
-        row.ReplacedSoonBy.Single().ShouldEqual(new CouncilItem(12, 1));
+        row.ReplacedSoonBy.Single().ShouldEqual(new CouncilItem(12, 1, false));
         board.Profiles.Single().MemberId.ShouldEqual(candidate);
+    }
+
+    [Fact]
+    public void should_call_an_item_not_listed_only_when_the_shared_target_list_lacks_it()
+    {
+        Candidate([new(1, 10, null, null)]).ShouldEqual((null, false, new CouncilItem(11, null, true)));
+        Candidate(null).ShouldEqual((null, false, new CouncilItem(11, null, false)));
+        Candidate([new(1, 11, null, null)]).ShouldEqual((null, true, new CouncilItem(11, null, false)));
+    }
+
+    static (int? Rank, bool NotListed, CouncilItem? Equipped) Candidate(LootProfileTarget[]? targets)
+    {
+        var now = new DateTimeOffset(2026, 12, 1, 12, 0, 0, TimeSpan.Zero);
+        var member = new GroupMemberId(Guid.NewGuid());
+        var file = Encoding.UTF8.GetString(new Profile { Targets = targets, Equipped = new(now, 0, [new(1, 11)]) }.ToJson());
+        var row = CouncilBoardView.For(10, Guid.Empty, [new(member, "Candidate", 0)],
+            [new(member, now.ToUnixTimeSeconds(), new(2026, 12, 14), false, file)], null, [1], now).Candidates.Single();
+        return (row.Rank, row.NotListed, row.Equipped);
     }
 }

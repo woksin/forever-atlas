@@ -107,7 +107,9 @@ const CandidateRow = ({ row, children }: { row: CouncilCandidate; children?: Rea
     const format = useMessageFormat();
     const { status } = row;
     const age = format.fill(text.age, { days: status.profileAgeDays });
-    const item = (entry: CouncilItem) => `#${entry.itemId} · ${entry.rank == null ? text.notListed : `#${entry.rank}`}`;
+    const rank = (entry: Pick<CouncilItem, 'rank' | 'notListed'>) =>
+        entry.notListed ? text.notListed : entry.rank == null ? text.wanted.rankUnknown : `#${entry.rank}`;
+    const item = (entry: CouncilItem) => `#${entry.itemId} · ${rank(entry)}`;
     // The candidate cell states the import age once; a cell repeats an age only when its evidence has a different one.
     const equippedAge = row.equipmentAgeDays == null || row.equipmentAgeDays === status.profileAgeDays ? undefined :
         format.fill(text.evidenceAge, { days: row.equipmentAgeDays });
@@ -115,7 +117,7 @@ const CandidateRow = ({ row, children }: { row: CouncilCandidate; children?: Rea
         row.horizon === GearTargetHorizon.stopgap ? text.stopgap : text.unknown;
     return <tr className={status.expired ? 'agenda-secondary' : undefined}>
         <th scope='row'>{status.label}<br /><small>{text.reported} · {age}{status.expired && ` · ${text.expired}`}</small></th>
-        <td>{row.rank == null ? text.notListed : `#${row.rank}`}</td>
+        <td>{rank(row)}</td>
         <td>{horizon}</td>
         <td>{row.delta == null ? text.unknown : <>{format.number(row.delta)}<br />{row.deltaMethod}</>}</td>
         <td>{row.equipped ? item(row.equipped) : text.unknown}{equippedAge && <><br /><small>{equippedAge}</small></>}</td>
