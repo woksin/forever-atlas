@@ -340,7 +340,6 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
         <QueryState isReady={overview.isReady} isPerforming={overview.isPerforming} hasData={overview.hasData} isAuthorized={overview.isAuthorized} isSuccess={overview.isSuccess}>
             {data && locations.length === 0 && <NoHoldingsYet what='are no holdings' />}
             {hasLocations && <div className='inventory-stack inventory-stack--page'>
-                <InTransitSection tab={tab} workspaceId={workspaceId} names={names} characterId={filter.characterId} search={search} />
                 {(tab === 'mail' || tab === 'auction') && (
                     <div role='alert'>
                         <Message severity='info' live={false} text={(tab === 'mail' ? text.view.mailNotice : text.view.auctionNotice) + text.view.escrowNotice} />
@@ -378,6 +377,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                 {showsRows && <RowPageControls offset={args.offset} limit={limit} count={pageData?.rows.length ?? 0}
                     total={pageData?.totalRowCount} hasNext={!!pageData && args.offset + pageData.rows.length < pageData.totalRowCount}
                     ready={page.isAuthorized && page.isSuccess && !!pageData} setOffset={setOffset} />}
+                <InTransitSection tab={tab} workspaceId={workspaceId} names={names} characterId={filter.characterId} search={search} />
                 {tab === 'explore' && <BagExplorer workspaceId={workspaceId} revision={revision} />}
                 {tab === 'vendorRun' && <VendorRunSection key={selectedCharacter?.toString()} workspaceId={workspaceId} characterId={selectedCharacter} names={names} />}
                 {tab === 'currencies' && <CurrenciesTable currencies={shownCurrencies} />}
