@@ -71,6 +71,7 @@ public class when_writing_files_for_one_character : given.a_player_with_a_runnin
         _lines.Count(line => line.EndsWith(": written.", StringComparison.Ordinal)).ShouldEqual(_files.Length - 1);
         var line = _lines.Single(line => line.StartsWith("Farm pace: not written. ", StringComparison.Ordinal));
         if (problem == "refused with a reason") line.ShouldContain("No finished farm sessions.");
+        if (problem == "not in the manifest") line.ShouldContain("manifest does not declare");
     }
 
     [Theory]
@@ -79,7 +80,7 @@ public class when_writing_files_for_one_character : given.a_player_with_a_runnin
     [InlineData("an unknown link")]
     [InlineData("an unreadable saved file")]
     [InlineData("an unknown name")]
-    [InlineData("a number that does not exist")]
+    [InlineData("a code that does not exist")]
     public async Task should_ask_for_no_export_with(string problem)
     {
         if (problem == "an unreadable saved file") Save($"{Aster} }}");
@@ -92,27 +93,30 @@ public class when_writing_files_for_one_character : given.a_player_with_a_runnin
             _ => Task.FromResult(false)
         };
 
-        (await Play(problem switch { "an unknown name" => "Orla", "a number that does not exist" => "Aster#2", _ => "Aster" })).ShouldBeFalse();
+        (await Play(problem switch { "an unknown name" => "Orla", "a code that does not exist" => "Aster#zzzzzz", _ => "Aster" })).ShouldBeFalse();
 
         (ExportRequests().Length, Written().Length).ShouldEqual((0, 0));
         if (problem == "an unknown name") _lines[^2..].Select(line => line.Trim()).ShouldEqual(["Aster", "Brannoc"]);
     }
 
     [Fact]
-    public async Task should_ask_for_a_number_when_a_name_is_shared_and_keep_it_when_the_game_reorders_the_file()
+    public async Task should_ask_for_a_code_when_a_name_is_shared_and_never_move_it_to_another_character()
     {
         Save(Aster + OtherAster);
 
         (await Play("Aster")).ShouldBeFalse();
         ExportRequests().ShouldBeEmpty();
-        _lines[^2..].Select(line => line.Trim().ToUpperInvariant()).ShouldEqual(["ASTER#1", "ASTER#2"]);
+        _lines[^2..].Select(line => line.Trim().ToUpperInvariant()).ShouldEqual(
+            new[] { IdOf(Aster), IdOf(OtherAster) }.Order().Select(id => $"ASTER#{CodeOf(id)}"));
 
-        await Play("Aster#2");
+        var chosen = $"Aster#{CodeOf(IdOf(Aster))}";
+        await Play(chosen);
         Save(OtherAster + Aster);
-        await Play("Aster#2");
+        await Play(chosen);
+        Save(OtherAster);
+        (await Play(chosen)).ShouldBeFalse();
 
-        var second = new[] { (Id: IdOf(Aster), Key), (Id: IdOf(OtherAster), Key: $"{OtherRealm}:Aster") }.MaxBy(character => character.Id);
-        ExportRequests().ShouldEqual(Enumerable.Repeat(Request(second.Id, second.Key), 2 * _files.Length));
+        ExportRequests().ShouldEqual(Enumerable.Repeat(Request(IdOf(Aster), Key), 2 * _files.Length));
     }
 
     [Theory]
@@ -159,6 +163,8 @@ public class when_writing_files_for_one_character : given.a_player_with_a_runnin
             _lines.Exists(line => line.Contains(secret, StringComparison.OrdinalIgnoreCase)).ShouldBeFalse();
         return complete;
     }
+
+    static string CodeOf(Guid id) => id.ToString("N")[..6].ToUpperInvariant();
 
     string Request(Guid characterId, string characterKey) =>
         JsonSerializer.Serialize(new { _app.WorkspaceId, characterId, characterKey }, JsonSerializerOptions.Web);

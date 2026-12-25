@@ -28,7 +28,7 @@ internal sealed class AddonCharacter(Guid id, string name, string key)
     internal static async Task<AddonCharacter[]> ReadConfigured(ConnectorSettings settings, CancellationToken cancellationToken)
     {
         var characters = new List<AddonCharacter>();
-        foreach (var path in settings.Sources.Select(settings.SourcePath).Where(path => Path.GetFileName(path) == FileName))
+        foreach (var path in settings.Sources.Select(settings.SourcePath).Where(path => LocalFiles.PathComparer.Equals(Path.GetFileName(path), FileName)))
         {
             var snapshot = await Synchronization.Snapshot(path, cancellationToken);
             characters.AddRange(Read(settings.WorkspaceId, snapshot.Text));

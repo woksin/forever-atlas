@@ -177,7 +177,7 @@ Connector play Aster
 It writes goals, restock and drop targets, tooltip prices, farm pace and level splits. No JSON exports, input roots or scopes are needed. You need a paired non-demo workspace, `addonDirectory`, and your `ForeverAtlas.lua` among the configured `sources`. Import that file once first, so the app knows the character.
 
 - The Connector prints one line per file: written, unchanged, or not written with the reason. One failure does not stop the others. An old file stays in place when its replacement fails.
-- Upper and lower case do not matter in the name. If several characters share a name, nothing is written and they are listed as `Aster#1`, `Aster#2`. Put quotes around the numbered name in shells that treat `#` as a comment.
+- Upper and lower case do not matter in the name. If several characters share a name, nothing is written and they are listed with a code, such as `Aster#3f9a1c`. Use that name in the command or in `playCharacter`; the code always means the same character. Put quotes around it in shells that treat `#` as a comment.
 - **Each file holds one character.** Playing another character replaces the advice of the previous one. Run the command again when you switch.
 - Log in or type `/reload` afterwards. The addon does not poll the files, and the advice expires as usual.
 - The exit code is 0 when all five files are written or unchanged, otherwise 1.

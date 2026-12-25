@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 
 namespace ForeverAtlas.Connector;
@@ -27,7 +26,7 @@ internal sealed class PlayCaches(ConnectorSettings settings, string cursorPath, 
     internal static bool Writes(string cache) => _files.Any(file => file.Cache == cache);
 
     /// <summary>
-    /// Writes the files for the character with this name, or for <c>Name#number</c> when several share it.
+    /// Writes the files for the character with this name, or for <c>Name#code</c> when several share it.
     /// Expected failures are reported, not thrown.
     /// </summary>
     /// <returns>Whether all five files are written or unchanged.</returns>
@@ -68,18 +67,17 @@ internal sealed class PlayCaches(ConnectorSettings settings, string cursorPath, 
             return null;
         }
 
-        var (sharedName, number) = SplitNumber(name);
-        // The game may write its characters in another order each time, so the number follows the id instead.
+        var (sharedName, code) = SplitCode(name);
         var sameName = characters.Where(character => character.Name.Equals(sharedName, StringComparison.OrdinalIgnoreCase))
             .OrderBy(character => character.Id).ToArray();
-        if (number is null && sameName.Length == 1) return sameName[0];
-        if (number is { } chosen && chosen >= 1 && chosen <= sameName.Length) return sameName[chosen - 1];
+        // The code comes from the character itself, so a saved choice never moves to another one when the file changes.
+        var chosen = code is null ? sameName : [.. sameName.Where(character => CodeOf(character).Equals(code, StringComparison.OrdinalIgnoreCase))];
+        if (chosen.Length == 1) return chosen[0];
 
         if (sameName.Length > 0)
         {
-            _report($"{NothingWritten} choose one of these characters by its number.");
-            for (var index = 0; index < sameName.Length; index++)
-                _report(FormattableString.Invariant($"  {sameName[index].Name}#{index + 1}"));
+            _report($"{NothingWritten} choose one of these characters by its code.");
+            foreach (var character in sameName) _report($"  {character.Name}#{CodeOf(character)}");
         }
         else if (characters.Length > 0)
         {
@@ -91,12 +89,13 @@ internal sealed class PlayCaches(ConnectorSettings settings, string cursorPath, 
         return null;
     }
 
-    static (string Name, int? Number) SplitNumber(string name)
+    static (string Name, string? Code) SplitCode(string name)
     {
         var mark = name.LastIndexOf('#');
-        return mark > 0 && int.TryParse(name.AsSpan(mark + 1), NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-            ? (name[..mark], number) : (name, null);
+        return mark > 0 ? (name[..mark], name[(mark + 1)..]) : (name, null);
     }
+
+    static string CodeOf(AddonCharacter character) => character.Id.ToString("N")[..6];
 
     async Task<AddonExportTarget?> TargetFor(AppClient app, AddonCharacter character, CancellationToken cancellationToken)
     {
