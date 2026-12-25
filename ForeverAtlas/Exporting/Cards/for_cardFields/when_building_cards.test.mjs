@@ -3,17 +3,19 @@
 
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { registerHooks, stripTypeScriptTypes } from 'node:module';
+import { registerHooks } from 'node:module';
 import { test } from 'node:test';
+import typescript from 'typescript';
 
-// Node's strip-only mode cannot load the generated enums directly.
+// Node only strips types, so it cannot load the generated enums directly.
 const featIdModule = '../../../Recap/Feats/FeatId.ts';
 const medalModule = '../../../Recap/Feats/FeatMedal.ts';
 const outcomeModule = '../../../Recap/WeeklyReview/Comparison/WeekBlockOutcome.ts';
 const enumModules = new Set([featIdModule, medalModule, outcomeModule].map(path => new URL(path, import.meta.url).href));
 const hook = registerHooks({ load(url, context, next) {
     if (!enumModules.has(url)) return next(url, context);
-    const source = stripTypeScriptTypes(readFileSync(new URL(url), 'utf8'), { mode: 'transform' });
+    const { ESNext } = typescript.ModuleKind;
+    const source = typescript.transpile(readFileSync(new URL(url), 'utf8'), { module: ESNext, target: typescript.ScriptTarget.ESNext });
     return { format: 'module', source, shortCircuit: true };
 } });
 const { FeatId } = await import(featIdModule);
