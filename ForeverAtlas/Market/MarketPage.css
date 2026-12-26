@@ -83,7 +83,3 @@
 .market-item-page__back {
     align-self: flex-start;
 }
-
-.market-page__tabs {
-    overflow-x: auto;
-}

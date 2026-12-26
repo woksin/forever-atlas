@@ -456,3 +456,21 @@ Workspace snapshots carry the retained capacity and inbox evidence with its own 
 | `AiExternalSharingRevoked` (`ai-external-sharing-revoked`) | `WorkspaceId` | `Guid Revision` |
 
 Consent time comes from the event context. Neither event carries a key or user text. See [ADR 0275](../decisions/0275-ai-gateway-consent-and-egress.md).
+
+## Supply drive (B-651, ADR 0376)
+
+All events are on the workspace event source. Every payload starts with `WorkspaceId`. None holds a member label.
+
+| Event | Other properties |
+| --- | --- |
+| `SupplyDriveStarted` (`supply-drive-started`) | `DriveId`, `Name`, `Date` |
+| `SupplyNeedAdded` (`supply-need-added`) | `DriveId`, `NeedId`, `ItemId`, `Amount` |
+| `SupplyNeedAmountChanged` (`supply-need-amount-changed`) | `DriveId`, `NeedId`, `Amount` |
+| `SupplyNeedRemoved` (`supply-need-removed`) | `DriveId`, `NeedId` |
+| `SupplyPromised` (`supply-promised`) | `DriveId`, `NeedId`, `EntryId`, `MemberId`, `Amount` |
+| `SupplyPromiseWithdrawn` (`supply-promise-withdrawn`) | `DriveId`, `EntryId` |
+| `SupplyHandedIn` (`supply-handed-in`) | `DriveId`, `NeedId`, `EntryId`, `MemberId`, `Amount` |
+| `SupplyHandInVoided` (`supply-hand-in-voided`) | `DriveId`, `EntryId` |
+| `SupplyDriveClosed` (`supply-drive-closed`) | `DriveId` |
+
+`SupplyDriveBook` is reduced per workspace. Withdrawn entries and removed lines stay as receipts, so a late retry does not bring them back.

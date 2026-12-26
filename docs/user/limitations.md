@@ -30,7 +30,7 @@ Taken from [docs/STATUS.md](../STATUS.md), the [addon guide](../../addon/Forever
 
 ## Backup and restore
 
-- **Partial restore only.** The portable workspace download restores many things you entered, such as goals, gold goals, farm sessions, watchlists, preferences, loot rules and group splits, but not everything. Alert history, raid plans, stat weights, manual ledger entries and portfolio trades are examples of what has no restore section, and observations such as recipes, mail, auctions and lockouts need the original files imported again. Group member labels are never exported. Check the import preview before you rely on it. Uploads are limited to 64 pages and 16 MiB. Use the offline volume backup for a full copy.
+- **Partial restore only.** The portable workspace download restores many things you entered, such as goals, gold goals, farm sessions, watchlists, preferences, loot rules, group splits and supply drives, but not everything. Alert history, raid plans, stat weights, manual ledger entries and portfolio trades are examples of what has no restore section, and observations such as recipes, mail, auctions and lockouts need the original files imported again. Group member labels are never exported. Check the import preview before you rely on it. Uploads are limited to 64 pages and 16 MiB. Use the offline volume backup for a full copy.
 - Deleting a workspace does not erase Chronicle's event history and does not clean workspaces deleted earlier. Deletion replay is not runtime-verified.
 - Connector WTF backups are unencrypted, capped (1,024 files, 128 MiB total), and recovery from an interrupted restore, link rejection and cross-platform confinement are unexercised. `--game-closed` is your acknowledgement, not a process check.
 
