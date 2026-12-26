@@ -14,13 +14,15 @@ The **PvP rank and honor** category captures one dated snapshot for the active c
 
 | Command | Action |
 | --- | --- |
-| `/fatlas` | Open Today; drag the title bar to move the window. |
+| `/fatlas` | Open Now; drag the title bar to move the window. |
 | `/fatlas status` | Report schema, generation, collection coverage and age for the current character. |
 | `/atlas stale` (or `/fatlas stale`) | Show missing observations and snapshots older than seven days on this character, with manual refresh steps. Use `/fatlas stale` if another addon owns `/atlas`. |
 | `/atlas due [character]` (or `/fatlas due [character]`) | Print the next three upcoming dates and cache age from the installed Agenda export. Omit the name for the current character. |
 | `/fatlas panel` | Toggle the compact, read-only Agenda and Shopping panel outside combat. |
 | `/fatlas session` | Start, pause, resume or end a manual farm session; add local costs and notes. |
 | `/fatlas export` | Prepare an export and show instructions; it does not reload or sync. |
+
+The window has five tabs. **Now** shows at most five lines: the next due time, mail that expires, the next goal step, the first stop of the cached route (no route progress is tracked) and the age of the advice. Old advice, or advice for another character, is marked and not shown as current; anything Atlas does not know stays unknown. **Bags** is the inventory page, then **Goals** and **Session**. **More** lists every other page (Today, Agenda, Shopping, Raid prep, Sell, Characters, Professions, Timers, Guide, Settings, Atlas hub, Route and Craft queue); on those pages the More tab is highlighted and **< Back to More** returns to the list.
 
 Drag the compact panel's title to move it, use **−/+** to change its scale, and close with **Dismiss**, Escape, or `/fatlas panel`. Position and scale are saved; it starts closed and must be opened again after combat. Agenda shows upcoming dates across exported alts and their evidence ages. Shopping separates cached restock targets, plan purchases, craft steps and route stops. When available, bag counts show what the current character has now, not what is left to buy. Route exports contain stops, not per-vendor purchase lines. Refresh exports through the Connector and reload the UI manually.
 
@@ -40,7 +42,7 @@ Window scale, collection categories and tooltip modules are configurable under S
 
 Open **Settings → Data** for approximate entry counts across saved characters. Confirm a 7-, 30- or 90-day prune by observation time, or clear a single observation section. This only changes Atlas's local observations. It preserves active farm sessions and does not clear advice caches, other addons, or copies already imported by the companion. Normal collection can refill cleared sections. Back up SavedVariables with the game closed if you need recovery; after cleanup, log out or reload manually to save. The source repository's `docs/integrations/addon-storage-budget.md` lists the bounds and retention rules.
 
-After the companion's Connector writes a Today export, reload manually and open **Today** (`/fatlas`) on the matching account, character and game build to see cached item suggestions. An expired or unmatched file is unavailable. A missing copper value is not zero; these suggestions do not supply guide steps, tooltip prices or farm valuations. Installing the addon alone ships an empty cache. The write-and-reload workflow still needs live Forever client verification.
+After the companion's Connector writes a Today export, reload manually and open **Today** (`/fatlas`, then **More**) on the matching account, character and game build to see cached item suggestions. An expired or unmatched file is unavailable. A missing copper value is not zero; these suggestions do not supply guide steps, tooltip prices or farm valuations. Installing the addon alone ships an empty cache. The write-and-reload workflow still needs live Forever client verification.
 
 To see upcoming dates in **Agenda**, use the companion's Agenda export for your character and have Connector write `Generated/Agenda.lua`. Reload manually. The panel shows cached generation time, item times in your client's local time, and the status and source recorded at export. An expired or unmatched cache is unavailable in the panel. In Settings, opt into a dismissible login panel with your character’s due timers and expiring mail for the next 24 hours, cached checklist, and cache age. It is off by default, shows at most once per login and once per minute per account, and prints nothing to chat. The existing Raid prep notice is separate. Keep the cache private: v2 includes alt names and may contain manually entered labels. The workflow is not verified on a live Forever client.
 
