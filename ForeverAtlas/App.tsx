@@ -64,6 +64,7 @@ import { ProgressionPage } from './Progression/ProgressionPage';
 import { GroupsIndex, GroupsLayout } from './Groups/Navigation/GroupsLayout';
 import { BingoPage } from './Groups/Bingo/BingoPage';
 import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
+import { SupplyDrivesScreen } from './Groups/SupplyDrives/SupplyDrivesScreen';
 import { CouncilBoardPanel } from './Groups/Council/CouncilBoardPanel';
 import { LootRulesPanel } from './Groups/LootRules/LootRulesPanel';
 import { GroupMembersScreen } from './Groups/Members/GroupMembersScreen';
@@ -136,6 +137,7 @@ function App() {
                             <Route path='loot-rules' element={<LootRulesPanel />} />
                             <Route path='members' element={<GroupMembersScreen />} />
                             <Route path='splits' element={<GroupSplitsScreen />} />
+                            <Route path='supply-drive' element={<SupplyDrivesScreen />} />
                             <Route path='bingo' element={<BingoPage />} />
                         </Route>
                         <Route path='/raid-prep' element={<RaidPrepPage />} />

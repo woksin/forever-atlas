@@ -1427,3 +1427,7 @@ R8-02 (#356) lets the council page take several item links, itemstrings, Wowhead
 ## Content first (B-637)
 
 R9-01 (#372) moves the companion window link and the HTML snapshot export below Today's content, puts the Inventory availability policy in a closed section below the table that says when custom rules are in use, groups the Characters journal and comparison links in one row, puts the roster before the role editor, and hides four Market screener columns by default. Shorter age and confidence badges let the Market table fit at 1440 px in English and Norwegian. Saved column choices are kept. No control, URL, event or stored data is removed. Checked in a browser with demo data at 1440 and 390 px in both languages, and the screenshots are retaken.
+
+## Supply drive (B-651, #396)
+
+Groups → Supply drive holds one shared list of needs before a raid: a drive name and date, lines with an item and an amount, and promises and hand-ins per group member. A hand-in reduces that member's own open promise, so an amount never counts twice. Each line shows one bar, one sentence and what your own characters hold in bags and bank; unknown stock is shown as unknown. **Copy open list** copies what is still missing, with names only when you tick the box. Events and backups hold ids, amounts, the date and the drive name, never a member label. See [ADR 0376](decisions/0376-supply-drive.md). The page has not been checked in a browser yet.
