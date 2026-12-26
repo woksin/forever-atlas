@@ -14,12 +14,16 @@ using ForeverAtlas.Groups.SupplyDrives.Starting;
 using ForeverAtlas.Specs.Groups.Members;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Creation;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Time.Testing;
 
 namespace ForeverAtlas.Specs.Groups.SupplyDrives.for_HandInSupply;
 
 public class when_recording_a_hand_in : Specification
 {
-    public enum Case { Fresh, Repeated, RepeatedAfterClosing, RepeatedAfterVoiding, OtherAmount, UnknownMember, Demo, Closed, ClosedBeforeCommit }
+    public enum Case { Fresh, Repeated, RepeatedAfterClosing, RepeatedAfterVoiding, OtherAmount, UnknownMember, ForgottenMember, Demo, Closed, ClosedBeforeCommit }
+
+    static readonly DateTimeOffset _now = new(2027, 1, 8, 20, 0, 0, TimeSpan.Zero);
 
     [Theory]
     [InlineData(Case.Fresh, null)]
@@ -28,6 +32,7 @@ public class when_recording_a_hand_in : Specification
     [InlineData(Case.RepeatedAfterVoiding, null)]
     [InlineData(Case.OtherAmount, nameof(HandInSupply.EntryId))]
     [InlineData(Case.UnknownMember, nameof(HandInSupply.MemberId))]
+    [InlineData(Case.ForgottenMember, nameof(HandInSupply.MemberId))]
     [InlineData(Case.Demo, nameof(HandInSupply.WorkspaceId))]
     [InlineData(Case.Closed, nameof(HandInSupply.DriveId))]
     [InlineData(Case.ClosedBeforeCommit, null)]
@@ -39,6 +44,8 @@ public class when_recording_a_hand_in : Specification
         var workspace = WorkspaceId.New();
         var member = new GroupMemberId(Guid.NewGuid());
         members.Store.Add(handIn == Case.UnknownMember ? Guid.NewGuid() : workspace.Value, member, "Private member label", DateTimeOffset.UnixEpoch);
+        if (handIn == Case.ForgottenMember) members.Store.Retire(workspace.Value, [member], _now);
+        scenario.Services.AddSingleton<TimeProvider>(new FakeTimeProvider(_now));
         var command = new HandInSupply(workspace, new(Guid.NewGuid()), new(Guid.NewGuid()), new(Guid.NewGuid()), member, 8);
         var given = scenario.Given.ForEventSource(workspace);
         given.Events(new WorkspaceCreated(new("Home"), handIn == Case.Demo), new SupplyDriveStarted(workspace, command.DriveId, "Flasks", "2027-01-08"),
@@ -59,6 +66,7 @@ public class when_recording_a_hand_in : Specification
                 fact.EntryId == command.EntryId && fact.NeedId == command.NeedId && fact.MemberId == member && fact.Amount == 8);
             var log = await scenario.EventLog.GetFromSequenceNumber(EventSequenceNumber.First, workspace);
             JsonSerializer.Serialize(log.Select(row => row.Content)).ShouldNotContain("Private member label");
+            members.Store.Read(workspace.Value).Single().LastUsedAt.ShouldEqual(_now.ToUnixTimeSeconds());
             return;
         }
 

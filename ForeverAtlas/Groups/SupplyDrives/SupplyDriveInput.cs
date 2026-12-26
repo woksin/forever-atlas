@@ -30,7 +30,7 @@ internal static class SupplyDriveInput
 
     // Look for a repeat before every other check, so a retry succeeds also on a closed or full drive.
     internal static Result<T[], ValidationResult> Record<T>(SupplyDriveBook book, SupplyDrive drive, SupplyEntry entry,
-        GroupMembersStore members, T fact)
+        GroupMembersStore members, TimeProvider clock, T fact)
     {
         if (book.HasEntry(entry.Id))
         {
@@ -41,8 +41,10 @@ internal static class SupplyDriveInput
         if (drive.Needs.All(need => need.Id != entry.NeedId)) return MissingNeed();
         if (drive.Entries.Length >= MaxEntries)
             return ValidationResult.Error("This supply drive has reached its limit for promises and hand-ins.", ["DriveId"]);
-        if (!LootRulesPrivate.KnownMembers(members, book.Id, [entry.MemberId]))
+        // A forgotten member is retired at once, before the reactor deletes the row.
+        if (members.Read(book.Id.Value, includeRetired: false).All(member => member.Id != entry.MemberId))
             return ValidationResult.Error("Choose a group member from this workspace.", ["MemberId"]);
+        members.Use(book.Id.Value, [entry.MemberId], clock.GetUtcNow());
         return new[] { fact };
     }
 

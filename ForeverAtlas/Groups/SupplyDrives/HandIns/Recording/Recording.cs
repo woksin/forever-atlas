@@ -21,12 +21,12 @@ public record HandInSupply(WorkspaceId WorkspaceId, SupplyDriveId DriveId, Suppl
 
     // GroupMembersCommandScope holds the member lock until commit, so the member cannot be forgotten in between.
     public Task<Result<SupplyHandedIn[], ValidationResult>> Handle(WorkspaceContents? workspace, SupplyDriveBook? book, GroupMembersStore members,
-        ICommandContextAccessor context)
+        TimeProvider clock, ICommandContextAccessor context)
     {
         if (SupplyDriveInput.Find(workspace, WorkspaceId, book, DriveId, out var drive) is { } refusal)
             return Task.FromResult<Result<SupplyHandedIn[], ValidationResult>>(refusal);
         return GroupMembersCommandScope.Decide(context.Current, workspace, () => SupplyDriveInput.Record(book!, drive,
-            new(EntryId, NeedId, MemberId, SupplyEntryKind.HandIn, Amount, false), members,
+            new(EntryId, NeedId, MemberId, SupplyEntryKind.HandIn, Amount, false), members, clock,
             new SupplyHandedIn(WorkspaceId, DriveId, NeedId, EntryId, MemberId, Amount)));
     }
 }

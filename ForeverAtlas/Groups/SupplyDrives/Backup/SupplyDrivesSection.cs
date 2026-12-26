@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Cratis.Arc.Chronicle.ReadModels;
 using Cratis.Arc.Commands;
 using Cratis.Arc.Validation;
@@ -60,7 +61,7 @@ internal sealed class SupplyDrivesSection(IReadModels models) : IWorkspaceBackup
 }
 
 // Entries are the live ones in recorded order. Withdrawn entries, removed lines and member labels stay behind.
-internal record SupplyDriveBackup(Guid Id, string Name, string Date, bool Closed, SupplyNeedBackup[] Needs, SupplyEntryBackup[] Entries)
+internal record SupplyDriveBackup(Guid Id, string Name, string Date, [property: JsonRequired] bool Closed, SupplyNeedBackup[] Needs, SupplyEntryBackup[] Entries)
 {
     internal static SupplyDriveBackup From(SupplyDrive drive) => new(drive.Id.Value, drive.Name, drive.Date, drive.Closed,
         [.. drive.Needs.Select(need => new SupplyNeedBackup(need.Id.Value, need.ItemId, need.Amount))],
@@ -109,4 +110,4 @@ internal record SupplyDriveBackup(Guid Id, string Name, string Date, bool Closed
 }
 
 internal record SupplyNeedBackup(Guid Id, int ItemId, int Amount);
-internal record SupplyEntryBackup(Guid Id, Guid NeedId, Guid MemberId, SupplyEntryKind Kind, int Amount);
+internal record SupplyEntryBackup(Guid Id, Guid NeedId, Guid MemberId, [property: JsonRequired] SupplyEntryKind Kind, int Amount);

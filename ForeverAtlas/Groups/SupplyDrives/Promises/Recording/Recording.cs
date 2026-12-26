@@ -21,12 +21,12 @@ public record PromiseSupply(WorkspaceId WorkspaceId, SupplyDriveId DriveId, Supp
 
     // GroupMembersCommandScope holds the member lock until commit, so the member cannot be forgotten in between.
     public Task<Result<SupplyPromised[], ValidationResult>> Handle(WorkspaceContents? workspace, SupplyDriveBook? book, GroupMembersStore members,
-        ICommandContextAccessor context)
+        TimeProvider clock, ICommandContextAccessor context)
     {
         if (SupplyDriveInput.Find(workspace, WorkspaceId, book, DriveId, out var drive) is { } refusal)
             return Task.FromResult<Result<SupplyPromised[], ValidationResult>>(refusal);
         return GroupMembersCommandScope.Decide(context.Current, workspace, () => SupplyDriveInput.Record(book!, drive,
-            new(EntryId, NeedId, MemberId, SupplyEntryKind.Promise, Amount, false), members,
+            new(EntryId, NeedId, MemberId, SupplyEntryKind.Promise, Amount, false), members, clock,
             new SupplyPromised(WorkspaceId, DriveId, NeedId, EntryId, MemberId, Amount)));
     }
 }

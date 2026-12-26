@@ -14,7 +14,8 @@ using ForeverAtlas.Workspaces.Workspace.Deletion;
 
 namespace ForeverAtlas.Groups.SupplyDrives.Listing;
 
-public enum SupplyEntryKind { Promise, HandIn }
+// Backups store the number.
+public enum SupplyEntryKind { Promise = 0, HandIn = 1 }
 
 public record SupplyNeed(SupplyNeedId Id, int ItemId, int Amount);
 
