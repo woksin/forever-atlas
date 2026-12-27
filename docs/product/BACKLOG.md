@@ -638,6 +638,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-652 | [P2, M] Pick a raid night — **Implemented (#398)**. Groups → Pick a night holds polls of two to seven dates, each group member's answer, the night that works for the most people, a question to copy and a chosen night that can be sent to the run roster form. Nothing is sent. Checked in a browser in English and Norwegian at desktop and phone widths. [ADR 0377](../decisions/0377-raid-night-poll.md). | M7 | §11.11 | |
 | B-653 | [P2, S] Fifteen sidebar rows — **Implemented (#399)**. Raid prep, Guide, Alert history, Coach, Professions and the data-quality inbox move under another row, and Workshop is labelled Crafting. Routes are unchanged. Checked in a browser in English and Norwegian at desktop and phone widths. | M7 | §11.2 | |
 | B-654 | [P2, S] Tidy Guide and Alert history — **Implemented (#400)**. Page titles, panels and spacing on Guide, Alert history, Coach and several smaller pages follow the rest of the app. Style only; no control, route or stored data changes. | M7 | §11.2 | |
+| B-655 | [P2, S] Next raid at a glance — **Implemented (#403)**. Groups opens an overview with four rows for raid night, supplies, loot profiles and splits, each with one sentence and one link. It reads four existing queries, so one failure stays in its row. No new events or stored data. Not checked in a browser yet. | M7 | §11.2 | |
 
 ## Security review follow-ups (B-026)
 

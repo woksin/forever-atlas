@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Loot rules**, and the links at the top of the page lead to **Raid prep**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
 To see loot rules and the council in Norwegian Bokmål, choose **Norsk bokmål** under **Settings → Display → Language**. The pages are called **Bytteregler** and **Bytteråd**.
 
