@@ -18,7 +18,7 @@ import { RemoveSupplyNeed } from './Needs/Removing/Removing';
 import { WithdrawSupplyPromise } from './Promises/Withdrawing/Withdrawing';
 import { SupplyEntryForm } from './SupplyEntryForm';
 import { supplyDriveText } from './supplyDriveText';
-import { isAmount, maxAmount } from './supplyInput';
+import { isAmount } from './supplyInput';
 import { supplySentence } from './supplySentence';
 import { useSupplyCommand } from './useSupplyCommand';
 
@@ -77,7 +77,7 @@ const LineChanges = ({ workspaceId, driveId, closed, line, refresh }: Omit<Suppl
             })}</ul>}
             {!closed && <>
                 <div className='groups-actions'>
-                    <LabeledTextInput label={text.newAmount} type='number' min={1} max={maxAmount} inputMode='numeric' width='8em'
+                    <LabeledTextInput label={text.newAmount} inputMode='numeric' width='8em'
                         value={amount} onChange={setAmount} />
                     <Button variant='outline' disabled={busy || !isAmount(amount)} onClick={() => void changeAmount()}>{text.changeAmount}</Button>
                     <Button variant='ghost' disabled={busy || line.entries.length > 0} onClick={() => {

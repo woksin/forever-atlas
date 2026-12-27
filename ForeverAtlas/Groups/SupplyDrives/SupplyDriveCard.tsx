@@ -19,7 +19,7 @@ import type { SupplyDriveRow } from './Listing/Listing';
 import { AddSupplyNeed } from './Needs/Adding/Adding';
 import { SupplyLine } from './SupplyLine';
 import { supplyDriveText } from './supplyDriveText';
-import { isAmount, isItemId, maxAmount } from './supplyInput';
+import { isAmount, isItemId } from './supplyInput';
 import { useSubmissionId } from './useSubmissionId';
 import { useSupplyCommand } from './useSupplyCommand';
 import '../../Goals/Goals.css';
@@ -57,8 +57,8 @@ const AddLineForm = ({ workspaceId, driveId, catalog, refresh }: {
         <legend>{text.addLine}</legend>
         <GoalItemPicker catalog={catalog} itemId={itemId} onPick={pick} />
         <div className='groups-actions'>
-            <LabeledTextInput label={text.itemId} type='number' min={1} inputMode='numeric' width='10em' value={itemId} onChange={pick} />
-            <LabeledTextInput label={text.amount} type='number' min={1} max={maxAmount} inputMode='numeric' width='8em'
+            <LabeledTextInput label={text.itemId} inputMode='numeric' width='10em' value={itemId} onChange={pick} />
+            <LabeledTextInput label={text.amount} inputMode='numeric' width='8em'
                 value={amount} onChange={value => { setAmount(value); needId.edited(); }} />
             <Button variant='solid' disabled={busy || !isItemId(itemId) || !isAmount(amount)} onClick={() => void submit()}>{text.add}</Button>
         </div>

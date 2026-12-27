@@ -1,10 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Button, Surface } from '@cratis/components/Common';
-import { Guid } from '@cratis/fundamentals';
+import { Button, DatePickerInput, Surface } from '@cratis/components/Common';
+import { DateOnly, Guid } from '@cratis/fundamentals';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
@@ -25,20 +25,17 @@ import { useSupplyCommand } from './useSupplyCommand';
 import '../../Agenda/agenda.css';
 import '../groups.css';
 
-const today = () => {
-    const now = new Date();
-    return new Date(now.getTime() - now.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-};
-
 const NewDriveForm = ({ workspaceId, refresh }: { workspaceId: Guid; refresh: () => Promise<unknown> }) => {
     const text = useTranslation(supplyDriveText);
     const [name, setName] = useState('');
-    const [date, setDate] = useState(today);
+    const [date, setDate] = useState<Date | null>(() => new Date());
+    const dateLabel = useId();
     const driveId = useSubmissionId();
     const [start, setStart] = StartSupplyDrive.use();
     const { busy, error, run } = useSupplyCommand(refresh);
     const submit = async () => {
-        setStart({ workspaceId, driveId: driveId.id, name: name.trim(), date });
+        if (!date) return;
+        setStart({ workspaceId, driveId: driveId.id, name: name.trim(), date: DateOnly.fromDate(date).toString() });
         if (await run(() => start.execute(), driveId)) setName('');
     };
     return <Surface className='agenda-panel supply-drive'>
@@ -47,8 +44,11 @@ const NewDriveForm = ({ workspaceId, refresh }: { workspaceId: Guid; refresh: ()
             <div className='groups-actions'>
                 <LabeledTextInput label={text.name} help={text.nameHint} maxLength={maxNameLength} value={name}
                     onChange={value => { setName(value); driveId.edited(); }} />
-                <LabeledTextInput label={text.date} type='date' width='12em' value={date}
-                    onChange={value => { setDate(value); driveId.edited(); }} />
+                <div className='labeled-field'>
+                    <label id={dateLabel}>{text.date}</label>
+                    <DatePickerInput aria-labelledby={dateLabel} value={date} disabled={busy}
+                        onChange={value => { setDate(value); driveId.edited(); }} />
+                </div>
             </div>
             <div><Button variant='solid' disabled={busy || !name.trim() || !date} onClick={() => void submit()}>{text.start}</Button></div>
             {error && <p role='alert'>{error}</p>}

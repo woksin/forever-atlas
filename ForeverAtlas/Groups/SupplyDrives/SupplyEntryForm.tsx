@@ -11,7 +11,7 @@ import type { GroupMemberRow } from '../Members/GroupMembersStore';
 import { HandInSupply } from './HandIns/Recording/Recording';
 import { PromiseSupply } from './Promises/Recording/Recording';
 import { supplyDriveText } from './supplyDriveText';
-import { isAmount, maxAmount } from './supplyInput';
+import { isAmount } from './supplyInput';
 import { useSubmissionId } from './useSubmissionId';
 import { useSupplyCommand } from './useSupplyCommand';
 
@@ -54,7 +54,7 @@ export const SupplyEntryForm = ({ workspaceId, driveId, needId, members, refresh
             <LabeledDropdown label={text.member} value={memberId ? member : ''} disabled={busy}
                 onChange={value => { setMember(value); edited(); }}
                 options={[{ value: '', label: text.choose }, ...members.map(row => ({ value: row.id.toString(), label: row.label }))]} />
-            <LabeledTextInput label={text.amount} type='number' min={1} max={maxAmount} inputMode='numeric' width='8em'
+            <LabeledTextInput label={text.amount} inputMode='numeric' width='8em'
                 value={amount} onChange={value => { setAmount(value); edited(); }} />
             <Button variant='solid' disabled={!ready} onClick={() => void promiseSupply()}>{text.promise}</Button>
             <Button variant='outline' disabled={!ready} onClick={() => void handInSupply()}>{text.handIn}</Button>
