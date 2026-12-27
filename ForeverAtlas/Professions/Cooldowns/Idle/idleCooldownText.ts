@@ -28,7 +28,7 @@ export const idleCooldownText = defineTranslations('en', {
     minimum: 'At least {amount}',
     maximum: 'Up to {amount}',
     hint: 'Observed profession cooldowns that may be idle: {count}.',
-    open: 'Open Workshop',
+    open: 'Open Crafting',
 }, {
     nb: {
         title: 'Ubrukte profesjonsnedkjølinger',

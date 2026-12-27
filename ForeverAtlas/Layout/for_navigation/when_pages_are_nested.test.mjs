@@ -16,7 +16,7 @@ const hook = registerHooks({ load(url, context, next) {
     }).outputText;
     return { format: 'module', source, shortCircuit: true };
 } });
-const { navigationItems, shippedNavigationItems, topLevelNavigationItems } = await import('../navigation.ts');
+const { navigationItems, rowPathAt, shippedNavigationItems, topLevelNavigationItems } = await import('../navigation.ts');
 hook.deregister();
 
 const topLevel = topLevelNavigationItems.map(item => item.path);
@@ -33,11 +33,31 @@ for (const [path, parent] of [
     ['/agenda/lockouts', '/agenda'],
     ['/agenda/events', '/agenda'],
     ['/agenda/repeatables', '/agenda'],
+    ['/raid-prep', '/groups'],
+    ['/guide', '/goals'],
+    ['/alerts', '/today'],
+    ['/economy/coach', '/ledger'],
+    ['/professions', '/workshop'],
+    ['/settings/data-quality', '/settings'],
 ]) {
     test(`${path} is reached through ${parent} and stays searchable`, () => {
         assert.equal(shippedNavigationItems.find(item => item.path === path)?.parent, parent);
         assert.ok(!topLevel.includes(path));
     });
+}
+
+test('the sidebar has fifteen rows', () => assert.equal(topLevel.length, 15));
+
+for (const [address, row] of [
+    ['/settings', '/settings'],
+    ['/settings/data-quality', '/settings'],
+    ['/settings/storage', '/settings'],
+    ['/economy/coach', '/ledger'],
+    ['/ledger', '/ledger'],
+    ['/alerts/', '/today'],
+    ['/workshop/plans/1', '/workshop'],
+]) {
+    test(`${address} highlights the ${row} row`, () => assert.equal(rowPathAt(address), row));
 }
 
 test('every nested page has a top-level parent', () => {

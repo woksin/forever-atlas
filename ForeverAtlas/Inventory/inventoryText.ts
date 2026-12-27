@@ -121,7 +121,7 @@ export const inventoryText = defineTranslations('en', {
         totalMailbox: ' Plus {count} in mailbox (snapshot), available to the receiving character.',
         totalRecoverable: ' {count} more in unsold listings could be recovered, at lower confidence; they are not available.',
         totalLowerBound: ' Some bags or banks are unknown or partial, so more may exist.',
-        marketDepth: 'Market depth is not shown. Workshop production plans also respect this reserve.',
+        marketDepth: 'Market depth is not shown. Crafting production plans also respect this reserve.',
     },
     view: {
         observedNote: 'Quantities are what the addon observed. A location that was never observed is unknown, not empty.',
@@ -227,7 +227,7 @@ export const inventoryText = defineTranslations('en', {
         leftOutOne: ' {count} unknown shortfall is left out; nothing is guessed.',
         leftOutOther: ' {count} unknown shortfalls are left out; nothing is guessed.',
         sendHint: 'To send the shortfall to the addon, tick “Add the selected character’s restock shortfall” in the {workshop} addon shopping-list export.',
-        workshop: 'Workshop',
+        workshop: 'Crafting',
         caption: 'Item names are the observed catalog names where the item was observed, otherwise the names you entered. The list is the known restock shortfall of the characters shown, summed per item; it carries no prices and no character names. Nothing is bought for you.',
     },
     restockBulk: {
@@ -310,7 +310,7 @@ export const inventoryText = defineTranslations('en', {
             matchList: 'A list of item IDs',
             matchPlan: 'Reagents of a saved production plan',
             plan: 'Saved production plan',
-            noPlans: 'No saved plans yet. Save one in Workshop.',
+            noPlans: 'No saved plans yet. Save one in Crafting.',
             planHelp: 'Follows the plan when it is recomputed; sends at most what the plan still needs',
             itemId: 'Item ID',
             itemIds: 'Item IDs',
@@ -487,7 +487,7 @@ export const inventoryText = defineTranslations('en', {
             totalMailbox: ' Pluss {count} i postkassen (øyeblikksbilde), tilgjengelig for mottakerkarakteren.',
             totalRecoverable: ' {count} til i usolgte oppføringer kan hentes tilbake, med lavere sikkerhet; de er ikke tilgjengelige.',
             totalLowerBound: ' Noen vesker eller banker er ukjente eller delvise, så det kan finnes flere.',
-            marketDepth: 'Markedsdybde vises ikke. Produksjonsplaner i Verksted respekterer også denne reservasjonen.',
+            marketDepth: 'Markedsdybde vises ikke. Produksjonsplaner i Håndverk respekterer også denne reservasjonen.',
         },
         view: {
             observedNote: 'Antallene er det addonen har observert. En plassering som aldri er observert, er ukjent, ikke tom.',
@@ -593,7 +593,7 @@ export const inventoryText = defineTranslations('en', {
             leftOutOne: ' {count} ukjent mangel er utelatt; ingenting gjettes.',
             leftOutOther: ' {count} ukjente mangler er utelatt; ingenting gjettes.',
             sendHint: 'For å sende mangelen til addonen, huk av «Add the selected character’s restock shortfall» i handlelisteeksporten for addonen i {workshop}.',
-            workshop: 'Verksted',
+            workshop: 'Håndverk',
             caption: 'Gjenstandsnavn er katalognavnene fra observasjonen der gjenstanden ble observert, ellers navnene du skrev inn. Listen er den kjente påfyllsmangelen for karakterene som vises, summert per gjenstand; den har ingen priser og ingen karakternavn. Ingenting kjøpes for deg.',
         },
         restockBulk: {
@@ -676,7 +676,7 @@ export const inventoryText = defineTranslations('en', {
                 matchList: 'En liste med gjenstands-ID-er',
                 matchPlan: 'Ingredienser til en lagret produksjonsplan',
                 plan: 'Lagret produksjonsplan',
-                noPlans: 'Ingen lagrede planer ennå. Lagre en i Verksted.',
+                noPlans: 'Ingen lagrede planer ennå. Lagre en i Håndverk.',
                 planHelp: 'Følger planen når den beregnes på nytt; sender høyst det planen fortsatt trenger',
                 itemId: 'Gjenstands-ID',
                 itemIds: 'Gjenstands-ID-er',

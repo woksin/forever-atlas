@@ -1,6 +1,6 @@
 # Feature tour
 
-What Forever Atlas does, grouped by what you want to get done. Pages open from the left navigation. The command palette (Ctrl/Cmd+K) searches pages and characters and, from two typed characters, items, recipes, gold goals, quests, reputation factions, content facts and watchlist items in the selected workspace.
+What Forever Atlas does, grouped by what you want to get done. Pages open from the left navigation, which has fifteen rows. Some pages sit under a row and open from the links at the top of its page: Raid prep under Groups, Guide under Goals, Coach under Ledger, Professions under Crafting and the data-quality inbox under Settings. Alert history opens from a link at the bottom of Today. The command palette (Ctrl/Cmd+K) searches pages and characters and, from two typed characters, items, recipes, gold goals, quests, reputation factions, content facts and watchlist items in the selected workspace.
 
 Some panels show one short sentence about their figures and keep the longer explanation under **About these numbers** or a similar line. Printed pages include it.
 
@@ -67,13 +67,13 @@ Price sources: local addon price snapshots and your own imports. The built-in of
 
 ![Workshop](../screenshots/workshop.png)
 
-**Workshop and Professions** (`/workshop`, `/professions`): professions shows observed skills and recipes (secondary and class professions included, unverified) and cooldown timers. Workshop compares crafting against buying, computes shopping lists, and finds the cheapest skill-up path. Production plans are advice; you can save a plan snapshot. Shopping lists export as text, CSV or an Auctionator import string whose format is assumed, not verified for Forever. Recipes come from observed data first; the catalog is fixture-based and labelled.
+**Crafting and Professions** (`/workshop`, `/professions`): professions shows observed skills and recipes (secondary and class professions included, unverified) and cooldown timers. Workshop compares crafting against buying, computes shopping lists, and finds the cheapest skill-up path. Production plans are advice; you can save a plan snapshot. Shopping lists export as text, CSV or an Auctionator import string whose format is assumed, not verified for Forever. Recipes come from observed data first; the catalog is fixture-based and labelled.
 
 **Farming** (`/farming`): a manual session journal (start, pause, resume, end, loot, costs, sales, notes) with realized and provisional value kept apart and gold per active hour. Route ranking blends a catalog benchmark with your measured sessions and shows confidence. Also: a personal loot log (`/farming/loot-log`), drop attempt tracking (`/farming/drop-attempts`; the "chance by now" shows only when you enter your own drop-rate estimate), and a TomTom waypoint export from imported GatherMate2 nodes.
 
 ## Run a group
 
-Choose **Groups** in the left navigation. It opens Loot rules, and the links at the top of the page lead to the other group pages.
+Choose **Groups** in the left navigation. It opens Loot rules, and the links at the top of the page lead to the other group pages, with Raid prep first.
 
 Start by typing labels for the people you play with in **Group members** (`/groups/members`). The [group loot guide](group-loot.md) walks through the whole flow with an example.
 
