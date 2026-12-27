@@ -7,6 +7,7 @@ using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Market;
 using ForeverAtlas.Today.Actions;
+using ForeverAtlas.Today.Advice;
 using ForeverAtlas.Today.Advice.Current;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Deletion;
@@ -67,6 +68,9 @@ public record SavedSessionPlan(SessionPlanId Id, WorkspaceId WorkspaceId, Market
 [Command]
 public record GenerateSessionPlan(WorkspaceId WorkspaceId, MarketKey? MarketKey)
 {
+    // Preserve the original stamp input: note fields were serialized as English strings.
+    static readonly JsonSerializerOptions _stampOptions = new() { Converters = { new NoteTextJsonConverter() } };
+
     [Unprotected("Saves advisory recommendations from a multi-model workspace snapshot and a historical predecessor link; no existing plan is changed.")]
     public async Task<IEnumerable<EventForEventSourceId>> Handle(IReadModels rm, TimeProvider clock, IEnumerable<IItemPriceLookup> lookups,
         IVendorPriceLookup vendorPrices, IContentImpactCatalog catalog)
@@ -101,5 +105,5 @@ public record GenerateSessionPlan(WorkspaceId WorkspaceId, MarketKey? MarketKey)
     {
         advice.ModelVersion, advice.Preferences, advice.Strip, advice.Plan, advice.Metrics,
         Actions = advice.Activities.Select(row => new { row.Key, row.OccurrenceKey, row.Eligibility, row.Gold, row.Score, row.IsBookmarked, row.HasStaleInputs })
-    })));
+    }, _stampOptions)));
 }

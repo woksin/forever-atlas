@@ -345,8 +345,8 @@ public record TodayAdvice(
 
             var lead = differences[0];
             yield return lead.Difference > 0
-                ? string.Create(CultureInfo.InvariantCulture, $"Ahead of \"{other.Title}\" mainly on {lead.Name} (+{lead.Difference:0.00} of a score of {hero.Score:0.00} against {other.Score:0.00}).")
-                : string.Create(CultureInfo.InvariantCulture, $"Scores the same as \"{other.Title}\" ({hero.Score:0.00}); the narrower range, the shorter time and then the key decide.");
+                ? string.Create(CultureInfo.InvariantCulture, $"Ahead of \"{other.Title.Text}\" mainly on {lead.Name} (+{lead.Difference:0.00} of a score of {hero.Score:0.00} against {other.Score:0.00}).")
+                : string.Create(CultureInfo.InvariantCulture, $"Scores the same as \"{other.Title.Text}\" ({hero.Score:0.00}); the narrower range, the shorter time and then the key decide.");
         }
     }
 }

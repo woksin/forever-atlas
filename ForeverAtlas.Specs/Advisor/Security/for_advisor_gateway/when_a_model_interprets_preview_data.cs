@@ -111,8 +111,8 @@ public class when_a_model_interprets_preview_data
         if (factType != FactTypes.Observed && factType != FactTypes.Manual) Assert.DoesNotContain(factType, payload);
     }
 
-    static RankedActivity Activity(EvidenceRef fact) => new(1, "private-key", "craft", "workshop", "Private title", "free_slot",
-        "private rationale", "private occurrence", null, null, "available", [], new(991337, 991337, 991337, "rights-limited price"),
-        "private reason", 991337, 20, 0, "private risk", "partial", false, null, 0, [], true, null, false, false,
+    static RankedActivity Activity(EvidenceRef fact) => new(1, "private-key", "craft", "workshop", new("private.title", "Private title", []), "free_slot",
+        new("private.why", "private rationale", []), "private occurrence", null, null, "available", [], new(991337, 991337, 991337, new("private.basis", "rights-limited price", [])),
+        new("private.gold-unknown", "private reason", []), 991337, 20, 0, new("private.risk", "private risk", []), "partial", false, null, 0, [], true, null, false, false,
         [fact], [], "/private", null, null, true, []);
 }

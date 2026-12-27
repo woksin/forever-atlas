@@ -9,6 +9,7 @@ using ForeverAtlas.Farming.Routes;
 using ForeverAtlas.Farming.Routes.Ranking;
 using ForeverAtlas.Ledger.Statement;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Watchlist.Listing;
 using ForeverAtlas.Professions.Catalog;
@@ -128,11 +129,9 @@ public static class CandidateSources
 
             candidates.Add(new(
                 $"workshop:craft:{recipe.RecipeId}", ActivityKinds.Craft, "Workshop",
-                producer is null ? $"Craft {recipe.OutputName}" : $"Craft {recipe.OutputName} on {producer.CharacterName}",
+                AdviceNotes.CraftTitle(recipe.OutputName, producer?.CharacterName),
                 usesMarket ? "CRAFT_MARGIN_MARKET" : "CRAFT_MARGIN_VENDOR",
-                usesMarket
-                    ? "The market reference price of the output is above the cheapest known cost of its reagents."
-                    : "The vendor value of the output is above the cheapest known cost of its reagents.",
+                AdviceNotes.CraftWhy(usesMarket),
                 producer?.CooldownReadyAt?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? Day(now),
                 needsPurchase ? 15 : 5,
                 usesMarket ? AdvisorConfidence.Estimated : AdvisorConfidence.Observed)
@@ -140,12 +139,10 @@ public static class CandidateSources
                 CharacterId = producer?.CharacterId,
                 CharacterName = producer?.CharacterName,
                 Prerequisites = prerequisites,
-                Gold = new(low, mid, mid, vendorMargin is null
-                    ? "Point estimate for one craft at the market reference price; the spread is unknown."
-                    : usesMarket ? "One craft. Low: sold to a vendor. Middle and high: sold at the market reference price, gross of fees." : "One craft sold to a vendor."),
+                Gold = new(low, mid, mid, AdviceNotes.CraftBasis(vendorMargin is not null, usesMarket)),
                 CostCopper = needsPurchase ? recipe.CraftCostCopper ?? 0 : 0,
                 Risk = needsPurchase ? 0.2 : 0.05,
-                RiskReason = needsPurchase ? "Reagents are bought first and the output may not sell at the reference price." : "Uses owned materials.",
+                RiskReason = AdviceNotes.CraftRisk(needsPurchase),
                 ClaimKeys = claims,
                 Evidence = evidence,
                 Assumptions =
@@ -223,18 +220,18 @@ public static class CandidateSources
 
             candidates.Add(new(
                 $"workshop:sell:{disposal.ItemId}", ActivityKinds.Sell, "Workshop",
-                $"Dispose of {quantity} × {disposal.Name}: best known is {disposal.BestKnown}",
+                AdviceNotes.DisposalTitle(quantity, disposal.Name, disposal.BestKnown),
                 vendorOnly ? "SELL_VENDOR" : "SELL_BEST_KNOWN",
-                disposal.IsRanked ? $"Of the known ways to dispose of it, {disposal.BestKnown} gives the most." : $"Only the {disposal.BestKnown} value is known, so this is not a comparison.",
+                AdviceNotes.DisposalWhy(disposal.IsRanked, disposal.BestKnown),
                 quantity.ToString(CultureInfo.InvariantCulture), 5,
                 vendorOnly ? AdvisorConfidence.Observed : AdvisorConfidence.Estimated)
             {
                 Prerequisites = snapshot.Holdings.Any(row => row.ItemId == disposal.ItemId && snapshot.IsAvailableStock(row) && row.Knowledge != Knowledge.Known)
                     ? [new("The recorded stock is still available", PrerequisiteStates.Unknown, "Reopen bags and bank and export current holdings before selling.")] : [],
                 Gold = new((disposal.VendorCopper ?? best) * quantity, best * quantity, best * quantity,
-                    disposal.VendorCopper is null ? "Point estimate at the best known gross value; the spread is unknown." : "Low: vendor value. Middle and high: best known gross value; auction fees are not deducted."),
+                    AdviceNotes.DisposalBasis(disposal.VendorCopper is not null)),
                 Risk = vendorOnly ? 0 : 0.1,
-                RiskReason = vendorOnly ? "Vendor value is not a realized sale." : "A listing may not sell.",
+                RiskReason = vendorOnly ? AdviceNotes.DisposalVendorRisk() : AdviceNotes.ListingMayNotSell(),
                 ClaimKeys = [$"item:{disposal.ItemId}:disposition"],
                 Evidence = evidence,
                 Assumptions = [.. disposal.Evidence, TimeAssumption, RiskAssumption],
@@ -259,9 +256,9 @@ public static class CandidateSources
                 stale ? $"Check the {label} cooldown on {cooldown.CharacterName} in game and refresh the Professions record." : null;
             yield return new(
                 $"professions:cooldown:{cooldown.CooldownGroup}:{cooldown.CharacterId.Value:N}", ActivityKinds.Cooldown, "Professions",
-                $"Use the {label} cooldown on {cooldown.CharacterName}",
+                AdviceNotes.CooldownTitle(label, cooldown.CharacterName),
                 unknown ? "COOLDOWN_UNKNOWN" : imported ? "IMPORTED_COOLDOWN_READY" : "COOLDOWN_READY",
-                unknown ? "The cooldown was never recorded, so it is not known to be ready." : "The recorded cooldown has passed. An unused cooldown is lost time.",
+                AdviceNotes.CooldownWhy(unknown),
                 cooldown.ReadyAt?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? "unrecorded", 5,
                 unknown ? AdvisorConfidence.Estimated : AdvisorConfidence.Inferred)
             {
@@ -272,10 +269,10 @@ public static class CandidateSources
                     new($"The {label} cooldown is ready", unknown || stale ? PrerequisiteStates.Unknown : PrerequisiteStates.Satisfied,
                         verification)
                 ],
-                GoldUnknownReason = "The return depends on which recipe uses the cooldown; the craft suggestions carry the margin.",
+                GoldUnknownReason = AdviceNotes.CooldownReturn(),
                 ProgressPoints = 1,
                 Risk = 0.05,
-                RiskReason = "No known risk.",
+                RiskReason = AdviceNotes.NoKnownRisk(),
                 ClaimKeys = [CooldownClaim(cooldown.CooldownGroup, cooldown.CharacterId)],
                 Evidence = [new(imported ? "Forever Atlas addon recipe scan" : "Professions", matrix.IsDemo ? FactTypes.Fixture : unknown ? FactTypes.Estimated : FactTypes.Inferred,
                     unknown ? "No cooldown record." : $"Recorded ready time {cooldown.ReadyAt:u}; readiness is inferred from the clock and does not show any use since the record.", cooldown.RecordedAt, matrix.IsDemo, stale)],
@@ -295,11 +292,9 @@ public static class CandidateSources
             var isLockout = timer.Kind is TimerKind.RaidLockout or TimerKind.DungeonLockout;
             yield return new(
                 $"agenda:timer:{timer.Id.Value:N}", isCooldown ? ActivityKinds.Cooldown : ActivityKinds.Timer, "Agenda",
-                unknown ? $"Verify {timer.Label} on {name}" : isLockout ? $"{timer.Label} is available on {name}" : $"{timer.Label} is ready on {name}",
+                AdviceNotes.TimerTitle(unknown, isLockout, timer.Label, character?.Name.Value),
                 unknown ? "TIMER_UNKNOWN" : timer.Status == TimerStatus.InferredReady ? "TIMER_INFERRED_READY" : "TIMER_READY",
-                unknown
-                    ? "The timer has no usable ready time, so it is not known to be ready."
-                    : timer.Status == TimerStatus.InferredReady ? "The ready time has passed since it was recorded; readiness is inferred, not observed." : "The timer was recorded as ready.",
+                AdviceNotes.TimerWhy(unknown, timer.Status == TimerStatus.InferredReady),
                 (timer.EffectiveReadyAt ?? timer.ReadyAt)?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? "unrecorded",
                 isLockout ? 60 : 5,
                 unknown ? AdvisorConfidence.Estimated : timer.Status == TimerStatus.InferredReady ? AdvisorConfidence.Inferred : timer.Source == TimerSource.Manual ? AdvisorConfidence.Manual : AdvisorConfidence.Observed)
@@ -311,10 +306,10 @@ public static class CandidateSources
                     new($"{timer.Label} is ready", unknown ? PrerequisiteStates.Unknown : PrerequisiteStates.Satisfied,
                         unknown ? $"Check {timer.Label} on {name} in game and set the timer under Agenda." : null)
                 ],
-                GoldUnknownReason = "A timer says when something is possible, not what it returns.",
+                GoldUnknownReason = AdviceNotes.TimerReturn(),
                 ProgressPoints = 1,
                 Risk = isLockout ? 0.3 : 0.05,
-                RiskReason = isLockout ? "Group content can fail or take longer." : "No known risk.",
+                RiskReason = isLockout ? AdviceNotes.GroupContentRisk() : AdviceNotes.NoKnownRisk(),
                 ClaimKeys = isCooldown ? [CooldownClaim(timer.SharedGroup ?? timer.Label, timer.CharacterId)] : [],
                 Evidence = [new("Agenda", timer.Source == TimerSource.Manual ? FactTypes.Manual : FactTypes.Observed, $"Timer recorded with ready time {timer.ReadyAt:u}.", timer.RecordedAt, character?.IsDemo ?? false, timer.Status == TimerStatus.Stale)],
                 Assumptions = [TimeAssumption, RiskAssumption],
@@ -336,16 +331,16 @@ public static class CandidateSources
             }
 
             yield return new(
-                $"agenda:reminder:{reminder.Id.Value:N}", ActivityKinds.Reminder, "Agenda", $"Reminder: {reminder.Text}", "REMINDER_DUE",
-                "You set this reminder and it is due.", due.UtcTicks.ToString(CultureInfo.InvariantCulture), 5, AdvisorConfidence.Manual)
+                $"agenda:reminder:{reminder.Id.Value:N}", ActivityKinds.Reminder, "Agenda", AdviceNotes.ReminderTitle(reminder.Text), "REMINDER_DUE",
+                AdviceNotes.ReminderWhy(), due.UtcTicks.ToString(CultureInfo.InvariantCulture), 5, AdvisorConfidence.Manual)
             {
                 CharacterId = reminder.CharacterId,
                 CharacterName = character?.Name.Value,
-                GoldUnknownReason = "A reminder has no return estimate.",
+                GoldUnknownReason = AdviceNotes.ReminderReturn(),
                 ProgressPoints = 1,
                 Deadline = due,
                 Risk = 0,
-                RiskReason = "No known risk.",
+                RiskReason = AdviceNotes.NoKnownRisk(),
                 Evidence = [new("Agenda", FactTypes.Manual, $"Reminder due {due:u}.", reminder.CreatedAt, false)],
                 Assumptions = [TimeAssumption],
                 Link = "/agenda",
@@ -383,19 +378,15 @@ public static class CandidateSources
                 _ => AdvisorConfidence.Estimated
             };
             yield return new(
-                $"farming:route:{route.RouteId.Value}", ActivityKinds.Farm, "Farming", $"Farm {route.Name}",
+                $"farming:route:{route.RouteId.Value}", ActivityKinds.Farm, "Farming", AdviceNotes.FarmTitle(route.Name),
                 route.MeasuredSessions == 0 ? "FARM_BENCHMARK_ONLY" : "FARM_MEASURED",
-                route.MeasuredSessions == 0
-                    ? "Ranked from the catalog benchmark only; none of your sessions measured this route yet."
-                    : $"Ranked from {route.MeasuredSessions} of your measured sessions blended with the catalog benchmark.",
+                AdviceNotes.FarmWhy(route.MeasuredSessions),
                 Day(now), minutes, confidence)
             {
                 Prerequisites = prerequisites,
-                Gold = new(low, mid, high, route.MeasuredLowCopperPerHour is null
-                    ? "One session. Middle: blended estimate. Low is 0 because fewer than three sessions were measured, so no floor is known."
-                    : "One session. Low: lower quartile of your measured sessions. Middle: blended estimate. High: your best measured session."),
+                Gold = new(low, mid, high, AdviceNotes.FarmBasis(route.MeasuredLowCopperPerHour is not null)),
                 Risk = 0.3,
-                RiskReason = route.Risks,
+                RiskReason = AdviceNotes.AsWritten(route.Risks),
                 Evidence =
                 [
                     new("Farm route catalog", route.IsSyntheticFixture ? FactTypes.Fixture : FactTypes.Community, $"{route.PriorSource} (catalog {route.CatalogVersion}).", null, route.IsSyntheticFixture),
@@ -414,25 +405,25 @@ public static class CandidateSources
         foreach (var character in characters.Where(character => !character.IsDemo))
         {
             var name = character.Name.Value;
-            var gaps = new List<(string Section, string Title, string Why)>();
+            var gaps = new List<(string Section, EvidenceNote Title, EvidenceNote Why)>();
             if (character.LastObservedAt < now - CharacterHorizon)
             {
-                gaps.Add(("stale", $"Log in on {name} and export again", "The last observation of this character is more than seven days old."));
+                gaps.Add(("stale", AdviceNotes.StaleCharacterTitle(name), AdviceNotes.StaleCharacterWhy()));
             }
 
             if (character.Bank is null || character.Bank.Completeness == SectionCompleteness.Unknown)
             {
-                gaps.Add(("bank", $"Open the bank on {name} and export again", "The bank was never observed, so its contents are unknown, not empty."));
+                gaps.Add(("bank", AdviceNotes.BankTitle(name), AdviceNotes.BankWhy()));
             }
 
             if (character.Bags is null || character.Bags.Completeness == SectionCompleteness.Unknown)
             {
-                gaps.Add(("bags", $"Log in on {name} and export again to observe the bags", "The bags were never observed."));
+                gaps.Add(("bags", AdviceNotes.BagsTitle(name), AdviceNotes.BagsWhy()));
             }
 
             if (character.Currency?.Copper is null || character.Currency.Completeness == SectionCompleteness.Unknown)
             {
-                gaps.Add(("currency", $"Log in on {name} and export again to observe its gold", "The gold of this character is unknown, so purchases cannot be checked against your reserve."));
+                gaps.Add(("currency", AdviceNotes.CurrencyTitle(name), AdviceNotes.CurrencyWhy()));
             }
 
             foreach (var (section, title, why) in gaps)
@@ -443,10 +434,10 @@ public static class CandidateSources
                 {
                     CharacterId = character.Id,
                     CharacterName = name,
-                    GoldUnknownReason = "Collecting data has no direct return; it makes other suggestions possible.",
+                    GoldUnknownReason = AdviceNotes.DataReturn(),
                     ProgressPoints = 1,
                     Risk = 0,
-                    RiskReason = "No known risk.",
+                    RiskReason = AdviceNotes.NoKnownRisk(),
                     Evidence = [new("Characters", FactTypes.Observed, $"Last import of {name}.", character.LastObservedAt, false, section == "stale")],
                     Assumptions = [TimeAssumption],
                     Link = "/characters"
@@ -461,17 +452,15 @@ public static class CandidateSources
         {
             yield return new(
                 $"market:refresh:{market.MarketKey}", ActivityKinds.RefreshMarket, "Market",
-                market.HasData ? $"Refresh the market data of {market.MarketKey}" : "Get market data for your market",
+                AdviceNotes.MarketRefreshTitle(market.HasData, market.MarketKey),
                 market.HasData ? "MARKET_STALE" : "MARKET_MISSING",
-                market.HasData
-                    ? "The newest market data is older than three hours, so price-based suggestions count at their low end."
-                    : "No market data has been delivered for the selected market, so prices are unknown.",
+                AdviceNotes.MarketRefreshWhy(market.HasData),
                 market.DataAt?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? "never", 5, AdvisorConfidence.Observed)
             {
-                GoldUnknownReason = "Refreshing data has no direct return.",
+                GoldUnknownReason = AdviceNotes.MarketRefreshReturn(),
                 ProgressPoints = 1,
                 Risk = 0,
-                RiskReason = "No known risk.",
+                RiskReason = AdviceNotes.NoKnownRisk(),
                 Evidence = [new("Market source health", market.IsFixture ? FactTypes.Fixture : FactTypes.Observed, market.HasData ? "Newest delivered market data." : "No delivery recorded.", market.DataAt, market.IsFixture, market.IsStale)],
                 Assumptions = [TimeAssumption],
                 Link = "/market"
@@ -492,19 +481,19 @@ public static class CandidateSources
                 continue;
             }
 
-            var name = SyntheticCatalog.ItemLabel(entry.ItemId);
+            var name = SyntheticCatalog.ItemName(entry.ItemId);
             var stale = quote.ObservedAt is { } observed && observed < now - MarketHorizon;
             yield return new(
                 $"market:watch:{market.MarketKey}:{entry.ItemId}", ActivityKinds.WatchAlert, "Market",
-                below ? $"{name} is at or below your watch threshold" : $"{name} is at or above your watch threshold",
+                AdviceNotes.WatchTitle(below, entry.ItemId, name),
                 below ? "WATCH_BELOW" : "WATCH_ABOVE",
-                below ? "The lowest ask crossed the lower threshold you set for this watched item." : "The lowest ask crossed the upper threshold you set for this watched item.",
+                AdviceNotes.WatchWhy(below),
                 quote.ObservedAt?.UtcTicks.ToString(CultureInfo.InvariantCulture) ?? "unobserved", 5, AdvisorConfidence.Observed)
             {
-                GoldUnknownReason = "A crossed threshold is a signal, not a return estimate.",
+                GoldUnknownReason = AdviceNotes.WatchReturn(),
                 ProgressPoints = 1,
                 Risk = 0.1,
-                RiskReason = "An ask is not a realized price.",
+                RiskReason = AdviceNotes.WatchRisk(),
                 Evidence = [new($"Market price ({quote.Source})", quote.IsFixture ? FactTypes.Fixture : FactTypes.Observed, "Lowest ask of the watched item.", quote.ObservedAt, quote.IsFixture, stale)],
                 Assumptions = [TimeAssumption, RiskAssumption],
                 Link = $"/market/items/{entry.ItemId}",
@@ -518,14 +507,14 @@ public static class CandidateSources
         if (statement.Account.EstimatedUnsoldLootCopper is { } unsold && unsold > 0)
         {
             yield return new(
-                "ledger:unsold-loot", ActivityKinds.Sell, "Ledger", "Sell the unsold loot of your farm sessions", "UNSOLD_LOOT",
-                "Farm sessions hold loot that was valued but has no recorded sale.",
+                "ledger:unsold-loot", ActivityKinds.Sell, "Ledger", AdviceNotes.UnsoldTitle(), "UNSOLD_LOOT",
+                AdviceNotes.UnsoldWhy(),
                 unsold.ToString(CultureInfo.InvariantCulture), 10, AdvisorConfidence.Estimated)
             {
                 Prerequisites = [new("The unsold items are still held", PrerequisiteStates.Unknown, "Check current inventory against the session log before selling.")],
-                Gold = new(0, unsold, unsold, "Middle and high: the estimate recorded with the sessions. Low is 0 because no sale is guaranteed."),
+                Gold = new(0, unsold, unsold, AdviceNotes.UnsoldBasis()),
                 Risk = 0.1,
-                RiskReason = "A listing may not sell.",
+                RiskReason = AdviceNotes.ListingMayNotSell(),
                 ClaimKeys = ["ledger:unsold-loot"],
                 Evidence = [new("Ledger", FactTypes.Estimated, "Estimated value of farm loot without a recorded sale. It is not part of the realized net.", null, false)],
                 Assumptions = [TimeAssumption, RiskAssumption],
@@ -536,14 +525,14 @@ public static class CandidateSources
         if (statement.UnpricedLootLines > 0)
         {
             yield return new(
-                "ledger:unpriced-loot", ActivityKinds.CollectData, "Ledger", $"Price {statement.UnpricedLootLines} unpriced farm loot lines", "UNPRICED_LOOT",
-                "Loot without a value keeps farm rates and the unsold estimate incomplete.",
+                "ledger:unpriced-loot", ActivityKinds.CollectData, "Ledger", AdviceNotes.UnpricedTitle(statement.UnpricedLootLines), "UNPRICED_LOOT",
+                AdviceNotes.UnpricedWhy(),
                 statement.UnpricedLootLines.ToString(CultureInfo.InvariantCulture), 5, AdvisorConfidence.Observed)
             {
-                GoldUnknownReason = "Pricing loot has no direct return.",
+                GoldUnknownReason = AdviceNotes.UnpricedReturn(),
                 ProgressPoints = 1,
                 Risk = 0,
-                RiskReason = "No known risk.",
+                RiskReason = AdviceNotes.NoKnownRisk(),
                 Evidence = [new("Ledger", FactTypes.Observed, "Farm loot lines without a value.", null, false)],
                 Assumptions = [TimeAssumption],
                 Link = "/farming"

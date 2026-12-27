@@ -68,18 +68,18 @@ internal static class InstanceAdvice
     }
 
     static ActivityCandidate InstanceCandidate(string key, LogEstimate? estimate, DateTimeOffset agendaAt, bool isDemo, CharacterDetail? next = null) =>
-        new($"agenda:instance-cap:{key}", ActivityKinds.InstanceCap, "Agenda", "Check instance entry (unverified)", "INSTANCE_CAP_ESTIMATE",
-            $"An upcoming raid plan or lockout time makes the entry estimate relevant. Next agenda time: {agendaAt:u}.",
+        new($"agenda:instance-cap:{key}", ActivityKinds.InstanceCap, "Agenda", AdviceNotes.AsWritten("Check instance entry (unverified)"), "INSTANCE_CAP_ESTIMATE",
+            AdviceNotes.AsWritten($"An upcoming raid plan or lockout time makes the entry estimate relevant. Next agenda time: {agendaAt:u}."),
             FormattableString.Invariant($"{agendaAt.UtcTicks}:{estimate?.Occurrence}"), 5, AdvisorConfidence.Estimated)
         {
             CharacterId = next?.Id,
             CharacterName = next?.Name.Value,
             InstanceCap = estimate?.Comparison,
             Prerequisites = [new("Confirm entry in game", PrerequisiteStates.Unknown, "Entry logs may be partial, and this is not a forecast for the planned time.")],
-            GoldUnknownReason = "Instance slots are not valued in gold.",
+            GoldUnknownReason = AdviceNotes.AsWritten("Instance slots are not valued in gold."),
             Deadline = agendaAt,
             Risk = 0,
-            RiskReason = "This is a check, not a recommendation to enter an instance.",
+            RiskReason = AdviceNotes.AsWritten("This is a check, not a recommendation to enter an instance."),
             Evidence = [estimate?.Evidence(isDemo) ??
                 new("Agenda", FactTypes.Estimated, "No matching evidence for the upcoming characters.", null, isDemo)],
             Assumptions = ["Sources are separate and may overlap. Do not add counts or assume a lower count guarantees entry.", WorkspaceAdvice.TimeAssumption],

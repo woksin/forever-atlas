@@ -1,3 +1,5 @@
+using ForeverAtlas.Today.Advice;
+
 namespace ForeverAtlas.Today.Planning;
 
 /// <summary>
@@ -76,13 +78,14 @@ public static class PlanningEngine
         new(
             rank, entry.Candidate.Key, entry.Candidate.Kind, entry.Candidate.Module, entry.Candidate.Title, entry.Candidate.ReasonCode,
             entry.Candidate.Why, entry.Candidate.OccurrenceKey, entry.Candidate.CharacterId, entry.Candidate.CharacterName, entry.Eligibility,
-            entry.Candidate.Prerequisites, entry.Candidate.Gold, entry.Candidate.Gold is null ? entry.Candidate.GoldUnknownReason ?? "The return is unknown." : null,
+            entry.Candidate.Prerequisites, entry.Candidate.Gold, entry.Candidate.Gold is null ? entry.Candidate.GoldUnknownReason ?? AdviceNotes.ReturnUnknown() : null,
             entry.Candidate.CostCopper, entry.Candidate.Minutes, entry.Candidate.Risk, entry.Candidate.RiskReason, entry.Candidate.Confidence, entry.Stale,
             entry.Candidate.Deadline, Math.Round(entry.Score, 4), entry.Components, entry.OnFrontier, entry.SupersededBy,
             context.Marks.TryGetValue(entry.Candidate.Key, out var mark) && mark.IsBookmarked, planned.Contains(entry.Candidate.Key),
             entry.Candidate.Evidence, entry.Candidate.Assumptions, entry.Candidate.Link, entry.Candidate.ItemId, entry.Candidate.Quantity,
             entry.Candidate.HasPlayerText, entry.Candidate.ContentAffects)
         {
+            WhyParts = entry.Candidate.WhyParts,
             MailCollection = entry.Candidate.MailCollection,
             InstanceCap = entry.Candidate.InstanceCap
         };
@@ -292,7 +295,7 @@ public static class PlanningEngine
             }
             else
             {
-                notes.Add($"MissedIfNotDone: {entry.Candidate.Title} has a deadline inside this session but does not fit the time left.");
+                notes.Add($"MissedIfNotDone: {entry.Candidate.Title.Text} has a deadline inside this session but does not fit the time left.");
             }
         }
 
@@ -350,7 +353,7 @@ public static class PlanningEngine
         {
             if (pick.Entry.Candidate.CostCopper > 0 && pick.Entry.Candidate.CostCopper > balance)
             {
-                notes.Add($"InsufficientBudget: {pick.Entry.Candidate.Title} was left out because earlier steps use the gold above the reserve.");
+                notes.Add($"InsufficientBudget: {pick.Entry.Candidate.Title.Text} was left out because earlier steps use the gold above the reserve.");
                 continue;
             }
 

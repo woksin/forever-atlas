@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Instances;
 using ForeverAtlas.Content;
+using ForeverAtlas.Localization;
 
 namespace ForeverAtlas.Today.Planning;
 
@@ -94,7 +95,7 @@ public record Prerequisite(string Label, string State, string? Resolution);
 /// <summary>
 /// The expected net copper of an activity as a low, middle and high value, with how the range was formed.
 /// </summary>
-public record GoldRange(long LowCopper, long MidCopper, long HighCopper, string Basis);
+public record GoldRange(long LowCopper, long MidCopper, long HighCopper, EvidenceNote Basis);
 
 /// <summary>
 /// One input an activity rests on: where it came from, what kind of fact it is and when it was observed.
@@ -123,9 +124,9 @@ public record ActivityCandidate(
     string Key,
     string Kind,
     string Module,
-    string Title,
+    EvidenceNote Title,
     string ReasonCode,
-    string Why,
+    EvidenceNote Why,
     string OccurrenceKey,
     int Minutes,
     string Confidence)
@@ -134,12 +135,14 @@ public record ActivityCandidate(
 
     public string? CharacterName { get; init; }
 
+    public IReadOnlyList<EvidenceNote> WhyParts { get; init; } = [];
+
     public IReadOnlyList<Prerequisite> Prerequisites { get; init; } = [];
 
     /// <summary>Gets the expected net copper, or null when it is unknown. Unknown is never treated as zero gold.</summary>
     public GoldRange? Gold { get; init; }
 
-    public string? GoldUnknownReason { get; init; }
+    public EvidenceNote? GoldUnknownReason { get; init; }
 
     /// <summary>Gets the cash that has to be in hand before the activity can start.</summary>
     public long CostCopper { get; init; }
@@ -149,7 +152,7 @@ public record ActivityCandidate(
 
     public double Risk { get; init; }
 
-    public string RiskReason { get; init; } = string.Empty;
+    public EvidenceNote RiskReason { get; init; } = new(string.Empty, string.Empty, []);
 
     public DateTimeOffset? Deadline { get; init; }
 
@@ -245,20 +248,20 @@ public record RankedActivity(
     string Key,
     string Kind,
     string Module,
-    string Title,
+    EvidenceNote Title,
     string ReasonCode,
-    string Why,
+    EvidenceNote Why,
     string OccurrenceKey,
     CharacterId? CharacterId,
     string? CharacterName,
     string Eligibility,
     IEnumerable<Prerequisite> Prerequisites,
     GoldRange? Gold,
-    string? GoldUnknownReason,
+    EvidenceNote? GoldUnknownReason,
     long CostCopper,
     int Minutes,
     double Risk,
-    string RiskReason,
+    EvidenceNote RiskReason,
     string Confidence,
     bool HasStaleInputs,
     DateTimeOffset? Deadline,
@@ -276,6 +279,8 @@ public record RankedActivity(
     bool HasPlayerText,
     IEnumerable<ContentAffect> ContentAffectedBy)
 {
+    public IReadOnlyList<EvidenceNote> WhyParts { get; init; } = [];
+
     public MailCollectionDetails? MailCollection { get; init; }
 
     public InstanceCapEstimate? InstanceCap { get; init; }
@@ -286,13 +291,13 @@ public record PlanStep(
     int StartMinute,
     int Minutes,
     string Key,
-    string Title,
+    EvidenceNote Title,
     string Kind,
     string? CharacterName,
     GoldRange? Gold,
     string PlacedBecause,
     string? FallbackKey,
-    string? FallbackTitle)
+    EvidenceNote? FallbackTitle)
 {
     /// <summary>Gets the character the step is for, when the candidate names one. Lets the card attach to the name; never guessed.</summary>
     public CharacterId? CharacterId { get; init; }
@@ -317,7 +322,7 @@ public record SessionPlan(
     int StepsWithoutEstimate,
     IEnumerable<string> Notes);
 
-public record HiddenActivity(string Key, string Title, string Reason, DateTimeOffset? Until)
+public record HiddenActivity(string Key, EvidenceNote Title, string Reason, DateTimeOffset? Until)
 {
     public CharacterId? CharacterId { get; init; }
 

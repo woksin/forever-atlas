@@ -54,19 +54,21 @@ internal static class SalesAdvice
         var deposit = DepositFor(row, stacks.Length);
         if (deposit > SellValuation.MaxSafeCopper) return null;
         var outlet = post ? "post" : "vendor";
+        var reasons = stacks.SelectMany(stack => stack.Reasons).DistinctBy(reason => reason.Text).ToArray();
         return new(
             $"sell:{row.CharacterId.Value:N}:{row.ItemId}:{outlet}", ActivityKinds.Sell, "Sell or keep",
-            $"{(post ? "Post" : "Vendor")} {stacks.Length} {(stacks.Length == 1 ? "stack" : "stacks")} of {row.ItemName}: {proceeds}c in known estimates",
-            post ? "SELL_STACKS_POST" : "SELL_STACKS_VENDOR", string.Join(" ", stacks.SelectMany(stack => stack.Reasons).Select(reason => reason.Text).Distinct()),
+            AdviceNotes.SaleTitle(post, stacks.Length, row.ItemName, proceeds),
+            post ? "SELL_STACKS_POST" : "SELL_STACKS_VENDOR", AdviceNotes.AsWritten(string.Join(" ", reasons.Select(reason => reason.Text))),
             FormattableString.Invariant($"{stacks.Length}:{proceeds}:{row.Auction?.ObservedAt.UtcTicks}:{stacks.Max(stack => stack.StockObservedAt)?.UtcTicks}"),
             5, post ? AdvisorConfidence.Estimated : AdvisorConfidence.Manual)
         {
             CharacterId = row.CharacterId,
             CharacterName = row.CharacterName,
+            WhyParts = reasons,
             Gold = SaleRange(post, (long)deposit, proceeds),
             CostCopper = (long)deposit,
             Risk = post ? 0.1 : 0.05,
-            RiskReason = post ? "A listing may not sell; its deposit can be lost." : "Vendor and stock evidence should be checked in game.",
+            RiskReason = AdviceNotes.SaleRisk(post),
             Evidence = SaleEvidence(stacks, fixture),
             Assumptions = ["Only stack decisions with known net proceeds are counted; keep and unknown rows are excluded. The total must exceed 1 gold.", WorkspaceAdvice.TimeAssumption],
             ClaimKeys = [$"item:{row.ItemId}:disposition", $"reagent:{row.ItemId}"],
@@ -79,9 +81,7 @@ internal static class SalesAdvice
     static decimal DepositFor(SellAdvice row, int stackCount) =>
         row.Decision == SellDecision.Post ? (decimal)(row.Fees?.DepositCopper ?? 0) * stackCount : 0;
 
-    static GoldRange SaleRange(bool post, long deposit, long proceeds) => new(-deposit, proceeds, proceeds, post
-        ? "Low: no sale and the recorded deposits are lost. Middle and high: after-cut proceeds less recorded deposits. None are realized proceeds."
-        : "Low: no sale. Middle and high: proceeds at the recorded vendor price. None are realized proceeds.");
+    static GoldRange SaleRange(bool post, long deposit, long proceeds) => new(-deposit, proceeds, proceeds, AdviceNotes.SaleBasis(post));
 
     static EvidenceRef[] SaleEvidence(SellAdvice[] stacks, bool fixture)
     {

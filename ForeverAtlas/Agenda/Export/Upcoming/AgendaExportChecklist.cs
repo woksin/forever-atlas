@@ -94,7 +94,7 @@ internal sealed class AgendaExportChecklist(AgendaExportEvidence evidence, IRead
             var observed = pick.Evidence.Any(row => EvidenceTime(row.ObservedAt, now) is null) ? null : EvidenceTime(oldest, now);
             var stale = pick.HasStaleInputs || Old(oldest, now);
             var kind = pick.Eligibility == Eligibilities.VerifyFirst || observed is null ? "today-verify" : "today";
-            yield return (group.Key, new(kind, observed, stale, Plain(pick.Title, 180, "Today pick")));
+            yield return (group.Key, new(kind, observed, stale, Plain(pick.Title.Text, 180, "Today pick")));
         }
     }
 

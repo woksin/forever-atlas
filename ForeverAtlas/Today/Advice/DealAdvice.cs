@@ -27,29 +27,25 @@ internal static class DealAdvice
     static ActivityCandidate Candidate(MarketDeal deal, string marketKey)
     {
         var evidence = deal.Evidence;
-        var (code, what) = deal.Kind switch
+        var code = deal.Kind switch
         {
-            DealKinds.BelowVendor => ("DEAL_BELOW_VENDOR", "the cheapest ask was below the observed vendor sell price"),
-            DealKinds.CraftSpread => ("DEAL_CRAFT_SPREAD", "the estimated reagent cost was below the output's typical ask value after the recorded cut"),
-            _ => ("DEAL_BELOW_TYPICAL", "the cheapest ask was well below the item's typical price")
+            DealKinds.BelowVendor => "DEAL_BELOW_VENDOR",
+            DealKinds.CraftSpread => "DEAL_CRAFT_SPREAD",
+            _ => "DEAL_BELOW_TYPICAL"
         };
-        var (source, origin, factType) = evidence.IsFixture
-            ? ("Sample scan", "In the sample scan", FactTypes.Fixture)
-            : ("Your scan", "Observed in your scans", evidence.FactType);
+        var (source, factType) = evidence.IsFixture ? ("Sample scan", FactTypes.Fixture) : ("Your scan", evidence.FactType);
         return new(
-            $"market:deal:{marketKey}", ActivityKinds.MarketDeal, "Market", $"Check a possible deal: {deal.ItemName}", code,
-            string.Create(CultureInfo.InvariantCulture, $"{origin} at {evidence.ObservedAt:u}: {what}. The comparison gap was {deal.ProfitCopper}c under the stated assumptions, not a return estimate."),
+            $"market:deal:{marketKey}", ActivityKinds.MarketDeal, "Market", AdviceNotes.DealTitle(deal.ItemName), code,
+            AdviceNotes.DealWhy(code, evidence.IsFixture, evidence.ObservedAt, deal.ProfitCopper),
             string.Create(CultureInfo.InvariantCulture, $"{deal.Kind}:{deal.ItemId}:{deal.Craft?.RecipeId}:{evidence.ObservedAt.UtcTicks}"),
             5, AdvisorConfidence.Estimated)
         {
             Prerequisites = [new("The item or required reagents are still listed at the observed prices", PrerequisiteStates.Unknown, "Check the auction house in game; a scan is a snapshot.")],
-            GoldUnknownReason = "A price gap in a scan is a signal, not a return estimate.",
+            GoldUnknownReason = AdviceNotes.DealReturn(),
             CostCopper = deal.CostCopper,
             ProgressPoints = 1,
             Risk = 0.2,
-            RiskReason = deal.Kind == DealKinds.BelowVendor
-                ? "The listing may be gone; verify the vendor sell price in game."
-                : "Listings may be gone, and a sale at the typical ask is not guaranteed.",
+            RiskReason = AdviceNotes.DealRisk(deal.Kind == DealKinds.BelowVendor),
             Evidence =
             [
                 new($"{source} ({evidence.Source})", factType,
