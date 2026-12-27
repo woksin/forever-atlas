@@ -26,6 +26,7 @@ for (const [path, parent] of [
     ['/groups/council', '/groups'],
     ['/groups/splits', '/groups'],
     ['/groups/supply-drive', '/groups'],
+    ['/groups/pick-a-night', '/groups'],
     ['/groups/members', '/groups'],
     ['/groups/bingo', '/groups'],
     ['/inventory/storage', '/inventory'],

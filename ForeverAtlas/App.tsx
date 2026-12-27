@@ -66,6 +66,7 @@ import { SectionLayout } from './Layout/SectionLayout';
 import { BingoPage } from './Groups/Bingo/BingoPage';
 import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
 import { SupplyDrivesScreen } from './Groups/SupplyDrives/SupplyDrivesScreen';
+import { NightPickerScreen } from './Groups/NightPicker/NightPickerScreen';
 import { CouncilBoardPanel } from './Groups/Council/CouncilBoardPanel';
 import { LootRulesPanel } from './Groups/LootRules/LootRulesPanel';
 import { GroupMembersScreen } from './Groups/Members/GroupMembersScreen';
@@ -146,6 +147,7 @@ function App() {
                                 <Route path='members' element={<GroupMembersScreen />} />
                                 <Route path='splits' element={<GroupSplitsScreen />} />
                                 <Route path='supply-drive' element={<SupplyDrivesScreen />} />
+                                <Route path='pick-a-night' element={<NightPickerScreen />} />
                                 <Route path='bingo' element={<BingoPage />} />
                             </Route>
                         </Route>
