@@ -1,17 +1,20 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { JourneyMomentKind } from '../../Characters/Journey/JourneyMomentKind';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { Panel } from '../../Design/Planning';
 import { wrappedSlides } from '../../Exporting/Cards/cardFields';
 import type { ShareCardSource, WrappedSlide } from '../../Exporting/Cards/cardFields';
 import { cardText } from '../../Exporting/Cards/cardText';
 import { ShareCardButton } from '../../Exporting/Cards/ShareCardDialog';
+import { fillTemplate } from '../../Localization/fillTemplate';
 import type { SagaChapter } from './Saga';
 import { sagaTemplates } from './sagaTemplates';
+import './Saga.css';
 
 type WrappedCounts = Extract<ShareCardSource, { kind: 'wrapped' }>['counts'];
 
@@ -41,7 +44,6 @@ export const WrappedSlides = ({ workspaceId, characterId, chapters, today }: Pro
     const text = useTranslation(sagaTemplates);
     const cards = useTranslation(cardText);
     const locale = useLocale()?.formatLocale ?? 'en';
-    const id = useId();
     const [range, setRange] = useState('month');
     const [selected, setSelected] = useState('');
     const years = [...new Set(chapters.map(chapter => chapter.month.slice(0, 4)))].filter(year => year < today.slice(0, 4));
@@ -50,34 +52,31 @@ export const WrappedSlides = ({ workspaceId, characterId, chapters, today }: Pro
     const period = periods.includes(selected) ? selected : periods[0];
     const counts = period ? summarize(chapters.filter(chapter => chapter.month.startsWith(period))) : undefined;
     const number = new Intl.NumberFormat(locale);
+    const slides = wrappedSlides.map(slide => ({
+        slide, rows: Object.entries(counts?.[slide] ?? {}).filter((entry): entry is [keyof WrappedCounts, number] => entry[1] !== undefined),
+    }));
+    const empty = slides.filter(({ rows }) => rows.length === 0).map(({ slide }) => cards.wrappedSlides[slide]);
     return <Panel title={text.wrapped}>
         <p>{text.wrappedIntro}</p>
         <div className='recap-filters'>
-            <div className='recap-field'>
-                <label htmlFor={`${id}-range`}>{text.range}</label>
-                <select id={`${id}-range`} value={range} onChange={event => setRange(event.target.value)}>
-                    <option value='month'>{text.month}</option>
-                    <option value='year'>{text.year}</option>
-                </select>
-            </div>
-            {period && <div className='recap-field'>
-                <label htmlFor={`${id}-period`}>{text.period}</label>
-                <select id={`${id}-period`} value={period} onChange={event => setSelected(event.target.value)}>
-                    {periods.map(value => <option key={value} value={value}>{range === 'year' ? value : monthLabel(value, locale)}</option>)}
-                </select>
-            </div>}
+            <LabeledDropdown label={text.range} value={range} onChange={setRange}
+                options={[{ value: 'month', label: text.month }, { value: 'year', label: text.year }]} />
+            {period && <LabeledDropdown label={text.period} value={period} onChange={setSelected}
+                options={periods.map(value => ({ value, label: range === 'year' ? value : monthLabel(value, locale) }))} />}
         </div>
-        {counts ? <ol className='recap-blocks'>
-            {wrappedSlides.map(slide => {
-                const rows = Object.entries(counts[slide]).filter((entry): entry is [keyof WrappedCounts, number] => entry[1] !== undefined);
-                return <li key={slide}>
+        {counts ? <>
+            <ol className='saga-slides'>
+                {slides.filter(({ rows }) => rows.length > 0).map(({ slide, rows }) => <li key={slide} className='saga-slide'>
                     <h3>{cards.wrappedSlides[slide]}</h3>
-                    {rows.length ? <dl>{rows.map(([key, value]) => <div key={key}>
+                    <dl className='saga-figures'>{rows.map(([key, value]) => <div key={key}>
                         <dt>{cards.wrappedCounts[key]}</dt><dd>{number.format(value)}</dd>
-                    </div>)}</dl> : <p>{text.noSlideRecords}</p>}
+                    </div>)}</dl>
                     <ShareCardButton workspaceId={workspaceId} source={{ kind: 'wrapped', slide, characterId, counts: counts[slide] }} />
-                </li>;
-            })}
-        </ol> : <p role='status'>{text.noWrapped}</p>}
+                </li>)}
+            </ol>
+            {empty.length > 0 && <p className='recap-text recap-muted'>
+                {fillTemplate(text.noSlideRecords, { slides: new Intl.ListFormat(locale, { type: 'conjunction' }).format(empty) })}
+            </p>}
+        </> : <p role='status'>{text.noWrapped}</p>}
     </Panel>;
 };

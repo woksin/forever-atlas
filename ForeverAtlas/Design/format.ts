@@ -2,16 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { SectionCompleteness } from '../Accounts/Import/SectionCompleteness.ts';
+import { coins } from './coins.ts';
 import { designText } from './designText.ts';
 import { isOlderThanLimit } from './evidence.ts';
 
 /** Presentation only: formats a copper amount as gold/silver/copper. Summation happens server-side. */
-export const formatCopper = (copper: number, locale: string | undefined): string => {
-    const gold = Math.floor(copper / 10000);
-    const silver = Math.floor((copper % 10000) / 100);
-    const rest = copper % 100;
-    return `${new Intl.NumberFormat(locale ?? 'en-US').format(gold)}g ${silver}s ${rest}c`;
-};
+export const formatCopper = (copper: number, locale: string | undefined): string => coins(Math.trunc(copper), locale);
 
 const relativeUnits = [
     { seconds: 86400, unit: 'day', compact: 'd' },

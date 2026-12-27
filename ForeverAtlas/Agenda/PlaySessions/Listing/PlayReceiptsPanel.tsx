@@ -5,6 +5,7 @@ import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Surface } from '@cratis/components/Common';
 import { Fragment, ReactNode } from 'react';
+import { coins } from '../../../Design/coins';
 import { QueryState } from '../../../Design/QueryState';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { dateInZone } from '../../Week/weekItems';
@@ -67,9 +68,7 @@ export const PlayReceiptsPanel = ({ workspaceId, now, timeZone }: { workspaceId:
         if (key === 'deaths') return number.format(amount);
         if (key !== 'coin') return signed.format(amount);
         // A single receipt fits in a safe integer; a sum across many alts need not.
-        const absolute = amount < 0n ? -amount : amount;
-        const sign = amount < 0n ? '−' : amount > 0n ? '+' : '';
-        return `${sign}${number.format(absolute / 10000n)}g ${number.format(absolute / 100n % 100n)}s ${number.format(absolute % 100n)}c`;
+        return `${amount > 0n ? '+' : ''}${coins(amount, locale)}`;
     };
 
     const factionDetails = (factions: FactionTotal[] | undefined): ReactNode => {

@@ -13,13 +13,14 @@ interface NodeTrack {
     height: number;
     incoming: number;
     outgoing: number;
+    copper: number;
 }
 
 export const flowWidth = 920;
 export const nodeWidth = 12;
 const columns = { income: 184, character: 454, expense: 724 } as const;
 const top = 46;
-const nodeGap = 27;
+const nodeGap = 36;
 const flowPixels = 250;
 
 const columnOf = (node: LedgerFlowNode): Column => node.kind === LedgerFlowNodeKind.income ? 'income'
@@ -32,7 +33,7 @@ const tracks = (edges: readonly LedgerFlowEdge[]) => {
         const existing = nodes.get(node.key);
         if (existing) return existing;
         const column = columnOf(node);
-        const created = { node, column, x: columns[column], y: 0, height: 0, incoming: 0, outgoing: 0 };
+        const created = { node, column, x: columns[column], y: 0, height: 0, incoming: 0, outgoing: 0, copper: 0 };
         nodes.set(node.key, created);
         return created;
     };
@@ -42,6 +43,8 @@ const tracks = (edges: readonly LedgerFlowEdge[]) => {
         const to = track(edge.to);
         const stroke = Math.max(2, total > 0 ? flowPixels * edge.copper / total : 0);
         const transfer = from.column === 'character' && to.column === 'character';
+        from.copper += edge.copper;
+        to.copper += edge.copper;
         from.outgoing += stroke;
         if (transfer) to.outgoing += stroke;
         else to.incoming += stroke;

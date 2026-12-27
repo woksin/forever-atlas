@@ -58,10 +58,10 @@ export const InvestmentScenarioPanel = ({ price, requestedMarket, isMarketSelect
     }
 
     return (
-        <section aria-labelledby='investment-scenario-title' className='investment-section'>
-            <h2 id='investment-scenario-title' className='investment-heading'>{text.title}</h2>
+        <details className='investment-section'>
+            <summary><h2 className='investment-heading'>{text.title}</h2></summary>
             <p className='investment-text investment-muted'>{text.note}</p>
             <ScenarioEntry price={price} />
-        </section>
+        </details>
     );
 };

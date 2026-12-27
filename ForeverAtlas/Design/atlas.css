@@ -317,7 +317,7 @@ html {
     }
 
     /* The small "?" hints sit inside a line of text, so they stay small and widen their touch area instead. */
-    :root :is(button, summary, [role='tab'], input[type='file']) {
+    :root :is(button:not(:where(.glossary-hint__trigger, .rule-help__trigger)), summary, [role='tab'], input[type='file']) {
         box-sizing: border-box;
         min-block-size: 44px;
     }

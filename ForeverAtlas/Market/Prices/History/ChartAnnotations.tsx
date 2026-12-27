@@ -5,6 +5,7 @@ import { useId } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
+import { coins } from '../../../Design/coins';
 import { contentText } from '../../../Content/contentText';
 import { factStatusLabels } from '../../../Content/labels';
 import { LedgerCategory } from '../../../Ledger/LedgerCategory';
@@ -30,11 +31,7 @@ interface Annotation {
     source?: { url: string; headline: string };
 }
 
-const copperLabel = (copper: string, locale?: string) => {
-    const value = BigInt(copper);
-    const magnitude = value < 0n ? -value : value;
-    return `${value < 0n ? '−' : ''}${(magnitude / 10000n).toLocaleString(locale)}g ${magnitude / 100n % 100n}s ${magnitude % 100n}c`;
-};
+const copperLabel = (copper: string, locale?: string) => coins(BigInt(copper), locale);
 
 export const useChartAnnotations = (scope?: ChartAnnotationScope, bounds?: { start: number; end: number }) => {
     const text = useTranslation(chartAnnotationsText);

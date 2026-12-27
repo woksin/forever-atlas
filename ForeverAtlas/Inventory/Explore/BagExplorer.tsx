@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { Button, TextInput } from '@cratis/components/Common';
 import { FilterPanel, useFilterState, type FilterDefinition, type FilterOption } from '@cratis/components/Filter';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
@@ -106,11 +107,15 @@ const ExplorerResults = ({ data }: { data: ExplorerHoldings }) => {
     const facets = useFacets();
     const [open, setOpen] = useState(false);
     const [limit, setLimit] = useState(batchSize);
+    const [search, setSearch] = useState('');
+    const searchId = useId();
     const anchor = useRef<HTMLButtonElement>(null);
     const filters = facets.map(facet => filterDefinition(facet, data.cards, format.locale));
     const state = useFilterState(filters);
     const activeFacets = facets.filter(facet => state.filterValues[facet.key]?.size);
-    const matching = data.cards.map((card, index) => ({ card, index })).filter(({ card }) =>
+    const wanted = search.trim().toLocaleLowerCase(format.locale);
+    const isWanted = (card: ExplorerHolding) => !wanted || String(card.itemId) === wanted || !!card.name?.toLocaleLowerCase(format.locale).includes(wanted);
+    const matching = data.cards.map((card, index) => ({ card, index })).filter(({ card }) => isWanted(card) &&
         activeFacets.every(facet => facet.values(card).some(option => state.filterValues[facet.key].has(option.key))));
     const now = new Date();
     const close = () => setOpen(false);
@@ -119,12 +124,19 @@ const ExplorerResults = ({ data }: { data: ExplorerHoldings }) => {
         {data.isCapped && <p role='status'>{text.capped}</p>}
         {data.mailGapNote && <p role='status'>{format.fill(text.mailGap, { characters: data.mailUnobservedFor.join(', ') })}</p>}
         {data.cards.length === 0 ? <p role='status'>{text.noHoldings}</p> : <>
-            <div className='inventory-form-actions'>
-                <button type='button' ref={anchor} aria-haspopup='dialog' aria-expanded={open} onClick={() => setOpen(!open)}>{text.filters}</button>
-                {activeFacets.length > 0 && <button type='button' onClick={() => {
+            <div className='inventory-form-actions bag-explorer__tools'>
+                <div className='bag-explorer__search'>
+                    <label htmlFor={searchId}>{text.search}</label>
+                    <TextInput id={searchId} value={search} onChange={value => {
+                        setSearch(value);
+                        setLimit(batchSize);
+                    }} />
+                </div>
+                <Button ref={anchor} variant='outline' aria-haspopup='dialog' aria-expanded={open} onClick={() => setOpen(!open)}>{text.filters}</Button>
+                {activeFacets.length > 0 && <Button variant='ghost' onClick={() => {
                     activeFacets.forEach(facet => state.handleClearFilter(facet.key));
                     setLimit(batchSize);
-                }}>{text.reset}</button>}
+                }}>{text.reset}</Button>}
             </div>
             <FilterPanel isOpen={open} anchorRef={anchor} onClose={close} filters={filters} aria-label={text.filters}
                 clearFilterAriaLabel={text.clearFilter} filterValues={state.filterValues} rangeValues={state.rangeValues}
@@ -140,7 +152,7 @@ const ExplorerResults = ({ data }: { data: ExplorerHoldings }) => {
             {matching.length > 0 && <ul className='bag-explorer__grid' role='list'>
                 {matching.slice(0, limit).map(({ card, index }) => <BagCard key={`${card.characterId}:${card.location}:${card.itemId}:${card.auctionId ?? index}`} card={card} now={now} />)}
             </ul>}
-            {matching.length > limit && <button type='button' onClick={() => setLimit(limit + batchSize)}>{text.more}</button>}
+            {matching.length > limit && <div><Button variant='outline' onClick={() => setLimit(limit + batchSize)}>{text.more}</Button></div>}
         </>}
     </>;
 };

@@ -26,6 +26,11 @@
     font-weight: 650;
 }
 
+.money-flow__amount {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
+}
+
 .money-flow__plot a[data-flow='income'] {
     color: var(--cratis-success-background, currentColor);
 }

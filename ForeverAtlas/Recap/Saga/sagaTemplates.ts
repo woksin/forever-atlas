@@ -41,13 +41,13 @@ export const sagaTemplates = defineTranslations('en', {
     unknownBoss: 'Defeated a boss',
     reached: 'Reached level {level}',
     wrapped: 'Atlas Wrapped',
-    wrappedIntro: 'Pick a finished month or year to see six slides about the records you kept.',
+    wrappedIntro: 'Pick a finished month or year to see it as cards you can share.',
     noWrapped: 'No finished month or year with recorded chapters is available yet.',
     range: 'Wrapped period',
     month: 'Month',
     year: 'Year',
     period: 'Select a period',
-    noSlideRecords: 'No retained records to summarize for this slide.',
+    noSlideRecords: 'Nothing recorded for: {slides}.',
 }, {
     nb: {
         title: 'Saga',
@@ -87,13 +87,13 @@ export const sagaTemplates = defineTranslations('en', {
         unknownBoss: 'Beseiret en sjef',
         reached: 'Nådde nivå {level}',
         wrapped: 'Atlas Wrapped',
-        wrappedIntro: 'Velg en avsluttet måned eller et avsluttet år for å se seks kort om registreringene dine.',
+        wrappedIntro: 'Velg en avsluttet måned eller et avsluttet år for å se det som kort du kan dele.',
         noWrapped: 'Ingen avsluttede måneder eller år har registrerte kapitler ennå.',
         range: 'Periode for Wrapped',
         month: 'Måned',
         year: 'År',
         period: 'Velg en periode',
-        noSlideRecords: 'Det finnes ingen bevarte registreringer å oppsummere på dette kortet.',
+        noSlideRecords: 'Ingenting registrert for: {slides}.',
     },
 });
 

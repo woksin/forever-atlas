@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
+import { coins } from '../../Design/coins';
 import { formatCopper } from '../../Design/format';
 import { useMarketFormat } from '../useMarketFormat';
 import { sellText } from './sellText';
@@ -22,7 +23,7 @@ export const useSellLabels = () => {
         /** An unsigned proportion (0 to 1), formatted as a percentage in the active locale. */
         probability: (fraction: number) => new Intl.NumberFormat(locale, { style: 'percent', maximumFractionDigits: 1 }).format(fraction),
         /** Stored copper sums as big integers for the proceeds line. */
-        bigCopper: (value: bigint) => `${(value / 10000n).toLocaleString(locale)}g ${value % 10000n / 100n}s ${value % 100n}c`,
+        bigCopper: (value: bigint) => coins(value, locale),
         /** Empty when the instant is missing. */
         instant: (value?: Date | string | null) => value == null ? '' : market.dateTime(value),
         outcomeSource: ({ usesJournalator, usesAtlasMail }: { usesJournalator: boolean; usesAtlasMail: boolean }) =>

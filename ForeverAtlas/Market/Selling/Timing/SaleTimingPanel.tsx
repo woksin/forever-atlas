@@ -23,6 +23,7 @@ const SaleTimingChart = ({ timing }: { timing: SaleTiming }) => {
     const count = new Intl.NumberFormat(format.locale);
     const dayLabel = (day: number) => weekday.format(Date.UTC(2026, 0, 5 + day));
     const { buckets, cluster } = timing;
+    if (!buckets.some(bucket => bucket.sales > 0 || bucket.expiries > 0)) return <p className='sell-caption'>{format.fill(text.noMail, { days: timing.windowDays })}</p>;
     const summary = !timing.enoughSales ? text.notEnoughSales : cluster ? format.fill(text.cluster, {
         days: range(dayLabel(cluster.firstDay), dayLabel(cluster.lastDay)),
         hours: range(hourLabel(cluster.firstHour), hourLabel(cluster.lastHour)),

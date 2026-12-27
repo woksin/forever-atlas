@@ -87,3 +87,9 @@
         width: 100%;
     }
 }
+
+.recap-quiet {
+    display: grid;
+    gap: 16px;
+    margin-top: 16px;
+}
