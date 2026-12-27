@@ -157,10 +157,10 @@ For each line, choose a group member and an amount, then **Promise** or **Hand i
 - **Your characters hold** counts bags and bank only, with the age of the oldest reading used. "At least" means some bags or banks have not been read completely. Unknown is not zero. Bound items are counted even though you cannot hand them over.
 - **Copy open list** copies the drive name, date and what is still missing. It has no names unless you tick the box, and that choice is not remembered. Nothing is sent.
 - **Close drive** cannot be undone. Start a new drive if you closed one by mistake.
-- A forgotten member shows as **Forgotten member**, and the totals stay the same.
+- A forgotten member shows as **Forgotten member**, and the totals stay the same. A page that was already open shows the old name until it is loaded again.
 - A workspace holds up to 50 supply drives, and closed ones count. A drive holds up to 40 lines and 500 promises and hand-ins together, and removed ones count.
 
-This page has not been checked in a browser yet.
+![Supply drive with sample items, one line covered and one still open](../screenshots/supply-drive.png)
 
 ## Trade windows
 

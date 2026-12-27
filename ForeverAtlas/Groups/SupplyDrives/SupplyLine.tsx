@@ -41,7 +41,7 @@ const SupplyBar = ({ handedIn, promised, amount }: { handedIn: number; promised:
     </div>;
 };
 
-const LineChanges = ({ workspaceId, driveId, closed, line, refresh }: Omit<SupplyLineProps, 'members' | 'itemNames'>) => {
+const LineChanges = ({ workspaceId, driveId, closed, line, members, refresh }: Omit<SupplyLineProps, 'itemNames'>) => {
     const text = useTranslation(supplyDriveText);
     const format = useMessageFormat();
     const needId = line.need.id;
@@ -69,9 +69,11 @@ const LineChanges = ({ workspaceId, driveId, closed, line, refresh }: Omit<Suppl
         <fieldset className='groups-fieldset agenda-stack' disabled={busy}>
             {line.entries.length === 0 ? <p className='agenda-text'>{text.noEntries}</p> : <ul className='groups-list'>{line.entries.map(row => {
                 const promise = row.entry.kind === SupplyEntryKind.promise;
+                const memberId = row.entry.memberId.toString();
+                const label = members.some(member => member.id.toString() === memberId) ? row.label : text.forgotten;
                 return <li key={row.entry.id.toString()} className='agenda-inline'>
-                    <span>{row.label} · {promise ? text.promiseKind : text.handInKind} {row.entry.amount}</span>
-                    {!closed && <Button variant='ghost' aria-label={`${promise ? text.withdraw : text.void}: ${row.label} ${row.entry.amount}`}
+                    <span>{label} · {promise ? text.promiseKind : text.handInKind} {row.entry.amount}</span>
+                    {!closed && <Button variant='ghost' aria-label={`${promise ? text.withdraw : text.void}: ${label} ${row.entry.amount}`}
                         onClick={() => takeBack(row)}>{promise ? text.withdraw : text.void}</Button>}
                 </li>;
             })}</ul>}

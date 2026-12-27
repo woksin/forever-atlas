@@ -41,7 +41,7 @@ const NewDriveForm = ({ workspaceId, refresh }: { workspaceId: Guid; refresh: ()
     return <Surface className='agenda-panel supply-drive'>
         <h2 className='agenda-heading'>{text.newDrive}</h2>
         <fieldset className='groups-fieldset agenda-stack' disabled={busy}>
-            <div className='groups-actions'>
+            <div className='groups-actions supply-drive__start'>
                 <LabeledTextInput label={text.name} help={text.nameHint} maxLength={maxNameLength} value={name}
                     onChange={value => { setName(value); driveId.edited(); }} />
                 <div className='labeled-field'>

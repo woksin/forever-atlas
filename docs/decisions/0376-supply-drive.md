@@ -1,6 +1,6 @@
 # ADR 0376: One supply drive book per workspace, with separate promises and hand-ins
 
-Status: Implemented (B-651). The page has not been checked in a browser yet.
+Status: Implemented (B-651).
 
 ## Context
 
