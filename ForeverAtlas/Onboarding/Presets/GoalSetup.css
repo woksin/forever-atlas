@@ -27,8 +27,9 @@
 }
 
 .goal-setup__title {
-    font-size: 3.43em;
-    line-height: 1.167;
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-medium, 500);
+    line-height: 1.2;
 }
 
 .goal-setup__pending {

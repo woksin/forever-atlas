@@ -7,6 +7,7 @@ import { useLocation } from 'react-router-dom';
 import { AtlasLinkButton } from '../Design/AtlasLink';
 import { layoutText } from './layoutText';
 import './PlannedPage.css';
+import '../Agenda/agenda.css';
 
 /** Shown inside the shell for an address no route matches, so the navigation stays available. */
 export const NotFoundPage = () => {
@@ -14,7 +15,7 @@ export const NotFoundPage = () => {
     const { pathname } = useLocation();
 
     return (
-        <Surface as='section' aria-labelledby='not-found-title' className='planned-page'>
+        <Surface as='section' aria-labelledby='not-found-title' className='planned-page agenda-panel agenda-panel--anchor'>
             <h1 id='not-found-title' className='planned-page__title'>{notFound.title}</h1>
             <p className='planned-page__description'>{notFound.description.replace('{path}', () => pathname)}</p>
             <AtlasLinkButton to='/today'>{notFound.backToToday}</AtlasLinkButton>

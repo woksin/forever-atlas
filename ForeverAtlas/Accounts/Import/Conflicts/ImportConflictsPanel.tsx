@@ -19,6 +19,7 @@ import { ImportMergeReason } from './ImportMergeReason';
 import { importConflictsText } from './importConflictsText';
 import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import './ImportConflictsPanel.css';
+import '../../../Agenda/agenda.css';
 
 const Observation = ({ title, observation, kept }: { title: string; observation: ConflictObservation; kept: boolean }) => {
     const text = useTranslation(importConflictsText);
@@ -57,7 +58,7 @@ const Conflict = ({ workspaceId, row }: { workspaceId: Guid; row: ImportSectionC
     const reason = text.reasons[ImportMergeReason[row.reason] as keyof typeof text.reasons];
     return (
         <li className='import-conflicts__item'>
-            <Surface as='div' className='import-conflicts__conflict'>
+            <Surface as='div' className='import-conflicts__conflict agenda-panel'>
                 <h3 className='import-conflicts__heading'>{row.name} · {section}</h3>
                 <p className='import-conflicts__detail'>{reason}</p>
                 <div className='import-conflicts__observations'>

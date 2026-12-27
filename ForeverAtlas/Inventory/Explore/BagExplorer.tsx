@@ -150,7 +150,7 @@ export const BagExplorer = ({ workspaceId, revision }: { workspaceId: Guid; revi
     const [result, refresh] = HoldingsForExplorer.use({ workspaceId });
     useRefreshOn(revision, () => { refresh({ workspaceId }); });
     return <section className='inventory-stack'>
-        <h2>{text.heading}</h2>
+        <h2 className='inventory-heading'>{text.heading}</h2>
         <p className='inventory-secondary'>{text.tableAlternative}</p>
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData}
             isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>

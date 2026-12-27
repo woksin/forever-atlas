@@ -16,6 +16,7 @@ import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { ImportBagSyncInventory } from './Importing/Importing';
 import { PreviewBagSyncInventory, type BagSyncInventoryPreview, type BagSyncPreviewCharacter, type BagSyncTarget } from './Previewing/Previewing';
 import './BagSyncImport.css';
+import '../../../Agenda/agenda.css';
 
 type SourceText = Record<string, string>;
 type Format = ReturnType<typeof useMessageFormat>;
@@ -85,7 +86,7 @@ export const BagSyncImportPanel = withViewModel<CharacterMappedImportViewModel<B
             {error && <div role='alert'><Message severity='error' text={error} live={false} /></div>}
             {done && <div role='alert'><Message severity='success' text={format.fill(shared.recorded, { source: text.name })} live={false} /></div>}
             {preview && (
-                <Surface as='section' className='bagsync-import__review'>
+                <Surface as='section' className='bagsync-import__review agenda-panel'>
                     <h3 className='bagsync-import__heading'>{format.fill(shared.format, { format: preview.format, version: preview.schemaVersion })}</h3>
                     {preview.warnings.map(warning => <div key={warning} role='alert'><Message severity='warn' text={warning} live={false} /></div>)}
                     {preview.characters.length === 0 && <p className='bagsync-import__muted'>{shared.noCharacters}</p>}

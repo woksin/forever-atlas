@@ -13,6 +13,7 @@ import { diagnosticsText } from '../../diagnosticsText';
 import { CrashReportsViewModel } from './CrashReportsViewModel';
 import { ClearCrashReports, DeleteCrashReport, Local as ReadCrashReports, SetCrashReporting } from './Reports';
 import './CrashReportsPanel.css';
+import '../../../Agenda/agenda.css';
 
 type Props = { attachments: string[]; changeAttachments: (ids: string[]) => void };
 
@@ -38,7 +39,7 @@ export const CrashReportsPanel = withViewModel<CrashReportsViewModel, Props>(Cra
         if (answer === DialogResult.Yes) await viewModel.remove(id, query, { delete: deleteCommand, clear }, attachments, changeAttachments);
     };
 
-    return <Surface as='section' className='crash-reports'>
+    return <Surface as='section' className='crash-reports agenda-panel'>
         <h2 className='crash-reports__title'>{text.title}</h2>
         <p className='crash-reports__description'>{text.description}</p>
         <div><Switch label={text.optIn} checked={state?.enabled ?? false}

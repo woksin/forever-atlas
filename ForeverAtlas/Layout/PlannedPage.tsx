@@ -7,6 +7,7 @@ import { Tag } from '@cratis/components/Display';
 import { layoutText } from './layoutText';
 import { useNavigation } from './navigation';
 import './PlannedPage.css';
+import '../Agenda/agenda.css';
 
 export interface PlannedPageProps {
     title: string;
@@ -23,7 +24,7 @@ export const PlannedPage = ({ title, milestone, description, path }: PlannedPage
     const milestoneText = planned.milestone.replace('{milestone}', () => milestone);
 
     return (
-        <Surface as='section' aria-labelledby='planned-title' className='planned-page'>
+        <Surface as='section' aria-labelledby='planned-title' className='planned-page agenda-panel agenda-panel--anchor'>
             <p className='planned-page__milestone'>{milestoneText}</p>
             <h1 id='planned-title' className='planned-page__title'>{item?.label ?? title}</h1>
             <p className='planned-page__description'>{item?.description ?? description}</p>

@@ -23,6 +23,7 @@ import { chartText } from '../../../Design/chartText';
 import { summarizeSeries } from '../../../Design/chartSummary';
 import '../../forecastTable.css';
 import './InflationIndexPanel.css';
+import '../../../Agenda/agenda.css';
 
 interface InflationIndexPanelProps {
     basket: PriceBasket;
@@ -95,7 +96,7 @@ export const InflationIndexPanel = ({ basket, series }: InflationIndexPanelProps
                                 <p className='inflation-index-panel__text'>{format.fill(text.heading, { name: basket.isBuiltIn ? builtIn : view.name, version: view.version, at: instant(view.computedAt) })}</p>
                             </div>
                             <div role='alert'><Message severity={view.isFixture ? 'warn' : 'info'} live={false}>{text.asksNotSales} {format.fill(text.sourceNote, { source: view.sourceLabel })}</Message></div>
-                            <Surface as='section' className='inflation-index-panel__published'>
+                            <Surface as='section' className='inflation-index-panel__published agenda-panel'>
                                 <h3 className='inflation-index-panel__subtitle'>{text.published}</h3>
                                 <p className='inflation-index-panel__text'>{format.fill(text.publishedBody, { range: formatRange(instant(view.basePeriodStart), instant(view.basePeriodEnd), format.locale), base: view.baseValue, policy: policyLabels[view.policy] })}</p>
                                 <div className='forecast-scroll'>
