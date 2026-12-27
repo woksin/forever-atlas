@@ -38,6 +38,10 @@
     gap: 8px;
 }
 
+.journey-panel__play[data-cratis-part='root'] {
+    justify-self: start;
+}
+
 .journey-panel__list {
     margin: 0;
     padding-inline-start: 16px;

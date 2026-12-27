@@ -82,7 +82,3 @@
 .labeled-field > input[aria-invalid='true'] {
     border-color: var(--cratis-red-500);
 }
-
-@media (max-width: 600px) {
-    .run-needs button { min-block-size: 44px; }
-}

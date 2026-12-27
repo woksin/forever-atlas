@@ -34,11 +34,6 @@
 
 :is(.council-wanted, .loot-night-summary) details > .agenda-stack { padding-block-start: 8px; }
 .council-wanted li > ul { margin-block-start: 4px; }
-/* The root font size is 14px, so touch targets are set in px. */
-@media (width < 600px) {
-    :is(.council-wanted, .loot-night-summary) .agenda-details button { min-block-size: 44px; }
-    :is(.council-wanted, .loot-night-summary) .agenda-details > summary { padding-block: 12px; }
-}
 
 /* The name has a hint below it, so the two fields line up at the top. */
 .supply-drive__start { align-items: flex-start; }
@@ -52,8 +47,7 @@
     .supply-bar__handed, .supply-bar__promised { forced-color-adjust: none; }
 }
 @media (width < 600px) {
-    .supply-drive :is(button, input, [role='combobox']) { min-block-size: 44px; }
-    .supply-drive summary { padding-block: 12px; }
+    .supply-drive :is(input, [role='combobox']) { min-block-size: 44px; }
 }
 
 /* Raid night polls. The grid scrolls inside its panel on a narrow screen; the page does not. */
@@ -62,6 +56,5 @@
 /* Names stay in view while the dates scroll sideways. */
 .night-poll .groups-table th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; max-inline-size: 9em; overflow-wrap: anywhere; background: var(--cratis-surface-card); }
 @media (width < 600px) {
-    .night-poll :is(button, input, [role='combobox']) { min-block-size: 44px; }
-    .night-poll summary { padding-block: 12px; }
+    .night-poll :is(input, [role='combobox']) { min-block-size: 44px; }
 }

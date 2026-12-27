@@ -82,14 +82,14 @@ public record LedgerStatement(
 
     public static ISubject<LedgerStatement> StatementForWorkspace(
         WorkspaceId workspaceId, IReadModels rm, GameRuleset? ruleset = null, int? offset = null, int? limit = null,
-        string? sortBy = null, bool? descending = null, CharacterId? characterId = null, string? categoryOrder = null, string? locale = null)
+        string? orderBy = null, bool? descending = null, CharacterId? characterId = null, string? categoryOrder = null, string? locale = null)
     {
-        var roster = limit is not null && sortBy == "character"
+        var roster = limit is not null && orderBy == "character"
             ? rm.Observe<CharacterDirectoryEntry>(row => row.WorkspaceId == workspaceId && row.RetiredAt == null)
                 .Select(rows => rows.ToDictionary(row => row.Id, row => row.Name.Value))
             : Observable.Return(new Dictionary<CharacterId, string>());
         var page = limit is { } size ? new LedgerLinePage(Math.Max(0, offset ?? 0), Math.Clamp(size, 1, 500),
-            sortBy, descending ?? true, characterId, CategoryRanks(categoryOrder), locale is "nb" or "nb-NO") : null;
+            orderBy, descending ?? true, characterId, CategoryRanks(categoryOrder), locale is "nb" or "nb-NO") : null;
 
         return ObserveWorkspaceWithTransfers(workspaceId, rm, (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers) =>
             (entries, sessions, trades, reconciliation, auctionMail, journalator, transfers))

@@ -109,7 +109,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const categoryOrder = sortBy === 'category' ? Object.entries(categoryLabels)
         .sort(([, left], [, right]) => left.localeCompare(right, format.locale)).map(([category]) => category).join(',') : undefined;
     const [result] = StatementForWorkspace.use({
-        workspaceId: workspaceId as never, ruleset, offset, limit: rowLimit, sortBy, descending: direction === 'desc',
+        workspaceId: workspaceId as never, ruleset, offset, limit: rowLimit, orderBy: sortBy, descending: direction === 'desc',
         characterId: filter.characterId && characters.options.some(character => character.id === filter.characterId)
             ? Guid.parse(filter.characterId) : undefined, categoryOrder, locale: format.locale,
     });

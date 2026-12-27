@@ -644,6 +644,8 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-658 | [P3, S] Show "Send to game" in the app — **Implemented (#406)**. The character page shows the `Connector play` command for that character with a copy button. A shared name gets the code the Connector prints, and a name a shell could act on gives no command. Checked in a browser in English and Norwegian, at desktop and phone width. | M7 | §11.11 | B-646 |
 | B-659 | [P3, S] What the run still needs — **Implemented (#407)**. An upcoming run sheet shows confirmed and asked per role, takes the wanted numbers and gives a text to copy with the run, the date and what is missing. Never names or notes; the numbers are not saved. Checked in a browser in English and Norwegian, at desktop and phone width. | M7 | §11.11 | B-574 |
 | B-660 | [P3, S] From chosen night to supply drive — **Implemented (#405)**. A chosen raid night links to the new supply drive form with the date filled in. The link starts nothing by itself. No new events or stored data. Checked in a browser in English and Norwegian, at desktop and phone width. | M7 | §11.11 | B-652 |
+| B-661 | [P3, S] Guess the date — **Implemented (#410)**. A five round game in a character's journey: which of two moments came first? Deaths are left out, two levels never meet, and the page says how many moments are missing when there are too few. Nothing is stored. | M7 | §11.11 | |
+| B-662 | [P2, S] Paged lists and phone controls — **Implemented (#411, #409)**. Query arguments no longer use the names Arc keeps for itself, so the opportunities list loads. Buttons are at least 44 px high on phones. | M7 | §11.11 | |
 
 ## Security review follow-ups (B-026)
 

@@ -5,6 +5,7 @@
 .rule-help__trigger.rule-help__trigger {
     margin-inline-start: 6px;
     min-width: 0;
+    min-height: 0;
     width: 22px;
     height: 22px;
     padding: 0;

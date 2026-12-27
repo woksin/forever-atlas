@@ -84,7 +84,3 @@
     font-size: var(--cratis-font-size-sm);
     line-height: 1.43;
 }
-
-@media (max-width: 600px) {
-    .send-to-game button { min-block-size: 44px; }
-}

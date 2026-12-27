@@ -18,7 +18,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ![Characters: the roster](../screenshots/characters.png)
 
-**Characters** (`/characters`) is a roster with completeness per section, with links to the journal and the comparison above it. Each character has a hub with recommendations, holdings, professions and cooldowns, quests, lockouts, instance entries, mail expiry, cash flows, an equipment audit (durability, empty slots, missing enchants where the addon observed an enchant ID of zero), observed gear-upgrade deltas, gear sets from ItemRack or Outfitter, and an AutoBiographer journey timeline. Sections say "No data imported" or "Stale" (older than 7 days).
+**Characters** (`/characters`) is a roster with completeness per section, with links to the journal and the comparison above it. Each character has a hub with recommendations, holdings, professions and cooldowns, quests, lockouts, instance entries, mail expiry, cash flows, an equipment audit (durability, empty slots, missing enchants where the addon observed an enchant ID of zero), observed gear-upgrade deltas, gear sets from ItemRack or Outfitter, and an AutoBiographer journey timeline with a five round game, Guess the date. Sections say "No data imported" or "Stale" (older than 7 days).
 
 ![Inventory: holdings across demo characters](../screenshots/inventory.png)
 

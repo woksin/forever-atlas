@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button, Surface } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
@@ -18,6 +18,9 @@ import { JourneyForCharacter } from './Timeline';
 import { JourneyImport } from './JourneyImport';
 import { HardcoreFactsPanel } from '../Hardcore/HardcoreFactsPanel';
 import type { CharacterDetail } from '../../Roster/Detail/Detail';
+import { DateGame } from '../DateGame/DateGame';
+import type { GameMoment } from '../DateGame/dateGame';
+import { dateGameText } from '../DateGame/dateGameText';
 import { formatDuration, timeToLevel } from './journeyStats';
 import './JourneyPanel.css';
 
@@ -47,6 +50,13 @@ export const describeMoment = (moment: JourneyMoment, text: CharactersText['jour
         default: return text.moment;
     }
 };
+
+/** The moments Guess the date may ask about: no deaths, and nothing the file left without a level or a name. */
+const gameMoments = (moments: JourneyMoment[], text: CharactersText['journey']): GameMoment[] => moments.flatMap(moment => {
+    const isLevel = moment.kind === JourneyMomentKind.levelReached;
+    if (moment.kind === JourneyMomentKind.died || !(isLevel ? moment.number : moment.subject)) return [];
+    return [{ key: moment.key, label: describeMoment(moment, text), at: moment.occurredAt, isLevel }];
+});
 
 type TimelineRow = { key: string; at: Date | string; description: ReactNode };
 
@@ -83,6 +93,7 @@ type Props = { characterId: string; workspaceId: string; isDemo: boolean; identi
 export const JourneyPanel = ({ characterId, workspaceId, isDemo, identity }: Props) => {
     const { journey: text } = useTranslation(charactersText);
     const deathText = useTranslation(deathLogText);
+    const gameText = useTranslation(dateGameText);
     const format = useMessageFormat();
     const character = Guid.parse(characterId);
     const [result] = JourneyForCharacter.use({ id: character });
@@ -90,6 +101,13 @@ export const JourneyPanel = ({ characterId, workspaceId, isDemo, identity }: Pro
     const [deathLog] = DeathsForCharacter.use({ workspaceId: workspace, characterId: character });
     const records = deathLog.data[0]?.records ?? [];
     const [filter, setFilter] = useState<Filter>('all');
+    const [playing, setPlaying] = useState(false);
+    const playButton = useRef<HTMLButtonElement>(null);
+    const hasPlayed = useRef(false);
+    useEffect(() => {
+        if (playing) hasPlayed.current = true;
+        else if (hasPlayed.current) playButton.current?.focus();
+    }, [playing]);
     const headingId = useId();
     const moments = useMemo(() => result.data?.moments ?? [], [result.data]);
     const durations = useMemo(() => timeToLevel(moments), [moments]);
@@ -124,29 +142,34 @@ export const JourneyPanel = ({ characterId, workspaceId, isDemo, identity }: Pro
                             <p className='journey-panel__line journey-panel__line--secondary'>{text.timeToLevelNote}</p>
                         </div>
                     )}
-                    <div role='group' aria-label={text.filterLabel} className='journey-panel__chips'>
-                        {filters.map(item => (
-                            <Button
-                                key={item.value}
-                                size='small'
-                                shape='pill'
-                                variant={filter === item.value ? 'solid' : 'outline'}
-                                label={text[item.label]}
-                                aria-pressed={filter === item.value}
-                                onClick={() => setFilter(item.value)}
-                            />
-                        ))}
-                    </div>
-                    {shown.length === 0 ? <div role='alert'><Message severity='info' text={text.nothingOfKind} live={false} /></div> : (
-                        <ol aria-label={text.timeline} className='journey-panel__timeline'>
-                            {shown.map(row => (
-                                <li key={row.key} className='journey-panel__moment'>
-                                    <p className='journey-panel__line journey-panel__line--secondary journey-panel__when'>{format.instant(row.at)}</p>
-                                    <p className='journey-panel__line'>{row.description}</p>
-                                </li>
+                    {playing ? <DateGame moments={gameMoments(moments, text)} onClose={() => setPlaying(false)} /> : <>
+                        {moments.length > 0 && (
+                            <Button ref={playButton} variant='outline' className='journey-panel__play' onClick={() => setPlaying(true)}>{gameText.play}</Button>
+                        )}
+                        <div role='group' aria-label={text.filterLabel} className='journey-panel__chips'>
+                            {filters.map(item => (
+                                <Button
+                                    key={item.value}
+                                    size='small'
+                                    shape='pill'
+                                    variant={filter === item.value ? 'solid' : 'outline'}
+                                    label={text[item.label]}
+                                    aria-pressed={filter === item.value}
+                                    onClick={() => setFilter(item.value)}
+                                />
                             ))}
-                        </ol>
-                    )}
+                        </div>
+                        {shown.length === 0 ? <div role='alert'><Message severity='info' text={text.nothingOfKind} live={false} /></div> : (
+                            <ol aria-label={text.timeline} className='journey-panel__timeline'>
+                                {shown.map(row => (
+                                    <li key={row.key} className='journey-panel__moment'>
+                                        <p className='journey-panel__line journey-panel__line--secondary journey-panel__when'>{format.instant(row.at)}</p>
+                                        <p className='journey-panel__line'>{row.description}</p>
+                                    </li>
+                                ))}
+                            </ol>
+                        )}
+                    </>}
                 </>
             )}
         </Surface>

@@ -75,6 +75,10 @@ Typing in the command palette also lists the views inside Inventory, Progression
 
 `/groups/bingo` builds a five by five card from 48 squares about harmless situations, in English and Norwegian, plus up to 60 own lines. The same word, name and list give the same card; square ids decide the places, and a four-character list code shows that two players use the same list. Word, name, ticks and own squares stay in browser storage per workspace. No C#, events, server calls or new packages. Card, storage and pasted-line rules have Node specs; type check and lint pass. Checked in a browser in English and Norwegian at desktop and phone widths.
 
+## Guess the date (B-661, #410)
+
+A character's journey panel offers a five round game: two moments from the imported AutoBiographer journey, which came first? The timeline is hidden while playing. Deaths are left out, a round never holds two levels, and the two moments are at least a day apart. With too few moments the page says how many are missing. The score is not kept. No C#, events or new packages. The pairing rules have Node specs. Checked in a browser in English at desktop width and Norwegian at phone width.
+
 ## Higher or lower price game (B-645, #388)
 
 `/market/higher-or-lower` asks which of two items had the higher asking price, over ten rounds. It reads the existing screener query without paging and keeps only named, priced items from the player's own scan sources that are neither example data, older than seven days nor dated by the file time alone. A game needs 20 such items and pairs more than 10 % apart. Prices are fixed when a game starts, and the best streak stays in browser storage. No C#, events or addon changes. Specs cover the pair rules, exclusions, seeded order and stored streak. Checked in a browser in English and Norwegian at desktop and phone widths.

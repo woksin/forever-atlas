@@ -66,10 +66,10 @@ public record WorkspaceSearch(WorkspaceSearchTerm Term, bool IsDemo, bool IsSear
 
     public static Task<WorkspaceSearch> SearchWorkspace(
         WorkspaceId workspaceId, string? term, IReadModels rm, TimeProvider clock, AccountSnapshots? snapshots = null, string? scope = null,
-        int? offset = null, int? limit = null, string? sortBy = null, bool? descending = null, IHttpContextAccessor? requests = null)
+        int? offset = null, int? limit = null, string? orderBy = null, bool? descending = null, IHttpContextAccessor? requests = null)
     {
         var search = new SearchPage(Math.Max(0, offset ?? 0), limit is { } size ? Math.Clamp(size, 1, 200) : null,
-            sortBy == "name", descending == true);
+            orderBy == "name", descending == true);
         return scope == SearchCategories.Note
             ? FindTypedText(workspaceId, term, search, rm, requests?.HttpContext)
             : Find(workspaceId, term, rm, clock, snapshots, scope, search, includeEncounterBody: true);

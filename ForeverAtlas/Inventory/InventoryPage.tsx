@@ -314,7 +314,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
         knowledge: showsRows && state !== 'any' ? state : undefined,
         term: term || undefined,
         offset, limit,
-        sortBy: hasPreferences && sortBy ? sortBy : undefined,
+        orderBy: hasPreferences && sortBy ? sortBy : undefined,
         descending: hasPreferences && sortBy ? direction === 'desc' : undefined,
     };
     const [page, refreshPage] = InventoryForWorkspace.when(hasPage).use(args);

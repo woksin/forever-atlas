@@ -240,7 +240,7 @@ export const OpportunityEvidenceDrawer = ({ workspaceId, marketKey, candidateId,
     const { label } = useOpportunityFormat();
     const navigate = useNavigate();
     const close = onClose ?? (() => navigate(closePath));
-    const request = { workspaceId, marketKey, candidateId, expectedVersion, page: 0 };
+    const request = { workspaceId, marketKey, candidateId, expectedVersion, pageIndex: 0 };
     const [result, refresh] = GenericOpportunitiesInMarket.when(!personalResult).use(personalResult ? undefined : request);
     const [plans] = PlansInWorkspace.use({ workspaceId });
     const plan = plans.data?.find(entry => entry.candidateKey === candidateId && entry.scenario.marketKey === marketKey);

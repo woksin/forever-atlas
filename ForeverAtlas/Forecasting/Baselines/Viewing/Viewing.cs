@@ -23,11 +23,11 @@ public record ForecastSeriesPage(ForecastSeries[] Series, string Term, int Page,
     const int MaxPage = 999;
     const int MaxTermLength = 80;
 
-    public static async Task<ForecastSeriesPage> SearchSeries(string? term, int page, IPriceHistorySource prices)
+    public static async Task<ForecastSeriesPage> SearchSeries(string? term, int pageIndex, IPriceHistorySource prices)
     {
         var search = term?.Trim() ?? string.Empty;
         search = search[..Math.Min(search.Length, MaxTermLength)];
-        page = Math.Clamp(page, 0, MaxPage);
+        var page = Math.Clamp(pageIndex, 0, MaxPage);
         var skip = page * PageSize;
         var found = new List<ForecastSeries>(PageSize);
         await foreach (var series in prices.BrowseSeries(CancellationToken.None))
