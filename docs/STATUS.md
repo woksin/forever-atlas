@@ -35,6 +35,10 @@ CI does not verify, so the notes below mark as unverified:
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Browser behavior is not verified.
 
+## Next raid at a glance (B-655, #403)
+
+`/groups` opens an overview instead of redirecting to Loot rules. Four rows say whether a raid night is chosen, what the first open supply drive still needs, how many members have a current loot profile and how many splits are not closed; each links to its page. The rows read four existing queries separately, so a slow or failed one stays in its row. The demo workspace only says that a real workspace is needed. No C#, events or new packages. The row states have Node specs. Checked in a browser in English and Norwegian, at desktop and phone width.
+
 ## Five tabs in Market (B-649, #394)
 
 Market's fifteen tabs are grouped into Prices, Sell, Buy, My trades and Sources and more, with a second row for the pages of a group; My trades has none. The price index and Higher or lower show the same two rows. The `?tab=` values and routes are unchanged. The chosen tab is now in the address, so Back returns to the previous one. A group opens the page last open in it until the app is reloaded. No C#, events, queries or new packages. The grouping and addresses have Node specs; type check and lint of the touched files pass. Checked in a browser in English and Norwegian at desktop and phone widths, including old links, Back and keyboard use.
@@ -47,9 +51,25 @@ The sidebar has 15 rows instead of 21. Raid prep sits under Groups, Guide under 
 
 `Connector play <name>` asks the local app for goals, targets, tooltip prices, farm pace and level splits for one character and writes them through the existing generated-file writers. The optional `playCharacter` setting does the same during sync. The Connector derives the app's character ID from the player's own `ForeverAtlas.lua`; the app stores nothing new and has no new endpoint. Demo workspaces, unclear names and documents for another character or workspace are refused, and the old file stays. Specs run against a stand-in app, and the command was tried against the running app with an invented character: goals, targets, farm pace and level splits were written, while tooltip prices were refused because that character's faction was unknown. It has not been tried in a live game client. See [ADR 0375](decisions/0375-connector-asks-the-app-for-one-character.md).
 
+## Send to game on the character page (B-658, #406)
+
+The character page shows the `Connector play` command for that character, with a copy button. A name shared by several characters gets the code the Connector prints; both sides take it from the same character ID. Names with spaces or `#` are quoted, and a name a shell could act on gives no command. The panel is left out for demo and retired characters. The app runs nothing and writes no files. Specs cover the command. Checked in a browser in English and Norwegian, at desktop and phone width.
+
+## What the run still needs (B-659, #407)
+
+An upcoming run sheet in Agenda → Run roster shows how many are confirmed and asked per role. The leader writes the wanted numbers and gets a text to copy with the run's name, the date and what is missing. Somebody who is only asked still counts as missing. This is the only thing that can be copied from the roster, and it never holds names or notes. The numbers are not saved. No C# or events changed. Checked in a browser in English and Norwegian, at desktop and phone width.
+
 ## Copy who got what (B-644, #387)
 
 The loot rules page has a closed panel that writes one raid's awards as plain text to copy, in English or Norwegian: item, winner and loot rule, oldest first. Winners' names can be left out, and the private raid label is only included when chosen. Private reasons and candidates are never in the text. No event, command or query was added. Specs cover the text. Checked in a browser in English and Norwegian at desktop and phone widths.
+
+## Search finds every view (B-656, #404)
+
+Typing in the command palette also lists the views inside Inventory, Progression, Goals, Market and Professions, with the page name beside them; choosing one opens it in the same workspace. From three characters, other words work in English and Norwegian, such as `gdkp` for Group splits. An empty search looks as before. The addresses are built from the tab lists of the pages themselves, and a Node spec opens each one. No C#, events or new packages. Checked in a browser in English and Norwegian, at desktop and phone width.
+
+## Fair draw (B-657, #402)
+
+`/groups/fair-draw` orders names from the names and one word. The names are locked first and get a four-character code; then the word is typed and the order is shown, with a text to copy. The same names and word give the same order everywhere, whatever the capitals, spacing or order they were written in. Nothing is stored or sent and no award is recorded. The shuffle moved out of the bingo card to a shared file; one known card and one known draw are pinned in Node specs. No C#, events or new packages. Checked in a browser in English and Norwegian, at desktop and phone width.
 
 ## Raid night bingo (B-647, #389)
 

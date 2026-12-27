@@ -1,6 +1,6 @@
 # Feature tour
 
-What Forever Atlas does, grouped by what you want to get done. Pages open from the left navigation, which has fifteen rows. Some pages sit under a row and open from the links at the top of its page: Raid prep under Groups, Guide under Goals, Coach under Ledger, Professions under Crafting and the data-quality inbox under Settings. Alert history opens from a link at the bottom of Today. The command palette (Ctrl/Cmd+K) searches pages and characters and, from two typed characters, items, recipes, gold goals, quests, reputation factions, content facts and watchlist items in the selected workspace.
+What Forever Atlas does, grouped by what you want to get done. Pages open from the left navigation, which has fifteen rows. Some pages sit under a row and open from the links at the top of its page: Raid prep under Groups, Guide under Goals, Coach under Ledger, Professions under Crafting and the data-quality inbox under Settings. Alert history opens from a link at the bottom of Today. The command palette (Ctrl/Cmd+K) searches pages and characters and, from two typed characters, items, recipes, gold goals, quests, reputation factions, content facts and watchlist items in the selected workspace. It also finds the views inside a page, such as *Restock* in Inventory, and understands common other words, such as *gdkp* for Group splits.
 
 Some panels show one short sentence about their figures and keep the longer explanation under **About these numbers** or a similar line. Printed pages include it.
 
@@ -73,7 +73,7 @@ Price sources: local addon price snapshots and your own imports. The built-in of
 
 ## Run a group
 
-Choose **Groups** in the left navigation. It opens Loot rules, and the links at the top of the page lead to the other group pages, with Raid prep first.
+Choose **Groups** in the left navigation. It opens **Next raid** (`/groups`), which says in four short lines whether a raid night is chosen, what the supply drive still needs, how many members have a current loot profile and how many splits are not closed. The links at the top of the page lead to the other group pages, with Raid prep first. The overview needs a real workspace.
 
 Start by typing labels for the people you play with in **Group members** (`/groups/members`). The [group loot guide](group-loot.md) walks through the whole flow with an example.
 
@@ -87,6 +87,7 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 | **Award history import** (on Loot rules) | Bring past awards from your own Gargul or RCLootCouncil file, after a preview |
 | **Copy awards** (on Loot rules) | A text of who got what in one raid, to paste in your group's chat. Names can be left out |
 | **Trade windows** (on Group splits and Loot rules) | A rough estimate of how long a matching bag item is still tradable, from your last bag read. Check in game |
+| **Fair draw** (`/groups/fair-draw`) | An order for a list of names that everyone can check: the same names and the same word always give the same result |
 | **Bingo** (`/groups/bingo`) | A raid night game: type the same word as your friends and your own name, and tap your card when something happens. It stays in your browser |
 
 ## Prepare for raids and wrap them up

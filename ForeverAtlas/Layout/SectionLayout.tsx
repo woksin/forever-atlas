@@ -21,9 +21,8 @@ export const SectionLayout = () => {
     const current = pageAt(pathname);
     const parentPath = current?.parent ?? current?.path;
     const parent = navigationItems.find(item => item.path === parentPath);
-    // Groups has no page of its own: its address opens the first nested page.
     const nested = navigationItems.filter(item => item.parent === parentPath);
-    const pages = !parent || parent.path === '/groups' ? nested : [parent, ...nested];
+    const pages = parent ? [parent, ...nested] : nested;
     return (
         <div className='section-layout'>
             {parent && <SectionNav label={parent.path === '/groups' ? groupPages : fillTemplate(shell.sectionPages, { page: parent.label })}

@@ -1,0 +1,24 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.fair-draw {
+    max-width: 720px;
+}
+
+.fair-draw__order {
+    display: grid;
+    gap: 4px;
+    margin: 0;
+    padding-inline-start: 32px;
+    list-style: decimal;
+    overflow-wrap: anywhere;
+}
+
+.fair-draw__order > li:first-child {
+    font-size: 1.285em;
+    font-weight: 700;
+}
+
+@media (width < 600px) {
+    .fair-draw button { min-block-size: 44px; }
+}

@@ -4,18 +4,11 @@
 import { useCallback, useEffect, type ReactNode } from 'react';
 import { Tabs } from '@cratis/components/Common';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { useTranslation } from '@cratis/arc.react';
 import { useCurrentInView } from '../../Design/useCurrentInView';
 import { fillTemplate } from '../../Localization/fillTemplate';
-import { appraisalText } from '../Appraisal/appraisalText';
-import { listingReviewText } from '../Auctions/ListingReview/listingReviewText';
-import { opportunitiesText } from '../Opportunities/opportunitiesText';
-import { priceGameText } from '../PriceGame/priceGameText';
-import { scanCoachText } from '../ScanCoach/Checklist/scanCoachText';
-import { tradeChatText } from '../TradeChat/tradeChatText';
 import { useMarketFormat } from '../useMarketFormat';
-import { wantedText } from '../Watchlist/wantedText';
 import { groupOf, MarketGroup, marketGroups, marketLocation, MarketTab, tabsIn, tabToOpen } from './marketTabs';
+import { useMarketTabLabels } from './useMarketTabLabels';
 import './MarketNavigation.css';
 
 type Row = 'groups' | 'items';
@@ -48,13 +41,6 @@ const useRestoredFocus = (row: Row) => {
 /** The two rows of Market: the groups, and the pages of the current group when it has more than one. */
 export const MarketNavigation = ({ current, children }: { current: MarketTab; children: ReactNode }) => {
     const { text: { page } } = useMarketFormat();
-    const appraisal = useTranslation(appraisalText);
-    const review = useTranslation(listingReviewText);
-    const opportunity = useTranslation(opportunitiesText);
-    const priceGame = useTranslation(priceGameText);
-    const scanCoach = useTranslation(scanCoachText);
-    const tradeChat = useTranslation(tradeChatText);
-    const wanted = useTranslation(wantedText);
     const navigate = useNavigate();
     const { pathname, search } = useLocation();
     const groupsInView = useCurrentInView();
@@ -65,23 +51,7 @@ export const MarketNavigation = ({ current, children }: { current: MarketTab; ch
 
     useEffect(() => { lastOpen[groupOf(current)] = current; }, [current]);
 
-    const labels: Record<MarketTab, string> = {
-        [MarketTab.Screener]: page.tabs.screener,
-        [MarketTab.Index]: page.tabs.index,
-        [MarketTab.Appraise]: appraisal.title,
-        [MarketTab.Sell]: page.tabs.sell,
-        [MarketTab.MyAuctions]: page.tabs.myAuctions,
-        [MarketTab.ListingReview]: review.title,
-        [MarketTab.TradeChat]: tradeChat.title,
-        [MarketTab.Deals]: page.tabs.deals,
-        [MarketTab.Wanted]: wanted.title,
-        [MarketTab.Alerts]: page.tabs.alerts,
-        [MarketTab.Opportunities]: opportunity.title,
-        [MarketTab.Portfolio]: page.tabs.portfolio,
-        [MarketTab.Sources]: page.tabs.sources,
-        [MarketTab.ScanCoach]: scanCoach.tab,
-        [MarketTab.HigherOrLower]: priceGame.title,
-    };
+    const labels = useMarketTabLabels();
 
     const open = (tab: MarketTab, row: Row) => {
         const to = marketLocation(tab, search);

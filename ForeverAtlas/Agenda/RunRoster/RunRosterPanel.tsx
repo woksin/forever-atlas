@@ -18,6 +18,7 @@ import { RemoveRunSlot } from './RemovingSlot/RemovingSlot';
 import { ReviseRun } from './Revising/Revising';
 import { ReviseRunSlot } from './RevisingSlot/RevisingSlot';
 import type { RunDetails } from './RunDetails';
+import { RunNeedsPanel } from './RunNeedsPanel';
 import { RunDetailsForm, RunSlotForm, useSlotChoices } from './RunRosterForms';
 import type { SlotDetails } from './SlotDetails';
 import { runRosterText } from './runRosterText';
@@ -94,9 +95,10 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
         await run(() => { setRemoveSlot({ workspaceId, sheetId, slotId }); return removeSlot.execute(); });
     };
 
+    const dateOf = (sheet: RunSheet) => new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' })
+        .format(new Date(`${sheet.details.date}T00:00:00Z`));
     const name = (sheet: RunSheet) => <><strong>{sheet.details.instance}</strong>{' · '}
-        <time dateTime={sheet.details.date.toString()}>{new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' })
-            .format(new Date(`${sheet.details.date}T00:00:00Z`))}</time></>;
+        <time dateTime={sheet.details.date.toString()}>{dateOf(sheet)}</time></>;
     const list = (sheets: RunSheet[]) => <ul className='agenda-stack agenda-stack--tight'>
         {sheets.map(sheet => <li key={String(sheet.id)} className='agenda-inline'>
             <Button type='button' variant='ghost' size='small' disabled={busy || !!editor} onClick={() => {
@@ -132,6 +134,7 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
                 onSave={details => reviseDetails(selected.id, details)} onCancel={() => setEditor(undefined)} />}
             {editor?.kind === 'slot' && <RunSlotForm initial={editor.slot?.details} busy={busy}
                 onSave={details => saveSlot(selected.id, details, editor.slot)} onCancel={() => setEditor(undefined)} />}
+            {upcoming.includes(selected) && <RunNeedsPanel key={`needs-${selected.id}`} sheet={selected} date={dateOf(selected)} />}
             {selected.slots.length === 0 && <p className='agenda-text agenda-secondary'>{text.emptySlots}</p>}
             {roles.map(role => {
                 const slots = selected.slots.filter(slot => slot.details.role === role.value);

@@ -25,6 +25,7 @@ import { HearthPanel } from '../../Travel/Hearth/HearthReading';
 import { PreparationCard } from '../../Preparation/PreparationCard';
 import { PinnedJournalNote } from '../../Journal/Listing/PinnedJournalNote';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
+import { SendToGamePanel } from '../../SendToGame/SendToGamePanel';
 import { TalentPlansPanel } from '../../Talents/Plans/TalentPlansPanel';
 import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
 import { WeaponSkillsPanel } from '../../WeaponSkills/Tracking/WeaponSkillsPanel';
@@ -77,7 +78,8 @@ export const CharacterDetailPage = () => {
     const { selected } = useSelectedWorkspace();
     const workspaceId = selected?.id;
     const [result, reload] = CharacterById.when(!!workspaceId && !!id).use(workspaceId && id ? { workspaceId, id: Guid.parse(id) } : undefined);
-    const c = result.data?.workspaceId?.toString() === workspaceId?.toString() ? result.data : undefined;
+    // Before the workspace is known, the empty placeholder must not count as a character.
+    const c = workspaceId && result.data?.id && result.data.workspaceId?.toString() === workspaceId.toString() ? result.data : undefined;
     const professionSection = c?.professionSkillLines ?? c?.professions;
     const professionCount = c?.professionSkillLines?.lines.length ?? c?.professions?.skills.length;
     const stacks = (count: number, source?: string | null) => {
@@ -132,6 +134,7 @@ export const CharacterDetailPage = () => {
                         {!c.isDemo && <PerformancePanel key={`performance-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} />}
                         {workspaceId && c.name && c.id?.toString() === id && !c.isDemo && <PreparationCard key={`${workspaceId}:${c.id}`} workspaceId={workspaceId} characterId={c.id} characterName={c.name.toString()} />}
                         <PinnedJournalNote key={`journal-${c.id}`} workspaceId={c.workspaceId} characterId={c.id.toString()} />
+                        {!c.isDemo && !c.retiredAt && <SendToGamePanel key={`send-${c.id}`} workspaceId={c.workspaceId} characterId={c.id.toString()} name={c.name.toString()} />}
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         {!c.retiredAt && <TalentPlansPanel key={`${c.workspaceId}:${c.id}`} characterId={c.id} workspaceId={c.workspaceId} level={c.level} />}
                         <HearthPanel characterId={c.id} workspaceId={c.workspaceId} />

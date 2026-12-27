@@ -2,7 +2,9 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Loot rules**, and the links at the top of the page lead to **Raid prep**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+
+![Next raid: one line each for raid night, supplies, loot profiles and splits, with invented data](../screenshots/next-raid.png)
 
 To see loot rules and the council in Norwegian Bokmål, choose **Norsk bokmål** under **Settings → Display → Language**. The pages are called **Bytteregler** and **Bytteråd**.
 
@@ -168,7 +170,8 @@ Choose two to seven dates and select **Create poll**. In the grid, note what eac
 
 - The headline names the night that works for the most people: the most yes, then the most maybe. Tied nights are all named. A member who has not answered is not counted as no.
 - **Question for the group** gives you the dates as a question to copy to a chat. It has no names. Nothing is sent.
-- **Choose** marks a night. You can choose another one later. **Plan this run** then opens the run roster on **Agenda → Events** with the date filled in.
+- **Choose** marks a night. You can choose another one later. **Plan this run** then opens the run roster on **Agenda → Events** with the date filled in, and **Start a supply drive** opens the supply drive form with the same date. Nothing is saved until you send the form.
+- Open the run in the run roster to see **What the run still needs**. Write how many tanks, healers and damage dealers you want, and copy the text that asks for the rest. It never holds names.
 - **Remove poll** removes the poll and its answers from the page. Like other history, the earlier records stay until the workspace is erased.
 - A workspace holds up to 50 polls. Remove an old one to make room.
 
@@ -177,6 +180,22 @@ Choose two to seven dates and select **Create poll**. In the grid, note what eac
 ## Trade windows
 
 Where a matching item was seen in your bags, the split pot and the loot rules pages can show roughly how long it is still tradable to the group. It is an estimate from your last bag read, about a matching bag item and not necessarily the awarded one. No read means "unknown". Check in game.
+
+## Settle a tie with a fair draw (`/groups/fair-draw`)
+
+Use it when two people are equal for an item, or when nobody wants to tank.
+
+1. Write one name per line, or choose **Add all group members**. Choose **Lock the names**.
+2. Read the **names code** aloud. Anyone who locks the same names in their own Atlas sees the same code.
+3. Ask someone who is not in the draw to say a word. Type it and choose **Draw**.
+
+You get all the names in order. The same names and the same word always give the same order, so anyone can check it. Capitals, spacing and the order you wrote the names in do not matter.
+
+Lock the names before the word is said. Someone who knows the word first could add or change a name until they like the result.
+
+![Fair draw: an order of invented names with a code everyone can compare](../screenshots/fair-draw.png)
+
+**Copy the result** gives the word, the names code and the order as text. Atlas saves and sends nothing, and does not record an award. If the draw settled who gets an item, record it under **Loot rules** yourself.
 
 ## Raid night bingo (`/groups/bingo`)
 
