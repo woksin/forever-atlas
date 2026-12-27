@@ -63,6 +63,10 @@ An upcoming run sheet in Agenda → Run roster shows how many are confirmed and 
 
 The loot rules page has a closed panel that writes one raid's awards as plain text to copy, in English or Norwegian: item, winner and loot rule, oldest first. Winners' names can be left out, and the private raid label is only included when chosen. Private reasons and candidates are never in the text. No event, command or query was added. Specs cover the text. Checked in a browser in English and Norwegian at desktop and phone widths.
 
+## Search finds every view (B-656, #404)
+
+Typing in the command palette also lists the views inside Inventory, Progression, Goals, Market and Professions, with the page name beside them; choosing one opens it in the same workspace. From three characters, other words work in English and Norwegian, such as `gdkp` for Group splits. An empty search looks as before. The addresses are built from the tab lists of the pages themselves, and a Node spec opens each one. No C#, events or new packages. Not checked in a browser yet.
+
 ## Fair draw (B-657, #402)
 
 `/groups/fair-draw` orders names from the names and one word. The names are locked first and get a four-character code; then the word is typed and the order is shown, with a text to copy. The same names and word give the same order everywhere, whatever the capitals, spacing or order they were written in. Nothing is stored or sent and no award is recorded. The shuffle moved out of the bingo card to a shared file; one known card and one known draw are pinned in Node specs. No C#, events or new packages. Not checked in a browser yet.

@@ -20,13 +20,16 @@ import { useNavigation } from '../navigation';
 import { useSavedViews } from '../SavedViews/SavedViewsProvider';
 import { describeQuickEntry } from './describeQuickEntry';
 import { ItemAnswerCard } from './ItemAnswerCard';
+import { matchNames } from './matchNames';
 import { PaletteAction } from './PaletteAction';
 import { SearchEntity } from './SearchEntity';
 import { searchEntityDestination } from './searchEntityDestination';
+import { viewKey } from './searchableViews';
 import { parseQuickEntry, QuickEntry } from './quickEntry';
 import { minimumTermLength, searchInput } from './searchInput';
 import { SearchScope } from './SearchScope';
 import { searchEntity } from './searchShortcuts';
+import { useSearchableViews } from './useSearchableViews';
 import { useSearchShortcuts } from './useSearchShortcuts';
 import './Search.css';
 
@@ -150,6 +153,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const { shippedNavigationItems } = useNavigation();
     const savedViews = useSavedViews();
     const pages = [...shippedNavigationItems, { path: '/welcome', label: search.welcome }];
+    const views = useSearchableViews();
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
     const [query, setQuery] = useState('');
@@ -228,8 +232,18 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const quickResults: PaletteResult[] = quickEntry && quickAction
         ? [{ key: `quick:${quickEntry.kind}`, action: quickAction, quick: quickEntry, label: quickAction.label, detail: quickAction.disabledReason ?? quickSummary }]
         : [];
-    const pageResults = pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term))
-        .map((page): PaletteResult => ({ key: `page:${page.path}`, path: page.path, label: page.label, detail: '' }));
+    const pagesFound = new Set([
+        ...pages.filter(page => page.label.toLowerCase().includes(term) || page.path.includes(term)),
+        ...matchNames(term, pages, page => page.path),
+    ]);
+    const viewResults = (term ? matchNames(term, views, viewKey) : []).map((view): PaletteResult => ({
+        key: `view:${viewKey(view)}`, path: view.path, params: view.params, label: view.label,
+        detail: pages.find(page => page.path === view.page)?.label ?? '',
+    }));
+    const pageResults = [
+        ...[...pagesFound].map((page): PaletteResult => ({ key: `page:${page.path}`, path: page.path, label: page.label, detail: '' })),
+        ...viewResults,
+    ];
     const characterResults = characters.filter(character => character.name.toLowerCase().includes(term))
         .map((character): PaletteResult => ({
             key: `character:${character.id}`,

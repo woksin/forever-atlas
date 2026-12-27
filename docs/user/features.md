@@ -1,6 +1,6 @@
 # Feature tour
 
-What Forever Atlas does, grouped by what you want to get done. Pages open from the left navigation, which has fifteen rows. Some pages sit under a row and open from the links at the top of its page: Raid prep under Groups, Guide under Goals, Coach under Ledger, Professions under Crafting and the data-quality inbox under Settings. Alert history opens from a link at the bottom of Today. The command palette (Ctrl/Cmd+K) searches pages and characters and, from two typed characters, items, recipes, gold goals, quests, reputation factions, content facts and watchlist items in the selected workspace.
+What Forever Atlas does, grouped by what you want to get done. Pages open from the left navigation, which has fifteen rows. Some pages sit under a row and open from the links at the top of its page: Raid prep under Groups, Guide under Goals, Coach under Ledger, Professions under Crafting and the data-quality inbox under Settings. Alert history opens from a link at the bottom of Today. The command palette (Ctrl/Cmd+K) searches pages and characters and, from two typed characters, items, recipes, gold goals, quests, reputation factions, content facts and watchlist items in the selected workspace. It also finds the views inside a page, such as *Restock* in Inventory, and understands common other words, such as *gdkp* for Group splits.
 
 Some panels show one short sentence about their figures and keep the longer explanation under **About these numbers** or a similar line. Printed pages include it.
 
