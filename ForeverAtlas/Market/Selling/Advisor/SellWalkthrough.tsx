@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useMemo, useState } from 'react';
+import { useTranslation } from '@cratis/arc.react';
 import { Button } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import type { Guid } from '@cratis/fundamentals';
@@ -10,6 +11,8 @@ import { useSellLabels } from '../useSellLabels';
 import { SellAdvice } from './Advisor';
 import { SellDecision } from './SellDecision';
 import { lowPriceShare, skip, walkthrough, type WalkthroughStep } from './sellWalkthrough';
+import { translateNote } from '../../../Localization/translateNote';
+import { sellReasonText } from './sellReasonText';
 import '../Selling.css';
 
 const keyOf = (row: SellAdvice) => `${row.characterId}:${row.location}:${row.stackNumber}:${row.itemId}`;
@@ -31,6 +34,7 @@ interface SellStepAdviceProps {
 
 const SellStepAdvice = ({ row, step, lowPrice, caps }: SellStepAdviceProps) => {
     const { text: { walkthrough: copy }, format, copper } = useSellLabels();
+    const reasonCatalog = useTranslation(sellReasonText);
     const posting = step.action === 'post';
     const holdBack = posting && caps.review(row.itemId)?.holdBack;
     return <>
@@ -38,7 +42,7 @@ const SellStepAdvice = ({ row, step, lowPrice, caps }: SellStepAdviceProps) => {
             ? format.fill(copy.post, { price: copper(step.plannedUnitCopper) })
             : format.fill(copy.vendor, { price: copper(row.vendor?.unitCopper) })}</strong></p>}
         {posting && <ListingCapEditor key={row.itemId} itemId={row.itemId} itemName={row.itemName} caps={caps} />}
-        {row.reasons.length > 0 && <p className='sell-text'>{row.reasons.join(' ')}</p>}
+        {row.reasons.length > 0 && <p className='sell-text'>{row.reasons.map(reason => translateNote(reason, reasonCatalog)).join(' ')}</p>}
         {lowPrice && !holdBack && <div role='alert'><Message severity='warn' live={false}
             text={format.fill(copy.lowPrice, { planned: copper(step.plannedUnitCopper), usual: copper(step.usualUnitCopper), percent: Math.round(lowPriceShare * 100) })} /></div>}
     </>;

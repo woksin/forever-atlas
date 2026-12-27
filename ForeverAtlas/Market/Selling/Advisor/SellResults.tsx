@@ -17,6 +17,8 @@ import { SellAdvice } from './Advisor';
 import { SellDecision } from './SellDecision';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { StockDetails, StockSummary } from '../../../Inventory/Stock/Claims/StockEvidence';
+import { translateNote } from '../../../Localization/translateNote';
+import { sellReasonText } from './sellReasonText';
 import '../Selling.css';
 
 // The CSV is a data export and stays English.
@@ -39,7 +41,7 @@ const cell = (value: unknown): string => {
 };
 
 const csvRow = (row: SellAdvice) => [row.characterName, row.itemName, row.itemId, row.quantity, row.location, row.stackNumber,
-    timestamp(row.stockObservedAt), row.stockKnowledge, row.stockSource, row.market, csvDecisions[row.decision], row.reasons.join('; '), row.auction?.isFixture,
+    timestamp(row.stockObservedAt), row.stockKnowledge, row.stockSource, row.market, csvDecisions[row.decision], row.reasons.map(reason => reason.text).join('; '), row.auction?.isFixture,
     row.auction?.askCopper, row.auction?.referenceCopper, row.auction?.referenceMethod, row.auction?.provider, row.auction?.factType,
     timestamp(row.auction?.observedAt), row.auction?.confidence, row.auction?.listings, row.auction?.availableQuantity, row.auctionUnitCopper,
     row.fees?.cutBasisPoints, row.fees?.depositCopper, row.fees?.source, timestamp(row.fees?.recordedAt), row.afterCutCopper,
@@ -100,6 +102,7 @@ interface SellResultsProps {
 export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResultsProps) => {
     const { text, format, copper, instant, locationLabel } = useSellLabels();
     const posting = useTranslation(postingRuleText);
+    const reasonCatalog = useTranslation(sellReasonText);
     const [sortByValue, setSortByValue] = useState(false);
     const decisions = {
         [SellDecision.keep]: text.decision.keep, [SellDecision.post]: text.decision.post, [SellDecision.vendor]: text.decision.vendor, [SellDecision.unknown]: text.decision.unknown,
@@ -122,7 +125,7 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
                     </span></th>
                     <td>
                         {(!row.posting || row.decision === SellDecision.keep) && <>
-                            <strong>{decisions[row.decision]}</strong><p className='sell-text'>{row.reasons.join(' ')}</p>
+                            <strong>{decisions[row.decision]}</strong><p className='sell-text'>{row.reasons.map(reason => translateNote(reason, reasonCatalog)).join(' ')}</p>
                         </>}
                         {row.posting && <PostingRuleAdvice rule={row.posting} />}
                         {row.isBound && <Tag severity='secondary' value={text.results.bound} />}

@@ -14,3 +14,15 @@ export const translateNote = (note: ServerNote, catalog: Readonly<Record<string,
     const complete = [...template.matchAll(/\{(\w+)\}/g)].every(([, position]) => position in values);
     return complete ? fillTemplate(template, values) : note.text;
 };
+
+/** Per note key, what each value position holds. Positions not listed are inserted as sent. */
+export type ValueKinds = Readonly<Record<string, readonly (string | undefined)[]>>;
+
+/** The note with its raw values (times, copper) worded by the page's formatters, to be translated next. */
+export const formatNoteValues = (note: ServerNote, kinds: ValueKinds, formats: Readonly<Record<string, (value: string) => string>>): ServerNote => ({
+    ...note,
+    values: note.values.map((value, position) => {
+        const kind = kinds[note.key]?.[position];
+        return kind && formats[kind] ? formats[kind](value) : value;
+    }),
+});

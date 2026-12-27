@@ -1,5 +1,6 @@
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Goals.Tree;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Professions.Catalog;
 
 namespace ForeverAtlas.Market.BestUse;
@@ -12,21 +13,21 @@ internal static class ItemUses
 {
     internal static ItemUse Sell(ItemPriceQuote? quote, bool tradeable, long held)
     {
-        if (!tradeable) return Unavailable(ItemUseKinds.Sell, "This item cannot be sold at auction.");
-        if (quote is null) return Unavailable(ItemUseKinds.Sell, "No price has been observed for this item in this market.");
+        if (!tradeable) return Unavailable(ItemUseKinds.Sell, BestUseNotes.SellNotTradeable());
+        if (quote is null) return Unavailable(ItemUseKinds.Sell, BestUseNotes.SellNoPrice());
         if (quote.ReferenceCopper is not { } reference)
         {
             return Unavailable(ItemUseKinds.Sell, quote.AskCopper is null
-                ? "The market scan has no listings to value this item from."
-                : "Only a current ask was observed; there is no supported reference price to value a sale.", quote.IsFixture);
+                ? BestUseNotes.SellNoListings()
+                : BestUseNotes.SellAskOnly(), quote.IsFixture);
         }
 
-        return Valued(ItemUseKinds.Sell, reference, held, $"Auction reference ({quote.ReferenceBasis ?? "observed price"}) from {quote.Source}{Observed(quote.ObservedAt)}", quote.IsFixture);
+        return Valued(ItemUseKinds.Sell, reference, held, BestUseNotes.SellBasis(quote.ReferenceBasis, quote.Source, quote.ObservedAt), quote.IsFixture);
     }
 
     internal static ItemUse Vendor(VendorFloorQuote? quote, long held) => quote is null
-        ? Unavailable(ItemUseKinds.Vendor, "No vendor sell price has been observed for this item.")
-        : Valued(ItemUseKinds.Vendor, quote.UnitCopper, held, $"Vendor sell price from {quote.Source}{Observed(quote.ObservedAt)}", quote.IsFixture);
+        ? Unavailable(ItemUseKinds.Vendor, BestUseNotes.VendorNoPrice())
+        : Valued(ItemUseKinds.Vendor, quote.UnitCopper, held, BestUseNotes.VendorBasis(quote.Source, quote.ObservedAt), quote.IsFixture);
 
     /// <summary>
     /// Selling the output, less the other reagents at their cheapest known acquisition cost, spread over the held reagent's quantity
@@ -35,16 +36,18 @@ internal static class ItemUses
     internal static ItemUse Craft(int itemId, CatalogRecipe recipe, PriceBook prices, long held, Func<int, long?>? reagentCost = null)
     {
         var output = recipe.Output;
-        var outputName = recipe.IsObserved ? $"item #{output.ItemId}" : SyntheticCatalog.ItemLabel(output.ItemId);
-        var label = $"{recipe.Name} → {output.Quantity} × {outputName}";
-        ItemUse Missing(string reason) => new(ItemUseKinds.Craft, null, null, label, reason, false, recipe.RecipeId, recipe.Name, output.ItemId);
+        var made = recipe.IsObserved
+            ? BestUseNotes.NumberedItem(output.ItemId, "item")
+            : SyntheticCatalog.ItemName(output.ItemId) is { } name ? new(name, name) : BestUseNotes.NumberedItem(output.ItemId, "Item");
+        var label = BestUseNotes.Recipe(recipe.Name, output.Quantity, made);
+        ItemUse Missing(EvidenceNote reason) => new(ItemUseKinds.Craft, null, null, [label], reason, false, recipe.RecipeId, recipe.Name, output.ItemId);
 
         var perCraft = recipe.Reagents.Where(reagent => reagent.ItemId == itemId).Sum(reagent => reagent.Quantity);
-        if (perCraft <= 0) return Missing("The recipe does not use this item.");
-        if (SyntheticCatalog.Item(output.ItemId)?.IsTradeable == false) return Missing("The crafted item cannot be sold at auction.");
+        if (perCraft <= 0) return Missing(BestUseNotes.RecipeDoesNotUseItem());
+        if (SyntheticCatalog.Item(output.ItemId)?.IsTradeable == false) return Missing(BestUseNotes.CraftedNotTradeable());
         if (prices.Quote(output.ItemId) is not { ReferenceCopper: { } outputUnit } quote)
         {
-            return Missing($"No price has been observed for the crafted {outputName} in this market.");
+            return Missing(BestUseNotes.CraftedPriceMissing(made));
         }
 
         long others = 0;
@@ -55,7 +58,7 @@ internal static class ItemUses
                 var acquisition = reagentCost is null ? prices.Acquisition(reagent.ItemId).Copper : reagentCost(reagent.ItemId);
                 if (acquisition is not { } cost)
                 {
-                    return Missing($"No cost is known for the other reagent item #{reagent.ItemId}.");
+                    return Missing(BestUseNotes.ReagentCostMissing(reagent.ItemId));
                 }
 
                 others = checked(others + cost * reagent.Quantity);
@@ -63,8 +66,7 @@ internal static class ItemUses
 
             var net = checked(outputUnit * output.Quantity - others);
             var unit = net / perCraft;
-            var basis = $"Craft {recipe.Name}: {output.Quantity} × {outputName} sells at {outputUnit} copper each (auction reference, {quote.Source}{Observed(quote.ObservedAt)})" +
-                $"{(others > 0 ? $", less {others} copper of other reagents at their cheapest known cost" : "")}; uses {perCraft} per craft";
+            var basis = BestUseNotes.CraftBasis(recipe.Name, output.Quantity, made, outputUnit, quote.Source, quote.ObservedAt, others, perCraft);
             return Valued(ItemUseKinds.Craft, unit, held, basis, quote.IsFixture) with
             {
                 RecipeId = recipe.RecipeId, RecipeName = recipe.Name, OutputItemId = output.ItemId
@@ -72,7 +74,7 @@ internal static class ItemUses
         }
         catch (OverflowException)
         {
-            return Missing("The value is too large to represent.");
+            return Missing(BestUseNotes.ValueTooLarge());
         }
     }
 
@@ -82,10 +84,10 @@ internal static class ItemUses
     internal static ItemUse Goal(int itemId, IEnumerable<AccountGoal> goals, long held)
     {
         var asking = goals.Where(goal => goal.MarkedDoneAt is null && goal.Target is { Measure: GoalMeasure.ItemsHeld } target && target.ItemId == itemId).ToArray();
-        if (asking.Length == 0) return Unavailable(ItemUseKinds.Goal, "No open goal asks for this item.");
+        if (asking.Length == 0) return Unavailable(ItemUseKinds.Goal, BestUseNotes.NoGoal());
 
-        var named = string.Join("; ", asking.Select(goal => $"{goal.Name} (needs {goal.Target.Amount}, held {held})"));
-        return new(ItemUseKinds.Goal, null, null, $"Needed by {named}", "A goal has no copper value; keeping the item serves it.", false);
+        var needed = asking.Select((goal, index) => BestUseNotes.Goal(index == 0, goal.Name, $"{goal.Target.Amount}", held)).ToArray();
+        return new(ItemUseKinds.Goal, null, null, needed, BestUseNotes.GoalHasNoCopper(), false);
     }
 
     /// <summary>Valued uses first, best value per unit first; uses without a value follow in a fixed order.</summary>
@@ -95,14 +97,12 @@ internal static class ItemUses
         .ThenBy(use => use.Kind, StringComparer.Ordinal)
         .ThenBy(use => use.RecipeId ?? 0)];
 
-    static ItemUse Valued(string kind, long unit, long held, string basis, bool isFixture) =>
-        new(kind, unit, Total(unit, held), basis, null, isFixture);
+    static ItemUse Valued(string kind, long unit, long held, EvidenceNote basis, bool isFixture) =>
+        new(kind, unit, Total(unit, held), [basis], null, isFixture);
 
-    static ItemUse Unavailable(string kind, string reason, bool isFixture = false) => new(kind, null, null, "", reason, isFixture);
+    static ItemUse Unavailable(string kind, EvidenceNote reason, bool isFixture = false) => new(kind, null, null, [], reason, isFixture);
 
     static long? Total(long unit, long held) =>
         held > 0 && unit >= 0 && unit <= VendorFloorQuote.MaxSafeCopper / held ? unit * held
         : held > 0 && unit < 0 && unit >= -VendorFloorQuote.MaxSafeCopper / held ? unit * held : null;
-
-    static string Observed(DateTimeOffset? at) => at is { } value ? $", observed {value:u}" : "";
 }

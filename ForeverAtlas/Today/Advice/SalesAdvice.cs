@@ -28,7 +28,7 @@ internal static class SalesAdvice
         if (row.Decision == SellDecision.Vendor) return row with
         {
             Auction = null, AuctionUnitCopper = null, AfterCutCopper = null, SellThroughValue = null,
-            Reasons = ["Proceeds use the observed vendor value."]
+            Reasons = [SellReasons.VendorProceedsOnly()]
         };
 
         return row.Decision == SellDecision.Post || row.AuctionUnitCopper is not null || row.SellThroughValue is not null ? null : row;
@@ -57,7 +57,7 @@ internal static class SalesAdvice
         return new(
             $"sell:{row.CharacterId.Value:N}:{row.ItemId}:{outlet}", ActivityKinds.Sell, "Sell or keep",
             $"{(post ? "Post" : "Vendor")} {stacks.Length} {(stacks.Length == 1 ? "stack" : "stacks")} of {row.ItemName}: {proceeds}c in known estimates",
-            post ? "SELL_STACKS_POST" : "SELL_STACKS_VENDOR", string.Join(" ", stacks.SelectMany(stack => stack.Reasons).Distinct()),
+            post ? "SELL_STACKS_POST" : "SELL_STACKS_VENDOR", string.Join(" ", stacks.SelectMany(stack => stack.Reasons).Select(reason => reason.Text).Distinct()),
             FormattableString.Invariant($"{stacks.Length}:{proceeds}:{row.Auction?.ObservedAt.UtcTicks}:{stacks.Max(stack => stack.StockObservedAt)?.UtcTicks}"),
             5, post ? AdvisorConfidence.Estimated : AdvisorConfidence.Manual)
         {
