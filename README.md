@@ -19,7 +19,7 @@ No cloud account, no game login, no automation. AI features are optional and off
 | Make gold | Prices from your own scans, craft-or-buy, sell-or-keep, deals, your auctions, and a **Gold Coach**. |
 | Farm smarter | Session journal with gold per active hour, loot log, drop attempts and TomTom waypoint export. |
 | Share loot fairly | **Group splits** for sold loot, agreed **loot rules**, and a **loot council** board that puts everyone's evidence side by side. |
-| Look back | A weekly **Recap**, a wrap-up of each raid night, and **time capsules**: notes to your future self that open on a date or at a level. |
+| Look back | A weekly **Recap**, **Atlas Wrapped** cards for each finished month, a wrap-up of each raid night, and **time capsules**: notes to your future self that open on a date or at a level. |
 
 ## A closer look
 
@@ -39,7 +39,7 @@ No cloud account, no game login, no automation. AI features are optional and off
 
 | | |
 | --- | --- |
-| ![Market screener with sample prices](docs/screenshots/market.png) | ![Price history for one item](docs/screenshots/market-item.png) |
+| ![Market screener with sample prices](docs/screenshots/market.png) | ![One item: its price first, then the details and price history](docs/screenshots/market-item.png) |
 | ![Workshop comparing crafting with buying](docs/screenshots/workshop.png) | ![Ledger with recorded gold in and out](docs/screenshots/ledger.png) |
 
 Higher or lower turns your own scans into a quick guessing game.
@@ -90,6 +90,10 @@ Loot rules and the council board are available in Norwegian Bokmål. See [sharin
 Seal a private note until a date, or until a character reaches a level. While it is sealed, Forever Atlas shows only what it is waiting for.
 
 ![Time capsules: one opened note and two sealed ones](docs/screenshots/time-capsules.png)
+
+When a month is over, Atlas Wrapped turns it into cards you can share.
+
+![Atlas Wrapped: one month of an invented character as cards](docs/screenshots/saga.png)
 
 ### On your phone
 

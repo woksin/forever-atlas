@@ -47,14 +47,15 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 **Market** (`/market`) has five tabs, each with a second row for its pages. **Prices** holds the screener, the price index and the appraisal. **Sell** holds Sell or keep, My auctions, the listing review and trade chat. **Buy** holds deals, wanted items, watchlist alerts and opportunities. **My trades** is the portfolio. **Sources and more** holds the sources, the scan coach and Higher or lower. Choosing a tab opens its first page, or the one you last had open there; the browser's Back button returns to the previous page. Existing links still open the same place.
 
 - Screener with watchlist, materials, consumables, gear and recipes views, freshness and confidence chips, and a Sources page with provider health. Depth near ask, spread, 7 day change and volatility are hidden until you turn them on under Table preferences; a column choice you have already saved is kept.
-- Item pages (`/market/items/:id`) with price history, provider coverage, watch toggle and alert thresholds. Minimum asks are asks, not sales.
+- Item pages (`/market/items/:id`) open with the item's name and price, then price history, provider coverage, watch toggle and alert thresholds. Minimum asks are asks, not sales.
+- Buy timing on the item page: which weekday and hour had the lowest asks in the last eight weeks of price history. Hours without a scan stay blank.
 - Portfolio with manual trades, weighted-average cost and trading profit and loss from counted auction sales.
 - My auctions: your listings compared with fresh asks, with relist suggestions.
 - Sell or keep: advice per stack that respects saved plans, raid prep, reserves and a keep-list. Estimates show their evidence, and unknown proceeds stay separate.
 - **Deals**: below-vendor, below-typical and craft-spread opportunities, with watch and exclude actions. Flip candidates are not offered because no source retains per-listing depth. The deposit is not subtracted from the gap.
 - Price index (`/market/index`): fixed baskets of up to 20 weighted items using daily median asks.
 - Higher or lower (`/market/higher-or-lower`): a ten round game on prices from your own imported Auctionator, AHDB or Auctioneer scans. Guess which of two items had the higher asking price. Only items with a name and a price from the last seven days count: example data, older prices and prices dated by the file time alone are left out. It needs at least 20 such items. Your best streak stays in this browser. These are prices seen at your last scan, not advice about buying or selling.
-- What-if exit calculator on the item page. It does not model depth or sale likelihood.
+- What-if exit calculator on the item page, folded until you open it. It does not model depth or sale likelihood.
 - Alert history (`/alerts`) of Agenda, Market and undercut browser alerts, with acknowledge and snooze.
 
 Price sources: local addon price snapshots and your own imports. The built-in offline provider has 57 **invented** items and is labelled fixture. A third-party provider adapter exists but is disabled by default and has never been called. No verified live market source exists yet.
@@ -101,6 +102,10 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 ![Recap of the last seven days](../screenshots/recap.png)
 
 **Recap** (`/recap`) includes a weekly summary with Markdown export.
+
+**Saga** groups a character's records into monthly chapters. **Atlas Wrapped** at the top turns a finished month or year into cards you can share one by one. Cards show counts and levels, never gold.
+
+![Atlas Wrapped: one month of an invented character as cards](../screenshots/saga.png)
 
 Under **Time capsules**, write a private note to your future self. Choose either a future date (in the time zone where you seal it) or a character and a level they have not reached. While it is sealed, Recap shows only the target. The note opens on the date or after an import observes the level, even if the character is archived. If you link the character to another roster entry, the capsule follows the character you keep. If you undo the link, a note you have already read can be sealed again until the level is seen on that entry. **Today** shows **A capsule opened** for seven days after the opening date or a dated played-time snapshot that shows the target level. A roster level without a dated snapshot opens the note in Recap but does not show the Today card. If a full backup restore cannot match the character, the note is readable and Recap explains why. A selective merge leaves out capsules for characters that are absent and not being imported. Merging the same file again does not bring them back, so import those characters first or merge from a new export. You can discard an open or sealed capsule; this removes it from the list and future backups, but not from local event history or earlier backups. Workspace erasure clears the local history. Capsules are included in private workspace backups, not copied or shared recaps.
 
