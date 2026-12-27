@@ -6,7 +6,7 @@
  * since many players mix them. Add a word only when the page really does that job.
  */
 export const searchWords: Readonly<Record<string, readonly string[]>> = {
-    '/groups': ['raid overview', 'raidoversikt'],
+    '/groups': ['next raid', 'raid overview', 'neste raid', 'raidoversikt'],
     '/groups/splits': ['gdkp', 'payout', 'share gold', 'utbetaling', 'deling'],
     '/groups/loot-rules': ['plus one', 'soft reserve', 'softres', 'ms+1', 'lootregler'],
     '/groups/supply-drive': ['consumables', 'flasks', 'potions', 'forbruksvarer', 'flasker', 'eliksirer'],
