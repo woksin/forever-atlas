@@ -11,7 +11,7 @@ export interface NavItem {
     icon: IconType;
     /** Optional second key for the global go-to-page sequence. */
     shortcutKey?: string;
-    /** Path of the sidebar item that contains this page; absent for the sidebar items themselves. */
+    /** Path of the sidebar row that contains this page; absent for the sidebar items themselves. */
     parent?: string;
     /** Milestone (spec §20) in which the screen ships; absent for screens that exist today. */
     milestone?: string;

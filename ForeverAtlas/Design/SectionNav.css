@@ -34,3 +34,10 @@
     color: var(--cratis-primary-color, LinkText);
     font-weight: 700;
 }
+
+/* A page below the bar that its parent and child pages share. */
+.section-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}

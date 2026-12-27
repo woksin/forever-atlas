@@ -5,7 +5,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const workshopText = defineTranslations('en', {
     page: {
-        title: 'Workshop',
+        title: 'Crafting',
         loading: 'Loading…',
         noWorkspace: 'No workspace yet.',
     },
@@ -202,7 +202,7 @@ export const workshopText = defineTranslations('en', {
         savedShopping: 'Saved shopping list',
         snapshotAssumptions: 'Assumptions in the snapshot',
         notFound: 'No saved plan with this ID in the selected workspace.',
-        back: 'Back to Workshop',
+        back: 'Back to Crafting',
         invalidId: 'Invalid saved plan ID.',
         noWorkspaceSelected: 'No workspace selected.',
         transferCheck: '{name}, {from} to {to}: {note}',
@@ -285,7 +285,7 @@ export const workshopText = defineTranslations('en', {
 }, {
     nb: {
         page: {
-            title: 'Verksted',
+            title: 'Håndverk',
             loading: 'Laster …',
             noWorkspace: 'Ingen arbeidsområder ennå.',
         },
@@ -482,7 +482,7 @@ export const workshopText = defineTranslations('en', {
             savedShopping: 'Lagret handleliste',
             snapshotAssumptions: 'Forutsetninger i øyeblikksbildet',
             notFound: 'Ingen lagret plan med denne ID-en i det valgte arbeidsområdet.',
-            back: 'Tilbake til Verksted',
+            back: 'Tilbake til Håndverk',
             invalidId: 'Ugyldig ID for lagret plan.',
             noWorkspaceSelected: 'Ingen arbeidsområde valgt.',
             transferCheck: '{name}, {from} til {to}: {note}',

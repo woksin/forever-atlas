@@ -4,6 +4,7 @@
 import type { ReactNode } from 'react';
 import { Link, type To } from 'react-router-dom';
 import './SectionNav.css';
+import { useCurrentInView } from './useCurrentInView';
 
 export interface SectionLink {
     key: string;
@@ -12,14 +13,17 @@ export interface SectionLink {
 }
 
 /** The bar of links between the sections of one page. */
-export const SectionNav = ({ label, active, sections }: { label: string; active: string; sections: SectionLink[] }) => (
-    <nav aria-label={label}>
-        <ul className='section-nav'>
-            {sections.map(section => (
-                <li key={section.key}>
-                    <Link to={section.to} className='section-nav__link' aria-current={section.key === active ? 'page' : undefined}>{section.label}</Link>
-                </li>
-            ))}
-        </ul>
-    </nav>
-);
+export const SectionNav = ({ label, active, sections }: { label: string; active: string; sections: SectionLink[] }) => {
+    const menu = useCurrentInView();
+    return (
+        <nav ref={menu} aria-label={label}>
+            <ul className='section-nav atlas-scroll-menu'>
+                {sections.map(section => (
+                    <li key={section.key}>
+                        <Link to={section.to} className='section-nav__link' aria-current={section.key === active ? 'page' : undefined}>{section.label}</Link>
+                    </li>
+                ))}
+            </ul>
+        </nav>
+    );
+};

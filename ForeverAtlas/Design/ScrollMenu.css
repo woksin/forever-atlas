@@ -7,7 +7,7 @@
  */
 @media (width < 600px) {
     .cratis-tabs__list.atlas-scroll-menu,
-    .groups-navigation.atlas-scroll-menu {
+    .section-nav.atlas-scroll-menu {
         flex-wrap: nowrap;
         overflow-x: auto;
         padding: 4px;

@@ -32,6 +32,7 @@ import { ChallengesCard } from '../Challenges/ChallengesCard';
 import { TimeCapsuleOpeningCard } from '../TimeCapsules/TimeCapsuleOpeningCard';
 import { OnThisDayCard } from '../OnThisDay/OnThisDayCard';
 import { todayText } from '../todayText';
+import { layoutText } from '../../Layout/layoutText';
 import './TodayPage.css';
 
 const MetricCard = ({ label, value, subtitle }: { label: string; value: ReactNode; subtitle: string }) => (
@@ -57,6 +58,7 @@ const EmptyState = () => {
 export const TodayPage = () => {
     const { page, overview } = useTranslation(todayText);
     const { title: groupRunPrep } = useTranslation(groupRunPrepText);
+    const { nav } = useTranslation(layoutText);
     const format = useMessageFormat();
     const { selected, isLoading } = useSelectedWorkspace();
     const [summary] = SummaryForWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
@@ -105,6 +107,7 @@ export const TodayPage = () => {
             {selected && <GoalTreeTodaySignal key={`goals:${selected.id.toString()}`} workspaceId={selected.id} />}
             {selected && !selected.isDemo && <IdleCooldownTodayHint key={String(selected.id)} workspaceId={selected.id} />}
             {selected && <ProfessionSkillLinesPanel key={`professions:${selected.id}`} workspaceId={selected.id} />}
+            {selected && <AtlasLinkButton size='small' variant='ghost' to={`/alerts?workspace=${selected.id.toString()}`} className='today-page__link'>{nav.alerts}</AtlasLinkButton>}
         </>
     );
 
