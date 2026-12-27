@@ -73,7 +73,7 @@ Price sources: local addon price snapshots and your own imports. The built-in of
 
 ## Run a group
 
-Choose **Groups** in the left navigation. It opens Loot rules, and the links at the top of the page lead to the other group pages, with Raid prep first.
+Choose **Groups** in the left navigation. It opens **Next raid** (`/groups`), which says in four short lines whether a raid night is chosen, what the supply drive still needs, how many members have a current loot profile and how many splits are not closed. The links at the top of the page lead to the other group pages, with Raid prep first. The overview needs a real workspace.
 
 Start by typing labels for the people you play with in **Group members** (`/groups/members`). The [group loot guide](group-loot.md) walks through the whole flow with an example.
 
