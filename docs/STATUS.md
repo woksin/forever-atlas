@@ -1439,3 +1439,7 @@ R9-01 (#372) moves the companion window link and the HTML snapshot export below 
 ## Supply drive (B-651, #396)
 
 Groups → Supply drive holds one shared list of needs before a raid: a drive name and date, lines with an item and an amount, and promises and hand-ins per group member. A hand-in reduces that member's own open promise, so an amount never counts twice. Each line shows one bar, one sentence and what your own characters hold in bags and bank; unknown stock is shown as unknown. **Copy open list** copies what is still missing, with names only when you tick the box. Events and backups hold ids, amounts, the date and the drive name, never a member label. See [ADR 0376](decisions/0376-supply-drive.md). Checked in a browser in English and Norwegian at desktop and phone widths, including a failed read, totals after a member is forgotten, and copying.
+
+## Pick a night (B-652, #398)
+
+Groups → Pick a night compares availability before a raid. A poll holds two to seven dates, you note each group member's answer as yes, maybe or no, and one headline names the night, or nights, that suit most. No answer is never counted as no. The question to copy holds the dates and no names. After a night is chosen, **Plan this run** opens the run roster on Agenda → Events with the date filled in. Events and backups hold ids, dates and answers, never a member label. See [ADR 0377](decisions/0377-raid-night-poll.md). Not checked in a browser yet.

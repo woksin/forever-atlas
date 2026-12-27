@@ -1,6 +1,6 @@
 # ADR 0377: One raid night poll book per workspace
 
-Status: Implemented (B-652). The page is not built yet.
+Status: Implemented (B-652).
 
 ## Context
 
