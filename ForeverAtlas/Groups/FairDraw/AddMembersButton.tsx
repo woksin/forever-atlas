@@ -11,6 +11,6 @@ import { fairDrawText } from './fairDrawText';
 export const AddMembersButton = ({ workspaceId, onAdd }: { workspaceId: Guid; onAdd: (names: string[]) => void }) => {
     const text = useTranslation(fairDrawText);
     const [result] = ForWorkspace.use({ workspaceId });
-    const members = result.data.members ?? [];
+    const members = result.data?.members ?? [];
     return members.length > 0 && <Button variant='outline' onClick={() => onAdd(members.map(member => member.label))}>{text.addMembers}</Button>;
 };

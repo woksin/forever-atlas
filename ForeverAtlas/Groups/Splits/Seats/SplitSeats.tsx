@@ -38,7 +38,7 @@ export const SplitSeats = ({ details, ids, run }: SplitSectionProps) => {
         <h2 className='agenda-heading'>{text.seatsHeading}</h2>
         <ul className='split-list'>{details.split.seats.map(seat => {
             const selected = seat.memberId ? String(seat.memberId) : '';
-            const options = (members.data.members ?? []).filter(member => !details.split.seats.some(other => other.number !== seat.number && other.memberId &&
+            const options = (members.data?.members ?? []).filter(member => !details.split.seats.some(other => other.number !== seat.number && other.memberId &&
                 String(other.memberId) === String(member.id))).map(member => ({ value: String(member.id), label: member.label }));
             if (selected && !options.some(option => option.value === selected)) options.push({ value: selected, label: text.forgotten });
             return <li className='split-seat' key={seat.number}>

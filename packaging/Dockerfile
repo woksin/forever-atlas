@@ -1,7 +1,7 @@
 FROM busybox:1.37.0-uclibc@sha256:7aa3d3c53cc1ed823c6a5967ebaac87700a5b0766af45ff599dbca3506c8b072 AS probe
 
 # Match the Chronicle kernel version pinned in the development app host.
-FROM cratis/chronicle:19.237.3@sha256:62a2af2d1aa493de3f73563bae74416d48cb131203e401968311fcf40574f40b AS chronicle
+FROM cratis/chronicle:19.278.1@sha256:d587279cdf560049ab3b66f59711295fe47432574eebb740b6bcfeef51453ea0 AS chronicle
 COPY --from=probe /bin/busybox /bin/busybox
 USER 1654:1654
 

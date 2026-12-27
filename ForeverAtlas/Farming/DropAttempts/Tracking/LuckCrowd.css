@@ -1,0 +1,64 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.luck-crowd {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 24px;
+    align-items: center;
+}
+
+.luck-crowd__hunters {
+    display: grid;
+    grid-template-columns: repeat(20, 8px);
+    gap: 4px;
+}
+
+.luck-crowd__hunter {
+    box-sizing: border-box;
+    block-size: 8px;
+    inline-size: 8px;
+    border: 1px solid var(--cratis-text-color-secondary);
+    border-radius: 50%;
+}
+
+.luck-crowd__hunter--seen {
+    border-color: var(--cratis-success-background);
+    background: var(--cratis-success-background);
+}
+
+.luck-crowd__text {
+    flex: 1 1 260px;
+}
+
+.luck-crowd__text p,
+.luck-crowd__text dl {
+    margin: 0;
+}
+
+.luck-crowd__text dl {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    margin-block: 8px;
+}
+
+.luck-crowd__text dt {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+.luck-crowd__text dd {
+    margin: 0;
+}
+
+.luck-crowd__memory {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-xs);
+}
+
+@media (forced-colors: active) {
+    .luck-crowd__hunter--seen {
+        background: CanvasText;
+    }
+}

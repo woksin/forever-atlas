@@ -646,6 +646,8 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-660 | [P3, S] From chosen night to supply drive — **Implemented (#405)**. A chosen raid night links to the new supply drive form with the date filled in. The link starts nothing by itself. No new events or stored data. Checked in a browser in English and Norwegian, at desktop and phone width. | M7 | §11.11 | B-652 |
 | B-661 | [P3, S] Guess the date — **Implemented (#410)**. A five round game in a character's journey: which of two moments came first? Deaths are left out, two levels never meet, and the page says how many moments are missing when there are too few. Nothing is stored. | M7 | §11.11 | |
 | B-662 | [P2, S] Paged lists and phone controls — **Implemented (#411, #409)**. Query arguments no longer use the names Arc keeps for itself, so the opportunities list loads. Buttons are at least 44 px high on phones. | M7 | §11.11 | |
+| B-663 | [P2, S] Try again after a failed read — **Implemented (#413)**. A page that could not load shows a button that reads it again, one failed read no longer takes down the whole page, a failed workspace list is reported on every page, and the private group pages resume following changes after a passing storage failure. | M7 | §11.11 | |
+| B-664 | [P3, S] A hundred hunters — **Implemented (#413)**. A drop target with your own estimate draws 100 imagined hunters, how many would have seen the item by now, and the attempts for an even and a nine-in-ten chance. | M7 | §11.11 | |
 
 ## Security review follow-ups (B-026)
 

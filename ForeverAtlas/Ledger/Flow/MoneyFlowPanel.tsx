@@ -145,7 +145,7 @@ const BandStatement = ({ args, edgeKey, title, characters }: {
     const [position, setPosition] = useState({ offset: 0, limit: 0 });
     const { offset } = position;
     const [result] = LedgerFlowStatementForEdge.use({ ...args, edgeKey, offset });
-    const { lines, pageSize = position.limit, totalLines = 0 } = result.data;
+    const { lines, pageSize = position.limit, totalLines = 0 } = result.data ?? {};
     const count = lines?.length ?? 0;
     const hasNext = offset + count < totalLines;
     return (
@@ -171,7 +171,7 @@ export const MoneyFlowPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const statement = useRef<HTMLDivElement>(null);
     const args = { workspaceId, ...browserPeriod(period) };
     const [result] = LedgerFlowForWorkspace.use(args);
-    const { bands } = result.data;
+    const { bands } = result.data ?? {};
     const selected = bands?.find(band => band.key === edgeKey);
     const title = selected ? format.fill(text.bandStatement, { from: labelOf(selected.from), to: labelOf(selected.to) }) : text.statement;
     const select: BandLink = (event, edge) => {

@@ -11,6 +11,7 @@ More detail for the Docker stack is in [operations troubleshooting](../operation
 | "Host" error in the browser | Use `localhost` or `127.0.0.1`. Do not widen `AllowedHosts` |
 | Port already in use | Change `FA_PORT` in `.env`; keep it on loopback |
 | Import does not appear | Check you are in the right workspace. Confirm free disk and that the event store and sink are in the same writable volume. A healthy status does not prove read models are caught up; wait and refresh |
+| A page or panel says it could not load | Select **Try again**. It reads everything on the page again, so save what you have typed first. If it keeps failing, restart Atlas and check `/health` |
 | "No new data" after playing | The client writes SavedVariables only at logout or `/reload`. Re-run `/fatlas export`, log out or reload, then import again. Re-importing the same generation is a no-op |
 | Import is flagged as the same generation | Nothing changed in the addon export. Play, observe again, then export |
 | A section shows unknown or partial | The window was not opened, the addon category is off, or the client API is unavailable. Open the bank, mailbox, professions, raid info or auction owner view, then check `/settings/coverage` |

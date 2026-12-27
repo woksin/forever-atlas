@@ -13,6 +13,8 @@ export const workspacesText = defineTranslations('en', {
     },
     selector: {
         unavailable: 'Workspaces unavailable',
+        failed: 'Your workspaces could not be loaded, so pages may look empty.',
+        retry: 'Try again',
         loading: 'Loading…',
         creating: 'Creating workspace…',
         ariaLabel: 'Workspace',
@@ -270,6 +272,8 @@ export const workspacesText = defineTranslations('en', {
         },
         selector: {
             unavailable: 'Arbeidsområder er utilgjengelige',
+            failed: 'Arbeidsområdene dine kunne ikke lastes inn, så sidene kan se tomme ut.',
+            retry: 'Prøv igjen',
             loading: 'Laster …',
             creating: 'Oppretter arbeidsområde …',
             ariaLabel: 'Arbeidsområde',

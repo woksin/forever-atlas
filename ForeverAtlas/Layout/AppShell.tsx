@@ -12,6 +12,7 @@ import { GuidedTour } from '../Tour/GuidedTour';
 import { BrowserNotifications } from '../Notifications/BrowserNotifications';
 import { SyncedFolderWarning } from '../Settings/Storage/SyncedFolder/SyncedFolderWarning';
 import { VisitProvider } from '../Today/SinceLastVisit/VisitProvider';
+import { WorkspacesFailedBanner } from '../Workspaces/Workspace/Listing/WorkspacesFailedBanner';
 import { BottomNavigation } from './BottomNavigation';
 import { Sidebar } from './Sidebar';
 import { Topbar } from './Topbar';
@@ -64,6 +65,7 @@ const ShellContent = ({ workspaceSelector, workspaceContext, demoBadge }: AppShe
                 <Topbar showMenuButton={compact && !narrow} onMenuClick={() => setDrawerOpen(true)} workspaceSelector={workspaceSelector} workspaceContext={workspaceContext} demoBadge={demoBadge} />
                 <main id='main-content' tabIndex={-1} className='app-shell__main' style={{ maxInlineSize: atlasLayout.maximumContentWidth }}>
                     <BrowserNotifications>
+                        <WorkspacesFailedBanner />
                         <CardBackLink />
                         <SaveCurrentView />
                         <SyncedFolderWarning />

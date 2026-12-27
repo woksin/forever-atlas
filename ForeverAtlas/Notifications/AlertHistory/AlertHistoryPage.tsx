@@ -14,6 +14,7 @@ import { notificationsText } from '../notificationsText';
 import { CharactersInWorkspace } from '../../Characters/Roster/Directory/Directory';
 import { useAccessibility } from '../../Design/AccessibilityContext';
 import { designText } from '../../Design/designText';
+import { QueryFailure } from '../../Design/QueryState';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { BrowserNotificationContext } from '../BrowserNotificationContext';
 import { AlertDeliverySections } from '../AlertDelivery/AlertDeliverySections';
@@ -81,7 +82,7 @@ const HistoryResults = ({ workspaceId, result, names }: {
     const { history: text } = useTranslation(notificationsText);
     const { query } = useTranslation(designText);
     if (!result.isAuthorized) return <div role='alert'><Message severity='warn' text={query.unauthorized} live={false} /></div>;
-    if (!result.isSuccess && !result.isPerforming) return <Message severity='error' text={query.failure} />;
+    if (!result.isSuccess && !result.isPerforming) return <QueryFailure />;
     if (result.isPerforming && !result.hasData) return <ProgressSpinner className='alert-history-progress' aria-label={query.loading} />;
     if (!result.data?.length) return <p className='alert-history-secondary' role='status'>{text.empty}</p>;
     return <HistoryFeed workspaceId={workspaceId} alerts={result.data} names={names} />;

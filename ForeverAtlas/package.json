@@ -10,13 +10,13 @@
     "preview": "vite preview --config .frontend/vite.config.ts"
   },
   "dependencies": {
-    "@cratis/arc": "25.55.0",
-    "@cratis/arc.react": "25.55.0",
-    "@cratis/arc.react.mvvm": "25.55.0",
-    "@cratis/arc.vite": "25.55.0",
-    "@cratis/components": "^4.1.1",
-    "@cratis/components.mui": "4.82.0",
-    "@cratis/fundamentals": "^7.18.3",
+    "@cratis/arc": "25.91.5",
+    "@cratis/arc.react": "25.91.5",
+    "@cratis/arc.react.mvvm": "25.91.5",
+    "@cratis/arc.vite": "25.91.5",
+    "@cratis/components": "^4.86.3",
+    "@cratis/components.mui": "4.86.3",
+    "@cratis/fundamentals": "^7.41.1",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/material": "^9.6.0",
@@ -33,9 +33,9 @@
     "usehooks-ts": "^3.1.1"
   },
   "devDependencies": {
-    "@cratis/eslint-config": "^7.18.3",
-    "@cratis/eslint-plugin-arc": "25.55.0",
-    "@cratis/eslint-plugin-components": "^4.1.1",
+    "@cratis/eslint-config": "^7.41.1",
+    "@cratis/eslint-plugin-arc": "25.91.5",
+    "@cratis/eslint-plugin-components": "^4.86.3",
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.7",

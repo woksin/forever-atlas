@@ -13,6 +13,7 @@ using ForeverAtlas.Specs.Infrastructure;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.PrivatePages;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Time.Testing;
 
 namespace ForeverAtlas.Specs.Workspaces.PrivatePages.for_PrivatePagesChanged;
 
@@ -84,6 +85,26 @@ public class when_observing_a_workspace : Specification
         tokens.Count.ShouldEqual(3);
     }
 
+    [Fact]
+    public async Task should_emit_a_change_made_while_a_failed_source_was_not_observed()
+    {
+        var workspace = WorkspaceId.New();
+        var models = new InMemoryReadModels();
+        var clock = new FakeTimeProvider();
+        var tokens = new List<Guid>();
+        using var subscription = Observe(workspace, models, tokens, clock);
+        tokens.Clear();
+
+        models.FailObservation<LentAndOwedBook>(new InvalidOperationException());
+        models.RecoverObservation(new LentAndOwedBook(workspace, []));
+        tokens.ShouldBeEmpty();
+
+        clock.Advance(TimeSpan.FromSeconds(5));
+        for (var i = 0; i < 200 && tokens.Count == 0; i++) await Task.Delay(25, TestContext.Current.CancellationToken);
+
+        tokens.Count.ShouldEqual(1);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -97,7 +118,7 @@ public class when_observing_a_workspace : Specification
         var changed = new TaskCompletionSource();
         var ready = false;
         using var subscription = PrivatePagesChanged.PrivatePagesChangedInWorkspace(workspace, new InMemoryReadModels(), directory.Changes,
-            NullLogger<PrivatePagesChanged>.Instance).Subscribe(_ => { if (ready) changed.TrySetResult(); });
+            NullLogger<PrivatePagesChanged>.Instance, TimeProvider.System).Subscribe(_ => { if (ready) changed.TrySetResult(); });
         ready = true;
 
         if (forget) directory.Store.Forget(workspace.Value, [member]);
@@ -106,8 +127,8 @@ public class when_observing_a_workspace : Specification
         await changed.Task.WaitAsync(TimeSpan.FromSeconds(10), TestContext.Current.CancellationToken);
     }
 
-    static IDisposable Observe(WorkspaceId workspace, InMemoryReadModels models, List<Guid> tokens) =>
-        PrivatePagesChanged.PrivatePagesChangedInWorkspace(workspace, models, new(), NullLogger<PrivatePagesChanged>.Instance)
+    static IDisposable Observe(WorkspaceId workspace, InMemoryReadModels models, List<Guid> tokens, TimeProvider? clock = null) =>
+        PrivatePagesChanged.PrivatePagesChangedInWorkspace(workspace, models, new(), NullLogger<PrivatePagesChanged>.Instance, clock ?? TimeProvider.System)
             .Subscribe(change => tokens.Add(change.Token));
 
     static GroupSplit SplitFor(WorkspaceId workspace) => new(GroupSplitId.New(), workspace, CharacterId.New(), "Instance", "2031-06-01",
