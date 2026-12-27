@@ -59,6 +59,10 @@ Before the raid, a supply drive keeps one list of what the group needs, who prom
 
 <img src="docs/screenshots/supply-drive.png" alt="Supply drive with invented members, one line covered and one still open" width="760">
 
+Which night suits everyone? Note each member's answer once, and the page names the night that works for the most people.
+
+<img src="docs/screenshots/pick-a-night.png" alt="Raid night poll with three dates and the answers of three invented members" width="760">
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">

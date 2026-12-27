@@ -41,7 +41,7 @@ Market's fifteen tabs are grouped into Prices, Sell, Buy, My trades and Sources 
 
 ## Fifteen sidebar rows (B-653, #399)
 
-The sidebar has 15 rows instead of 21. Raid prep sits under Groups, Guide under Goals, Alert history under Today, Coach under Ledger, Professions under Workshop (now labelled Crafting, Håndverk in Norwegian) and the data-quality inbox under Settings. A moved page and its parent share a row of links at the top. Today has one link to Alert history at the bottom and Settings keeps its existing button, so neither has that row. The data-quality problem count is on the Settings row. Routes, shortcuts and search are unchanged. No C#, events, queries or new packages. The nesting and row highlighting have Node specs. Not yet checked in a browser.
+The sidebar has 15 rows instead of 21. Raid prep sits under Groups, Guide under Goals, Alert history under Today, Coach under Ledger, Professions under Workshop (now labelled Crafting, Håndverk in Norwegian) and the data-quality inbox under Settings. A moved page and its parent share a row of links at the top. Today has one link to Alert history at the bottom and Settings keeps its existing button, so neither has that row. The data-quality problem count is on the Settings row. Routes, shortcuts and search are unchanged. No C#, events, queries or new packages. The nesting and row highlighting have Node specs. Checked in a browser in English and Norwegian at desktop and phone widths.
 
 ## Send advice to the game with one command (B-646, #390)
 
@@ -1442,4 +1442,4 @@ Groups → Supply drive holds one shared list of needs before a raid: a drive na
 
 ## Pick a night (B-652, #398)
 
-Groups → Pick a night compares availability before a raid. A poll holds two to seven dates, you note each group member's answer as yes, maybe or no, and one headline names the night, or nights, that suit most. No answer is never counted as no. The question to copy holds the dates and no names. After a night is chosen, **Plan this run** opens the run roster on Agenda → Events with the date filled in. Events and backups hold ids, dates and answers, never a member label. See [ADR 0377](decisions/0377-raid-night-poll.md). Not checked in a browser yet.
+Groups → Pick a night compares availability before a raid. A poll holds two to seven dates, you note each group member's answer as yes, maybe or no, and one headline names the night, or nights, that suit most. No answer is never counted as no. The question to copy holds the dates and no names. After a night is chosen, **Plan this run** opens the run roster on Agenda → Events with the date filled in. Events and backups hold ids, dates and answers, never a member label. See [ADR 0377](decisions/0377-raid-night-poll.md). Checked in a browser in English and Norwegian at desktop and phone widths.

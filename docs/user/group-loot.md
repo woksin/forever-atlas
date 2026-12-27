@@ -172,6 +172,8 @@ Choose two to seven dates and select **Create poll**. In the grid, note what eac
 - **Remove poll** removes the poll and its answers from the page. Like other history, the earlier records stay until the workspace is erased.
 - A workspace holds up to 50 polls. Remove an old one to make room.
 
+![Raid night poll with three dates and the answers of three invented members](../screenshots/pick-a-night.png)
+
 ## Trade windows
 
 Where a matching item was seen in your bags, the split pot and the loot rules pages can show roughly how long it is still tradable to the group. It is an estimate from your last bag read, about a matching bag item and not necessarily the awarded one. No read means "unknown". Check in game.
