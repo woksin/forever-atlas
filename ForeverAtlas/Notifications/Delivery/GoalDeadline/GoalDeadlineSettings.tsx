@@ -13,6 +13,7 @@ import { notificationsText } from '../../notificationsText';
 import { SetGoalDeadlineLead } from './GoalDeadline';
 import { GoalDeadlineLeadViewModel, parseLeadDays } from './GoalDeadlineLeadViewModel';
 import { useGoalDeadlineLead } from './useGoalDeadlineLead';
+import '../../../Agenda/agenda.css';
 
 interface LeadDaysInputProps extends WrappedFieldProps<number | undefined> {
     draft: string;
@@ -60,7 +61,7 @@ const DeadlineLeadForm = withViewModel<GoalDeadlineLeadViewModel, { workspaceId:
         <div onSubmitCapture={save}>
             <CommandForm<SetGoalDeadlineLead> command={SetGoalDeadlineLead} formRef={formRef} showErrors={false}
                 currentValues={edit === undefined ? { workspaceId, leadDays } : { workspaceId }}>
-                <h3>{text.title}</h3>
+                <h3 className='agenda-heading agenda-heading--sub'>{text.title}</h3>
                 <LeadDaysField<SetGoalDeadlineLead> value={command => command.leadDays} title={text.leadDays} required
                     draft={draft} hint={text.hint} disabled={saving}
                     onDraftChange={next => viewModel.change(next)} />

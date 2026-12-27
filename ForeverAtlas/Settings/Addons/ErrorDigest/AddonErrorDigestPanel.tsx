@@ -10,6 +10,7 @@ import { ErrorCaptureState } from './ErrorCaptureState';
 import { ForWorkspace } from './ErrorDigest';
 import { errorDigestText } from './errorDigestText';
 import './AddonErrorDigestPanel.css';
+import '../../../Agenda/agenda.css';
 
 export const AddonErrorDigestPanel = ({ workspaceId }: { workspaceId: string }) => {
     const text = useTranslation(errorDigestText);
@@ -23,7 +24,7 @@ export const AddonErrorDigestPanel = ({ workspaceId }: { workspaceId: string }) 
     const headings = [text.addon, text.version, text.firstSeen, text.lastSeen, text.occurrences, text.sample];
 
     return <>
-        <h3>{text.title}</h3>
+        <h3 className='agenda-heading agenda-heading--sub'>{text.title}</h3>
         <QueryState isPerforming={result.isPerforming} isReady={result.isReady} hasData={result.hasData}
             isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={groups.length === 0} emptyMessage={emptyMessage}>
             {report?.truncated && <p role='status'>{text.truncated}</p>}
