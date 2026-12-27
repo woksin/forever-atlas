@@ -7,6 +7,7 @@ import { Message, ProgressSpinner, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { designText } from '../../../Design/designText';
+import { QueryFailure } from '../../../Design/QueryState';
 import { ImpactForFact, ImpactNode } from './Graph';
 import { ImpactRelationKind } from '../ImpactRelationKind';
 import { ContentSubjectKind } from '../../ContentSubjectKind';
@@ -59,7 +60,7 @@ export const ContentImpactView = ({ factId }: { factId: string }) => {
     const { data, isAuthorized, isPerforming, isSuccess } = result;
     // Match the existing view: refuse first, and keep rendering cached data during a refresh.
     if (!isAuthorized) return <div role='alert'><Message className='content-read-message' severity='warn' text={query.unauthorized} live={false} /></div>;
-    if (!isPerforming && !isSuccess) return <Message className='content-read-message' severity='error' text={query.failure} />;
+    if (!isPerforming && !isSuccess) return <QueryFailure />;
     // The singleton proxy starts with a truthy empty object, not a graph.
     const impact = data?.factId ? data : undefined;
     if (isPerforming && !impact) return <ProgressSpinner className='content-impact-loading' aria-label={query.loading} />;

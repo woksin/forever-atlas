@@ -9,6 +9,7 @@ import { Button, Surface } from '@cratis/components/Common';
 import { DropdownField } from '@cratis/components/CommandForm';
 import { Message, ProgressSpinner, Tag } from '@cratis/components/Display';
 import { designText } from '../../../Design/designText';
+import { QueryFailure } from '../../../Design/QueryState';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { contentText } from '../../contentText';
@@ -123,7 +124,7 @@ const CorrectionResults = ({ viewModel }: { viewModel: CorrectionReviewQueueView
     const { data, hasData, isAuthorized, isPerforming, isSuccess } = corrections;
 
     if (!isAuthorized) return <div role='alert'><Message severity='warn' text={query.unauthorized} live={false} /></div>;
-    if (!isPerforming && !isSuccess) return <Message severity='error' text={query.failure} />;
+    if (!isPerforming && !isSuccess) return <QueryFailure />;
     if (isPerforming && !hasData) return <ProgressSpinner className='correction-review__loading' aria-label={query.loading} />;
     if (!hasData) return <p className='correction-review__empty' role='status'>{text.empty}</p>;
 

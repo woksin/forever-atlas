@@ -4,24 +4,24 @@
     "net11.0": {
       "Cratis": {
         "type": "Direct",
-        "requested": "[25.55.0, )",
-        "resolved": "25.55.0",
-        "contentHash": "VMBvSqdAnamJI1tuWoc0TTE9VREMbDFsdC1yG+1Ky347rY3Stc+ZabwROGKNLCc2xZjSxP9E1hH5ziQwgN/fyQ==",
+        "requested": "[25.91.5, )",
+        "resolved": "25.91.5",
+        "contentHash": "py3F0JB02nRKXx5L4hhe5dwxriz/9Mm50xdsxshZ4qqF2iOGxoLXJ5LmzPH36DASQfv/oRwyTEJlAS9vV2QmNw==",
         "dependencies": {
-          "Cratis.Arc": "25.55.0",
-          "Cratis.Arc.Chronicle": "25.55.0",
-          "Cratis.Arc.ProxyGenerator.Build": "25.55.0",
-          "Cratis.Arc.Screenplay.Embedded": "25.55.0",
-          "Cratis.Arc.Swagger": "25.55.0",
-          "Cratis.Chronicle": "19.223.4",
-          "Cratis.Chronicle.AspNetCore": "19.223.4",
-          "Cratis.Fundamentals": "7.36.1",
-          "Cratis.Metrics.Roslyn": "7.36.1",
-          "Cratis.Screenplay": "7.1.0",
+          "Cratis.Arc": "25.91.5",
+          "Cratis.Arc.Chronicle": "25.91.5",
+          "Cratis.Arc.ProxyGenerator.Build": "25.91.5",
+          "Cratis.Arc.Screenplay.Embedded": "25.91.5",
+          "Cratis.Arc.Swagger": "25.91.5",
+          "Cratis.Chronicle": "19.274.2",
+          "Cratis.Chronicle.AspNetCore": "19.274.2",
+          "Cratis.Fundamentals": "7.39.2",
+          "Cratis.Metrics.Roslyn": "7.39.2",
+          "Cratis.Screenplay": "7.33.0",
           "FluentValidation": "12.2.0",
           "Microsoft.Build.Framework": "18.9.6",
           "Microsoft.Build.Utilities.Core": "18.9.6",
-          "Microsoft.Extensions.DependencyModel": "11.0.0",
+          "Microsoft.Extensions.DependencyModel": "11.0.1",
           "Microsoft.Extensions.Telemetry": "11.0.1",
           "Microsoft.NET.StringTools": "18.9.6",
           "Microsoft.OpenApi": "3.11.1",
@@ -34,19 +34,19 @@
       },
       "Cratis.Arc.EntityFrameworkCore": {
         "type": "Direct",
-        "requested": "[25.55.0, )",
-        "resolved": "25.55.0",
-        "contentHash": "0D5tIgZKjjyGW8LcUYM3pMMxEAyFkh32OTVSr9GvdMTScT6p9Tsu375mPVVqa3CqklXhgVUxIrJO1eS7NRsq3g==",
+        "requested": "[25.91.5, )",
+        "resolved": "25.91.5",
+        "contentHash": "feagGgwvj/vFdY+v1xybvhMpK+nBW+NMyzivJ/uU45QMVHLRiQjyeJmVwFRG677BLe4TCKsxrP3Sj6NoclykcQ==",
         "dependencies": {
-          "Cratis.Arc.Core": "25.55.0",
-          "Cratis.Fundamentals": "7.36.1",
-          "Cratis.Metrics.Roslyn": "7.36.1",
+          "Cratis.Arc.Core": "25.91.5",
+          "Cratis.Fundamentals": "7.39.2",
+          "Cratis.Metrics.Roslyn": "7.39.2",
           "FluentValidation": "12.2.0",
           "Microsoft.EntityFrameworkCore": "11.0.0",
           "Microsoft.EntityFrameworkCore.Relational": "11.0.0",
           "Microsoft.EntityFrameworkCore.SqlServer": "11.0.0",
           "Microsoft.EntityFrameworkCore.Sqlite": "11.0.0",
-          "Microsoft.Extensions.DependencyModel": "11.0.0",
+          "Microsoft.Extensions.DependencyModel": "11.0.1",
           "Microsoft.Extensions.Telemetry": "11.0.1",
           "Npgsql.EntityFrameworkCore.PostgreSQL": "11.0.0",
           "OneOf": "3.0.271",
@@ -55,24 +55,24 @@
       },
       "Cratis.Chronicle.AspNetCore": {
         "type": "Direct",
-        "requested": "[19.237.3, )",
-        "resolved": "19.237.3",
-        "contentHash": "QLFKG9eMLOKA//IpCQdLCYVUykfhaGlIjcZi+vpNMskFukFUXzWSKyiz4qBoVKH055RXlUaQeGRV4mUATpv9wg==",
+        "requested": "[19.278.1, )",
+        "resolved": "19.278.1",
+        "contentHash": "ndgntLrzms1TIj4arPbWt/qsfL3fZtiYpMOGAK8vmC+mybp5TagYtLvxtAVGYhiUG2j6pFFc+i3QSJUKCHKvvw==",
         "dependencies": {
-          "Cratis.Chronicle": "19.237.3",
-          "Cratis.Chronicle.Connections": "19.237.3",
-          "Cratis.Fundamentals": "7.38.0",
+          "Cratis.Chronicle": "19.278.1",
+          "Cratis.Chronicle.Connections": "19.278.1",
+          "Cratis.Fundamentals": "7.39.2",
           "FluentValidation": "12.2.0",
           "OpenTelemetry": "1.21.0"
         }
       },
       "Cratis.Chronicle.Contracts": {
         "type": "Direct",
-        "requested": "[19.237.3, )",
-        "resolved": "19.237.3",
-        "contentHash": "gTCOvFEQf3ynv/N2v+yi+Wr+jIXN4Ew+xYuu9RMM1W3RFc/VX1BxfrqQxG25TRcT27WzI/ElIt2RxTL2BdZC5A==",
+        "requested": "[19.278.1, )",
+        "resolved": "19.278.1",
+        "contentHash": "drJgf3DfRsUfr4Uy2FLNuFtqlfxYuS4N1udbrAZI1KzurO0vOMolHJsaoYG1QMG5N1y/de5V+6a6D81RXk+FWw==",
         "dependencies": {
-          "Cratis.Fundamentals": "7.38.0",
+          "Cratis.Fundamentals": "7.39.2",
           "OpenTelemetry": "1.21.0",
           "protobuf-net.Grpc": "1.3.14"
         }
@@ -93,14 +93,14 @@
       },
       "Cratis.Arc": {
         "type": "Transitive",
-        "resolved": "25.55.0",
-        "contentHash": "bi+TcfIAb0snV613bAuzwqXvDddAxds3IwXfMIL0zmH4SVhqz/Nw5iz7F8WqLelkJ1srSakKkA2Xk7SKPJssWw==",
+        "resolved": "25.91.5",
+        "contentHash": "D8c0fuq51pSGsurrdEGuZp2gbkZilD6L1zOprJcThbI9cIerB29ft6dNtxFqJThbOd2QX0xBxZo7ukTkOo96jA==",
         "dependencies": {
-          "Cratis.Arc.Core": "25.55.0",
-          "Cratis.Fundamentals": "7.36.1",
-          "Cratis.Metrics.Roslyn": "7.36.1",
+          "Cratis.Arc.Core": "25.91.5",
+          "Cratis.Fundamentals": "7.39.2",
+          "Cratis.Metrics.Roslyn": "7.39.2",
           "FluentValidation": "12.2.0",
-          "Microsoft.Extensions.DependencyModel": "11.0.0",
+          "Microsoft.Extensions.DependencyModel": "11.0.1",
           "Microsoft.Extensions.Telemetry": "11.0.1",
           "OneOf": "3.0.271",
           "System.Reactive": "7.0.0"
@@ -108,16 +108,16 @@
       },
       "Cratis.Arc.Chronicle": {
         "type": "Transitive",
-        "resolved": "25.55.0",
-        "contentHash": "wwIh8Rb/VmjmPuNwNva78nfEZDdsPoV821hhMRoZoRFglKUp7jx8hW5KHgBLCVv1AYXP/g7xBic2yhQr0SdsPw==",
+        "resolved": "25.91.5",
+        "contentHash": "QXsj6zyi3s2N3+QbQhdBl/zesvdr+j9hwbEfgLoL2oaGsZGzXwPtfP9/AOojsNxj+w4bFiwynBMTjLT1f8GxFQ==",
         "dependencies": {
-          "Cratis.Arc.Chronicle.CodeAnalysis": "25.55.0",
-          "Cratis.Arc.Core": "25.55.0",
-          "Cratis.Chronicle": "19.223.4",
-          "Cratis.Fundamentals": "7.36.1",
-          "Cratis.Metrics.Roslyn": "7.36.1",
+          "Cratis.Arc.Chronicle.CodeAnalysis": "25.91.5",
+          "Cratis.Arc.Core": "25.91.5",
+          "Cratis.Chronicle": "19.274.2",
+          "Cratis.Fundamentals": "7.39.2",
+          "Cratis.Metrics.Roslyn": "7.39.2",
           "FluentValidation": "12.2.0",
-          "Microsoft.Extensions.DependencyModel": "11.0.0",
+          "Microsoft.Extensions.DependencyModel": "11.0.1",
           "Microsoft.Extensions.Telemetry": "11.0.1",
           "OneOf": "3.0.271",
           "System.Reactive": "7.0.0"
@@ -125,19 +125,19 @@
       },
       "Cratis.Arc.Chronicle.CodeAnalysis": {
         "type": "Transitive",
-        "resolved": "25.55.0",
-        "contentHash": "+ccYAruWSBAisehAKo0SP8E6mXWa4W93ge7EXH2a7MG3mQk3fr0+lfRBFBGoaJDlCnIb4fYEfcACY3hRzrMmgQ=="
+        "resolved": "25.91.5",
+        "contentHash": "mmyMhKND9GjjD5vQlpHqowuzTv7hvUYhmRQY47YLVa/sD9sMVXPPUbbZo5hf6r7BhS092Z9Zhupgw0Y5pfc8qA=="
       },
       "Cratis.Arc.Core": {
         "type": "Transitive",
-        "resolved": "25.55.0",
-        "contentHash": "X6eCFzjO0vBNTIHHNysSTK0ZE8GxdWi2NH09m8EBNw0XTj3i3jjBaRCTyNYT4891JjthXGHxHShEUbCr4SUdkQ==",
+        "resolved": "25.91.5",
+        "contentHash": "8sSkzMc0+74fmmxAzqZlQRCEOKJg+MVfGGnc/7fZLoZCaLhCrcHX7ZTlUA/Vu1zuvzsMpIW4CrcSGrNv7dCXxA==",
         "dependencies": {
-          "Cratis.Arc.Core.CodeAnalysis": "25.55.0",
-          "Cratis.Fundamentals": "7.36.1",
-          "Cratis.Metrics.Roslyn": "7.36.1",
+          "Cratis.Arc.Core.CodeAnalysis": "25.91.5",
+          "Cratis.Fundamentals": "7.39.2",
+          "Cratis.Metrics.Roslyn": "7.39.2",
           "FluentValidation": "12.2.0",
-          "Microsoft.Extensions.DependencyModel": "11.0.0",
+          "Microsoft.Extensions.DependencyModel": "11.0.1",
           "Microsoft.Extensions.Telemetry": "11.0.1",
           "OneOf": "3.0.271",
           "System.Reactive": "7.0.0"
@@ -145,17 +145,17 @@
       },
       "Cratis.Arc.Core.CodeAnalysis": {
         "type": "Transitive",
-        "resolved": "25.55.0",
-        "contentHash": "Aj7DdzP27qZya/v/mcVdgb5Ny1bAHl1MWWfxuwG6up2dOYfyMiVa5CB1gnoh8fABUNxdiaSm4Gd/QI2o/Hu7Ng=="
+        "resolved": "25.91.5",
+        "contentHash": "vzly3HB/9/JIl6YwZ/vDoGgFNCTOdHw4iSntaASLINFjes5Gw6y0+fvUGODiYHce/ostXw+nEzaYrMyZZT8j7A=="
       },
       "Cratis.Arc.ProxyGenerator.Build": {
         "type": "Transitive",
-        "resolved": "25.55.0",
-        "contentHash": "PUMaZRcr++moVxCvWQLWS/RJzy1RXCVR6E/5qqIwuoPHiHqRetiXlDfDYKZv3Lx+Kr0oMy/GiQGO1bdvco89Tw==",
+        "resolved": "25.91.5",
+        "contentHash": "lRkNdsUiROn4kPd9yeviROqlQX9uuJg0zDwuPjV1et2FilllzUYgGQ/nUPuEgu3xpf4ZGU16LPVW3ZSuvd1R0A==",
         "dependencies": {
           "Microsoft.Build.Framework": "18.9.6",
           "Microsoft.Build.Utilities.Core": "18.9.6",
-          "Microsoft.Extensions.DependencyModel": "10.0.15",
+          "Microsoft.Extensions.DependencyModel": "10.0.16",
           "Microsoft.NET.StringTools": "18.9.6",
           "System.Reflection.MetadataLoadContext": "10.0.15",
           "handlebars.net": "2.4.3"
@@ -163,22 +163,22 @@
       },
       "Cratis.Arc.Screenplay.Embedded": {
         "type": "Transitive",
-        "resolved": "25.55.0",
-        "contentHash": "dqFZzDnNkTKdj+D1i/B59yI/bAcWcmvmIu7YHlYBq6b9G+PWwKf1d+UWx5k/oeWoV5hU2XLByhfiJdqSTSxPRw==",
+        "resolved": "25.91.5",
+        "contentHash": "ScHwh4ecGwZDEbrpvawmJYeW3r+jkLhO5l2ZQdU9DT1W0u7cfpBJPn0KYExNHLt0WyrRerc59j8V2xw72YVCUw==",
         "dependencies": {
-          "Cratis.Screenplay": "7.1.0"
+          "Cratis.Screenplay": "7.33.0"
         }
       },
       "Cratis.Arc.Swagger": {
         "type": "Transitive",
-        "resolved": "25.55.0",
-        "contentHash": "X6BH4NvCxF1gE4tiJtV8jlbkMptG2KtCZBmyd05HkZP4dCrs62D5zh5SGgrGIl5XKX7gx0wFfK4vQu6zi3Ah4g==",
+        "resolved": "25.91.5",
+        "contentHash": "r49J/3BltHjySukmTYtNDAc2Ts7Vu2iL0MsNZYZLxu7/MMXdIaxMfawQqc+p0X5MiFqaMGDGBIe+tJB3a2m5oQ==",
         "dependencies": {
-          "Cratis.Arc": "25.55.0",
-          "Cratis.Fundamentals": "7.36.1",
-          "Cratis.Metrics.Roslyn": "7.36.1",
+          "Cratis.Arc": "25.91.5",
+          "Cratis.Fundamentals": "7.39.2",
+          "Cratis.Metrics.Roslyn": "7.39.2",
           "FluentValidation": "12.2.0",
-          "Microsoft.Extensions.DependencyModel": "11.0.0",
+          "Microsoft.Extensions.DependencyModel": "11.0.1",
           "Microsoft.Extensions.Telemetry": "11.0.1",
           "Microsoft.OpenApi": "3.11.1",
           "OneOf": "3.0.271",
@@ -188,14 +188,14 @@
       },
       "Cratis.Chronicle": {
         "type": "Transitive",
-        "resolved": "19.237.3",
-        "contentHash": "B2efz73gg3cD2OD01Xkv4ARrjKRMWch6+NN+O0NuvljA28zrWsYMSlrnCOQHbMEuv5bpSDSCREUsIz0vA3WiPw==",
+        "resolved": "19.278.1",
+        "contentHash": "ZEOmxt6H6xqb8c8YjrB1WuoREv/C0hYKwtZ+sh4sTCC6TcK+E1guQs8k/OJpz+od9uUGG8eyM5wdNn7Kc5Pl0Q==",
         "dependencies": {
           "BouncyCastle.Cryptography": "2.7.0",
-          "Cratis.Chronicle.CodeAnalysis": "19.237.3",
-          "Cratis.Chronicle.Connections": "19.237.3",
-          "Cratis.Fundamentals": "7.38.0",
-          "Cratis.Metrics.Roslyn": "7.38.0",
+          "Cratis.Chronicle.CodeAnalysis": "19.278.1",
+          "Cratis.Chronicle.Connections": "19.278.1",
+          "Cratis.Fundamentals": "7.39.2",
+          "Cratis.Metrics.Roslyn": "7.39.2",
           "Grpc.Net.Client": "2.85.0",
           "OpenTelemetry": "1.21.0",
           "System.Reactive": "7.0.0",
@@ -204,15 +204,15 @@
       },
       "Cratis.Chronicle.CodeAnalysis": {
         "type": "Transitive",
-        "resolved": "19.237.3",
-        "contentHash": "cryUwzw964NNW4bWGYNwu8sqjeHc1xk4iLUMBT0flql7p0IetKgDK7QR4lb2djq4ZRo1U1PVKAGd+jYmOh4bTA=="
+        "resolved": "19.278.1",
+        "contentHash": "7thhb+Dfw/0zl8GHtDNUtAAKHRT02SUR7rbsnZrt5FGpgfsPB/436Ovh85w/mNEyytRbE8hXqYno+IDJEKSq9A=="
       },
       "Cratis.Chronicle.Connections": {
         "type": "Transitive",
-        "resolved": "19.237.3",
-        "contentHash": "7OvgNqzvTmYh1sEQjexY0tYTjGqHnMEonnFvWHIDAMLE9f9LnjtF7P60459rzNg2AQS5xkehDArg9TREUPmIhw==",
+        "resolved": "19.278.1",
+        "contentHash": "qG8y4ykX+BuMewR/EO2CO6aso0yXKYDrTjsZ+usz6zUuyB++9uIogrv1pACmso+vIUKSyDTuV1J/yRzmIr82Hw==",
         "dependencies": {
-          "Cratis.Fundamentals": "7.38.0",
+          "Cratis.Fundamentals": "7.39.2",
           "DnsClient": "1.8.0",
           "Grpc.Net.Client": "2.85.0",
           "OpenTelemetry": "1.21.0",
@@ -223,8 +223,8 @@
       },
       "Cratis.Fundamentals": {
         "type": "Transitive",
-        "resolved": "7.38.0",
-        "contentHash": "/4998k/0PbaYeyjxZ910JtRGPV1izq2ZTJOO9nWVFKIW+U68CiHrbMKt284nhnxcXJUFwVv+NgAGeWbcYuo2iA==",
+        "resolved": "7.39.2",
+        "contentHash": "euGv2UTQpzeSgIcgXrdTVd/ghU8SnVWXT/arcVY7265YQiuqoZCKapnEsGZ/1nR/sBoCIDby1yaMdE4WGN0ldg==",
         "dependencies": {
           "Humanizer": "3.0.10",
           "Microsoft.Extensions.DependencyModel": "11.0.1",
@@ -235,16 +235,16 @@
       },
       "Cratis.Metrics.Roslyn": {
         "type": "Transitive",
-        "resolved": "7.38.0",
-        "contentHash": "cg6jHfP50uh9veoUyO5GDqndu99sX0UH7CJx7fOGAWtLeGoIqwbXeEfdgSg4MbeTG+bBxHelbPiofFkUoDdmQQ==",
+        "resolved": "7.39.2",
+        "contentHash": "kogyi6eH/ue5DXLtQPEehMzaUnmau8kL36zYPkR4pG4VCCJstTk0b3pI5GLCZz4uhUWttFw/qCapbKQFQKlnlA==",
         "dependencies": {
-          "Cratis.Observability.SourceGenerators": "7.38.0"
+          "Cratis.Observability.SourceGenerators": "7.39.2"
         }
       },
       "Cratis.Observability.SourceGenerators": {
         "type": "Transitive",
-        "resolved": "7.38.0",
-        "contentHash": "/TA4MNpPaRDqMwglFypi2MFWjTS+ShH8QTSlWWxSqQkYzQqzCtBjAlq9Tj6JSELJ8l400gxYHG8yBSHiwXlXtw=="
+        "resolved": "7.39.2",
+        "contentHash": "sn7OPLaxvkBqU1FhYba1yRWWCk/fE5XZwa5IJI957CggN2dbdD/0K6xo3gzzB6xm14qpBRsK/O8lKjw+3pi9hA=="
       },
       "Cratis.OpenTelemetry": {
         "type": "Transitive",
@@ -260,22 +260,22 @@
       },
       "Cratis.Screenplay": {
         "type": "Transitive",
-        "resolved": "7.1.0",
-        "contentHash": "NdOzZsLyVvbCVWhWFbP9fKXfKVo5DDFC2SVf8Qk2TGHYuGgHpVquwBP43IFTX8/IKmZDOrx+aCgYt3hvOLo+lw==",
+        "resolved": "7.33.0",
+        "contentHash": "bJ8r++mvNzekTxDy8erxCoHJR8i2EkR5w5DLIvaurdIZAdUbRWY3JTV4E/wZljKIpOlLkvT1bEgNEdKuQKJNnA==",
         "dependencies": {
-          "Cratis.Screenplay.Contexts": "7.1.0",
-          "Cratis.Screenplay.Matching": "[7.1.0]"
+          "Cratis.Screenplay.Contexts": "7.33.0",
+          "Cratis.Screenplay.Matching": "[7.33.0]"
         }
       },
       "Cratis.Screenplay.Contexts": {
         "type": "Transitive",
-        "resolved": "7.1.0",
-        "contentHash": "ykpPUsASV4SYvIsfsVXducf6CU48wr/5dSUrFx6MZ0koma6hiwl/vZ1VLsA+5RjMYcNWU+/wDcSDSQsLrrncSg=="
+        "resolved": "7.33.0",
+        "contentHash": "UaSfyLHdGBA+5GCLPZu77b+wHqOM91KHO6x9ji35IMAFCBsw+4Rn5yonyvLt+B31ae5tFecVUGG8sj2uwD6MTA=="
       },
       "Cratis.Screenplay.Matching": {
         "type": "Transitive",
-        "resolved": "7.1.0",
-        "contentHash": "X0QutsIYm0j6T9bWQDewz/g/ZEvX1p1zqAyM08Qwc7tnefjljD81UuKaOPhIRiuzKl6ysMNrqkFj3TRk9FnaOg=="
+        "resolved": "7.33.0",
+        "contentHash": "57/tBoRK86/JEb45cL/tQxl1/KTPqwTuYgAOGgp+jwyPz6BJD5Fi1Rk0DZpz3u8M7l1hQPiW26aJDWByoBKB3g=="
       },
       "DnsClient": {
         "type": "Transitive",

@@ -14,15 +14,15 @@ export const QuestItemNeedPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const item = (id: number) => format.fill(text.item, { id });
     return <>
         <h6 className='quests-heading'>{text.title}</h6>
-        <QueryState {...query} hasData={query.hasData} isEmpty={!query.data.objectives?.length} emptyMessage={text.empty}>
+        <QueryState {...query} hasData={query.hasData} isEmpty={!query.data?.objectives?.length} emptyMessage={text.empty}>
             <ul className='quests-primary-list'>
-                {query.data.items?.map(row => <li key={row.itemId} className='quests-list-item'>
+                {query.data?.items?.map(row => <li key={row.itemId} className='quests-list-item'>
                     <span className='quests-primary'>{item(row.itemId)}</span>
                     <span className='quests-secondary'>{format.fill(text.balance, {
                         required: count(row.required), held: count(row.observedHeld), shortfall: count(row.shortfall),
                     })}</span>
                 </li>)}
-                {query.data.objectives?.map(({ characterId, characterName, observedAt, objective }) =>
+                {query.data?.objectives?.map(({ characterId, characterName, observedAt, objective }) =>
                     <li key={`${characterId}:${objective.questId}:${objective.objective}`} className='quests-list-item'>
                         <span className='quests-primary'>{`${objective.questTitle} · ${objective.text}`}</span>
                         <span className='quests-secondary'>{format.fill(text.objective, {

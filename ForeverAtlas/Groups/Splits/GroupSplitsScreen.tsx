@@ -32,7 +32,7 @@ const SplitEditing = ({ changeToken, savedRevision, ...props }: SplitSectionProp
     const { answer: candidates } = usePrivatePageAnswer(result, String(props.ids.workspaceId), String(props.ids.splitId));
     useRefreshOn(changeToken, () => { void refresh(props.ids); }, true);
     useRefreshOn(String(savedRevision), () => { void refresh(props.ids); });
-    const { loot = [], sales = [], expired = [], vendors = [] } = candidates.isAuthorized ? candidates.data : {};
+    const { loot = [], sales = [], expired = [], vendors = [] } = (candidates.isAuthorized ? candidates.data : undefined) ?? {};
     return <>
         <SplitRules {...props} />
         <SplitSeats {...props} />

@@ -19,6 +19,9 @@ internal sealed class InMemoryReadModels : IReadModels
 
     public void FailObservation<T>(Exception error) => Collection<T>().OnError(error);
 
+    /// <summary>The next call to observe succeeds with these rows, as after a passing storage failure.</summary>
+    public void RecoverObservation<T>(params T[] rows) => _collections[typeof(T)] = new BehaviorSubject<IEnumerable<T>>(rows.ToArray());
+
     public void SetInstance<T>(ReadModelKey key, T instance) where T : class => _keyed[(typeof(T), key)] = instance;
 
     public async Task<T> GetInstanceById<T>(ReadModelKey key, ReadModelSessionId? sessionId = null) =>

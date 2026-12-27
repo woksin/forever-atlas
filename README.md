@@ -50,6 +50,10 @@ Guess the date does the same with a character's journey: which of two moments ca
 
 ![Guess the date: two moments from an invented journey with their dates shown](docs/screenshots/guess-the-date.png)
 
+Hunting a rare drop? A hundred imagined hunters show how your luck compares. The chance is your own estimate; Atlas ships no drop rates.
+
+![Drop attempts: a hundred hunters with 100 attempts each, 63 of whom would have seen the item](docs/screenshots/hundred-hunters.png)
+
 ### Groups and raids
 
 One player sells the dungeon loot: who is owed what? A weapon is best in slot for one raider but a far bigger upgrade for another: who should get it? The council board shows each candidate's own ranking of the item, the size of the upgrade, what they wear now, recent wins and attendance, sorted by the rules your group agreed on beforehand. Below the table, each agreed criterion names who leads on it, so you can see when they point to different people. There is no hidden score, and your group makes the decision.

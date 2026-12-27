@@ -3,10 +3,8 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Message } from '@cratis/components/Display';
-import { designText } from '../../../Design/designText';
 import { DemoChip } from '../../../Design/Planning';
-import { QueryState } from '../../../Design/QueryState';
+import { QueryFailure, QueryState } from '../../../Design/QueryState';
 import { ItemPriceBands } from '../../../Market/Selling/PriceBands/PriceBandPanel';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { inventoryText } from '../../inventoryText';
@@ -43,13 +41,12 @@ export const StorageAdvisorPage = () => {
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     const text = useTranslation(storageText);
     const { page } = useTranslation(inventoryText);
-    const { query } = useTranslation(designText);
     return (
         <section className='inventory-stack inventory-stack--page'>
             <h1 className='inventory-page-title'>{text.title}</h1>
             <p className='inventory-secondary'>{text.note}</p>
             {selected ? <StorageWorkspace key={selected.id.toString()} workspaceId={selected.id} /> : isFailed
-                ? <Message severity='error' text={query.failure} />
+                ? <QueryFailure />
                 : <p role='status' className='inventory-secondary'>{isLoading ? page.loading : page.noWorkspace}</p>}
         </section>
     );

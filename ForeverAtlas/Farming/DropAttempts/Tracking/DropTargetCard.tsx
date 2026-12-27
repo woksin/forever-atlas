@@ -14,6 +14,7 @@ import { RecordDropAttempts } from '../RecordingAttempts/RecordingAttempts';
 import { RemoveDropTarget } from '../Removing/Removing';
 import { ReopenDropTarget } from '../Reopening/Reopening';
 import { DropTargetCardViewModel } from './DropTargetCardViewModel';
+import { LuckCrowd } from './LuckCrowd';
 import { Metric } from '../../../Design/Planning';
 import { CharacterNames } from '../../useCharacterNames';
 import { formatInstant } from '../../money';
@@ -131,6 +132,9 @@ const DropTargetCardView = ({ viewModel, props: { target, characters } }: IViewC
                 />
                 <Luck target={target} />
             </div>
+            {target.estimatedChance != null && target.chanceSeenByNow != null && target.attempts > 0 && (
+                <LuckCrowd chance={target.estimatedChance} chanceSeenByNow={target.chanceSeenByNow} attempts={target.attempts} obtained={!!obtained} />
+            )}
 
             {obtained && (
                 <div role='alert'>

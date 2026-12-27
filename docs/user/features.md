@@ -69,7 +69,9 @@ Price sources: local addon price snapshots and your own imports. The built-in of
 
 **Crafting and Professions** (`/workshop`, `/professions`): professions shows observed skills and recipes (secondary and class professions included, unverified) and cooldown timers. Workshop compares crafting against buying, computes shopping lists, and finds the cheapest skill-up path. Production plans are advice; you can save a plan snapshot. Shopping lists export as text, CSV or an Auctionator import string whose format is assumed, not verified for Forever. Recipes come from observed data first; the catalog is fixture-based and labelled.
 
-**Farming** (`/farming`): a manual session journal (start, pause, resume, end, loot, costs, sales, notes) with realized and provisional value kept apart and gold per active hour. Route ranking blends a catalog benchmark with your measured sessions and shows confidence. Also: a personal loot log (`/farming/loot-log`), drop attempt tracking (`/farming/drop-attempts`; the "chance by now" shows only when you enter your own drop-rate estimate), and a TomTom waypoint export from imported GatherMate2 nodes.
+**Farming** (`/farming`): a manual session journal (start, pause, resume, end, loot, costs, sales, notes) with realized and provisional value kept apart and gold per active hour. Route ranking blends a catalog benchmark with your measured sessions and shows confidence. Also: a personal loot log (`/farming/loot-log`), drop attempt tracking (`/farming/drop-attempts`; with your own drop-rate estimate you also see the "chance by now", a hundred imagined hunters with your luck, and how many attempts give an even or nine-in-ten chance), and a TomTom waypoint export from imported GatherMate2 nodes.
+
+![Drop attempts: a hundred hunters with 100 attempts each, 63 of whom would have seen the item](../screenshots/hundred-hunters.png)
 
 ## Run a group
 

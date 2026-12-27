@@ -43,10 +43,9 @@ export const PrivatePageQueryState = ({ rereadFailed, retry, ...props }: QuerySt
     const { query } = useTranslation(designText);
     const firstReadFailed = !rereadFailed && props.isAuthorized && !props.isSuccess && !props.isPerforming;
     const retrying = useFirstReadRetry(firstReadFailed, props.isSuccess && !props.isPerforming, retry);
-    const failed = rereadFailed || (firstReadFailed && !retrying);
     return <>
         {rereadFailed && <Message severity='error'>{query.failure}</Message>}
-        <QueryState {...props} isReady={props.isReady && !retrying} isPerforming={retrying || (!rereadFailed && props.isPerforming)} />
-        {failed && <div><Button type='button' variant='outline' onClick={() => void retry()}>{query.retry}</Button></div>}
+        <QueryState {...props} isReady={props.isReady && !retrying} isPerforming={retrying || (!rereadFailed && props.isPerforming)} onRetry={() => void retry()} />
+        {rereadFailed && <div><Button type='button' variant='outline' onClick={() => void retry()}>{query.retry}</Button></div>}
     </>;
 };
