@@ -47,6 +47,14 @@ The sidebar has 15 rows instead of 21. Raid prep sits under Groups, Guide under 
 
 `Connector play <name>` asks the local app for goals, targets, tooltip prices, farm pace and level splits for one character and writes them through the existing generated-file writers. The optional `playCharacter` setting does the same during sync. The Connector derives the app's character ID from the player's own `ForeverAtlas.lua`; the app stores nothing new and has no new endpoint. Demo workspaces, unclear names and documents for another character or workspace are refused, and the old file stays. Specs run against a stand-in app, and the command was tried against the running app with an invented character: goals, targets, farm pace and level splits were written, while tooltip prices were refused because that character's faction was unknown. It has not been tried in a live game client. See [ADR 0375](decisions/0375-connector-asks-the-app-for-one-character.md).
 
+## Send to game on the character page (B-658, #406)
+
+The character page shows the `Connector play` command for that character, with a copy button. A name shared by several characters gets the code the Connector prints; both sides take it from the same character ID. Names with spaces or `#` are quoted, and a name a shell could act on gives no command. The panel is left out for demo and retired characters. The app runs nothing and writes no files. Specs cover the command. Not checked in a browser yet.
+
+## What the run still needs (B-659, #407)
+
+An upcoming run sheet in Agenda → Run roster shows how many are confirmed and asked per role. The leader writes the wanted numbers and gets a text to copy with the run's name, the date and what is missing. Somebody who is only asked still counts as missing. This is the only thing that can be copied from the roster, and it never holds names or notes. The numbers are not saved. No C# or events changed. Not checked in a browser yet.
+
 ## Copy who got what (B-644, #387)
 
 The loot rules page has a closed panel that writes one raid's awards as plain text to copy, in English or Norwegian: item, winner and loot rule, oldest first. Winners' names can be left out, and the private raid label is only included when chosen. Private reasons and candidates are never in the text. No event, command or query was added. Specs cover the text. Checked in a browser in English and Norwegian at desktop and phone widths.

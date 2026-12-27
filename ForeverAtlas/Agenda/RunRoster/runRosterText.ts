@@ -12,6 +12,14 @@ export const runRosterText = defineTranslations('en', {
     tank: 'Tank', healer: 'Healer', damage: 'Damage', asked: 'Asked', confirmed: 'Confirmed', backup: 'Backup',
     cancel: 'Cancel', removeRun: 'Remove run', removeSlot: 'Remove slot',
     confirmRemoveRun: 'Remove this run sheet and all of its slots?', confirmRemoveSlot: 'Remove this slot from the run sheet?',
+    needs: {
+        heading: 'What the run still needs',
+        help: 'Write how many you want of each role. The numbers are not saved, and the text to copy holds no names or notes.',
+        counts: '{confirmed} confirmed, {asked} asked',
+        message: '{instance}, {date}. Still need: {missing}.',
+        full: 'Enough are confirmed.',
+        copy: 'Copy text', copied: 'Copied.', copyFailed: 'Could not copy. Select the text and copy it yourself.',
+    },
 }, {
     nb: {
         heading: 'Gruppeliste for turer',
@@ -25,5 +33,13 @@ export const runRosterText = defineTranslations('en', {
         tank: 'Tank', healer: 'Helbreder', damage: 'Skade', asked: 'Spurt', confirmed: 'Bekreftet', backup: 'Reserve',
         cancel: 'Avbryt', removeRun: 'Fjern tur', removeSlot: 'Fjern plass',
         confirmRemoveRun: 'Fjerne denne gruppelisten og alle plassene?', confirmRemoveSlot: 'Fjerne denne plassen fra gruppelisten?',
+        needs: {
+            heading: 'Hva turen fortsatt mangler',
+            help: 'Skriv hvor mange du vil ha av hver rolle. Tallene lagres ikke, og teksten du kopierer, har verken navn eller merknader.',
+            counts: '{confirmed} bekreftet, {asked} spurt',
+            message: '{instance}, {date}. Mangler fortsatt: {missing}.',
+            full: 'Nok er bekreftet.',
+            copy: 'Kopier teksten', copied: 'Kopiert.', copyFailed: 'Kunne ikke kopiere. Merk teksten og kopier den selv.',
+        },
     },
 });

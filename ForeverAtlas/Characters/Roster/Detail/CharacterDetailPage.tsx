@@ -25,6 +25,7 @@ import { HearthPanel } from '../../Travel/Hearth/HearthReading';
 import { PreparationCard } from '../../Preparation/PreparationCard';
 import { PinnedJournalNote } from '../../Journal/Listing/PinnedJournalNote';
 import { CharacterHubSections } from '../../Hub/CharacterHubSections';
+import { SendToGamePanel } from '../../SendToGame/SendToGamePanel';
 import { TalentPlansPanel } from '../../Talents/Plans/TalentPlansPanel';
 import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence';
 import { WeaponSkillsPanel } from '../../WeaponSkills/Tracking/WeaponSkillsPanel';
@@ -132,6 +133,7 @@ export const CharacterDetailPage = () => {
                         {!c.isDemo && <PerformancePanel key={`performance-${c.id}`} workspaceId={c.workspaceId} characterId={c.id} />}
                         {workspaceId && c.name && c.id?.toString() === id && !c.isDemo && <PreparationCard key={`${workspaceId}:${c.id}`} workspaceId={workspaceId} characterId={c.id} characterName={c.name.toString()} />}
                         <PinnedJournalNote key={`journal-${c.id}`} workspaceId={c.workspaceId} characterId={c.id.toString()} />
+                        {!c.isDemo && !c.retiredAt && <SendToGamePanel key={`send-${c.id}`} workspaceId={c.workspaceId} characterId={c.id.toString()} name={c.name.toString()} />}
                         <CharacterHubSections characterId={c.id.toString()} workspaceId={c.workspaceId.toString()} characterName={c.name.toString()} />
                         {!c.retiredAt && <TalentPlansPanel key={`${c.workspaceId}:${c.id}`} characterId={c.id} workspaceId={c.workspaceId} level={c.level} />}
                         <HearthPanel characterId={c.id} workspaceId={c.workspaceId} />

@@ -174,6 +174,8 @@ With the app running, one command fetches fresh advice and writes it to the addo
 Connector play Aster
 ```
 
+The character page in the app shows the command for that character under **Send to game**, with a copy button. It uses the program's full file name, `ForeverAtlas.Connector`.
+
 It writes goals, restock and drop targets, tooltip prices, farm pace and level splits. No JSON exports, input roots or scopes are needed. You need a paired non-demo workspace, `addonDirectory`, and your `ForeverAtlas.lua` among the configured `sources`. Import that file once first, so the app knows the character.
 
 - The Connector prints one line per file: written, unchanged, or not written with the reason. One failure does not stop the others. An old file stays in place when its replacement fails.
