@@ -26,6 +26,8 @@ public record ProposeRaidNights(WorkspaceId WorkspaceId, RaidNightPollId PollId,
         if (book?.Polls.FirstOrDefault(poll => poll.Id == PollId) is { } proposed)
             return dates.SequenceEqual(proposed.Dates.Order()) ? Array.Empty<RaidNightsProposed>()
                 : ValidationResult.Error("This id was already used with other dates.", [nameof(PollId)]);
+        if (book?.WasRemoved(PollId) == true)
+            return ValidationResult.Error("This raid night poll was removed. Start a new one.", [nameof(PollId)]);
         if (book?.Polls.Length >= NightPickerInput.MaxPolls)
             return ValidationResult.Error("This workspace has reached its raid night poll limit.", [nameof(WorkspaceId)]);
         return new[] { new RaidNightsProposed(WorkspaceId, PollId, dates) };

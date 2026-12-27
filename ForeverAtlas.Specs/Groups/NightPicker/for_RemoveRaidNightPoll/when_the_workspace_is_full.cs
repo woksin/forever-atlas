@@ -28,4 +28,18 @@ public class when_the_workspace_is_full : Specification
 
         result.IsSuccess.ShouldEqual(removed);
     }
+
+    [Fact]
+    public async Task should_not_bring_back_a_removed_poll_when_its_proposal_is_repeated()
+    {
+        await using var scenario = new CommandScenario<ProposeRaidNights>();
+        var workspace = WorkspaceId.New();
+        var poll = new RaidNightPollId(Guid.NewGuid());
+        scenario.Given.ForEventSource(workspace).Events(new WorkspaceCreated(new("Home"), false),
+            new RaidNightsProposed(workspace, poll, _dates), new RaidNightPollRemoved(workspace, poll));
+
+        var result = await scenario.Execute(new(workspace, poll, _dates), TestContext.Current.CancellationToken);
+
+        result.IsSuccess.ShouldBeFalse();
+    }
 }

@@ -25,6 +25,9 @@ sealed class a_scripted_backup_section(string name, Func<BackupSectionPlan>? res
     /// <summary>Whether binding refuses the file as unreadable.</summary>
     public bool Unbindable { get; init; }
 
+    /// <summary>How many events the section asks room for before it plans any; it refuses when there is none.</summary>
+    public int EventsAskedFor { get; init; }
+
     /// <summary>Whether the raw shape check refuses a value that is not an array.</summary>
     public bool ShapeChecked { get; init; }
 
@@ -57,6 +60,7 @@ sealed class a_scripted_backup_section(string name, Func<BackupSectionPlan>? res
     public BackupSectionPlan Restore(JsonElement value, BackupRestoreContext context)
     {
         Restored++;
+        if (context.CheckEventBudget(EventsAskedFor) is { } refusal) return new([], 0, string.Empty) { Refusal = refusal };
         return restore?.Invoke() ?? new([], 0, string.Empty);
     }
 
