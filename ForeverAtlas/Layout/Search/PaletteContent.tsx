@@ -80,6 +80,8 @@ export const PaletteContent = ({ initial, onClose }: { initial?: PaletteRequest;
     const workspace = usePaletteWorkspace(search);
     const { workspaceId, selected, characters, characterStatus, actions } = workspace;
     const [chosen, setOpened] = useState<{ action: PaletteAction['id']; workspaceId: string; prefill?: QuickEntry }>();
+    // Text typed before the workspace is known; the search starts over with it once it is.
+    const [typedEarly, setTypedEarly] = useState('');
     // A repeated action opens as soon as the workspace is known.
     const opened = chosen ?? (initial && workspaceId ? { action: initial.action, workspaceId, prefill: initial.prefill } : undefined);
     const activeAction = actions.find(action => action.id === opened?.action);
@@ -101,7 +103,7 @@ export const PaletteContent = ({ initial, onClose }: { initial?: PaletteRequest;
             {activeAction ? (
                 <ActionPane action={activeAction} workspace={workspace} expectedWorkspaceId={opened?.workspaceId} prefill={opened?.prefill} onDone={onClose} />
             ) : (
-                <PaletteSearch key={workspaceId} selected={selected} characters={characters} characterStatus={characterStatus} actions={actions} onAction={openAction} onNavigate={onClose} />
+                <PaletteSearch key={workspaceId} initialQuery={typedEarly} onQuery={workspaceId ? undefined : setTypedEarly} selected={selected} characters={characters} characterStatus={characterStatus} actions={actions} onAction={openAction} onNavigate={onClose} />
             )}
         </Dialog>
     );

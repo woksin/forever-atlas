@@ -10,10 +10,15 @@
     gap: 4px;
     margin: 0;
     padding-inline-start: 32px;
+    list-style: decimal;
     overflow-wrap: anywhere;
 }
 
 .fair-draw__order > li:first-child {
     font-size: 1.285em;
     font-weight: 700;
+}
+
+@media (width < 600px) {
+    .fair-draw button { min-block-size: 44px; }
 }

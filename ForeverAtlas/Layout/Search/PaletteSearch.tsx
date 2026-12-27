@@ -138,6 +138,8 @@ const describeHit: Partial<Record<Category, Describe>> = {
 };
 
 interface PaletteSearchProps {
+    initialQuery: string;
+    onQuery?: (query: string) => void;
     selected?: Workspace;
     characters: CharacterDirectoryEntry[];
     characterStatus: string;
@@ -146,7 +148,7 @@ interface PaletteSearchProps {
     onNavigate: () => void;
 }
 
-export const PaletteSearch = ({ selected, characters, characterStatus, actions, onAction, onNavigate }: PaletteSearchProps) => {
+export const PaletteSearch = ({ initialQuery, onQuery, selected, characters, characterStatus, actions, onAction, onNavigate }: PaletteSearchProps) => {
     const { search } = useTranslation(layoutText);
     const visit = useVisitDigest();
     const format = useMessageFormat();
@@ -156,7 +158,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
     const views = useSearchableViews();
     const [searchParams] = useSearchParams();
     const navigate = useNavigate();
-    const [query, setQuery] = useState('');
+    const [query, setQuery] = useState(initialQuery);
     const [managingPins, setManagingPins] = useState(false);
     const [highlightedKey, setHighlightedKey] = useState<string>();
     const [expanded, setExpanded] = useState<{ workspaceId: string; key: string }>();
@@ -319,6 +321,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
 
     const changeQuery = (value: string) => {
         setQuery(value);
+        onQuery?.(value);
         setHighlightedKey(undefined);
         setExpanded(undefined);
     };
@@ -493,7 +496,7 @@ export const PaletteSearch = ({ selected, characters, characterStatus, actions, 
                     {window.after > 0 && <div role='presentation' aria-hidden='true' className='palette-spacer' style={{ height: window.after }} />}
                 </div>
             )}
-            {isSearchable && (
+            {isSearchable && !(isCurrentAnswer && found.data.totalHits === 0) && (
                 <RowPageControls offset={offset} limit={limit} count={isCurrentAnswer ? found.data.groups.reduce((count, group) => count + group.hits.length, 0) : 0}
                     total={isCurrentAnswer ? found.data.totalHits : undefined} hasNext={isCurrentAnswer && offset + limit < found.data.totalHits}
                     ready={isCurrentAnswer} setOffset={next => { setExpanded(undefined); setHighlightedKey(undefined); setOffset(next); }} />
