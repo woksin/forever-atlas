@@ -73,7 +73,7 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
         <QueryState isReady={matrix.isReady} isPerforming={matrix.isPerforming} hasData={matrix.hasData} isAuthorized={matrix.isAuthorized} isSuccess={matrix.isSuccess}>
             {data && data.characters.length === 0 && <NoHoldingsYet what='are no professions' />}
             {data && !(data.characters.length === 0) && (
-                <>
+                <div className='professions-section'>
                     <div className='professions-row'>
                         {data.isDemo && <DemoChip />}
                         <p className='professions-text professions-text--body professions-text--secondary'>{text.unknownNote}</p>
@@ -110,7 +110,7 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <p className='professions-text professions-text--body professions-text--secondary'>{text.manualHint}</p>
                         <ManualProfessionForm characters={data.characters} professionKeys={[...new Set([...data.professionKeys, ...secondaryProfessionKeys])]} />
                     </Panel>
-                </>
+                </div>
             )}
         </QueryState>
     );
