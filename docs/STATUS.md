@@ -51,6 +51,10 @@ The sidebar has 15 rows instead of 21. Raid prep sits under Groups, Guide under 
 
 The loot rules page has a closed panel that writes one raid's awards as plain text to copy, in English or Norwegian: item, winner and loot rule, oldest first. Winners' names can be left out, and the private raid label is only included when chosen. Private reasons and candidates are never in the text. No event, command or query was added. Specs cover the text. Checked in a browser in English and Norwegian at desktop and phone widths.
 
+## Fair draw (B-657, #402)
+
+`/groups/fair-draw` orders names from the names and one word. The names are locked first and get a four-character code; then the word is typed and the order is shown, with a text to copy. The same names and word give the same order everywhere, whatever the capitals, spacing or order they were written in. Nothing is stored or sent and no award is recorded. The shuffle moved out of the bingo card to a shared file; one known card and one known draw are pinned in Node specs. No C#, events or new packages. Not checked in a browser yet.
+
 ## Raid night bingo (B-647, #389)
 
 `/groups/bingo` builds a five by five card from 48 squares about harmless situations, in English and Norwegian, plus up to 60 own lines. The same word, name and list give the same card; square ids decide the places, and a four-character list code shows that two players use the same list. Word, name, ticks and own squares stay in browser storage per workspace. No C#, events, server calls or new packages. Card, storage and pasted-line rules have Node specs; type check and lint pass. Checked in a browser in English and Norwegian at desktop and phone widths.

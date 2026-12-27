@@ -10,6 +10,13 @@ const squares = Array.from({ length: 48 }, (_, index) => ({ id: `square-${index}
 const ids = card => card.cells.map(cell => cell?.id);
 const card = buildCard('Onyxia night', 'Kari', squares);
 
+// Friends may run different versions of Atlas, so a known card must never change.
+test('a known card keeps its squares and code', () => {
+    assert.equal(card.code, 'DYWA');
+    assert.deepEqual(ids(card).filter(Boolean).map(id => Number(id.slice('square-'.length))),
+        [9, 4, 25, 31, 14, 7, 13, 43, 6, 44, 36, 42, 20, 32, 38, 26, 46, 37, 5, 15, 39, 34, 21, 23]);
+});
+
 test('a card has 24 different squares and a free middle', () => {
     assert.equal(card.cells.length, 25);
     assert.equal(card.cells[freeCell], null);

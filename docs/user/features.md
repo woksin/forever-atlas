@@ -87,6 +87,7 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 | **Award history import** (on Loot rules) | Bring past awards from your own Gargul or RCLootCouncil file, after a preview |
 | **Copy awards** (on Loot rules) | A text of who got what in one raid, to paste in your group's chat. Names can be left out |
 | **Trade windows** (on Group splits and Loot rules) | A rough estimate of how long a matching bag item is still tradable, from your last bag read. Check in game |
+| **Fair draw** (`/groups/fair-draw`) | An order for a list of names that everyone can check: the same names and the same word always give the same result |
 | **Bingo** (`/groups/bingo`) | A raid night game: type the same word as your friends and your own name, and tap your card when something happens. It stays in your browser |
 
 ## Prepare for raids and wrap them up

@@ -638,6 +638,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-652 | [P2, M] Pick a raid night — **Implemented (#398)**. Groups → Pick a night holds polls of two to seven dates, each group member's answer, the night that works for the most people, a question to copy and a chosen night that can be sent to the run roster form. Nothing is sent. Checked in a browser in English and Norwegian at desktop and phone widths. [ADR 0377](../decisions/0377-raid-night-poll.md). | M7 | §11.11 | |
 | B-653 | [P2, S] Fifteen sidebar rows — **Implemented (#399)**. Raid prep, Guide, Alert history, Coach, Professions and the data-quality inbox move under another row, and Workshop is labelled Crafting. Routes are unchanged. Checked in a browser in English and Norwegian at desktop and phone widths. | M7 | §11.2 | |
 | B-654 | [P2, S] Tidy Guide and Alert history — **Implemented (#400)**. Page titles, panels and spacing on Guide, Alert history, Coach and several smaller pages follow the rest of the app. Style only; no control, route or stored data changes. | M7 | §11.2 | |
+| B-657 | [P3, S] Fair draw — **Implemented (#402)**. Groups → Fair draw locks a list of names, takes a word said aloud and shows an order everyone can repeat, with a code to compare names and a text to copy. Nothing is stored or sent and no award is recorded. Not checked in a browser yet. | M7 | §11.11 | B-647 |
 
 ## Security review follow-ups (B-026)
 

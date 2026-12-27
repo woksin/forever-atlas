@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { normalizeEntry, type Square } from './bingoCard.ts';
+import { normalizeEntry } from '../repeatableShuffle.ts';
+import type { Square } from './bingoCard.ts';
 
 export const maxOwnSquares = 60;
 export const maxOwnLength = 60;

@@ -63,6 +63,8 @@ Which night suits everyone? Note each member's answer once, and the page names t
 
 <img src="docs/screenshots/pick-a-night.png" alt="Raid night poll with three dates and the answers of three invented members" width="760">
 
+Two people equal for the same item? A fair draw gives an order from the names and one word said aloud, and anyone can repeat it to check.
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">

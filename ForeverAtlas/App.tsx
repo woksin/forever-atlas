@@ -64,6 +64,7 @@ import { ProgressionPage } from './Progression/ProgressionPage';
 import { GroupsIndex } from './Groups/Navigation/GroupsIndex';
 import { SectionLayout } from './Layout/SectionLayout';
 import { BingoPage } from './Groups/Bingo/BingoPage';
+import { FairDrawPage } from './Groups/FairDraw/FairDrawPage';
 import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
 import { SupplyDrivesScreen } from './Groups/SupplyDrives/SupplyDrivesScreen';
 import { NightPickerScreen } from './Groups/NightPicker/NightPickerScreen';
@@ -148,6 +149,7 @@ function App() {
                                 <Route path='splits' element={<GroupSplitsScreen />} />
                                 <Route path='supply-drive' element={<SupplyDrivesScreen />} />
                                 <Route path='pick-a-night' element={<NightPickerScreen />} />
+                                <Route path='fair-draw' element={<FairDrawPage />} />
                                 <Route path='bingo' element={<BingoPage />} />
                             </Route>
                         </Route>
