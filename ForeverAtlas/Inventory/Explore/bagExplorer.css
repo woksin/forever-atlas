@@ -35,3 +35,6 @@
 .bag-explorer__detail { padding: 0.5rem 0.75rem; margin: 0; }
 .bag-explorer__detail dt { font-weight: 600; }
 .bag-explorer__detail dd { margin: 0 0 0.25rem; }
+
+.bag-explorer__search { display: grid; gap: 0.25rem; }
+.bag-explorer__tools { align-items: end; }

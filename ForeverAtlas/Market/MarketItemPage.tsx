@@ -42,18 +42,6 @@ export const MarketItemPage = () => {
             {itemId === 0 && <div role='alert'><Message severity='warn' text={text.invalidAddress} live={false} /></div>}
             {isFailed && <div role='alert'><Message severity='error' text={marketLabels.page.marketsFailed} live={false} /></div>}
             {!isFailed && !isLoading && !market && <p className='market-item-page__note'>{text.noData}</p>}
-            {itemId > 0 && itemId <= 2147483647 && workspace && (
-                <>
-                    <ItemCrafters key={`craft:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
-                    <ItemVendorFloor key={`${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
-                    <ItemAuctionOutcomes key={`outcomes:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
-                    <ItemPriceBands key={`price-bands:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
-                </>
-            )}
-            {itemId > 0 && itemId <= 2147483647 && workspace && market && <BestUsePanel
-                key={`best-use:${workspace.id}:${market.key}:${itemId}`} workspaceId={workspace.id} marketKey={market.key} itemId={itemId} />}
-            {itemId > 0 && itemId <= 2147483647 && workspace && <CrossMarketPanel
-                key={`cross-market:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />}
             {itemId > 0 && market && (
                 <>
                     {market.isFixture && <div role='alert'><Message severity='warn' text={format.fill(marketLabels.fixture.itemWarning, { market: market.label })} live={false} /></div>}
@@ -68,9 +56,6 @@ export const MarketItemPage = () => {
                     >
                         {(observedAt, price) => (
                             <>
-                                <InvestmentScenarioPanel
-                                    key={`${market.key}:${itemId}:${price.providerId}`}
-                                    price={price} requestedMarket={params.get('market')} isMarketSelectionFailed={isFailed} />
                                 {workspaceId && watched && (
                                     <section aria-labelledby='alert-title'>
                                         <h2 id='alert-title' className='market-item-page__section-title'>{text.alertTitle}</h2>
@@ -82,17 +67,30 @@ export const MarketItemPage = () => {
                                 )}
                                 <ItemHistory key={`${market.key}-${itemId}`} marketKey={market.key} itemId={itemId} latestObservedAt={observedAt}
                                     workspaceId={workspace?.id} />
+                                <InvestmentScenarioPanel
+                                    key={`${market.key}:${itemId}:${price.providerId}`}
+                                    price={price} requestedMarket={params.get('market')} isMarketSelectionFailed={isFailed} />
                             </>
                         )}
                     </ItemPriceSummary>
-                    {itemId <= 2147483647 && <>
-                        <BuyTimingPanel key={`buy-timing:${market.key}:${market.isFixture}:${itemId}`}
-                            marketKey={market.key} itemId={itemId} isFixture={market.isFixture} />
-                        <SourceComparisonPanel key={`${market.key}:${workspaceId}:${itemId}`}
-                            marketKey={market.key} itemId={itemId} workspaceId={workspace?.id} />
-                    </>}
+                    {itemId <= 2147483647 && <BuyTimingPanel key={`buy-timing:${market.key}:${market.isFixture}:${itemId}`}
+                        marketKey={market.key} itemId={itemId} isFixture={market.isFixture} />}
                 </>
             )}
+            {itemId > 0 && itemId <= 2147483647 && workspace && market && <BestUsePanel
+                key={`best-use:${workspace.id}:${market.key}:${itemId}`} workspaceId={workspace.id} marketKey={market.key} itemId={itemId} />}
+            {itemId > 0 && itemId <= 2147483647 && workspace && (
+                <>
+                    <ItemCrafters key={`craft:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
+                    <ItemVendorFloor key={`${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />
+                    <ItemAuctionOutcomes key={`outcomes:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
+                    <ItemPriceBands key={`price-bands:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} isDemo={workspace.isDemo} />
+                </>
+            )}
+            {itemId > 0 && itemId <= 2147483647 && workspace && <CrossMarketPanel
+                key={`cross-market:${workspace.id}:${itemId}`} workspaceId={workspace.id} itemId={itemId} />}
+            {itemId > 0 && itemId <= 2147483647 && market && <SourceComparisonPanel key={`${market.key}:${workspaceId}:${itemId}`}
+                marketKey={market.key} itemId={itemId} workspaceId={workspace?.id} />}
         </section>
     );
 };

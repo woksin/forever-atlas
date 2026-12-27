@@ -6,6 +6,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 export const chartText = defineTranslations('en', {
     showTable: 'Show as table',
     hideTable: 'Hide table',
+    showChart: 'Show chart',
     noData: 'No data to chart.',
     tooFew: 'Too few points to describe a trend ({count}). Latest {latest}, {age}.',
     summary: 'Latest {latest}, {age}. Range {low} to {high} between {start} and {end}, {count} points. {direction}.',
@@ -21,6 +22,7 @@ export const chartText = defineTranslations('en', {
     nb: {
         showTable: 'Vis som tabell',
         hideTable: 'Skjul tabell',
+        showChart: 'Vis diagram',
         noData: 'Ingen data å vise i diagrammet.',
         tooFew: 'For få punkter til å beskrive en trend ({count}). Siste {latest}, {age}.',
         summary: 'Siste {latest}, {age}. Spenn {low} til {high} mellom {start} og {end}, {count} punkter. {direction}.',

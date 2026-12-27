@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
+import { coins } from '../../Design/coins';
 import { ChartAlternative } from '../../Design/ChartAlternative';
 import { chartText } from '../../Design/chartText';
 import { completenessLabel, formatRelative } from '../../Design/format';
@@ -19,11 +20,7 @@ const millis = (at: Date) => new Date(at).getTime();
 const isValued = (point: GoldHistoryPoint): point is GoldHistoryPoint & { copper: string } => point.copper != null;
 
 // Drawing scales copper to pixels; the displayed amounts and direction always use exact integers.
-const money = (copper: bigint, locale?: string) => {
-    const unsigned = copper < 0n ? -copper : copper;
-    const sign = copper < 0n ? '−' : '';
-    return `${sign}${(unsigned / 10000n).toLocaleString(locale)}g ${unsigned % 10000n / 100n}s ${unsigned % 100n}c`;
-};
+const money = (copper: bigint, locale?: string) => coins(copper, locale);
 
 const bounds = (values: bigint[]) => values.reduce<[bigint, bigint]>(([low, high], value) =>
     [value < low ? value : low, value > high ? value : high], [values[0] ?? 0n, values[0] ?? 0n]);

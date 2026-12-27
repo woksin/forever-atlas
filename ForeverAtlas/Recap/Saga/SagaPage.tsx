@@ -1,15 +1,17 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { JourneyMomentKind } from '../../Characters/Journey/JourneyMomentKind';
 import { CharactersInWorkspace, type CharacterDirectoryEntry } from '../../Characters/Roster/Directory/Directory';
+import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { Panel } from '../../Design/Planning';
 import { QueryState } from '../../Design/QueryState';
 import { formatSignedCopper } from '../../Farming/money';
 import { fillTemplate } from '../../Localization/fillTemplate';
+import { levelRanges } from './levelRanges';
 import { SagaForCharacter, type SagaChapter, type SagaMoment } from './Saga';
 import { SagaActivity } from './SagaActivity';
 import { sagaTemplates, type SagaText } from './sagaTemplates';
@@ -31,8 +33,7 @@ const Chapter = ({ chapter, character, timeZoneId }: { chapter: SagaChapter; cha
     const story = chapter.zone ? fillTemplate(text.zoneStory, { zone: chapter.zone, character }) : fillTemplate(text.chapterStories[activity], { character });
     const number = new Intl.NumberFormat(locale);
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: timeZoneId });
-    return <Panel title={title}>
-        <p><time dateTime={chapter.month}>{monthLabel(chapter.month, locale)}</time></p>
+    return <Panel title={title} aside={<time dateTime={chapter.month} className='recap-muted'>{monthLabel(chapter.month, locale)}</time>}>
         <p>{story}</p>
         <ChapterStats chapter={chapter} text={text} locale={locale} />
         {chapter.moments.length > 0 && <details>
@@ -52,13 +53,13 @@ const ChapterStats = ({ chapter, text, locale }: { chapter: SagaChapter; text: S
     const bestFarm = farm?.routeName && rate ? fillTemplate(text.farmRoute, { route: farm.routeName, rate }) : rate && fillTemplate(text.farmRate, { rate });
     const ledger = chapter.ledger;
     const figures = [
-        [text.levels, chapter.levels.map(level => number.format(level)).join(', ')],
+        [text.levels, levelRanges(chapter.levels, number.format)],
         [text.deaths, chapter.deaths], [text.farmSessions, chapter.farmSessions], [text.bestFarm, bestFarm],
         [text.ledger, ledger && fillTemplate(text.cashRange, { minimum: gold(ledger.minimumCopper), maximum: gold(ledger.maximumCopper) })],
         [text.goals, chapter.goalsDone], [text.feats, chapter.featsEarned],
     ] as const;
     const present = figures.filter(([, value]) => value);
-    return present.length > 0 && <dl>{present.map(([label, value]) => <div key={label}>
+    return present.length > 0 && <dl className='saga-figures'>{present.map(([label, value]) => <div key={label}>
         <dt>{label}</dt><dd>{typeof value === 'number' ? number.format(value) : value}</dd>
     </div>)}</dl>;
 };
@@ -79,7 +80,6 @@ const CharacterSaga = ({ workspaceId, timeZoneId, today, character }: Props & { 
 const SagaRoster = (props: Props) => {
     const { workspaceId, timeZoneId } = props;
     const text = useTranslation(sagaTemplates);
-    const id = useId();
     const [selected, setSelected] = useState('');
     const [result] = CharactersInWorkspace.use({ workspaceId });
     const roster = (result.data ?? []).filter(row => !row.isDemo && !row.isLinkedAlias && row.workspaceId.toString() === workspaceId.toString());
@@ -87,12 +87,8 @@ const SagaRoster = (props: Props) => {
     return <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized}
         isSuccess={result.isSuccess} isEmpty={!character} emptyMessage={text.noCharacters}>
         <div className='recap-filters'>
-            <div className='recap-field'>
-                <label htmlFor={id}>{text.character}</label>
-                <select id={id} value={character?.id.toString() ?? ''} onChange={event => setSelected(event.target.value)}>
-                    {roster.map(row => <option key={row.id.toString()} value={row.id.toString()}>{row.name}</option>)}
-                </select>
-            </div>
+            <LabeledDropdown label={text.character} value={character?.id.toString() ?? ''} onChange={setSelected}
+                options={roster.map(row => ({ value: row.id.toString(), label: row.name }))} />
         </div>
         {character && <CharacterSaga key={`${character.id}/${timeZoneId}`} {...props} character={character} />}
     </QueryState>;

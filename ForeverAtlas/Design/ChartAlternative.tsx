@@ -19,6 +19,8 @@ export interface ChartAlternativeProps {
     rows: readonly (readonly string[])[];
     /** Text added after the summary, for example the forecast range or a note about gaps. */
     note?: string;
+    /** Starts with the table in place of the chart, for a chart too wide for the screen; the button swaps them. */
+    tableFirst?: boolean;
     children: ReactNode;
 }
 
@@ -29,9 +31,10 @@ const maxRows = 200;
  * Wraps a chart with a text summary and a keyboard-reachable "show as table" toggle. The chart keeps its own
  * `role='img'` label; the group is described by the summary.
  */
-export const ChartAlternative = ({ label, summary, columns, rows, note, children }: ChartAlternativeProps) => {
+export const ChartAlternative = ({ label, summary, columns, rows, note, tableFirst = false, children }: ChartAlternativeProps) => {
     const text = useTranslation(chartText);
-    const [showTable, setShowTable] = useState(false);
+    const [choice, setChoice] = useState<boolean>();
+    const showTable = choice ?? (tableFirst && rows.length > 0);
     const id = useId();
     const summaryId = `${id}-summary`;
     const tableId = `${id}-table`;
@@ -39,11 +42,11 @@ export const ChartAlternative = ({ label, summary, columns, rows, note, children
 
     return (
         <div role='group' aria-label={label} aria-describedby={summaryId} className='atlas-chart-alternative'>
-            {children}
+            {!(tableFirst && showTable) && children}
             <p id={summaryId} className='atlas-text-body'>{summary}{note ? ` ${note}` : ''}</p>
             {rows.length > 0 && (
                 <Button size='small' variant='outline' className='atlas-chart-alternative__toggle' aria-pressed={showTable} aria-expanded={showTable} aria-controls={tableId}
-                    label={showTable ? text.hideTable : text.showTable} onClick={() => setShowTable(previous => !previous)} />
+                    label={showTable ? (tableFirst ? text.showChart : text.hideTable) : text.showTable} onClick={() => setChoice(!showTable)} />
             )}
             <div id={tableId}>
                 {showTable && (
@@ -56,7 +59,7 @@ export const ChartAlternative = ({ label, summary, columns, rows, note, children
                                         <tr key={index}>
                                             {row.map((cell, cellIndex) => cellIndex === 0
                                                 ? <th key={cellIndex} scope='row' data-label={columns[cellIndex] || undefined}>{cell}</th>
-                                                : <td key={cellIndex} data-label={columns[cellIndex] || undefined}>{cell}</td>)}
+                                                : <td key={cellIndex} data-none={(tableFirst && cell === '—') || undefined} data-label={columns[cellIndex] || undefined}>{cell}</td>)}
                                         </tr>
                                     ))}
                                 </tbody>

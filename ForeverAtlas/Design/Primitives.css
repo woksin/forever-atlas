@@ -233,6 +233,10 @@
         overflow-wrap: anywhere;
     }
 
+    .atlas-chart-alternative__table td[data-none] {
+        display: none;
+    }
+
     .atlas-chart-alternative__table :is(td, th)[data-label]::before {
         content: attr(data-label);
         flex: 0 0 40%;

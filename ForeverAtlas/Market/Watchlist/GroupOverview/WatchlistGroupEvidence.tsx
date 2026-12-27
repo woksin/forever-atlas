@@ -1,4 +1,5 @@
 import { useTranslation } from '@cratis/arc.react';
+import { coins } from '../../../Design/coins';
 import { useNow } from '../../../Agenda/useNow';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -7,10 +8,7 @@ import type { WatchlistGroupSummary } from './GroupOverview';
 import '../Watchlist.css';
 
 // Exact transport as decimal strings; never convert a copper amount to Number.
-const price = (value: string, locale?: string) => {
-    const copper = BigInt(value);
-    return `${new Intl.NumberFormat(locale).format(copper / 10000n)}g ${(copper % 10000n) / 100n}s ${copper % 100n}c`;
-};
+const price = (value: string, locale?: string) => coins(BigInt(value), locale);
 
 export const WatchlistGroupEvidence = ({ group }: { group: WatchlistGroupSummary }) => {
     const text = useTranslation(groupsText);

@@ -1,15 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { coins } from '../Design/coins.ts';
+
 /** Presentation only: copper as gold/silver/copper with a sign. Sums and rates are computed server-side. */
-export const formatSignedCopper = (copper: number, alwaysSign = false, locale: string | undefined): string => {
-    const magnitude = Math.abs(Math.trunc(copper));
-    const gold = Math.floor(magnitude / 10000);
-    const silver = Math.floor((magnitude % 10000) / 100);
-    const rest = magnitude % 100;
-    const sign = copper < 0 ? '−' : alwaysSign && copper > 0 ? '+' : '';
-    return `${sign}${gold.toLocaleString(locale ?? 'en-US')}g ${silver}s ${rest}c`;
-};
+export const formatSignedCopper = (copper: number, alwaysSign = false, locale: string | undefined): string =>
+    `${alwaysSign && copper > 0 ? '+' : ''}${coins(Math.trunc(copper), locale)}`;
 
 /** An amount that may be unknown. Unknown is never shown as zero. */
 export const formatOptionalCopper = (copper: number | undefined | null, unknown = 'Unknown', locale: string | undefined): string =>

@@ -28,6 +28,7 @@ export const recapText = defineTranslations('en', {
         source: 'Source: {source}',
         loading: 'Loading…',
         noData: 'No data for this week.',
+        quiet: 'Nothing in this period: {sections}',
         unavailable: 'This source could not be loaded.',
     },
     copy: {
@@ -250,6 +251,7 @@ export const recapText = defineTranslations('en', {
             source: 'Kilde: {source}',
             loading: 'Laster inn…',
             noData: 'Ingen data for denne uken.',
+            quiet: 'Ingenting i denne perioden: {sections}',
             unavailable: 'Denne kilden kunne ikke lastes inn.',
         },
         copy: {

@@ -13,7 +13,6 @@
 }
 
 .buy-timing-grid {
-    inline-size: 100%;
     border-collapse: collapse;
     font-size: var(--cratis-font-size-sm);
     font-variant-numeric: tabular-nums;

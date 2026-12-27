@@ -3,6 +3,7 @@
 
 import type { ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { coins } from '../../../Design/coins';
 import { SectionCompleteness } from '../../../Accounts/Import/SectionCompleteness';
 import { TimerStatus } from '../../../Agenda/Timers/TimerStatus';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -27,7 +28,7 @@ export const GoldEvidence = ({ gold }: { gold: CharacterComparison['gold'] }) =>
     if (!gold) return text.unknown;
     const amount = gold.copper == null ? null : BigInt(gold.copper);
     return <>
-        {amount == null ? text.unknown : `${(amount / 10000n).toLocaleString(format.locale)}g ${amount % 10000n / 100n}s ${amount % 100n}c`}
+        {amount == null ? text.unknown : coins(amount, format.locale)}
         {(gold.fromHistory || gold.source) && <div className='character-comparison__caption character-comparison__caption--secondary'>
             {gold.fromHistory ? text.history : gold.source}
         </div>}

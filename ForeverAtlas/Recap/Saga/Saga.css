@@ -1,0 +1,62 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.saga-slides {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 14rem), 1fr));
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.saga-slide {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 16px;
+    border: 1px solid var(--atlas-border);
+    border-radius: var(--cratis-border-radius);
+    background: linear-gradient(160deg, color-mix(in srgb, var(--cratis-primary-color) 14%, transparent), transparent 60%);
+}
+
+.saga-slide h3 {
+    margin: 0;
+    font-size: var(--cratis-font-size-sm);
+    font-weight: 600;
+}
+
+.saga-slide .cratis-button,
+.saga-slide > button {
+    margin-block-start: auto;
+}
+
+.saga-figures {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 28px;
+    margin: 0;
+}
+
+.saga-figures > div {
+    display: flex;
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+}
+
+.saga-figures dt {
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
+.saga-figures dd {
+    margin: 0;
+    font-weight: 650;
+    font-variant-numeric: tabular-nums;
+}
+
+.saga-slide .saga-figures dd {
+    font-size: 2em;
+    line-height: 1.1;
+}

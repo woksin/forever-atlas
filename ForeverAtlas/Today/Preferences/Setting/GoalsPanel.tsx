@@ -59,6 +59,7 @@ export const GoalsPanel = withViewModel<GoalsPanelViewModel, GoalsPanelProps>(Go
     const format = useMessageFormat();
     const [command] = SetPlanningPreferences.use();
     const { values } = goals;
+    const chosenKinds = values.preferredKinds.length + values.avoidedKinds.length;
     const signature = JSON.stringify(applied);
 
     // Saved goals arrive with the advice; the form follows them unless the player is editing.
@@ -84,7 +85,8 @@ export const GoalsPanel = withViewModel<GoalsPanelViewModel, GoalsPanelProps>(Go
                     ))}
                 </div>
             )}
-            <h3 className='goals-panel__heading'>{text.playstyle}</h3>
+            <details className='goals-panel__playstyle'>
+            <summary className='goals-panel__heading'>{text.playstyle}{chosenKinds > 0 && ` (${format.number(chosenKinds)})`}</summary>
             <span className='goals-panel__caption'>{text.playstyleHelp}</span>
             <table className='goals-panel__kinds' aria-label={text.playstyleFilters}>
                 <tbody>
@@ -97,6 +99,7 @@ export const GoalsPanel = withViewModel<GoalsPanelViewModel, GoalsPanelProps>(Go
                     ))}
                 </tbody>
             </table>
+            </details>
             <h3 className='goals-panel__heading'>{text.contentChanges}</h3>
             <Checkbox label={text.demote} checked={values.demoteContentAffected} onChange={demoteContentAffected => goals.set({ demoteContentAffected })} />
             <span className='goals-panel__caption goals-panel__caption--block'>

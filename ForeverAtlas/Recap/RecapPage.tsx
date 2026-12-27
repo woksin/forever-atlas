@@ -59,6 +59,8 @@ import './RecapPage.css';
 
 type ReadStatus = RecapBlock['status'];
 
+const isQuiet = (block: RecapBlock) => !block.status && !!block.empty && !block.summary && !block.rows?.length;
+
 const combinedStatus = (...reads: Parameters<typeof readStatus>[0][]): ReadStatus =>
     reads.some(read => readStatus(read) === 'unavailable') ? 'unavailable' : reads.some(read => readStatus(read) === 'loading') ? 'loading' : undefined;
 
@@ -82,6 +84,18 @@ const RecapSection = ({ block }: { block: RecapBlock }) => {
             </>}
             {block.note && <p className='recap-text recap-muted'>{block.note}</p>}
         </Surface>
+    );
+};
+
+/** Sections without data share one line; opening it shows each with its source and what the source does not cover. */
+const QuietSections = ({ blocks }: { blocks: RecapBlock[] }) => {
+    const { section } = useTranslation(recapText);
+    if (blocks.length === 0) return null;
+    return (
+        <details>
+            <summary className='recap-text recap-muted'>{fillTemplate(section.quiet, { sections: blocks.map(block => block.title).join(', ') })}</summary>
+            <div className='recap-quiet'>{blocks.map(block => <RecapSection key={block.title} block={block} />)}</div>
+        </details>
     );
 };
 
@@ -187,7 +201,10 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly, previousVisi
             <CopyRecap key={`${period.start}/${period.end}/${period.timeZone}`} period={period} isDemo={isDemo} blocks={blocks} />
             {copyOnly
                 ? blocks.some(block => block.status === 'loading') && <p role='status' className='recap-text recap-muted'>{text.section.loading}</p>
-                : blocks.map(block => <RecapSection key={block.title} block={block} />)}
+                : <>
+                    {blocks.filter(block => !isQuiet(block)).map(block => <RecapSection key={block.title} block={block} />)}
+                    <QuietSections blocks={blocks.filter(isQuiet)} />
+                </>}
             {!copyOnly && <>
                 <PersonalBestsPanel workspaceId={workspaceId} timeZoneId={period.timeZone} previousVisit={previousVisit}
                     now={now} names={names} roster={characters} />

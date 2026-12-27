@@ -6,6 +6,7 @@ import { Message, Tag } from '@cratis/components/Display';
 import type { Guid } from '@cratis/fundamentals';
 import { ChartAlternative } from '../../../Design/ChartAlternative';
 import { QueryState } from '../../../Design/QueryState';
+import { useBreakpointDown } from '../../../Design/useMediaQuery';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { GoalState, GoalTreeInWorkspace, type AccountGoalProgress } from '../Overview';
 import { GoalPaceInWorkspace, type GoalPace } from '../Pace';
@@ -35,6 +36,7 @@ const RoadmapContent = ({ roadmap, demo }: { roadmap: Roadmap; demo: boolean }) 
     const text = useTranslation(roadmapText);
     const { page } = useTranslation(goalTreeText);
     const format = useMessageFormat();
+    const isNarrow = useBreakpointDown('sm');
     const date = new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' }).format;
     const { rows, criticalPath, bottleneck, hasCycle } = roadmap;
     const names = new Map(rows.map(row => [row.id, row.name]));
@@ -53,7 +55,7 @@ const RoadmapContent = ({ roadmap, demo }: { roadmap: Roadmap; demo: boolean }) 
                     goal: names.get(bottleneck.id) ?? '', count: bottleneck.count,
                 })}</span>
             </div>}
-            <ChartAlternative label={text.timeline} summary={text.summary} rows={roadmapTable(roadmap, names, text, format, date)}
+            <ChartAlternative tableFirst={isNarrow} label={text.timeline} summary={text.summary} rows={roadmapTable(roadmap, names, text, format, date)}
                 columns={[text.goal, text.knownPace, text.deadline, text.prerequisite, text.highlights]}>
                 <RoadmapTimeline rows={rows} criticalPath={criticalPath} date={date} />
             </ChartAlternative>

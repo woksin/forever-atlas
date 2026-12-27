@@ -6,10 +6,12 @@ import { useTranslation } from '@cratis/arc.react';
 import { DateOnly, type Guid } from '@cratis/fundamentals';
 import { Surface } from '@cratis/components/Common';
 import { chartText } from '../../Design/chartText';
+import { coins } from '../../Design/coins';
 import { designText } from '../../Design/designText';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { NativeCardTable } from '../../Design/NativeCardTable';
 import { QueryState } from '../../Design/QueryState';
+import { useBreakpointDown } from '../../Design/useMediaQuery';
 import { RowPageControls } from '../../Design/RowWindow';
 import { formatInstant, formatSignedCopper } from '../../Farming/money';
 import { useCharacterNames, type CharacterNames } from '../../Farming/useCharacterNames';
@@ -62,59 +64,67 @@ const FlowMap = ({ bands, labelOf, statementId, open }: FlowMapProps) => {
     const format = useMessageFormat();
     const layout = useMemo(() => layoutMoneyFlow(bands), [bands]);
     const arrow = useId();
-    const copper = (edge: LedgerFlowEdge) => edge.copper.toLocaleString(format.locale);
+    const amount = (edge: LedgerFlowEdge) => coins(edge.copper, format.locale);
     const lines = (edge: LedgerFlowEdge) => edge.lineCount.toLocaleString(format.locale);
     const bandLabel = (edge: LedgerFlowEdge) => format.fill(text.band, {
-        from: labelOf(edge.from), to: labelOf(edge.to), copper: copper(edge), lines: lines(edge),
+        from: labelOf(edge.from), to: labelOf(edge.to), amount: amount(edge), lines: lines(edge),
     });
-    return (
-        <>
-            <div className='money-flow__scroll' role='region' aria-label={text.title} tabIndex={0}>
-                <svg className='money-flow__plot' viewBox={`0 0 ${flowWidth} ${layout.height}`} role='group' aria-label={text.title}>
-                    <defs>
-                        <marker id={arrow} viewBox='0 0 8 8' refX={8} refY={4} markerWidth={8} markerHeight={8} markerUnits='userSpaceOnUse' orient='auto'>
-                            <path d='M 0 0 L 8 4 L 0 8 Z' fill='currentColor' />
-                        </marker>
-                    </defs>
-                    <g className='money-flow__key' aria-hidden='true'>
-                        <text x={174} y={19} textAnchor='end'>{text.income}</text>
-                        <text x={454} y={19} textAnchor='middle'>{text.characters}</text>
-                        <text x={747} y={19}>{text.expenses}</text>
+    const isNarrow = useBreakpointDown('sm');
+    const map = (
+        <div className='money-flow__scroll' role='region' aria-label={text.title} tabIndex={0}>
+            <svg className='money-flow__plot' viewBox={`0 0 ${flowWidth} ${layout.height}`} role='group' aria-label={text.title}>
+                <defs>
+                    <marker id={arrow} viewBox='0 0 8 8' refX={8} refY={4} markerWidth={8} markerHeight={8} markerUnits='userSpaceOnUse' orient='auto'>
+                        <path d='M 0 0 L 8 4 L 0 8 Z' fill='currentColor' />
+                    </marker>
+                </defs>
+                <g className='money-flow__key' aria-hidden='true'>
+                    <text x={174} y={19} textAnchor='end'>{text.income}</text>
+                    <text x={454} y={19} textAnchor='middle'>{text.characters}</text>
+                    <text x={747} y={19}>{text.expenses}</text>
+                </g>
+                {layout.bands.map(({ edge, path, stroke, transfer }) => (
+                    <a key={edge.key} href={`#${statementId}`} onClick={event => open(event, edge)} aria-label={bandLabel(edge)}
+                        data-flow={transfer ? 'transfer' : edge.from.kind === LedgerFlowNodeKind.income ? 'income' : 'expense'}>
+                        <title>{bandLabel(edge)}</title>
+                        <path d={path} fill='none' stroke='transparent' strokeWidth={Math.max(12, stroke)} aria-hidden='true' />
+                        <path className='money-flow__band' d={path} fill='none' stroke='currentColor' strokeWidth={stroke}
+                            markerEnd={transfer ? `url(#${arrow})` : undefined} />
+                    </a>
+                ))}
+                {layout.nodes.map(({ node, column, x, y, height, copper }) => (
+                    <g key={node.key} aria-hidden='true' pointerEvents='none'>
+                        <title>{labelOf(node)}</title>
+                        <rect x={x} y={y} width={nodeWidth} height={height} rx={2} />
+                        <text x={column === 'income' ? x - 10 : column === 'expense' ? x + nodeWidth + 10 : x + nodeWidth / 2}
+                            y={column === 'character' ? y - 5 : y + 4} textAnchor={column === 'income' ? 'end' : column === 'expense' ? 'start' : 'middle'}>
+                            {compact(labelOf(node))}
+                        </text>
+                        {column !== 'character' && <text className='money-flow__amount' x={column === 'income' ? x - 10 : x + nodeWidth + 10} y={y + 21}
+                            textAnchor={column === 'income' ? 'end' : 'start'}>{coins(copper, format.locale)}</text>}
                     </g>
-                    {layout.bands.map(({ edge, path, stroke, transfer }) => (
-                        <a key={edge.key} href={`#${statementId}`} onClick={event => open(event, edge)} aria-label={bandLabel(edge)}
-                            data-flow={transfer ? 'transfer' : edge.from.kind === LedgerFlowNodeKind.income ? 'income' : 'expense'}>
-                            <title>{bandLabel(edge)}</title>
-                            <path d={path} fill='none' stroke='transparent' strokeWidth={Math.max(12, stroke)} aria-hidden='true' />
-                            <path className='money-flow__band' d={path} fill='none' stroke='currentColor' strokeWidth={stroke}
-                                markerEnd={transfer ? `url(#${arrow})` : undefined} />
-                        </a>
-                    ))}
-                    {layout.nodes.map(({ node, column, x, y, height }) => (
-                        <g key={node.key} aria-hidden='true' pointerEvents='none'>
-                            <title>{labelOf(node)}</title>
-                            <rect x={x} y={y} width={nodeWidth} height={height} rx={2} />
-                            <text x={column === 'income' ? x - 10 : column === 'expense' ? x + nodeWidth + 10 : x + nodeWidth / 2}
-                                y={column === 'character' ? y - 5 : y + 4} textAnchor={column === 'income' ? 'end' : column === 'expense' ? 'start' : 'middle'}>
-                                {compact(labelOf(node))}
-                            </text>
-                        </g>
-                    ))}
-                </svg>
-            </div>
-            <details>
-                <summary>{alternative.showTable}</summary>
-                <NativeCardTable aria-label={text.title} density='compact'>
-                    <thead><tr>{[text.from, text.to, text.copper, text.lines].map(label => <th key={label} scope='col'>{label}</th>)}</tr></thead>
-                    <tbody>{bands.map(edge => <tr key={edge.key}>
-                        <th scope='row'>{labelOf(edge.from)}</th>
-                        <td>{labelOf(edge.to)}</td><td>{copper(edge)}</td>
-                        <td><a href={`#${statementId}`} aria-label={bandLabel(edge)} onClick={event => open(event, edge)}>{lines(edge)}</a></td>
-                    </tr>)}</tbody>
-                </NativeCardTable>
-            </details>
-        </>
+                ))}
+            </svg>
+        </div>
     );
+    const table = (
+        <NativeCardTable aria-label={text.title} density='compact'>
+            <thead><tr>{[text.from, text.to, text.amount, text.lines].map(label => <th key={label} scope='col'>{label}</th>)}</tr></thead>
+            <tbody>{bands.map(edge => <tr key={edge.key}>
+                <th scope='row'>{labelOf(edge.from)}</th>
+                <td>{labelOf(edge.to)}</td><td>{amount(edge)}</td>
+                <td><a href={`#${statementId}`} aria-label={bandLabel(edge)} onClick={event => open(event, edge)}>{lines(edge)}</a></td>
+            </tr>)}</tbody>
+        </NativeCardTable>
+    );
+    const [first, second, showSecond] = isNarrow ? [table, map, alternative.showChart] : [map, table, alternative.showTable];
+    return <>
+        {first}
+        <details>
+            <summary>{showSecond}</summary>
+            {second}
+        </details>
+    </>;
 };
 
 const StatementRows = ({ rows, title, characters }: { rows: readonly LedgerLine[]; title: string; characters: CharacterNames }) => {
