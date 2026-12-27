@@ -1,0 +1,52 @@
+// Copyright (c) Cratis. All rights reserved.
+// Licensed under the MIT license. See LICENSE file in the project root for full license information.
+
+import { defineTranslations } from '@cratis/arc/localization';
+
+export const supplyDriveText = defineTranslations('en', {
+    title: 'Supply drive', workspace: 'Choose a real workspace to start a supply drive.', empty: 'No open supply drive.',
+    failed: 'The supply drive could not be updated. Try again.',
+    newDrive: 'New supply drive', name: 'Name', date: 'Date', start: 'Start supply drive',
+    nameHint: "Do not use people's names. The name is saved in your history and backups.",
+    closedDrives: 'Closed supply drives ({count})', closed: 'Closed',
+    addLine: 'Add a line', itemId: 'Item ID', amount: 'Amount', add: 'Add line',
+    stillNeed: 'Still need {open} of {amount}', covered: 'All {amount} covered, {promised} not handed in yet',
+    done: 'All {amount} handed in', extra: '{extra} extra',
+    own: 'Your characters hold {n} (read {age})', ownAtLeast: 'Your characters hold at least {n} (read {age})',
+    ownUnknown: 'Your characters: unknown', ownScope: 'Counts bags and bank only.',
+    member: 'Group member', forgotten: 'Forgotten member', choose: 'Choose …', promise: 'Promise', handIn: 'Hand in',
+    noMembers: 'There are no group members yet.', addMembers: 'Add group members',
+    details: 'Promises, hand-ins and changes ({count})', promiseKind: 'Promised', handInKind: 'Handed in',
+    noEntries: 'No promises or hand-ins yet.',
+    withdraw: 'Withdraw promise', void: 'Remove hand-in', newAmount: 'New amount', changeAmount: 'Change amount',
+    remove: 'Remove line', removeBlocked: 'Withdraw the promises and remove the hand-ins before you remove the line.',
+    close: 'Close drive', confirmCloseTitle: 'Close this supply drive?',
+    confirmClose: 'A closed supply drive cannot be changed or opened again.',
+    copy: 'Copy open list', names: 'Include names of who promised', nothingOpen: 'Nothing is missing.',
+    copied: 'List copied.', copyFailed: 'Could not copy. Select the text in the preview to copy it.',
+    listTitle: '{name}, {date}', listRow: '{item}: {open} of {amount}', listPromised: ' (promised: {names})', item: 'Item #{item}',
+}, {
+    nb: {
+        title: 'Innsamling', workspace: 'Velg et ekte arbeidsområde for å starte en innsamling.', empty: 'Ingen åpen innsamling.',
+        failed: 'Innsamlingen kunne ikke oppdateres. Prøv igjen.',
+        newDrive: 'Ny innsamling', name: 'Navn', date: 'Dato', start: 'Start innsamlingen',
+        nameHint: 'Ikke bruk navn på personer. Navnet lagres i historikken og i sikkerhetskopiene dine.',
+        closedDrives: 'Avsluttede innsamlinger ({count})', closed: 'Avsluttet',
+        addLine: 'Legg til en linje', itemId: 'Gjenstands-ID', amount: 'Antall', add: 'Legg til linjen',
+        stillNeed: 'Mangler {open} av {amount}', covered: 'Alle {amount} er dekket, {promised} er ikke levert ennå',
+        done: 'Alle {amount} er levert', extra: '{extra} ekstra',
+        own: 'Karakterene dine har {n} (lest {age})', ownAtLeast: 'Karakterene dine har minst {n} (lest {age})',
+        ownUnknown: 'Karakterene dine: ukjent', ownScope: 'Teller bare vesker og bank.',
+        member: 'Gruppemedlem', forgotten: 'Glemt medlem', choose: 'Velg …', promise: 'Lov bort', handIn: 'Lever',
+        noMembers: 'Det er ingen gruppemedlemmer ennå.', addMembers: 'Legg til gruppemedlemmer',
+        details: 'Løfter, leveringer og endringer ({count})', promiseKind: 'Lovet bort', handInKind: 'Levert',
+        noEntries: 'Ingen løfter eller leveringer ennå.',
+        withdraw: 'Trekk løftet', void: 'Fjern leveringen', newAmount: 'Nytt antall', changeAmount: 'Endre antallet',
+        remove: 'Fjern linjen', removeBlocked: 'Trekk løftene og fjern leveringene før du fjerner linjen.',
+        close: 'Avslutt innsamlingen', confirmCloseTitle: 'Avslutte denne innsamlingen?',
+        confirmClose: 'En avsluttet innsamling kan ikke endres eller åpnes igjen.',
+        copy: 'Kopier listen over det som mangler', names: 'Ta med navnene på dem som har lovet noe', nothingOpen: 'Ingenting mangler.',
+        copied: 'Listen er kopiert.', copyFailed: 'Kunne ikke kopiere. Marker teksten i forhåndsvisningen for å kopiere den.',
+        listTitle: '{name}, {date}', listRow: '{item}: {open} av {amount}', listPromised: ' (lovet bort: {names})', item: 'Gjenstand #{item}',
+    },
+});

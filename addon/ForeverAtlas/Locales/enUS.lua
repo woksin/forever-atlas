@@ -7,7 +7,7 @@ ns.L = {
         cacheRequired = "Cached export required", cacheOptional = "No cached export required",
         suggest = "Unknown Atlas command. Did you mean %s? Use %s to list all commands.",
         unknown = "Unknown Atlas command. Use %s to list all commands.",
-        open = "Open the Today window.", help = "List the available commands.",
+        open = "Open the Now page.", help = "List the available commands.",
         status = "Show local export and collection status.", stale = "Show missing or old observations and how to refresh them.",
         cost = "Report this addon's measured resource use.", due = "Show upcoming cached Agenda dates for you or a named alt.",
         panel = "Show or hide the compact Agenda and Shopping panel.",
@@ -474,6 +474,15 @@ ns.L = {
     windowText = {
         up = "Up", down = "Down", footer = "LOCAL SNAPSHOTS  /  CACHE IS NOT LIVE  /  /fatlas export",
         afterCombat = "Open Forever Atlas after combat.", unavailable = "The Forever Atlas window is unavailable.",
+    },
+    tabs = { now = "Now", inventory = "Bags", goals = "Goals", session = "Session", more = "More" },
+    moreBack = "< Back to More",
+    now = {
+        due = "Next due: %s", mail = "Mail expires: %s", mailSeen = "%s (inbox seen %s)", goal = "Next goal step: %s",
+        route = "Route, first stop: %s", advice = "Advice made %s", unknown = "unknown", nothing = "none listed",
+        oldCache = "unknown (cached export is old)",
+        oldAdvice = "Advice is old (made %s): export new advice in the app, then type /reload.",
+        noAdvice = "%s: export new advice in the app, then type /reload.",
     },
     chat = {
         noExport = "No observed characters or export time unavailable.", writtenOnLogout = "data is written on logout or /reload",

@@ -35,6 +35,10 @@ CI does not verify, so the notes below mark as unverified:
 
 **Load demo** now seeds fictional currency, inventory and mail observations, progression and collections, Agenda and raid prep, farm and ledger history, Workshop, the synthetic deal market, read-only quiet hours, and the fixture content timeline. Storage now contrasts observed capacity and free slots with unknown capacity, and Recap can show a goal first seen reached separately from a manual completion. Sample historical auction listings and expired/cancelled return mail are seeded but remain excluded from outcome figures and sell-through estimates. Connector cache refresh requires a non-demo workspace. See the [route and Today advice coverage matrix](design/demo-coverage.md) for what each screen demonstrates and which flows still require user action or a real workspace. Existing demos are not backfilled; demo exports are still refused for real import, and demo notification delivery and history remain disabled. Browser behavior is not verified.
 
+## Five tabs in Market (B-649, #394)
+
+Market's fifteen tabs are grouped into Prices, Sell, Buy, My trades and Sources and more, with a second row for the pages of a group; My trades has none. The price index and Higher or lower show the same two rows. The `?tab=` values and routes are unchanged. The chosen tab is now in the address, so Back returns to the previous one. A group opens the page last open in it until the app is reloaded. No C#, events, queries or new packages. The grouping and addresses have Node specs; type check and lint of the touched files pass. Checked in a browser in English and Norwegian at desktop and phone widths, including old links, Back and keyboard use.
+
 ## Send advice to the game with one command (B-646, #390)
 
 `Connector play <name>` asks the local app for goals, targets, tooltip prices, farm pace and level splits for one character and writes them through the existing generated-file writers. The optional `playCharacter` setting does the same during sync. The Connector derives the app's character ID from the player's own `ForeverAtlas.lua`; the app stores nothing new and has no new endpoint. Demo workspaces, unclear names and documents for another character or workspace are refused, and the old file stays. Specs run against a stand-in app, and the command was tried against the running app with an invented character: goals, targets, farm pace and level splits were written, while tooltip prices were refused because that character's faction was unknown. It has not been tried in a live game client. See [ADR 0375](decisions/0375-connector-asks-the-app-for-one-character.md).
@@ -54,6 +58,10 @@ The loot rules page has a closed panel that writes one raid's awards as plain te
 ## Small fixes (B-648, #392)
 
 Every in-page Market tab now opens from `?tab=`. The GDKP cash and gold goal forms line their buttons up with the fields, the week view is headed **Seven days**, and mail in transit sits below the holdings tables. Below 600 px the Groups section bar and the Market and Inventory tabs stay on one row, scroll sideways and show the current item. The demo names its mailed Silk Cloth, Inventory shows observed item names in demo workspaces, and a split with nothing ticked says that it starts empty. Covered by node and backend specs where there is behaviour to check. Checked in a browser in English and Norwegian at desktop and phone widths.
+
+## Calm addon window (B-650, #395)
+
+Addon 0.2.29 draws five tabs (Now, Bags, Goals, Session, More) in one row instead of sixteen in four, and gives the space to the page. A Lua script covers the page-to-tab mapping and the Now lines (no advice, old advice, another character). Unverified in a live Forever client: the layout, label widths in both languages, scrolling, and how Now behaves in combat.
 
 ## Who wants what tonight (B-643, #384)
 
@@ -1423,3 +1431,7 @@ R8-02 (#356) lets the council page take several item links, itemstrings, Wowhead
 ## Content first (B-637)
 
 R9-01 (#372) moves the companion window link and the HTML snapshot export below Today's content, puts the Inventory availability policy in a closed section below the table that says when custom rules are in use, groups the Characters journal and comparison links in one row, puts the roster before the role editor, and hides four Market screener columns by default. Shorter age and confidence badges let the Market table fit at 1440 px in English and Norwegian. Saved column choices are kept. No control, URL, event or stored data is removed. Checked in a browser with demo data at 1440 and 390 px in both languages, and the screenshots are retaken.
+
+## Supply drive (B-651, #396)
+
+Groups → Supply drive holds one shared list of needs before a raid: a drive name and date, lines with an item and an amount, and promises and hand-ins per group member. A hand-in reduces that member's own open promise, so an amount never counts twice. Each line shows one bar, one sentence and what your own characters hold in bags and bank; unknown stock is shown as unknown. **Copy open list** copies what is still missing, with names only when you tick the box. Events and backups hold ids, amounts, the date and the drive name, never a member label. See [ADR 0376](decisions/0376-supply-drive.md). Checked in a browser in English and Norwegian at desktop and phone widths, including a failed read, totals after a member is forgotten, and copying.

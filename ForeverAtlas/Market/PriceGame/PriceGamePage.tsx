@@ -7,6 +7,9 @@ import { AtlasLink } from '../../Design/AtlasLink';
 import { EmptyState } from '../../Design/EmptyState';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { MarketSelector } from '../MarketSelector';
+import { MarketNavigation } from '../Navigation/MarketNavigation';
+import { MarketTab } from '../Navigation/marketTabs';
+import '../MarketPage.css';
 import { useMarketFormat } from '../useMarketFormat';
 import { useSelectedMarket } from '../useSelectedMarket';
 import { PriceGame } from './PriceGame';
@@ -27,14 +30,18 @@ export const PriceGamePage = () => {
                 <AtlasLink to='/market' className='price-game-page__back'>{text.back}</AtlasLink>
                 {markets.length > 0 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
             </div>
-            <p className='price-game__text'>{text.intro}</p>
-            <p className='price-game__text'>{text.caveat}</p>
-            {isFailed && <div role='alert'><Message severity='error' text={marketLabels.page.marketsFailed} live={false} /></div>}
-            {!workspaceLoading && !workspace && <EmptyState reason='noImport' section='market' message={text.selectWorkspace} />}
-            {workspace && !isLoading && !isFailed && !market && (
-                <EmptyState reason='noImport' section='market' message={text.noMarket} action={{ label: text.howToImport, to: '/market?tab=sources' }} />
-            )}
-            {workspace && market && <PriceGame key={`${workspace.id}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />}
+            <MarketNavigation current={MarketTab.HigherOrLower}>
+                <div className='price-game'>
+                    <p className='price-game__text'>{text.intro}</p>
+                    <p className='price-game__text'>{text.caveat}</p>
+                    {isFailed && <div role='alert'><Message severity='error' text={marketLabels.page.marketsFailed} live={false} /></div>}
+                    {!workspaceLoading && !workspace && <EmptyState reason='noImport' section='market' message={text.selectWorkspace} />}
+                    {workspace && !isLoading && !isFailed && !market && (
+                        <EmptyState reason='noImport' section='market' message={text.noMarket} action={{ label: text.howToImport, to: '/market?tab=sources' }} />
+                    )}
+                    {workspace && market && <PriceGame key={`${workspace.id}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />}
+                </div>
+            </MarketNavigation>
         </section>
     );
 };

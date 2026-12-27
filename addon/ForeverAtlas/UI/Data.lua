@@ -36,6 +36,14 @@ function ns.Inventory()
     return inventory
 end
 
+function ns.GoalApplies(owners, characterId)
+    if #owners == 0 then return true end
+    for _, owner in ipairs(owners) do
+        if owner.characterId == characterId then return true end
+    end
+    return false
+end
+
 function ns.ItemName(id)
     if not itemNames[id] then
         local name = ns.Plain(ns.Read(ns.Api(C_Item, "GetItemNameByID", GetItemInfo), "string", id), 128)

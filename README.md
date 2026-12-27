@@ -55,6 +55,10 @@ One player sells the dungeon loot: who is owed what? A weapon is best in slot fo
 | ![Loot council board with invented candidates](docs/screenshots/council.png) | ![Group splits for sold loot](docs/screenshots/group-splits.png) |
 | ![Loot rules a group has agreed on](docs/screenshots/loot-rules.png) | ![Raid preparation checklist](docs/screenshots/raid-prep.png) |
 
+Before the raid, a supply drive keeps one list of what the group needs, who promised what and what is still missing.
+
+<img src="docs/screenshots/supply-drive.png" alt="Supply drive with invented members, one line covered and one still open" width="760">
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">

@@ -57,3 +57,19 @@
     :is(.council-wanted, .loot-night-summary) .agenda-details button { min-block-size: 44px; }
     :is(.council-wanted, .loot-night-summary) .agenda-details > summary { padding-block: 12px; }
 }
+
+/* The name has a hint below it, so the two fields line up at the top. */
+.supply-drive__start { align-items: flex-start; }
+
+/* Supply drive lines. The bar shows handed-in amounts solid and promised amounts striped. */
+.supply-line { display: grid; gap: 8px; min-width: 0; padding-block-start: 12px; border-top: 1px solid var(--cratis-surface-border, CanvasText); overflow-wrap: anywhere; }
+.supply-bar { display: flex; overflow: hidden; block-size: 10px; border: 1px solid var(--cratis-surface-border, CanvasText); border-radius: 4px; }
+.supply-bar__handed { background: var(--cratis-primary-color, Highlight); }
+.supply-bar__promised { background: repeating-linear-gradient(135deg, var(--cratis-primary-color, Highlight) 0 3px, transparent 3px 6px); }
+@media (forced-colors: active) {
+    .supply-bar__handed, .supply-bar__promised { forced-color-adjust: none; }
+}
+@media (width < 600px) {
+    .supply-drive :is(button, input, [role='combobox']) { min-block-size: 44px; }
+    .supply-drive summary { padding-block: 12px; }
+}

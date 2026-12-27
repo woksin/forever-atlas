@@ -131,7 +131,7 @@ end
 local prefix = "/fatlas"
 local help = ns.L.slashCommands
 local registry = {
-    { name = "", description = help.open, needsCache = false, run = function() ns.Open("today") end },
+    { name = "", description = help.open, needsCache = false, run = function() ns.Open("now") end },
     { name = "help", description = help.help, needsCache = false, run = function() ns.ShowSlashHelp(ns.Report, ns.Report) end },
     { name = "status", description = help.status, needsCache = false, run = ns.Status },
     { name = "stale", description = help.stale, needsCache = false, run = reportStale },

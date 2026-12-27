@@ -12,6 +12,8 @@ import { InflationIndexPanel } from '../Forecasting/Index/PriceBaskets/Inflation
 import { PriceBasketForm } from '../Forecasting/Index/PriceBaskets/PriceBasketForm';
 import { LabeledDropdown } from '../Design/LabeledDropdown';
 import { QueryState } from '../Design/QueryState';
+import { MarketNavigation } from './Navigation/MarketNavigation';
+import { MarketTab } from './Navigation/marketTabs';
 import { useMarketFormat } from './useMarketFormat';
 import './MarketPage.css';
 
@@ -33,25 +35,29 @@ export const MarketIndexPage = () => {
                 <h1 className='market-index-page__title'>{text.title}</h1>
                 <Link to='/market'>{text.back}</Link>
             </div>
-            <p className='market-index-page__note'>
-                {text.intro}
-            </p>
-            <QueryState isReady={baskets.isReady && series.isReady} isPerforming={baskets.isPerforming || series.isPerforming} hasData={baskets.hasData && series.hasData} isAuthorized={baskets.isAuthorized && series.isAuthorized} isSuccess={baskets.isSuccess && series.isSuccess}>
-                <div className='market-index-page__controls'>
-                    {list.length > 0 && (
-                        <LabeledDropdown label={text.basket} value={chosen?.id.toString() ?? ''} width='240px'
-                            onChange={value => { setPick(value); setMode('view'); }}
-                            options={list.map(b => ({ value: b.id.toString(), label: b.isBuiltIn ? builtIn : b.name }))} />
-                    )}
-                    <Button variant='outline' size='small' onClick={() => setMode('define')}>{text.define}</Button>
-                    {chosen && !chosen.isBuiltIn && <Button variant='outline' size='small' onClick={() => setMode('version')}>{text.newVersion}</Button>}
+            <MarketNavigation current={MarketTab.Index}>
+                <div className='market-page__stack'>
+                    <p className='market-index-page__note'>
+                        {text.intro}
+                    </p>
+                    <QueryState isReady={baskets.isReady && series.isReady} isPerforming={baskets.isPerforming || series.isPerforming} hasData={baskets.hasData && series.hasData} isAuthorized={baskets.isAuthorized && series.isAuthorized} isSuccess={baskets.isSuccess && series.isSuccess}>
+                        <div className='market-index-page__controls'>
+                            {list.length > 0 && (
+                                <LabeledDropdown label={text.basket} value={chosen?.id.toString() ?? ''} width='240px'
+                                    onChange={value => { setPick(value); setMode('view'); }}
+                                    options={list.map(b => ({ value: b.id.toString(), label: b.isBuiltIn ? builtIn : b.name }))} />
+                            )}
+                            <Button variant='outline' size='small' onClick={() => setMode('define')}>{text.define}</Button>
+                            {chosen && !chosen.isBuiltIn && <Button variant='outline' size='small' onClick={() => setMode('version')}>{text.newVersion}</Button>}
+                        </div>
+                        {mode === 'define' && <PriceBasketForm key='new' series={[...series.data]} onSaved={() => setMode('view')} />}
+                        {mode === 'version' && chosen && !chosen.isBuiltIn && <PriceBasketForm key={`${chosen.id}-${chosen.latestVersion}`} series={[...series.data]} basket={chosen} onSaved={() => setMode('view')} />}
+                        {mode === 'view' && (chosen
+                            ? <InflationIndexPanel key={chosen.id.toString()} basket={chosen} series={[...series.data]} />
+                            : <p className='market-index-page__note'>{text.none}</p>)}
+                    </QueryState>
                 </div>
-                {mode === 'define' && <PriceBasketForm key='new' series={[...series.data]} onSaved={() => setMode('view')} />}
-                {mode === 'version' && chosen && !chosen.isBuiltIn && <PriceBasketForm key={`${chosen.id}-${chosen.latestVersion}`} series={[...series.data]} basket={chosen} onSaved={() => setMode('view')} />}
-                {mode === 'view' && (chosen
-                    ? <InflationIndexPanel key={chosen.id.toString()} basket={chosen} series={[...series.data]} />
-                    : <p className='market-index-page__note'>{text.none}</p>)}
-            </QueryState>
+            </MarketNavigation>
         </div>
     );
 };

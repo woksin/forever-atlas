@@ -1,0 +1,17 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* The wrappers must not let a wide panel stretch the page. */
+.market-navigation {
+    min-width: 0;
+}
+
+.market-navigation__groups,
+.market-navigation__items {
+    overflow-x: auto;
+}
+
+/* The second row reads as part of the first: smaller, and relative so the text scale preference applies. */
+.market-navigation__items {
+    font-size: 0.9em;
+}

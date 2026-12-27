@@ -147,6 +147,21 @@ For gold runs, add seats and minutes present, the pot items and the costs. Choos
 - Items with a quantity above 10,000 cannot be added. To set an estimate, remove the item and add it again.
 - Only splits started from this list are recognised as already split. A split typed by hand is not, and neither is a split restored from a backup, because restoring gives it a new identity.
 
+## Collect supplies (`/groups/supply-drive`)
+
+Start a supply drive with a name and a date, then add a line for each item with the amount you need. Pick an item Atlas has seen, or type its item ID. Do not use people's names in the drive name; it is saved in your history and backups.
+
+For each line, choose a group member and an amount, then **Promise** or **Hand in**. A hand-in first counts against that member's own promise, so the same items are not counted twice. **Still need** leaves out what is already promised or handed in.
+
+- Under each line you can withdraw a promise, remove a hand-in or change the amount. A line can be removed when it has no promises or hand-ins.
+- **Your characters hold** counts bags and bank only, with the age of the oldest reading used. "At least" means some bags or banks have not been read completely. Unknown is not zero. Bound items are counted even though you cannot hand them over.
+- **Copy open list** copies the drive name, date and what is still missing. It has no names unless you tick the box, and that choice is not remembered. Nothing is sent.
+- **Close drive** cannot be undone. Start a new drive if you closed one by mistake.
+- A forgotten member shows as **Forgotten member**, and the totals stay the same. A page that was already open shows the old name until it is loaded again.
+- A workspace holds up to 50 supply drives, and closed ones count. A drive holds up to 40 lines and 500 promises and hand-ins together, and removed ones count.
+
+![Supply drive with sample items, one line covered and one still open](../screenshots/supply-drive.png)
+
 ## Trade windows
 
 Where a matching item was seen in your bags, the split pot and the loot rules pages can show roughly how long it is still tradable to the group. It is an estimate from your last bag read, about a matching bag item and not necessarily the awarded one. No read means "unknown". Check in game.
