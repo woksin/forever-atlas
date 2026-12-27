@@ -21,11 +21,12 @@ import type { RunDetails } from './RunDetails';
 import { RunDetailsForm, RunSlotForm, useSlotChoices } from './RunRosterForms';
 import type { SlotDetails } from './SlotDetails';
 import { runRosterText } from './runRosterText';
+import { usePlannedRunDate } from './usePlannedRunDate';
 
 const pad = (value: number) => String(value).padStart(2, '0');
 const localDay = (at: Date) => `${at.getFullYear()}-${pad(at.getMonth() + 1)}-${pad(at.getDate())}`;
 
-type Editor = { kind: 'plan' | 'details' } | { kind: 'slot'; slot?: RunSlot };
+type Editor = { kind: 'plan'; date?: string } | { kind: 'details' } | { kind: 'slot'; slot?: RunSlot };
 
 export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: Date }) => {
     const text = useTranslation(runRosterText);
@@ -43,7 +44,8 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
     const [removeSlot, setRemoveSlot] = RemoveRunSlot.use();
     const [confirm] = useConfirmationDialog();
     const [selectedId, setSelectedId] = useState<Guid>();
-    const [draft, setEditor] = useState<Editor>();
+    const planned = usePlannedRunDate('run-roster-title');
+    const [draft, setEditor] = useState<Editor | undefined>(planned ? { kind: 'plan', date: planned } : undefined);
     const [errors, setErrors] = useState<string[]>([]);
     const [busy, setBusy] = useState(false);
     const upcoming = result.data?.upcoming ?? [];
@@ -114,7 +116,7 @@ export const RunRosterPanel = ({ workspaceId, now }: { workspaceId: Guid; now: D
             setEditor({ kind: 'plan' });
         }}>{text.plan}</Button>}
         {errors.map((error, index) => <div key={index} role='alert'><Message severity='error' text={error} live={false} /></div>)}
-        {available && editor?.kind === 'plan' && <RunDetailsForm today={today} busy={busy} onSave={planRun} onCancel={() => setEditor(undefined)} />}
+        {available && editor?.kind === 'plan' && <RunDetailsForm today={editor.date ?? today} busy={busy} onSave={planRun} onCancel={() => setEditor(undefined)} />}
         <PrivatePageQueryState {...result} rereadFailed={rereadFailed} retry={() => refresh({ workspaceId, timeZoneId })} hasData={result.hasData}
             isEmpty={upcoming.length === 0} emptyMessage={text.empty}>{list(upcoming)}</PrivatePageQueryState>
         {available && recent.length > 0 && <details className='agenda-details'><summary>{text.recent}</summary>{list(recent)}</details>}
