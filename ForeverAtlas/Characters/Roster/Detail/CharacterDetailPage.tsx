@@ -78,7 +78,8 @@ export const CharacterDetailPage = () => {
     const { selected } = useSelectedWorkspace();
     const workspaceId = selected?.id;
     const [result, reload] = CharacterById.when(!!workspaceId && !!id).use(workspaceId && id ? { workspaceId, id: Guid.parse(id) } : undefined);
-    const c = result.data?.workspaceId?.toString() === workspaceId?.toString() ? result.data : undefined;
+    // Before the workspace is known, the empty placeholder must not count as a character.
+    const c = workspaceId && result.data?.id && result.data.workspaceId?.toString() === workspaceId.toString() ? result.data : undefined;
     const professionSection = c?.professionSkillLines ?? c?.professions;
     const professionCount = c?.professionSkillLines?.lines.length ?? c?.professions?.skills.length;
     const stacks = (count: number, source?: string | null) => {

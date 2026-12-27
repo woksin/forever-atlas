@@ -37,7 +37,7 @@ CI does not verify, so the notes below mark as unverified:
 
 ## Next raid at a glance (B-655, #403)
 
-`/groups` opens an overview instead of redirecting to Loot rules. Four rows say whether a raid night is chosen, what the first open supply drive still needs, how many members have a current loot profile and how many splits are not closed; each links to its page. The rows read four existing queries separately, so a slow or failed one stays in its row. The demo workspace only says that a real workspace is needed. No C#, events or new packages. The row states have Node specs. Not checked in a browser yet.
+`/groups` opens an overview instead of redirecting to Loot rules. Four rows say whether a raid night is chosen, what the first open supply drive still needs, how many members have a current loot profile and how many splits are not closed; each links to its page. The rows read four existing queries separately, so a slow or failed one stays in its row. The demo workspace only says that a real workspace is needed. No C#, events or new packages. The row states have Node specs. Checked in a browser in English and Norwegian, at desktop and phone width.
 
 ## Five tabs in Market (B-649, #394)
 
@@ -53,11 +53,11 @@ The sidebar has 15 rows instead of 21. Raid prep sits under Groups, Guide under 
 
 ## Send to game on the character page (B-658, #406)
 
-The character page shows the `Connector play` command for that character, with a copy button. A name shared by several characters gets the code the Connector prints; both sides take it from the same character ID. Names with spaces or `#` are quoted, and a name a shell could act on gives no command. The panel is left out for demo and retired characters. The app runs nothing and writes no files. Specs cover the command. Not checked in a browser yet.
+The character page shows the `Connector play` command for that character, with a copy button. A name shared by several characters gets the code the Connector prints; both sides take it from the same character ID. Names with spaces or `#` are quoted, and a name a shell could act on gives no command. The panel is left out for demo and retired characters. The app runs nothing and writes no files. Specs cover the command. Checked in a browser in English and Norwegian, at desktop and phone width.
 
 ## What the run still needs (B-659, #407)
 
-An upcoming run sheet in Agenda → Run roster shows how many are confirmed and asked per role. The leader writes the wanted numbers and gets a text to copy with the run's name, the date and what is missing. Somebody who is only asked still counts as missing. This is the only thing that can be copied from the roster, and it never holds names or notes. The numbers are not saved. No C# or events changed. Not checked in a browser yet.
+An upcoming run sheet in Agenda → Run roster shows how many are confirmed and asked per role. The leader writes the wanted numbers and gets a text to copy with the run's name, the date and what is missing. Somebody who is only asked still counts as missing. This is the only thing that can be copied from the roster, and it never holds names or notes. The numbers are not saved. No C# or events changed. Checked in a browser in English and Norwegian, at desktop and phone width.
 
 ## Copy who got what (B-644, #387)
 
@@ -65,11 +65,11 @@ The loot rules page has a closed panel that writes one raid's awards as plain te
 
 ## Search finds every view (B-656, #404)
 
-Typing in the command palette also lists the views inside Inventory, Progression, Goals, Market and Professions, with the page name beside them; choosing one opens it in the same workspace. From three characters, other words work in English and Norwegian, such as `gdkp` for Group splits. An empty search looks as before. The addresses are built from the tab lists of the pages themselves, and a Node spec opens each one. No C#, events or new packages. Not checked in a browser yet.
+Typing in the command palette also lists the views inside Inventory, Progression, Goals, Market and Professions, with the page name beside them; choosing one opens it in the same workspace. From three characters, other words work in English and Norwegian, such as `gdkp` for Group splits. An empty search looks as before. The addresses are built from the tab lists of the pages themselves, and a Node spec opens each one. No C#, events or new packages. Checked in a browser in English and Norwegian, at desktop and phone width.
 
 ## Fair draw (B-657, #402)
 
-`/groups/fair-draw` orders names from the names and one word. The names are locked first and get a four-character code; then the word is typed and the order is shown, with a text to copy. The same names and word give the same order everywhere, whatever the capitals, spacing or order they were written in. Nothing is stored or sent and no award is recorded. The shuffle moved out of the bingo card to a shared file; one known card and one known draw are pinned in Node specs. No C#, events or new packages. Not checked in a browser yet.
+`/groups/fair-draw` orders names from the names and one word. The names are locked first and get a four-character code; then the word is typed and the order is shown, with a text to copy. The same names and word give the same order everywhere, whatever the capitals, spacing or order they were written in. Nothing is stored or sent and no award is recorded. The shuffle moved out of the bingo card to a shared file; one known card and one known draw are pinned in Node specs. No C#, events or new packages. Checked in a browser in English and Norwegian, at desktop and phone width.
 
 ## Raid night bingo (B-647, #389)
 

@@ -3,8 +3,10 @@
 
 .journey-panel[data-cratis-part='root'] {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
     padding: 12px;
+    overflow-wrap: anywhere;
 }
 
 .journey-panel__title {

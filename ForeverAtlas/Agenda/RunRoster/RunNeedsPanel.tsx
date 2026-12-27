@@ -38,7 +38,7 @@ export const RunNeedsPanel = ({ sheet, date }: { sheet: RunSheet; date: string }
         }
     };
 
-    return <section className='agenda-stack agenda-stack--tight' aria-labelledby={`${fieldId}-title`}>
+    return <section className='agenda-stack agenda-stack--tight run-needs' aria-labelledby={`${fieldId}-title`}>
         <h4 id={`${fieldId}-title`} className='agenda-heading agenda-heading--minor'>{text.heading}</h4>
         <p className='agenda-text agenda-secondary'>{text.help}</p>
         <div className='agenda-fields'>

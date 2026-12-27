@@ -4,6 +4,8 @@ These tools help a group agree on how loot works before it drops, and remember w
 
 Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
+![Next raid: one line each for raid night, supplies, loot profiles and splits, with invented data](../screenshots/next-raid.png)
+
 To see loot rules and the council in Norwegian Bokmål, choose **Norsk bokmål** under **Settings → Display → Language**. The pages are called **Bytteregler** and **Bytteråd**.
 
 > Developer preview. None of this has been verified in a live Forever client.
@@ -190,6 +192,8 @@ Use it when two people are equal for an item, or when nobody wants to tank.
 You get all the names in order. The same names and the same word always give the same order, so anyone can check it. Capitals, spacing and the order you wrote the names in do not matter.
 
 Lock the names before the word is said. Someone who knows the word first could add or change a name until they like the result.
+
+![Fair draw: an order of invented names with a code everyone can compare](../screenshots/fair-draw.png)
 
 **Copy the result** gives the word, the names code and the order as text. Atlas saves and sends nothing, and does not record an award. If the draw settled who gets an item, record it under **Loot rules** yourself.
 

@@ -55,6 +55,10 @@ One player sells the dungeon loot: who is owed what? A weapon is best in slot fo
 | ![Loot council board with invented candidates](docs/screenshots/council.png) | ![Group splits for sold loot](docs/screenshots/group-splits.png) |
 | ![Loot rules a group has agreed on](docs/screenshots/loot-rules.png) | ![Raid preparation checklist](docs/screenshots/raid-prep.png) |
 
+Groups opens on the next raid: is a night chosen, what is still missing, who has a current loot profile and which splits are open.
+
+<img src="docs/screenshots/next-raid.png" alt="Next raid: one line each for raid night, supplies, loot profiles and splits, with invented data" width="760">
+
 Before the raid, a supply drive keeps one list of what the group needs, who promised what and what is still missing.
 
 <img src="docs/screenshots/supply-drive.png" alt="Supply drive with invented members, one line covered and one still open" width="760">
@@ -64,6 +68,8 @@ Which night suits everyone? Note each member's answer once, and the page names t
 <img src="docs/screenshots/pick-a-night.png" alt="Raid night poll with three dates and the answers of three invented members" width="760">
 
 Two people equal for the same item? A fair draw gives an order from the names and one word said aloud, and anyone can repeat it to check.
+
+<img src="docs/screenshots/fair-draw.png" alt="Fair draw: an order of invented names with a code everyone can compare" width="560">
 
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 

@@ -32,7 +32,7 @@ export const SendToGamePanel = ({ workspaceId, characterId, name }: { workspaceI
     };
 
     return (
-        <Surface as='section' aria-labelledby={headingId} className='hub-section'>
+        <Surface as='section' aria-labelledby={headingId} className='hub-section send-to-game'>
             <h2 id={headingId} className='hub-section__title'>{text.title}</h2>
             <p className='hub-section__text'>{fillTemplate(text.writes, { name })} {text.replaces}</p>
             <label htmlFor={commandId} className='hub-section__subheading'>{text.command}</label>
