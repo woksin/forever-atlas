@@ -315,6 +315,26 @@ html {
     :root:root {
         --cratis-control-height: 44px;
     }
+
+    /* The small "?" hints sit inside a line of text, so they stay small and widen their touch area instead. */
+    :root :is(button, summary, [role='tab'], input[type='file']) {
+        box-sizing: border-box;
+        min-block-size: 44px;
+    }
+
+    :root summary {
+        align-content: center;
+    }
+
+    :is(.glossary-hint__trigger, .rule-help__trigger) {
+        position: relative;
+    }
+
+    :is(.glossary-hint__trigger, .rule-help__trigger)::after {
+        content: '';
+        position: absolute;
+        inset: -12px;
+    }
 }
 
 /* Single-line inputs match the height of the other Components controls. */

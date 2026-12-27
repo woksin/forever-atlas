@@ -31,7 +31,7 @@ export const readHoldingEvidence = async (clients: ArcClientFactory, workspaceId
     do {
         signal.throwIfAborted();
         const offset = rows.length;
-        const result = await query.perform({ workspaceId, sortBy: 'itemId', limit: pageSize, offset });
+        const result = await query.perform({ workspaceId, orderBy: 'itemId', limit: pageSize, offset });
         if (!result.isAuthorized) return undefined;
         const page = requireHoldingsPage(result);
         total ??= page.totalRowCount;

@@ -52,7 +52,7 @@ export const SeriesPicker = ({ chosen, onChoose }: SeriesChoiceProps) => {
         return () => window.clearTimeout(timer);
     }, [input]);
 
-    const [query] = SearchSeries.use({ term, page });
+    const [query] = SearchSeries.use({ term, pageIndex: page });
     const waitingForTerm = input.trim() !== term;
     const current = !waitingForTerm && query.data?.term === term && query.data?.page === page ? query.data : undefined;
 

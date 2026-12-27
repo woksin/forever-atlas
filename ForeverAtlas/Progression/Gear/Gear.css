@@ -44,6 +44,11 @@
     margin: 0;
 }
 
+/* File paths and addon keys have no spaces to break at. */
+.gear-text {
+    overflow-wrap: anywhere;
+}
+
 .gear-muted {
     color: var(--cratis-text-color-secondary);
 }

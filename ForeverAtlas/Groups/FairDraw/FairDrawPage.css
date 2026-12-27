@@ -18,7 +18,3 @@
     font-size: 1.285em;
     font-weight: 700;
 }
-
-@media (width < 600px) {
-    .fair-draw button { min-block-size: 44px; }
-}

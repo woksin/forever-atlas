@@ -10,9 +10,9 @@ namespace ForeverAtlas.Market.Opportunities.Candidates;
 public record GenericOpportunityPage(string Status, string? Reason, OpportunityCandidate[] Rows, bool HasMore)
 {
     public static Task<GenericOpportunityPage> GenericOpportunitiesInMarket(WorkspaceId workspaceId, MarketKey marketKey,
-        int page, string? strategy, string? sort, string? candidateId, string? expectedVersion,
+        int pageIndex, string? strategy, string? sort, string? candidateId, string? expectedVersion,
         GenericOpportunities opportunities, IHttpContextAccessor requests, CancellationToken cancellationToken) =>
-        opportunities.Find(workspaceId, marketKey, page, strategy, sort, candidateId, expectedVersion, requests.HttpContext, cancellationToken);
+        opportunities.Find(workspaceId, marketKey, pageIndex, strategy, sort, candidateId, expectedVersion, requests.HttpContext, cancellationToken);
 }
 
 public record OpportunityCandidate(string Id, string Version, WorkspaceId WorkspaceId, MarketKey MarketKey, MarketItemId ItemId,

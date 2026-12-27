@@ -59,7 +59,7 @@ const readItems = async (clients: ArcClientFactory, workspaceId: Guid, owned: Re
     const summary = liveInventory(await read(query.perform({ workspaceId, view: 'summary', offset: 0, limit: 1 }), signal));
     const sources = new Map(summary.locations.map(entry => [observationKey(entry), entry.source]));
     const rows: HoldingsRow[] = [];
-    const args = { workspaceId, sortBy: 'itemId', limit: itemPageSize };
+    const args = { workspaceId, orderBy: 'itemId', limit: itemPageSize };
     let offset = 0;
     let total: number | undefined;
     do {

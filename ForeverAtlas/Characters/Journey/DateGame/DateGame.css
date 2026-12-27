@@ -1,0 +1,56 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.date-game {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    max-width: 720px;
+}
+
+.date-game__heading,
+.date-game__question,
+.date-game__text {
+    margin: 0;
+}
+
+.date-game__question {
+    font-weight: 600;
+}
+
+.date-game__choices {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.date-game__choice,
+.date-game__reveal {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.date-game__reveal {
+    align-items: center;
+    text-align: center;
+}
+
+.date-game__button[data-cratis-part='root'] {
+    min-height: 72px;
+    justify-content: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.date-game__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+@media (max-width: 480px) {
+    .date-game__choices {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
