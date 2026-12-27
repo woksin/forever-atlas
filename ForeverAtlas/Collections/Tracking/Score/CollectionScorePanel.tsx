@@ -13,6 +13,8 @@ import { collectionScoreText } from './collectionScoreText';
 import {
     defaultScoreChoices, maxWeight, readScoreChoices, scoreKinds, toWeightsArgument, writeScoreChoices, type ScoreChoices, type ScoreKind,
 } from './collectionScorePreferences';
+import '../../../Agenda/agenda.css';
+import './CollectionScorePanel.css';
 
 const WeightRow = ({ kind, choice, onChange }: {
     kind: ScoreKind; choice: ScoreChoices[ScoreKind]; onChange: (choice: ScoreChoices[ScoreKind]) => void;
@@ -21,10 +23,10 @@ const WeightRow = ({ kind, choice, onChange }: {
     const { format } = useMarketFormat();
     const id = useId();
     const name = text.kinds[kind];
-    return <li className='collection-score__row'>
+    return <li className='collection-score__row agenda-inline'>
         <Checkbox label={format.fill(text.track, { kind: name })} checked={choice.tracked} onChange={tracked => onChange({ ...choice, tracked })} />
         <label htmlFor={id}>{format.fill(text.weight, { kind: name })}</label>
-        <NumberInput id={id} value={choice.weight} min={1} max={maxWeight} useGrouping={false} maximumFractionDigits={0} disabled={!choice.tracked}
+        <NumberInput id={id} className='collection-score__weight' value={choice.weight} min={1} max={maxWeight} useGrouping={false} maximumFractionDigits={0} disabled={!choice.tracked}
             onChange={next => { if (next !== null && Number.isInteger(next) && next >= 1 && next <= maxWeight) onChange({ ...choice, weight: next }); }} />
     </li>;
 };
@@ -50,8 +52,8 @@ export const CollectionScorePanel = ({ workspaceId }: { workspaceId: Guid }) => 
             : format.fill(category.state === 'notTracked' ? text.notTracked : text.notObserved, { kind });
     };
 
-    return <section className='collection-score' aria-labelledby='collection-score-title'>
-        <h2 id='collection-score-title'>{text.title}</h2>
+    return <section className='collection-score agenda-stack' aria-labelledby='collection-score-title'>
+        <h2 id='collection-score-title' className='agenda-heading'>{text.title}</h2>
         <QueryState {...result} hasData={result.hasData}>
             {score && <HeadlineCard ariaLabel={text.ariaLabel} label={text.label}
                 value={score.percent == null ? text.none : format.fill(text.value, { percent: percent(score.percent) })}
@@ -60,12 +62,12 @@ export const CollectionScorePanel = ({ workspaceId }: { workspaceId: Guid }) => 
                 <ul role='list'>{score.categories.map(category => <li key={category.kind}>{line(category)}</li>)}</ul>
             </HeadlineCard>}
         </QueryState>
-        <h3>{text.weights}</h3>
-        <ul role='list'>
+        <h3 className='agenda-heading agenda-heading--sub'>{text.weights}</h3>
+        <ul role='list' className='agenda-stack'>
             {scoreKinds.map(kind => <WeightRow key={kind} kind={kind} choice={choices[kind]} onChange={choice => update({ ...choices, [kind]: choice })} />)}
         </ul>
-        <Button label={text.reset} onClick={() => update(defaultScoreChoices())} />
-        <h3>{text.past}</h3>
-        <p>{text.noEarlier}</p>
+        <Button className='agenda-start' label={text.reset} onClick={() => update(defaultScoreChoices())} />
+        <h3 className='agenda-heading agenda-heading--sub'>{text.past}</h3>
+        <p className='agenda-text agenda-secondary'>{text.noEarlier}</p>
     </section>;
 };

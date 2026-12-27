@@ -13,6 +13,7 @@ import { ScreenerPricesInWorkspace } from '../Prices/Current/Screener';
 import { useMarketFormat } from '../useMarketFormat';
 import { appraise, maxAppraisalLines } from './appraise';
 import { appraisalText } from './appraisalText';
+import '../../Agenda/agenda.css';
 
 /** A throwaway appraisal of pasted items from observed asks; the pasted text and result live only in this component. */
 export const AppraisalPanel = ({ workspaceId, marketKey, isDemo }: { workspaceId: Guid; marketKey: string; isDemo: boolean }) => {
@@ -85,7 +86,7 @@ export const AppraisalPanel = ({ workspaceId, marketKey, isDemo }: { workspaceId
                 </table>
             </>}
             {appraisal.unmatched.length > 0 && <div>
-                <h3>{format.fill(text.unmatched, { count: appraisal.unmatched.length })}</h3>
+                <h3 className='agenda-heading agenda-heading--sub'>{format.fill(text.unmatched, { count: appraisal.unmatched.length })}</h3>
                 <p className='shopping-lists__secondary'>{text.unmatchedHelp}</p>
                 <ul>{appraisal.unmatched.map((line, index) => <li key={index}>{line}</li>)}</ul>
             </div>}

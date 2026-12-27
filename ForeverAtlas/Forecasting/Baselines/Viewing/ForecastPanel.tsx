@@ -31,6 +31,7 @@ import { ScenariosForItem } from '../Scenarios/Scenarios';
 import { ForecastScenarios } from '../Scenarios/ForecastScenarios';
 import '../../forecastTable.css';
 import './ForecastPanel.css';
+import '../../../Agenda/agenda.css';
 
 interface Point { at: number; price: number | null }
 
@@ -141,7 +142,7 @@ export const ForecastPanel = () => {
                                         {view.confidenceReasons.map(r => <Tag key={r} value={confidenceReasonLabels[r]} />)}
                                     </div>
                                 )}
-                            <Surface as='section'>
+                            <Surface as='section' className='agenda-panel'>
                                 <BandChart
                                     series={view.series.map(o => ({ at: new Date(o.observedAt).getTime(), price: o.priceCopper ?? null }))}
                                     cutoff={new Date(view.cutoff).getTime()}
@@ -155,7 +156,7 @@ export const ForecastPanel = () => {
                                 {view.windowStart && view.windowEnd && <BuildMarkerNotes markers={markers}
                                     from={new Date(view.windowStart).getTime()} through={new Date(view.windowEnd).getTime()} />}
                             </Surface>
-                            <Surface as='section'>
+                            <Surface as='section' className='agenda-panel'>
                             <div className='forecast-scroll'>
                                 <table className='forecast-table' aria-label={forecast.modelsAria}>
                                     <thead>

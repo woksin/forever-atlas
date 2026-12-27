@@ -14,6 +14,7 @@ import { FixtureChip } from '../MarketChips';
 import { UsesOfHeldItem } from './BestUse';
 import type { ItemUse } from './ItemUse';
 import { bestUseText } from './bestUseText';
+import '../../Agenda/agenda.css';
 
 const kindLabel = (use: ItemUse, kinds: Record<string, string>) => `${kinds[use.kind] ?? use.kind}${use.recipeName ? `: ${use.recipeName}` : ''}`;
 
@@ -42,7 +43,7 @@ export const BestUsePanel = ({ workspaceId, marketKey, itemId }: { workspaceId: 
 
     return <QueryState {...result} hasData={result.hasData}>
         {answer && <section aria-label={text.title}>
-            <h2>{text.title}</h2>
+            <h2 className='agenda-heading'>{text.title}</h2>
             <HeadlineCard
                 ariaLabel={text.ariaLabel}
                 label={best ? format.fill(text.headline, { use: kindLabel(best, text.kind) }) : text.title}
@@ -56,7 +57,7 @@ export const BestUsePanel = ({ workspaceId, marketKey, itemId }: { workspaceId: 
             {best && (clear.length === 0
                 ? <p>{format.fill(text.noClearAlternative, { threshold: minimumAlternativeGainPercent })}</p>
                 : <>
-                    <h3>{text.alternatives}</h3>
+                    <h3 className='agenda-heading agenda-heading--sub'>{text.alternatives}</h3>
                     <ul>{clear.map(use => <li key={useKey(use)}>{useLine(use)}</li>)}</ul>
                 </>)}
             {valued.length > 1 && <details>
@@ -64,7 +65,7 @@ export const BestUsePanel = ({ workspaceId, marketKey, itemId }: { workspaceId: 
                 <ul>{valued.slice(1).map(use => <li key={useKey(use)}>{useLine(use)}</li>)}</ul>
             </details>}
             {open.length > 0 && <>
-                <h3>{text.unavailable}</h3>
+                <h3 className='agenda-heading agenda-heading--sub'>{text.unavailable}</h3>
                 <ul>{open.map((use, index) => <li key={`${use.kind}:${use.recipeId ?? index}`}>
                     <strong>{kindLabel(use, text.kind)}</strong> · {use.unavailable}{use.basis ? ` (${use.basis})` : ''}
                 </li>)}</ul>

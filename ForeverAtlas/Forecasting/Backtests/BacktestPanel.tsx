@@ -25,6 +25,7 @@ import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSele
 import { formatRange } from '../../Design/evidence';
 import '../forecastTable.css';
 import './BacktestPanel.css';
+import '../../Agenda/agenda.css';
 
 const toInput = (date: Date) => date.toISOString().slice(0, 16);
 
@@ -89,7 +90,7 @@ export const BacktestPanel = withViewModel<BacktestPanelViewModel>(BacktestPanel
             {viewModel.error && <Message severity='error' text={viewModel.error} />}
             <QueryState isReady={runs.isReady} isPerforming={runs.isPerforming} hasData={runs.hasData} isAuthorized={runs.isAuthorized} isSuccess={runs.isSuccess} isEmpty={sorted.length === 0} emptyMessage={backtest.empty}>
                 {sorted.map(run => (
-                    <Surface key={run.id.toString()} as='div' className='backtest-panel__run'>
+                    <Surface key={run.id.toString()} as='div' className='backtest-panel__run agenda-panel'>
                         <div className='backtest-panel__row'>
                             <Tag severity={run.status === BacktestStatus.failed ? 'danger' : run.status === BacktestStatus.completed ? 'success' : 'secondary'} value={statusLabels[run.status]} />
                             {run.status === BacktestStatus.requested && <Button type='button' variant='ghost' size='small' disabled={viewModel.cancelling} onClick={() => void cancel(run)}>{backtest.cancel}</Button>}

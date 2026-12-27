@@ -10,6 +10,7 @@ import { useMessageFormat } from '../Localization/useMessageFormat';
 import { BundleRequestError, SupportBundle, buildBundle, readHealth, saveBundle } from './diagnosticsApi';
 import { CrashReportsPanel } from './Crashes/Reports/CrashReportsPanel';
 import './DiagnosticsPage.css';
+import '../Agenda/agenda.css';
 
 const label = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, first => first.toUpperCase());
 
@@ -74,7 +75,7 @@ export const DiagnosticsPage = () => {
                 </section>
             ))}
             <CrashReportsPanel attachments={attachments} changeAttachments={changeAttachments} />
-            <Surface as='section' className='diagnostics-page__bundle'>
+            <Surface as='section' className='diagnostics-page__bundle agenda-panel'>
                 <h2 className='diagnostics-page__heading'>{text.bundle.title}</h2>
                 <p className='diagnostics-page__note'>
                     {text.bundle.redaction}

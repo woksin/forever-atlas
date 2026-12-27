@@ -15,6 +15,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { compareSettingDrift, settingDriftPairs, type SettingDriftPair } from './compareSettingDrift';
 import { SettingDriftForWorkspace } from './SettingDrift';
 import { settingDriftText } from './settingDriftText';
+import '../../Agenda/agenda.css';
 
 type Roster = readonly CharacterDirectoryEntry[];
 
@@ -32,7 +33,7 @@ const SettingDriftPanel = ({ workspaceId, roster }: { workspaceId: Guid; roster:
     const empty = !active.some(character => character.main) ? text.noMain : !report ? text.unscanned : text.noPair;
 
     return <section>
-        <h3>{text.title}</h3>
+        <h3 className='agenda-heading agenda-heading--sub'>{text.title}</h3>
         <p>{text.caveat}</p>
         <QueryState isPerforming={query.isPerforming} isReady={query.isReady} hasData={query.hasData}
             isAuthorized={query.isAuthorized} isSuccess={query.isSuccess} isEmpty={!pairs.length} emptyMessage={empty}>

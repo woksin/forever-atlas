@@ -15,6 +15,7 @@ import { AddonLoadoutForWorkspace } from './Loadout';
 import { SetAddonNotWanted } from './Marking/Marking';
 import { loadoutMatrix } from './loadoutMatrix';
 import { loadoutText } from './loadoutText';
+import '../../../Agenda/agenda.css';
 
 type Roster = readonly CharacterDirectoryEntry[];
 type Matrix = ReturnType<typeof loadoutMatrix>;
@@ -64,7 +65,7 @@ const AddonLoadoutPanel = ({ workspaceId, roster }: { workspaceId: Guid; roster:
         [stored, workspaceId, roster]);
 
     return <section>
-        <h3>{text.title}</h3>
+        <h3 className='agenda-heading agenda-heading--sub'>{text.title}</h3>
         <p>{text.caveat}</p>
         <QueryState isPerforming={query.isPerforming} isReady={query.isReady} hasData={query.hasData}
             isAuthorized={query.isAuthorized} isSuccess={query.isSuccess} isEmpty={!matrix} emptyMessage={text.unscanned}>

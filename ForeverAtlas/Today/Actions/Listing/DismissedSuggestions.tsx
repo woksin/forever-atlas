@@ -8,6 +8,7 @@ import { todayText } from '../../todayText';
 import { RestoreButton } from '../ActivityActions';
 import { dismissalReasonOptions } from '../Dismissing/dismissalReasonOptions';
 import { ActivityStatesInWorkspace } from './Listing';
+import '../../../Agenda/agenda.css';
 
 /** Current dismissals are workspace preferences, not followed advice or evidence of an outcome. */
 export const DismissedSuggestions = ({ workspaceId, onRestored }: { workspaceId: Guid; onRestored?: () => void }) => {
@@ -17,7 +18,7 @@ export const DismissedSuggestions = ({ workspaceId, onRestored }: { workspaceId:
     const dismissed = states.data.filter(state => state.isDismissed && state.dismissalReason != null);
 
     return <div>
-        <h3>{text.dismissedSuggestions}</h3>
+        <h3 className='agenda-heading agenda-heading--sub'>{text.dismissedSuggestions}</h3>
         <QueryState isReady={states.isReady} hasData={states.hasData} isPerforming={states.isPerforming}
             isAuthorized={states.isAuthorized} isSuccess={states.isSuccess} isEmpty={dismissed.length === 0} emptyMessage={text.noDismissedSuggestions}>
             <ul>

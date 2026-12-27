@@ -13,6 +13,7 @@ import { scenarioText } from '../../scenarioText';
 import { IndexPoint } from './InflationIndexCalculator';
 import '../../forecastTable.css';
 import './BasketSimulation.css';
+import '../../../Agenda/agenda.css';
 
 /** A labeled number field over the text state the simulation parses: an empty or non-number entry is an empty string. */
 const NumberField = ({ label, value, onChange }: { label: string; value: string; onChange: (value: string) => void }) => {
@@ -62,7 +63,7 @@ export const BasketSimulation = ({ points, computedAt }: { points: IndexPoint[];
         ? Math.ceil((entryCopper + depositCopper * failures) / (1 - feeBasisPoints / 10_000)) : undefined;
 
     return (
-        <Surface as='section' className='basket-simulation'>
+        <Surface as='section' className='basket-simulation agenda-panel'>
             <h2 className='basket-simulation__title'>{text.indexTitle}</h2>
             <p className='basket-simulation__text'>{text.assumptions}</p>
             <div className='basket-simulation__fields'>
