@@ -35,6 +35,9 @@
     font-weight: 700;
 }
 
+/* In a grid or flex parent the one-row phone menu must scroll, not widen the page. */
+.section-nav-bar { min-inline-size: 0; }
+
 /* A page below the bar that its parent and child pages share. */
 .section-layout {
     display: grid;

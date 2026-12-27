@@ -16,7 +16,7 @@ export interface SectionLink {
 export const SectionNav = ({ label, active, sections }: { label: string; active: string; sections: SectionLink[] }) => {
     const menu = useCurrentInView();
     return (
-        <nav ref={menu} aria-label={label}>
+        <nav ref={menu} className='section-nav-bar' aria-label={label}>
             <ul className='section-nav atlas-scroll-menu'>
                 {sections.map(section => (
                     <li key={section.key}>
