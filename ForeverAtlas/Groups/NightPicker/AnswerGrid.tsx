@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button } from '@cratis/components/Common';
 import { Dropdown } from '@cratis/components/Dropdown';
@@ -36,6 +36,10 @@ export const AnswerGrid = ({ workspaceId, poll, members, choosing, onChoose, ref
     const { error, run } = useSupplyCommand(refresh, text.failed);
     // One answer is sent at a time without disabling the grid, so keyboard focus stays where it is.
     const queue = useRef<Promise<unknown>>(Promise.resolve());
+    const waiting = useRef(0);
+    // Picked answers show at once; a refused one falls back to what is recorded, and the failure stays until the next pick.
+    const [picked, setPicked] = useState<Record<string, number>>({});
+    const [lostAnswer, setLostAnswer] = useState(false);
     const options = [
         { value: unanswered, label: text.noAnswer },
         { value: RaidNightAnswer.yes, label: text.yes },
@@ -44,6 +48,9 @@ export const AnswerGrid = ({ workspaceId, poll, members, choosing, onChoose, ref
     ];
     const record = (memberId: Guid, date: RaidNightPollRow['dates'][number]['date'], value: number) => {
         const target = { workspaceId, pollId: poll.id, memberId, date };
+        const cell = `${memberId}/${date}`;
+        if (waiting.current++ === 0) setLostAnswer(false);
+        setPicked(current => ({ ...current, [cell]: value }));
         queue.current = queue.current.then(() => run(() => {
             if (value === unanswered) {
                 setWithdraw(target);
@@ -51,10 +58,13 @@ export const AnswerGrid = ({ workspaceId, poll, members, choosing, onChoose, ref
             }
             setAnswer({ ...target, answer: value });
             return answer.execute();
-        }));
+        })).then(saved => {
+            if (!saved) setLostAnswer(true);
+            if (--waiting.current === 0) setPicked({});
+        });
     };
     return <>
-        {error && <p role='alert'>{error}</p>}
+        {(error || lostAnswer) && <p role='alert'>{error || text.failed}</p>}
         <div className='groups-scroll' role='region' aria-label={text.table} tabIndex={0}>
             <table className='groups-table'>
                 <thead><tr>
@@ -65,7 +75,7 @@ export const AnswerGrid = ({ workspaceId, poll, members, choosing, onChoose, ref
                     <th scope='row'>{member.label}</th>
                     {poll.dates.map(row => <td key={row.date.toString()}>
                         <Dropdown<number | null> aria-label={format.fill(text.answerFor, { member: member.label, night: formatNight(row.date, format.locale) })}
-                            value={row.answers.find(item => item.memberId.toString() === member.id.toString())?.answer ?? unanswered}
+                            value={picked[`${member.id}/${row.date}`] ?? row.answers.find(item => item.memberId.toString() === member.id.toString())?.answer ?? unanswered}
                             onChange={value => { if (value !== null) record(member.id, row.date, value); }} options={options} />
                     </td>)}
                 </tr>)}</tbody>

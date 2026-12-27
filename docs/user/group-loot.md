@@ -166,7 +166,7 @@ For each line, choose a group member and an amount, then **Promise** or **Hand i
 
 Choose two to seven dates and select **Create poll**. In the grid, note what each group member answered: **Yes**, **Maybe**, **No** or **No answer**. Choosing **No answer** takes an answer back.
 
-- The headline names the night that suits most: the most yes, then the most maybe. Tied nights are all named. A member who has not answered is not counted as no.
+- The headline names the night that works for the most people: the most yes, then the most maybe. Tied nights are all named. A member who has not answered is not counted as no.
 - **Question for the group** gives you the dates as a question to copy to a chat. It has no names. Nothing is sent.
 - **Choose** marks a night. You can choose another one later. **Plan this run** then opens the run roster on **Agenda → Events** with the date filled in.
 - **Remove poll** removes the poll and its answers from the page. Like other history, the earlier records stay until the workspace is erased.

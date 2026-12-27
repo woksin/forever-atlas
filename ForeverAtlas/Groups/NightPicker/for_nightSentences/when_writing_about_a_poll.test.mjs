@@ -8,7 +8,7 @@ import { headline, questionText } from '../nightSentences.ts';
 const dates = [{ date: '2027-01-14', yes: 7, maybe: 2 }, { date: '2027-01-15', yes: 7, maybe: 2 }];
 
 test('names the best night with its counts', () => {
-    assert.equal(headline({ dates, bestDates: ['2027-01-14'] }, 'en-GB'), 'Thursday 14 January suits most: 7 yes, 2 maybe');
+    assert.equal(headline({ dates, bestDates: ['2027-01-14'] }, 'en-GB'), 'Thursday 14 January works for the most people: 7 yes, 2 maybe');
 });
 
 test('lists every tied night', () => {

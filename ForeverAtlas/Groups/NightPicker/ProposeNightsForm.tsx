@@ -30,8 +30,9 @@ export const ProposeNightsForm = ({ workspaceId, refresh }: { workspaceId: Guid;
         pollId.edited();
     };
     const complete = dates.every(date => /^\d{4}-\d{2}-\d{2}$/.test(date.value));
+    const repeated = complete && new Set(dates.map(date => date.value)).size < dates.length;
     const submit = async () => {
-        if (!complete) return;
+        if (!complete || repeated) return;
         setPropose({ workspaceId, pollId: pollId.id, dates: dates.map(date => DateOnly.parse(date.value)) });
         if (await run(() => propose.execute(), pollId)) setDates(emptyDates);
     };
@@ -51,8 +52,9 @@ export const ProposeNightsForm = ({ workspaceId, refresh }: { workspaceId: Guid;
                 <div className='groups-actions'>
                     {dates.length < maximumDates && <Button type='button' variant='outline' disabled={busy}
                         onClick={() => change([...dates, { key: nextKey.current++, value: '' }])}>{text.addDate}</Button>}
-                    <Button type='submit' variant='solid' disabled={busy || !complete}>{text.propose}</Button>
+                    <Button type='submit' variant='solid' disabled={busy || !complete || repeated}>{text.propose}</Button>
                 </div>
+                {repeated && <p role='alert'>{text.repeated}</p>}
                 {error && <p role='alert'>{error}</p>}
             </fieldset>
         </form>
