@@ -5,6 +5,7 @@ import { useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button, DatePickerInput, Surface } from '@cratis/components/Common';
 import { DateOnly, Guid } from '@cratis/fundamentals';
+import { usePlannedRunDate } from '../../Agenda/RunRoster/usePlannedRunDate';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
@@ -25,10 +26,13 @@ import { useSupplyCommand } from './useSupplyCommand';
 import '../../Agenda/agenda.css';
 import '../groups.css';
 
+const newDriveHeading = 'new-supply-drive-title';
+
 const NewDriveForm = ({ workspaceId, refresh }: { workspaceId: Guid; refresh: () => Promise<unknown> }) => {
     const text = useTranslation(supplyDriveText);
     const [name, setName] = useState('');
-    const [date, setDate] = useState<Date | null>(() => new Date());
+    const planned = usePlannedRunDate(newDriveHeading);
+    const [date, setDate] = useState<Date | null>(() => planned ? DateOnly.parse(planned).toDate() : new Date());
     const dateLabel = useId();
     const driveId = useSubmissionId();
     const [start, setStart] = StartSupplyDrive.use();
@@ -39,7 +43,7 @@ const NewDriveForm = ({ workspaceId, refresh }: { workspaceId: Guid; refresh: ()
         if (await run(() => start.execute(), driveId)) setName('');
     };
     return <Surface className='agenda-panel supply-drive'>
-        <h2 className='agenda-heading'>{text.newDrive}</h2>
+        <h2 id={newDriveHeading} className='agenda-heading'>{text.newDrive}</h2>
         <fieldset className='groups-fieldset agenda-stack' disabled={busy}>
             <div className='groups-actions supply-drive__start'>
                 <LabeledTextInput label={text.name} help={text.nameHint} maxLength={maxNameLength} value={name}

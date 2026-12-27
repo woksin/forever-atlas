@@ -49,6 +49,7 @@ export const RaidNightPollCard = ({ workspaceId, poll, members, refresh }: {
         {poll.chosenDate && <p className='agenda-text'>
             {format.fill(text.chosenNight, { night: formatNight(poll.chosenDate, format.locale) })}
             {canPlanRun && <>{' · '}<AtlasLink to={`/agenda/events?workspace=${workspaceId}&${plannedRunDateParameter}=${poll.chosenDate}`}>{text.planRun}</AtlasLink></>}
+            {' · '}<AtlasLink to={`/groups/supply-drive?workspace=${workspaceId}&${plannedRunDateParameter}=${poll.chosenDate}`}>{text.startSupplyDrive}</AtlasLink>
         </p>}
         <AnswerGrid workspaceId={workspaceId} poll={poll} members={members} choosing={busy} onChoose={chooseNight} refresh={refresh} />
         <CopyQuestion question={questionText(nights, format.locale)} />

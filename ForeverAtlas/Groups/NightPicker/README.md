@@ -4,4 +4,4 @@
 
 The best night and the counts come from the server. `nightSentences.ts` only words them, and formats dates as UTC so the calendar day never shifts.
 
-"Plan this run" opens the run roster on the Agenda Events page with `runDate` in the address. The roster fills in the date once and removes it from the address.
+"Plan this run" opens the run roster on the Agenda Events page with `runDate` in the address. The roster fills in the date once and removes it from the address. "Start a supply drive" sends the same parameter to the new-drive form, which starts nothing by itself.
