@@ -26,6 +26,7 @@ using ForeverAtlas.Workspaces.Workspace.Import;
 using ForeverAtlas.Groups.Council;
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.Members;
+using ForeverAtlas.Groups.NightPicker;
 using ForeverAtlas.Groups.Splits.Seats;
 using ForeverAtlas.Groups.SupplyDrives;
 using ForeverAtlas.Workspaces.PlayersMet;
@@ -84,6 +85,7 @@ static async Task RunApplication(string[] commandLine)
     builder.Services.AddScoped<IGroupMemberReferences, OpenSplitMemberReferences>();
     builder.Services.AddScoped<IGroupMemberReferences, ActiveLootRulesMembers>();
     builder.Services.AddScoped<IGroupMemberReferences, OpenSupplyDriveMembers>();
+    builder.Services.AddScoped<IGroupMemberReferences, OpenRaidNightPollMembers>();
     builder.Services.AddSingleton<LootRulesPrivate>();
     builder.Services.AddSingleton<CouncilProfileChanges>();
     builder.Services.AddSingleton<ProfileStore>();

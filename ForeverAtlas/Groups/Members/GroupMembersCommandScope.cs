@@ -1,6 +1,7 @@
 using Cratis.Arc.Commands;
 using ForeverAtlas.Groups.Members.Adding;
 using ForeverAtlas.Groups.Members.Forgetting;
+using ForeverAtlas.Groups.NightPicker.Answering;
 using ForeverAtlas.Groups.SupplyDrives.HandIns.Recording;
 using ForeverAtlas.Groups.SupplyDrives.Promises.Recording;
 using ForeverAtlas.Workspaces.Workspace;
@@ -15,7 +16,7 @@ internal sealed class GroupMembersCommandScope : IAsyncCommandExecutionScope, IC
 
     public void Begin(CommandContext context)
     {
-        if (context.Command is AddGroupMember or ForgetGroupMember or PromiseSupply or HandInSupply) context.Values[LeaseKey] = new StoreLease();
+        if (context.Command is AddGroupMember or ForgetGroupMember or PromiseSupply or HandInSupply or AnswerRaidNight) context.Values[LeaseKey] = new StoreLease();
     }
 
     public async Task BeginAsync(CommandContext context)

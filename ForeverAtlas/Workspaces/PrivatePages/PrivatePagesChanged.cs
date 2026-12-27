@@ -4,6 +4,7 @@ using ForeverAtlas.Agenda.LentAndOwed.Listing;
 using ForeverAtlas.Agenda.RunRoster.Listing;
 using ForeverAtlas.Groups.Council;
 using ForeverAtlas.Groups.LootRules.Listing;
+using ForeverAtlas.Groups.NightPicker.Listing;
 using ForeverAtlas.Groups.Splits;
 using ForeverAtlas.Groups.SupplyDrives.Listing;
 
@@ -24,6 +25,7 @@ public record PrivatePagesChanged(Guid Token)
                 .Select(splits => splits.OrderBy(split => split.Id.Value)), logger),
             ObserveChanges(() => models.Observe<LootRulesBook>(book => book.Id == workspaceId), logger),
             ObserveChanges(() => models.Observe<SupplyDriveBook>(book => book.Id == workspaceId), logger),
+            ObserveChanges(() => models.Observe<RaidNightPollBook>(book => book.Id == workspaceId), logger),
             councilProfiles.In(workspaceId.Value).Select(_ => new PrivatePagesChanged(Guid.NewGuid())))
             .AsLiveQuery();
     }
