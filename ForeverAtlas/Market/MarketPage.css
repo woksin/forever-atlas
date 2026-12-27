@@ -22,11 +22,9 @@
 .market-page__title,
 .market-index-page__title {
     margin: 0;
-}
-
-.market-index-page__title {
-    font-size: 1.5em;
-    font-weight: 400;
+    font-size: 2em;
+    font-weight: 730;
+    letter-spacing: -0.03em;
 }
 
 .market-page__spacer {

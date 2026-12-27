@@ -32,24 +32,6 @@
 .groups-table ul { margin: 0; padding-inline-start: 16px; }
 .groups-table__input { min-inline-size: 180px; }
 
-/* Section bar above every group page. The current page is marked by weight and underline as well as colour. */
-.groups-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.groups-navigation { display: flex; flex-wrap: wrap; gap: 4px 8px; margin: 0; padding: 0; list-style: none; border-bottom: 1px solid var(--cratis-surface-border, CanvasText); }
-.groups-navigation__link {
-    display: block;
-    padding: 8px 12px;
-    border-bottom: 3px solid transparent;
-    color: var(--cratis-text-color-secondary);
-    text-decoration: none;
-}
-.groups-navigation__link:hover { color: var(--cratis-text-color, CanvasText); }
-.groups-navigation__link:focus-visible { outline: var(--cratis-focus-outline, 2px solid Highlight); outline-offset: var(--cratis-focus-outline-offset, 2px); }
-.groups-navigation__link[aria-current='page'] {
-    border-bottom-color: currentColor;
-    color: var(--cratis-primary-color, LinkText);
-    font-weight: 700;
-}
-
 :is(.council-wanted, .loot-night-summary) details > .agenda-stack { padding-block-start: 8px; }
 .council-wanted li > ul { margin-block-start: 4px; }
 /* The root font size is 14px, so touch targets are set in px. */
@@ -72,4 +54,14 @@
 @media (width < 600px) {
     .supply-drive :is(button, input, [role='combobox']) { min-block-size: 44px; }
     .supply-drive summary { padding-block: 12px; }
+}
+
+/* Raid night polls. The grid scrolls inside its panel on a narrow screen; the page does not. */
+.night-poll { grid-template-columns: minmax(0, 1fr); }
+.night-poll__counts { min-inline-size: 10em; margin-block-end: 4px; }
+/* Names stay in view while the dates scroll sideways. */
+.night-poll .groups-table th:first-child { position: sticky; inset-inline-start: 0; z-index: 1; max-inline-size: 9em; overflow-wrap: anywhere; background: var(--cratis-surface-card); }
+@media (width < 600px) {
+    .night-poll :is(button, input, [role='combobox']) { min-block-size: 44px; }
+    .night-poll summary { padding-block: 12px; }
 }

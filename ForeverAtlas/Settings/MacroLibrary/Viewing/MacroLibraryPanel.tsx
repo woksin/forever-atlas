@@ -15,6 +15,7 @@ import { MacroCacheStatus } from '../MacroCacheStatus';
 import { MacroLibrariesForWorkspace, type MacroSourceHistory } from './Viewing';
 import { macroChanges, type MacroRow } from './macroChanges';
 import { macroLibraryText } from './macroLibraryText';
+import '../../../Agenda/agenda.css';
 
 type Roster = readonly CharacterDirectoryEntry[];
 const useMacroText = () => useTranslation(macroLibraryText);
@@ -31,7 +32,7 @@ const MacroLibraryPanel = ({ workspaceId, roster }: { workspaceId: Guid; roster:
     const sources = query.data[0]?.sources ?? [];
 
     return <section>
-        <h3>{text.title}</h3>
+        <h3 className='agenda-heading agenda-heading--sub'>{text.title}</h3>
         <p>{text.caveat}</p>
         <QueryState isPerforming={query.isPerforming} isReady={query.isReady} hasData={query.hasData}
             isAuthorized={query.isAuthorized} isSuccess={query.isSuccess} isEmpty={sources.length === 0} emptyMessage={text.unscanned}>

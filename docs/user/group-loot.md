@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Loot rules**, and the links at the top of the page lead to **Loot council**, **Group splits**, **Group members** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Loot rules**, and the links at the top of the page lead to **Raid prep**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
 To see loot rules and the council in Norwegian Bokmål, choose **Norsk bokmål** under **Settings → Display → Language**. The pages are called **Bytteregler** and **Bytteråd**.
 
@@ -161,6 +161,18 @@ For each line, choose a group member and an amount, then **Promise** or **Hand i
 - A workspace holds up to 50 supply drives, and closed ones count. A drive holds up to 40 lines and 500 promises and hand-ins together, and removed ones count.
 
 ![Supply drive with sample items, one line covered and one still open](../screenshots/supply-drive.png)
+
+## Pick a night (`/groups/pick-a-night`)
+
+Choose two to seven dates and select **Create poll**. In the grid, note what each group member answered: **Yes**, **Maybe**, **No** or **No answer**. Choosing **No answer** takes an answer back.
+
+- The headline names the night that works for the most people: the most yes, then the most maybe. Tied nights are all named. A member who has not answered is not counted as no.
+- **Question for the group** gives you the dates as a question to copy to a chat. It has no names. Nothing is sent.
+- **Choose** marks a night. You can choose another one later. **Plan this run** then opens the run roster on **Agenda → Events** with the date filled in.
+- **Remove poll** removes the poll and its answers from the page. Like other history, the earlier records stay until the workspace is erased.
+- A workspace holds up to 50 polls. Remove an old one to make room.
+
+![Raid night poll with three dates and the answers of three invented members](../screenshots/pick-a-night.png)
 
 ## Trade windows
 

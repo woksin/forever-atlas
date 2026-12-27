@@ -4,7 +4,7 @@
 import { useTranslation } from '@cratis/arc.react';
 import { MdMoreHoriz } from 'react-icons/md';
 import { Link, useLocation } from 'react-router-dom';
-import { useNavigation } from './navigation';
+import { rowPathAt, useNavigation } from './navigation';
 import { layoutText } from './layoutText';
 import './BottomNavigation.css';
 
@@ -25,7 +25,7 @@ export const BottomNavigation = ({ onMore, moreOpen }: BottomNavigationProps) =>
     const items = bottomNavigationPaths
         .map(path => navigationItems.find(item => item.path === path))
         .filter(item => item !== undefined);
-    const active = moreOpen ? 'more' : items.find(item => pathname === item.path || pathname.startsWith(`${item.path}/`))?.path ?? 'more';
+    const active = moreOpen ? 'more' : items.find(item => item.path === rowPathAt(pathname))?.path ?? 'more';
 
     return (
         <nav aria-label={shell.quickNavigation} className='bottom-navigation'>

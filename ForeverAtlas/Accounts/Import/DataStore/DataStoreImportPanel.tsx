@@ -16,6 +16,7 @@ import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { ImportDataStoreInventory } from './Importing/Importing';
 import { PreviewDataStoreInventory, type DataStorePreviewCharacter, type DataStoreTarget } from './Previewing/Previewing';
 import './DataStoreImport.css';
+import '../../../Agenda/agenda.css';
 
 type DataStoreText = Record<string, string>;
 type Format = ReturnType<typeof useMessageFormat>;
@@ -72,7 +73,7 @@ export const DataStoreImportPanel = withViewModel<DataStoreImportViewModel, { wo
             {error && <div role='alert'><Message severity='error' text={error} live={false} /></div>}
             {done && <div role='alert'><Message severity='success' text={text.recorded} live={false} /></div>}
             {preview && (
-                <Surface as='section' className='datastore-import__review'>
+                <Surface as='section' className='datastore-import__review agenda-panel'>
                     <div role='alert'><Message severity='info' text={text.guidance} live={false} /></div>
                     {!preview.characters.some(character => character.hasInventory) && <p className='datastore-import__body'>{text.noInventory}</p>}
                     {preview.targets.length === 0 && <p className='datastore-import__body'>{text.noTargets}</p>}

@@ -1,7 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import type { ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { Surface } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
 import { AtlasLink } from '../../Design/AtlasLink';
 import { ChartAlternative } from '../../Design/ChartAlternative';
@@ -19,6 +21,8 @@ import { YieldActivity } from '../../Today/ActivityYield/YieldActivity';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { GoldCoachForWorkspace, type GoldCoach } from './GoldCoach';
 import { goldCoachText } from './goldCoachText';
+import '../../Agenda/agenda.css';
+import './goldCoach.css';
 
 const activityPath: Record<YieldActivity, string> = {
     [YieldActivity.farming]: '/farming', [YieldActivity.cooldownCrafts]: '/workshop',
@@ -45,6 +49,11 @@ const useCoachFormat = () => {
     return { format, text, categoryLabels, activityLabels, range, money, share, rate };
 };
 
+const CoachPanel = ({ title, children }: { title: string; children: ReactNode }) => <Surface className='agenda-panel'>
+    <h2 className='agenda-heading'>{title}</h2>
+    {children}
+</Surface>;
+
 const CoachMix = ({ mix }: { mix: GoldCoach['mix'] }) => {
     const { text, categoryLabels, money, share } = useCoachFormat();
     const direction = (value: CashDirection) => value === CashDirection.income ? text.income : text.expense;
@@ -68,34 +77,38 @@ const CoachResults = ({ data, workspaceId }: { data: GoldCoach; workspaceId: Gui
     const itemLink = (id: number, market?: string) => <AtlasLink to={to(`/market/items/${id}`, market)}><ItemLabel itemId={id} names={names} /></AtlasLink>;
     const income = headline?.largestIncome;
     return <>
-        <p>{headline ? format.fill(text.headline, { days: data.windowDays, range: range(headline.lowNetGold, headline.highNetGold),
+        <p className='agenda-strong'>{headline ? format.fill(text.headline, { days: data.windowDays, range: range(headline.lowNetGold, headline.highNetGold),
             source: income ? format.fill(text.largestIncome, { share: share(income.share), category: categoryLabels[income.category] }) : '' })
             : format.fill(text.noLedger, { days: data.windowDays })}</p>
-        <p>{format.fill(text.basis, { date: format.instant(data.asOf) })}</p>
+        <p className='agenda-secondary'>{format.fill(text.basis, { date: format.instant(data.asOf) })}</p>
         {data.isDemo && <p>{text.demo}</p>}
-        <h2>{text.mix}</h2>
-        <CoachMix mix={data.mix} />
-        <h2>{text.rates}</h2>
-        {data.activities.length ? <ul>{data.activities.map(row => <li key={row.activity}>{activityLabels[row.activity]}: {rate(row)}</li>)}</ul> : <p>{text.unknown}</p>}
-        <h2>{text.leaks}</h2>
-        <ul>
-            <li><AtlasLink to={to('/ledger')}>{format.fill(text.fees, { amount: money(leaks.feesAndDepositsCopper) })}</AtlasLink></li>
-            <li><AtlasLink to={to('/ledger')}>{format.fill(text.repairs, { amount: money(leaks.repairsCopper) })}</AtlasLink></li>
-            {leaks.expiries.map(row => <li key={row.itemId}>{itemLink(row.itemId)}: {format.fill(text.expiry, {
-                sold: row.sold, expired: row.expired, sample: row.sampleSize, rate: row.expiryEstimate == null ? '' : format.fill(text.expiryRate, { rate: share(row.expiryEstimate) }),
-            })}</li>)}
-        </ul>
-        <h2>{text.plays}</h2>
-        {!plays.activity && !plays.held.length && !plays.higherBand ? <p>{text.noPlays}</p> : <ol>
-            {plays.activity && <li><AtlasLink to={to(activityPath[plays.activity.activity])}>
-                {format.fill(text.activityPlay, { activity: activityLabels[plays.activity.activity] })}</AtlasLink>
-                <p>{format.fill(text.activityWhy, { rate: rate(plays.activity) })}</p></li>}
-            {plays.held.length > 0 && <li>{text.heldPlay}<ul>{plays.held.map(item => <li key={item.itemId}>{itemLink(item.itemId, item.marketKey)}
-                <p>{format.fill(text.heldWhy, { quantity: item.quantity, use: item.use === 'craft' ? text.craft : text.sell,
-                    best: money(item.bestUnitCopper), vendor: money(item.vendorUnitCopper) })}</p></li>)}</ul></li>}
-            {plays.higherBand && <li>{text.higherPlay}: {itemLink(plays.higherBand.itemId)}
-                <p>{format.fill(text.higherWhy, { sold: plays.higherBand.sold, sample: plays.higherBand.sampleSize, rate: share(plays.higherBand.sellThrough) })}</p></li>}
-        </ol>}
+        <CoachPanel title={text.mix}>
+            <CoachMix mix={data.mix} />
+        </CoachPanel>
+        <CoachPanel title={text.rates}>
+            {data.activities.length ? <ul>{data.activities.map(row => <li key={row.activity}>{activityLabels[row.activity]}: {rate(row)}</li>)}</ul> : <p>{text.unknown}</p>}
+        </CoachPanel>
+        <CoachPanel title={text.leaks}>
+            <ul>
+                <li><AtlasLink to={to('/ledger')}>{format.fill(text.fees, { amount: money(leaks.feesAndDepositsCopper) })}</AtlasLink></li>
+                <li><AtlasLink to={to('/ledger')}>{format.fill(text.repairs, { amount: money(leaks.repairsCopper) })}</AtlasLink></li>
+                {leaks.expiries.map(row => <li key={row.itemId}>{itemLink(row.itemId)}: {format.fill(text.expiry, {
+                    sold: row.sold, expired: row.expired, sample: row.sampleSize, rate: row.expiryEstimate == null ? '' : format.fill(text.expiryRate, { rate: share(row.expiryEstimate) }),
+                })}</li>)}
+            </ul>
+        </CoachPanel>
+        <CoachPanel title={text.plays}>
+            {!plays.activity && !plays.held.length && !plays.higherBand ? <p>{text.noPlays}</p> : <ol>
+                {plays.activity && <li><AtlasLink to={to(activityPath[plays.activity.activity])}>
+                    {format.fill(text.activityPlay, { activity: activityLabels[plays.activity.activity] })}</AtlasLink>
+                    <p>{format.fill(text.activityWhy, { rate: rate(plays.activity) })}</p></li>}
+                {plays.held.length > 0 && <li>{text.heldPlay}<ul>{plays.held.map(item => <li key={item.itemId}>{itemLink(item.itemId, item.marketKey)}
+                    <p>{format.fill(text.heldWhy, { quantity: item.quantity, use: item.use === 'craft' ? text.craft : text.sell,
+                        best: money(item.bestUnitCopper), vendor: money(item.vendorUnitCopper) })}</p></li>)}</ul></li>}
+                {plays.higherBand && <li>{text.higherPlay}: {itemLink(plays.higherBand.itemId)}
+                    <p>{format.fill(text.higherWhy, { sold: plays.higherBand.sold, sample: plays.higherBand.sampleSize, rate: share(plays.higherBand.sellThrough) })}</p></li>}
+            </ol>}
+        </CoachPanel>
     </>;
 };
 
@@ -112,8 +125,8 @@ export const GoldCoachPage = () => {
     const { selected, isLoading, isFailed } = useSelectedWorkspace();
     // Real market keys are region/ruleset/house. A non-market key keeps ledger evidence available without prices.
     const marketKey = useSelectedMarket().selected?.key ?? '-';
-    return <section>
-        <h1>{text.title}</h1>
+    return <section className='agenda-stack agenda-stack--loose gold-coach'>
+        <h1 className='agenda-title'>{text.title}</h1>
         {selected ? <WorkspaceCoach key={`${selected.id}:${marketKey}`} workspaceId={selected.id} marketKey={marketKey} />
             : <p role='status'>{isFailed ? text.failed : isLoading ? text.loading : text.workspace}</p>}
     </section>;

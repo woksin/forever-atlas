@@ -17,7 +17,7 @@ export const settingsSearchText = defineTranslations('en', {
         'import-journalator': { name: 'Journalator auction log', description: 'Import auction sale and purchase records.' },
         'import-raid-loot': { name: 'Raid loot import', description: 'Import loot history from supported loot addons.' },
         'import-quests': { name: 'Quest progress import', description: 'Import quest completion evidence.' },
-        demo: { name: 'Demo', description: 'Load sample characters, inventory and Workshop data into a separate demo workspace.' },
+        demo: { name: 'Demo', description: 'Load sample characters, inventory and Crafting data into a separate demo workspace.' },
         'import-history': { name: 'Import history', description: 'Review previously imported batches.' },
         'import-ahdb': { name: 'Auction House DataBase prices', description: 'Import saved market scans from AHDB.' },
         'import-auctioneer': { name: 'Auctioneer scan prices', description: 'Import saved market scans from Auctioneer.' },

@@ -61,10 +61,12 @@ import { ProfessionsPage } from './Professions/ProfessionsPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
 import { SavedPlanPage } from './Workshop/Production/Listing/SavedPlanPage';
 import { ProgressionPage } from './Progression/ProgressionPage';
-import { GroupsIndex, GroupsLayout } from './Groups/Navigation/GroupsLayout';
+import { GroupsIndex } from './Groups/Navigation/GroupsIndex';
+import { SectionLayout } from './Layout/SectionLayout';
 import { BingoPage } from './Groups/Bingo/BingoPage';
 import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
 import { SupplyDrivesScreen } from './Groups/SupplyDrives/SupplyDrivesScreen';
+import { NightPickerScreen } from './Groups/NightPicker/NightPickerScreen';
 import { CouncilBoardPanel } from './Groups/Council/CouncilBoardPanel';
 import { LootRulesPanel } from './Groups/LootRules/LootRulesPanel';
 import { GroupMembersScreen } from './Groups/Members/GroupMembersScreen';
@@ -112,7 +114,6 @@ function App() {
                         <Route path={licencesPath} element={<LicencesPage />} />
                         <Route path='/settings/coverage' element={<CoveragePage />} />
                         <Route path={catalogCoveragePath} element={<CatalogCoveragePage />} />
-                        <Route path={dataQualityPath} element={<DataQualityPage />} />
                         <Route path='/settings/diagnostics' element={<DiagnosticsPage />} />
                         <Route path='/settings/storage' element={<StoragePage />} />
                         <Route path='/settings/accessibility' element={<AccessibilitySettingsPage />} />
@@ -126,27 +127,32 @@ function App() {
                         <Route path='/agenda/lockouts' element={<LockoutsPage />} />
                         <Route path='/agenda/events' element={<EventsPage />} />
                         <Route path='/agenda/repeatables' element={<RepeatablesPage />} />
-                        <Route path='/economy/coach' element={<GoldCoachPage />} />
-                        <Route path='/ledger' element={<LedgerPage />} />
-                        <Route path='/alerts' element={<AlertHistoryPage />} />
                         <Route path='/recap' element={<RecapPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
-                        <Route path='/groups' element={<GroupsLayout />}>
-                            <Route index element={<GroupsIndex />} />
-                            <Route path='council' element={<CouncilBoardPanel />} />
-                            <Route path='loot-rules' element={<LootRulesPanel />} />
-                            <Route path='members' element={<GroupMembersScreen />} />
-                            <Route path='splits' element={<GroupSplitsScreen />} />
-                            <Route path='supply-drive' element={<SupplyDrivesScreen />} />
-                            <Route path='bingo' element={<BingoPage />} />
+                        {/* A sidebar row and its nested pages share a section bar. */}
+                        <Route element={<SectionLayout />}>
+                            <Route path={dataQualityPath} element={<DataQualityPage />} />
+                            <Route path='/economy/coach' element={<GoldCoachPage />} />
+                            <Route path='/ledger' element={<LedgerPage />} />
+                            <Route path='/alerts' element={<AlertHistoryPage />} />
+                            <Route path='/raid-prep' element={<RaidPrepPage />} />
+                            <Route path='/guide' element={<GuidePage />} />
+                            <Route path='/goals' element={<GoalTreePage />} />
+                            <Route path='/professions' element={<ProfessionsPage />} />
+                            <Route path='/workshop' element={<WorkshopPage />} />
+                            <Route path='/groups'>
+                                <Route index element={<GroupsIndex />} />
+                                <Route path='council' element={<CouncilBoardPanel />} />
+                                <Route path='loot-rules' element={<LootRulesPanel />} />
+                                <Route path='members' element={<GroupMembersScreen />} />
+                                <Route path='splits' element={<GroupSplitsScreen />} />
+                                <Route path='supply-drive' element={<SupplyDrivesScreen />} />
+                                <Route path='pick-a-night' element={<NightPickerScreen />} />
+                                <Route path='bingo' element={<BingoPage />} />
+                            </Route>
                         </Route>
-                        <Route path='/raid-prep' element={<RaidPrepPage />} />
-                        <Route path='/guide' element={<GuidePage />} />
-                        <Route path='/goals' element={<GoalTreePage />} />
                         <Route path='/inventory' element={<InventoryPage />} />
                         <Route path='/inventory/storage' element={<StorageAdvisorPage />} />
-                        <Route path='/professions' element={<ProfessionsPage />} />
-                        <Route path='/workshop' element={<WorkshopPage />} />
                         <Route path='/workshop/plans/:planId' element={<SavedPlanPage />} />
                         {plannedNavigationItems.map(item => (
                             <Route key={item.path} path={item.path} element={<PlannedPage title={item.label} milestone={item.milestone!} description={item.description!} path={item.path} />} />

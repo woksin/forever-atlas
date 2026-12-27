@@ -5,7 +5,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const workshopText = defineTranslations('en', {
     page: {
-        title: 'Workshop',
+        title: 'Crafting',
         loading: 'Loading…',
         noWorkspace: 'No workspace yet.',
     },
@@ -164,7 +164,7 @@ export const workshopText = defineTranslations('en', {
         description: 'Recalculate this plan using the latest observations. Choose the selected character’s stock and recipes or plan across the workspace. Both exports are private and only open on the selected character. Use Connector to write the list, then reload the game manually.',
         download: 'Download shopping JSON',
         failure: 'Could not download the shopping list. Check that the local app is running and try again.',
-        refused: 'Workshop refused the export. Check the plan, selected character and local addon key.',
+        refused: 'Crafting refused the export. Check the plan, selected character and local addon key.',
         planScope: 'Plan scope',
         wholeWorkspace: 'Whole workspace',
         selectedCharacter: 'Selected character only',
@@ -202,7 +202,7 @@ export const workshopText = defineTranslations('en', {
         savedShopping: 'Saved shopping list',
         snapshotAssumptions: 'Assumptions in the snapshot',
         notFound: 'No saved plan with this ID in the selected workspace.',
-        back: 'Back to Workshop',
+        back: 'Back to Crafting',
         invalidId: 'Invalid saved plan ID.',
         noWorkspaceSelected: 'No workspace selected.',
         transferCheck: '{name}, {from} to {to}: {note}',
@@ -285,7 +285,7 @@ export const workshopText = defineTranslations('en', {
 }, {
     nb: {
         page: {
-            title: 'Verksted',
+            title: 'Håndverk',
             loading: 'Laster …',
             noWorkspace: 'Ingen arbeidsområder ennå.',
         },
@@ -444,7 +444,7 @@ export const workshopText = defineTranslations('en', {
             description: 'Beregn denne planen på nytt med de nyeste observasjonene. Velg den valgte karakterens beholdning og oppskrifter, eller planlegg på tvers av arbeidsområdet. Begge eksportene er private og åpnes bare på den valgte karakteren. Bruk Connector til å skrive listen, og last deretter spillet på nytt manuelt.',
             download: 'Last ned handleliste-JSON',
             failure: 'Kunne ikke laste ned handlelisten. Sjekk at den lokale appen kjører, og prøv igjen.',
-            refused: 'Verkstedet avviste eksporten. Sjekk planen, den valgte karakteren og den lokale addonnøkkelen.',
+            refused: 'Håndverk avviste eksporten. Sjekk planen, den valgte karakteren og den lokale addonnøkkelen.',
             planScope: 'Planomfang',
             wholeWorkspace: 'Hele arbeidsområdet',
             selectedCharacter: 'Bare valgt karakter',
@@ -482,7 +482,7 @@ export const workshopText = defineTranslations('en', {
             savedShopping: 'Lagret handleliste',
             snapshotAssumptions: 'Forutsetninger i øyeblikksbildet',
             notFound: 'Ingen lagret plan med denne ID-en i det valgte arbeidsområdet.',
-            back: 'Tilbake til Verksted',
+            back: 'Tilbake til Håndverk',
             invalidId: 'Ugyldig ID for lagret plan.',
             noWorkspaceSelected: 'Ingen arbeidsområde valgt.',
             transferCheck: '{name}, {from} til {to}: {note}',

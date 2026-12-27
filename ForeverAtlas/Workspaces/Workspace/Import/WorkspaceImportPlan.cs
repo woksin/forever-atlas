@@ -303,9 +303,8 @@ public sealed partial record WorkspaceImportPlan(
     internal static bool ExceedsEventBudget(WorkspaceImportDocument document, MarketProviderRegistry? providers)
     {
         var builder = new Builder(WorkspaceFor(document.Fingerprint), document.Export, providers, translators: document.Translators, json: document.Json);
-        // The builder checks the budget after each section, so it only ever stops above the cap for that reason.
         builder.Plan(WorkspaceImportReading.PreviewName);
-        return builder.Events.Count > WorkspaceImportLimits.MaxEvents;
+        return builder.RefusedForEventBudget;
     }
 
     /// <summary>
@@ -335,6 +334,8 @@ public sealed partial record WorkspaceImportPlan(
         IReadOnlyDictionary<string, object?>? preloads = null, IReadOnlyDictionary<string, System.Text.Json.JsonElement>? live = null,
         BackupMergeView? mergeView = null, BackupGuardedReads? guarded = null, System.Text.Json.JsonSerializerOptions? json = null)
     {
+        internal bool RefusedForEventBudget { get; private set; }
+
         readonly MarketProviderRegistry? _providers = providers;
         readonly Dictionary<Guid, CharacterId> _characters = [];
         readonly Dictionary<string, HashSet<CharacterId>> _charactersByKey = new(StringComparer.Ordinal);
@@ -433,9 +434,13 @@ public sealed partial record WorkspaceImportPlan(
         string Old(Guid id) => seed is null ? id.ToString("N") : seed.Salt + id.ToString("N");
 
         // The import is one append; the sections that can grow check this as they go, every section when it is done.
-        string? TooManyEvents(int pending = 0) => Events.Count + pending > WorkspaceImportLimits.MaxEvents
-            ? $"The file would record more than {WorkspaceImportLimits.MaxEvents} events, which is more than one import can hold. Nothing was imported."
-            : null;
+        // A section that asks first refuses before its events are added, so the refusal is remembered rather than read from the count.
+        string? TooManyEvents(int pending = 0)
+        {
+            if (Events.Count + pending <= WorkspaceImportLimits.MaxEvents) return null;
+            RefusedForEventBudget = true;
+            return $"The file would record more than {WorkspaceImportLimits.MaxEvents} events, which is more than one import can hold. Nothing was imported.";
+        }
 
         // Observed facts go through the account importer unchanged: what it would refuse, the workspace import refuses.
         string? AddAccounts()

@@ -56,7 +56,7 @@ export const raidPrepText = defineTranslations('en', {
         copied: 'Missing items copied.',
         copyFailed: 'Could not copy automatically. Select and copy the text below.',
         shoppingList: 'Missing items shopping list',
-        shoppingHelp: 'Only confirmed shortages are listed. Copy to a shopping list; this does not change Workshop’s production plan.',
+        shoppingHelp: 'Only confirmed shortages are listed. Copy to a shopping list; this does not change Crafting’s production plan.',
         copy: 'Copy missing items',
         manualFailure: 'The manual check could not be saved.',
         heading: '{character} · {template}',

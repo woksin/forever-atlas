@@ -16,6 +16,7 @@ import { LabeledTextInput } from '../../../../Design/LabeledTextInput';
 import { PreviewAllTheThings, type AttCategoryCount } from '../Previewing/Previewing';
 import { ImportAllTheThings } from './Importing';
 import './AllTheThingsImportPanel.css';
+import '../../../../Agenda/agenda.css';
 
 const counts = (categories: readonly AttCategoryCount[], empty: string) =>
     categories.map(category => `${category.category}: ${category.collectedCount}`).join(' · ') || empty;
@@ -41,7 +42,7 @@ export const AllTheThingsImportPanel = withViewModel<AllTheThingsImportViewModel
 
     const accept = () => viewModel.accept(workspaceId, { import: importCommand, clearImport }, messages);
 
-    return <Surface as='section' className='att-import'>
+    return <Surface as='section' className='att-import agenda-panel'>
         <div className='att-import__body' aria-busy={busy}>
             <ImportDriftNotices finding={finding} workspaceId={workspaceId} />
             <h3 className='att-import__title'>{text.title}</h3>

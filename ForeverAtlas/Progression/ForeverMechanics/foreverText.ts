@@ -76,7 +76,7 @@ export const foreverText = defineTranslations('en', {
             rank: 'Rangering {rank}',
             legacyChallenges: 'Legacy-utfordringer',
             libraryBooks: 'Bibliotekbøker',
-            viewEvidence: 'Se dokumentasjonen i Progresjon',
+            viewEvidence: 'Se dokumentasjonen i Fremdrift',
         },
         panel: {
             title: 'Forever-progresjon',

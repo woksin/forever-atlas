@@ -8,10 +8,9 @@
 }
 
 .collection-goal-progress-heading {
-    font-size: 3.75em;
-    font-weight: 300;
+    font-size: 1.285em;
+    font-weight: var(--cratis-type-weight-medium, 500);
     line-height: 1.2;
-    letter-spacing: -0.00833em;
 }
 
 .collection-goal-progress-summary {
