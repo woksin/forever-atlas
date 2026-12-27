@@ -14,6 +14,7 @@ import { BrowserNotificationContext } from '../BrowserNotificationContext';
 import { notificationsText } from '../notificationsText';
 import { AlertDeliveryInWorkspace, type AlertDeliveryLog } from './Listing/Listing';
 import { MissedRemindersForVisit } from './Missed/Missed';
+import '../../Agenda/agenda.css';
 
 const groupByDay = (rows: AlertDeliveryLog[], day: Intl.DateTimeFormat) => {
     const groups = new Map<string, AlertDeliveryLog[]>();
@@ -44,15 +45,15 @@ const DeliveryLog = ({ workspaceId }: { workspaceId: Guid }) => {
     const [result] = AlertDeliveryInWorkspace.use({ workspaceId, timeZoneId: day.resolvedOptions().timeZone });
     const status = (reason?: string) => reason === 'quiet-hours' ? text.quiet : reason === 'permission-blocked' ? text.blocked : reason ? text.unknown : text.shown;
     return (
-        <Surface as='section' aria-labelledby='alert-delivery-log'>
-            <h2 id='alert-delivery-log'>{text.title}</h2>
+        <Surface as='section' className='agenda-panel agenda-wrap' aria-labelledby='alert-delivery-log'>
+            <h2 id='alert-delivery-log' className='agenda-heading'>{text.title}</h2>
             <p className='alert-history-secondary'>{text.intro}</p>
             {notifications?.heldRecordingFailed && <Message severity='warn' text={text.writeFailed} />}
             <QueryState {...result} hasData={result.hasData} isEmpty={!result.data.length} emptyMessage={text.empty}>
                 {[...groupByDay(result.data, day)].map(([label, rows]) => (
-                    <div key={label}>
-                        <h3>{label}</h3>
-                        <ul>
+                    <div key={label} className='agenda-stack agenda-stack--tight'>
+                        <h3 className='agenda-heading agenda-heading--sub'>{label}</h3>
+                        <ul className='agenda-stack agenda-stack--tight'>
                             {rows.map(row => (
                                 <li key={row.id.toString()}>
                                     <time dateTime={row.at.toISOString()}>{time.format(row.at)}</time> · {categories[row.kind] ?? row.kind} · {row.title} · {row.detail} · {status(row.reason)}
@@ -72,7 +73,7 @@ const MissedList = ({ workspaceId, visit }: { workspaceId: Guid; visit: VisitDig
     const [result] = MissedRemindersForVisit.use({ workspaceId, previousVisit: visit.previous.toISOString(), currentVisit: visit.current.toISOString() });
     return (
         <QueryState {...result} hasData={result.hasData} isEmpty={!result.data.length} emptyMessage={text.noneMissed}>
-            <ul>
+            <ul className='agenda-stack agenda-stack--tight'>
                 {result.data.map(row => (
                     <li key={row.id.toString()}>
                         <time dateTime={row.dueAt.toISOString()}>{dateTime.format(row.dueAt)}</time> · {row.text}
@@ -89,8 +90,8 @@ export const AlertDeliverySections = ({ workspaceId }: { workspaceId: Guid }) =>
     return (
         <>
             <DeliveryLog workspaceId={workspaceId} />
-            <Surface as='section' aria-labelledby='alert-delivery-missed'>
-                <h2 id='alert-delivery-missed'>{text.missed}</h2>
+            <Surface as='section' className='agenda-panel agenda-wrap' aria-labelledby='alert-delivery-missed'>
+                <h2 id='alert-delivery-missed' className='agenda-heading'>{text.missed}</h2>
                 {visit?.workspaceId === workspaceId.toString()
                     ? <MissedList workspaceId={workspaceId} visit={visit} />
                     : <p className='alert-history-secondary'>{text.noPreviousVisit}</p>}
