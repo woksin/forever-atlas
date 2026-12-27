@@ -79,10 +79,10 @@ export const progressionText = defineTranslations('en', {
             catalogVersion: 'Katalog {version}, build {build}',
         },
         page: {
-            title: 'Progresjon',
+            title: 'Fremdrift',
             character: 'Karakter',
             demoSuffix: ' · demo',
-            sectionsAria: 'Progresjonsseksjoner',
+            sectionsAria: 'Seksjoner i Fremdrift',
             sections: { roster: 'Alle karakterer', character: 'Denne karakteren' },
             tabsAria: 'Visninger i denne delen',
             selectWorkspace: 'Velg et arbeidsområde først.',

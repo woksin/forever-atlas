@@ -74,7 +74,7 @@ export const pvpText = defineTranslations('en', {
         captureOnly: 'Ved observasjon; nullstilling ukjent',
         points: '{amount} RP',
         openAgenda: 'Åpne ukentlig fremdrift i Agenda',
-        openProgression: 'Sammenlign karakterer i Progresjon',
+        openProgression: 'Sammenlign karakterer i Fremdrift',
         note: {
             heading: 'Notat om bonusuke',
             explanation: 'Valgfritt eget notat for uken som slutter på datoen du skriver inn. Notatet endrer ikke estimatene for rang eller ukestak.',
