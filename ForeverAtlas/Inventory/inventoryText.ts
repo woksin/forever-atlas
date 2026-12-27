@@ -121,7 +121,7 @@ export const inventoryText = defineTranslations('en', {
         totalMailbox: ' Plus {count} in mailbox (snapshot), available to the receiving character.',
         totalRecoverable: ' {count} more in unsold listings could be recovered, at lower confidence; they are not available.',
         totalLowerBound: ' Some bags or banks are unknown or partial, so more may exist.',
-        marketDepth: 'Market depth is not shown. Workshop production plans also respect this reserve.',
+        marketDepth: 'Market depth is not shown. Crafting production plans also respect this reserve.',
     },
     view: {
         observedNote: 'Quantities are what the addon observed. A location that was never observed is unknown, not empty.',
@@ -487,7 +487,7 @@ export const inventoryText = defineTranslations('en', {
             totalMailbox: ' Pluss {count} i postkassen (øyeblikksbilde), tilgjengelig for mottakerkarakteren.',
             totalRecoverable: ' {count} til i usolgte oppføringer kan hentes tilbake, med lavere sikkerhet; de er ikke tilgjengelige.',
             totalLowerBound: ' Noen vesker eller banker er ukjente eller delvise, så det kan finnes flere.',
-            marketDepth: 'Markedsdybde vises ikke. Produksjonsplaner i Verksted respekterer også denne reservasjonen.',
+            marketDepth: 'Markedsdybde vises ikke. Produksjonsplaner i Håndverk respekterer også denne reservasjonen.',
         },
         view: {
             observedNote: 'Antallene er det addonen har observert. En plassering som aldri er observert, er ukjent, ikke tom.',
