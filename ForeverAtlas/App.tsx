@@ -61,7 +61,7 @@ import { ProfessionsPage } from './Professions/ProfessionsPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
 import { SavedPlanPage } from './Workshop/Production/Listing/SavedPlanPage';
 import { ProgressionPage } from './Progression/ProgressionPage';
-import { GroupsIndex } from './Groups/Navigation/GroupsIndex';
+import { GroupOverviewScreen } from './Groups/Overview/GroupOverviewScreen';
 import { SectionLayout } from './Layout/SectionLayout';
 import { BingoPage } from './Groups/Bingo/BingoPage';
 import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
@@ -141,7 +141,7 @@ function App() {
                             <Route path='/professions' element={<ProfessionsPage />} />
                             <Route path='/workshop' element={<WorkshopPage />} />
                             <Route path='/groups'>
-                                <Route index element={<GroupsIndex />} />
+                                <Route index element={<GroupOverviewScreen />} />
                                 <Route path='council' element={<CouncilBoardPanel />} />
                                 <Route path='loot-rules' element={<LootRulesPanel />} />
                                 <Route path='members' element={<GroupMembersScreen />} />

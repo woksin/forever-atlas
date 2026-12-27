@@ -1,0 +1,6 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+/* The root font size is 14px, so touch targets are set in px. */
+.group-overview .atlas-link { display: inline-flex; align-items: center; min-block-size: 44px; }
+.group-overview button { min-block-size: 44px; }
