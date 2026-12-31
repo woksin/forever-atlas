@@ -19,6 +19,7 @@ import { RescheduleRaidPlan } from './Rescheduling/Rescheduling';
 import { CancelRaidPlan } from './Cancellation/Cancellation';
 import { AcknowledgePrepItem } from './PrepAcknowledgement/PrepAcknowledgement';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import {
@@ -47,6 +48,10 @@ const PlanReadiness = withViewModel<CommandRunViewModel, { workspaceId: Guid; ra
     const labels = useProgressionLabels();
     const [result, perform] = ReadinessForPlan.use({ workspaceId, raidPlanId });
     const refresh = useCallback(() => { perform({ workspaceId, raidPlanId }); }, [perform, raidPlanId, workspaceId]);
+    // A read right after a command can be older than the change, so read again when the live plan has changed.
+    const [plans] = RaidPlansInWorkspace.use({ workspaceId });
+    const plan = plans.isReady ? plans.data.find(candidate => candidate.id.toString() === raidPlanId.toString()) : undefined;
+    useRefreshOn(plan && JSON.stringify(plan), refresh);
     const [acknowledge] = AcknowledgePrepItem.use();
     const { run, error, busy } = useRunner(viewModel, refresh);
     const data = result.isReady && result.hasData ? result.data : undefined;

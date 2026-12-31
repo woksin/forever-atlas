@@ -8,7 +8,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ## Plan your evening
 
-**Today** (`/today`) is a ranked plan of what to do with your time. You set goals, available time and a cash reserve, mark activities eligible or not, and regenerate when you want. Each recommendation shows its evidence, and you can bookmark, dismiss, snooze or mark it done. What to do, why and what could go wrong are written in the language you chose; the listed assumptions and evidence details are still in English. Past plans have permalinks. Ranking is deterministic arithmetic, not a prediction. You can export Today as cached advice for the addon. The companion window link and the HTML snapshot export are at the bottom of the page.
+**Today** (`/today`) is a ranked plan of what to do with your time. You set goals, available time and a cash reserve, mark activities eligible or not, and regenerate when you want. Each recommendation shows its evidence, and you can bookmark, dismiss, snooze or mark it done. What to do, why, what could go wrong, what to check first and what the advice assumes are written in the language you chose. The notes about default settings, the score names in the evidence and the risk notes on farming routes are still in English. Past plans have permalinks. Ranking is deterministic arithmetic, not a prediction. You can export Today as cached advice for the addon. The companion window link and the HTML snapshot export are at the bottom of the page.
 
 ![Agenda: upcoming items across characters](../screenshots/agenda.png)
 
@@ -30,7 +30,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ![Progression](../screenshots/progression.png)
 
-**Progression** (`/progression`) has two sections: **All characters** compares the whole roster, and **This character** follows the character you pick. It has gear stat weights, upgrade goals, an observed-upgrade advisor and a gear history that shows what changed between complete equipment readings, Pawn tag exchange, quests and attunements, reputation goals, a leveling route with a time-played and pace panel, and training needs. The gear page explains upgrade comparisons, how to get an item, and what evidence is missing in English or Norwegian Bokmål. Names from the game catalog stay as recorded.
+**Progression** (`/progression`) has two sections: **All characters** compares the whole roster, and **This character** follows the character you pick. It has gear stat weights, upgrade goals, an observed-upgrade advisor and a gear history that shows what changed between complete equipment readings, Pawn tag exchange, quests and attunements, reputation goals, a leveling route with a time-played and pace panel, and training needs. The gear page explains upgrade comparisons, how to get an item, and what evidence is missing in English or Norwegian Bokmål. Names from the game catalog stay as recorded. Score columns appear once you have chosen stat weights, and entering your own weights is folded away until you need it.
 
 - **Level splits** (Progression, leveling, **Splits**): time per level for a character, compared with your best from retained observations, with a sum of best and possible saving. Italic times are estimates. Levels before you installed the addon are unknown.
 - **Race a friend**: use **Export my splits** to preview and save a file for one character under a nickname you choose. Import up to three friends to compare times without changing your bests. Imported splits stay in this browser and can be removed from the table.
@@ -46,12 +46,14 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 **Market** (`/market`) has five tabs, each with a second row for its pages. **Prices** holds the screener, the price index and the appraisal. **Sell** holds Sell or keep, My auctions, the listing review and trade chat. **Buy** holds deals, wanted items, watchlist alerts and opportunities. **My trades** is the portfolio. **Sources and more** holds the sources, the scan coach and Higher or lower. Choosing a tab opens its first page, or the one you last had open there; the browser's Back button returns to the previous page. Existing links still open the same place.
 
+![Sell or keep: one row per stack with the advice, the price and its age](../screenshots/sell.png)
+
 - Screener with watchlist, materials, consumables, gear and recipes views, freshness and confidence chips, and a Sources page with provider health. Depth near ask, spread, 7 day change and volatility are hidden until you turn them on under Table preferences; a column choice you have already saved is kept.
 - Item pages (`/market/items/:id`) open with the item's name and price, then price history, provider coverage, watch toggle and alert thresholds. Minimum asks are asks, not sales.
 - Buy timing on the item page: which weekday and hour had the lowest asks in the last eight weeks of price history. Hours without a scan stay blank.
 - Portfolio with manual trades, weighted-average cost and trading profit and loss from counted auction sales.
 - My auctions: your listings compared with fresh asks, with relist suggestions.
-- Sell or keep: advice per stack that respects saved plans, raid prep, reserves and a keep-list. Estimates show their evidence, and unknown proceeds stay separate. The reasons for selling or keeping a stack, and the best-use explanations on item pages, follow the app’s language.
+- Sell or keep: advice per stack that respects saved plans, raid prep, reserves and a keep-list. Estimates show their evidence, and unknown proceeds stay separate. Each row shows the advice, the price and how old that price is; sources, fees and vendor prices are under **Evidence**. The reasons for selling or keeping a stack, and the best-use explanations on item pages, follow the app’s language.
 - **Deals**: below-vendor, below-typical and craft-spread opportunities, with watch and exclude actions. Flip candidates are not offered because no source retains per-listing depth. The deposit is not subtracted from the gap.
 - Price index (`/market/index`): fixed baskets of up to 20 weighted items using daily median asks.
 - Higher or lower (`/market/higher-or-lower`): a ten round game on prices from your own imported Auctionator, AHDB or Auctioneer scans. Guess which of two items had the higher asking price. Only items with a name and a price from the last seven days count: example data, older prices and prices dated by the file time alone are left out. It needs at least 20 such items. Your best streak stays in this browser. These are prices seen at your last scan, not advice about buying or selling.

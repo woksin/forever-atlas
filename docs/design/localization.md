@@ -54,7 +54,7 @@ What genuinely remains:
 
 | Area | State |
 | --- | --- |
-| Server-supplied text | Refusals, notes, scope blockers, rule problems, registry policy text and source labels from C# read models and commands are shown as the server sent them (English). The exception is the gear page's upgrade comparison (see Server explanations); its acquisition paths are still English. |
+| Server-supplied text | Refusals, notes, scope blockers, rule problems, registry policy text and source labels from C# read models and commands are shown as the server sent them (English). The exceptions are sentences sent as an `EvidenceNote` with a key: gear comparisons and sources, best use of an item, sell advice, and Today's cards including the Workshop assumptions shown there. The Workshop page itself is still English, and so are three parts of Today: the notes about default settings, the score term names and the risk notes on farming routes. |
 | Exports | CSV (Portfolio, Sell advice headers), TSV (auction relist) and ICS calendar files stay English by design. |
 | Item labels | `ItemLabel` and the Workshop reagent label fall back to the English `Item #<id>` when no name was observed. |
 | Game data | Item, zone, NPC, faction, realm, provider and world-buff names are shown as observed or authored; they are not translated. |

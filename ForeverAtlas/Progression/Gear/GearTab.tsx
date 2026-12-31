@@ -12,6 +12,7 @@ import { Guid } from '@cratis/fundamentals';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { ServerNote, translateNote } from '../../Localization/translateNote';
 import { UpgradesForCharacter } from './Upgrades/Upgrades';
+import { GearPlanForCharacter } from './Plan/GearGoalSlotRestored';
 import { SelectTargetBuild } from './BuildSelection/BuildSelection';
 import { SetGearUpgradeGoal } from './GoalSetting/GoalSetting';
 import { CloseGearUpgradeGoal } from './GoalClosing/GoalClosing';
@@ -19,6 +20,7 @@ import { SaveCustomStatWeights, WeightSetsInWorkspace } from './WeightSets/Weigh
 import { ActiveCatalog } from '../Catalog/Versions/Versions';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
 import { formatRelative } from '../../Design/format';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useTranslatedNote } from '../../Localization/useTranslatedNote';
@@ -229,6 +231,9 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
     const { locale, number } = useMessageFormat();
     const [result, perform] = UpgradesForCharacter.use({ characterId });
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
+    // A read right after a command can be older than the change, so read again when the live plan has changed.
+    const [plan] = GearPlanForCharacter.use({ characterId });
+    useRefreshOn(plan.isReady ? JSON.stringify(plan.data) : undefined, refresh);
     const [setGoal] = SetGearUpgradeGoal.use();
     const [closeGoal] = CloseGearUpgradeGoal.use();
     const { run, error, busy } = useRunner(viewModel, refresh);
@@ -290,8 +295,8 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                                         <td>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved}</td>
                                         <td>{slot.equipped ? statLine(slot.equipped.stats, names) : '—'}</td>
                                         {scored && <td>{score(slot.currentScore, number)}</td>}
-                                        {scored && <td>{tab.worn}</td>}
-                                        <td>{scored ? null : tab.worn}</td>
+                                        {scored && <td>{slot.equipped ? tab.worn : null}</td>}
+                                        <td>{!scored && slot.equipped ? tab.worn : null}</td>
                                         <td />
                                         <td>
                                             {slot.goalItem != null && (
