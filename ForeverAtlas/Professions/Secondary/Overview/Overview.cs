@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Workspaces;
 
@@ -12,20 +13,20 @@ namespace ForeverAtlas.Professions.Secondary.Overview;
 [ReadModel]
 public record SecondarySkills(
     bool IsDemo,
-    string RuleLabel,
+    EvidenceNote RuleLabel,
     int NearCapMargin,
     IEnumerable<TrainerRank> Ranks,
     IEnumerable<SecondarySkillKind> Columns,
     IEnumerable<SecondaryCharacter> Characters,
-    IEnumerable<string> Blocked)
+    IEnumerable<EvidenceNote> Blocked)
 {
-    static readonly string[] _blocked =
+    static readonly EvidenceNote[] _blocked =
     [
-        "Fishing and Lockpicking have no Trade Skill or Craft window, so the Forever Atlas addon never reports them. They appear only from another importer or a manual entry.",
-        "Skill names are matched in English only. A client in another language reports names this screen does not recognise.",
-        "Trainer locations, training costs, level and skill requirements, and recipes for these skills are not verified and are not shown.",
-        "Class skill caps and ranks are not verified. A class skill shows only the reported skill and maximum.",
-        "The BagSync importer does not read professions."
+        new("professions.secondary-addon-unavailable", "Fishing and Lockpicking have no Trade Skill or Craft window, so the Forever Atlas addon never reports them. They appear only from another importer or a manual entry.", []),
+        new("professions.secondary-english-names", "Skill names are matched in English only. A client in another language reports names this screen does not recognise.", []),
+        new("professions.secondary-unverified-training", "Trainer locations, training costs, level and skill requirements, and recipes for these skills are not verified and are not shown.", []),
+        new("professions.secondary-unverified-class-skill", "Class skill caps and ranks are not verified. A class skill shows only the reported skill and maximum.", []),
+        new("professions.secondary-bagsync-unavailable", "The BagSync importer does not read professions.", [])
     ];
 
     public static async Task<SecondarySkills> SecondarySkillsForWorkspace(WorkspaceId workspaceId, IReadModels rm, AccountSnapshots snapshots)
@@ -42,7 +43,7 @@ public record SecondarySkills(
             character.Professions?.ObservedAt,
             [.. skills[character.Id]]));
         return new(
-            snapshot.IsDemo, SecondarySkillRules.RuleLabel, SecondarySkillRules.NearCapMargin, SecondarySkillRules.Ranks,
+            snapshot.IsDemo, new("professions.secondary-rank-rule", SecondarySkillRules.RuleLabel, []), SecondarySkillRules.NearCapMargin, SecondarySkillRules.Ranks,
             [.. SecondarySkillRules.SecondaryProfessions, .. reportedClassSkills], [.. characters], _blocked);
     }
 
@@ -115,4 +116,4 @@ public record SecondarySkill(
     int? NextRankCap,
     int? PointsToCap,
     bool NearCap,
-    string NextStep);
+    EvidenceNote NextStep);

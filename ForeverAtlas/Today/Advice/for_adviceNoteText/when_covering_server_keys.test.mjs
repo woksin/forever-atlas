@@ -5,21 +5,26 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { formatNoteValues, translateNote } from '../../../Localization/translateNote.ts';
+import { professionNoteText, professionValueKinds } from '../../../Professions/professionNoteText.ts';
 import { adviceNoteText, adviceValueKinds, scoreComponentText } from '../adviceNoteText.ts';
 
-const sources = ['../AdviceNotes.cs', '../../../Workshop/Comparison/Compare/WorkshopNotes.cs', '../../../Professions/Catalog/PriceBook.cs'];
-const serverKeys = sources.flatMap(source => [...readFileSync(new URL(source, import.meta.url), 'utf8').matchAll(/"(advice\.[a-z0-9.-]+)"/g)].map(([, key]) => key)).sort();
+const serverKeys = (sources, pattern) => sources.flatMap(source => [...readFileSync(new URL(source, import.meta.url), 'utf8').matchAll(pattern)].map(([, key]) => key)).sort();
+const catalogs = [
+    {
+        name: 'advice', text: adviceNoteText, kinds: adviceValueKinds,
+        keys: serverKeys(['../AdviceNotes.cs', '../../../Workshop/Comparison/Compare/WorkshopNotes.cs', '../../../Professions/Catalog/PriceBook.cs'], /"(advice\.[a-z0-9.-]+)"/g),
+    },
+    {
+        name: 'professions', text: professionNoteText, kinds: professionValueKinds,
+        keys: serverKeys(['../../../Professions/SkillPath/Plan/Plan.cs', '../../../Professions/Secondary/Overview/Overview.cs', '../../../Professions/Secondary/SecondarySkillRules.cs'], /"(professions\.[a-z0-9.-]+)"/g),
+    },
+];
 const engineSource = readFileSync(new URL('../../Planning/PlanningEngine.cs', import.meta.url), 'utf8');
 const scoreNames = [...engineSource.matchAll(/\bnew\("([\w-]+)", (?:null|entry\.GoldRate|entry\.ProgressRate > 0 \? entry\.ProgressRate : null), /g)].map(([, name]) => name).sort();
 const scoreNotes = [...new Set([...engineSource.matchAll(/"(ReturnUnknown|InsufficientSpread|Ledger pace is behind a gold goal deadline)"/g)].map(([, note]) => note))].sort();
 const positions = template => [...template.matchAll(/\{(\d+)\}/g)].map(([, position]) => position).sort();
 
 for (const locale of ['en', 'nb']) {
-    test(`covers exactly the server keys in ${locale}`, () => {
-        assert.notEqual(serverKeys.length, 0);
-        assert.deepEqual(Object.keys(adviceNoteText.forLocale(locale)).sort(), serverKeys);
-    });
-
     test(`covers the planning score components in ${locale}`, () => {
         assert.notEqual(scoreNames.length, 0);
         assert.notEqual(scoreNotes.length, 0);
@@ -29,21 +34,30 @@ for (const locale of ['en', 'nb']) {
     });
 }
 
-test('value formatters target existing note keys and used positions', () => {
-    const catalog = adviceNoteText.forLocale('en');
-    for (const [key, kinds] of Object.entries(adviceValueKinds)) {
-        assert.ok(Object.hasOwn(catalog, key), key);
-        kinds.forEach((kind, position) => {
-            if (kind) assert.ok(positions(catalog[key]).includes(String(position)), `${key} value ${position}`);
+for (const { name, text, kinds, keys } of catalogs) {
+    for (const locale of ['en', 'nb']) {
+        test(`${name} covers exactly the server keys in ${locale}`, () => {
+            assert.notEqual(keys.length, 0);
+            assert.deepEqual(Object.keys(text.forLocale(locale)).sort(), keys);
         });
     }
-});
 
-test('both languages use the same note values', () => {
-    const en = adviceNoteText.forLocale('en');
-    const nb = adviceNoteText.forLocale('nb');
-    for (const key of serverKeys) assert.deepEqual(positions(nb[key]), positions(en[key]), key);
-});
+    test(`${name} value formatters target existing note keys and used positions`, () => {
+        const catalog = text.forLocale('en');
+        for (const [key, valueKinds] of Object.entries(kinds)) {
+            assert.ok(Object.hasOwn(catalog, key), key);
+            valueKinds.forEach((kind, position) => {
+                if (kind) assert.ok(positions(catalog[key]).includes(String(position)), `${key} value ${position}`);
+            });
+        }
+    });
+
+    test(`${name} uses the same note values in both languages`, () => {
+        const en = text.forLocale('en');
+        const nb = text.forLocale('nb');
+        for (const key of keys) assert.deepEqual(positions(nb[key]), positions(en[key]), key);
+    });
+}
 
 for (const [key, values] of [
     ['advice.unrecognised', []],

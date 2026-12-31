@@ -5,12 +5,31 @@ using ForeverAtlas.Advisor.Providers;
 using ForeverAtlas.Advisor.Providers.Consent;
 using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
+using Grpc.Core;
 using Microsoft.AspNetCore.Http;
 
 namespace ForeverAtlas.Specs.Advisor.Security.for_advisor_gateway;
 
 public class when_using_the_advisor_gateway
 {
+    [Theory]
+    [InlineData("GET", "2")]
+    [InlineData("POST", "")]
+    public async Task should_offer_a_retry_hint_only_on_reads_when_workspace_storage_is_provisioning(string method, string retryAfter)
+    {
+        using var advisor = new an_advisor();
+        advisor.Project(advisor.Own, advisor.Local());
+        var context = new DefaultHttpContext();
+        context.Request.Method = method;
+        var exception = new RpcException(new Status(StatusCode.Unknown,
+            "Exception was thrown by handler. InvalidOperationException: Read-model storage is not available."));
+
+        var result = await advisor.Api.Run(advisor.Own, context, (_, _, _) => Task.FromException<IResult>(exception));
+
+        (((IStatusCodeHttpResult)result).StatusCode, context.Response.Headers.RetryAfter.ToString())
+            .ShouldEqual(((int?)StatusCodes.Status503ServiceUnavailable, retryAfter));
+    }
+
     [Theory]
     [InlineData(false, "http://localhost")]
     [InlineData(true, "https://foreign.example")]

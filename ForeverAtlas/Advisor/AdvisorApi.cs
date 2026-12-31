@@ -14,6 +14,7 @@ using ForeverAtlas.Advisor.Providers.Removal;
 using ForeverAtlas.Advisor.Tools.WorkspaceReads;
 using ForeverAtlas.Diagnostics.Logging;
 using ForeverAtlas.Exporting;
+using ForeverAtlas.Security;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Erasure.Barrier;
 
@@ -59,12 +60,23 @@ internal sealed class AdvisorApi(IReadModels models, ICommandPipeline commands, 
         {
             return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
         }
-        catch (Exception) when (!http.RequestAborted.IsCancellationRequested)
+        catch (Exception error) when (!http.RequestAborted.IsCancellationRequested)
         {
             // Do not include body text, destinations, credentials, request/response data or exception values.
             ReviewedDiagnostic.Log(logger, LogLevel.Warning, "A local advisor operation failed.");
-            return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+            return Unavailable(http, error);
         }
+    }
+
+    static IResult Unavailable(HttpContext http, Exception error)
+    {
+        if (HttpMethods.IsGet(http.Request.Method) && WorkspaceStorageExceptionResponseMapper.MapChronicleFailure(error) is { } response)
+        {
+            foreach (var (header, value) in response.Headers) http.Response.Headers[header] = value;
+            return Results.Json(new { errorCode = response.ErrorCode }, statusCode: (int)response.StatusCode);
+        }
+
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
     }
 
     internal Task<IResult> Status(WorkspaceToolScope scope, AiProviderSettings? settings, HttpContext http)

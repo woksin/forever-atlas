@@ -8,7 +8,7 @@ import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { useAdviceNoteAsWritten } from '../../../Today/Advice/useAdviceNote';
+import { useProfessionNote } from '../../useProfessionNote';
 import { professionsText } from '../../professionsText';
 import { PlanSkillPath, PlanSkillPathParameters, SkillPathPlan } from './Plan';
 import { RecipeBandsForCharacter } from '../../Recipes/Bands/Bands';
@@ -44,7 +44,7 @@ const statusSeverities: Record<string, 'success' | 'warning' | 'error'> = { plan
 const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
     const { planner: text } = useTranslation(professionsText);
     const format = useMessageFormat();
-    const note = useAdviceNoteAsWritten();
+    const note = useProfessionNote();
     const crafts = (value: number) => new Intl.NumberFormat(format.locale, { maximumFractionDigits: 1 }).format(value);
     const whole = (value: number) => new Intl.NumberFormat(format.locale).format(value);
     const statusKey = plan.status in statusSeverities ? plan.status as keyof typeof statusSeverities : 'unavailable';
@@ -57,7 +57,7 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
             {status.severity === 'error'
                 ? <Message severity='error' text={`${status.text} ${reach}`} />
                 : <div role='alert'><Message severity={status.severity === 'warning' ? 'warn' : status.severity} live={false} text={`${status.text} ${reach}`} /></div>}
-            <NoteList title={text.gaps} notes={plan.gaps} severity='warning' />
+            <NoteList title={text.gaps} notes={plan.gaps.map(note)} severity='warning' />
             {plan.segments.length > 0 && (
                 <>
                     <div className='professions-metrics'>
@@ -145,14 +145,14 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
                                         <td><Money copper={candidate.recoveryPerCraftCopper} /></td>
                                         <td><Money copper={candidate.netPerCraftCopper} /></td>
                                         <td><Money copper={candidate.perExpectedPointCopper} /></td>
-                                        <td>{candidate.note || '—'}</td>
+                                        <td>{candidate.note ? note(candidate.note) : '—'}</td>
                                     </tr>
                                 ))}
                             </tbody>
                         </ProfessionsTable>
                 </div>
             )}
-            <NoteList title={text.assumptions} notes={plan.assumptions} />
+            <NoteList title={text.assumptions} notes={plan.assumptions.map(note)} />
         </div>
     );
 };

@@ -1,3 +1,5 @@
+using System.Globalization;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Professions.Matrix;
 
 namespace ForeverAtlas.Professions.Secondary;
@@ -15,7 +17,7 @@ public record SecondarySkillKind(string Key, string Name, string Category);
 /// <summary>
 /// What the rank rule says about one skill. Every null is unknown, never zero.
 /// </summary>
-public record RankStanding(string? Rank, string? NextRank, int? NextRankCap, int? PointsToCap, bool NearCap, string NextStep);
+public record RankStanding(string? Rank, string? NextRank, int? NextRankCap, int? PointsToCap, bool NearCap, EvidenceNote NextStep);
 
 /// <summary>
 /// Recognises Cooking, First Aid, Fishing and class skills among reported profession keys and applies the rank caps.
@@ -70,25 +72,25 @@ public static class SecondarySkillRules
     {
         if (kind.Category != Secondary)
         {
-            return new(null, null, null, null, false, "Unknown. No verified rank or training data for this class skill.");
+            return new(null, null, null, null, false, new("professions.secondary-class-step", "Unknown. No verified rank or training data for this class skill.", []));
         }
 
         if (maxSkill is not { } max)
         {
-            return new(null, null, null, null, false, "Unknown. The current maximum was not reported, so the rank is not known.");
+            return new(null, null, null, null, false, new("professions.secondary-cap-unknown", "Unknown. The current maximum was not reported, so the rank is not known.", []));
         }
 
         var index = Ranks.ToList().FindIndex(rank => rank.Cap == max);
         if (index < 0)
         {
-            return new(null, null, null, null, false, $"Unknown. A maximum of {max} does not match a Classic Era rank cap.");
+            return new(null, null, null, null, false, new("professions.secondary-cap-unmatched", $"Unknown. A maximum of {max} does not match a Classic Era rank cap.", [Number(max)]));
         }
 
         var rank = Ranks[index];
         var points = skill is { } current ? Math.Max(0, max - current) : (int?)null;
         if (index == Ranks.Count - 1)
         {
-            return new(rank.Name, null, null, points, false, "No further rank under the Classic Era rule.");
+            return new(rank.Name, null, null, points, false, new("professions.secondary-last-rank", "No further rank under the Classic Era rule.", []));
         }
 
         var next = Ranks[index + 1];
@@ -97,11 +99,13 @@ public static class SecondarySkillRules
         return new(rank.Name, next.Name, next.Cap, points, near, step);
     }
 
-    static string StepTowards(TrainerRank rank, TrainerRank next, int? points, bool near) => points switch
+    static EvidenceNote StepTowards(TrainerRank rank, TrainerRank next, int? points, bool near) => points switch
     {
-        null => $"Next rank: {next.Name} (cap {next.Cap}). The skill was not reported.",
-        0 => $"At the {rank.Name} cap. Train {next.Name} (cap {next.Cap}) to keep gaining skill.",
-        { } few when near => $"{few} from the {rank.Name} cap. Train {next.Name} (cap {next.Cap}) next.",
-        { } many => $"Next rank: {next.Name} (cap {next.Cap}), {many} points below the current cap."
+        null => new("professions.secondary-skill-unreported", $"Next rank: {next.Name} (cap {next.Cap}). The skill was not reported.", [next.Name, Number(next.Cap)]),
+        0 => new("professions.secondary-at-cap", $"At the {rank.Name} cap. Train {next.Name} (cap {next.Cap}) to keep gaining skill.", [rank.Name, next.Name, Number(next.Cap)]),
+        { } few when near => new("professions.secondary-near-cap", $"{few} from the {rank.Name} cap. Train {next.Name} (cap {next.Cap}) next.", [Number(few), rank.Name, next.Name, Number(next.Cap)]),
+        { } many => new("professions.secondary-next-rank", $"Next rank: {next.Name} (cap {next.Cap}), {many} points below the current cap.", [next.Name, Number(next.Cap), Number(many)])
     };
+
+    static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 }
