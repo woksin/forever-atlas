@@ -95,7 +95,7 @@ export const DealsPanel = withViewModel<DealsPanelViewModel, { workspaceId: Guid
             </>} />
         </QueryState>
         <DealWatchPanel key={`${workspaceId}:${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} />
-        <VendorCapturePanel key={marketKey} workspaceId={workspaceId} marketKey={marketKey} />
+        <VendorCapturePanel folded key={marketKey} workspaceId={workspaceId} marketKey={marketKey} />
         <QueryState {...settings} hasData={settings.hasData}>
             {settings.isSuccess && <DealSettings workspaceId={workspaceId} preferences={preferences} />}
         </QueryState>

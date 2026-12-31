@@ -88,6 +88,22 @@
     cursor: pointer;
 }
 
+/* A flex summary loses its marker, so the open state is drawn here. */
+.sources-card__section > summary::before {
+    content: '▸' / '';
+}
+
+.sources-card__section[open] > summary::before {
+    content: '▾' / '';
+}
+
+.sources-card__body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-block-start: 12px;
+}
+
 .sources-card__facts {
     margin-block: 12px;
     display: flex;

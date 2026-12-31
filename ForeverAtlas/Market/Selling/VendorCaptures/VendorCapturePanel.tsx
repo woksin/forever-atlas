@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState } from 'react';
 import { auctionAssumptionText } from '../Assumptions/auctionAssumptionText';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
@@ -15,6 +16,7 @@ import { isItemIdLabel } from '../../../Inventory/ItemCatalog/Listing/ItemLabel'
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { VendorCapturesForStock, type CapturedStackValue } from './VendorCaptures';
 import { vendorCaptureText } from './vendorCaptureText';
+import { FoldedSection } from '../../FoldedSection';
 import '../Selling.css';
 
 const StackValues = ({ row, now }: { row: CapturedStackValue; now: Date }) => {
@@ -42,7 +44,10 @@ const StackValues = ({ row, now }: { row: CapturedStackValue; now: Date }) => {
 };
 
 /** One comparison for owned stacks. Market Deals still treats its separate auction flip candidates as purchases. */
-export const VendorCapturePanel = ({ workspaceId, itemId, marketKey }: { workspaceId: Guid; itemId?: number; marketKey?: string }) => {
+export const VendorCapturePanel = ({ workspaceId, itemId, marketKey, folded = false }: {
+    workspaceId: Guid; itemId?: number; marketKey?: string; folded?: boolean;
+}) => {
+    const [choice, onChoose] = useState<boolean>();
     const { label: feeAssumption } = useTranslation(auctionAssumptionText);
     const text = useTranslation(vendorCaptureText);
     const format = useMessageFormat();
@@ -53,8 +58,8 @@ export const VendorCapturePanel = ({ workspaceId, itemId, marketKey }: { workspa
     const report = result.isReady && result.hasData ? result.data : undefined;
     const rows = useRowWindow(report?.rows ?? []);
     const now = new Date();
-    return <section className='sell-section'>
-        <h3 className='sell-title'>{text.title}</h3>
+    const failed = !result.isAuthorized || (!result.isSuccess && !result.isPerforming);
+    const content = <>
         <p className='sell-secondary'>{text.notice}</p>
         <span className='sell-caption'>{feeAssumption}</span>
         <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && report?.totalStacks === 0} emptyMessage={text.empty}>
@@ -68,5 +73,8 @@ export const VendorCapturePanel = ({ workspaceId, itemId, marketKey }: { workspa
                 {report.rows.length < report.totalStacks && <span className='sell-caption'>{format.fill(text.limited, { count: report.rows.length })}</span>}
             </>}
         </QueryState>
-    </section>;
+    </>;
+    if (!folded) return <section className='sell-section'><h3 className='sell-title'>{text.title}</h3>{content}</section>;
+    return <FoldedSection level='h3' choice={choice} onChoose={onChoose} sign={failed ? 'problem' : undefined}
+        title={report ? `${text.title} (${format.number(report.totalStacks)})` : text.title}>{content}</FoldedSection>;
 };

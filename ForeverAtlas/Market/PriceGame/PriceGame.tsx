@@ -124,7 +124,7 @@ export const PriceGame = ({ workspaceId, marketKey }: { workspaceId: Guid; marke
                         ? <Button className='price-game__action' onClick={start}>{text.start}</Button>
                         : <>
                             <p role='status' className='price-game__text'>{fillTemplate(text.tooFew, { minimum: minimumItems, days: oldestPriceDays, rounds: roundsPerGame, count: items.length })}</p>
-                            <AtlasLinkButton to='/market?tab=sources' className='price-game__action'>{text.howToImport}</AtlasLinkButton>
+                            <AtlasLinkButton to='/market?tab=sources#source-auctionator-scan' className='price-game__action'>{text.howToImport}</AtlasLinkButton>
                         </>}
                 </QueryState>
             )}

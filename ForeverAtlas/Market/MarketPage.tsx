@@ -183,9 +183,11 @@ export const MarketPage = ({ opportunityId }: { opportunityId?: string } = {}) =
                     <PriceSourceCoverageTable key={`${market?.key}:${workspaceId}`} marketKey={market?.key} workspaceId={workspace?.id} />
                 </section>
                 <section aria-labelledby='source-preference-title'>
-                    <h2 id='source-preference-title' className='market-page__section-title'>{text.sourceOrder}</h2>
-                    {workspace ? <PriceSourceEditor key={workspaceId} workspaceId={workspace.id} />
-                        : <EmptyState reason='noImport' section='market' message={text.selectWorkspaceOrder} />}
+                    {workspace ? <PriceSourceEditor key={workspaceId} workspaceId={workspace.id} title={text.sourceOrder} titleId='source-preference-title' />
+                        : <>
+                            <h2 id='source-preference-title' className='market-page__section-title'>{text.sourceOrder}</h2>
+                            <EmptyState reason='noImport' section='market' message={text.selectWorkspaceOrder} />
+                        </>}
                 </section>
                 <section aria-labelledby='health-title'>
                     <h2 id='health-title' className='market-page__section-title'>{text.sourceHealth}</h2>

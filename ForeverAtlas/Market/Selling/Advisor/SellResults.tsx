@@ -124,7 +124,7 @@ const RowEvidence = ({ row, showValue }: { row: SellAdvice; showValue: boolean }
     </details>;
 };
 
-const firstRows = 10;
+const firstRows = 5;
 
 interface SellResultsProps {
     workspaceId: Guid;

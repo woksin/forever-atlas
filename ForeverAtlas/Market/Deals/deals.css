@@ -128,3 +128,14 @@
 .deals-subrow > td {
     padding-block: 0;
 }
+
+/* In the phone layout rows are flex lines, so the details row takes a full line and is gone while closed. */
+@media (width < 600px) {
+    .native-card-table.native-card-table tbody tr.deals-subrow > td {
+        flex: 1 1 100%;
+    }
+
+    .native-card-table.native-card-table tbody tr.deals-subrow:has(> td:empty) {
+        display: none;
+    }
+}
