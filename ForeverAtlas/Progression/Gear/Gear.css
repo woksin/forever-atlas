@@ -215,3 +215,18 @@
 .gear-field--stat {
     inline-size: 120px;
 }
+
+.gear-fold > summary {
+    cursor: pointer;
+}
+
+.gear-fold[open] > summary {
+    margin-block-end: 8px;
+}
+
+@media (min-width: 600px) {
+    .gear-row--actions {
+        flex-wrap: nowrap;
+        white-space: nowrap;
+    }
+}

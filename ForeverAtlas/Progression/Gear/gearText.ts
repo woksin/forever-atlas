@@ -66,6 +66,7 @@ export const gearText = defineTranslations('en', {
         acquisition: 'Acquisition',
         setGoal: 'Set goal',
         notModeled: 'Not modeled in the score',
+        enterWeights: 'Enter your own weights',
         ofSlot: ' ({percent}% of slot)',
     },
     sets: {
@@ -251,6 +252,7 @@ export const gearText = defineTranslations('en', {
             acquisition: 'Anskaffelse',
             setGoal: 'Sett som mål',
             notModeled: 'Ikke med i poengberegningen',
+            enterWeights: 'Skriv inn egne vekter',
             ofSlot: ' ({percent} % av plassen)',
         },
         sets: {

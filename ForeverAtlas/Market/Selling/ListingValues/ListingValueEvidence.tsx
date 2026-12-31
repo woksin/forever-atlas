@@ -50,7 +50,7 @@ export const ListingValueHeadingCell = ({ sorted, onToggle }: ListingValueHeadin
         <button type='button' className='listing-value__sort' data-sorted={sorted ? 'true' : undefined}
             onClick={onToggle} aria-label={sorted ? text.resetSort : text.sort}>
             {text.title}
-            <span aria-hidden='true' className='listing-value__sort-icon'>↓</span>
+            <span aria-hidden='true' className='listing-value__sort-icon' />
         </button>
     </th>;
 };
