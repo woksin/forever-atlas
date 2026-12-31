@@ -125,7 +125,7 @@ export const MarketScreener = ({ marketKey, workspaceId, watchlist, renderWatch,
             <TablePreferenceControls table={table} headings={[...columns.map(column => column.label), text.screener.confidence, text.screener.source]} />
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 {rows.length === 0 ? <p className='prices-text prices-muted'>{emptyMessage}</p> : (
-                    <NativeCardTable observeRows aria-label={text.screener.tableLabel} regionRef={viewport} regionClassName='market-screener__viewport'>
+                    <NativeCardTable layout='brief' observeRows aria-label={text.screener.tableLabel} regionRef={viewport} regionClassName='market-screener__viewport'>
                             <thead>
                                 <tr>
                                     {columns.filter(column => shows(column.key)).map(column => (

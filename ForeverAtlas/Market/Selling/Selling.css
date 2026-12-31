@@ -159,7 +159,7 @@
 
 /* Cards hide the header row, which would take the value sort with it. Keep only that control on screen. */
 @media (width < 600px) {
-    .native-card-table.sell-advice-table[data-layout='cards'] thead:has(.listing-value__sort) {
+    .native-card-table.sell-advice-table[data-layout='brief'] thead:has(.listing-value__sort) {
         position: static;
         display: block;
         width: auto;

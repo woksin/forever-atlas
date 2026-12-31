@@ -81,7 +81,7 @@ const HoldingsTable = ({ rows, scope, names, selectedItemId, onSelect, table }: 
     const { text, format, qty, locationLabel, listingLabel, bindingLabel, transferableLabel } = useInventoryLabels();
     const viewport = useRef<HTMLDivElement>(null);
     return (
-        <NativeCardTable observeRows aria-label={text.holdings.aria} regionRef={viewport} regionClassName='inventory-table-region inventory-table-viewport'>
+        <NativeCardTable layout='brief' observeRows aria-label={text.holdings.aria} regionRef={viewport} regionClassName='inventory-table-region inventory-table-viewport'>
             <thead>
                 <tr>
                     {table.definition.columnIds.map((id, index) => table.isVisible(id) && (
@@ -117,7 +117,7 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect, table }: { total
     const atLeast = (total: Total, value: number) => total.isLowerBound ? format.fill(text.totals.atLeast, { value: qty(value) }) : qty(value);
     return (
     <>
-        <NativeCardTable regionClassName='inventory-table-region' aria-label={text.totals.aria}>
+        <NativeCardTable layout='brief' regionClassName='inventory-table-region' aria-label={text.totals.aria}>
             <thead>
                 <tr>
                     {table.definition.columnIds.map((id, index) => table.isVisible(id) && (
@@ -152,7 +152,7 @@ const TotalsTable = ({ totals, names, selectedItemId, onSelect, table }: { total
 const SourcesTable = ({ locations }: { locations: Location[] }) => {
     const { text, format, locationLabel } = useInventoryLabels();
     return (
-        <NativeCardTable regionClassName='inventory-table-region' aria-label={text.sources.aria}>
+        <NativeCardTable layout='brief' regionClassName='inventory-table-region' aria-label={text.sources.aria}>
             <thead>
                 <tr>
                     {text.sources.headings.map(heading => <th scope='col' key={heading}>{heading}</th>)}
@@ -179,7 +179,7 @@ const SourcesTable = ({ locations }: { locations: Location[] }) => {
 const CurrenciesTable = ({ currencies }: { currencies: Currency[] }) => {
     const { text, format, qty } = useInventoryLabels();
     return (
-        <NativeCardTable regionClassName='inventory-table-region' aria-label={text.currencies.aria}>
+        <NativeCardTable layout='brief' regionClassName='inventory-table-region' aria-label={text.currencies.aria}>
             <thead>
                 <tr>
                     {text.currencies.headings.map(heading => <th scope='col' key={heading}>{heading}</th>)}

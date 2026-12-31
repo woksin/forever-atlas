@@ -153,14 +153,14 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                         <Surface as='section' className='ledger-panel' aria-labelledby='ledger-characters-title'>
                             <h2 id='ledger-characters-title' className='ledger-heading'>{text.perCharacter}</h2>
                             {shownTotals.length === 0 ? <p className='ledger-text ledger-text--secondary'>{text.noCashFlows}</p> : (
-                                <NativeCardTable aria-label={text.totalsAria}>
+                                <NativeCardTable layout='brief' aria-label={text.totalsAria}>
                                     <thead>
                                         <tr>{text.totalsHeadings.map(h => <th scope='col' key={h}>{h}</th>)}</tr>
                                     </thead>
                                     <tbody>
                                         {shownTotals.map(totals => (
                                             <tr key={totals.characterId?.toString() ?? 'account'}>
-                                                <td>{characters.nameOf(totals.characterId)}</td>
+                                                <td className='native-card-table__title'>{characters.nameOf(totals.characterId)}</td>
                                                 <td className='ledger-table__gold'>{signed(totals.incomeCopper)}</td>
                                                 <td className='ledger-table__gold'>{signed(totals.expenseCopper)}</td>
                                                 <td className='ledger-table__gold'>{signed(totals.netCopper, true)}</td>
@@ -190,7 +190,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                             <LedgerDownloadHeading workspaceId={workspaceId} characterId={filter.characterId} ruleset={ruleset} />
                             <TablePreferenceControls table={table} headings={text.flowHeadings} />
                             {current && lines.length === 0 ? <p className='ledger-text ledger-text--secondary'>{text.nothingRecorded}</p> : (
-                                <NativeCardTable observeRows density='compact' aria-label={text.realizedFlows}
+                                <NativeCardTable layout='brief' observeRows density='compact' aria-label={text.realizedFlows}
                                     regionRef={viewport} regionClassName='ledger-flows-viewport' regionBusy={!current}>
                                         <thead>
                                             <tr>{table.definition.columnIds.map((id, index) => table.isVisible(id) && (
@@ -208,7 +208,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                                                             {format.fill(record.aliasOrigin, { name: line.aliasOrigin })}
                                                         </div>}
                                                     </td>}
-                                                    {table.isVisible('category') && <td>{categoryLabels[line.category]}</td>}
+                                                    {table.isVisible('category') && <td className='native-card-table__title'>{categoryLabels[line.category]}</td>}
                                                     {table.isVisible('description') && <td>{line.description ?? ''}</td>}
                                                     <td>
                                                         {originLabels[line.origin]}

@@ -8,6 +8,7 @@ import { Dialog } from '@cratis/components/Dialogs';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useContext, useEffect, useId } from 'react';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
+import { RowWindowFooter, useRowWindow } from '../../../Design/RowWindow';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { hasDirectLoopbackSession } from '../../../Security/localSession';
 import { WorkspaceImport } from '../../../Workspaces/Workspace/Import/WorkspaceImport';
@@ -18,6 +19,9 @@ import './LocalBackupsCard.css';
 
 const root = '/api/storage/workspace-backups';
 const options = { headers: { 'X-Forever-Atlas-Request': '1' }, cache: 'no-store', redirect: 'error' } as const;
+
+// Every workspace keeps its own points, so the list grows with the number of workspaces.
+const pointsPerPage = 10;
 
 const getRestoreFile = async (point: BackupPoint): Promise<Blob> => {
     const response = await fetch(`${root}/${point.workspace}/${point.id}/download`, options);
@@ -32,15 +36,16 @@ const RestorePointTable = ({ points, names, restore }: {
     const format = useMessageFormat();
     const number = new Intl.NumberFormat(format.locale);
     const local = hasDirectLoopbackSession();
+    const rows = useRowWindow(points, pointsPerPage);
     return points.length === 0 ? <p role='status' className='local-backups__text'>{text.empty}</p> : <>
         {!local && <p className='local-backups__note'>{text.restoreLocal}</p>}
-        <NativeCardTable density='compact' aria-label={text.points}>
+        <NativeCardTable layout='brief' observeRows density='compact' aria-label={text.points}>
             <thead><tr>
                 <th scope='col'>{text.time}</th><th scope='col'>{text.workspace}</th>
                 <th scope='col' className='local-backups__number'>{text.size}</th><th scope='col'>{text.status}</th>
             </tr></thead>
-            <tbody>{points.map(point => <tr key={point.id.toString()}>
-                <td>{format.instant(point.time)}</td>
+            <tbody>{rows.shown.map(point => <tr key={point.id.toString()}>
+                <td className='native-card-table__title'>{format.instant(point.time)}</td>
                 <td className='local-backups__workspace'>{names.get(point.workspace.toString()) ?? point.workspace.toString()}</td>
                 <td className='local-backups__number'>{point.bytes == null ? '—' : number.format(point.bytes)}</td>
                 <td>
@@ -49,6 +54,7 @@ const RestorePointTable = ({ points, names, restore }: {
                 </td>
             </tr>)}</tbody>
         </NativeCardTable>
+        <RowWindowFooter rows={rows} />
     </>;
 };
 

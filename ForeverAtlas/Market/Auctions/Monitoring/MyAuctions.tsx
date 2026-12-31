@@ -37,7 +37,7 @@ export const MyAuctions = ({ workspaceId, names }: { workspaceId: Guid; names: I
             />
             {saveFailed && <p className='auctions-text' role='status'>{text.page.saveFailed}</p>}
             <QueryState {...result} hasData={result.hasData} isEmpty={!rows.length} emptyMessage={text.page.empty}>
-                <NativeCardTable aria-label={text.page.tableLabel} regionClassName='auctions-table-region'>
+                <NativeCardTable layout='brief' aria-label={text.page.tableLabel} regionClassName='auctions-table-region'>
                     <thead>
                         <tr>
                             <th scope='col'>{text.page.headings.listing}</th>

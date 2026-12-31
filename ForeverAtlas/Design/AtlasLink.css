@@ -23,6 +23,11 @@
     text-decoration: none;
 }
 
+/* A borderless link button has only its colour to say that it can be pressed. */
+.atlas-link-button[data-variant='ghost']:not([data-tone]) {
+    color: var(--cratis-primary-color, LinkText);
+}
+
 .atlas-link-button:hover {
     text-decoration: none;
 }

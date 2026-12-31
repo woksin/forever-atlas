@@ -108,7 +108,7 @@ const FlowMap = ({ bands, labelOf, statementId, open }: FlowMapProps) => {
         </div>
     );
     const table = (
-        <NativeCardTable aria-label={text.title} density='compact'>
+        <NativeCardTable layout='brief' aria-label={text.title} density='compact'>
             <thead><tr>{[text.from, text.to, text.amount, text.lines].map(label => <th key={label} scope='col'>{label}</th>)}</tr></thead>
             <tbody>{bands.map(edge => <tr key={edge.key}>
                 <th scope='row'>{labelOf(edge.from)}</th>
@@ -134,12 +134,12 @@ const StatementRows = ({ rows, title, characters }: { rows: readonly LedgerLine[
     const { categoryLabels, originLabels, statusLabels } = useLedgerLabels();
     const { locale } = useMessageFormat();
     return (
-        <NativeCardTable aria-label={title} density='compact'>
+        <NativeCardTable layout='brief' aria-label={title} density='compact'>
             <thead><tr>{page.flowHeadings.slice(0, 6).map(label => <th key={label} scope='col'>{label}</th>)}</tr></thead>
             <tbody>{rows.map(line => <tr key={line.key}>
                 <td>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, locale) : formatInstant(line.at, evidence.unknown, locale)}</td>
                 <td>{line.characterId ? characters.nameOf(line.characterId) : text.account}</td>
-                <td>{categoryLabels[line.category]}</td>
+                <td className='native-card-table__title'>{categoryLabels[line.category]}</td>
                 <td>{line.description}</td>
                 <td>{originLabels[line.origin]}{line.status === LedgerLineStatus.internalTransfer && <div>{statusLabels[line.status]}</div>}</td>
                 <td className='ledger-table__gold'>{formatSignedCopper(line.signedCopper, true, locale)}</td>

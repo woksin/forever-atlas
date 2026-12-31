@@ -284,7 +284,7 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                         </div>
                     }>
                         <RunError error={error} />
-                        <NativeCardTable aria-label={tab.tableLabel}>
+                        <NativeCardTable layout='brief' aria-label={tab.tableLabel}>
                             <thead>
                                 <tr>{[tab.columns.slot, tab.columns.item, tab.columns.stats, ...(scored ? [tab.columns.score, tab.columns.change] : []), tab.columns.assessment, tab.columns.sources, ''].map((h, i) => <th key={i} scope='col'>{h}</th>)}</tr>
                             </thead>
@@ -310,7 +310,7 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                                     ...slot.candidates.map(candidate => (
                                         <tr key={`slot-${slot.slot}-${candidate.item}`}>
                                             <td />
-                                            <td>
+                                            <td className='native-card-table__title'>
                                                 {candidate.name}
                                                 {candidate.isGoal && <span className='gear-tag'><Tag severity='info' value={tab.goal} /></span>}
                                                 {candidate.heldByCharacter && <span className='gear-tag'><Tag severity='success' value={tab.heldChip} /></span>}
