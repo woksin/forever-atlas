@@ -52,8 +52,10 @@ export class GearTargetFormViewModel {
         this.input = text;
     }
 
+    /** Takes an option key, or the text the combo box commits when the field loses focus; only an id counts as a pick. */
     pick(key: string | null) {
-        this.picked = key === null ? undefined : Number(key);
+        const text = key?.trim() ?? '';
+        this.picked = /^\d+$/.test(text) ? Number(text) : undefined;
         if (key === null) this.input = '';
     }
 

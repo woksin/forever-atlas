@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
 ![Next raid: one line each for raid night, supplies, loot profiles and splits, with invented data](../screenshots/next-raid.png)
 
@@ -208,6 +208,19 @@ Lock the names before the word is said. Someone who knows the word first could a
 ![Fair draw: an order of invented names with a code everyone can compare](../screenshots/fair-draw.png)
 
 **Copy the result** gives the word, the names code and the order as text. Atlas saves and sends nothing, and does not record an award. If the draw settled who gets an item, record it under **Loot rules** yourself.
+
+## Decide whether to keep or pass (`/groups/keep-or-pass`)
+
+You won an item that is number one on your list, and someone else could use it more right now. This page helps you answer. It works in the demo workspace too.
+
+1. Type the item, what you use now and its place on your list. **Keep or pass?** beside a target on the gear target board fills in what Atlas knows.
+2. Type your own guess at the drop chance, how many runs you do in a week, and how many others will want the item next time. Atlas does not know the real drop chance.
+3. Read how many of 100 players in your place would have won another one after 4, 8 and 12 weeks.
+4. Copy the message for keeping or the one for passing, and paste it in your chat.
+
+The numbers assume the same drop chance every run, and that everyone who wants the item has the same chance at it. The page does not say what you should do. Atlas saves and sends nothing. If you pass and your group keeps its log in Atlas, [note who stepped aside](#note-who-stepped-aside) so it is remembered.
+
+![Keep or pass: the chance of winning another one after 4, 8 and 12 weeks, and a message for either answer](../screenshots/keep-or-pass.png)
 
 ## Raid night bingo (`/groups/bingo`)
 

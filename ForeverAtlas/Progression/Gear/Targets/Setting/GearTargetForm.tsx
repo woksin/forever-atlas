@@ -53,7 +53,7 @@ const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, name
             </div>
             <div className='labeled-field'>
                 <label htmlFor={itemFieldId}>{text.item}</label>
-                <ComboBox id={itemFieldId} filter='none' options={options} disabled={saving.busy}
+                <ComboBox id={itemFieldId} filter='none' allowFreeText options={options} disabled={saving.busy}
                     value={viewModel.picked === undefined ? null : String(viewModel.picked)} inputValue={input}
                     onInputChange={type} onChange={key => viewModel.pick(key)}
                     aria-describedby={itemHelpId} />

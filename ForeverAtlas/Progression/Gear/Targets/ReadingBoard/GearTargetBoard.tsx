@@ -8,8 +8,10 @@ import { Button, Surface } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { LootHistoryLink } from '../../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
 import { LootAddonHistoryForCharacter } from '../../../../Accounts/Import/LootAddons/Reading/Reading';
+import { AtlasLink } from '../../../../Design/AtlasLink';
 import { QueryState } from '../../../../Design/QueryState';
 import { formatCopper, formatRelative } from '../../../../Design/format';
+import { keepOrPassPath } from '../../../../Groups/KeepOrPass/keepOrPass';
 import { ItemNames, useItemNames } from '../../../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { ClearGearTarget } from '../Clearing/Clearing';
@@ -94,6 +96,8 @@ const GearTargetEntry = ({ target, names, onClear, busy, received, slotTotal, ra
             <GearTargetDetails target={target} />
             <Tag value={state} severity='secondary' />
             {received && <LootHistoryLink workspaceId={target.workspaceId} characterId={target.characterId} />}
+            <AtlasLink to={keepOrPassPath({ itemId: target.itemId, rank: target.rank ?? undefined, wearingId: target.equippedItemId ?? undefined })}
+                aria-label={fill(text.keepOrPassItem, { item })}>{text.keepOrPass}</AtlasLink>
             <Button size='small' disabled={busy} onClick={onClear} aria-label={fill(text.clearItem, { slot, item })}>{text.clear}</Button>
         </div>
         <p className='gear-text'>{equipment}</p>

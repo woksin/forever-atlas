@@ -33,3 +33,15 @@ test('a refused save keeps the draft and reports the server message', async () =
     assert.deepEqual(form.saving.errors, ['Slot is taken.']);
     assert.equal(form.picked, 7);
 });
+
+test('text committed on leaving the field picks a typed id and keeps an unfinished name', () => {
+    const commit = text => {
+        const form = new GearTargetFormViewModel();
+        form.type(text, label);
+        form.pick(text);
+        return [form.input, form.itemId, form.canSave];
+    };
+
+    assert.deepEqual(commit('9408'), ['9408', 9408, true]);
+    assert.deepEqual(commit('Thunder'), ['Thunder', 0, false]);
+});
