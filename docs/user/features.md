@@ -135,12 +135,14 @@ Optional and off by default. Details and consent rules are in [Privacy](privacy.
 
 ## Settings (`/settings`)
 
+Each setting is a closed section under a heading: Getting started, Imports, Your data, Appearance and alerts, Addons, versions and help, and Connections. Open one by its title, or type in **Find a setting**; a search result or a link from another page opens the section it points to.
+
 | Area | Purpose |
 | --- | --- |
 | Demo workspace, imports | Load demo data; import SavedVariables and third-party addon files with a preview first; source history; unknown character mappings |
 | Setup, Coverage (`/settings/coverage`) | A checklist and a characters-by-sections coverage matrix |
 | Display (`/settings#display`) | English, Norsk bokmål or System to follow your browser. Some text is still English. |
-| Theme (`/settings#theme`) | Choose the app’s appearance. |
+| Theme (`/settings#theme`, inside Display) | Choose the app’s appearance. |
 | Accessibility (`/settings/accessibility`) | Reduced motion, contrast, text scale 100-200%, time format |
 | Browser notifications | Per browser and workspace, opt-in |
 | Players met | Off by default; separate workspace opt-in with 30-day history and deletion controls. Details in [Privacy](privacy.md#players-met) |

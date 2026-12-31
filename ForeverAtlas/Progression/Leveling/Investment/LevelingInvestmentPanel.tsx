@@ -10,7 +10,7 @@ import { formatCopper, formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { Panel } from '../../progressionShared';
+import { FoldedPanel } from '../../../Design/Planning';
 import { TrainingBudgetLine } from '../../Training/Assistant/TrainingAssistantPanel';
 import { LevelingInvestmentForCharacter, type InvestmentOption } from './Investment';
 import { investmentText } from './investmentText';
@@ -64,7 +64,7 @@ export const LevelingInvestmentPanel = ({ workspaceId, characterId }: { workspac
     const [result] = LevelingInvestmentForCharacter.use({ workspaceId, characterId, horizonDays });
     const [data] = result.data;
     const rate = (value?: number | null) => value == null ? text.unknown : `${value < 0 ? '−' : ''}${formatCopper(Math.abs(value), locale)}`;
-    return <Panel title={text.title}>
+    return <FoldedPanel title={text.title}>
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data} emptyMessage={text.none}>
             {data && <div className='progression-stack'>
                 {data.isDemo && <div><Tag severity='secondary' value={text.demo} /></div>}
@@ -81,5 +81,5 @@ export const LevelingInvestmentPanel = ({ workspaceId, characterId }: { workspac
                 <InvestmentRows options={data.options} />
             </div>}
         </QueryState>
-    </Panel>;
+    </FoldedPanel>;
 };

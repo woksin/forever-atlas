@@ -94,14 +94,18 @@ export const ProgressionPage = () => {
             {selected && tab.key === 'upgrades' && <UpgradeAdvisorTab workspaceId={selected.id} characterId={character?.id} />}
             {selected && tab.key === 'leveling' && (
                 <>
+                    {character && (
+                        <>
+                            <LevelingTab key={character.id.toString()} characterId={character.id} />
+                            <LevelingEtaPanel key={`eta-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} showHistory />
+                        </>
+                    )}
                     <RestedXpPanel key={`rested-xp-${selected.id}`} workspaceId={selected.id} />
                     <LevelingQueuePanel key={selected.id.toString()} workspaceId={selected.id} roster={characters}
                         renderTargetEditor={props => <LevelingTargetEditor workspaceId={selected.id} {...props} />} />
                     {!selected.isDemo && <QuestRewardPanel key={`rewards-${selected.id}`} workspaceId={selected.id} />}
                     {character && (
                         <>
-                            <LevelingEtaPanel key={character.id.toString()} workspaceId={selected.id} characterId={character.id} showHistory />
-                            <LevelingTab key={character.id.toString()} characterId={character.id} />
                             <LevelingInvestmentPanel key={`investment-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />
                             <PlayedTimePanel workspaceId={selected.id} characterId={character.id} />
                         </>

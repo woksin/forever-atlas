@@ -32,6 +32,15 @@ test('a section that appears later is scrolled to and focused', context => {
     assert.deepEqual([page.scrolls, page.focuses], [1, 1]);
 });
 
+test('a closed section, and the closed section around it, are opened', context => {
+    given(context);
+    const around = { tagName: 'DETAILS', open: false, parentElement: null };
+    const target = { tagName: 'DETAILS', open: false, parentElement: around, tabIndex: 0, scrollIntoView: () => { } };
+    document.getElementById = () => target;
+    followAnchor('target');
+    assert.deepEqual([target.open, around.open], [true, true]);
+});
+
 for (const [reason, end] of [
     ['the user scrolls', () => window.dispatchEvent(new Event('wheel'))],
     ['the page has settled', context => context.mock.timers.tick(10_000)],

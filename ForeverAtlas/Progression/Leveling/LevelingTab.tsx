@@ -21,6 +21,7 @@ import { formatRelative } from '../../Design/format';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
+import { FoldedPanel } from '../../Design/Planning';
 import { CatalogNotice, DemoChip, Notes, Panel, RunError, copperOrUnknown, label, useProgressionLabels, useRunner } from '../progressionShared';
 import { CommandRunViewModel } from '../CommandRunViewModel';
 import { progressionText } from '../progressionText';
@@ -115,15 +116,13 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
                 <div className='leveling-tab__stack'>
                     <CatalogNotice catalog={data.catalog} />
                     <Notes title={text.blocking} items={data.blocking} severity='warning' />
-                    <Panel title={text.preferencesTitle} action={<DemoChip isDemo={data.isDemo} />}>
-                        <PreferencesForm key={`${data.preferences.style}-${data.preferences.horizon}-${data.preferences.avoidPvp}-${data.preferences.solo}`} characterId={characterId} route={data} onChanged={refresh} />
-                    </Panel>
                     <Panel title={text.nextSteps} action={
                         <div className='leveling-tab__row'>
                             <span className='progression-text progression-text--small progression-muted'>
                                 {fillTemplate(text.questsObserved, { level: data.level != null ? fillTemplate(text.level, { level: data.level }) : text.levelUnknown, when: data.questsObservedAt ? formatRelative(data.questsObservedAt, undefined, locale) : text.never })}
                             </span>
                             <CompletenessChip completeness={data.questCompleteness} />
+                            <DemoChip isDemo={data.isDemo} />
                         </div>
                     }>
                         <span className='progression-caption'>
@@ -170,6 +169,9 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
                             })}
                         </span>
                     </Panel>
+                    <FoldedPanel title={text.preferencesTitle}>
+                        <PreferencesForm key={`${data.preferences.style}-${data.preferences.horizon}-${data.preferences.avoidPvp}-${data.preferences.solo}`} characterId={characterId} route={data} onChanged={refresh} />
+                    </FoldedPanel>
                     <Notes title={text.notModeled} items={data.notModeled} />
                 </div>
             )}

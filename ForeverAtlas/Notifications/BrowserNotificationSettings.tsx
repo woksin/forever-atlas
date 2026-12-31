@@ -23,7 +23,7 @@ const DemoNotificationSettings = ({ workspaceId }: { workspaceId: Guid }) => {
     const [result] = NotificationDeliveryForWorkspace.use({ workspaceId });
     const policy = result.data.find(row => row.id.toString() === workspaceId.toString());
     return (
-        <Surface as='section' id='browser-notifications' tabIndex={-1} aria-label={text.title} className='browser-notification-settings browser-notification-settings--demo'>
+        <Surface className='browser-notification-settings browser-notification-settings--demo'>
             <p className='browser-notification-settings__secondary'>{text.demoOnly}</p>
             <p className='browser-notification-settings__secondary'>{text.demoPolicy}</p>
             <QueryState {...result} hasData={result.hasData}>
@@ -58,13 +58,12 @@ export const BrowserNotificationSettings = () => {
     const notifications = useContext(BrowserNotificationContext);
     if (selected?.isDemo) return <DemoNotificationSettings key={selected.id.toString()} workspaceId={selected.id} />;
     if (!notifications) return (
-        <p id='browser-notifications' tabIndex={-1} className='browser-notification-settings__secondary'>{text.demoOnly}</p>
+        <p className='browser-notification-settings__secondary'>{text.demoOnly}</p>
     );
 
     const { enabled, permission, enable, disable, setCategory } = notifications;
     return (
-        <Surface as='section' id='browser-notifications' tabIndex={-1} aria-labelledby='browser-notifications-title' className='browser-notification-settings'>
-            <h2 id='browser-notifications-title' className='browser-notification-settings__title'>{text.title}</h2>
+        <Surface className='browser-notification-settings'>
             <p className='browser-notification-settings__secondary'>{text.offByDefault}</p>
             <p className='browser-notification-settings__secondary'>{text.agenda}</p>
             <div className='browser-notification-settings__categories'>

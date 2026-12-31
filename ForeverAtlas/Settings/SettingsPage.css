@@ -15,24 +15,45 @@
     line-height: 1.167;
 }
 
+.settings-group__title {
+    margin: 0 0 8px;
+    font-size: 1.286em;
+    font-weight: var(--cratis-type-weight-semibold, 600);
+    line-height: 1.2;
+}
+
 .settings-section {
+    margin: 0;
+    border-block-end: 1px solid var(--cratis-surface-border, CanvasText);
+}
+
+.settings-section__summary {
+    padding-block: 12px;
+    cursor: pointer;
+}
+
+.settings-section__body {
     display: flex;
     flex-direction: column;
     gap: 12px;
+    padding-block: 4px 24px;
+}
+
+/* Lines the link up with the titles that follow a disclosure triangle. */
+.settings-section--link {
+    padding: 12px 0 12px 1em;
 }
 
 /* Keeps the text fields and buttons a section renders directly full width on narrow screens. */
-.settings-section > .MuiTextField-root,
-.settings-section > .MuiButton-root {
+.settings-section__body > .MuiTextField-root,
+.settings-section__body > .MuiButton-root {
     width: 100%;
 }
 
 .settings-section__title {
-    margin: 0;
-    font-size: 1.285em;
-    font-weight: 300;
-    letter-spacing: -0.00833em;
-    line-height: 1.2;
+    display: inline;
+    font-size: 1em;
+    font-weight: var(--cratis-type-weight-medium, 500);
 }
 
 .settings-page__text {
@@ -51,8 +72,8 @@
 }
 
 @media (min-width: 600px) {
-    .settings-section > .MuiTextField-root,
-    .settings-section > .MuiButton-root {
+    .settings-section__body > .MuiTextField-root,
+    .settings-section__body > .MuiButton-root {
         width: auto;
     }
 }

@@ -9,7 +9,8 @@ import { formatRange } from '../../../Design/evidence';
 import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { DemoChip, Panel, formatInstant } from '../../progressionShared';
+import { FoldedPanel } from '../../../Design/Planning';
+import { DemoChip, formatInstant } from '../../progressionShared';
 import { formatPlayed } from '../formatPlayed';
 import { LevelingText, levelingText } from '../levelingText';
 import { CharacterPlayedTimeRow, LevelTimelineEntry, PlayedTimeInWorkspace } from './PlayedTime';
@@ -90,7 +91,7 @@ export const PlayedTimePanel = ({ workspaceId, characterId }: { workspaceId: Gui
     const selected = rows.find(row => row.id.toString() === characterId?.toString());
 
     return (
-        <Panel title={text.title}>
+        <FoldedPanel title={text.title}>
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={rows.length === 0} emptyMessage={text.noCharacters}>
                 <p className='progression-text progression-text--small progression-muted'>
@@ -159,6 +160,6 @@ export const PlayedTimePanel = ({ workspaceId, characterId }: { workspaceId: Gui
                 </span>
                 {selected && <Timeline row={selected} />}
             </QueryState>
-        </Panel>
+        </FoldedPanel>
     );
 };
