@@ -43,8 +43,8 @@ public class when_loading_the_demo : Specification
 
     [Fact]
     public void should_record_three_labelled_demo_characters() => _scenario.AppendedEvents.Select(entry => entry.Event.Content)
-        .OfType<CharacterObserved>().Where(fact => fact.IsDemo).Select(fact => fact.Name.Value).ToArray()
-        .ShouldEqual(new[] { "Demo Aster", "Demo Ember", "Demo Quill" });
+        .OfType<CharacterObserved>().Select(fact => (fact.Name.Value, fact.IsDemo)).ToArray()
+        .ShouldEqual(new[] { ("Demo Aster", true), ("Demo Ember", true), ("Demo Quill", true) });
 
     [Fact]
     public void should_record_one_unknown_bank() => _scenario.AppendedEvents.Select(entry => entry.Event.Content)
