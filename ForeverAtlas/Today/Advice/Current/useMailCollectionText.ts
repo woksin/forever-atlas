@@ -21,18 +21,15 @@ export const useMailCollectionText = () => {
                 why: format.fill(text.why, { count: details.itemCount, gold: formatCopper(details.moneyCopper, format.locale) }),
                 goldUnknownReason: text.goldReason,
                 riskReason: text.riskReason,
-                // Keep any manual time override that was appended after the fixed assumption.
-                assumptions: [text.timeAssumption, ...activity.assumptions.slice(1)],
             };
         },
-        evidence: (details: NonNullable<Activity['mailCollection']>, evaluatedAt: Date | undefined) => {
-            const { latestSentAt, lastInboxObservedAt } = details;
-            return [
-                format.fill(text.sentAt, { when: format.instant(latestSentAt) }),
-                lastInboxObservedAt ? format.fill(text.inboxAt, {
-                    when: format.instant(lastInboxObservedAt), age: formatRelative(lastInboxObservedAt, evaluatedAt, format.locale),
-                }) : text.inboxUnknown,
-            ];
+        evidence: (details: NonNullable<Activity['mailCollection']>, evaluatedAt: Date | undefined, key: string) => {
+            if (key === 'advice.mail-latest-send') return format.fill(text.sentAt, { when: format.instant(details.latestSentAt) });
+            if (key === 'advice.mail-unobserved-inbox') return text.inboxUnknown;
+            if (key === 'advice.mail-observed-inbox' && details.lastInboxObservedAt) return format.fill(text.inboxAt, {
+                when: format.instant(details.lastInboxObservedAt), age: formatRelative(details.lastInboxObservedAt, evaluatedAt, format.locale),
+            });
+            return undefined;
         },
     };
 };

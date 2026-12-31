@@ -238,9 +238,10 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
 
 const useVerifyFirstNotes = (notes: Plan['verifyFirst'], activities: Activity[]) => {
     const cap = useInstanceCapText();
+    const translate = useAdviceNote();
     const capNotes = new Set(activities.filter(activity => activity.kind === 'instance-cap').flatMap(activity =>
-        activity.prerequisites.map(row => row.resolution ?? row.label)));
-    return notes.map(note => capNotes.has(note) ? cap.text.verify : note);
+        activity.prerequisites.map(row => (row.resolution ?? row.label).text)));
+    return notes.map(note => note.key === 'advice.instance-verify-entry' && capNotes.has(note.text) ? cap.text.verify : translate(note));
 };
 
 /** The steps chosen for the time budget, with a fallback per step and what has to be verified first. */
@@ -400,19 +401,27 @@ const ActivityPrerequisites = ({ activity }: { activity: Activity }) => {
     const { drawer: text } = useTranslation(todayText);
     const cap = useInstanceCapText();
     const format = useMessageFormat();
-    if (activity.kind === 'instance-cap') return <p className='activity-views__text'>{cap.text.verify}</p>;
-    return activity.prerequisites.length > 0 && (
+    const note = useAdviceNote();
+    const instanceCheck = activity.kind === 'instance-cap';
+    const prerequisites = instanceCheck ? activity.prerequisites.filter(row =>
+        row.label.key !== 'advice.instance-entry-required' || row.resolution?.key !== 'advice.instance-verify-entry') : activity.prerequisites;
+    return (
         <>
-            <hr className='activity-views__rule' />
-            <h6 className='activity-views__heading'>{text.prerequisites}</h6>
-            {activity.prerequisites.map(prerequisite => (
-                <div key={prerequisite.label}>
-                    <p className='activity-views__text'>
-                        {format.fill(text.prerequisite, { state: prerequisite.state === 'satisfied' ? text.met : prerequisite.state === 'unknown' ? text.unknown : text.notMet, label: prerequisite.label })}
-                    </p>
-                    {prerequisite.resolution && <span className='activity-views__caption'>{prerequisite.resolution}</span>}
-                </div>
-            ))}
+            {instanceCheck && <p className='activity-views__text'>{cap.text.verify}</p>}
+            {prerequisites.length > 0 && (
+                <>
+                    <hr className='activity-views__rule' />
+                    <h6 className='activity-views__heading'>{text.prerequisites}</h6>
+                    {prerequisites.map(prerequisite => (
+                        <div key={prerequisite.label.text}>
+                            <p className='activity-views__text'>
+                                {format.fill(text.prerequisite, { state: prerequisite.state === 'satisfied' ? text.met : prerequisite.state === 'unknown' ? text.unknown : text.notMet, label: note(prerequisite.label) })}
+                            </p>
+                            {prerequisite.resolution && <span className='activity-views__caption'>{note(prerequisite.resolution)}</span>}
+                        </div>
+                    ))}
+                </>
+            )}
         </>
     );
 };
@@ -421,37 +430,48 @@ const ActivityLogEvidence = ({ activity, evaluatedAt }: { activity: Activity; ev
     const { drawer: text } = useTranslation(todayText);
     const mail = useMailCollectionText();
     const format = useMessageFormat();
+    const note = useAdviceNote();
     if (activity.kind === 'instance-cap') return <InstanceCapLogEvidence activity={activity} />;
-    if (activity.mailCollection) return mail.evidence(activity.mailCollection, evaluatedAt).map(line => <p key={line} className='activity-views__text'>{line}</p>);
-    return activity.evidence.map(evidence => (
-        <div key={`${evidence.source}-${evidence.detail}`}>
-            <p className='activity-views__text'>
-                {format.fill(text.source, { source: evidence.source, type: evidence.factType })}{evidence.isFixture ? text.fixtureFlag : ''}{evidence.isStale ? text.staleFlag : ''}
-            </p>
-            <span className='activity-views__caption'>
-                {evidence.observedAt
-                    ? format.fill(text.observed, { detail: evidence.detail, time: format.dateTime(evidence.observedAt), relative: formatRelative(evidence.observedAt, undefined, format.locale) })
-                    : format.fill(text.noObservationTime, { detail: evidence.detail })}
-            </span>
-            {evidence.link && (
-                <div className='activity-views__caption'>
-                    <a className='activity-views__link' href={evidence.link} target='_blank' rel='noopener noreferrer'>{text.sourceLink}</a>
-                </div>
-            )}
-        </div>
-    ));
+    const mailCollection = activity.mailCollection;
+    return activity.evidence.map(evidence => {
+        const mailLine = mailCollection && mail.evidence(mailCollection, evaluatedAt, evidence.detail.key);
+        const key = `${evidence.source}-${evidence.detail.text}`;
+        if (mailLine) return <p key={key} className='activity-views__text'>{mailLine}</p>;
+        const detail = note(evidence.detail);
+        return (
+            <div key={key}>
+                <p className='activity-views__text'>
+                    {format.fill(text.source, { source: evidence.source, type: evidence.factType })}{evidence.isFixture ? text.fixtureFlag : ''}{evidence.isStale ? text.staleFlag : ''}
+                </p>
+                <span className='activity-views__caption'>
+                    {evidence.observedAt
+                        ? format.fill(text.observed, { detail, time: format.dateTime(evidence.observedAt), relative: formatRelative(evidence.observedAt, undefined, format.locale) })
+                        : format.fill(text.noObservationTime, { detail })}
+                </span>
+                {evidence.link && (
+                    <div className='activity-views__caption'>
+                        <a className='activity-views__link' href={evidence.link} target='_blank' rel='noopener noreferrer'>{text.sourceLink}</a>
+                    </div>
+                )}
+            </div>
+        );
+    });
 };
 
 const InstanceCapLogEvidence = ({ activity }: { activity: Activity }) => {
     const { drawer: text } = useTranslation(todayText);
     const cap = useInstanceCapText();
     const format = useMessageFormat();
+    const note = useAdviceNote();
     const source = activity.instanceCap?.logSource ? cap.source(activity.instanceCap.logSource) : cap.text.noLog;
     return <>{activity.evidence.map(evidence => {
         const type = evidence.factType === 'manual' ? cap.text.manual : evidence.factType === 'fixture' ? cap.text.fixture : cap.text.estimated;
-        return <span key={evidence.source} className='activity-views__caption'>
+        const detail = evidence.detail.key === 'advice.instance-no-evidence' || evidence.detail.key === 'advice.instance-entry-evidence'
+            ? undefined : note(evidence.detail);
+        return <span key={`${evidence.source}-${evidence.detail.text}`} className='activity-views__caption'>
             {format.fill(text.source, { source, type })}{evidence.isFixture ? text.fixtureFlag : ''}{evidence.isStale ? text.staleFlag : ''}
             {evidence.observedAt && ` · ${format.instant(evidence.observedAt)}`}
+            {detail && ` · ${detail}`}
         </span>;
     })}</>;
 };

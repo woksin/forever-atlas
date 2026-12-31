@@ -40,7 +40,7 @@ internal static class DealAdvice
             string.Create(CultureInfo.InvariantCulture, $"{deal.Kind}:{deal.ItemId}:{deal.Craft?.RecipeId}:{evidence.ObservedAt.UtcTicks}"),
             5, AdvisorConfidence.Estimated)
         {
-            Prerequisites = [new("The item or required reagents are still listed at the observed prices", PrerequisiteStates.Unknown, "Check the auction house in game; a scan is a snapshot.")],
+            Prerequisites = [new(AdviceNotes.DealListingsRequired(), PrerequisiteStates.Unknown, AdviceNotes.DealVerifyListings())],
             GoldUnknownReason = AdviceNotes.DealReturn(),
             CostCopper = deal.CostCopper,
             ProgressPoints = 1,
@@ -49,9 +49,9 @@ internal static class DealAdvice
             Evidence =
             [
                 new($"{source} ({evidence.Source})", factType,
-                    $"{evidence.Confidence} confidence from {evidence.SampleCount} earlier priced scans in 7 days.", evidence.ObservedAt, evidence.IsFixture)
+                    AdviceNotes.DealScanEvidence(evidence.Confidence, evidence.SampleCount), evidence.ObservedAt, evidence.IsFixture)
             ],
-            Assumptions = [.. deal.Assumptions.Select(assumption => assumption.Text), WorkspaceAdvice.TimeAssumption],
+            Assumptions = [.. deal.Assumptions.Select(AdviceNotes.DealAssumption), AdviceNotes.FixedMinutes()],
             Link = "/market?tab=deals",
             ItemId = deal.ItemId
         };

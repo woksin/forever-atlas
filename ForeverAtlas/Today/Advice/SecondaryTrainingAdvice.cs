@@ -34,7 +34,7 @@ internal static class SecondaryTrainingAdvice
         {
             CharacterId = skill.CharacterId,
             CharacterName = skill.CharacterName,
-            Prerequisites = [new($"Where and how {skill.NextRank} is learned", PrerequisiteStates.Unknown, "Trainer, cost, and level or skill requirements are not verified. Check in game.")],
+            Prerequisites = [new(AdviceNotes.TrainingRequired(skill.NextRank), PrerequisiteStates.Unknown, AdviceNotes.TrainingVerifyRequirements())],
             ProgressPoints = 1,
             GoldUnknownReason = AdviceNotes.TrainReturn(),
             Risk = 0,
@@ -42,14 +42,14 @@ internal static class SecondaryTrainingAdvice
             Evidence =
             [
                 new("Professions", fixture ? FactTypes.Fixture : skill.Source == ProfessionState.Manual ? FactTypes.Manual : FactTypes.Observed,
-                    $"{skill.Name} {skill.Skill} / {skill.MaxSkill}, reported as \"{skill.ReportedKey}\".", skill.RecordedAt, fixture),
-                new("Rank caps", FactTypes.Inferred, $"{string.Join(", ", SecondarySkillRules.Ranks.Select(rank => $"{rank.Name} {rank.Cap}"))}. {SecondarySkillRules.RuleLabel}.", null, false)
+                    AdviceNotes.TrainingReportedSkill(skill), skill.RecordedAt, fixture),
+                new("Rank caps", FactTypes.Inferred, AdviceNotes.TrainingRankCaps(), null, false)
             ],
             Assumptions =
             [
-                $"Rank caps follow the {SecondarySkillRules.RuleLabel.ToLowerInvariant()}.",
-                $"Near the cap means within {SecondarySkillRules.NearCapMargin} points; that margin is this app's choice.",
-                WorkspaceAdvice.TimeAssumption
+                AdviceNotes.TrainingRulesAssumption(),
+                AdviceNotes.TrainingMarginAssumption(),
+                AdviceNotes.FixedMinutes()
             ],
             Link = "/professions"
         };

@@ -23,27 +23,27 @@ export const useActivityText = () => {
         : note(activity.why);
     const forActivity = (activity: Activity) => {
         const goldBasis = activity.gold ? note(activity.gold.basis) : undefined;
+        const assumptions = activity.assumptions.map(note);
         if (activity.kind === 'market-opportunity') return {
             title: opportunity.title, why: opportunity.why, goldUnknownReason: opportunity.goldReason,
-            riskReason: opportunity.riskReason, assumptions: activity.assumptions, goldBasis,
+            riskReason: opportunity.riskReason, assumptions, goldBasis,
         };
         if (activity.kind === 'instance-cap') return {
             title: cap.title(activity.instanceCap?.logSource),
             why: activity.deadline ? format.fill(cap.text.planned, { when: format.instant(activity.deadline) }) : cap.text.verify,
             goldUnknownReason: cap.text.noReturn,
             riskReason: cap.text.risk,
-            // Keep any manual time override appended after the fixed assumptions.
-            assumptions: [cap.text.separate, cap.text.fixedMinutes, ...activity.assumptions.slice(2)],
+            assumptions: activity.assumptions.map(row => row.key === 'advice.instance-sources-assumption' ? cap.text.separate : note(row)),
             goldBasis,
         };
         const mailText = mail.forActivity(activity);
-        if (mailText) return { ...mailText, goldBasis };
+        if (mailText) return { ...mailText, assumptions, goldBasis };
         return {
             title: note(activity.title),
             why: why(activity),
             goldUnknownReason: activity.goldUnknownReason ? note(activity.goldUnknownReason) : undefined,
             riskReason: note(activity.riskReason),
-            assumptions: activity.assumptions,
+            assumptions,
             goldBasis,
         };
     };

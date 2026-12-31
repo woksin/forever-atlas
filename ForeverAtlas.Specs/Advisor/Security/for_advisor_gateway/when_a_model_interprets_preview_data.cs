@@ -80,7 +80,7 @@ public class when_a_model_interprets_preview_data
     [InlineData("plan-9-e9", true, 1)]
     public void should_resolve_citations_from_the_current_today_snapshot(string citation, bool unsupported, int discarded)
     {
-        var activity = Activity(new("Observed inventory", FactTypes.Observed, "private detail", DateTimeOffset.UnixEpoch, false, Link: "/private"));
+        var activity = Activity(new("Observed inventory", FactTypes.Observed, new("private.detail", "private detail", ["private value"]), DateTimeOffset.UnixEpoch, false, Link: "/private"));
         var evidence = AdvisorEvidence.PlanItems(new WorkspaceToolScope(WorkspaceId.New()), [activity], new Dictionary<Guid, string>(), false).ToArray();
         var payload = string.Concat(evidence.Select(item => item.Observation.GetRawText()));
         foreach (var value in new[] { "private", "991337", "rights-limited" }) Assert.DoesNotContain(value, payload);
@@ -99,7 +99,7 @@ public class when_a_model_interprets_preview_data
     [InlineData(false, "Personal instance log", "personal provenance", "unknown")]
     public void should_keep_original_labels_local_unless_safe_and_explicitly_allowed(bool names, string label, string factType, string egressLabel)
     {
-        var activity = Activity(new(label, factType, "private detail", DateTimeOffset.UnixEpoch, false));
+        var activity = Activity(new(label, factType, new("private.detail", "private detail", ["private value"]), DateTimeOffset.UnixEpoch, false));
         var preview = AdvisorEvidence.PlanItems(new WorkspaceToolScope(WorkspaceId.New()), [activity], new Dictionary<Guid, string>(), names).ToArray();
         var payload = JsonSerializer.Serialize(preview.Select(item => item.ForProvider()), an_advisor.Json);
         var providerItems = JsonNode.Parse(payload)!.AsArray();
@@ -107,6 +107,7 @@ public class when_a_model_interprets_preview_data
         Assert.Equal(egressLabel, providerItems[1]!["source"]!.GetValue<string>());
         Assert.Equal(label, preview[1].LocalSource);
         Assert.DoesNotContain("localSource", payload);
+        Assert.DoesNotContain("private", payload);
         if (label != egressLabel) Assert.DoesNotContain(label, payload);
         if (factType != FactTypes.Observed && factType != FactTypes.Manual) Assert.DoesNotContain(factType, payload);
     }

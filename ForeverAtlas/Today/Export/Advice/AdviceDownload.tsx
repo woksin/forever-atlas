@@ -53,9 +53,17 @@ const plainAdvice = (advice: Advice) => ({
         gold: plainGold(activity.gold),
         goldUnknownReason: activity.goldUnknownReason == null ? activity.goldUnknownReason : activity.goldUnknownReason.text,
         riskReason: activity.riskReason.text,
+        prerequisites: activity.prerequisites.map(row => ({
+            ...row,
+            label: row.label.text,
+            resolution: row.resolution == null ? row.resolution : row.resolution.text,
+        })),
+        evidence: activity.evidence.map(row => ({ ...row, detail: row.detail.text })),
+        assumptions: activity.assumptions.map(note => note.text),
     })),
     plan: {
         ...advice.plan,
+        verifyFirst: advice.plan.verifyFirst.map(note => note.text),
         notes: advice.plan.notes.map(note => note.text),
         steps: advice.plan.steps.map(step => ({
             ...step,
@@ -84,10 +92,10 @@ const actionLines = (activity: Activity): string[] => [
     `Risk: ${text(activity.riskReason.text)}`,
     ...(activity.costCopper > 0 ? [`Cash needed: ${activity.costCopper} copper`] : []),
     '',
-    ...activity.prerequisites.map(row => `- Prerequisite (${text(row.state)}): ${text(row.label)}${row.resolution ? ` — ${text(row.resolution)}` : ''}`),
+    ...activity.prerequisites.map(row => `- Prerequisite (${text(row.state)}): ${text(row.label.text)}${row.resolution?.text ? ` — ${text(row.resolution.text)}` : ''}`),
     ...activity.evidence.map(row => `- Evidence (${text(row.factType)}${row.isFixture ? ', fixture' : ''}${row.isStale ? ', stale' : ''}): `
-        + `${text(row.source)} · ${at(row.observedAt)} — ${text(row.detail)}${row.link ? ` (${text(row.link)})` : ''}`),
-    ...activity.assumptions.map(row => `- Assumption: ${text(row)}`),
+        + `${text(row.source)} · ${at(row.observedAt)} — ${text(row.detail.text)}${row.link ? ` (${text(row.link)})` : ''}`),
+    ...activity.assumptions.map(row => `- Assumption: ${text(row.text)}`),
     '',
 ];
 

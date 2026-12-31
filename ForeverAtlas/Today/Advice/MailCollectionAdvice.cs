@@ -39,11 +39,11 @@ internal static class MailCollectionAdvice
             RiskReason = AdviceNotes.AsWritten("Check the mailbox in game; a send does not prove delivery."),
             Evidence =
             [
-                new("Outgoing mail log", FactTypes.Observed, "Latest recorded send to this character.", details.LatestSentAt, false),
+                new("Outgoing mail log", FactTypes.Observed, AdviceNotes.MailLatestSend(), details.LatestSentAt, false),
                 new("Recipient inbox", details.LastInboxObservedAt is null ? FactTypes.Inferred : FactTypes.Observed,
-                    details.LastInboxObservedAt is null ? "No dated inbox observation." : "Last dated inbox observation.", details.LastInboxObservedAt, false)
+                    AdviceNotes.MailInboxEvidence(details.LastInboxObservedAt is not null), details.LastInboxObservedAt, false)
             ],
-            Assumptions = [WorkspaceAdvice.TimeAssumption],
+            Assumptions = [AdviceNotes.FixedMinutes()],
             Link = "/agenda"
         };
     }

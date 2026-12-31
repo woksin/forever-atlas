@@ -19,8 +19,18 @@ public class when_stamping_advice_with_translation_keys : Specification
             Gold = new(0, 15000, 20000, new("advice.basis", "After fees.", [])),
             WhyParts = [new("sell.stock", "Stock is available.", []), new("sell.proceeds", "Proceeds are estimated.", [])]
         };
+        var alternate = sale with
+        {
+            Key = "alternate",
+            Prerequisites =
+            [
+                new(new("advice.stock", "Current stock", []), PrerequisiteStates.Unknown, new("advice.verify-stock", "Check stock for silk.", ["silk"])),
+                new(new("advice.price", "Current prices", []), PrerequisiteStates.Unknown, null),
+                new(new("advice.duplicate", "Check stock for silk.", []), PrerequisiteStates.Unknown, null)
+            ]
+        };
         var preferences = new AppliedPreferences(Objectives.LiquidGold, 5, 0, 1, [], [], 1, 0, 0, 0, false, false);
-        var result = PlanningEngine.Plan([sale], new(now, 5, null, 0, Objectives.LiquidGold, new(1, 0, 0, 0), 1, [], [], new Dictionary<string, ActivityMark>()));
+        var result = PlanningEngine.Plan([sale, alternate], new(now, 5, null, 0, Objectives.LiquidGold, new(1, 0, 0, 0), 1, [], [], new Dictionary<string, ActivityMark>()));
         var step = result.Plan.Steps.Single() with
         {
             FallbackKey = "alternate",
@@ -39,7 +49,6 @@ public class when_stamping_advice_with_translation_keys : Specification
     {
         var plan = _advice.Plan;
         var step = plan.Steps.Single();
-        var activity = _advice.Activities.Single();
         var gold = new { LowCopper = 0L, MidCopper = 15000L, HighCopper = 20000L, Basis = "After fees." };
         var original = new
         {
@@ -55,10 +64,11 @@ public class when_stamping_advice_with_translation_keys : Specification
                         Gold = gold, step.PlacedBecause, step.FallbackKey, FallbackTitle = "Sell silk", step.CharacterId, step.ItemId
                     }
                 },
-                plan.VerifyFirst, plan.LowCopper, plan.MidCopper, plan.HighCopper, plan.StepsWithoutEstimate, Notes = new[] { "Over budget." }
+                VerifyFirst = new[] { "Check stock for silk.", "Current prices" },
+                plan.LowCopper, plan.MidCopper, plan.HighCopper, plan.StepsWithoutEstimate, Notes = new[] { "Over budget." }
             },
             _advice.Metrics,
-            Actions = new[] { new { activity.Key, activity.OccurrenceKey, activity.Eligibility, Gold = gold, activity.Score, activity.IsBookmarked, activity.HasStaleInputs } }
+            Actions = _advice.Activities.Select(activity => new { activity.Key, activity.OccurrenceKey, activity.Eligibility, Gold = gold, activity.Score, activity.IsBookmarked, activity.HasStaleInputs })
         };
         _stamp.ShouldEqual(Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(original))));
     }

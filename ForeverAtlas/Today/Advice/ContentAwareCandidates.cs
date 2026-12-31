@@ -79,12 +79,10 @@ public static class ContentAwareCandidates
 
     static EvidenceRef EvidenceOf(ContentAffect affect, DateTimeOffset? previous, DateTimeOffset now)
     {
-        var timing = affect.EffectiveAt > now ? "upcoming" : "recently effective";
-        var moved = affect.Status == ContentFactStatus.Rescheduled && previous is { } before ? $", rescheduled from {before.ToUniversalTime():u}" : string.Empty;
         return new(
             "Content timeline",
             affect.IsFixture ? FactTypes.Fixture : FactTypes.Manual,
-            $"Affected by \"{affect.Assertion}\", effective {affect.EffectiveAt:u} UTC ({timing}), status {affect.Status}{moved}. Relations: {affect.CatalogLabel}.",
+            AdviceNotes.ContentEvidence(affect, previous, affect.EffectiveAt > now),
             null,
             affect.IsFixture,
             false,
