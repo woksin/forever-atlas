@@ -7,7 +7,8 @@ import test from 'node:test';
 import { formatNoteValues, translateNote } from '../../../Localization/translateNote.ts';
 import { adviceNoteText, adviceValueKinds } from '../adviceNoteText.ts';
 
-const serverKeys = [...readFileSync(new URL('../AdviceNotes.cs', import.meta.url), 'utf8').matchAll(/"(advice\.[a-z0-9.-]+)"/g)].map(([, key]) => key).sort();
+const sources = ['../AdviceNotes.cs', '../../../Workshop/Comparison/Compare/WorkshopNotes.cs', '../../../Professions/Catalog/PriceBook.cs'];
+const serverKeys = sources.flatMap(source => [...readFileSync(new URL(source, import.meta.url), 'utf8').matchAll(/"(advice\.[a-z0-9.-]+)"/g)].map(([, key]) => key)).sort();
 const positions = template => [...template.matchAll(/\{(\d+)\}/g)].map(([, position]) => position).sort();
 
 for (const locale of ['en', 'nb']) {

@@ -145,7 +145,7 @@ public static class CandidateSources
                 Evidence = evidence,
                 Assumptions =
                 [
-                    .. comparison.Assumptions.Select(AdviceNotes.AsWritten),
+                    .. comparison.AssumptionNotes,
                     AdviceNotes.CraftStockAssumption(needsPurchase),
                     AdviceNotes.ModelTimeAssumption(),
                     AdviceNotes.ModelRiskAssumption()
@@ -168,7 +168,7 @@ public static class CandidateSources
         }
         else
         {
-            evidence.Add(new("Workshop catalog", FactTypes.Fixture, AdviceNotes.RecipeCatalogEvidence(comparison.CatalogVersion, comparison.CatalogNotice), null, true));
+            evidence.Add(new("Workshop catalog", FactTypes.Fixture, AdviceNotes.RecipeCatalogEvidence(comparison.CatalogVersion), null, true));
         }
 
         if (recipe.VendorFloor is { } floor) evidence.Add(VendorEvidence(floor, now));
@@ -232,7 +232,7 @@ public static class CandidateSources
                 RiskReason = vendorOnly ? AdviceNotes.DisposalVendorRisk() : AdviceNotes.ListingMayNotSell(),
                 ClaimKeys = [$"item:{disposal.ItemId}:disposition"],
                 Evidence = evidence,
-                Assumptions = [.. disposal.Evidence.Select(AdviceNotes.AsWritten), AdviceNotes.ModelTimeAssumption(), AdviceNotes.ModelRiskAssumption()],
+                Assumptions = [.. disposal.EvidenceNotes, AdviceNotes.ModelTimeAssumption(), AdviceNotes.ModelRiskAssumption()],
                 Link = "/workshop",
                 ItemId = disposal.ItemId,
                 Quantity = (int)Math.Min(quantity, 100_000)

@@ -1,4 +1,6 @@
+using System.Globalization;
 using ForeverAtlas.Economy.Pricing;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Professions.Catalog;
@@ -53,17 +55,27 @@ public class PriceBook(IReadOnlyDictionary<int, ItemPriceQuote> quotes, IReadOnl
     }
 
     // Kept in the existing assumptions channel, including for saved/recomputed production plans.
-    internal IEnumerable<string> SourceEvidence() => _consulted.Order().Select(itemId =>
+    internal IEnumerable<string> SourceEvidence() => SourceNotes().Select(note => note.Text);
+
+    internal IEnumerable<EvidenceNote> SourceNotes() => _consulted.Order().Select(itemId =>
     {
         var quote = quotes[itemId];
-        var basis = (quote.AskCopper is not null, quote.ReferenceCopper is not null) switch
+        var reference = quote.ReferenceBasis ?? "reference price";
+        var (key, basis) = (quote.AskCopper is not null, quote.ReferenceCopper is not null) switch
         {
-            (true, true) => $"minimum ask and {quote.ReferenceBasis ?? "reference price"}",
-            (true, false) => "minimum ask",
-            _ => quote.ReferenceBasis ?? "reference price"
+            (true, true) => ("advice.workshop-quote-ask-reference", $"minimum ask and {reference}"),
+            (true, false) => ("advice.workshop-quote-ask", "minimum ask"),
+            _ => ("advice.workshop-quote-reference", reference)
         };
-        return $"Selected quote considered for {SyntheticCatalog.ItemLabel(itemId)} (#{itemId}): {basis} · {quote.Source}" +
+        var item = SyntheticCatalog.ItemLabel(itemId);
+        var text = $"Selected quote considered for {item} (#{itemId}): {basis} · {quote.Source}" +
             $"{(quote.IsFixture ? " (synthetic fixture)" : "")} · {quote.ObservedAt:O} · {quote.SourceEvidence}.";
+        string[] shared =
+        [
+            item, itemId.ToString(CultureInfo.InvariantCulture), quote.Source, quote.IsFixture ? "fixture" : string.Empty,
+            $"{quote.ObservedAt:O}", quote.SourceEvidence ?? string.Empty
+        ];
+        return new EvidenceNote(key, text, quote.ReferenceCopper is null && quote.AskCopper is not null ? shared : [.. shared, reference]);
     });
 
     /// <summary>

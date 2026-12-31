@@ -20,7 +20,6 @@ import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { StockDetails, StockFree, StockWarnings } from '../../../Inventory/Stock/Claims/StockEvidence';
 import { translateNote } from '../../../Localization/translateNote';
 import { sellReasonText } from './sellReasonText';
-import { FreshnessChip } from '../../MarketChips';
 import '../Selling.css';
 
 // The CSV is a data export and stays English.
@@ -76,14 +75,18 @@ const Proceeds = ({ rows }: { rows: SellAdvice[] }) => {
 
 // The line every row needs; everything behind it is in PriceDetails.
 const PriceLine = ({ row }: { row: SellAdvice }) => {
-    const { text, format, copper } = useSellLabels();
+    const { text, format, copper, relative } = useSellLabels();
     const auction = row.auction;
+    // The advisor has its own age limit, so its verdict decides what counts as too old here.
+    const tooOld = row.reasons.some(reason => reason.key === 'sell-advice.quote-stale');
     return <>
         {auction?.isFixture && <Tag severity='warn' value={text.results.fixture} />}
         {auction && (auction.askCopper != null || auction.referenceCopper != null)
             ? <p className='sell-text'>{format.fill(text.results.askReference, { ask: copper(auction.askCopper), reference: copper(auction.referenceCopper) })}</p>
             : <Tag severity='warn' value={text.results.pricesUnknown} />}
-        {auction && <FreshnessChip observedAt={auction.observedAt} factType={auction.factType} />}
+        {auction && (tooOld
+            ? <Tag severity='warn' value={format.fill(text.results.priceTooOld, { age: relative(auction.observedAt) })} />
+            : <span className='sell-caption'>{format.fill(text.results.priceObserved, { age: relative(auction.observedAt) })}</span>)}
     </>;
 };
 

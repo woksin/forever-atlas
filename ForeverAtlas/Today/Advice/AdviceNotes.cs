@@ -6,6 +6,7 @@ using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Content;
 using ForeverAtlas.Localization;
 using ForeverAtlas.Market.Deals.Finding;
+using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Secondary;
 using ForeverAtlas.Professions.Secondary.Overview;
 using ForeverAtlas.Today.Planning;
@@ -383,8 +384,8 @@ static class AdviceNotes
     internal static EvidenceNote RecipeObserved(string character) =>
         Note("advice.recipe-observed", $"Recipe and reagents observed by {character}.", character);
 
-    internal static EvidenceNote RecipeCatalogEvidence(string version, string notice) =>
-        AsWritten($"Recipe and reagents from catalog {version}. {notice}");
+    internal static EvidenceNote RecipeCatalogEvidence(string version) =>
+        Note("advice.recipe-catalog-evidence", $"Recipe and reagents from catalog {version}. {SyntheticCatalog.Notice}", version);
 
     internal static EvidenceNote SyntheticReagentCosts() =>
         Note("advice.synthetic-reagent-costs", "Reagent costs may use synthetic vendor values.");

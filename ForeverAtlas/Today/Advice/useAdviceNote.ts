@@ -40,6 +40,8 @@ export const useAdviceNote = (titleOf?: (activityKey: string) => string | undefi
         priceConfidence: value => term(text.priceConfidence, value),
         completeness: value => term(text.completeness, value),
         referenceMethod: value => term(text.referenceMethod, value),
+        referenceBasis: value => value === 'reference price' ? text.referencePrice : term(text.referenceMethod, value) ?? value,
+        syntheticMark: value => value === 'fixture' ? text.syntheticMark : '',
         contentTiming: value => term(text.contentTiming, value),
         contentStatus: value => term(text.contentStatus, value),
     });
