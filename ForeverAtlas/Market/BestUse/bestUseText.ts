@@ -16,6 +16,8 @@ export const bestUseText = defineTranslations('en', {
     allUses: 'All uses and the basis of each value',
     unavailable: 'Not available',
     perUnitValue: '{price} each · {basis}',
+    itemNumber: 'item #{id}',
+    observedPrice: 'observed price',
     kind: { sell: 'Sell at auction', vendor: 'Sell to a vendor', craft: 'Craft', goal: 'Keep for a goal' },
 }, {
     nb: {
@@ -31,6 +33,8 @@ export const bestUseText = defineTranslations('en', {
         allUses: 'Alle bruksmåter og grunnlaget for hver verdi',
         unavailable: 'Ikke tilgjengelig',
         perUnitValue: '{price} per stk. · {basis}',
+        itemNumber: 'gjenstand #{id}',
+        observedPrice: 'observert pris',
         kind: { sell: 'Selg på auksjonen', vendor: 'Selg til en forhandler', craft: 'Lag', goal: 'Behold til et mål' },
     },
 });

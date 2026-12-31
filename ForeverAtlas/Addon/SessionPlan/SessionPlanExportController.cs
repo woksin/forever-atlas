@@ -62,7 +62,7 @@ public class SessionPlanExportController(IReadModels models, TimeProvider clock,
         var advice = await TodayAdvice.AdviceForWorkspace(workspace, scope.Market, models, clock, prices, vendorPrices, catalog)
             .WaitAsync(cancellationToken);
         var titles = advice.Activities.Where(activity => !activity.HasPlayerText)
-            .ToLookup(activity => activity.Key, activity => activity.Title, StringComparer.Ordinal);
+            .ToLookup(activity => activity.Key, activity => activity.Title.Text, StringComparer.Ordinal);
         var plan = Calculate(plans, titles, clock.GetUtcNow());
         if (!await OnRoster(request)) return Refuse("The character is no longer in this workspace roster.");
         if (plan is null) return Refuse("Generate a current session plan with steps that fit the addon's limits.");

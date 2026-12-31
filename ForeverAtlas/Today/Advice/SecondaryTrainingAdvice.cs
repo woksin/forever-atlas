@@ -28,17 +28,17 @@ internal static class SecondaryTrainingAdvice
     static ActivityCandidate Candidate(SecondarySkill skill, bool fixture) =>
         new(
             $"professions:train-rank:{skill.CharacterId.Value:N}:{skill.SkillKey}", ActivityKinds.ProfessionTraining, "Professions",
-            $"Train {skill.NextRank} {skill.Name}", "SECONDARY_SKILL_NEAR_RANK_CAP",
-            $"{skill.Name} is {skill.Skill} of {skill.MaxSkill}, {skill.PointsToCap} from the {skill.Rank} cap. The next rank raises the cap to {skill.NextRankCap}.",
+            AdviceNotes.TrainTitle(skill.NextRank!, skill.Name), "SECONDARY_SKILL_NEAR_RANK_CAP",
+            AdviceNotes.TrainWhy(skill),
             FormattableString.Invariant($"{skill.Skill}:{skill.MaxSkill}:{skill.RecordedAt?.UtcTicks}"), 5, AdvisorConfidence.Inferred)
         {
             CharacterId = skill.CharacterId,
             CharacterName = skill.CharacterName,
             Prerequisites = [new($"Where and how {skill.NextRank} is learned", PrerequisiteStates.Unknown, "Trainer, cost, and level or skill requirements are not verified. Check in game.")],
             ProgressPoints = 1,
-            GoldUnknownReason = "Training a rank has no gold return, and its cost is unknown.",
+            GoldUnknownReason = AdviceNotes.TrainReturn(),
             Risk = 0,
-            RiskReason = "A reminder to check a trainer, not a purchase.",
+            RiskReason = AdviceNotes.TrainRisk(),
             Evidence =
             [
                 new("Professions", fixture ? FactTypes.Fixture : skill.Source == ProfessionState.Manual ? FactTypes.Manual : FactTypes.Observed,

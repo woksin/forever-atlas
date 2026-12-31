@@ -16,13 +16,13 @@ internal static class OpportunityAdvice
         var alerts = await OpportunityAlert.Read(workspace, marketKey, models, clock);
         return alerts.OrderByDescending(alert => alert.ObservedAt).ThenBy(alert => alert.ItemId).Take(MaxReviews)
             .Select(alert => new ActivityCandidate($"opportunity:{alert.SubjectKey}", ActivityKinds.MarketOpportunity, "Market",
-                "Review a watched opportunity", "OPPORTUNITY_WATCH_MATCH",
-                "A recent observed ask matched your watch threshold. Verify the listing in game before acting.",
+                AdviceNotes.OpportunityTitle(), "OPPORTUNITY_WATCH_MATCH",
+                AdviceNotes.AsWritten("A recent observed ask matched your watch threshold. Verify the listing in game before acting."),
                 alert.Key, 5, AdvisorConfidence.Observed)
             {
                 ItemId = alert.ItemId,
-                GoldUnknownReason = "A watched ask does not establish executable cost, expected return or downside.",
-                RiskReason = "Review only; no gold or materials are committed.",
+                GoldUnknownReason = AdviceNotes.AsWritten("A watched ask does not establish executable cost, expected return or downside."),
+                RiskReason = AdviceNotes.AsWritten("Review only; no gold or materials are committed."),
                 // Review stays out of the automatic session plan until there is actionable evidence.
                 Prerequisites = [new("Executable depth and economics", PrerequisiteStates.Unknown,
                     "A fresh ask alone cannot establish executable depth or economics.")],

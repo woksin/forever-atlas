@@ -46,7 +46,7 @@ internal static class Egress
 
     public static EgressActivity Activity(string id, RankedActivity activity, string? reference, bool includeTitle, EgressEvidence[] evidence) =>
         new(Clean(id), activity.Rank, Clean(activity.Kind), Clean(activity.Module), Clean(activity.ReasonCode), activity.Minutes,
-            Clean(activity.Confidence), Clean(activity.Eligibility), activity.Deadline, reference, includeTitle ? Clean(activity.Title) : null, evidence);
+            Clean(activity.Confidence), Clean(activity.Eligibility), activity.Deadline, reference, includeTitle ? Clean(activity.Title.Text) : null, evidence);
 
     static readonly Regex Label = new(@"\A[\p{L}\p{Nd}][\p{L}\p{Nd} ._()&'-]*\z", RegexOptions.NonBacktracking);
     static readonly Regex SecretLike = new(@"\b(?:bearer|basic|password|passwd|secret|credentials?|tokens?|api[ _-]?key)\b|\b(?:sk|pk|rk)-|\b(?:gh[pousr]_|xox[abprs]-|AIza)|[\p{L}\p{Nd}_-]{20,}",

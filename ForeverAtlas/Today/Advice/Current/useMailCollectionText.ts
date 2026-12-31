@@ -15,9 +15,9 @@ export const useMailCollectionText = () => {
         title,
         forActivity: (activity: Activity) => {
             const details = activity.mailCollection;
-            if (!details) return activity;
+            if (!details) return undefined;
             return {
-                title: activity.characterName ? title(activity.characterName) : activity.title,
+                title: activity.characterName ? title(activity.characterName) : activity.title.text,
                 why: format.fill(text.why, { count: details.itemCount, gold: formatCopper(details.moneyCopper, format.locale) }),
                 goldUnknownReason: text.goldReason,
                 riskReason: text.riskReason,

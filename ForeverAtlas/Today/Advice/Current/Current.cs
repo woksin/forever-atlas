@@ -1,4 +1,3 @@
-using System.Globalization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Agenda.Reminders.Listing;
 using ForeverAtlas.Agenda.Resets.Upcoming;
@@ -14,6 +13,7 @@ using ForeverAtlas.Goals.Gold.Progress;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Ledger.Entries;
 using ForeverAtlas.Ledger.Statement;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Sources.Health;
 using ForeverAtlas.Market.Watchlist.Listing;
@@ -99,7 +99,7 @@ public record TodayAdvice(
     TodayMetrics Metrics,
     AppliedPreferences Preferences,
     ActivityKey? HeroKey,
-    IEnumerable<string> HeroComparison,
+    IEnumerable<EvidenceNote> HeroComparison,
     IEnumerable<RankedActivity> Activities,
     SessionPlan Plan,
     IEnumerable<HiddenActivity> Hidden,
@@ -219,7 +219,7 @@ public record TodayAdvice(
             .ThenBy(candidate => candidate.Key, StringComparer.Ordinal)
             .FirstOrDefault();
         var staleBefore = now - CandidateSources.CharacterHorizon;
-        string[] heroNotes = hero is null ? [] : [.. Compare(hero, plannable.Where(activity => activity.Key != hero.Key).Take(2))];
+        EvidenceNote[] heroNotes = hero is null ? [] : [.. Compare(hero, plannable.Where(activity => activity.Key != hero.Key).Take(2))];
         CollectionStep[] steps =
         [
             new("Observe your characters", "Load the demo workspace, or import a SavedVariables export of the addon.", "/settings", snapshot.Characters.Count > 0),
@@ -329,7 +329,7 @@ public record TodayAdvice(
         preferences.DemoteContentAffected);
 
     // Why the next action ranks above the two after it: the score term that differs most, in each direction.
-    static IEnumerable<string> Compare(RankedActivity hero, IEnumerable<RankedActivity> others)
+    static IEnumerable<EvidenceNote> Compare(RankedActivity hero, IEnumerable<RankedActivity> others)
     {
         foreach (var other in others)
         {
@@ -345,8 +345,8 @@ public record TodayAdvice(
 
             var lead = differences[0];
             yield return lead.Difference > 0
-                ? string.Create(CultureInfo.InvariantCulture, $"Ahead of \"{other.Title}\" mainly on {lead.Name} (+{lead.Difference:0.00} of a score of {hero.Score:0.00} against {other.Score:0.00}).")
-                : string.Create(CultureInfo.InvariantCulture, $"Scores the same as \"{other.Title}\" ({hero.Score:0.00}); the narrower range, the shorter time and then the key decide.");
+                ? AdviceNotes.RankedAhead(other, lead.Name, lead.Difference, hero.Score)
+                : AdviceNotes.RankedSame(other, hero.Score);
         }
     }
 }

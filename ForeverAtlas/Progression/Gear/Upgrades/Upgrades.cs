@@ -88,7 +88,7 @@ public record UpgradeCandidate(
     bool SourceUnknown,
     IEnumerable<AcquisitionPath> Paths,
     IEnumerable<AltOwnership> OwnedByAlts,
-    IEnumerable<string> MissingEvidence,
+    IEnumerable<EvidenceNote> MissingEvidence,
     CatalogProvenance Provenance);
 
 public static class GearComparison

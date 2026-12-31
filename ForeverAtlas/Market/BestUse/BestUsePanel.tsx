@@ -11,8 +11,10 @@ import { useAccountRevision } from '../../Inventory/Holdings/useAccountRevision'
 import { useRecipeRevision } from '../../Professions/Recipes/Observing/useRecipeRevision';
 import { useMarketFormat } from '../useMarketFormat';
 import { FixtureChip } from '../MarketChips';
+import { useTranslatedNote } from '../../Localization/useTranslatedNote';
 import { UsesOfHeldItem } from './BestUse';
 import type { ItemUse } from './ItemUse';
+import { bestUseNoteText, bestUseValueKinds } from './bestUseNoteText';
 import { bestUseText } from './bestUseText';
 import '../../Agenda/agenda.css';
 
@@ -24,7 +26,15 @@ const kindLabel = (use: ItemUse, kinds: Record<string, string>) => `${kinds[use.
  */
 export const BestUsePanel = ({ workspaceId, marketKey, itemId }: { workspaceId: Guid; marketKey: string; itemId: number }) => {
     const text = useTranslation(bestUseText);
-    const { price, format } = useMarketFormat();
+    const { price, dateTime, format } = useMarketFormat();
+    const note = useTranslatedNote(bestUseNoteText, bestUseValueKinds, {
+        copper: (value: string) => price(Number(value)),
+        time: (value: string) => dateTime(value),
+        // An item without a name is sent as its number alone.
+        item: (value: string) => /^\d+$/.test(value) ? format.fill(text.itemNumber, { id: value }) : value,
+        priceBasis: (value: string) => value || text.observedPrice,
+    });
+    const basisLine = (use: ItemUse) => use.basis.map(note).join('; ');
     const { revision } = useAccountRevision(workspaceId);
     const recipes = useRecipeRevision(workspaceId);
     const [result, refresh] = UsesOfHeldItem.use({ workspaceId, marketKey, itemId });
@@ -38,7 +48,7 @@ export const BestUsePanel = ({ workspaceId, marketKey, itemId }: { workspaceId: 
 
     const useKey = (use: ItemUse) => `${use.kind}:${use.recipeId ?? use.recipeName ?? ''}`;
     const useLine = (use: ItemUse) => <>
-        <strong>{kindLabel(use, text.kind)}</strong> · {format.fill(text.perUnitValue, { price: price(use.unitCopper), basis: use.basis })}
+        <strong>{kindLabel(use, text.kind)}</strong> · {format.fill(text.perUnitValue, { price: price(use.unitCopper), basis: basisLine(use) })}
     </>;
 
     return <QueryState {...result} hasData={result.hasData}>
@@ -48,7 +58,7 @@ export const BestUsePanel = ({ workspaceId, marketKey, itemId }: { workspaceId: 
                 ariaLabel={text.ariaLabel}
                 label={best ? format.fill(text.headline, { use: kindLabel(best, text.kind) }) : text.title}
                 value={best ? format.fill(text.perUnit, { price: price(best.unitCopper) }) : '—'}
-                basis={best ? best.basis : text.noneValued}>
+                basis={best ? basisLine(best) : text.noneValued}>
                 {best && (total != null
                     ? <p>{format.fill(text.heldTotal, { held: answer.heldQuantity, total: price(total) })}</p>
                     : <p>{text.notHeld}</p>)}
@@ -67,7 +77,7 @@ export const BestUsePanel = ({ workspaceId, marketKey, itemId }: { workspaceId: 
             {open.length > 0 && <>
                 <h3 className='agenda-heading agenda-heading--sub'>{text.unavailable}</h3>
                 <ul>{open.map((use, index) => <li key={`${use.kind}:${use.recipeId ?? index}`}>
-                    <strong>{kindLabel(use, text.kind)}</strong> · {use.unavailable}{use.basis ? ` (${use.basis})` : ''}
+                    <strong>{kindLabel(use, text.kind)}</strong> · {use.unavailable && note(use.unavailable)}{use.basis.length > 0 ? ` (${basisLine(use)})` : ''}
                 </li>)}</ul>
             </>}
         </section>}

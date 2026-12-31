@@ -35,13 +35,13 @@ internal static class WorkspaceAdvice
         if (alerts.Count == 0) yield break;
         var latest = alerts.Max(alert => alert.FiredAt);
         yield return new("alerts:unacknowledged", ActivityKinds.AlertHistory, "Alert history",
-            $"Review {alerts.Count} unacknowledged {(alerts.Count == 1 ? "alert" : "alerts")}", "ALERTS_UNACKNOWLEDGED",
-            "These alerts were recorded in this workspace and have not been acknowledged.",
+            AdviceNotes.AlertsTitle(alerts.Count), "ALERTS_UNACKNOWLEDGED",
+            AdviceNotes.AlertsWhy(),
             FormattableString.Invariant($"{alerts.Count}:{latest.UtcTicks}"), 5, AdvisorConfidence.Observed)
         {
-            GoldUnknownReason = "Reviewing alerts has no direct gold return.",
+            GoldUnknownReason = AdviceNotes.AlertsReturn(),
             Risk = 0,
-            RiskReason = "Review does not take any in-game action.",
+            RiskReason = AdviceNotes.AlertsRisk(),
             Evidence = [new("Browser alert history", FactTypes.Observed, "Persisted firings, not a claim that the conditions still hold.", latest, false)],
             Assumptions = ["Only recorded, unacknowledged alerts count; missed notifications are not inferred.", TimeAssumption],
             Link = "/alerts"

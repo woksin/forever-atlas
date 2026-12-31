@@ -11,6 +11,7 @@ import { loginChecklistText } from '../../Characters/LoginChecklist/loginCheckli
 import { useEquipmentWarnings } from '../../Settings/EquipmentWarnings/useEquipmentWarnings';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useMailCollectionText } from '../Advice/Current/useMailCollectionText';
+import { useAdviceNote } from '../Advice/useAdviceNote';
 import { todayText } from '../todayText';
 import type { LoginReason } from './LoginReason';
 import { LoginReasonKind } from './LoginReasonKind';
@@ -32,6 +33,7 @@ export const useLoginRoute = ({ workspaceId, marketKey }: LoginRouteInputs) => {
     const mailText = useMailCollectionText();
     const capText = useInstanceCapText();
     const mailboxGoldLabel = useMailboxGoldLabel();
+    const adviceNote = useAdviceNote();
     const hearthLabel = useHearthLabel();
     const { policy: { repairThreshold } } = useEquipmentWarnings(workspaceId);
     const [query] = LoginRouteInWorkspace.use({ workspaceId, marketKey, repairThreshold });
@@ -39,7 +41,7 @@ export const useLoginRoute = ({ workspaceId, marketKey }: LoginRouteInputs) => {
     const loading = query.isAuthorized && query.isPerforming && !query.hasData;
     const data = !unavailable && query.isReady && query.hasData ? query.data : undefined;
 
-    const reasonLabel = reasonLabelWith({ text, checklistText, repairTitle: items.repairTitle, eligibility, format, mailText, capText, mailboxGoldLabel });
+    const reasonLabel = reasonLabelWith({ text, checklistText, repairTitle: items.repairTitle, eligibility, format, mailText, capText, mailboxGoldLabel, adviceNote });
     const stops = (data?.stops ?? []).flatMap(stop => presentStop(stop, reasonLabel,
         stop.hearth && data ? hearthLabel(stop.hearth, data.asOf) : undefined));
 

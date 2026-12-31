@@ -49,7 +49,6 @@ internal static class GearAdvice
 
     static ActivityCandidate GearCandidate(CharacterDetail target, UpgradeSlot slot, UpgradeCandidate upgrade, UpgradeScale scale, bool fixture)
     {
-        var item = upgrade.Item.Name ?? $"Item #{upgrade.Item.ItemId}";
         var evidence = new List<EvidenceRef>
         {
             GearEvidence(slot.EquipmentEvidence, slot.ObservedEmpty ? "Observed empty slot." : "Currently equipped item.", fixture),
@@ -59,8 +58,8 @@ internal static class GearAdvice
         };
         if (slot.Equipped is { } equipped) evidence.Add(GearEvidence(equipped.StatsEvidence, "Equipped item's observed base stats.", fixture));
         return new(
-            $"gear:upgrade:{target.Id.Value:N}:{slot.Slot}", ActivityKinds.GearUpgrade, "Gear upgrades", $"Upgrade {slot.Name}: {item}", "GEAR_UPGRADE",
-            FormattableString.Invariant($"{upgrade.Owner.Value} has this in {upgrade.Location}. Your assigned scale scores it +{upgrade.Delta:0.##} over this slot."),
+            $"gear:upgrade:{target.Id.Value:N}:{slot.Slot}", ActivityKinds.GearUpgrade, "Gear upgrades", AdviceNotes.GearTitle(slot.Name, upgrade.Item.ItemId, upgrade.Item.Name), "GEAR_UPGRADE",
+            AdviceNotes.GearWhy(upgrade.Owner.Value, upgrade.Location, upgrade.Delta!.Value),
             FormattableString.Invariant($"{scale.Id.Value:N}:{upgrade.Item.ItemId}:{upgrade.OwnerId.Value:N}:{upgrade.Delta}:{upgrade.HoldingEvidence.ObservedAt?.UtcTicks}"),
             5, AdvisorConfidence.Inferred)
         {
@@ -68,9 +67,9 @@ internal static class GearAdvice
             CharacterName = target.Name.Value,
             Prerequisites = upgrade.MayBeSoulbound ? [new("The item can be transferred to this character", PrerequisiteStates.Unknown, "Check binding in game before moving it.")] : [],
             ProgressPoints = 1,
-            GoldUnknownReason = "A weighted gear improvement is not a gold return.",
+            GoldUnknownReason = AdviceNotes.GearReturn(),
             Risk = 0.05,
-            RiskReason = "Eligibility, enchants and set effects are not fully checked.",
+            RiskReason = AdviceNotes.GearRisk(),
             ClaimKeys = [$"reagent:{upgrade.Item.ItemId}", $"item:{upgrade.Item.ItemId}:disposition"],
             Evidence = evidence,
             Assumptions = ["Weighted base stats for one slot, not a whole-loadout recommendation. Check class, proficiency and unique-equip restrictions in game.", WorkspaceAdvice.TimeAssumption],

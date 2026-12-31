@@ -39,8 +39,8 @@ public class when_dismissing_with_a_reason : Specification
     }
 
     static ActivityCandidate Candidate(string key, long copper) =>
-        new(key, ActivityKinds.Farm, "fixture", key, "fixture", "fixture", key, 5, AdvisorConfidence.Observed)
+        new(key, ActivityKinds.Farm, "fixture", new("fixture.title", key, []), "fixture", new("fixture.why", "fixture", []), key, 5, AdvisorConfidence.Observed)
         {
-            Gold = new(copper, copper, copper, "fixture")
+            Gold = new(copper, copper, copper, new("fixture.basis", "fixture", []))
         };
 }

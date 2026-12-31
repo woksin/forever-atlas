@@ -21,7 +21,8 @@ import { labelOf, todayText } from '../../todayText';
 import { InstanceCapSummary, useInstanceCapText } from '../../../Agenda/Instances';
 import { useCalmPreference } from '../../Calm/calmTodayPreferences';
 import { calmText } from '../../Calm/calmText';
-import { useActivityText } from './useActivityText';
+import { useActivityText, useActivityTitles } from './useActivityText';
+import { useAdviceNote } from '../useAdviceNote';
 import { useMailCollectionText } from './useMailCollectionText';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
@@ -41,13 +42,13 @@ export const RowEntityCards = ({ itemId, characterId, characterName, title }: { 
 );
 
 /** A gold range is always shown as low to high with its middle, never as one confident number. */
-export const GoldRangeText = ({ gold, unknownReason }: { gold: Gold | undefined; unknownReason?: string }) => {
+export const GoldRangeText = ({ gold, basis, unknownReason }: { gold: Gold | undefined; basis: string | undefined; unknownReason?: string }) => {
     const { gold: text } = useTranslation(todayText);
     const format = useMessageFormat();
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
     return gold
         ? (
-            <span title={gold.basis}>
+            <span title={basis}>
                 {gold.lowCopper === gold.highCopper
                     ? <>{signed(gold.midCopper)} <span className='activity-views__caption'>{text.pointEstimate}</span></>
                     : <>{formatRange(signed(gold.lowCopper), signed(gold.highCopper), format.locale)} <span className='activity-views__caption'>{format.fill(text.middle, { mid: signed(gold.midCopper) })}</span></>}
@@ -94,7 +95,7 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
 
 export interface HeroProps {
     activity: Activity;
-    comparison: string[];
+    comparison: readonly string[];
     basis: HeadlineBasis;
     /** The server's one-sentence rule for each default that replaced an empty input. */
     statedDefaults?: readonly string[];
@@ -120,20 +121,20 @@ const BasisLine = ({ basis }: { basis: HeadlineBasis }) => {
 export const HeroAction = ({ activity, comparison, basis, statedDefaults, alternatives, onChoose, onEvidence }: HeroProps) => {
     const { hero: text, risk } = useTranslation(todayText);
     const format = useMessageFormat();
-    const display = useActivityText().forActivity(activity);
     const { forActivity: displayFor } = useActivityText();
+    const display = displayFor(activity);
     return (
         <Surface as='section' className='activity-views__hero' aria-label={text.ariaLabel}>
             <span className='activity-views__hero-label'>{text.title}</span>
             <h2 className='activity-views__hero-title'>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></h2>
-            <p className='activity-views__headline-value' title={activity.gold ? activity.gold.basis : display.goldUnknownReason}>
+            <p className='activity-views__headline-value' title={display.goldBasis ?? display.goldUnknownReason}>
                 {activity.gold ? formatSignedCopper(activity.gold.midCopper, format.locale) : text.valueUnknown}
             </p>
             <BasisLine basis={basis} />
             <StatedDefaults sentences={statedDefaults} />
             <ActivityChips activity={activity} />
             <div className='activity-views__facts'>
-                <Fact label={text.expectedOutcome}><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></Fact>
+                <Fact label={text.expectedOutcome}><GoldRangeText gold={activity.gold} basis={display.goldBasis} unknownReason={display.goldUnknownReason} /></Fact>
                 <Fact label={text.time}>{format.fill(text.minutes, { count: activity.minutes })}</Fact>
                 <Fact label={text.risk}><span title={display.riskReason}>{risk[riskClass(activity.risk)]}</span></Fact>
                 {activity.costCopper > 0 && <Fact label={text.cashFirst}><Money copper={activity.costCopper} /></Fact>}
@@ -145,7 +146,7 @@ export const HeroAction = ({ activity, comparison, basis, statedDefaults, altern
             <details className='activity-views__reasons'>
                 <summary>{text.moreReasons}</summary>
                 <p className='activity-views__text'><strong>{text.why}</strong> {display.why}</p>
-                <p className='activity-views__muted'>{activity.gold ? activity.gold.basis : display.goldUnknownReason}</p>
+                <p className='activity-views__muted'>{display.goldBasis ?? display.goldUnknownReason}</p>
                 <p className='activity-views__muted'>{format.fill(text.riskReason, { reason: display.riskReason })}</p>
                 {comparison.map(line => <p key={line} className='activity-views__muted'>{line}</p>)}
             </details>
@@ -222,7 +223,7 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
                                 <ActivityChips activity={activity} />
                             </td>
                             <td>{labelOf(kindLabels, activity.kind)}</td>
-                            <td><GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></td>
+                            <td><GoldRangeText gold={activity.gold} basis={display.goldBasis} unknownReason={display.goldUnknownReason} /></td>
                             <td className='activity-views__end'>{format.fill(hero.minutes, { count: activity.minutes })}</td>
                             <td>{risk[riskClass(activity.risk)]}</td>
                             <td className='activity-views__end'>{activity.eligibility === 'blocked' ? '—' : format.number(activity.score, 2)}</td>
@@ -247,6 +248,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
     const { plan: text, placed } = useTranslation(todayText);
     const format = useMessageFormat();
     const mail = useMailCollectionText();
+    const note = useAdviceNote(useActivityTitles(activities));
     const verifyFirst = useVerifyFirstNotes(plan.verifyFirst, activities);
     const mailTitles = new Map(activities.flatMap(activity => activity.mailCollection && activity.characterName
         ? [[activity.key, mail.title(activity.characterName)] as const] : []));
@@ -270,15 +272,20 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                             </tr>
                         </thead>
                         <tbody>
-                            {plan.steps.map(step => (
-                                <tr key={step.key}>
-                                    <td>{format.fill(text.startAt, { minute: step.startMinute })}</td>
-                                    <td>{mailTitles.get(step.key) ?? step.title}<RowEntityCards itemId={step.itemId} characterId={step.characterId} characterName={step.characterName} title={mailTitles.get(step.key) ?? step.title} /> <span className='activity-views__caption'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</span></td>
-                                    <td><GoldRangeText gold={step.gold} unknownReason={text.noReturnEstimate} /></td>
-                                    <td>{labelOf(placed, step.placedBecause)}</td>
-                                    <td>{(step.fallbackKey ? mailTitles.get(step.fallbackKey) : undefined) ?? step.fallbackTitle ?? text.noAlternative}</td>
-                                </tr>
-                            ))}
+                            {plan.steps.map(step => {
+                                const title = mailTitles.get(step.key) ?? note(step.title);
+                                const fallback = (step.fallbackKey ? mailTitles.get(step.fallbackKey) : undefined)
+                                    ?? (step.fallbackTitle ? note(step.fallbackTitle) : text.noAlternative);
+                                return (
+                                    <tr key={step.key}>
+                                        <td>{format.fill(text.startAt, { minute: step.startMinute })}</td>
+                                        <td>{title}<RowEntityCards itemId={step.itemId} characterId={step.characterId} characterName={step.characterName} title={title} /> <span className='activity-views__caption'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</span></td>
+                                        <td><GoldRangeText gold={step.gold} basis={step.gold ? note(step.gold.basis) : undefined} unknownReason={text.noReturnEstimate} /></td>
+                                        <td>{labelOf(placed, step.placedBecause)}</td>
+                                        <td>{fallback}</td>
+                                    </tr>
+                                );
+                            })}
                         </tbody>
                     </NativeCardTable>
                 )}
@@ -291,7 +298,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                 </p>
             )}
             <NoteList title={text.verifyFirst} notes={verifyFirst} severity='warning' />
-            <NoteList title={text.notes} notes={plan.notes} severity='info' />
+            <NoteList title={text.notes} notes={plan.notes.map(note)} severity='info' />
         </Panel>
     );
 };
@@ -326,8 +333,8 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
 
                     <hr className='activity-views__rule' />
                     <h6 className='activity-views__heading'>{text.outcomeHeading}</h6>
-                    <p className='activity-views__text'>{text.expectedOutcome} <GoldRangeText gold={activity.gold} unknownReason={display.goldUnknownReason} /></p>
-                    <p className='activity-views__muted'>{activity.gold?.basis ?? display.goldUnknownReason}</p>
+                    <p className='activity-views__text'>{text.expectedOutcome} <GoldRangeText gold={activity.gold} basis={display.goldBasis} unknownReason={display.goldUnknownReason} /></p>
+                    <p className='activity-views__muted'>{display.goldBasis ?? display.goldUnknownReason}</p>
                     <p className='activity-views__text'>{format.fill(text.timeAndRisk, { minutes: activity.minutes, risk: risk[riskClass(activity.risk)], reason: display.riskReason })}</p>
                     {activity.costCopper > 0 && <p className='activity-views__text'>{format.fill(text.cashFirst, { amount: signed(activity.costCopper) })}</p>}
                     {activity.deadline && <p className='activity-views__text'>{format.fill(text.deadline, { time: format.dateTime(activity.deadline) })}</p>}
@@ -376,7 +383,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
 
                     <hr className='activity-views__rule' />
                     <h6 className='activity-views__heading'>{text.actions}</h6>
-                    <ActivityActions workspaceId={workspaceId} activityKey={activity.key} suggestionTitle={display.title}
+                    <ActivityActions workspaceId={workspaceId} activityKey={activity.key} suggestionTitle={activity.title.text}
                         occurrenceKey={activity.occurrenceKey} isBookmarked={activity.isBookmarked} onChanged={onChanged} />
                     {activity.link && <AtlasLinkButton size='small' variant='outline' to={activity.link} className='activity-views__open'>{format.fill(hero.openIn, { module: activity.module })}</AtlasLinkButton>}
                     <div className='activity-views__open'><Button variant='ghost' label={text.close} onClick={onClose} /></div>

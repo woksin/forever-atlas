@@ -42,12 +42,12 @@ public class when_comparing_the_uses_of_a_held_item : Specification
             [(ItemUseKinds.Craft, (long?)450, (long?)4500), (ItemUseKinds.Sell, 300, 3000), (ItemUseKinds.Vendor, 50, 500)]);
 
     [Fact] void should_list_a_use_without_data_last_with_the_reason() =>
-        (_ranked[^1].Kind, _ranked[^1].UnitCopper, _ranked[^1].Unavailable)
-            .ShouldEqual((ItemUseKinds.Goal, (long?)null, (string?)"No open goal asks for this item."));
+        (_ranked[^1].Kind, _ranked[^1].UnitCopper, _ranked[^1].Unavailable!.Text)
+            .ShouldEqual((ItemUseKinds.Goal, (long?)null, "No open goal asks for this item."));
 
     [Fact] void should_not_invent_a_craft_value_when_another_reagent_has_no_known_cost() =>
-        (_craftWithoutOtherCost.UnitCopper, _craftWithoutOtherCost.Unavailable)
-            .ShouldEqual(((long?)null, (string?)$"No cost is known for the other reagent item #{Other}."));
+        (_craftWithoutOtherCost.UnitCopper, _craftWithoutOtherCost.Unavailable!.Text)
+            .ShouldEqual(((long?)null, $"No cost is known for the other reagent item #{Other}."));
 
     [Fact] void should_not_value_a_sale_from_an_ask_alone() => _sellWithOnlyAsk.UnitCopper.ShouldBeNull();
 }

@@ -6,6 +6,7 @@ import type { useMailboxGoldLabel } from '../../Agenda/Mailbox/Waiting/MailboxGo
 import type { LoginChecklistText } from '../../Characters/LoginChecklist/loginChecklistText';
 import type { useMessageFormat } from '../../Localization/useMessageFormat';
 import type { useMailCollectionText } from '../Advice/Current/useMailCollectionText';
+import type { useAdviceNote } from '../Advice/useAdviceNote';
 import { labelOf } from '../todayText';
 import { LoginReasonKind } from './LoginReasonKind';
 import type { LoginRouteText } from './loginRouteText';
@@ -20,9 +21,10 @@ interface LabelOptions {
     mailText: ReturnType<typeof useMailCollectionText>;
     capText: ReturnType<typeof useInstanceCapText>;
     mailboxGoldLabel: ReturnType<typeof useMailboxGoldLabel>;
+    adviceNote: ReturnType<typeof useAdviceNote>;
 }
 
-export const reasonLabelWith = ({ text, checklistText, repairTitle, eligibility, format, mailText, capText, mailboxGoldLabel }: LabelOptions) => {
+export const reasonLabelWith = ({ text, checklistText, repairTitle, eligibility, format, mailText, capText, mailboxGoldLabel, adviceNote }: LabelOptions) => {
     const withLabel = (template: string) => ({ label }: LoginRouteReason) => format.fill(template, { label: label ?? '' });
     const time = ({ at }: LoginRouteReason) => at ? format.instant(at) : '';
     const withTime = (template: string) => (reason: LoginRouteReason) => format.fill(template, { time: time(reason) });
@@ -48,10 +50,10 @@ export const reasonLabelWith = ({ text, checklistText, repairTitle, eligibility,
         [LoginReasonKind.expiringAuctions]: withTime(text.expiringAuctions),
         [LoginReasonKind.undercutAuctions]: () => text.undercutAuctions,
         [LoginReasonKind.passedAuctions]: withTime(text.passedAuctions),
-        [LoginReasonKind.todayPick]: ({ label, isMailCollection, eligibility: state, instanceCap }) => instanceCap
+        [LoginReasonKind.todayPick]: ({ label, title, isMailCollection, eligibility: state, instanceCap }) => instanceCap
             ? capText.title(instanceCap.logSource)
             : format.fill(checklistText.pick, {
-                label: isMailCollection ? mailText.title(label ?? '') : label ?? '',
+                label: isMailCollection ? mailText.title(label ?? '') : title ? adviceNote(title) : label ?? '',
                 state: labelOf(eligibility, state ?? ''),
             }),
     };

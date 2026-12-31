@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Inventory.Restock;
 using ForeverAtlas.Inventory.Restock.Listing;
 using ForeverAtlas.Inventory.Restock.Templates;
@@ -40,15 +41,15 @@ internal readonly record struct SellProtection(bool KeepList, string? PlanName, 
 
     internal bool IsProtected => KeepList || PlanName is not null || RaidPrep || Reserve || Restock || QuestNeed || GearSet is not null;
 
-    internal IEnumerable<string> Reasons()
+    internal IEnumerable<EvidenceNote> Reasons()
     {
-        if (KeepList) yield return "On the workspace keep-list.";
-        if (PlanName is not null) yield return "Reagent for an unfinished saved production plan.";
-        if (RaidPrep) yield return "Required by a raid prep template or assignment.";
-        if (Reserve) yield return "Protected by the workspace reserve (whole stack).";
-        if (GearSet is not null) yield return $"In gear set {GearSet}.";
-        if (QuestNeed) yield return "Needed for an observed quest objective.";
-        if (Restock) yield return "Restock target: kept up to this character's target quantity (whole stack).";
+        if (KeepList) yield return SellReasons.KeepList();
+        if (PlanName is not null) yield return SellReasons.PlanReagent();
+        if (RaidPrep) yield return SellReasons.RaidPrep();
+        if (Reserve) yield return SellReasons.Reserve();
+        if (GearSet is not null) yield return SellReasons.GearSet(GearSet);
+        if (QuestNeed) yield return SellReasons.QuestNeed();
+        if (Restock) yield return SellReasons.Restock();
     }
 }
 

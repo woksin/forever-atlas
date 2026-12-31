@@ -2,6 +2,7 @@ using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Inventory.Stock.Claims;
 using ForeverAtlas.Market.Prices.Current;
 using ForeverAtlas.Market.Selling.ListingValues;
@@ -23,7 +24,7 @@ public record SellQuote(long? AskCopper, long? ReferenceCopper, string Reference
 [ReadModel]
 public record SellAdvice(
     CharacterId CharacterId, string CharacterName, int ItemId, string ItemName, int StackNumber, int Quantity, string Location,
-    DateTimeOffset? StockObservedAt, string StockKnowledge, string? StockSource, string? Market, SellDecision Decision, string[] Reasons,
+    DateTimeOffset? StockObservedAt, string StockKnowledge, string? StockSource, string? Market, SellDecision Decision, EvidenceNote[] Reasons,
     SellQuote? Auction, SellFeeEvidence? Fees, SellVendorEvidence? Vendor, long? AuctionUnitCopper,
     long? AfterCutCopper, long? ProceedsCopper, DateTimeOffset? EvidenceExpiresAt)
 {

@@ -1,3 +1,6 @@
+using ForeverAtlas.Localization;
+using ForeverAtlas.Today.Advice;
+
 namespace ForeverAtlas.Today.Planning;
 
 /// <summary>
@@ -76,13 +79,14 @@ public static class PlanningEngine
         new(
             rank, entry.Candidate.Key, entry.Candidate.Kind, entry.Candidate.Module, entry.Candidate.Title, entry.Candidate.ReasonCode,
             entry.Candidate.Why, entry.Candidate.OccurrenceKey, entry.Candidate.CharacterId, entry.Candidate.CharacterName, entry.Eligibility,
-            entry.Candidate.Prerequisites, entry.Candidate.Gold, entry.Candidate.Gold is null ? entry.Candidate.GoldUnknownReason ?? "The return is unknown." : null,
+            entry.Candidate.Prerequisites, entry.Candidate.Gold, entry.Candidate.Gold is null ? entry.Candidate.GoldUnknownReason ?? AdviceNotes.ReturnUnknown() : null,
             entry.Candidate.CostCopper, entry.Candidate.Minutes, entry.Candidate.Risk, entry.Candidate.RiskReason, entry.Candidate.Confidence, entry.Stale,
             entry.Candidate.Deadline, Math.Round(entry.Score, 4), entry.Components, entry.OnFrontier, entry.SupersededBy,
             context.Marks.TryGetValue(entry.Candidate.Key, out var mark) && mark.IsBookmarked, planned.Contains(entry.Candidate.Key),
             entry.Candidate.Evidence, entry.Candidate.Assumptions, entry.Candidate.Link, entry.Candidate.ItemId, entry.Candidate.Quantity,
             entry.Candidate.HasPlayerText, entry.Candidate.ContentAffects)
         {
+            WhyParts = entry.Candidate.WhyParts,
             MailCollection = entry.Candidate.MailCollection,
             InstanceCap = entry.Candidate.InstanceCap
         };
@@ -264,7 +268,7 @@ public static class PlanningEngine
 
     static SessionPlan Schedule(Scored[] ordered, PlanningContext context)
     {
-        var notes = new List<string>();
+        var notes = new List<EvidenceNote>();
         var capacity = Math.Max(0, context.AvailableMinutes / SlotMinutes);
         var pool = ordered.Where(entry => entry.Plannable).ToArray();
         var chosen = new List<(Scored Entry, string Because)>();
@@ -279,7 +283,7 @@ public static class PlanningEngine
 
         if (used > capacity)
         {
-            notes.Add($"OverBudgetByPins: the bookmarked activities take {used * SlotMinutes} minutes, more than the {context.AvailableMinutes} minutes available.");
+            notes.Add(AdviceNotes.PlanOverBudgetByPins(used * SlotMinutes, context.AvailableMinutes));
         }
 
         var horizon = context.Now.AddMinutes(context.AvailableMinutes);
@@ -292,7 +296,7 @@ public static class PlanningEngine
             }
             else
             {
-                notes.Add($"MissedIfNotDone: {entry.Candidate.Title} has a deadline inside this session but does not fit the time left.");
+                notes.Add(AdviceNotes.PlanMissedDeadline(entry.Candidate));
             }
         }
 
@@ -342,7 +346,7 @@ public static class PlanningEngine
             kept.Count - priced.Length, notes);
     }
 
-    static List<(Scored Entry, string Because)> WithinReserve(IEnumerable<(Scored Entry, string Because)> sequence, PlanningContext context, List<string> notes)
+    static List<(Scored Entry, string Because)> WithinReserve(IEnumerable<(Scored Entry, string Because)> sequence, PlanningContext context, List<EvidenceNote> notes)
     {
         var balance = context.LiquidCopper is { } liquid ? liquid - context.ReserveCopper : 0;
         var kept = new List<(Scored Entry, string Because)>();
@@ -350,7 +354,7 @@ public static class PlanningEngine
         {
             if (pick.Entry.Candidate.CostCopper > 0 && pick.Entry.Candidate.CostCopper > balance)
             {
-                notes.Add($"InsufficientBudget: {pick.Entry.Candidate.Title} was left out because earlier steps use the gold above the reserve.");
+                notes.Add(AdviceNotes.PlanInsufficientBudget(pick.Entry.Candidate));
                 continue;
             }
 

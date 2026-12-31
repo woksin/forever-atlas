@@ -41,8 +41,34 @@ const instanceCapLines = (activity: Activity): string[] => {
     ];
 };
 
+const plainGold = (gold: Activity['gold']) => gold == null ? gold : { ...gold, basis: gold.basis.text };
+
+const plainAdvice = (advice: Advice) => ({
+    ...advice,
+    heroComparison: advice.heroComparison.map(note => note.text),
+    activities: advice.activities.map(({ whyParts: _whyParts, ...activity }) => ({
+        ...activity,
+        title: activity.title.text,
+        why: activity.why.text,
+        gold: plainGold(activity.gold),
+        goldUnknownReason: activity.goldUnknownReason == null ? activity.goldUnknownReason : activity.goldUnknownReason.text,
+        riskReason: activity.riskReason.text,
+    })),
+    plan: {
+        ...advice.plan,
+        notes: advice.plan.notes.map(note => note.text),
+        steps: advice.plan.steps.map(step => ({
+            ...step,
+            title: step.title.text,
+            gold: plainGold(step.gold),
+            fallbackTitle: step.fallbackTitle == null ? step.fallbackTitle : step.fallbackTitle.text,
+        })),
+    },
+    hidden: advice.hidden.map(row => ({ ...row, title: row.title.text })),
+});
+
 const actionLines = (activity: Activity): string[] => [
-    `### ${activity.rank}. ${text(activity.title)}`,
+    `### ${activity.rank}. ${text(activity.title.text)}`,
     '',
     `${text(labelOf(kindLabels, activity.kind))} · ${text(labelOf(eligibilityLabels, activity.eligibility))}`
         + ` · ${text(activity.confidence)} · ${activity.minutes} min · score ${activity.score}${activity.hasStaleInputs ? ' · stale inputs' : ''}`,
@@ -50,12 +76,12 @@ const actionLines = (activity: Activity): string[] => [
     ...(activity.deadline ? [`Deadline: ${at(activity.deadline)}`] : []),
     ...(activity.link ? [`In-app location: ${text(activity.link)}`] : []),
     '',
-    `${text(activity.reasonCode)}: ${text(activity.why)}`,
+    `${text(activity.reasonCode)}: ${text(activity.why.text)}`,
     ...instanceCapLines(activity),
     activity.gold
-        ? `Gold (low / middle / high): ${activity.gold.lowCopper} / ${activity.gold.midCopper} / ${activity.gold.highCopper} copper. ${text(activity.gold.basis)}`
-        : `Gold: ${text(activity.goldUnknownReason ?? 'Unknown')}`,
-    `Risk: ${text(activity.riskReason)}`,
+        ? `Gold (low / middle / high): ${activity.gold.lowCopper} / ${activity.gold.midCopper} / ${activity.gold.highCopper} copper. ${text(activity.gold.basis.text)}`
+        : `Gold: ${text(activity.goldUnknownReason?.text ?? 'Unknown')}`,
+    `Risk: ${text(activity.riskReason.text)}`,
     ...(activity.costCopper > 0 ? [`Cash needed: ${activity.costCopper} copper`] : []),
     '',
     ...activity.prerequisites.map(row => `- Prerequisite (${text(row.state)}): ${text(row.label)}${row.resolution ? ` — ${text(row.resolution)}` : ''}`),
@@ -78,7 +104,7 @@ const markdown = (advice: Advice): string => [
     ...advice.activities.flatMap(actionLines),
     '## Not shown by the advisor',
     '',
-    ...advice.hidden.map(row => `- ${text(row.title)} (${text(labelOf(hiddenLabels, row.reason))})${row.until ? ` until ${at(row.until)}` : ''}`),
+    ...advice.hidden.map(row => `- ${text(row.title.text)} (${text(labelOf(hiddenLabels, row.reason))})${row.until ? ` until ${at(row.until)}` : ''}`),
     '',
 ].join('\n');
 
@@ -98,7 +124,7 @@ export const AdviceDownload = ({ advice }: { advice: Advice }) => {
         <div className='advice-download'>
             <p className='advice-download__note'>{label.adviceNote}</p>
             <ExportNotice audience={ExportAudience.Private} />
-            <Button size='small' variant='outline' label={label.adviceJson} onClick={() => download(JSON.stringify(advice, null, 2), 'application/json', 'json')} />
+            <Button size='small' variant='outline' label={label.adviceJson} onClick={() => download(JSON.stringify(plainAdvice(advice), null, 2), 'application/json', 'json')} />
             <Button size='small' variant='outline' label={label.adviceMarkdown} onClick={() => download(markdown(advice), 'text/markdown;charset=utf-8', 'md')} />
         </div>
     );

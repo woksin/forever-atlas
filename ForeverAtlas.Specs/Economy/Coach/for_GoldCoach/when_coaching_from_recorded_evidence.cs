@@ -52,8 +52,8 @@ public class when_coaching_from_recorded_evidence : Specification
     public void should_not_suggest_a_protected_item_even_if_its_value_beats_vendor()
     {
         static HeldItemUses Holding(int id) => new(id, 2, false, "market", [
-            new(ItemUseKinds.Sell, 1000, 2000, "", null, false),
-            new(ItemUseKinds.Vendor, 100, 200, "", null, false),
+            new(ItemUseKinds.Sell, 1000, 2000, [], null, false),
+            new(ItemUseKinds.Vendor, 100, 200, [], null, false),
         ]);
         var protectedItem = 1;
         var plays = GoldCoachView.Plays([], [Holding(protectedItem), Holding(2)],

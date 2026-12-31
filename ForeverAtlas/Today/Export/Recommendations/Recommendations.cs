@@ -123,10 +123,10 @@ public class RecommendationsController(IReadModels models, TimeProvider clock, I
     {
         if (activity.ItemId is not int itemId || itemId <= 0 || activity.HasPlayerText) return null;
 
-        var title = AddonExportScope.Clean(activity.Title);
+        var title = AddonExportScope.Clean(activity.Title.Text);
         var caution = activity.Eligibility == Eligibilities.VerifyFirst || activity.HasStaleInputs ? "Verify current inputs first. " : string.Empty;
         var fixture = activity.Evidence.Any(evidence => evidence.IsFixture) ? " Includes fixture data." : string.Empty;
-        var note = AddonExportScope.Clean(caution + activity.Why + fixture);
+        var note = AddonExportScope.Clean(caution + activity.Why.Text + fixture);
         if (!AddonExportScope.Fits(title, 180) || note.Length > 600) return null;
 
         var reason = activity.ReasonCode;
