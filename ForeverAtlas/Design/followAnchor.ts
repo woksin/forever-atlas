@@ -4,9 +4,16 @@
 const settlingMilliseconds = 10_000;
 const userInput = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
 
+const openSections = (section: HTMLElement) => {
+    for (let element: HTMLElement | null = section; element; element = element.parentElement) {
+        if (element.tagName === 'DETAILS') (element as HTMLDetailsElement).open = true;
+    }
+};
+
 /**
  * Scrolls to the section with this id, now or once it appears. Sections above it may still be loading and push it
  * down, so it is scrolled to again while the page grows, until the user does something or the page has settled.
+ * A closed section is opened first, together with any closed section around it.
  * A section with tabindex -1 also gets keyboard focus, once: moving focus again would interrupt a screen reader.
  * Returns a function that stops following.
  */
@@ -15,6 +22,7 @@ export const followAnchor = (id: string) => {
     const follow = () => {
         const section = document.getElementById(id);
         if (!section) return;
+        openSections(section);
         section.scrollIntoView();
         if (focused) return;
         focused = true;

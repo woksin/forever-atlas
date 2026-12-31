@@ -74,6 +74,7 @@ export const sourcesText = defineTranslations('en', {
         attribution: 'Attribution',
         schemaVersion: 'Schema version',
         remediation: 'To use or repair',
+        details: 'Limits, rights and capabilities',
         matrix: 'Source capabilities and rights',
         capabilityStates: {
             supported: 'Supported',
@@ -285,6 +286,7 @@ export const sourcesText = defineTranslations('en', {
             attribution: 'Kildehenvisning',
             schemaVersion: 'Skjemaversjon',
             remediation: 'For å bruke eller reparere',
+            details: 'Grenser, rettigheter og funksjoner',
             matrix: 'Kildens funksjoner og rettigheter',
             capabilityStates: {
                 supported: 'Støttet',

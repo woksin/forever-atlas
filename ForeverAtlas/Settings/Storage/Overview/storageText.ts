@@ -5,7 +5,6 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const storageText = defineTranslations('en', {
     title: 'Storage',
-    open: 'View storage',
     intro: 'See what Forever Atlas stores on this device. Sizes and counts cover all workspaces on this installation, including demo data.',
     sqlite: 'SQLite stores',
     sqliteNote: 'Sizes are file lengths in bytes and exclude temporary SQLite files such as write-ahead logs.',
@@ -34,7 +33,6 @@ export const storageText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Lagring',
-        open: 'Vis lagring',
         intro: 'Se hva Forever Atlas lagrer på denne enheten. Størrelser og antall gjelder alle arbeidsområder i denne installasjonen, inkludert demodata.',
         sqlite: 'SQLite-databaser',
         sqliteNote: 'Størrelsene viser filenes lengde i byte, uten midlertidige SQLite-filer som skrivelogger (WAL).',

@@ -84,7 +84,12 @@
     border: 1px solid var(--cratis-surface-border, CanvasText);
 }
 
+.sources-card__summary {
+    cursor: pointer;
+}
+
 .sources-card__facts {
+    margin-block: 12px;
     display: flex;
     flex-wrap: wrap;
     gap: 16px;
@@ -125,7 +130,7 @@
     padding-inline-start: 24px;
 }
 
-.sources-preference__row > button,
+.sources-preference__row > .sources-preference__name,
 .sources-preference__row > .sources-preference__age {
     inline-size: 100%;
 }
@@ -142,7 +147,7 @@
 }
 
 @media (min-width: 600px) {
-    .sources-preference__row > button,
+    .sources-preference__row > .sources-preference__name,
     .sources-preference__row > .sources-preference__age {
         inline-size: auto;
     }

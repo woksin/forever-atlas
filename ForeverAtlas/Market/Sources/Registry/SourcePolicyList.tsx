@@ -50,30 +50,33 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
                 value={source.termsReviewedOn ? format.fill(registry.termsWithDate, { terms, date: source.termsReviewedOn }) : terms} />
         </div>
         <p className='sources-text sources-muted'>{source.limitations}</p>
-        <div className='sources-card__facts'>
-            <Fact label={registry.origin}>{source.origin}</Fact>
-            <Fact label={registry.authorization}>{source.authorization}</Fact>
-            <Fact label={registry.rateLimit}>{source.rateLimit}</Fact>
-            <Fact label={registry.updateInterval}>{source.updateInterval}</Fact>
-            <Fact label={registry.retention}>{source.retention}</Fact>
-            <Fact label={registry.attribution}>{source.attribution}</Fact>
-            <Fact label={registry.schemaVersion}>{source.schemaVersion}</Fact>
-            <Fact label={registry.remediation}>{source.remediation}</Fact>
-        </div>
-        <ul className='sources-card__capabilities' aria-label={registry.matrix}>
-            {source.capabilities.map(capability => {
-                const status = 'status' in capability && typeof capability.status === 'string'
-                    ? capability.status
-                    : capability.implemented ? 'supported' : 'unavailable';
-                return (
-                    <li key={capability.name}>
-                        <strong>{capabilityNames[capability.name] ?? capability.name}</strong>{' '}
-                        {format.fill(registry.capability, { state: capabilityStates[status] ?? status })}{' '}
-                        {capability.description}
-                    </li>
-                );
-            })}
-        </ul>
+        <details>
+            <summary className='sources-card__summary'>{registry.details}</summary>
+            <div className='sources-card__facts'>
+                <Fact label={registry.origin}>{source.origin}</Fact>
+                <Fact label={registry.authorization}>{source.authorization}</Fact>
+                <Fact label={registry.rateLimit}>{source.rateLimit}</Fact>
+                <Fact label={registry.updateInterval}>{source.updateInterval}</Fact>
+                <Fact label={registry.retention}>{source.retention}</Fact>
+                <Fact label={registry.attribution}>{source.attribution}</Fact>
+                <Fact label={registry.schemaVersion}>{source.schemaVersion}</Fact>
+                <Fact label={registry.remediation}>{source.remediation}</Fact>
+            </div>
+            <ul className='sources-card__capabilities' aria-label={registry.matrix}>
+                {source.capabilities.map(capability => {
+                    const status = 'status' in capability && typeof capability.status === 'string'
+                        ? capability.status
+                        : capability.implemented ? 'supported' : 'unavailable';
+                    return (
+                        <li key={capability.name}>
+                            <strong>{capabilityNames[capability.name] ?? capability.name}</strong>{' '}
+                            {format.fill(registry.capability, { state: capabilityStates[status] ?? status })}{' '}
+                            {capability.description}
+                        </li>
+                    );
+                })}
+            </ul>
+        </details>
         {action}
     </Surface>
     );
