@@ -23,3 +23,13 @@
 .instance-recap__muted {
     color: var(--cratis-text-color-secondary);
 }
+
+.instance-recap__fights-title {
+    margin: 8px 0 0;
+    font-size: 1em;
+}
+
+.instance-recap__fights {
+    margin: 0 0 8px;
+    padding-inline-start: 20px;
+}

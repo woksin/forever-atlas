@@ -110,7 +110,7 @@ const TodayMemories = ({ workspaceId, timeZoneId, dismiss }: { workspaceId: Guid
     if (!data?.entries?.length) return null;
 
     return <Panel title={text.title} aside={<Button label={text.dismiss} variant='ghost' size='small' onClick={dismiss} />}>
-        {data.isDemo && <Tag severity='warn' value={text.demo} />}
+        {data.isDemo && <div><Tag severity='warn' value={text.demo} /></div>}
         <ul>
             {data.entries.map(entry => <Memory key={entry.moment.key} entry={entry} workspaceId={workspaceId} timeZoneId={timeZoneId} />)}
         </ul>

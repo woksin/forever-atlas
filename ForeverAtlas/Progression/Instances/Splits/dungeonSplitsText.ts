@@ -27,7 +27,6 @@ export const dungeonSplitsText = defineTranslations('en', {
     segmentLabel: '{number}. {from} → {to}',
     entry: 'Entry',
     splitTime: 'Split time',
-    seconds: '{seconds} s',
 }, {
     nb: {
         views: 'Instansvisninger',
@@ -53,6 +52,5 @@ export const dungeonSplitsText = defineTranslations('en', {
         segmentLabel: '{number}. {from} → {to}',
         entry: 'Inngang',
         splitTime: 'Mellomtid',
-        seconds: '{seconds} s',
     },
 });

@@ -38,32 +38,32 @@ export const GuildBankChangesPanel = ({ workspaceId, names, characters }: { work
             {visibleTabs.length === 0 && <p role='status' className='atlas-text-body atlas-text-secondary'>{text.noMatch}</p>}
             <div className='grid gap-[4px] [overflow-wrap:anywhere]'>
                 {rows.shown.map(({ tab, viewer }) => <TabTimeline key={JSON.stringify([tab.characterId.toString(), tab.guildName, tab.tabIndex])}
-                    tab={tab} viewer={viewer} names={names} itemMatches={id => !search || !!matchesItem(id)} filtered={!!search} />)}
+                    tab={tab} viewer={viewer} names={names} itemMatches={id => !search || !!matchesItem(id)} filtered={!!search} startsOpen={tabs.length === 1} />)}
             </div>
             <RowWindowFooter rows={rows} />
         </QueryState>
     </Panel>;
 };
 
-const TabTimeline = ({ tab, viewer, names, itemMatches, filtered }: {
-    tab: GuildBankTabChanges; viewer: string; names: ItemNames; itemMatches: (id: number) => boolean; filtered: boolean;
+const TabTimeline = ({ tab, viewer, names, itemMatches, filtered, startsOpen }: {
+    tab: GuildBankTabChanges; viewer: string; names: ItemNames; itemMatches: (id: number) => boolean; filtered: boolean; startsOpen: boolean;
 }) => {
     const text = useTranslation(guildBankChangesText);
     const format = useMessageFormat();
-    const [open, setOpen] = useState(false);
-    return <details onToggle={event => setOpen(event.currentTarget.open)}>
+    const [open, setOpen] = useState(startsOpen);
+    return <details open={open} onToggle={event => setOpen(event.currentTarget.open)}>
         <summary>{format.fill(text.tab, { guild: tab.guildName, index: tab.tabIndex, tab: tab.tabName, viewer })}</summary>
         {open && <ol className='grid gap-[8px]' role='list'>
             {tab.readings.map(reading => {
                 const changes = reading.changes.filter(change => itemMatches(change.itemId));
-                const at = format.dateTime(reading.at);
+                const at = format.instant(reading.at);
                 if (!reading.comparedWith) return <li key={reading.at.toISOString()}>
                     {format.fill(text.firstReading, { at })}
                     {tab.readings.length === 1 && <p>{text.nextReading}</p>}
                 </li>;
                 if (filtered && changes.length === 0) return null;
                 return <li key={reading.at.toISOString()}>
-                    <span>{format.fill(text.interval, { from: format.dateTime(reading.comparedWith), at })}</span>
+                    <span>{format.fill(text.interval, { from: format.instant(reading.comparedWith), at })}</span>
                     <p className='atlas-text-secondary'>{text.unknownBetween}</p>
                     {changes.length === 0 ? <p>{text.noNetChange}</p> : <ul role='list'>
                         {changes.map(({ itemId, delta }) => <li key={itemId}>

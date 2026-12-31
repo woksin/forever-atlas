@@ -29,18 +29,18 @@ export const GuildBankReference = ({ workspaceId, names, characters }: { workspa
         <QueryState {...result} hasData={result.hasData} isEmpty={tabs.length === 0} emptyMessage={text.noTabs}>
             <div className='grid gap-[4px] [overflow-wrap:anywhere]'>
                 {rows.shown.map(({ id, tab, guild, viewer }) => <GuildBankTab key={`${id}:${guild}:${tab.tabIndex}`}
-                    tab={tab} guild={guild} viewer={viewer} names={names} />)}
+                    tab={tab} guild={guild} viewer={viewer} names={names} startsOpen={tabs.length === 1} />)}
             </div>
             <RowWindowFooter rows={rows} />
         </QueryState>
     </Panel>;
 };
 
-const GuildBankTab = ({ tab, guild, viewer, names }: { tab: CharacterGuildBank['reading']['tabs'][number]; guild: string; viewer: string; names: ItemNames }) => {
+const GuildBankTab = ({ tab, guild, viewer, names, startsOpen }: { tab: CharacterGuildBank['reading']['tabs'][number]; guild: string; viewer: string; names: ItemNames; startsOpen: boolean }) => {
     const text = useTranslation(guildBankText);
     const format = useMessageFormat();
-    const [open, setOpen] = useState(false);
-    return <details onToggle={event => setOpen(event.currentTarget.open)}>
+    const [open, setOpen] = useState(startsOpen);
+    return <details open={open} onToggle={event => setOpen(event.currentTarget.open)}>
         <summary>{format.fill(text.tab, { guild, tab: tab.name, viewer, age: formatRelative(tab.observedAt, undefined, format.locale) })}</summary>
         {open && (tab.stacks.length === 0 ?
             <p className='text-[length:var(--cratis-font-size-sm)] text-[color:var(--cratis-text-color-secondary)]'>{text.emptyTab}</p> :
