@@ -65,6 +65,33 @@
     gap: 8px;
 }
 
+.today-page__notices,
+.today-page__signals {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+/* No signal has anything to say: take no room. */
+.today-page__notices:not(:has(.today-page__signals > *)) {
+    display: none;
+}
+
+/* Only information is held back; warnings and errors always show. */
+.today-page__signals--first > :nth-child(n + 3)[data-severity='info'],
+.today-page__signals--first > :nth-child(n + 3):has(> [data-severity='info']) {
+    display: none;
+}
+
+.today-page__notices-toggle {
+    display: none;
+    align-self: flex-start;
+}
+
+.today-page__notices:has(.today-page__signals > :nth-child(n + 3)[data-severity='info'], .today-page__signals > :nth-child(n + 3) > [data-severity='info']) .today-page__notices-toggle {
+    display: inline-flex;
+}
+
 @media (min-width: 600px) {
     .today-page__metrics {
         gap: 16px;

@@ -45,3 +45,49 @@
     font-size: var(--cratis-font-size-sm);
     overflow-wrap: anywhere;
 }
+
+.catalog-coverage details:not([open]) > :is(.catalog-coverage__explanation, .catalog-coverage__extra, .catalog-coverage__sample) {
+    display: none;
+}
+
+@media (width >= 600px) {
+    .catalog-coverage__mobile {
+        display: none;
+    }
+}
+
+@media (width < 600px) {
+    .catalog-coverage__table thead,
+    .catalog-coverage__table td:not(.catalog-coverage__mobile) {
+        display: none;
+    }
+
+    .catalog-coverage__mobile {
+        flex: 1 1 100%;
+    }
+
+    .catalog-coverage__brief {
+        display: flex;
+        align-items: baseline;
+        flex-wrap: wrap;
+        gap: 4px 10px;
+    }
+
+    .catalog-coverage__details {
+        margin-inline-start: auto;
+    }
+
+    .catalog-coverage__details[open] {
+        flex: 1 1 100%;
+    }
+
+    .catalog-coverage__details > summary {
+        cursor: pointer;
+    }
+
+    .catalog-coverage__extra {
+        display: grid;
+        gap: 4px;
+        margin-block-start: 4px;
+    }
+}

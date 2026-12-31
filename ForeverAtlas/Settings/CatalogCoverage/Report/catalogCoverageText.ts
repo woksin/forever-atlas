@@ -6,6 +6,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 export const catalogCoverageText = defineTranslations('en', {
     title: 'Catalog coverage report',
     intro: 'See which parts of Atlas have catalog entries, what is verified for Forever, and where the current workspace refers to missing entries. This report only reads local data.',
+    about: 'About this report',
     scope: 'The report checks selected references from the workspace’s current imports, goals and plans, not the full import history. Demo entries are not treated as a real-game catalog.',
     verification: 'Verified means a current content fact was reviewed for Forever. Fixtures, Classic Era rank rules and facts without current approval are unverified. Imported observations and reviewed facts without explicit Forever scope count as Forever-unknown.',
     missing: 'Missing counts are distinct within each area. Details show up to 20 catalog IDs. “Not checked” means the report has no comparable references for that area.',
@@ -29,6 +30,10 @@ export const catalogCoverageText = defineTranslations('en', {
     notChecked: 'Not checked',
     notApplicable: 'Not applicable',
     missingIds: 'Show sample IDs',
+    shortMissing: 'Missing',
+    details: 'Details',
+    areaDetails: 'Details for {area}',
+    sampleIds: 'Sample IDs',
     areas: {
         progressionItems: 'Progression items',
         progressionQuests: 'Quests',
@@ -51,6 +56,7 @@ export const catalogCoverageText = defineTranslations('en', {
     nb: {
         title: 'Rapport om katalogdekning',
         intro: 'Se hvilke deler av Atlas som har katalogoppføringer, hva som er bekreftet for Forever, og hvilke oppføringer det gjeldende arbeidsområdet viser til som mangler. Rapporten leser bare lokale data.',
+        about: 'Om rapporten',
         scope: 'Rapporten sjekker utvalgte referanser fra arbeidsområdets gjeldende importer, mål og planer, ikke hele importhistorikken. Demooppføringer regnes ikke som en katalog for det virkelige spillet.',
         verification: 'Bekreftet betyr at et gjeldende innholdsfaktum er gjennomgått for Forever. Eksempeldata, rangregler fra Classic Era og fakta uten gjeldende godkjenning er ubekreftet. Importerte observasjoner og gjennomgåtte fakta uten uttrykkelig tilknytning til Forever regnes som ukjent for Forever.',
         missing: 'Manglende oppføringer telles én gang per område. Detaljene viser opptil 20 katalog-ID-er. «Ikke sjekket» betyr at rapporten ikke har sammenlignbare referanser for området.',
@@ -74,6 +80,10 @@ export const catalogCoverageText = defineTranslations('en', {
         notChecked: 'Ikke sjekket',
         notApplicable: 'Ikke relevant',
         missingIds: 'Vis eksempler på ID-er',
+        shortMissing: 'Mangler',
+        details: 'Detaljer',
+        areaDetails: 'Detaljer for {area}',
+        sampleIds: 'Eksempler på ID-er',
         areas: {
             progressionItems: 'Progresjonsgjenstander',
             progressionQuests: 'Oppdrag',

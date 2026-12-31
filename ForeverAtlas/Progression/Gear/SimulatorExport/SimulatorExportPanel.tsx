@@ -8,7 +8,8 @@ import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { DemoChip, Panel } from '../../progressionShared';
+import { DemoChip } from '../../progressionShared';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { gearTargetText } from '../Targets/gearTargetText';
 import { SimulatorEquipmentForCharacter } from './SimulatorExport';
 import { simulatorExportText } from './simulatorExportText';
@@ -21,6 +22,7 @@ export const SimulatorExportPanel = ({ workspaceId, characterId }: { workspaceId
     const [result] = SimulatorEquipmentForCharacter.use({ workspaceId, characterId });
     const now = useNow();
     const [withTargets, setWithTargets] = useState(false);
+    const [choice, setChoice] = useState<boolean>();
     const text = useTranslation(simulatorExportText);
     const { slots } = useTranslation(gearTargetText);
     const format = useMessageFormat();
@@ -35,7 +37,11 @@ export const SimulatorExportPanel = ({ workspaceId, characterId }: { workspaceId
     const simText = items.length ? JSON.stringify({ player: { equipment: { items } } }, null, 2) : '';
     const ids = loadout?.items.map(row => row.itemId).join('\n') ?? '';
 
-    return <Panel title={text.title}>
+    const failed = result.isReady && (!result.isSuccess || !result.isAuthorized);
+    const needsAttention = failed || !!loadout?.conflictingTargets.length;
+
+    return <FoldedSection title={text.title} level='h2' choice={choice} onChoose={setChoice} sign={needsAttention ? 'problem' : undefined}
+        className='progression-panel' summaryClassName='gear-fold__summary' titleClassName='progression-panel__title gear-fold__title' bodyClassName='gear-stack'>
         <QueryState {...result} hasData={result.hasData} isEmpty={!evidence} emptyMessage={text.empty}>
             {evidence && loadout && <div className='gear-stack atlas-no-print'>
                 <DemoChip isDemo={evidence.isDemo} />
@@ -54,5 +60,5 @@ export const SimulatorExportPanel = ({ workspaceId, characterId }: { workspaceId
                 </div>
             </div>}
         </QueryState>
-    </Panel>;
+    </FoldedSection>;
 };

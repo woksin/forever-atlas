@@ -26,6 +26,7 @@ export const gearText = defineTranslations('en', {
         heldBy: '{name} ({where}): {transfer}. {note}',
     },
     build: {
+        formTitle: 'Choose build and weights',
         fixtureSet: '{name} (fixture, v{version})',
         customSet: '{name} ({source}, v{version})',
         role: 'Role',
@@ -67,6 +68,8 @@ export const gearText = defineTranslations('en', {
         setGoal: 'Set goal',
         notModeled: 'Not modeled in the score',
         enterWeights: 'Enter your own weights',
+        showMore: 'Show {count} more for {slot}',
+        showFewer: 'Show fewer for {slot}',
         ofSlot: ' ({percent}% of slot)',
     },
     sets: {
@@ -212,6 +215,7 @@ export const gearText = defineTranslations('en', {
             heldBy: '{name} ({where}): {transfer}. {note}',
         },
         build: {
+            formTitle: 'Velg build og vekter',
             fixtureSet: '{name} (testdata, v{version})',
             customSet: '{name} ({source}, v{version})',
             role: 'Rolle',
@@ -253,6 +257,8 @@ export const gearText = defineTranslations('en', {
             setGoal: 'Sett som mål',
             notModeled: 'Ikke med i poengberegningen',
             enterWeights: 'Skriv inn egne vekter',
+            showMore: 'Vis {count} til for {slot}',
+            showFewer: 'Vis færre for {slot}',
             ofSlot: ' ({percent} % av plassen)',
         },
         sets: {

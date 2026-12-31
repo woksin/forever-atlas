@@ -1,9 +1,11 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { Button } from '@cratis/components/Common';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { glossaryTermKeys } from '../../../Glossary/glossaryTerms';
@@ -26,22 +28,56 @@ const MissingEntries = ({ gaps, label }: { gaps?: CatalogCoverageGaps; label: st
     </>;
 };
 
-const DataVersion = ({ area }: { area: CatalogCoverageArea }) => {
+const DataVersion = ({ area, showMismatches = true }: { area: CatalogCoverageArea; showMismatches?: boolean }) => {
     const text = useTranslation(catalogCoverageText);
     const { fill } = useMessageFormat();
     return <div className='catalog-coverage__version'>
         {area.version && <span>{fill(text.versionValue, { version: area.version })}</span>}
         {area.build && <span>{fill(text.buildValue, { build: area.build })}</span>}
         <span>{area.freshness === 'fixture' ? text.fixture : text.unknownFreshness}</span>
-        {area.mismatchedVersionReferences != null &&
+        {showMismatches && area.mismatchedVersionReferences != null &&
             <span>{fill(text.mismatches, { count: area.mismatchedVersionReferences })}</span>}
     </div>;
+};
+
+const CoverageBrief = ({ label, entries, area }: { label: string; entries: number; area?: CatalogCoverageArea }) => {
+    const text = useTranslation(catalogCoverageText);
+    const { number, fill } = useMessageFormat();
+    const missing = area?.gaps?.count;
+    const mismatches = area?.mismatchedVersionReferences;
+    const hasMissing = missing != null && missing > 0;
+    const hasMismatches = mismatches != null && mismatches > 0;
+    const sample = area?.gaps?.sample ?? [];
+    return <td className='catalog-coverage__mobile'>
+        <div className='catalog-coverage__brief'>
+            <span>{text.entries}: {number(entries)}</span>
+            {area != null && area.unverified > 0 && <span>{text.unverified}: {number(area.unverified)}</span>}
+            {area != null && area.foreverUnknown > 0 && <span>{text.foreverUnknown}: {number(area.foreverUnknown)}</span>}
+            {hasMissing && <span>{text.shortMissing}: {number(missing)}</span>}
+            {hasMismatches && <span>{fill(text.mismatches, { count: mismatches })}</span>}
+            <details className='catalog-coverage__details'>
+                <summary aria-label={fill(text.areaDetails, { area: label })}>{text.details}</summary>
+                <div className='catalog-coverage__extra'>
+                    {area ? <>
+                        <div>{text.verified}: {number(area.verified)}</div>
+                        {area.unverified === 0 && <div>{text.unverified}: {number(area.unverified)}</div>}
+                        {area.foreverUnknown === 0 && <div>{text.foreverUnknown}: {number(area.foreverUnknown)}</div>}
+                        {!hasMissing && <div>{text.gaps}: {missing == null ? text.notChecked : number(missing)}</div>}
+                        {sample.length > 0 && <p className='catalog-coverage__sample'>{text.sampleIds}: {sample.join(', ')}</p>}
+                        <DataVersion area={area} showMismatches={!hasMismatches} />
+                    </> : [text.verified, text.unverified, text.foreverUnknown, text.gaps, text.version].map(field => (
+                        <div key={field}>{field}: {text.notApplicable}</div>
+                    ))}
+                </div>
+            </details>
+        </div>
+    </td>;
 };
 
 const CoverageTable = ({ areas }: { areas: CatalogCoverageArea[] }) => {
     const text = useTranslation(catalogCoverageText);
     const { number } = useMessageFormat();
-    return <NativeCardTable aria-label={text.title} className='catalog-coverage__table'>
+    return <NativeCardTable layout='brief' aria-label={text.title} className='catalog-coverage__table'>
         <thead><tr>
             <th scope='col'>{text.area}</th>
             <th scope='col'>{text.entries}</th>
@@ -50,6 +86,7 @@ const CoverageTable = ({ areas }: { areas: CatalogCoverageArea[] }) => {
             <th scope='col'>{text.foreverUnknown}</th>
             <th scope='col'>{text.gaps}</th>
             <th scope='col'>{text.version}</th>
+            <th scope='col' className='catalog-coverage__mobile' aria-label={text.details} />
         </tr></thead>
         <tbody>
             {areas.map(area => {
@@ -62,6 +99,7 @@ const CoverageTable = ({ areas }: { areas: CatalogCoverageArea[] }) => {
                     <td>{number(area.foreverUnknown)}</td>
                     <td><MissingEntries gaps={area.gaps} label={label} /></td>
                     <td><DataVersion area={area} /></td>
+                    <CoverageBrief label={label} entries={area.entries} area={area} />
                 </tr>;
             })}
             <tr>
@@ -72,6 +110,8 @@ const CoverageTable = ({ areas }: { areas: CatalogCoverageArea[] }) => {
                 <td>{text.notApplicable}</td>
                 <td>{text.notApplicable}</td>
                 <td>{text.notApplicable}</td>
+                <td>{text.notApplicable}</td>
+                <CoverageBrief label={text.areas.glossary} entries={glossaryTermKeys.length} />
             </tr>
         </tbody>
     </NativeCardTable>;
@@ -99,12 +139,16 @@ export const catalogCoveragePath = '/settings/catalog-coverage';
 export const CatalogCoveragePage = () => {
     const text = useTranslation(catalogCoverageText);
     const { selected } = useSelectedWorkspace();
+    const [aboutChoice, setAboutChoice] = useState<boolean>();
     return <div className='catalog-coverage'>
         <h1 className='catalog-coverage__title'>{text.title}</h1>
         <p className='catalog-coverage__text catalog-coverage__text--secondary'>{text.intro}</p>
-        <p className='catalog-coverage__text catalog-coverage__text--secondary'>{text.scope}</p>
-        <p className='catalog-coverage__text catalog-coverage__text--secondary'>{text.verification}</p>
-        <p className='catalog-coverage__text catalog-coverage__text--secondary'>{text.missing}</p>
+        <FoldedSection title={text.about} level='h2' choice={aboutChoice} onChoose={setAboutChoice}
+            bodyClassName='atlas-panel__body catalog-coverage__explanation'>
+            <p className='catalog-coverage__text catalog-coverage__text--secondary'>{text.scope}</p>
+            <p className='catalog-coverage__text catalog-coverage__text--secondary'>{text.verification}</p>
+            <p className='catalog-coverage__text catalog-coverage__text--secondary'>{text.missing}</p>
+        </FoldedSection>
         {selected ? <WorkspaceReport key={selected.id.toString()} workspaceId={selected.id} /> :
             <p className='catalog-coverage__text' role='status'>{text.noWorkspace}</p>}
     </div>;

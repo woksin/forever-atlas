@@ -47,7 +47,8 @@ const GearTargetBoardView = ({ viewModel, props: { workspaceId, characterId } }:
             <h2 className='gear-heading gear-heading--section'>{text.title}</h2>
             <p className='gear-text'>{text.personalList}</p>
             <p className='gear-text gear-muted'>{text.help}</p>
-            <GearTargetForm workspaceId={workspaceId} characterId={characterId} names={names} />
+            <GearTargetForm workspaceId={workspaceId} characterId={characterId} names={names}
+                startsOpen={result.isReady && result.isSuccess && targets.length === 0} />
             {!!clearing.errors.length && <Message severity='error' text={text.clearFailed} />}
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={targets.length === 0} emptyMessage={text.empty}>

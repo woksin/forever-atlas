@@ -23,6 +23,10 @@ export const loginRouteText = defineTranslations('en', {
     passedAuctions: 'Check auctions whose scheduled end has passed ({time}). This does not confirm an unsold return.',
     range: 'Estimated {range} min',
     more: 'More reasons ({count})',
+    about: 'About this route',
+    showOthers: 'Show other characters ({count})',
+    hideOthers: 'Hide other characters ({count})',
+    othersToVerify: '{count} of them to verify first',
 }, {
     nb: {
         title: 'Innloggingsrekkefølge',
@@ -44,6 +48,10 @@ export const loginRouteText = defineTranslations('en', {
         passedAuctions: 'Sjekk auksjoner med passert planlagt sluttid ({time}). Det bekrefter ikke at en usolgt vare er returnert.',
         range: 'Anslått {range} min',
         more: 'Flere grunner ({count})',
+        about: 'Om rekkefølgen',
+        showOthers: 'Vis andre karakterer ({count})',
+        hideOthers: 'Skjul andre karakterer ({count})',
+        othersToVerify: '{count} av dem må sjekkes først',
     },
 });
 
