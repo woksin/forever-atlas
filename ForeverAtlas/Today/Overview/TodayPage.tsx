@@ -2,10 +2,10 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { WelcomeBack } from '../WelcomeBack/WelcomeBack';
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { AtlasLinkButton } from '../../Design/AtlasLink';
-import { Surface } from '@cratis/components/Common';
+import { Button, Surface } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { SummaryForWorkspace } from './Overview';
 import { PrepWindowsTodayCard } from '../../Agenda/EventPrep/PrepWindowsPanel';
@@ -60,6 +60,7 @@ export const TodayPage = () => {
     const { title: groupRunPrep } = useTranslation(groupRunPrepText);
     const { nav } = useTranslation(layoutText);
     const format = useMessageFormat();
+    const [showsAllNotices, setShowsAllNotices] = useState(false);
     const { selected, isLoading } = useSelectedWorkspace();
     const [summary] = SummaryForWorkspace.when(!!selected).use(selected ? { workspaceId: selected.id } : undefined);
     const data = summary.data;
@@ -98,14 +99,21 @@ export const TodayPage = () => {
                 </QueryState>
             )}
             {selected && !selected.isDemo && <PrepWindowsTodayCard key={String(selected.id)} workspaceId={selected.id} />}
-            {selected && !selected.isDemo && <RepeatablesTodaySignal key={`repeatables:${selected.id}`} workspaceId={selected.id} />}
-            {selected && <RaidPrepTodaySignal key={selected.id.toString()} workspaceId={selected.id} />}
-            {selected && <DropAttemptsTodaySignal key={`drops:${selected.id.toString()}`} workspaceId={selected.id} />}
-            {selected && <RestockTodaySignal key={`restock:${selected.id.toString()}`} workspaceId={selected.id} />}
-            {selected && <MailRoutingTodaySignal key={`mail-routing:${selected.id.toString()}`} workspaceId={selected.id} />}
-            {selected && <StorageTodaySignal key={`storage:${selected.id.toString()}`} workspaceId={selected.id} />}
-            {selected && <GoalTreeTodaySignal key={`goals:${selected.id.toString()}`} workspaceId={selected.id} />}
-            {selected && !selected.isDemo && <IdleCooldownTodayHint key={String(selected.id)} workspaceId={selected.id} />}
+            {/* TodayPage.css shows the first two and every warning until the player asks for the rest. */}
+            <div className='today-page__notices'>
+                <div className={showsAllNotices ? 'today-page__signals' : 'today-page__signals today-page__signals--first'}>
+                    {selected && !selected.isDemo && <RepeatablesTodaySignal key={`repeatables:${selected.id}`} workspaceId={selected.id} />}
+                    {selected && <RaidPrepTodaySignal key={selected.id.toString()} workspaceId={selected.id} />}
+                    {selected && <DropAttemptsTodaySignal key={`drops:${selected.id.toString()}`} workspaceId={selected.id} />}
+                    {selected && <RestockTodaySignal key={`restock:${selected.id.toString()}`} workspaceId={selected.id} />}
+                    {selected && <MailRoutingTodaySignal key={`mail-routing:${selected.id.toString()}`} workspaceId={selected.id} />}
+                    {selected && <StorageTodaySignal key={`storage:${selected.id.toString()}`} workspaceId={selected.id} />}
+                    {selected && <GoalTreeTodaySignal key={`goals:${selected.id.toString()}`} workspaceId={selected.id} />}
+                    {selected && !selected.isDemo && <IdleCooldownTodayHint key={String(selected.id)} workspaceId={selected.id} />}
+                </div>
+                <Button size='small' variant='outline' className='today-page__notices-toggle' aria-expanded={showsAllNotices}
+                    label={showsAllNotices ? page.showFewerNotices : page.showAllNotices} onClick={() => setShowsAllNotices(!showsAllNotices)} />
+            </div>
             {selected && <ProfessionSkillLinesPanel key={`professions:${selected.id}`} workspaceId={selected.id} />}
             {selected && <AtlasLinkButton size='small' variant='ghost' to={`/alerts?workspace=${selected.id.toString()}`} className='today-page__link'>{nav.alerts}</AtlasLinkButton>}
         </>

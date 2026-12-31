@@ -13,6 +13,28 @@
     flex-grow: 1;
 }
 
+.today-advisor__basis {
+    flex-basis: 100%;
+}
+
+.today-advisor__basis-summary {
+    cursor: pointer;
+}
+
+.today-advisor__basis-title {
+    display: inline;
+    margin: 0;
+    font-size: inherit;
+}
+
+.today-advisor__basis-body {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-block-start: 8px;
+}
+
 .today-advisor__caption {
     font-size: var(--cratis-font-size-xs);
     color: var(--cratis-text-color-secondary);
@@ -70,6 +92,10 @@
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
         gap: 8px;
+    }
+
+    .today-advisor__metrics > :last-child:nth-child(odd) {
+        grid-column: 1 / -1;
     }
 
     .today-advisor__filters {

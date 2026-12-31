@@ -67,3 +67,18 @@
     margin: 0;
     padding-inline-start: 20px;
 }
+
+.login-route__toggle {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+/* Closed parts are only hidden on screen, so printing keeps the whole route. */
+@media screen {
+    .login-route__stops--first > li + li,
+    .login-route__about--closed {
+        display: none;
+    }
+}

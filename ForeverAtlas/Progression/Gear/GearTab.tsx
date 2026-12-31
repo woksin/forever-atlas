@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button, NumberInput, Tabs, TextInput } from '@cratis/components/Common';
@@ -19,6 +19,9 @@ import { CloseGearUpgradeGoal } from './GoalClosing/GoalClosing';
 import { SaveCustomStatWeights, WeightSetsInWorkspace } from './WeightSets/WeightSets';
 import { ActiveCatalog } from '../Catalog/Versions/Versions';
 import { CompletenessChip } from '../../Design/CompletenessChip';
+import { FoldedSection } from '../../Design/FoldedSection';
+import { isUnsavedDraft, type SectionSign } from '../../Design/fold';
+import { SectionSignTag } from '../../Design/SectionSignTag';
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
 import { formatRelative } from '../../Design/format';
@@ -114,16 +117,29 @@ const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: (
     );
 };
 
-const BuildSelector = withViewModel<CommandRunViewModel, { characterId: Guid; workspaceId: Guid; current?: Upgrades['weights']; onChanged: () => void }>(CommandRunViewModel, ({ viewModel, props: { characterId, workspaceId, current, onChanged } }) => {
+interface BuildSelectorProps {
+    characterId: Guid;
+    workspaceId: Guid;
+    current?: Upgrades['weights'];
+    onChanged: () => void;
+    choice: boolean | undefined;
+    onChoose: (open: boolean) => void;
+}
+
+const BuildSelector = withViewModel<CommandRunViewModel, BuildSelectorProps>(CommandRunViewModel, ({ viewModel, props: { characterId, workspaceId, current, onChanged, choice, onChoose } }) => {
     const [catalog] = ActiveCatalog.use();
     const [custom] = WeightSetsInWorkspace.use({ workspaceId });
     const [select] = SelectTargetBuild.use();
-    const { build } = useTranslation(gearText);
+    const { build, tab } = useTranslation(gearText);
     const labels = useProgressionLabels();
     const { run, error, busy } = useRunner(viewModel, onChanged);
-    const [role, setRole] = useState<number>(current ? Number(current.role) : 2);
-    const [stage, setStage] = useState(current?.stage ?? 'Leveling');
-    const [weightSet, setWeightSet] = useState(current?.key ?? '');
+    const savedRole = current ? Number(current.role) : 2;
+    const savedStage = current?.stage ?? 'Leveling';
+    const savedWeightSet = current?.key ?? '';
+    const [role, setRole] = useState(savedRole);
+    const [stage, setStage] = useState(savedStage);
+    const [weightSet, setWeightSet] = useState(savedWeightSet);
+    const [weightSign, setWeightSign] = useState<SectionSign>();
     const options = [
         ...(catalog.data?.weightSets ?? []).map(set => ({ key: set.key, name: fillTemplate(build.fixtureSet, { name: set.name, version: set.version }), version: set.version })),
         ...custom.data.map(set => ({ key: set.id.toString(), name: fillTemplate(build.customSet, { name: set.name, source: set.sourceLabel, version: set.version }), version: set.version })),
@@ -133,6 +149,9 @@ const BuildSelector = withViewModel<CommandRunViewModel, { characterId: Guid; wo
     const roleId = useId();
     const stageId = useId();
     const weightSetId = useId();
+
+    const unsaved = isUnsavedDraft([role, stage, weightSet], [[savedRole, savedStage, savedWeightSet]]);
+    const sign = error || weightSign === 'problem' ? 'problem' : unsaved || weightSign === 'unsaved' ? 'unsaved' : undefined;
 
     const submit = () => {
         if (!chosen) return;
@@ -145,7 +164,9 @@ const BuildSelector = withViewModel<CommandRunViewModel, { characterId: Guid; wo
     };
 
     return (
-        <div className='gear-stack'>
+        <FoldedSection title={build.formTitle} level='h3' hasData={!current} choice={choice} onChoose={onChoose}
+            sign={sign} className='gear-fold' summaryClassName='gear-fold__summary'
+            titleClassName='gear-heading gear-fold__title' bodyClassName='gear-stack'>
             <FormRow columnWidth='260px'>
                 <div className='labeled-field'>
                     <label id={`${roleId}-label`} htmlFor={roleId}>{build.role}</label>
@@ -164,11 +185,15 @@ const BuildSelector = withViewModel<CommandRunViewModel, { characterId: Guid; wo
                 <FormAction><Button onClick={submit} disabled={busy || !chosen || !stage.trim()}>{build.select}</Button></FormAction>
             </FormRow>
             <RunError error={error} />
-        </div>
+            <details className='gear-fold'>
+                <summary>{tab.enterWeights}<SectionSignTag sign={weightSign} /></summary>
+                <WeightEditor workspaceId={workspaceId} onSignChange={setWeightSign} />
+            </details>
+        </FoldedSection>
     );
 });
 
-const WeightEditor = withViewModel<CommandRunViewModel, { workspaceId: Guid }>(CommandRunViewModel, ({ viewModel, props: { workspaceId } }) => {
+const WeightEditor = withViewModel<CommandRunViewModel, { workspaceId: Guid; onSignChange: (sign: SectionSign) => void }>(CommandRunViewModel, ({ viewModel, props: { workspaceId, onSignChange } }) => {
     const [catalog] = ActiveCatalog.use();
     const { weights: text, stats: names } = useTranslation(gearText);
     const [save] = SaveCustomStatWeights.use();
@@ -177,6 +202,9 @@ const WeightEditor = withViewModel<CommandRunViewModel, { workspaceId: Guid }>(C
     const [values, setValues] = useState<Record<string, number | null>>({});
     const done = useCallback(() => { setName(''); setValues({}); }, []);
     const { run, error, busy } = useRunner(viewModel, done);
+    const hasDraft = name !== '' || Object.values(values).some(value => value != null);
+    const sign = error ? 'problem' : hasDraft ? 'unsaved' : undefined;
+    useEffect(() => onSignChange(sign), [onSignChange, sign]);
     const statKeys = (catalog.data?.stats ?? []).map(String);
     const weights = statKeys.map(stat => ({ stat, value: values[stat] })).filter((w): w is { stat: string; value: number } => w.value != null && Number.isFinite(w.value));
 
@@ -238,6 +266,14 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
     const [closeGoal] = CloseGearUpgradeGoal.use();
     const { run, error, busy } = useRunner(viewModel, refresh);
     const [open, setOpen] = useState<Candidate>();
+    // Both are held above QueryState, so a refresh keeps what the user opened.
+    const [buildChoice, setBuildChoice] = useState<boolean>();
+    const [expandedSlots, setExpandedSlots] = useState<ReadonlySet<number>>(new Set());
+    const toggleSlot = (slot: number) => setExpandedSlots(previous => {
+        const next = new Set(previous);
+        if (!next.delete(slot)) next.add(slot);
+        return next;
+    });
     const data = result.isReady && result.hasData ? result.data : undefined;
     // Without weights nothing is scored; the target build panel says so once.
     const scored = !!data?.weights;
@@ -271,11 +307,8 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                                 {' '}{fillTemplate(tab.weightsLine, { weights: statLine(data.weights.weights, names) })}
                             </p>
                         ) : <p className='gear-text gear-muted'>{tab.noBuild}</p>}
-                        <BuildSelector key={data.weights?.key ?? 'none'} characterId={characterId} workspaceId={workspaceId} current={data.weights} onChanged={refresh} />
-                        <details className='gear-fold'>
-                            <summary>{tab.enterWeights}</summary>
-                            <WeightEditor workspaceId={workspaceId} />
-                        </details>
+                        <BuildSelector key={data.weights?.key ?? 'none'} characterId={characterId} workspaceId={workspaceId} current={data.weights} onChanged={refresh}
+                            choice={buildChoice} onChoose={setBuildChoice} />
                     </Panel>
                     <Panel title={tab.slotsTitle} action={
                         <div className='gear-row'>
@@ -289,55 +322,68 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                                 <tr>{[tab.columns.slot, tab.columns.item, tab.columns.stats, ...(scored ? [tab.columns.score, tab.columns.change] : []), tab.columns.assessment, tab.columns.sources, ''].map((h, i) => <th key={i} scope='col'>{h}</th>)}</tr>
                             </thead>
                             <tbody>
-                                {data.slots.flatMap(slot => [
-                                    <tr key={`slot-${slot.slot}`} className='gear-slot-row'>
-                                        <th scope='row'><strong>{slots[slot.slot as keyof typeof slots] ?? slot.slotName}</strong></th>
-                                        <td>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved}</td>
-                                        <td>{slot.equipped ? statLine(slot.equipped.stats, names) : '—'}</td>
-                                        {scored && <td>{score(slot.currentScore, number)}</td>}
-                                        {scored && <td>{slot.equipped ? tab.worn : null}</td>}
-                                        <td>{!scored && slot.equipped ? tab.worn : null}</td>
-                                        <td />
-                                        <td>
-                                            {slot.goalItem != null && (
-                                                <div className='gear-row gear-row--actions'>
-                                                    <Button variant='ghost' size='small' disabled={busy} onClick={() => close(slot, 0)}>{tab.goalAcquired}</Button>
-                                                    <Button variant='ghost' size='small' disabled={busy} onClick={() => close(slot, 1)}>{tab.abandonGoal}</Button>
-                                                </div>
-                                            )}
-                                        </td>
-                                    </tr>,
-                                    ...slot.candidates.map(candidate => (
-                                        <tr key={`slot-${slot.slot}-${candidate.item}`}>
+                                {data.slots.flatMap(slot => {
+                                    const slotName = slots[slot.slot as keyof typeof slots] ?? slot.slotName;
+                                    const others = slot.candidates.filter((candidate, index) => index > 0 && !candidate.isGoal);
+                                    const expanded = expandedSlots.has(Number(slot.slot));
+                                    return [
+                                        <tr key={`slot-${slot.slot}`} className='gear-slot-row'>
+                                            <th scope='row'><strong>{slotName}</strong></th>
+                                            <td>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved}</td>
+                                            <td>{slot.equipped ? statLine(slot.equipped.stats, names) : '—'}</td>
+                                            {scored && <td>{score(slot.currentScore, number)}</td>}
+                                            {scored && <td>{slot.equipped ? tab.worn : null}</td>}
+                                            <td>{!scored && slot.equipped ? tab.worn : null}</td>
                                             <td />
-                                            <td className='native-card-table__title'>
-                                                {candidate.name}
-                                                {candidate.isGoal && <span className='gear-tag'><Tag severity='info' value={tab.goal} /></span>}
-                                                {candidate.heldByCharacter && <span className='gear-tag'><Tag severity='success' value={tab.heldChip} /></span>}
-                                            </td>
                                             <td>
-                                                {statLine(candidate.stats, names)}
-                                                {candidate.statDeltas.length > 0 && <div className='gear-muted gear-caption'>{statLine(candidate.statDeltas, names, true)}</div>}
+                                                {slot.goalItem != null && (
+                                                    <div className='gear-row gear-row--actions'>
+                                                        <Button variant='ghost' size='small' disabled={busy} onClick={() => close(slot, 0)}>{tab.goalAcquired}</Button>
+                                                        <Button variant='ghost' size='small' disabled={busy} onClick={() => close(slot, 1)}>{tab.abandonGoal}</Button>
+                                                    </div>
+                                                )}
                                             </td>
-                                            {scored && <td>{score(candidate.score, number)}</td>}
-                                            {scored && <td>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</td>}
-                                            <td>
-                                                {scored && <Tag severity={candidate.recommended ? 'success' : 'secondary'} value={label(labels.upgradeBuckets, candidate.bucket, shared.unknown)} />}
-                                                {gearReasons(candidate.notRecommendedReasons, scored).map(reason => <div key={reason.key} className='gear-muted gear-caption'>{note(reason)}</div>)}
-                                            </td>
-                                            <td>
-                                                {candidate.sourceUnknown ? tab.sourceUnknown : candidate.paths.map(path => label(labels.acquisitionKinds, path.kind, shared.unknown)).join(', ')}
-                                                {candidate.ownedByAlts.length > 0 && <div className='gear-muted gear-caption'>{fillTemplate(tab.heldBy, { names: candidate.ownedByAlts.map(o => String(o.name)).join(', ') })}</div>}
-                                            </td>
-                                            <td>
-                                                <div className='gear-row gear-row--actions'>
-                                                    <Button variant='ghost' size='small' onClick={() => setOpen(candidate)}>{tab.acquisition}</Button>
-                                                    {!candidate.isGoal && <Button variant='ghost' size='small' disabled={busy} onClick={() => goalFor(slot, candidate)}>{tab.setGoal}</Button>}
-                                                </div>
-                                            </td>
-                                        </tr>
-                                    )),
-                                ])}
+                                        </tr>,
+                                        ...slot.candidates.filter(candidate => expanded || !others.includes(candidate)).map(candidate => (
+                                            <tr key={`slot-${slot.slot}-${candidate.item}`}>
+                                                <td />
+                                                <td className='native-card-table__title'>
+                                                    {candidate.name}
+                                                    {candidate.isGoal && <span className='gear-tag'><Tag severity='info' value={tab.goal} /></span>}
+                                                    {candidate.heldByCharacter && <span className='gear-tag'><Tag severity='success' value={tab.heldChip} /></span>}
+                                                </td>
+                                                <td>
+                                                    {statLine(candidate.stats, names)}
+                                                    {candidate.statDeltas.length > 0 && <div className='gear-muted gear-caption'>{statLine(candidate.statDeltas, names, true)}</div>}
+                                                </td>
+                                                {scored && <td>{score(candidate.score, number)}</td>}
+                                                {scored && <td>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</td>}
+                                                <td>
+                                                    {scored && <Tag severity={candidate.recommended ? 'success' : 'secondary'} value={label(labels.upgradeBuckets, candidate.bucket, shared.unknown)} />}
+                                                    {gearReasons(candidate.notRecommendedReasons, scored).map(reason => <div key={reason.key} className='gear-muted gear-caption'>{note(reason)}</div>)}
+                                                </td>
+                                                <td>
+                                                    {candidate.sourceUnknown ? tab.sourceUnknown : candidate.paths.map(path => label(labels.acquisitionKinds, path.kind, shared.unknown)).join(', ')}
+                                                    {candidate.ownedByAlts.length > 0 && <div className='gear-muted gear-caption'>{fillTemplate(tab.heldBy, { names: candidate.ownedByAlts.map(o => String(o.name)).join(', ') })}</div>}
+                                                </td>
+                                                <td>
+                                                    <div className='gear-row gear-row--actions'>
+                                                        <Button variant='ghost' size='small' onClick={() => setOpen(candidate)}>{tab.acquisition}</Button>
+                                                        {!candidate.isGoal && <Button variant='ghost' size='small' disabled={busy} onClick={() => goalFor(slot, candidate)}>{tab.setGoal}</Button>}
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        )),
+                                        ...(others.length === 0 ? [] : [
+                                            <tr key={`more-${slot.slot}`}>
+                                                <td colSpan={scored ? 8 : 6}>
+                                                    <Button variant='ghost' size='small' aria-expanded={expanded} onClick={() => toggleSlot(Number(slot.slot))}
+                                                        label={fillTemplate(expanded ? tab.showFewer : tab.showMore, { count: others.length, slot: slotName })} />
+                                                </td>
+                                            </tr>,
+                                        ]),
+                                    ];
+                                })}
                             </tbody>
                         </NativeCardTable>
                     </Panel>

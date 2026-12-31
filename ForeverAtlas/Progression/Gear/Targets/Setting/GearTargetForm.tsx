@@ -16,10 +16,11 @@ import { SetGearTarget } from './Setting';
 import '../../../../Design/LabeledField.css';
 import { FormAction, FormRow } from '../../../../Design/FormRow';
 import '../../Gear.css';
+import { FoldedSection } from '../../../../Design/FoldedSection';
 
-type GearTargetFormProps = { workspaceId: Guid; characterId: Guid; names: ItemNames };
+type GearTargetFormProps = { workspaceId: Guid; characterId: Guid; names: ItemNames; startsOpen: boolean };
 
-const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, names } }: IViewContext<GearTargetFormViewModel, GearTargetFormProps>) => {
+const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, names, startsOpen } }: IViewContext<GearTargetFormViewModel, GearTargetFormProps>) => {
     const text = useTranslation(gearTargetText);
     const { fill } = useMessageFormat();
     const slotId = useId();
@@ -32,6 +33,7 @@ const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, name
     const optionLabel = (option: ItemOption) => fill(text.itemOption, { name: option.name, id: option.id });
     const options = viewModel.suggestions(catalog, optionLabel).map(option => ({ key: String(option.id), label: optionLabel(option) }));
     const { saving, itemId } = viewModel;
+    const [choice, setChoice] = useState<boolean>();
 
     const type = (value: string) => {
         setInput(value);
@@ -39,29 +41,36 @@ const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, name
     };
     const save = async (event: FormEvent) => {
         event.preventDefault();
+        // Saving the first target must not close the form on someone adding several.
+        setChoice(true);
         if (await viewModel.save(command, workspaceId, characterId, text.saveFailed)) setInput('');
     };
 
-    return <form className='gear-stack' onSubmit={save}>
-        {!!saving.errors.length && <Message severity='error' text={text.saveFailed} />}
-        <FormRow columnWidth='280px'>
-            <div className='labeled-field'>
-                <label id={`${slotId}-label`} htmlFor={slotId}>{text.slot}</label>
-                <Dropdown<number | null> id={slotId} aria-labelledby={`${slotId}-label`} placeholder='' value={viewModel.slot} disabled={saving.busy}
-                    onChange={value => { viewModel.slot = value ?? viewModel.slot; }}
-                    options={Object.entries(text.slots).map(([id, label]) => ({ value: Number(id), label }))} />
-            </div>
-            <div className='labeled-field'>
-                <label htmlFor={itemFieldId}>{text.item}</label>
-                <ComboBox id={itemFieldId} filter='none' allowFreeText options={options} disabled={saving.busy}
-                    value={viewModel.picked === undefined ? null : String(viewModel.picked)} inputValue={input}
-                    onInputChange={type} onChange={key => viewModel.pick(key)}
-                    aria-describedby={itemHelpId} />
-                <small id={itemHelpId} className='labeled-field__help'>{names.get(itemId)?.name ?? text.idHint}</small>
-            </div>
-            <FormAction><Button type='submit' disabled={!viewModel.canSave}>{text.add}</Button></FormAction>
-        </FormRow>
-    </form>;
+    const sign = saving.errors.length ? 'problem' : input ? 'unsaved' : undefined;
+
+    return <FoldedSection title={text.formTitle} level='h3' hasData={startsOpen} choice={choice} onChoose={setChoice} sign={sign}
+        className='gear-fold' summaryClassName='gear-fold__summary' titleClassName='gear-heading gear-fold__title' bodyClassName='gear-stack'>
+        <form className='gear-stack' onSubmit={save}>
+            {!!saving.errors.length && <Message severity='error' text={text.saveFailed} />}
+            <FormRow columnWidth='280px'>
+                <div className='labeled-field'>
+                    <label id={`${slotId}-label`} htmlFor={slotId}>{text.slot}</label>
+                    <Dropdown<number | null> id={slotId} aria-labelledby={`${slotId}-label`} placeholder='' value={viewModel.slot} disabled={saving.busy}
+                        onChange={value => { viewModel.slot = value ?? viewModel.slot; }}
+                        options={Object.entries(text.slots).map(([id, label]) => ({ value: Number(id), label }))} />
+                </div>
+                <div className='labeled-field'>
+                    <label htmlFor={itemFieldId}>{text.item}</label>
+                    <ComboBox id={itemFieldId} filter='none' allowFreeText options={options} disabled={saving.busy}
+                        value={viewModel.picked === undefined ? null : String(viewModel.picked)} inputValue={input}
+                        onInputChange={type} onChange={key => viewModel.pick(key)}
+                        aria-describedby={itemHelpId} />
+                    <small id={itemHelpId} className='labeled-field__help'>{names.get(itemId)?.name ?? text.idHint}</small>
+                </div>
+                <FormAction><Button type='submit' disabled={!viewModel.canSave}>{text.add}</Button></FormAction>
+            </FormRow>
+        </form>
+    </FoldedSection>;
 };
 
 export const GearTargetForm = withViewModel(GearTargetFormViewModel, GearTargetFormView);

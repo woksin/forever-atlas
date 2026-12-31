@@ -1,12 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../../Design/QueryState';
 import { formatRelative } from '../../../../Design/format';
-import { DemoChip, Panel } from '../../../progressionShared';
+import { DemoChip } from '../../../progressionShared';
+import { FoldedSection } from '../../../../Design/FoldedSection';
 import { fillTemplate } from '../../../../Localization/fillTemplate';
 import { useMessageFormat } from '../../../../Localization/useMessageFormat';
 import { gearText, GearText } from '../../gearText';
@@ -68,6 +70,7 @@ const GearSetCard = ({ set }: { set: SetView }) => {
 export const GearSetsPanel = ({ workspaceId, characterId }: { workspaceId: Guid; characterId: Guid }) => {
     const { sets: text } = useTranslation(gearText);
     const [query] = GearSetsForCharacter.use({ workspaceId, characterId });
+    const [choice, setChoice] = useState<boolean>();
     const overview = query.data[0];
     const unobserved = overview
         ? [!overview.equipmentObserved && text.equipment, !overview.bagsObserved && text.bags, !overview.bankObserved && text.bank].filter(Boolean)
@@ -75,20 +78,20 @@ export const GearSetsPanel = ({ workspaceId, characterId }: { workspaceId: Guid;
     return (
         <QueryState {...query} hasData={query.hasData} isEmpty={!overview} emptyMessage={text.empty}>
             {overview && (
-                <Panel title={text.title} action={<DemoChip isDemo={overview.isDemo} />}>
-                    <div className='gear-stack gear-stack--loose'>
-                        <p className='gear-text gear-muted'>
-                            {text.intro}
-                        </p>
-                        {overview.sets.length > 0 && unobserved.length > 0 && (
-                            <div role='alert'><Message severity='info' text={fillTemplate(text.unobservedNote, { list: unobserved.join(', ') })} live={false} /></div>
-                        )}
-                        {overview.sets.length === 0
-                            ? <p className='gear-text gear-muted'>{text.none}</p>
-                            : overview.sets.map((set, index) => <GearSetCard key={`${set.source}-${set.name}-${index}`} set={set} />)}
-                        <GearSetsImport workspaceId={workspaceId} characterId={characterId} isDemo={overview.isDemo} />
-                    </div>
-                </Panel>
+                <FoldedSection title={`${text.title} (${overview.sets.length})`} level='h2' choice={choice} onChoose={setChoice}
+                    sign={overview.sets.some(set => set.notFound > 0) ? 'problem' : undefined}>
+                    <DemoChip isDemo={overview.isDemo} />
+                    <p className='gear-text gear-muted'>
+                        {text.intro}
+                    </p>
+                    {overview.sets.length > 0 && unobserved.length > 0 && (
+                        <div role='alert'><Message severity='info' text={fillTemplate(text.unobservedNote, { list: unobserved.join(', ') })} live={false} /></div>
+                    )}
+                    {overview.sets.length === 0
+                        ? <p className='gear-text gear-muted'>{text.none}</p>
+                        : overview.sets.map((set, index) => <GearSetCard key={`${set.source}-${set.name}-${index}`} set={set} />)}
+                    <GearSetsImport workspaceId={workspaceId} characterId={characterId} isDemo={overview.isDemo} />
+                </FoldedSection>
             )}
         </QueryState>
     );

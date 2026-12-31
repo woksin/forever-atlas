@@ -16,6 +16,8 @@ export const todayText = defineTranslations('en', {
         importExport: 'Import SavedVariables',
         coverageNotice: 'Unopened banks and unknown sections stay unknown.',
         coverageAction: 'Data coverage',
+        showAllNotices: 'Show all notices',
+        showFewerNotices: 'Show fewer notices',
     },
     overview: {
         liquidGold: 'Observed liquid gold',
@@ -121,6 +123,7 @@ export const todayText = defineTranslations('en', {
         resetUnverified: '{label}: {time} · unverified',
         catalog: 'Catalog {version}',
         computed: 'Computed {time} · {model}',
+        basis: 'What this plan is based on',
         regenerate: 'Regenerate',
     },
     metrics: {
@@ -404,6 +407,8 @@ export const todayText = defineTranslations('en', {
             importExport: 'Importer SavedVariables',
             coverageNotice: 'Banker som ikke er åpnet og ukjente seksjoner forblir ukjente.',
             coverageAction: 'Datadekning',
+            showAllNotices: 'Vis alle meldinger',
+            showFewerNotices: 'Vis færre meldinger',
         },
         overview: {
             liquidGold: 'Observert likvid gold',
@@ -509,6 +514,7 @@ export const todayText = defineTranslations('en', {
             resetUnverified: '{label}: {time} · ikke bekreftet',
             catalog: 'Katalog {version}',
             computed: 'Beregnet {time} · {model}',
+            basis: 'Hva planen bygger på',
             regenerate: 'Beregn på nytt',
         },
         metrics: {

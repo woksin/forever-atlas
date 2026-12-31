@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass**, **Rehearse loot rules**, **Tonight's dungeon** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass**, **Rehearse loot rules**, **Tonight's dungeon**, **Who does what** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
 ![Next raid: one line each for raid night, supplies, loot profiles and splits, with invented data](../screenshots/next-raid.png)
 
@@ -260,6 +260,14 @@ The plan helps as many players as it can. Between plans that help equally many, 
 There is room for 40 players and 12 dungeons. Atlas does not check levels, roles or quests, and it does not know how long a dungeon takes for your group. It saves and sends nothing, and the text is gone when you leave the page.
 
 ![Tonight's dungeon: a plan with two runs for five invented players, and who gets something in each](../screenshots/tonights-dungeon.png)
+
+## Who does what (`/groups/raid-jobs`)
+
+Write one job per line, like `Interrupts, 3: Mira, Bram, Oda`. Leave out the number if you need one player. **Try an example** fills in a made-up raid.
+
+Atlas fills as many places as it can and spreads the jobs out. See the plan by job or by player, check what still needs a player, and copy a message for your group. Atlas only knows what you type. It does not check class, role or range, and it saves and sends nothing.
+
+![Who does what: five raid jobs shared among six invented players, by job and by player](../screenshots/raid-jobs.png)
 
 ## Raid night bingo (`/groups/bingo`)
 

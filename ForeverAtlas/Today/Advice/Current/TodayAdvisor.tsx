@@ -42,6 +42,7 @@ import { useSelectedMarket } from '../../../Market/useSelectedMarket';
 import { MarketSelector } from '../../../Market/MarketSelector';
 import { DemoChip, FoldedPanel, Metric, Money, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { stepsFromProgress } from '../../../Design/ProgressSteps';
 import { useDebounced } from '../../../Design/useDebounced';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
@@ -53,29 +54,47 @@ import './TodayAdvisor.css';
 
 const time = (value: Date | string | undefined) => value ? new Date(value).getTime() : 0;
 
-const TopStrip = ({ advice, onRegenerate, busy }: { advice: Advice; onRegenerate: () => void; busy: boolean }) => {
+interface TopStripProps {
+    advice: Advice;
+    onRegenerate: () => void;
+    busy: boolean;
+    basisChoice: boolean | undefined;
+    onChooseBasis: (open: boolean) => void;
+}
+
+// Warnings stay outside the closed section; the ordinary facts the plan rests on are inside it.
+const TopStrip = ({ advice, onRegenerate, busy, basisChoice, onChooseBasis }: TopStripProps) => {
     const { strip: text } = useTranslation(todayText);
     const format = useMessageFormat();
     const strip = advice.strip;
     const relative = (value: Date | string | undefined) => formatRelative(value, undefined, format.locale);
+    const marketData = strip.hasMarketData
+        ? <Tag severity={strip.marketIsStale ? 'warn' : 'secondary'} value={format.fill(strip.marketIsStale ? text.marketDataStale : text.marketData, { time: relative(strip.marketDataAt) })} />
+        : <Tag severity='warn' value={text.noMarketData} />;
+    const marketDataWarns = !strip.hasMarketData || strip.marketIsStale;
+    const reset = strip.nextResetAt && (
+        <Tag severity='secondary'
+            value={format.fill(strip.nextResetIsVerified ? text.reset : text.resetUnverified, { label: strip.nextResetLabel ?? '', time: format.dateTime(strip.nextResetAt) })}
+        />
+    );
     return (
         <Surface as='section' className='today-advisor__strip' aria-label={text.ariaLabel}>
             {advice.isDemo && <DemoChip />}
-            <Tag severity='secondary' value={format.fill(text.market, { market: strip.marketKey })} />
-            {strip.hasMarketData
-                ? <Tag severity={strip.marketIsStale ? 'warn' : 'secondary'} value={format.fill(strip.marketIsStale ? text.marketDataStale : text.marketData, { time: relative(strip.marketDataAt) })} />
-                : <Tag severity='warn' value={text.noMarketData} />}
+            {marketDataWarns && marketData}
             {strip.hasMarketData && strip.marketIsFixture && <Tag severity='warn' value={text.fixtureMarket} />}
-            <Tag severity='secondary' value={strip.latestCharacterObservationAt ? format.fill(text.charactersObserved, { time: relative(strip.latestCharacterObservationAt) }) : text.noCharacters} />
-            {strip.nextResetAt && (
-                <Tag severity='secondary'
-                    value={format.fill(strip.nextResetIsVerified ? text.reset : text.resetUnverified, { label: strip.nextResetLabel ?? '', time: format.dateTime(strip.nextResetAt) })}
-                />
-            )}
-            <Tag severity='secondary' value={format.fill(text.catalog, { version: strip.catalogVersion })} />
+            {!strip.nextResetIsVerified && reset}
             <div className='today-advisor__spacer' />
-            <span className='today-advisor__caption'>{format.fill(text.computed, { time: relative(advice.evaluatedAt), model: advice.modelVersion })}</span>
             <Button size='small' variant='outline' disabled={busy} label={text.regenerate} onClick={onRegenerate} />
+            <FoldedSection title={text.basis} level='h2' choice={basisChoice} onChoose={onChooseBasis}
+                className='today-advisor__basis' summaryClassName='today-advisor__basis-summary'
+                titleClassName='today-advisor__basis-title' bodyClassName='today-advisor__basis-body'>
+                <Tag severity='secondary' value={format.fill(text.market, { market: strip.marketKey })} />
+                {!marketDataWarns && marketData}
+                <Tag severity='secondary' value={strip.latestCharacterObservationAt ? format.fill(text.charactersObserved, { time: relative(strip.latestCharacterObservationAt) }) : text.noCharacters} />
+                {strip.nextResetIsVerified && reset}
+                <Tag severity='secondary' value={format.fill(text.catalog, { version: strip.catalogVersion })} />
+                <span className='today-advisor__caption'>{format.fill(text.computed, { time: relative(advice.evaluatedAt), model: advice.modelVersion })}</span>
+            </FoldedSection>
         </Surface>
     );
 };
@@ -193,6 +212,8 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
     const [states] = ActivityStatesInWorkspace.use({ workspaceId });
     const [preferences] = PreferencesForWorkspace.use({ workspaceId });
     const [params, setParams] = useSearchParams();
+    // Held here so asking for the advice again keeps the section as the player left it.
+    const [basisChoice, setBasisChoice] = useState<boolean>();
     const selectedKey = params.get('evidence');
     const setParam = (name: string, value?: string) => setParams(previous => {
         const next = new URLSearchParams(previous);
@@ -269,7 +290,7 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
         <LoginRoute key={workspaceId.toString()} workspaceId={workspaceId} marketKey={marketKey} />
         {data && (
             <>
-                    <TopStrip advice={data} onRegenerate={() => advisor.generate(generate, workspaceId, marketKey, text.recordFailure, regenerate)} busy={advice.isPerforming || advisor.busy} />
+                    <TopStrip advice={data} onRegenerate={() => advisor.generate(generate, workspaceId, marketKey, text.recordFailure, regenerate)} busy={advice.isPerforming || advisor.busy} basisChoice={basisChoice} onChooseBasis={setBasisChoice} />
                     {advisor.generating.errors.map(error => <div role='alert' key={error}><Message severity='error' text={error} live={false} /></div>)}
                     {latest && <p className='today-advisor__text'><AtlasLink to={`/today/plan/${latest.id}`}>{text.lastPlan}</AtlasLink>{format.fill(text.planStatus, {
                         status: time(latest.validUntil) <= Date.now() ? text.planExpired : latest.inputStamp !== data.inputStamp ? text.planInputsChanged : text.planFresh,

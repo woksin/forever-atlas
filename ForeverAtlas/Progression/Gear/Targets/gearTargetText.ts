@@ -5,6 +5,7 @@ import { defineTranslations } from '@cratis/arc/localization';
 
 export const gearTargetText = defineTranslations('en', {
     title: 'Gear target board',
+    formTitle: 'Add a gear target',
     help: 'Choose your own targets. Holdings are last seen, not reserved or confirmed transferable.',
     personalList: 'Your own list. Atlas does not supply BiS lists.',
     rank: 'Rank',
@@ -55,6 +56,7 @@ export const gearTargetText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Utstyrsmål',
+        formTitle: 'Legg til utstyrsmål',
         help: 'Velg dine egne mål. Beholdningen viser siste observasjon, ikke reserverte gjenstander eller bekreftet overførbarhet.',
         personalList: 'Din egen liste. Atlas leverer ikke BiS-lister.',
         rank: 'Rang',

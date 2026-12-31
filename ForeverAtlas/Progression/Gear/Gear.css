@@ -230,3 +230,11 @@
         white-space: nowrap;
     }
 }
+
+.gear-fold__summary {
+    cursor: pointer;
+}
+
+.gear-fold__title {
+    display: inline;
+}
