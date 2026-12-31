@@ -20,6 +20,7 @@ import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { StockDetails, StockFree, StockWarnings } from '../../../Inventory/Stock/Claims/StockEvidence';
 import { translateNote } from '../../../Localization/translateNote';
 import { sellReasonText } from './sellReasonText';
+import { FreshnessChip } from '../../MarketChips';
 import '../Selling.css';
 
 // The CSV is a data export and stays English.
@@ -82,6 +83,7 @@ const PriceLine = ({ row }: { row: SellAdvice }) => {
         {auction && (auction.askCopper != null || auction.referenceCopper != null)
             ? <p className='sell-text'>{format.fill(text.results.askReference, { ask: copper(auction.askCopper), reference: copper(auction.referenceCopper) })}</p>
             : <Tag severity='warn' value={text.results.pricesUnknown} />}
+        {auction && <FreshnessChip observedAt={auction.observedAt} factType={auction.factType} />}
     </>;
 };
 
