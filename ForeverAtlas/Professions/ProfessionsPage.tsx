@@ -31,6 +31,7 @@ import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelec
 import { MatrixTable, type Selection } from './Matrix/Overview/MatrixTable';
 import { paceByCharacter, ProfessionSkillChart } from './Pace/ProfessionSkillChart';
 import { SkillPaceForWorkspace } from './Pace/SkillPace';
+import { useProductionPlanNote } from '../Workshop/Production/useProductionPlanNote';
 import './professionsLayout.css';
 
 // Offered in the manual form so a secondary profession no importer reported can still be recorded.
@@ -38,6 +39,7 @@ const secondaryProfessionKeys = ['cooking', 'first aid', 'fishing'];
 
 const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { page: text } = useTranslation(professionsText);
+    const planNote = useProductionPlanNote();
     const [matrix, refresh] = MatrixForWorkspace.use({ workspaceId });
     const [pace] = SkillPaceForWorkspace.use({ workspaceId });
     const paces = paceByCharacter(pace);
@@ -78,7 +80,7 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                         {data.isDemo && <DemoChip />}
                         <p className='professions-text professions-text--body professions-text--secondary'>{text.unknownNote}</p>
                     </div>
-                    <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice} />
+                    <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice && planNote(data.catalogNotice)} />
                     <CharacterFilterSelect characters={characters} filter={filter} />
                     <Panel title={text.matrixTitle}>
                         <MatrixTable matrix={{ ...data, characters: shownCharacters }} paces={paces} selection={selection} onSelect={setSelection} />

@@ -37,6 +37,8 @@ import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
 import { NativeCardTable } from '../Design/NativeCardTable';
 import { formatRange } from '../Design/evidence';
+import { useProductionPlanNote } from './Production/useProductionPlanNote';
+import { useAdviceNoteAsWritten } from '../Today/Advice/useAdviceNote';
 import './workshop.css';
 
 const marketKey = 'default';
@@ -123,6 +125,7 @@ const reagentLabel = (recipe: RecipeComparison, reagent: RecipeComparison['reage
 const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
     const { detail: text, cooldown: cooldownText } = useTranslation(workshopText);
     const format = useMessageFormat();
+    const note = useAdviceNoteAsWritten();
     const cooldownLabels: Record<string, string> = { ready: cooldownText.ready, waiting: cooldownText.waiting, unknown: cooldownText.unknown };
     const cooldownNote = () => {
         if (!recipe.cooldownGroup) return recipe.catalogSource === 'observed' ? cooldownText.notObserved : '';
@@ -133,7 +136,7 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
     };
     return (
     <div className='workshop-stack'>
-        <p className='workshop-text'><VerdictChip verdict={recipe.verdict} /> {recipe.explanation}</p>
+        <p className='workshop-text'><VerdictChip verdict={recipe.verdict} /> {recipe.explanationNote ? note(recipe.explanationNote) : recipe.explanation}</p>
         <ObservationSummary recipe={recipe} />
         <p className='workshop-text workshop-text--secondary'>
             {format.fill(text.buyPrice, { basis: basisLabel(recipe.buyBasis, format.locale) })}
@@ -194,6 +197,7 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
 
 const CooldownChoices = ({ groups }: { groups: CooldownChoice[] }) => {
     const { cooldownGroups: text, cooldown: cooldownText, detail } = useTranslation(workshopText);
+    const note = useAdviceNoteAsWritten();
     const format = useMessageFormat();
     const saleBasisLabel = useSaleBasisLabel();
     return (
@@ -208,7 +212,7 @@ const CooldownChoices = ({ groups }: { groups: CooldownChoice[] }) => {
                         : detail.unknown}
                     <VendorFloorEvidence quote={group.vendorFloor} />
                 </p>
-                <span className='workshop-text workshop-text--caption workshop-text--secondary'>{group.note}</span>
+                <span className='workshop-text workshop-text--caption workshop-text--secondary'>{group.noteEvidence ? note(group.noteEvidence) : group.note}</span>
             </Surface>
         ))}
     </div>
@@ -217,6 +221,7 @@ const CooldownChoices = ({ groups }: { groups: CooldownChoice[] }) => {
 
 const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
     const { disposal: text, detail } = useTranslation(workshopText);
+    const note = useAdviceNoteAsWritten();
     const format = useMessageFormat();
     const saleBasisLabel = useSaleBasisLabel();
     return (
@@ -240,7 +245,7 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
                             {disposal.bestKnown === 'unknown' ? detail.unknown : saleBasisLabel(disposal.bestKnown)}
                             {disposal.bestKnown !== 'unknown' && !disposal.isRanked && <span className='workshop-text workshop-text--caption workshop-text--secondary workshop-text--block'>{text.onlyKnown}</span>}
                         </td>
-                        <td>{disposal.evidence.map(line => <span key={line} className='workshop-text workshop-text--caption workshop-text--block'>{line}</span>)}</td>
+                        <td>{disposal.evidenceNotes.map(line => <span key={line.text} className='workshop-text workshop-text--caption workshop-text--block'>{note(line)}</span>)}</td>
                     </tr>
                 ))}
             </tbody>
@@ -268,6 +273,8 @@ const useWorkshopComparison = (workspaceId: Guid) => {
 
 const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
     const { view: text } = useTranslation(workshopText);
+    const planNote = useProductionPlanNote();
+    const note = useAdviceNoteAsWritten();
     const filterId = useId();
     const format = useMessageFormat();
     const { comparison, listingMarket, refresh } = useWorkshopComparison(workspaceId);
@@ -312,12 +319,12 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                         {data.isDemo && <DemoChip />}
                         <EstimateChip label={text.estimates} />
                     </div>
-                    <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice} />
+                    <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice && planNote(data.catalogNotice)} />
                     {!data.hasMarketPrices && (
                         <div role='alert'><Message severity='warn' text={text.noMarket} live={false} /></div>
                     )}
-                    {data.statedDefaults.map(sentence => (
-                        <span key={sentence} className='workshop-text workshop-text--caption workshop-text--secondary'>{sentence}</span>
+                    {data.statedDefaultNotes.map(sentence => (
+                        <span key={sentence.key} className='workshop-text workshop-text--caption workshop-text--secondary'>{note(sentence)}</span>
                     ))}
                     <IdleCooldownPanel workspaceId={workspaceId} isDemo={data.isDemo} market={listingMarket.selected} revision={valuationRevision} />
                     <Panel title={text.craftOrBuy} aside={<Tag severity='secondary' value={format.fill(text.market, { market: data.marketKey })} />}>
@@ -352,7 +359,7 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <span className='workshop-text workshop-text--caption workshop-text--secondary'>{text.disenchantNote}</span>
                     </Panel>
                     {!data.isDemo && <DisenchantYieldPanel workspaceId={workspaceId} />}
-                    <NoteList title={text.assumptions} notes={data.assumptions} />
+                    <NoteList title={text.assumptions} notes={data.assumptionNotes.map(note)} />
                 </>
             )}
         </QueryState>

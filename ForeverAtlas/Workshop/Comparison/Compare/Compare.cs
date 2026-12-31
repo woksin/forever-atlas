@@ -28,8 +28,11 @@ public record WorkshopComparison(
     IEnumerable<string> Assumptions,
     IEnumerable<string> StatedDefaults)
 {
-    /// <summary>The same sentences as <see cref="Assumptions"/>, with keys for Today. Never sent to a client.</summary>
-    internal IReadOnlyList<EvidenceNote> AssumptionNotes { get; init; } = [];
+    /// <summary>The same sentences as <see cref="Assumptions"/>, with keys for a page to translate.</summary>
+    public IReadOnlyList<EvidenceNote> AssumptionNotes { get; init; } = [];
+
+    /// <summary>The same sentences as <see cref="StatedDefaults"/>, with keys for a page to translate.</summary>
+    public IReadOnlyList<EvidenceNote> StatedDefaultNotes { get; init; } = [];
 
     public const string CraftCheaper = "craft";
     public const string BuyCheaper = "buy";
@@ -90,6 +93,7 @@ public record WorkshopComparison(
         var recipes = state.Catalog.Recipes.Select(recipe => RecipeFrom(
             recipe, snapshot, state, costing, floors.GetValueOrDefault(recipe.Output.ItemId), useLegacyAuctionValues)).ToArray();
         EvidenceNote[] assumptions = [.. AssumptionsOf(prices), .. prices.SourceNotes()];
+        EvidenceNote[] statedDefaults = [.. StatedDefaultsOf(recipes)];
         return new(
             snapshot.IsDemo, SyntheticCatalog.Version, SyntheticCatalog.Notice,
             string.IsNullOrWhiteSpace(marketKey) ? PriceBook.DefaultMarketKey : marketKey.Trim(), prices.HasMarketPrices,
@@ -97,7 +101,7 @@ public record WorkshopComparison(
             [.. CooldownChoices(recipes)],
             [.. disposalItems.Select(item => DisposalFrom(item, state, prices, floors.GetValueOrDefault(item.ItemId), useLegacyAuctionValues))],
             [.. assumptions.Select(note => note.Text)],
-            [.. StatedDefaultsOf(recipes)]) { AssumptionNotes = assumptions };
+            [.. statedDefaults.Select(note => note.Text)]) { AssumptionNotes = assumptions, StatedDefaultNotes = statedDefaults };
     }
 
     static RecipeComparison RecipeFrom(
@@ -112,13 +116,14 @@ public record WorkshopComparison(
             OutputLabel(recipe), output.Quantity, craftCost, values.BuyCost, values.Buy.Basis, values.Buy.AvailableQuantity, values.Buy.ObservedAt,
             values.VendorValue, values.Reference,
             values.VendorValue - craftCost, values.Reference - craftCost,
-            verdict, explanation, recipe.CooldownGroup, recipe.CooldownHours, CraftsFromOwned(recipe, costing.Prices),
+            verdict, explanation.Text, recipe.CooldownGroup, recipe.CooldownHours, CraftsFromOwned(recipe, costing.Prices),
             [.. ProducersOf(recipe, snapshot, state)], [.. ReagentsOf(recipe, costing)])
         {
             MarketHistoryDepth = costing.Prices.Quote(output.ItemId)?.HistoryDepth,
             CatalogSource = recipe.IsObserved ? "observed" : "synthetic",
             MaxOutputQuantity = recipe.LatestObservation?.Recipe.MaxMade,
             VendorFloor = floor,
+            ExplanationNote = explanation,
             Observations = recipe.Observations.Select(row => new RecipeProvenance(row.CharacterId,
                 snapshot.Characters.First(character => character.Id == row.CharacterId).Name.Value, row.ObservedAt)).ToArray()
         };
@@ -143,9 +148,9 @@ public record WorkshopComparison(
             canUseAuction ? prices.Quote(output.ItemId)?.ReferenceCopper * output.Quantity : null);
     }
 
-    static (string Verdict, string Explanation) RecipeVerdict(CatalogRecipe recipe, OutputValues values, long? craftCost) =>
-        !recipe.HasKnownReagents ? (Unknown, "The client did not expose all reagent details.") :
-        recipe.Output is not { ItemId: > 0, Quantity: > 0 } ? (Unknown, "The client did not expose an item and minimum quantity for the output.") :
+    static (string Verdict, EvidenceNote Explanation) RecipeVerdict(CatalogRecipe recipe, OutputValues values, long? craftCost) =>
+        !recipe.HasKnownReagents ? (Unknown, WorkshopNotes.ReagentDetailsHidden()) :
+        recipe.Output is not { ItemId: > 0, Quantity: > 0 } ? (Unknown, WorkshopNotes.OutputDetailsHidden()) :
         Verdict(craftCost, values.BuyCost, values.Buy, recipe.Output.Quantity);
 
     static IEnumerable<ReagentLine> ReagentsOf(CatalogRecipe recipe, CraftCosting costing) => recipe.IsObserved
@@ -161,26 +166,26 @@ public record WorkshopComparison(
             unit.UnitCopper is { } copper ? (long?)Math.Ceiling(copper) : null, unit.Basis, itemId is { } item ? costing.Prices.Owned(item) : 0);
     }
 
-    static (string Verdict, string Explanation) Verdict(long? craftCost, long? buyCost, UnitPrice buy, int quantity)
+    static (string Verdict, EvidenceNote Explanation) Verdict(long? craftCost, long? buyCost, UnitPrice buy, int quantity)
     {
         if (craftCost is null)
         {
-            return (Unknown, "A reagent has no known price, so the craft cost is unknown.");
+            return (Unknown, WorkshopNotes.ReagentUnpriced());
         }
 
         if (buyCost is null)
         {
-            return (Unknown, "No vendor or auction price is known for the output, so buying cannot be compared.");
+            return (Unknown, WorkshopNotes.OutputUnpriced());
         }
 
         if (buy.AvailableQuantity is { } available && available < quantity)
         {
-            return (Unknown, $"Only {available} are listed; the price of the rest is unknown.");
+            return (Unknown, WorkshopNotes.OnlyListed(available));
         }
 
         return craftCost < buyCost
-            ? (CraftCheaper, "Crafting costs less than the buy price, before the value of time.")
-            : (BuyCheaper, "Buying costs no more than the reagents.");
+            ? (CraftCheaper, WorkshopNotes.CraftingCheaper())
+            : (BuyCheaper, WorkshopNotes.BuyingCheaper());
     }
 
     static IEnumerable<RecipeProducer> ProducersOf(CatalogRecipe recipe, AccountSnapshot snapshot, ProfessionState state) =>
@@ -207,13 +212,12 @@ public record WorkshopComparison(
                 .ToArray();
             var best = ranked.Where(entry => entry.Margin is not null).OrderByDescending(entry => entry.Margin).ThenBy(entry => entry.Recipe.RecipeId).FirstOrDefault();
             var allValued = ranked.All(entry => entry.Margin is not null);
+            var note = allValued ? WorkshopNotes.SharedCooldown() : WorkshopNotes.SharedCooldownUnknownMargin();
             yield return new(
                 group.Key, group.Max(recipe => recipe.CooldownHours), [.. group.Select(recipe => recipe.RecipeName)],
-                allValued ? best.Recipe?.RecipeName : null, allValued ? best.Margin : null, allValued ? best.Basis : PriceBasis.Unknown,
-                allValued
-                    ? "These recipes share one cooldown per character: only one can be made per cooldown. The margin is per cooldown use."
-                    : "These recipes share one cooldown per character. A margin is unknown for at least one of them, so no best use is named.")
+                allValued ? best.Recipe?.RecipeName : null, allValued ? best.Margin : null, allValued ? best.Basis : PriceBasis.Unknown, note.Text)
             {
+                NoteEvidence = note,
                 VendorFloor = allValued && best.Basis == PriceBasis.Vendor ? best.Recipe?.VendorFloor : null
             };
         }
@@ -285,11 +289,11 @@ public record WorkshopComparison(
                 WorkshopNotes.DisenchantExpected(eligible));
     }
 
-    internal static IEnumerable<string> StatedDefaultsOf(IEnumerable<RecipeComparison> recipes)
+    internal static IEnumerable<EvidenceNote> StatedDefaultsOf(IEnumerable<RecipeComparison> recipes)
     {
         if (recipes.Any(recipe => recipe.Reagents.Any(reagent => reagent.Basis == PriceBasis.OwnedFloor)))
         {
-            yield return "A reagent with no purchase price counts at the vendor sale value of the stock you own.";
+            yield return WorkshopNotes.StockValueDefault();
         }
     }
 
@@ -334,6 +338,9 @@ public record RecipeComparison(
     public IEnumerable<RecipeProvenance> Observations { get; init; } = [];
     public VendorFloorQuote? VendorFloor { get; init; }
     public PriceHistoryDepth? MarketHistoryDepth { get; init; }
+
+    /// <summary><see cref="Explanation"/> with the key a page translates it by.</summary>
+    public EvidenceNote? ExplanationNote { get; init; }
 }
 
 public record RecipeProvenance(CharacterId CharacterId, string CharacterName, DateTimeOffset ObservedAt);
@@ -371,6 +378,9 @@ public record CooldownChoice(
     string Note)
 {
     public VendorFloorQuote? VendorFloor { get; init; }
+
+    /// <summary><see cref="Note"/> with the key a page translates it by.</summary>
+    public EvidenceNote? NoteEvidence { get; init; }
 }
 
 public record DisposalComparison(
@@ -389,6 +399,6 @@ public record DisposalComparison(
     public VendorFloorQuote? VendorFloor { get; init; }
     public PriceHistoryDepth? MarketHistoryDepth { get; init; }
 
-    /// <summary>The same sentences as <see cref="Evidence"/>, with keys for Today. Never sent to a client.</summary>
-    internal IReadOnlyList<EvidenceNote> EvidenceNotes { get; init; } = [];
+    /// <summary>The same sentences as <see cref="Evidence"/>, with keys for a page to translate.</summary>
+    public IReadOnlyList<EvidenceNote> EvidenceNotes { get; init; } = [];
 }

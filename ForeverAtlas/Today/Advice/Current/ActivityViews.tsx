@@ -22,7 +22,7 @@ import { InstanceCapSummary, useInstanceCapText } from '../../../Agenda/Instance
 import { useCalmPreference } from '../../Calm/calmTodayPreferences';
 import { calmText } from '../../Calm/calmText';
 import { useActivityText, useActivityTitles } from './useActivityText';
-import { useAdviceNote } from '../useAdviceNote';
+import { useAdviceNote, useScoreComponentText } from '../useAdviceNote';
 import { useMailCollectionText } from './useMailCollectionText';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
@@ -317,6 +317,7 @@ export interface EvidenceDrawerProps {
 export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersion, onClose, onChanged }: EvidenceDrawerProps) => {
     const { drawer: text, hero, risk } = useTranslation(todayText);
     const format = useMessageFormat();
+    const scoreComponent = useScoreComponentText();
     const { forActivity: displayFor } = useActivityText();
     const display = activity && displayFor(activity);
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
@@ -357,7 +358,7 @@ export const EvidenceDrawer = ({ workspaceId, activity, evaluatedAt, modelVersio
                         <tbody>
                             {activity.components.map(component => (
                                 <tr key={component.name}>
-                                    <td>{component.name}{component.note ? ` (${component.note})` : ''}</td>
+                                    <td>{scoreComponent.name(component.name)}{component.note ? ` (${scoreComponent.note(component.note)})` : ''}</td>
                                     <td className='activity-views__end'>
                                         {component.rawPerHour == null ? '—' : component.name === 'gold-per-hour' ? signed(Math.round(component.rawPerHour)) : format.number(component.rawPerHour, 1)}
                                     </td>

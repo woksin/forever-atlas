@@ -56,5 +56,38 @@ static class WorkshopNotes
         return Note("advice.workshop-disenchant-expected", $"Expected value over many disenchants, from fixture rates; a single result varies. Eligible: {names}.", names);
     }
 
+    internal static EvidenceNote ReagentDetailsHidden() =>
+        Note("advice.workshop-reagents-hidden", "The client did not expose all reagent details.");
+
+    internal static EvidenceNote OutputDetailsHidden() =>
+        Note("advice.workshop-output-hidden", "The client did not expose an item and minimum quantity for the output.");
+
+    internal static EvidenceNote ReagentUnpriced() =>
+        Note("advice.workshop-reagent-unpriced", "A reagent has no known price, so the craft cost is unknown.");
+
+    internal static EvidenceNote OutputUnpriced() =>
+        Note("advice.workshop-output-unpriced", "No vendor or auction price is known for the output, so buying cannot be compared.");
+
+    internal static EvidenceNote CraftingCheaper() =>
+        Note("advice.workshop-craft-cheaper", "Crafting costs less than the buy price, before the value of time.");
+
+    internal static EvidenceNote BuyingCheaper() =>
+        Note("advice.workshop-buy-cheaper", "Buying costs no more than the reagents.");
+
+    internal static EvidenceNote StockValueDefault() =>
+        Note("advice.workshop-default-stock-value", "A reagent with no purchase price counts at the vendor sale value of the stock you own.");
+
+    internal static EvidenceNote SharedCooldown() =>
+        Note("advice.workshop-shared-cooldown", "These recipes share one cooldown per character: only one can be made per cooldown. The margin is per cooldown use.");
+
+    internal static EvidenceNote SharedCooldownUnknownMargin() =>
+        Note("advice.workshop-shared-cooldown-unknown", "These recipes share one cooldown per character. A margin is unknown for at least one of them, so no best use is named.");
+
+    internal static EvidenceNote OnlyListed(long available)
+    {
+        var count = available.ToString(CultureInfo.InvariantCulture);
+        return Note("advice.workshop-only-listed", $"Only {count} are listed; the price of the rest is unknown.", count);
+    }
+
     static EvidenceNote Note(string key, string text, params string[] values) => new(key, text, values);
 }

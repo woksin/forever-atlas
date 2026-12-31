@@ -1,9 +1,11 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Professions.Catalog;
 using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Recipes.Bands;
+using ForeverAtlas.Today.Advice;
 using ForeverAtlas.Workshop;
 using ForeverAtlas.Workspaces;
 
@@ -33,7 +35,7 @@ public record SkillPathPlan(
     IEnumerable<SkillPathCandidate> Candidates,
     IEnumerable<string> Assumptions,
     IEnumerable<string> Gaps,
-    IEnumerable<string> StatedDefaults)
+    IEnumerable<EvidenceNote> StatedDefaults)
 {
     public const string Planned = "planned";
     public const string Partial = "partial";
@@ -106,21 +108,21 @@ public record SkillPathPlan(
     /// One sentence for each default that replaced an empty input in this plan, shown beside the figures it changes.
     /// The wording is the same rule the computation applies, so the client never restates it.
     /// </summary>
-    static IEnumerable<string> StatedDefaultsOf(PriceBook prices, bool outputWithoutNpcPrice, bool hasObservedBands)
+    static IEnumerable<EvidenceNote> StatedDefaultsOf(PriceBook prices, bool outputWithoutNpcPrice, bool hasObservedBands)
     {
         if (!prices.HasMarketPrices)
         {
-            yield return "With no auction prices, reagents count at their vendor price or the vendor value of owned stock.";
+            yield return AdviceNotes.SkillNoAuctionDefault();
         }
 
         if (outputWithoutNpcPrice)
         {
-            yield return "A crafted item with no quoted NPC price counts as recovering nothing.";
+            yield return AdviceNotes.SkillNoNpcPriceDefault();
         }
 
         if (!hasObservedBands)
         {
-            yield return "A recipe with no observed colour uses the estimated skill-up chance.";
+            yield return AdviceNotes.SkillNoColourDefault();
         }
     }
 

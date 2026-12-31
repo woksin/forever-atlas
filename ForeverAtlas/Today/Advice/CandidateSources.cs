@@ -384,7 +384,7 @@ public static class CandidateSources
                 Prerequisites = prerequisites,
                 Gold = new(low, mid, high, AdviceNotes.FarmBasis(route.MeasuredLowCopperPerHour is not null)),
                 Risk = 0.3,
-                RiskReason = AdviceNotes.AsWritten(route.Risks),
+                RiskReason = route.RiskNote ?? AdviceNotes.AsWritten(route.Risks),
                 Evidence =
                 [
                     new("Farm route catalog", route.IsSyntheticFixture ? FactTypes.Fixture : FactTypes.Community, AdviceNotes.FarmCatalogEvidence(route.PriorSource, route.CatalogVersion), null, route.IsSyntheticFixture),

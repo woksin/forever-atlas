@@ -45,6 +45,7 @@ const plainGold = (gold: Activity['gold']) => gold == null ? gold : { ...gold, b
 
 const plainAdvice = (advice: Advice) => ({
     ...advice,
+    statedDefaults: advice.statedDefaults.map(note => note.text),
     heroComparison: advice.heroComparison.map(note => note.text),
     activities: advice.activities.map(({ whyParts: _whyParts, ...activity }) => ({
         ...activity,

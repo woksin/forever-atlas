@@ -106,7 +106,7 @@ public record TodayAdvice(
     IEnumerable<CollectionStep> CollectionSteps,
     IEnumerable<string> KnownKinds,
     IEnumerable<string> KnownObjectives,
-    IEnumerable<string> StatedDefaults)
+    IEnumerable<EvidenceNote> StatedDefaults)
 {
     public string InputStamp => GenerateSessionPlan.Stamp(this);
 
@@ -267,16 +267,16 @@ public record TodayAdvice(
     /// <summary>
     /// One sentence for each default that replaced an empty input in the headline, shown beside it.
     /// </summary>
-    internal static IEnumerable<string> StatedDefaultsOf(bool hasMarketData, bool preferencesSaved)
+    internal static IEnumerable<EvidenceNote> StatedDefaultsOf(bool hasMarketData, bool preferencesSaved)
     {
         if (!hasMarketData)
         {
-            yield return "With no auction scan, auction prices stay unknown and crafts are compared against vendor prices only.";
+            yield return AdviceNotes.NoScanDefault();
         }
 
         if (!preferencesSaved)
         {
-            yield return "With no saved planning preferences, the default goals and limits rank the actions.";
+            yield return AdviceNotes.NoPreferencesDefault();
         }
     }
 

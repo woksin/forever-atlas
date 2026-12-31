@@ -1,6 +1,8 @@
 using System.Reactive.Linq;
 using ForeverAtlas.Farming.Sessions;
 using ForeverAtlas.Farming.Sessions.Journal;
+using ForeverAtlas.Localization;
+using ForeverAtlas.Today.Advice;
 using ForeverAtlas.Workspaces;
 using ForeverAtlas.Workspaces.Workspace.Listing;
 
@@ -35,8 +37,11 @@ public record FarmRouteRanking(
     bool IsSyntheticFixture,
     DateTimeOffset? RateWindowStart = null,
     DateTimeOffset? RateWindowEnd = null,
-    IEnumerable<string>? StatedDefaults = null)
+    IEnumerable<EvidenceNote>? StatedDefaults = null)
 {
+    /// <summary><see cref="Risks"/> with the key a page translates it by.</summary>
+    public EvidenceNote? RiskNote { get; init; }
+
     /// <summary>The observed paces when enough sessions qualify for a range.</summary>
     public FarmRoutePaceRange? PaceRange { get; init; }
 
@@ -82,16 +87,16 @@ public static class FarmRouteLearning
     }
 
     // One sentence for each default that replaced an empty input in this route's estimate.
-    internal static IEnumerable<string> StatedDefaultsOf(int ratedSessions, bool anyRealizedFallback)
+    internal static IEnumerable<EvidenceNote> StatedDefaultsOf(int ratedSessions, bool anyRealizedFallback)
     {
         if (ratedSessions == 0)
         {
-            yield return "With no measured session for this route, its catalog benchmark rate counts.";
+            yield return AdviceNotes.NoMeasuredSessionDefault();
         }
 
         if (anyRealizedFallback)
         {
-            yield return "A session whose loot could not all be valued counts at its realized rate, which is a lower bound.";
+            yield return AdviceNotes.RealizedRateDefault();
         }
     }
 
@@ -136,6 +141,7 @@ public static class FarmRouteLearning
             rated.Max(session => session.EndedAt),
             [.. StatedDefaultsOf(rates.Length, rated.Any(session => session.ExpectedCopperPerHour is null))])
         {
+            RiskNote = route.RiskNote,
             PaceRange = paceRange
         };
     }
