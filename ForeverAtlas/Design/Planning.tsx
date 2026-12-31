@@ -94,6 +94,14 @@ export const Panel = ({ title, aside, children }: { title: ReactNode; aside?: Re
     </section>
 );
 
+/** A panel that starts closed: only its title shows until the player opens it. Controls belong in the body, never in the summary. */
+export const FoldedPanel = ({ title, children }: { title: ReactNode; children: ReactNode }) => (
+    <details className='atlas-panel atlas-panel--folded'>
+        <summary className='atlas-panel__summary'><h2 className='atlas-panel__title'>{title}</h2></summary>
+        <div className='atlas-panel__body'>{children}</div>
+    </details>
+);
+
 export const Metric = ({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) => (
     <div className='atlas-metric'>
         <span className='atlas-metric__label atlas-text-secondary'>{label}</span>

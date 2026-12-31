@@ -44,7 +44,7 @@ export const workspaceSettingsText = defineTranslations('en', {
             title: 'Aldersgrenser for observasjoner',
             intro: 'Angi aldersgrensene i timer. Observasjoner som er eldre enn standardgrensen, merkes fortsatt. Innstillingene endrer ikke prognoser eller reglene for hvilke handlinger som kan utføres.',
             range: 'Standard: {hours} t. Tillatt: 0–{max} t.',
-            characterSection: 'Figurobservasjoner',
+            characterSection: 'Karakterobservasjoner',
             recordedTimer: 'Registrerte tidsur',
             mailbox: 'Postkasseobservasjoner',
             marketFresh: 'Markedsobservasjoner: ferske',

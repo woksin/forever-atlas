@@ -19,7 +19,7 @@ export const macroLibraryText = defineTranslations('en', {
         caveat: 'Makroformatet i Forever er ikke bekreftet. Makrotekst er privat og følger med i sikkerhetskopier av arbeidsområdet. Spillfilene dine endres ikke.',
         unscanned: 'Ikke skannet ennå. Konfigurer makrokildene og kjør Connector macros --send-library etter at du har logget ut av spillet.',
         account: 'Konto {id}',
-        character: 'Figur {id}',
+        character: 'Karakter {id}',
         unreadable: 'Makrofilen kunne ikke leses. Den kan mangle, være for stor eller ha et format som ikke støttes.',
         noMacros: 'Denne filen inneholder ingen makroer.',
         name: 'Navn', icon: 'Ikon', length: 'Tekstlengde', change: 'Endring', body: 'Makrotekst',

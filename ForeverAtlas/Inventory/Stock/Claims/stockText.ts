@@ -49,8 +49,8 @@ export const stockText = defineTranslations('en', {
         noClaims: 'Ingen registrerte krav.',
         quantity: '{quantity} ønsket, {counted} medregnet',
         noQuantity: 'Uten antall; ikke medregnet',
-        holdings: 'Beholdning på tvers av aktive figurer',
-        noHoldings: 'Ingen aktive figurer med beholdning å sjekke.',
+        holdings: 'Beholdning på tvers av aktive karakterer',
+        noHoldings: 'Ingen aktive karakterer med beholdning å sjekke.',
         excluded: 'Ikke medregnet i ledig beholdning',
         sources: {
             keepList: 'Selg aldri', reserve: 'Reserve i arbeidsområdet', restock: 'Påfyllingsmål', craft: 'Produksjonsplan', wanted: 'Ønsket gjenstand', goal: 'Mål', opportunityPlan: 'Mulighetsplan', questNeed: 'Oppdragsbehov',

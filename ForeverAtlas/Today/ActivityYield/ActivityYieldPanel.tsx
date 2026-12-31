@@ -6,7 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { NativeCardTable } from '../../Design/NativeCardTable';
-import { Panel } from '../../Design/Planning';
+import { FoldedPanel } from '../../Design/Planning';
 import { QueryState } from '../../Design/QueryState';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { ActivityYieldForWorkspace } from './ActivityYield';
@@ -87,11 +87,12 @@ export const ActivityYieldPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     );
 
     return (
-        <Panel title={text.title} aside={data?.isDemo ? undefined : chooser}>
+        <FoldedPanel title={text.title}>
+            {!data?.isDemo && chooser}
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={data !== undefined} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={data?.activities.length === 0} emptyMessage={data?.isDemo ? text.demo : undefined}>
                 {data && <YieldResults data={data} markers={markers} />}
             </QueryState>
-        </Panel>
+        </FoldedPanel>
     );
 };

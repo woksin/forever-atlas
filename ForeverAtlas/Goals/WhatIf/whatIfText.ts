@@ -51,7 +51,7 @@ export const whatIfText = defineTranslations('en', {
         scenarioB: 'Scenario B',
         goal: 'Mål',
         comparison: 'Anslått fullføring',
-        empty: 'Ingen målbare mål eller figurmål å sammenligne ennå.',
+        empty: 'Ingen målbare mål eller karaktermål å sammenligne ennå.',
         unknown: 'Ukjent',
         range: '{low}–{high}',
         gold: '{low}–{high} g',

@@ -15,10 +15,10 @@ export const readinessCardText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Mine raidforberedelser',
-        character: 'Figur',
+        character: 'Karakter',
         raid: 'Raidplan eller instans',
         general: 'Ingen raid valgt',
-        noCharacters: 'Ingen aktive figurer å dele.',
+        noCharacters: 'Ingen aktive karakterer å dele.',
         copy: 'Kopier mine raidforberedelser',
         copied: 'Raidforberedelsene er kopiert.',
         copyFailed: 'Utklippstavlen er utilgjengelig. Marker og kopier forhåndsvisningen.',

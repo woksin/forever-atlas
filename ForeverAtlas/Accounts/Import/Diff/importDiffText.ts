@@ -41,7 +41,7 @@ export const importDiffText = defineTranslations('en', {
         comparedWith: 'Sammenlignet med forrige import av denne kontoen fra samme tillegg ({time}).',
         noBaseline: 'Ingen tidligere import av denne kontoen fra samme tillegg er tilgjengelig for sammenligning.',
         evidence: 'Dette sammenligner opplysningene i de to filene, ikke det som er i spillet nå. Manglende seksjoner betyr ikke at noe er fjernet.',
-        noCharacters: 'Ingen figurobservasjoner å sammenligne i dette importpartiet.',
+        noCharacters: 'Ingen karakterobservasjoner å sammenligne i dette importpartiet.',
         notObservedCharacter: '{name} ble ikke observert i dette importpartiet.',
         alias: 'Koblet navn: {name}',
         characterChangedOne: '{name} · {count} endret seksjon',

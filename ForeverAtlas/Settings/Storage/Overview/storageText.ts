@@ -47,7 +47,7 @@ export const storageText = defineTranslations('en', {
         sizeUnavailable: 'Ikke tilgjengelig',
         storesUnavailable: 'Ingen filstørrelser er tilgjengelige for lokale SQLite-databaser.',
         events: 'Chronicle-hendelser',
-        eventsNote: 'Hendelsene telles etter registrert hendelsestype og navn eller type på Chronicle-kilden, ikke etter figur, konto eller importleverandør.',
+        eventsNote: 'Hendelsene telles etter registrert hendelsestype og navn eller type på Chronicle-kilden, ikke etter karakter, konto eller importleverandør.',
         eventType: 'Hendelsestype',
         source: 'Chronicle-kilde',
         count: 'Hendelser',

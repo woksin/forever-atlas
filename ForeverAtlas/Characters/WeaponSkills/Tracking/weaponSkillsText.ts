@@ -27,7 +27,7 @@ export const weaponSkillsText = defineTranslations('en', {
         track: 'Følg våpentype',
         trackHelp: 'Bruk navnet fra trenerens liste. La feltet stå tomt for å slutte å følge våpentypen.',
         save: 'Lagre',
-        failed: 'Kunne ikke lagre våpentypen. Oppdater figuren og prøv igjen.',
+        failed: 'Kunne ikke lagre våpentypen. Oppdater karakteren og prøv igjen.',
         untrained: '{trainer} oppførte {name} som ikke lært {age}. Dette kan ha endret seg siden besøket.',
         unknown: 'Ingen lagrede trenerbesøk viser at {name} ikke er lært.',
     },

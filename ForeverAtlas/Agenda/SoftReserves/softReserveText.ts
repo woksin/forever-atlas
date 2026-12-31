@@ -12,10 +12,10 @@ export const softReserveText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Myke reserveringer',
-        guidance: 'Private notater for denne figuren. Skriv inn første dato i raiduken (UTC). Atlas kan ikke bekrefte en reservering i spillet; bare en senere mottaksobservasjon med samme gjenstands-ID kan merkes som sett.',
+        guidance: 'Private notater for denne karakteren. Skriv inn første dato i raiduken (UTC). Atlas kan ikke bekrefte en reservering i spillet; bare en senere mottaksobservasjon med samme gjenstands-ID kan merkes som sett.',
         raid: 'Raid', week: 'Raiduken starter (UTC)', date: 'Raiddato (UTC)', itemId: 'Observert gjenstands-ID',
         idHint: 'Skriv inn en ID fra katalogen, eller skriv inn et navn i stedet.', itemName: 'Gjenstandsnavn i stedet for ID', tool: 'Bytteverktøy (valgfritt)',
-        note: 'Notat (valgfritt)', save: 'Lagre reservering', clear: 'Fjern', saved: 'Reservering lagret.', empty: 'Ingen reserveringer for denne figuren.',
+        note: 'Notat (valgfritt)', save: 'Lagre reservering', clear: 'Fjern', saved: 'Reservering lagret.', empty: 'Ingen reserveringer for denne karakteren.',
         unverified: 'Notert, ikke bekreftet', seen: 'Sett i eget bytte', entryDate: 'Raid: {date} · uken fra {week}',
         invalidDate: 'Velg en raiddato innen sju dager fra starten av raiduken.',
         failed: 'Kunne ikke lagre eller fjerne reserveringen. Sjekk opplysningene og prøv igjen.',

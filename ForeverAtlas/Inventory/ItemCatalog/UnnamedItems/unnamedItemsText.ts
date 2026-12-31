@@ -25,7 +25,7 @@ export const unnamedItemsText = defineTranslations('en', {
         hint: 'Hold musepekeren over gjenstanden eller åpne den i spillet én gang, slik at tillegget kan registrere navnet. Importer deretter på nytt.',
         location: 'Hvor den ligger eller er sett',
         count: 'Registrert antall',
-        countNote: 'Antallet inkluderer beholdning og bytte fra farmøkter, ikke bare det du eier nå. Hver importerte byttelenke teller én gang per figur fordi den ikke oppgir stabelstørrelse.',
+        countNote: 'Antallet inkluderer beholdning og bytte fra farmøkter, ikke bare det du eier nå. Hver importerte byttelenke teller én gang per karakter fordi den ikke oppgir stabelstørrelse.',
         farmLoot: 'Bytte fra farmøkt',
         lootAward: 'Importert tildelt bytte',
         empty: 'Ingen gjenstander uten navn i beholdningen, bytte fra farmøkter eller importert tildelt bytte.',

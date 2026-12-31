@@ -36,7 +36,7 @@ export const postingRuleText = defineTranslations('en', en, {
         title: 'Auksjonsregler',
         holdFilter: 'Vent ifølge regel',
         baseline: 'Inntekt, oppføringsverdier og CSV viser grunnanslag for salg. Følg regelutfallet ved oppføring.',
-        help: 'Kun manuelle råd. Gjenstandsregler overstyrer underklasse, klasse og standard. Priser er per enhet. Varighet og stabelstørrelse er dine antakelser. Taket begrenser antallet foreslåtte stabler per gjenstand og figur.',
+        help: 'Kun manuelle råd. Gjenstandsregler overstyrer underklasse, klasse og standard. Priser er per enhet. Varighet og stabelstørrelse er dine antakelser. Taket begrenser antallet foreslåtte stabler per gjenstand og karakter.',
         scope: 'Regelområde', item: 'Gjenstands-ID', category: 'Klasse-ID', subclass: 'Underklasse-ID (valgfri)',
         scopes: { default: 'Standard', item: 'Gjenstand', category: 'Kategori' },
         floor: 'Kilde til prisgulv', floors: { fixed: 'Fast', vendor: 'Salgspris hos kjøpmann', craft: 'Produksjonskostnad' },

@@ -50,10 +50,10 @@ export const itemTimelineText = defineTranslations('en', {
     nb: {
         title: 'Gjenstandstidslinje',
         heading: 'Gjenstandstidslinje · {item}',
-        note: 'Opptil {limit} daterte observasjoner per figur, sted og kilde med historikk. Stedene vises hver for seg. Aktivitet i samme tidsrom beviser ikke hvor gjenstandene ble av.',
+        note: 'Opptil {limit} daterte observasjoner per karakter, sted og kilde med historikk. Stedene vises hver for seg. Aktivitet i samme tidsrom beviser ikke hvor gjenstandene ble av.',
         demo: 'Eksempler på beholdningsobservasjoner. Ingen faktiske bevegelser.',
         empty: 'Ingen daterte beholdningsobservasjoner som er beholdt, viser denne gjenstanden.',
-        chooseSeries: 'Figur, sted og kilde',
+        chooseSeries: 'Karakter, sted og kilde',
         series: '{character} · {location} · {source}',
         realm: '{character} ({realm})',
         alias: '{character} via {alias}',

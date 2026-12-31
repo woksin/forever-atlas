@@ -10,7 +10,7 @@ import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { Guid } from '@cratis/fundamentals';
 import { SetPlanningPreferences } from './Setting';
 import { GoalsPanelViewModel, type GoalValues } from './GoalsPanelViewModel';
-import { Panel } from '../../../Design/Planning';
+import { FoldedPanel } from '../../../Design/Planning';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { labelOf, todayText } from '../../todayText';
 import { DismissedSuggestions } from '../../Actions/Listing/DismissedSuggestions';
@@ -66,7 +66,8 @@ export const GoalsPanel = withViewModel<GoalsPanelViewModel, GoalsPanelProps>(Go
     useEffect(() => goals.follow(applied), [signature]);
 
     return (
-        <Panel title={text.title} aside={<span className='goals-panel__caption'>{isSaved ? text.saved : text.defaults}</span>}>
+        <FoldedPanel title={text.title}>
+            <span className='goals-panel__caption'>{isSaved ? text.saved : text.defaults}</span>
             <div className='goals-panel__row'>
                 <LabeledDropdown label={text.objective} value={values.objective} width='180px' onChange={objective => goals.set({ objective })}
                     options={objectives.map(objective => ({ value: objective, label: labelOf(objectiveLabels, objective) }))} />
@@ -111,6 +112,6 @@ export const GoalsPanel = withViewModel<GoalsPanelViewModel, GoalsPanelProps>(Go
                 {goals.saving.errors.map(error => <span key={error} role='alert' className='goals-panel__error'>{error}</span>)}
             </div>
             <DismissedSuggestions key={workspaceId.toString()} workspaceId={workspaceId} onRestored={onSaved} />
-        </Panel>
+        </FoldedPanel>
     );
 });

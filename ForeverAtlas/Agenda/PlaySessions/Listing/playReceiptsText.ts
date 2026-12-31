@@ -32,7 +32,7 @@ export const playReceiptsText = defineTranslations('en', {
         title: 'Spilløktskvitteringer',
         intro: 'Automatiske kvitteringer fra avsluttede økter. De viser rapporterte endringer, ikke hva som forårsaket dem.',
         empty: 'Ingen avsluttede økter er observert ennå. Importer SavedVariables etter utlogging eller ny innlasting av spillgrensesnittet.',
-        tonight: 'I kveld på tvers av figurer',
+        tonight: 'I kveld på tvers av karakterer',
         tonightScope: 'Økter som sluttet {date} i {zone}. Summene omfatter bare rapporterte målinger.',
         noTonight: 'Ingen kvitteringer for økter som sluttet denne datoen.',
         demo: 'Demodata',

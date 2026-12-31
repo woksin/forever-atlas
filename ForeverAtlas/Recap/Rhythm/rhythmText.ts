@@ -31,8 +31,8 @@ export const rhythmText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Spillerytme',
-        character: 'Figur',
-        allCharacters: 'Alle figurer',
+        character: 'Karakter',
+        allCharacters: 'Alle karakterer',
         empty: 'Ingen bevarte spilløktskvitteringer det siste året. Importer SavedVariables etter utlogging eller ny innlasting av spillgrensesnittet.',
         coverage: 'Bevarte kvitteringer siden {date}: {count}. Tillegget begrenser hvor mange kvitteringer det eksporterer.',
         localTime: 'Tidspunktene følger nettleserens tidssone ({zone}). Minuttene viser hvor lenge øktene varte, inkludert eventuell inaktivitet.',

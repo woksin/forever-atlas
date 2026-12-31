@@ -15,7 +15,7 @@ export const listingCapText = defineTranslations('en', {
     nb: {
         label: 'Grense for aktive auksjoner for {item}',
         unset: 'Ingen grense',
-        count: 'Observert aktive på tvers av figurene dine: {live} / {cap}',
+        count: 'Observert aktive på tvers av karakterene dine: {live} / {cap}',
         counting: 'Leser observerte aktive auksjoner…',
         unavailable: 'Antall observerte aktive auksjoner er utilgjengelig. Sjekk i spillet før du legger ut.',
         holdBack: 'Over grensen, vent med å legge ut',

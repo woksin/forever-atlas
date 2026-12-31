@@ -366,7 +366,7 @@ export const charactersText = defineTranslations('en', {
             maximum: 'Observert maksimum',
             account: 'Konto / region / regelsett',
             total: 'Observert sum',
-            coverage: 'Observerte figurer',
+            coverage: 'Observerte karakterer',
             age: 'Eldste daterte observasjon',
             observedCount: '{count} av {total}',
             provenance: 'Observert: {age} · Kilde: {source}',

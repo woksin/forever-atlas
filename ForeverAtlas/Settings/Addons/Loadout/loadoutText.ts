@@ -15,14 +15,14 @@ export const loadoutText = defineTranslations('en', {
     mark: 'Mark not wanted', clear: 'Clear not wanted', updateFailed: 'The not wanted mark could not be saved.',
 }, {
     nb: {
-        title: 'Addons per figur',
-        unscanned: 'Ikke skannet ennå. Koble figurene til hver sin fil og kjør Connector addons --send-loadout etter at du har logget ut av spillet.',
+        title: 'Addons per karakter',
+        unscanned: 'Ikke skannet ennå. Koble karakterene til hver sin fil og kjør Connector addons --send-loadout etter at du har logget ut av spillet.',
         caveat: 'Formatet på addon-listen i Forever er ikke bekreftet. Dette er kun en avlesning og endrer ingen spillfiler.',
-        noAddons: 'Ingen addons rapportert for de gjeldende figurene.',
+        noAddons: 'Ingen addons rapportert for de gjeldende karakterene.',
         addon: 'Addon', version: 'Versjon og alder på TOC', preference: 'Arbeidsområdets innstilling',
-        listUnavailable: 'Addon-listen er utilgjengelig', malformed: 'Hoppet over linjer:', main: 'Hovedfigur',
+        listUnavailable: 'Addon-listen er utilgjengelig', malformed: 'Hoppet over linjer:', main: 'Hovedkarakter',
         enabled: 'Aktivert', disabled: 'Deaktivert', notInstalled: 'Ikke installert', unknown: 'Ukjent',
-        missingFromAlt: 'Hovedfiguren bruker denne', unwantedOnAlt: 'Aktivert, men ikke ønsket', adapterDisabled: 'SavedVariables-adapteren er deaktivert',
+        missingFromAlt: 'Hovedkarakteren bruker denne', unwantedOnAlt: 'Aktivert, men ikke ønsket', adapterDisabled: 'SavedVariables-adapteren er deaktivert',
         mark: 'Merk som uønsket', clear: 'Fjern uønsket-merket', updateFailed: 'Kunne ikke lagre uønsket-merket.',
     },
 });

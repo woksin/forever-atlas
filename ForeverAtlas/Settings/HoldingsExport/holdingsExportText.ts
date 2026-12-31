@@ -34,10 +34,10 @@ export const holdingsExportText = defineTranslations('en', {
         failed: 'Kunne ikke eksportere beholdningen. Prøv igjen.',
         empty: 'Ingen beholdning er observert i dette datasettet. Filen inneholder bare de valgte kolonneoverskriftene.',
         datasets: {
-            roster: 'Figuroversikt', items: 'Gjenstander etter plassering', currencies: 'Valutaer', professions: 'Yrker', reputation: 'Omdømme',
+            roster: 'Karakteroversikt', items: 'Gjenstander etter plassering', currencies: 'Valutaer', professions: 'Yrker', reputation: 'Omdømme',
         },
         labels: {
-            character: 'Figur', characterId: 'Figur-ID', region: 'Region', ruleset: 'Regelsett', class: 'Klasse', race: 'Rase', level: 'Nivå', faction: 'Fraksjon',
+            character: 'Karakter', characterId: 'Karakter-ID', region: 'Region', ruleset: 'Regelsett', class: 'Klasse', race: 'Rase', level: 'Nivå', faction: 'Fraksjon',
             location: 'Plassering', itemId: 'Gjenstands-ID', itemName: 'Gjenstandsnavn', quantity: 'Antall', currencyId: 'Valuta-ID', currencyName: 'Valutanavn',
             unit: 'Enhet', maximum: 'Maksimum', profession: 'Yrke', skill: 'Ferdighet', maxSkill: 'Maksimal ferdighet', factionId: 'Fraksjons-ID',
             factionName: 'Fraksjonsnavn', standing: 'Omdømmenivå', value: 'Verdi', source: 'Kilde', observedAt: 'Observert (UTC)', ageInDays: 'Alder i dager',
