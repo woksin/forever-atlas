@@ -8,13 +8,15 @@ import { Button, Checkbox, NumberInput, Surface, Tabs } from '@cratis/components
 import { Tag } from '@cratis/components/Display';
 import { Dropdown } from '@cratis/components/Dropdown';
 import { Guid } from '@cratis/fundamentals';
-import { LevelingRouteForCharacter } from './Route/Route';
+import { LevelingRouteForCharacter, LevelingStateForCharacter } from './Route/Route';
 import { SetLevelingPreferences } from './Preferences/Preferences';
 import { SkipLevelingStep } from './StepSkipping/StepSkipping';
 import { DeferLevelingStep } from './StepDeferral/StepDeferral';
 import { MarkQuestCompleteManually } from '../Quests/ManualCompletion/ManualCompletion';
+import { QuestJournalForCharacter } from '../Quests/Journal/Journal';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
 import { formatRelative } from '../../Design/format';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -80,6 +82,10 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
     const { locale, number } = useMessageFormat();
     const [result, perform] = LevelingRouteForCharacter.use({ characterId });
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
+    // A read right after a command can be older than the change, so read again when the live state has changed.
+    const [state] = LevelingStateForCharacter.use({ characterId });
+    const [journal] = QuestJournalForCharacter.use({ characterId });
+    useRefreshOn(state.isReady && journal.isReady ? JSON.stringify([state.data, journal.data]) : undefined, refresh);
     const [skip] = SkipLevelingStep.use();
     const [defer] = DeferLevelingStep.use();
     const [complete] = MarkQuestCompleteManually.use();

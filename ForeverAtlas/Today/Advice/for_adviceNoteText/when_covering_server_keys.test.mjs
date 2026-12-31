@@ -4,9 +4,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { formatNoteValues, translateNote } from '../../../Localization/translateNote.ts';
 import { adviceNoteText, adviceValueKinds } from '../adviceNoteText.ts';
 
-const serverKeys = [...readFileSync(new URL('../AdviceNotes.cs', import.meta.url), 'utf8').matchAll(/"(advice\.[a-z0-9.-]+)"/g)].map(([, key]) => key).sort();
+const sources = ['../AdviceNotes.cs', '../../../Workshop/Comparison/Compare/WorkshopNotes.cs', '../../../Professions/Catalog/PriceBook.cs'];
+const serverKeys = sources.flatMap(source => [...readFileSync(new URL(source, import.meta.url), 'utf8').matchAll(/"(advice\.[a-z0-9.-]+)"/g)].map(([, key]) => key)).sort();
 const positions = template => [...template.matchAll(/\{(\d+)\}/g)].map(([, position]) => position).sort();
 
 for (const locale of ['en', 'nb']) {
@@ -31,3 +33,18 @@ test('both languages use the same note values', () => {
     const nb = adviceNoteText.forLocale('nb');
     for (const key of serverKeys) assert.deepEqual(positions(nb[key]), positions(en[key]), key);
 });
+
+for (const [key, values] of [
+    ['advice.unrecognised', []],
+    ['advice.sales-quote-evidence', ['Market', 'unrecognised', '', '', 'median-of-7d-snapshot-medians-v1']],
+]) {
+    test(`keeps the server sentence when ${key} cannot be translated`, () => {
+        const note = { key, values, text: 'Server wording.' };
+        const formatted = formatNoteValues(note, adviceValueKinds, {
+            priceConfidence: value => value === 'high' ? 'høy' : undefined,
+            optionalCopper: () => 'ukjent',
+            referenceMethod: () => 'median',
+        });
+        assert.equal(translateNote(formatted, adviceNoteText.forLocale('nb')), note.text);
+    });
+}

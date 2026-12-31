@@ -40,8 +40,6 @@ public static class CandidateSources
     public static readonly TimeSpan CharacterHorizon = TimeSpan.FromDays(7);
 
     const int MaxPerSource = 8;
-    const string TimeAssumption = "Minutes are a fixed planning assumption of the advisor model, not a measurement.";
-    const string RiskAssumption = "The risk value is a fixed class per activity kind in the advisor model, not a probability.";
 
     public static IEnumerable<ActivityCandidate> Crafts(WorkshopComparison comparison, MarketState market, DateTimeOffset now, AccountSnapshot snapshot)
     {
@@ -69,32 +67,32 @@ public static class CandidateSources
 
             var prerequisites = new List<Prerequisite>();
             if (producer is not null && producer.Knowledge is "stale" or "partial" or "unknown")
-                prerequisites.Add(new("Current profession knowledge", PrerequisiteStates.Unknown, "Verify profession skill and recipe knowledge on this character."));
+                prerequisites.Add(new(AdviceNotes.CraftKnowledgeRequired(), PrerequisiteStates.Unknown, AdviceNotes.CraftVerifyKnowledge()));
             if (producer is null)
             {
-                prerequisites.Add(new($"A character knows {recipe.RecipeName} at {recipe.ProfessionKey} skill {recipe.RequiredSkill}", PrerequisiteStates.Unknown, "Verify the recipe, or record it under Professions if a character already has it."));
+                prerequisites.Add(new(AdviceNotes.CraftRecipeRequired(recipe.RecipeName, recipe.ProfessionKey, recipe.RequiredSkill), PrerequisiteStates.Unknown, AdviceNotes.CraftVerifyRecipe()));
             }
             else if (producer.CooldownStatus == ProfessionState.CooldownWaiting)
             {
-                prerequisites.Add(new($"The {recipe.CooldownGroup} cooldown of {producer.CharacterName} is ready", PrerequisiteStates.Unsatisfied, $"Ready at {producer.CooldownReadyAt:u}."));
+                prerequisites.Add(new(AdviceNotes.CraftCooldownRequired(recipe.CooldownGroup, producer.CharacterName), PrerequisiteStates.Unsatisfied, AdviceNotes.CraftCooldownReadyAt(producer.CooldownReadyAt)));
             }
             else if (producer.CooldownStatus == ProfessionState.CooldownUnknown)
             {
-                prerequisites.Add(new($"The {recipe.CooldownGroup} cooldown of {producer.CharacterName} is ready", PrerequisiteStates.Unknown, $"Check the {recipe.CooldownGroup} cooldown on {producer.CharacterName} in game and record it under Professions."));
+                prerequisites.Add(new(AdviceNotes.CraftCooldownRequired(recipe.CooldownGroup, producer.CharacterName), PrerequisiteStates.Unknown, AdviceNotes.VerifyCooldown(recipe.CooldownGroup, producer.CharacterName)));
             }
             else
             {
-                prerequisites.Add(new($"{producer.CharacterName} knows the recipe and has the skill", PrerequisiteStates.Satisfied, null));
+                prerequisites.Add(new(AdviceNotes.CraftRecipeKnown(producer.CharacterName), PrerequisiteStates.Satisfied, null));
             }
 
             if (producer is not null && snapshot.Holdings.Any(row => row.CharacterId == producer.CharacterId && row.Knowledge != Knowledge.Known && recipe.Reagents.Any(reagent => reagent.ItemId == row.ItemId)))
-                prerequisites.Add(new("Current reagent stock", PrerequisiteStates.Unknown, "Reobserve this character's inventory before crafting."));
+                prerequisites.Add(new(AdviceNotes.CraftStockRequired(), PrerequisiteStates.Unknown, AdviceNotes.CraftVerifyStock()));
             var needsPurchase = producer is { HasAllMaterials: false };
             var mid = Math.Max(marketMargin ?? long.MinValue, vendorMargin ?? long.MinValue);
             var low = vendorMargin is { } floor ? Math.Min(floor, mid) : mid;
             var usesMarket = marketMargin is not null && marketMargin >= (vendorMargin ?? long.MinValue);
             if (usesMarket && (market.IsStale || !market.HasData))
-                prerequisites.Add(new("Current output price", PrerequisiteStates.Unknown, "Refresh this market before committing materials."));
+                prerequisites.Add(new(AdviceNotes.CraftPriceRequired(), PrerequisiteStates.Unknown, AdviceNotes.CraftRefreshMarket()));
             var claims = new List<string> { $"item:{recipe.OutputItemId}:craft" };
             foreach (var reagent in recipe.Reagents)
             {
@@ -102,12 +100,12 @@ public static class CandidateSources
                 var reserve = snapshot.Reserves.FirstOrDefault(row => row.ItemId == reagent.ItemId)?.Quantity ?? 0;
                 if (reserve > 0 && reagent.OwnedQuantity - reagent.Quantity < reserve)
                 {
-                    prerequisites.Add(new($"Keep {reserve} × {reagent.Name} reserved", PrerequisiteStates.Unsatisfied, "Revise the reservation or collect more stock."));
+                    prerequisites.Add(new(AdviceNotes.CraftReservationRequired(reserve, reagent.Name), PrerequisiteStates.Unsatisfied, AdviceNotes.CraftVerifyReservation()));
                 }
             }
             if (needsPurchase)
             {
-                prerequisites.Add(new("Missing materials can be obtained", PrerequisiteStates.Unknown, "Verify the available quantities and cash spend in Workshop before crafting."));
+                prerequisites.Add(new(AdviceNotes.CraftMaterialsRequired(), PrerequisiteStates.Unknown, AdviceNotes.CraftVerifyMaterials()));
             }
             if (recipe.CooldownGroup is not null && producer is not null)
             {
@@ -116,15 +114,15 @@ public static class CandidateSources
 
             var evidence = RecipeEvidence(recipe, comparison, now);
             if (!usesMarket && evidence.Any(fact => fact.IsStale))
-                prerequisites.Add(new("Current vendor sell price", PrerequisiteStates.Unknown, "Refresh the item catalog or confirm the NPC sell price in game."));
+                prerequisites.Add(new(AdviceNotes.CraftVendorPriceRequired(), PrerequisiteStates.Unknown, AdviceNotes.CraftVerifyVendorPrice()));
             if (usesMarket || needsPurchase)
             {
-                evidence.Add(MarketEvidence(market, recipe.BuyObservedAt, now, $"Reference and ask prices in market {comparison.MarketKey}."));
+                evidence.Add(MarketEvidence(market, recipe.BuyObservedAt, now, AdviceNotes.CraftMarketEvidence(comparison.MarketKey)));
             }
 
             if (producer is not null)
             {
-                evidence.Add(new("Professions", producer.Source, $"{producer.CharacterName}: {recipe.ProfessionKey} {producer.Skill}, knowledge {producer.Knowledge}.", null, comparison.IsDemo));
+                evidence.Add(new("Professions", producer.Source, AdviceNotes.CraftProfessionEvidence(producer.CharacterName, recipe.ProfessionKey, producer.Skill, producer.Knowledge), null, comparison.IsDemo));
             }
 
             candidates.Add(new(
@@ -147,10 +145,10 @@ public static class CandidateSources
                 Evidence = evidence,
                 Assumptions =
                 [
-                    .. comparison.Assumptions,
-                    needsPurchase ? "Missing reagents are bought; the cash needed is taken as the full craft cost, which is an upper bound." : "All reagents are already owned.",
-                    TimeAssumption,
-                    RiskAssumption
+                    .. comparison.AssumptionNotes,
+                    AdviceNotes.CraftStockAssumption(needsPurchase),
+                    AdviceNotes.ModelTimeAssumption(),
+                    AdviceNotes.ModelRiskAssumption()
                 ],
                 Link = "/workshop",
                 ItemId = recipe.OutputItemId,
@@ -166,21 +164,21 @@ public static class CandidateSources
         var evidence = new List<EvidenceRef>();
         if (recipe.CatalogSource == "observed" && recipe.Observations.FirstOrDefault() is { } observation)
         {
-            evidence.Add(new("Forever Atlas addon", FactTypes.Observed, $"Recipe and reagents observed by {observation.CharacterName}.", observation.ObservedAt, comparison.IsDemo));
+            evidence.Add(new("Forever Atlas addon", FactTypes.Observed, AdviceNotes.RecipeObserved(observation.CharacterName), observation.ObservedAt, comparison.IsDemo));
         }
         else
         {
-            evidence.Add(new("Workshop catalog", FactTypes.Fixture, $"Recipe and reagents from catalog {comparison.CatalogVersion}. {comparison.CatalogNotice}", null, true));
+            evidence.Add(new("Workshop catalog", FactTypes.Fixture, AdviceNotes.RecipeCatalogEvidence(comparison.CatalogVersion), null, true));
         }
 
         if (recipe.VendorFloor is { } floor) evidence.Add(VendorEvidence(floor, now));
         if (recipe.Reagents.Any(reagent => reagent.Basis is PriceBasis.Vendor or PriceBasis.OwnedFloor or PriceBasis.Craft))
-            evidence.Add(new("Reagent costing", FactTypes.Fixture, "Reagent costs may use synthetic vendor values.", null, true));
+            evidence.Add(new("Reagent costing", FactTypes.Fixture, AdviceNotes.SyntheticReagentCosts(), null, true));
         return evidence;
     }
 
     static EvidenceRef VendorEvidence(VendorFloorQuote quote, DateTimeOffset now) => new(quote.Source,
-        quote.IsFixture ? FactTypes.Fixture : FactTypes.Observed, $"Vendor sell price: {quote.UnitCopper}c per unit, not a realized sale.",
+        quote.IsFixture ? FactTypes.Fixture : FactTypes.Observed, AdviceNotes.VendorPriceEvidence(quote.UnitCopper),
         quote.ObservedAt, quote.IsFixture, !quote.IsFixture && IsStale(quote.ObservedAt, now));
 
     static bool IsStale(DateTimeOffset? observedAt, DateTimeOffset now) =>
@@ -209,13 +207,13 @@ public static class CandidateSources
             var vendorOnly = disposal.BestKnown == PriceBasis.Vendor;
             var evidence = new List<EvidenceRef>
             {
-                new("Inventory", FactTypes.Observed, $"{quantity} available units (bags, bank and fresh mailbox snapshot) above reservations.", snapshot.Holdings.Where(row => row.ItemId == disposal.ItemId && snapshot.IsAvailableStock(row)).Min(row => row.ObservedAt), comparison.IsDemo),
-                new("Workshop catalog", FactTypes.Fixture, $"Item and disenchant assumptions from catalog {comparison.CatalogVersion}.", null, true)
+                new("Inventory", FactTypes.Observed, AdviceNotes.DisposalStockEvidence(quantity), snapshot.Holdings.Where(row => row.ItemId == disposal.ItemId && snapshot.IsAvailableStock(row)).Min(row => row.ObservedAt), comparison.IsDemo),
+                new("Workshop catalog", FactTypes.Fixture, AdviceNotes.DisposalCatalogEvidence(comparison.CatalogVersion), null, true)
             };
             if (disposal.VendorFloor is { } floor) evidence.Add(VendorEvidence(floor, now));
             if (disposal.AuctionReferenceCopper is not null)
             {
-                evidence.Add(MarketEvidence(market, disposal.AuctionObservedAt, now, $"Auction reference price in market {comparison.MarketKey}."));
+                evidence.Add(MarketEvidence(market, disposal.AuctionObservedAt, now, AdviceNotes.DisposalMarketEvidence(comparison.MarketKey)));
             }
 
             candidates.Add(new(
@@ -227,14 +225,14 @@ public static class CandidateSources
                 vendorOnly ? AdvisorConfidence.Observed : AdvisorConfidence.Estimated)
             {
                 Prerequisites = snapshot.Holdings.Any(row => row.ItemId == disposal.ItemId && snapshot.IsAvailableStock(row) && row.Knowledge != Knowledge.Known)
-                    ? [new("The recorded stock is still available", PrerequisiteStates.Unknown, "Reopen bags and bank and export current holdings before selling.")] : [],
+                    ? [new(AdviceNotes.DisposalStockRequired(), PrerequisiteStates.Unknown, AdviceNotes.DisposalVerifyStock())] : [],
                 Gold = new((disposal.VendorCopper ?? best) * quantity, best * quantity, best * quantity,
                     AdviceNotes.DisposalBasis(disposal.VendorCopper is not null)),
                 Risk = vendorOnly ? 0 : 0.1,
                 RiskReason = vendorOnly ? AdviceNotes.DisposalVendorRisk() : AdviceNotes.ListingMayNotSell(),
                 ClaimKeys = [$"item:{disposal.ItemId}:disposition"],
                 Evidence = evidence,
-                Assumptions = [.. disposal.Evidence, TimeAssumption, RiskAssumption],
+                Assumptions = [.. disposal.EvidenceNotes, AdviceNotes.ModelTimeAssumption(), AdviceNotes.ModelRiskAssumption()],
                 Link = "/workshop",
                 ItemId = disposal.ItemId,
                 Quantity = (int)Math.Min(quantity, 100_000)
@@ -252,8 +250,8 @@ public static class CandidateSources
             var imported = cooldown.Source == RecordedCooldown.Addon;
             var stale = imported && IsStale(cooldown.RecordedAt, now);
             var label = imported ? cooldown.Recipes.Order(StringComparer.Ordinal).FirstOrDefault() ?? cooldown.CooldownGroup : cooldown.CooldownGroup;
-            var verification = unknown ? $"Check the {label} cooldown on {cooldown.CharacterName} in game and record it under Professions." :
-                stale ? $"Check the {label} cooldown on {cooldown.CharacterName} in game and refresh the Professions record." : null;
+            var verification = unknown ? AdviceNotes.VerifyCooldown(label, cooldown.CharacterName) :
+                stale ? AdviceNotes.RefreshCooldown(label, cooldown.CharacterName) : null;
             yield return new(
                 $"professions:cooldown:{cooldown.CooldownGroup}:{cooldown.CharacterId.Value:N}", ActivityKinds.Cooldown, "Professions",
                 AdviceNotes.CooldownTitle(label, cooldown.CharacterName),
@@ -266,7 +264,7 @@ public static class CandidateSources
                 CharacterName = cooldown.CharacterName,
                 Prerequisites =
                 [
-                    new($"The {label} cooldown is ready", unknown || stale ? PrerequisiteStates.Unknown : PrerequisiteStates.Satisfied,
+                    new(AdviceNotes.CooldownReadyRequired(label), unknown || stale ? PrerequisiteStates.Unknown : PrerequisiteStates.Satisfied,
                         verification)
                 ],
                 GoldUnknownReason = AdviceNotes.CooldownReturn(),
@@ -275,8 +273,8 @@ public static class CandidateSources
                 RiskReason = AdviceNotes.NoKnownRisk(),
                 ClaimKeys = [CooldownClaim(cooldown.CooldownGroup, cooldown.CharacterId)],
                 Evidence = [new(imported ? "Forever Atlas addon recipe scan" : "Professions", matrix.IsDemo ? FactTypes.Fixture : unknown ? FactTypes.Estimated : FactTypes.Inferred,
-                    unknown ? "No cooldown record." : $"Recorded ready time {cooldown.ReadyAt:u}; readiness is inferred from the clock and does not show any use since the record.", cooldown.RecordedAt, matrix.IsDemo, stale)],
-                Assumptions = [$"Recipes on this cooldown: {string.Join(", ", cooldown.Recipes.Order(StringComparer.Ordinal))}.", TimeAssumption, RiskAssumption],
+                    unknown ? AdviceNotes.CooldownNoRecord() : AdviceNotes.CooldownReadyEvidence(cooldown.ReadyAt), cooldown.RecordedAt, matrix.IsDemo, stale)],
+                Assumptions = [AdviceNotes.CooldownRecipes(cooldown.Recipes.Order(StringComparer.Ordinal)), AdviceNotes.ModelTimeAssumption(), AdviceNotes.ModelRiskAssumption()],
                 Link = "/professions"
             };
         }
@@ -303,16 +301,16 @@ public static class CandidateSources
                 CharacterName = name,
                 Prerequisites =
                 [
-                    new($"{timer.Label} is ready", unknown ? PrerequisiteStates.Unknown : PrerequisiteStates.Satisfied,
-                        unknown ? $"Check {timer.Label} on {name} in game and set the timer under Agenda." : null)
+                    new(AdviceNotes.TimerReadyRequired(timer.Label), unknown ? PrerequisiteStates.Unknown : PrerequisiteStates.Satisfied,
+                        unknown ? AdviceNotes.VerifyTimer(timer.Label, character?.Name.Value) : null)
                 ],
                 GoldUnknownReason = AdviceNotes.TimerReturn(),
                 ProgressPoints = 1,
                 Risk = isLockout ? 0.3 : 0.05,
                 RiskReason = isLockout ? AdviceNotes.GroupContentRisk() : AdviceNotes.NoKnownRisk(),
                 ClaimKeys = isCooldown ? [CooldownClaim(timer.SharedGroup ?? timer.Label, timer.CharacterId)] : [],
-                Evidence = [new("Agenda", timer.Source == TimerSource.Manual ? FactTypes.Manual : FactTypes.Observed, $"Timer recorded with ready time {timer.ReadyAt:u}.", timer.RecordedAt, character?.IsDemo ?? false, timer.Status == TimerStatus.Stale)],
-                Assumptions = [TimeAssumption, RiskAssumption],
+                Evidence = [new("Agenda", timer.Source == TimerSource.Manual ? FactTypes.Manual : FactTypes.Observed, AdviceNotes.TimerReadyEvidence(timer.ReadyAt), timer.RecordedAt, character?.IsDemo ?? false, timer.Status == TimerStatus.Stale)],
+                Assumptions = [AdviceNotes.ModelTimeAssumption(), AdviceNotes.ModelRiskAssumption()],
                 Link = "/agenda",
                 HasPlayerText = true
             };
@@ -341,8 +339,8 @@ public static class CandidateSources
                 Deadline = due,
                 Risk = 0,
                 RiskReason = AdviceNotes.NoKnownRisk(),
-                Evidence = [new("Agenda", FactTypes.Manual, $"Reminder due {due:u}.", reminder.CreatedAt, false)],
-                Assumptions = [TimeAssumption],
+                Evidence = [new("Agenda", FactTypes.Manual, AdviceNotes.ReminderDueEvidence(due), reminder.CreatedAt, false)],
+                Assumptions = [AdviceNotes.ModelTimeAssumption()],
                 Link = "/agenda",
                 HasPlayerText = true
             };
@@ -363,10 +361,10 @@ public static class CandidateSources
             {
                 var state = characters.Any(character => character.Level >= level) ? PrerequisiteStates.Satisfied :
                     characters.Count == 0 || characters.Any(character => character.Level is null) ? PrerequisiteStates.Unknown : PrerequisiteStates.Unsatisfied;
-                prerequisites.Add(new($"A character of level {level} or higher", state, state switch
+                prerequisites.Add(new(AdviceNotes.FarmLevelRequired(level), state, state switch
                 {
-                    PrerequisiteStates.Unknown => "Log in on your characters and export again so their levels are observed.",
-                    PrerequisiteStates.Unsatisfied => $"Level a character to {level}.",
+                    PrerequisiteStates.Unknown => AdviceNotes.FarmVerifyLevel(),
+                    PrerequisiteStates.Unsatisfied => AdviceNotes.FarmRaiseLevel(level),
                     _ => null
                 }));
             }
@@ -389,11 +387,11 @@ public static class CandidateSources
                 RiskReason = AdviceNotes.AsWritten(route.Risks),
                 Evidence =
                 [
-                    new("Farm route catalog", route.IsSyntheticFixture ? FactTypes.Fixture : FactTypes.Community, $"{route.PriorSource} (catalog {route.CatalogVersion}).", null, route.IsSyntheticFixture),
+                    new("Farm route catalog", route.IsSyntheticFixture ? FactTypes.Fixture : FactTypes.Community, AdviceNotes.FarmCatalogEvidence(route.PriorSource, route.CatalogVersion), null, route.IsSyntheticFixture),
                     new("Farm sessions", route.MeasuredSessions == 0 ? FactTypes.Estimated : FactTypes.Observed,
-                        $"{route.MeasuredSessions} measured sessions; {route.SessionsWithUnpricedLoot} with unpriced loot.", route.LastMeasuredAt, false)
+                        AdviceNotes.FarmSessionsEvidence(route.MeasuredSessions, route.SessionsWithUnpricedLoot), route.LastMeasuredAt, false)
                 ],
-                Assumptions = ["The session length is the catalog estimate for the route.", RiskAssumption],
+                Assumptions = [AdviceNotes.FarmDurationAssumption(), AdviceNotes.ModelRiskAssumption()],
                 Link = "/farming"
             };
         }
@@ -438,8 +436,8 @@ public static class CandidateSources
                     ProgressPoints = 1,
                     Risk = 0,
                     RiskReason = AdviceNotes.NoKnownRisk(),
-                    Evidence = [new("Characters", FactTypes.Observed, $"Last import of {name}.", character.LastObservedAt, false, section == "stale")],
-                    Assumptions = [TimeAssumption],
+                    Evidence = [new("Characters", FactTypes.Observed, AdviceNotes.LastImportEvidence(name), character.LastObservedAt, false, section == "stale")],
+                    Assumptions = [AdviceNotes.ModelTimeAssumption()],
                     Link = "/characters"
                 };
             }
@@ -461,8 +459,8 @@ public static class CandidateSources
                 ProgressPoints = 1,
                 Risk = 0,
                 RiskReason = AdviceNotes.NoKnownRisk(),
-                Evidence = [new("Market source health", market.IsFixture ? FactTypes.Fixture : FactTypes.Observed, market.HasData ? "Newest delivered market data." : "No delivery recorded.", market.DataAt, market.IsFixture, market.IsStale)],
-                Assumptions = [TimeAssumption],
+                Evidence = [new("Market source health", market.IsFixture ? FactTypes.Fixture : FactTypes.Observed, AdviceNotes.MarketDeliveryEvidence(market.HasData), market.DataAt, market.IsFixture, market.IsStale)],
+                Assumptions = [AdviceNotes.ModelTimeAssumption()],
                 Link = "/market"
             };
         }
@@ -494,8 +492,8 @@ public static class CandidateSources
                 ProgressPoints = 1,
                 Risk = 0.1,
                 RiskReason = AdviceNotes.WatchRisk(),
-                Evidence = [new($"Market price ({quote.Source})", quote.IsFixture ? FactTypes.Fixture : FactTypes.Observed, "Lowest ask of the watched item.", quote.ObservedAt, quote.IsFixture, stale)],
-                Assumptions = [TimeAssumption, RiskAssumption],
+                Evidence = [new($"Market price ({quote.Source})", quote.IsFixture ? FactTypes.Fixture : FactTypes.Observed, AdviceNotes.WatchAskEvidence(), quote.ObservedAt, quote.IsFixture, stale)],
+                Assumptions = [AdviceNotes.ModelTimeAssumption(), AdviceNotes.ModelRiskAssumption()],
                 Link = $"/market/items/{entry.ItemId}",
                 ItemId = entry.ItemId
             };
@@ -511,13 +509,13 @@ public static class CandidateSources
                 AdviceNotes.UnsoldWhy(),
                 unsold.ToString(CultureInfo.InvariantCulture), 10, AdvisorConfidence.Estimated)
             {
-                Prerequisites = [new("The unsold items are still held", PrerequisiteStates.Unknown, "Check current inventory against the session log before selling.")],
+                Prerequisites = [new(AdviceNotes.UnsoldStockRequired(), PrerequisiteStates.Unknown, AdviceNotes.UnsoldVerifyStock())],
                 Gold = new(0, unsold, unsold, AdviceNotes.UnsoldBasis()),
                 Risk = 0.1,
                 RiskReason = AdviceNotes.ListingMayNotSell(),
                 ClaimKeys = ["ledger:unsold-loot"],
-                Evidence = [new("Ledger", FactTypes.Estimated, "Estimated value of farm loot without a recorded sale. It is not part of the realized net.", null, false)],
-                Assumptions = [TimeAssumption, RiskAssumption],
+                Evidence = [new("Ledger", FactTypes.Estimated, AdviceNotes.UnsoldLootEvidence(), null, false)],
+                Assumptions = [AdviceNotes.ModelTimeAssumption(), AdviceNotes.ModelRiskAssumption()],
                 Link = "/ledger"
             };
         }
@@ -533,8 +531,8 @@ public static class CandidateSources
                 ProgressPoints = 1,
                 Risk = 0,
                 RiskReason = AdviceNotes.NoKnownRisk(),
-                Evidence = [new("Ledger", FactTypes.Observed, "Farm loot lines without a value.", null, false)],
-                Assumptions = [TimeAssumption],
+                Evidence = [new("Ledger", FactTypes.Observed, AdviceNotes.UnpricedLootEvidence(), null, false)],
+                Assumptions = [AdviceNotes.ModelTimeAssumption()],
                 Link = "/farming"
             };
         }
@@ -544,7 +542,7 @@ public static class CandidateSources
 
     static string Day(DateTimeOffset now) => now.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
-    static EvidenceRef MarketEvidence(MarketState market, DateTimeOffset? observedAt, DateTimeOffset now, string detail)
+    static EvidenceRef MarketEvidence(MarketState market, DateTimeOffset? observedAt, DateTimeOffset now, EvidenceNote detail)
     {
         var at = observedAt ?? market.DataAt;
         return new("Market prices", market.IsFixture ? FactTypes.Fixture : FactTypes.Estimated, detail, at, market.IsFixture, at is null || at < now - MarketHorizon);

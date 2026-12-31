@@ -75,14 +75,14 @@ internal static class InstanceAdvice
             CharacterId = next?.Id,
             CharacterName = next?.Name.Value,
             InstanceCap = estimate?.Comparison,
-            Prerequisites = [new("Confirm entry in game", PrerequisiteStates.Unknown, "Entry logs may be partial, and this is not a forecast for the planned time.")],
+            Prerequisites = [new(AdviceNotes.InstanceEntryRequired(), PrerequisiteStates.Unknown, AdviceNotes.InstanceVerifyEntry())],
             GoldUnknownReason = AdviceNotes.AsWritten("Instance slots are not valued in gold."),
             Deadline = agendaAt,
             Risk = 0,
             RiskReason = AdviceNotes.AsWritten("This is a check, not a recommendation to enter an instance."),
             Evidence = [estimate?.Evidence(isDemo) ??
-                new("Agenda", FactTypes.Estimated, "No matching evidence for the upcoming characters.", null, isDemo)],
-            Assumptions = ["Sources are separate and may overlap. Do not add counts or assume a lower count guarantees entry.", WorkspaceAdvice.TimeAssumption],
+                new("Agenda", FactTypes.Estimated, AdviceNotes.InstanceNoEvidence(), null, isDemo)],
+            Assumptions = [AdviceNotes.InstanceSourcesAssumption(), AdviceNotes.FixedMinutes()],
             HasPlayerText = true,
             Link = "/agenda/lockouts"
         };
@@ -95,6 +95,6 @@ internal static class InstanceAdvice
             $"{Comparison.EntriesInLastHour}:{Comparison.EntriesInLastDay}:{Comparison.Scenarios.Last().EntriesPerHour}:{Comparison.Scenarios.Last().EntriesPerDay}:{WaitUntil(Comparison.EarliestSlotAt)}:{WaitUntil(Comparison.LatestSlotAt)}:{Comparison.EarliestSlotAt is null}");
 
         internal EvidenceRef Evidence(bool fixture) => new(Source, fixture ? FactTypes.Fixture : IsManual ? FactTypes.Manual : FactTypes.Estimated,
-            "Recorded entries only. All limits are unverified.", ObservedAt, fixture, Comparison.EarliestSlotAt is null);
+            AdviceNotes.InstanceEntryEvidence(), ObservedAt, fixture, Comparison.EarliestSlotAt is null);
     }
 }

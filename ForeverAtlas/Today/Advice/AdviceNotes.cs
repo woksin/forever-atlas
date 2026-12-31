@@ -2,7 +2,12 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 using System.Globalization;
+using ForeverAtlas.Accounts.Import;
+using ForeverAtlas.Content;
 using ForeverAtlas.Localization;
+using ForeverAtlas.Market.Deals.Finding;
+using ForeverAtlas.Professions.Catalog;
+using ForeverAtlas.Professions.Secondary;
 using ForeverAtlas.Professions.Secondary.Overview;
 using ForeverAtlas.Today.Planning;
 
@@ -304,6 +309,325 @@ static class AdviceNotes
         "advice.plan-insufficient-budget",
         $"InsufficientBudget: {candidate.Title.Text} was left out because earlier steps use the gold above the reserve.",
         candidate.Key);
+
+    internal static EvidenceNote ModelTimeAssumption() =>
+        Note("advice.model-time-assumption", "Minutes are a fixed planning assumption of the advisor model, not a measurement.");
+
+    internal static EvidenceNote ModelRiskAssumption() =>
+        Note("advice.model-risk-assumption", "The risk value is a fixed class per activity kind in the advisor model, not a probability.");
+
+    internal static EvidenceNote CraftKnowledgeRequired() =>
+        Note("advice.craft-knowledge-required", "Current profession knowledge");
+
+    internal static EvidenceNote CraftVerifyKnowledge() =>
+        Note("advice.craft-verify-knowledge", "Verify profession skill and recipe knowledge on this character.");
+
+    internal static EvidenceNote CraftRecipeRequired(string recipe, string profession, int skill) =>
+        Note("advice.craft-recipe-required", $"A character knows {recipe} at {profession} skill {skill}", recipe, profession, Number(skill));
+
+    internal static EvidenceNote CraftVerifyRecipe() =>
+        Note("advice.craft-verify-recipe", "Verify the recipe, or record it under Professions if a character already has it.");
+
+    internal static EvidenceNote CraftCooldownRequired(string? group, string character) =>
+        Note("advice.craft-cooldown-required", $"The {group} cooldown of {character} is ready", group ?? string.Empty, character);
+
+    internal static EvidenceNote CraftCooldownReadyAt(DateTimeOffset? readyAt) => readyAt is { } ready
+        ? Note("advice.craft-cooldown-ready-at", $"Ready at {ready:u}.", Time(ready))
+        : Note("advice.craft-cooldown-ready-at-unknown", $"Ready at {readyAt:u}.");
+
+    internal static EvidenceNote VerifyCooldown(string? group, string character) =>
+        Note("advice.verify-cooldown", $"Check the {group} cooldown on {character} in game and record it under Professions.", group ?? string.Empty, character);
+
+    internal static EvidenceNote CraftRecipeKnown(string character) =>
+        Note("advice.craft-recipe-known", $"{character} knows the recipe and has the skill", character);
+
+    internal static EvidenceNote CraftStockRequired() =>
+        Note("advice.craft-stock-required", "Current reagent stock");
+
+    internal static EvidenceNote CraftVerifyStock() =>
+        Note("advice.craft-verify-stock", "Reobserve this character's inventory before crafting.");
+
+    internal static EvidenceNote CraftPriceRequired() =>
+        Note("advice.craft-price-required", "Current output price");
+
+    internal static EvidenceNote CraftRefreshMarket() =>
+        Note("advice.craft-refresh-market", "Refresh this market before committing materials.");
+
+    internal static EvidenceNote CraftReservationRequired(long quantity, string reagent) =>
+        Note("advice.craft-reservation-required", $"Keep {quantity} × {reagent} reserved", Number(quantity), reagent);
+
+    internal static EvidenceNote CraftVerifyReservation() =>
+        Note("advice.craft-verify-reservation", "Revise the reservation or collect more stock.");
+
+    internal static EvidenceNote CraftMaterialsRequired() =>
+        Note("advice.craft-materials-required", "Missing materials can be obtained");
+
+    internal static EvidenceNote CraftVerifyMaterials() =>
+        Note("advice.craft-verify-materials", "Verify the available quantities and cash spend in Workshop before crafting.");
+
+    internal static EvidenceNote CraftVendorPriceRequired() =>
+        Note("advice.craft-vendor-price-required", "Current vendor sell price");
+
+    internal static EvidenceNote CraftVerifyVendorPrice() =>
+        Note("advice.craft-verify-vendor-price", "Refresh the item catalog or confirm the NPC sell price in game.");
+
+    internal static EvidenceNote CraftMarketEvidence(string market) =>
+        Note("advice.craft-market-evidence", $"Reference and ask prices in market {market}.", market);
+
+    internal static EvidenceNote CraftProfessionEvidence(string character, string profession, int skill, string knowledge) =>
+        Note("advice.craft-profession-evidence", $"{character}: {profession} {skill}, knowledge {knowledge}.", character, profession, Number(skill), knowledge);
+
+    internal static EvidenceNote CraftStockAssumption(bool needsPurchase) => needsPurchase
+        ? Note("advice.craft-stock-assumption-buy", "Missing reagents are bought; the cash needed is taken as the full craft cost, which is an upper bound.")
+        : Note("advice.craft-stock-assumption-owned", "All reagents are already owned.");
+
+    internal static EvidenceNote RecipeObserved(string character) =>
+        Note("advice.recipe-observed", $"Recipe and reagents observed by {character}.", character);
+
+    internal static EvidenceNote RecipeCatalogEvidence(string version) =>
+        Note("advice.recipe-catalog-evidence", $"Recipe and reagents from catalog {version}. {SyntheticCatalog.Notice}", version);
+
+    internal static EvidenceNote SyntheticReagentCosts() =>
+        Note("advice.synthetic-reagent-costs", "Reagent costs may use synthetic vendor values.");
+
+    internal static EvidenceNote VendorPriceEvidence(long copper) =>
+        Note("advice.vendor-price-evidence", $"Vendor sell price: {copper}c per unit, not a realized sale.", Number(copper));
+
+    internal static EvidenceNote DisposalStockEvidence(long quantity) => quantity == 1
+        ? Note("advice.disposal-stock-one", $"{quantity} available units (bags, bank and fresh mailbox snapshot) above reservations.", Number(quantity))
+        : Note("advice.disposal-stock-many", $"{quantity} available units (bags, bank and fresh mailbox snapshot) above reservations.", Number(quantity));
+
+    internal static EvidenceNote DisposalCatalogEvidence(string version) =>
+        Note("advice.disposal-catalog-evidence", $"Item and disenchant assumptions from catalog {version}.", version);
+
+    internal static EvidenceNote DisposalMarketEvidence(string market) =>
+        Note("advice.disposal-market-evidence", $"Auction reference price in market {market}.", market);
+
+    internal static EvidenceNote DisposalStockRequired() =>
+        Note("advice.disposal-stock-required", "The recorded stock is still available");
+
+    internal static EvidenceNote DisposalVerifyStock() =>
+        Note("advice.disposal-verify-stock", "Reopen bags and bank and export current holdings before selling.");
+
+    internal static EvidenceNote RefreshCooldown(string label, string character) =>
+        Note("advice.refresh-cooldown", $"Check the {label} cooldown on {character} in game and refresh the Professions record.", label, character);
+
+    internal static EvidenceNote CooldownReadyRequired(string label) =>
+        Note("advice.cooldown-ready-required", $"The {label} cooldown is ready", label);
+
+    internal static EvidenceNote CooldownNoRecord() =>
+        Note("advice.cooldown-no-record", "No cooldown record.");
+
+    internal static EvidenceNote CooldownReadyEvidence(DateTimeOffset? readyAt) => readyAt is { } ready
+        ? Note("advice.cooldown-ready-evidence", $"Recorded ready time {ready:u}; readiness is inferred from the clock and does not show any use since the record.", Time(ready))
+        : Note("advice.cooldown-ready-evidence-unknown", $"Recorded ready time {readyAt:u}; readiness is inferred from the clock and does not show any use since the record.");
+
+    internal static EvidenceNote CooldownRecipes(IEnumerable<string> recipes)
+    {
+        var names = recipes.ToArray();
+        return Note("advice.cooldown-recipes", $"Recipes on this cooldown: {string.Join(", ", names)}.", names);
+    }
+
+    internal static EvidenceNote TimerReadyRequired(string label) =>
+        Note("advice.timer-ready-required", $"{label} is ready", label);
+
+    internal static EvidenceNote VerifyTimer(string label, string? character) =>
+        Note("advice.verify-timer", $"Check {label} on {character ?? "an unknown character"} in game and set the timer under Agenda.", label, character ?? string.Empty);
+
+    internal static EvidenceNote TimerReadyEvidence(DateTimeOffset? readyAt) => readyAt is { } ready
+        ? Note("advice.timer-ready-evidence", $"Timer recorded with ready time {ready:u}.", Time(ready))
+        : Note("advice.timer-ready-evidence-unknown", $"Timer recorded with ready time {readyAt:u}.");
+
+    internal static EvidenceNote ReminderDueEvidence(DateTimeOffset due) =>
+        Note("advice.reminder-due-evidence", $"Reminder due {due:u}.", Time(due));
+
+    internal static EvidenceNote FarmLevelRequired(int level) =>
+        Note("advice.farm-level-required", $"A character of level {level} or higher", Number(level));
+
+    internal static EvidenceNote FarmVerifyLevel() =>
+        Note("advice.farm-verify-level", "Log in on your characters and export again so their levels are observed.");
+
+    internal static EvidenceNote FarmRaiseLevel(int level) =>
+        Note("advice.farm-raise-level", $"Level a character to {level}.", Number(level));
+
+    internal static EvidenceNote FarmCatalogEvidence(string source, string version) =>
+        Note("advice.farm-catalog-evidence", $"{source} (catalog {version}).", source, version);
+
+    internal static EvidenceNote FarmSessionsEvidence(int measured, int unpriced) => measured == 1
+        ? Note("advice.farm-sessions-evidence-one", $"{measured} measured sessions; {unpriced} with unpriced loot.", Number(measured), Number(unpriced))
+        : Note("advice.farm-sessions-evidence-many", $"{measured} measured sessions; {unpriced} with unpriced loot.", Number(measured), Number(unpriced));
+
+    internal static EvidenceNote FarmDurationAssumption() =>
+        Note("advice.farm-duration-assumption", "The session length is the catalog estimate for the route.");
+
+    internal static EvidenceNote LastImportEvidence(string character) =>
+        Note("advice.last-import-evidence", $"Last import of {character}.", character);
+
+    internal static EvidenceNote MarketDeliveryEvidence(bool delivered) => delivered
+        ? Note("advice.market-delivery-evidence", "Newest delivered market data.")
+        : Note("advice.no-market-delivery-evidence", "No delivery recorded.");
+
+    internal static EvidenceNote WatchAskEvidence() =>
+        Note("advice.watch-ask-evidence", "Lowest ask of the watched item.");
+
+    internal static EvidenceNote UnsoldStockRequired() =>
+        Note("advice.unsold-stock-required", "The unsold items are still held");
+
+    internal static EvidenceNote UnsoldVerifyStock() =>
+        Note("advice.unsold-verify-stock", "Check current inventory against the session log before selling.");
+
+    internal static EvidenceNote UnsoldLootEvidence() =>
+        Note("advice.unsold-loot-evidence", "Estimated value of farm loot without a recorded sale. It is not part of the realized net.");
+
+    internal static EvidenceNote UnpricedLootEvidence() =>
+        Note("advice.unpriced-loot-evidence", "Farm loot lines without a value.");
+
+    internal static EvidenceNote FixedMinutes() =>
+        Note("advice.fixed-minutes", "Minutes are a fixed planning assumption, not a measurement.");
+
+    internal static EvidenceNote AlertsEvidence() =>
+        Note("advice.alerts-evidence", "Persisted firings, not a claim that the conditions still hold.");
+
+    internal static EvidenceNote AlertsAssumption() =>
+        Note("advice.alerts-assumption", "Only recorded, unacknowledged alerts count; missed notifications are not inferred.");
+
+    internal static EvidenceNote SalesAssumption() =>
+        Note("advice.sales-assumption", "Only stack decisions with known net proceeds are counted; keep and unknown rows are excluded. The total must exceed 1 gold.");
+
+    static EvidenceNote SalesStockUnits(int stacks, long quantity, string location) => stacks == 1
+        ? Note("advice.sales-stock-one", $"{stacks} eligible stack(s), {quantity} units in {location}.", Number(stacks), Number(quantity), location)
+        : Note("advice.sales-stock-many", $"{stacks} eligible stack(s), {quantity} units in {location}.", Number(stacks), Number(quantity), location);
+
+    internal static EvidenceNote SalesStockEvidence(int stacks, long quantity, string location) => quantity == 1
+        ? Note("advice.sales-stock-single-unit", $"{stacks} eligible stack(s), {quantity} units in {location}.", Number(stacks), Number(quantity), location)
+        : SalesStockUnits(stacks, quantity, location);
+
+    internal static EvidenceNote SalesQuoteEvidence(string? market, string confidence, long? ask, long? reference, string method) =>
+        Note("advice.sales-quote-evidence", $"{market}: {confidence} confidence, ask {ask?.ToString() ?? "unknown"}c; reference {reference?.ToString() ?? "unknown"}c ({method}).", market ?? string.Empty, confidence, OptionalCopper(ask), OptionalCopper(reference), method);
+
+    internal static EvidenceNote SalesFeeEvidence(int basisPoints, long? deposit) =>
+        Note("advice.sales-fee-evidence", $"Recorded cut: {basisPoints} bps; deposit loss: {deposit?.ToString() ?? "unknown"}c per stack.", Number(basisPoints), OptionalCopper(deposit));
+
+    internal static EvidenceNote SalesVendorEvidence(long copper) =>
+        Note("advice.sales-vendor-evidence", $"Recorded vendor price: {copper}c per unit.", Number(copper));
+
+    internal static EvidenceNote GearTransferRequired() =>
+        Note("advice.gear-transfer-required", "The item can be transferred to this character");
+
+    internal static EvidenceNote GearVerifyBinding() =>
+        Note("advice.gear-verify-binding", "Check binding in game before moving it.");
+
+    internal static EvidenceNote GearAssumption() =>
+        Note("advice.gear-assumption", "Weighted base stats for one slot, not a whole-loadout recommendation. Check class, proficiency and unique-equip restrictions in game.");
+
+    internal static EvidenceNote GearScaleEvidence(string scale) =>
+        Note("advice.gear-scale-evidence", $"User-assigned scale: {scale}.", scale);
+
+    internal static EvidenceNote GearSlotEvidence(bool empty, SectionCompleteness? completeness) => empty
+        ? Note("advice.gear-slot-empty-evidence", $"Observed empty slot. {completeness} observation.", completeness?.ToString() ?? string.Empty)
+        : Note("advice.gear-slot-equipped-evidence", $"Currently equipped item. {completeness} observation.", completeness?.ToString() ?? string.Empty);
+
+    internal static EvidenceNote GearHoldingEvidence(string owner, string location, SectionCompleteness? completeness) =>
+        Note("advice.gear-holding-evidence", $"{owner}: {location}. {completeness} observation.", owner, location, completeness?.ToString() ?? string.Empty);
+
+    internal static EvidenceNote GearStatsEvidence(bool equipped, SectionCompleteness? completeness) => equipped
+        ? Note("advice.gear-equipped-stats-evidence", $"Equipped item's observed base stats. {completeness} observation.", completeness?.ToString() ?? string.Empty)
+        : Note("advice.gear-held-stats-evidence", $"Held item's observed base stats. {completeness} observation.", completeness?.ToString() ?? string.Empty);
+
+    internal static EvidenceNote InstanceEntryRequired() =>
+        Note("advice.instance-entry-required", "Confirm entry in game");
+
+    internal static EvidenceNote InstanceVerifyEntry() =>
+        Note("advice.instance-verify-entry", "Entry logs may be partial, and this is not a forecast for the planned time.");
+
+    internal static EvidenceNote InstanceNoEvidence() =>
+        Note("advice.instance-no-evidence", "No matching evidence for the upcoming characters.");
+
+    internal static EvidenceNote InstanceEntryEvidence() =>
+        Note("advice.instance-entry-evidence", "Recorded entries only. All limits are unverified.");
+
+    internal static EvidenceNote InstanceSourcesAssumption() =>
+        Note("advice.instance-sources-assumption", "Sources are separate and may overlap. Do not add counts or assume a lower count guarantees entry.");
+
+    internal static EvidenceNote MailLatestSend() =>
+        Note("advice.mail-latest-send", "Latest recorded send to this character.");
+
+    internal static EvidenceNote MailInboxEvidence(bool observed) => observed
+        ? Note("advice.mail-observed-inbox", "Last dated inbox observation.")
+        : Note("advice.mail-unobserved-inbox", "No dated inbox observation.");
+
+    internal static EvidenceNote DealListingsRequired() =>
+        Note("advice.deal-listings-required", "The item or required reagents are still listed at the observed prices");
+
+    internal static EvidenceNote DealVerifyListings() =>
+        Note("advice.deal-verify-listings", "Check the auction house in game; a scan is a snapshot.");
+
+    internal static EvidenceNote DealScanEvidence(string confidence, int count) => count == 1
+        ? Note("advice.deal-scan-evidence-one", $"{confidence} confidence from {count} earlier priced scans in 7 days.", confidence, Number(count))
+        : Note("advice.deal-scan-evidence-many", $"{confidence} confidence from {count} earlier priced scans in 7 days.", confidence, Number(count));
+
+    internal static EvidenceNote DealAssumption(DealAssumption assumption) => assumption.Code switch
+    {
+        "vendor-no-cut" => Note("advice.deal-assumption-vendor-no-cut", assumption.Text),
+        "vendor-price" => Note("advice.deal-assumption-vendor-price", assumption.Text),
+        "depth-unknown" => Note("advice.deal-assumption-depth-unknown", assumption.Text),
+        "ask-not-sale" => Note("advice.deal-assumption-ask-not-sale", assumption.Text),
+        "gross-gap" => Note("advice.deal-assumption-gross-gap", assumption.Text),
+        "reagent-asks" => Note("advice.deal-assumption-reagent-asks", assumption.Text),
+        "cooldown" => Note("advice.deal-assumption-cooldown", assumption.Text),
+        "deposit-unknown" => Note("advice.deal-assumption-deposit-unknown", assumption.Text),
+        "fee-scenario" => Note("advice.deal-assumption-fee-scenario", assumption.Text),
+        "cut-applied" when assumption.Amount is { } cut => Note("advice.deal-assumption-cut-applied", assumption.Text, cut.ToString(CultureInfo.InvariantCulture)),
+        "deposit-deducted" when assumption.Amount is { } deposit => Note("advice.deal-assumption-deposit-deducted", assumption.Text, Number((long)deposit)),
+        _ => AsWritten(assumption.Text)
+    };
+
+    internal static EvidenceNote OpportunityEconomicsRequired() =>
+        Note("advice.opportunity-economics-required", "Executable depth and economics");
+
+    internal static EvidenceNote OpportunityVerifyEconomics() =>
+        Note("advice.opportunity-verify-economics", "A fresh ask alone cannot establish executable depth or economics.");
+
+    internal static EvidenceNote OpportunityAsk(long copper) =>
+        Note("advice.opportunity-ask", string.Create(CultureInfo.InvariantCulture, $"{copper}c"), Number(copper));
+
+    internal static EvidenceNote TrainingRequired(string? rank) =>
+        Note("advice.training-required", $"Where and how {rank} is learned", rank ?? string.Empty);
+
+    internal static EvidenceNote TrainingVerifyRequirements() =>
+        Note("advice.training-verify-requirements", "Trainer, cost, and level or skill requirements are not verified. Check in game.");
+
+    internal static EvidenceNote TrainingReportedSkill(SecondarySkill skill) =>
+        Note("advice.training-reported-skill", $"{skill.Name} {skill.Skill} / {skill.MaxSkill}, reported as \"{skill.ReportedKey}\".", skill.Name, skill.Skill is { } points ? Number(points) : string.Empty, skill.MaxSkill is { } cap ? Number(cap) : string.Empty, skill.ReportedKey);
+
+    internal static EvidenceNote TrainingRankCaps() =>
+        Note("advice.training-rank-caps", $"{string.Join(", ", SecondarySkillRules.Ranks.Select(rank => $"{rank.Name} {rank.Cap}"))}. {SecondarySkillRules.RuleLabel}.", [.. SecondarySkillRules.Ranks.SelectMany(rank => new[] { rank.Name, Number(rank.Cap) })]);
+
+    internal static EvidenceNote TrainingRulesAssumption() =>
+        Note("advice.training-rules-assumption", $"Rank caps follow the {SecondarySkillRules.RuleLabel.ToLowerInvariant()}.");
+
+    internal static EvidenceNote TrainingMarginAssumption() =>
+        Note("advice.training-margin-assumption", $"Near the cap means within {SecondarySkillRules.NearCapMargin} points; that margin is this app's choice.", Number(SecondarySkillRules.NearCapMargin));
+
+    internal static EvidenceNote BudgetRequired() =>
+        Note("advice.budget-required", "Enough liquid gold after the reserve");
+
+    internal static EvidenceNote BudgetVerifyCurrency() =>
+        Note("advice.budget-verify-currency", "Log in on your characters and export again so the currency of each one is observed.");
+
+    internal static EvidenceNote ManualDuration(int duration) => duration == 1
+        ? Note("advice.manual-duration-one", $"Manual override: allow {duration} minutes for the same activity and outcome.", Number(duration))
+        : Note("advice.manual-duration-many", $"Manual override: allow {duration} minutes for the same activity and outcome.", Number(duration));
+
+    internal static EvidenceNote ContentEvidence(ContentAffect affect, DateTimeOffset? previous, bool upcoming)
+    {
+        var timing = upcoming ? "upcoming" : "recently effective";
+        return affect.Status == ContentFactStatus.Rescheduled && previous is { } before
+            ? Note("advice.content-rescheduled-evidence", $"Affected by \"{affect.Assertion}\", effective {affect.EffectiveAt:u} UTC ({timing}), status {affect.Status}, rescheduled from {before.ToUniversalTime():u}. Relations: {affect.CatalogLabel}.", affect.Assertion, Time(affect.EffectiveAt), upcoming ? "upcoming" : "recent", affect.Status.ToString(), Time(before), affect.CatalogLabel)
+            : Note("advice.content-evidence", $"Affected by \"{affect.Assertion}\", effective {affect.EffectiveAt:u} UTC ({timing}), status {affect.Status}. Relations: {affect.CatalogLabel}.", affect.Assertion, Time(affect.EffectiveAt), upcoming ? "upcoming" : "recent", affect.Status.ToString(), affect.CatalogLabel);
+    }
+
+    static string OptionalCopper(long? copper) => copper is { } value ? Number(value) : string.Empty;
 
     static string Points(double value) => value.ToString("0.00", CultureInfo.InvariantCulture);
 

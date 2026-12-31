@@ -11,7 +11,6 @@ namespace ForeverAtlas.Today.Advice;
 internal static class WorkspaceAdvice
 {
     internal const int MaxPerSource = 8;
-    internal const string TimeAssumption = "Minutes are a fixed planning assumption, not a measurement.";
 
     internal static async Task<ActivityCandidate[]> Load(WorkspaceContents workspace, string marketKey, AccountSnapshot snapshot,
         CharacterTimer[] timers, IReadModels models, TimeProvider clock, bool allowSharedMarket, SourceOutages outages)
@@ -42,8 +41,8 @@ internal static class WorkspaceAdvice
             GoldUnknownReason = AdviceNotes.AlertsReturn(),
             Risk = 0,
             RiskReason = AdviceNotes.AlertsRisk(),
-            Evidence = [new("Browser alert history", FactTypes.Observed, "Persisted firings, not a claim that the conditions still hold.", latest, false)],
-            Assumptions = ["Only recorded, unacknowledged alerts count; missed notifications are not inferred.", TimeAssumption],
+            Evidence = [new("Browser alert history", FactTypes.Observed, AdviceNotes.AlertsEvidence(), latest, false)],
+            Assumptions = [AdviceNotes.AlertsAssumption(), AdviceNotes.FixedMinutes()],
             Link = "/alerts"
         };
     }

@@ -207,7 +207,7 @@ public record TodayAdvice(
         var flagged = ContentAwareCandidates.Annotate(
             candidates, await rm.GetInstances<ContentTimelineEntry>(), await rm.GetInstances<ContentAnnouncement>(), catalog, now);
         var adjusted = flagged.Select(candidate => durations.TryGetValue(candidate.Key, out var duration)
-            ? candidate with { Minutes = duration, Assumptions = [.. candidate.Assumptions, $"Manual override: allow {duration} minutes for the same activity and outcome."] }
+            ? candidate with { Minutes = duration, Assumptions = [.. candidate.Assumptions, AdviceNotes.ManualDuration(duration)] }
             : candidate);
         var result = PlanningEngine.Plan(adjusted, context);
 

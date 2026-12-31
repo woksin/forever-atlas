@@ -12,6 +12,7 @@ import { Guid } from '@cratis/fundamentals';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { ServerNote, translateNote } from '../../Localization/translateNote';
 import { UpgradesForCharacter } from './Upgrades/Upgrades';
+import { GearPlanForCharacter } from './Plan/GearGoalSlotRestored';
 import { SelectTargetBuild } from './BuildSelection/BuildSelection';
 import { SetGearUpgradeGoal } from './GoalSetting/GoalSetting';
 import { CloseGearUpgradeGoal } from './GoalClosing/GoalClosing';
@@ -19,6 +20,7 @@ import { SaveCustomStatWeights, WeightSetsInWorkspace } from './WeightSets/Weigh
 import { ActiveCatalog } from '../Catalog/Versions/Versions';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
 import { formatRelative } from '../../Design/format';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useTranslatedNote } from '../../Localization/useTranslatedNote';
@@ -32,6 +34,7 @@ import { gearText, GearText } from './gearText';
 import { gearNoteText } from './gearNoteText';
 import { gearTargetText } from './Targets/gearTargetText';
 import { NativeCardTable } from '../../Design/NativeCardTable';
+import { gearReasons } from './gearReasons';
 import { GearHistoryView } from './ReadingHistory/GearHistoryView';
 import { gearHistoryText } from './ReadingHistory/gearHistoryText';
 import '../../Design/LabeledField.css';
@@ -228,11 +231,16 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
     const { locale, number } = useMessageFormat();
     const [result, perform] = UpgradesForCharacter.use({ characterId });
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
+    // A read right after a command can be older than the change, so read again when the live plan has changed.
+    const [plan] = GearPlanForCharacter.use({ characterId });
+    useRefreshOn(plan.isReady ? JSON.stringify(plan.data) : undefined, refresh);
     const [setGoal] = SetGearUpgradeGoal.use();
     const [closeGoal] = CloseGearUpgradeGoal.use();
     const { run, error, busy } = useRunner(viewModel, refresh);
     const [open, setOpen] = useState<Candidate>();
     const data = result.isReady && result.hasData ? result.data : undefined;
+    // Without weights nothing is scored; the target build panel says so once.
+    const scored = !!data?.weights;
 
     const goalFor = (slot: Slot, candidate: Candidate) => {
         setGoal.workspaceId = workspaceId;
@@ -264,7 +272,10 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                             </p>
                         ) : <p className='gear-text gear-muted'>{tab.noBuild}</p>}
                         <BuildSelector key={data.weights?.key ?? 'none'} characterId={characterId} workspaceId={workspaceId} current={data.weights} onChanged={refresh} />
-                        <WeightEditor workspaceId={workspaceId} />
+                        <details className='gear-fold'>
+                            <summary>{tab.enterWeights}</summary>
+                            <WeightEditor workspaceId={workspaceId} />
+                        </details>
                     </Panel>
                     <Panel title={tab.slotsTitle} action={
                         <div className='gear-row'>
@@ -275,7 +286,7 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                         <RunError error={error} />
                         <NativeCardTable aria-label={tab.tableLabel}>
                             <thead>
-                                <tr>{[tab.columns.slot, tab.columns.item, tab.columns.stats, tab.columns.score, tab.columns.change, tab.columns.assessment, tab.columns.sources, ''].map((h, i) => <th key={i} scope='col'>{h}</th>)}</tr>
+                                <tr>{[tab.columns.slot, tab.columns.item, tab.columns.stats, ...(scored ? [tab.columns.score, tab.columns.change] : []), tab.columns.assessment, tab.columns.sources, ''].map((h, i) => <th key={i} scope='col'>{h}</th>)}</tr>
                             </thead>
                             <tbody>
                                 {data.slots.flatMap(slot => [
@@ -283,13 +294,13 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                                         <th scope='row'><strong>{slots[slot.slot as keyof typeof slots] ?? slot.slotName}</strong></th>
                                         <td>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved}</td>
                                         <td>{slot.equipped ? statLine(slot.equipped.stats, names) : '—'}</td>
-                                        <td>{score(slot.currentScore, number)}</td>
-                                        <td>{tab.worn}</td>
-                                        <td />
+                                        {scored && <td>{score(slot.currentScore, number)}</td>}
+                                        {scored && <td>{slot.equipped ? tab.worn : null}</td>}
+                                        <td>{!scored && slot.equipped ? tab.worn : null}</td>
                                         <td />
                                         <td>
                                             {slot.goalItem != null && (
-                                                <div className='gear-row'>
+                                                <div className='gear-row gear-row--actions'>
                                                     <Button variant='ghost' size='small' disabled={busy} onClick={() => close(slot, 0)}>{tab.goalAcquired}</Button>
                                                     <Button variant='ghost' size='small' disabled={busy} onClick={() => close(slot, 1)}>{tab.abandonGoal}</Button>
                                                 </div>
@@ -308,18 +319,18 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                                                 {statLine(candidate.stats, names)}
                                                 {candidate.statDeltas.length > 0 && <div className='gear-muted gear-caption'>{statLine(candidate.statDeltas, names, true)}</div>}
                                             </td>
-                                            <td>{score(candidate.score, number)}</td>
-                                            <td>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</td>
+                                            {scored && <td>{score(candidate.score, number)}</td>}
+                                            {scored && <td>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</td>}
                                             <td>
-                                                <Tag severity={candidate.recommended ? 'success' : 'secondary'} value={label(labels.upgradeBuckets, candidate.bucket, shared.unknown)} />
-                                                {candidate.notRecommendedReasons.map(reason => <div key={reason.key} className='gear-muted gear-caption'>{note(reason)}</div>)}
+                                                {scored && <Tag severity={candidate.recommended ? 'success' : 'secondary'} value={label(labels.upgradeBuckets, candidate.bucket, shared.unknown)} />}
+                                                {gearReasons(candidate.notRecommendedReasons, scored).map(reason => <div key={reason.key} className='gear-muted gear-caption'>{note(reason)}</div>)}
                                             </td>
                                             <td>
                                                 {candidate.sourceUnknown ? tab.sourceUnknown : candidate.paths.map(path => label(labels.acquisitionKinds, path.kind, shared.unknown)).join(', ')}
                                                 {candidate.ownedByAlts.length > 0 && <div className='gear-muted gear-caption'>{fillTemplate(tab.heldBy, { names: candidate.ownedByAlts.map(o => String(o.name)).join(', ') })}</div>}
                                             </td>
                                             <td>
-                                                <div className='gear-row'>
+                                                <div className='gear-row gear-row--actions'>
                                                     <Button variant='ghost' size='small' onClick={() => setOpen(candidate)}>{tab.acquisition}</Button>
                                                     {!candidate.isGoal && <Button variant='ghost' size='small' disabled={busy} onClick={() => goalFor(slot, candidate)}>{tab.setGoal}</Button>}
                                                 </div>
@@ -330,7 +341,12 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                             </tbody>
                         </NativeCardTable>
                     </Panel>
-                    <Notes title={tab.notModeled} items={data.notModeled.map(note)} />
+                    {data.notModeled.length > 0 && (
+                        <details className='gear-fold'>
+                            <summary>{tab.notModeled}</summary>
+                            <ul className='gear-list'>{data.notModeled.map(note).map(item => <li key={item}>{item}</li>)}</ul>
+                        </details>
+                    )}
                     <PathsDrawer candidate={open} onClose={() => setOpen(undefined)} />
                 </div>
             )}

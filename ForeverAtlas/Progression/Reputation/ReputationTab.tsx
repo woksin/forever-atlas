@@ -8,7 +8,7 @@ import { Button, Surface } from '@cratis/components/Common';
 import { Tag } from '@cratis/components/Display';
 import { Dropdown } from '@cratis/components/Dropdown';
 import { Guid } from '@cratis/fundamentals';
-import { ReputationForCharacter } from './Progress/Progress';
+import { ReputationForCharacter, ReputationStateForCharacter } from './Progress/Progress';
 import { SetReputationGoal } from './GoalSetting/GoalSetting';
 import { CloseReputationGoal } from './GoalClosing/GoalClosing';
 import { ReputationSessionsPanel } from './SessionRates/ReputationSessionsPanel';
@@ -17,6 +17,7 @@ import { useBuildMarkers } from '../../Accounts/Import/BuildMarkers/useBuildMark
 import { ReputationSessionRatesForCharacter } from './SessionRates/SessionRates';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
+import { useRefreshOn } from '../../Design/useRefreshOn';
 import { formatRelative } from '../../Design/format';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -76,6 +77,9 @@ export const ReputationTab = withViewModel<CommandRunViewModel, { workspaceId: G
     const sessionData = sessionRates.data?.[0];
     const markers = useBuildMarkers(sessionData?.goals.length ? workspaceId : undefined);
     const refresh = useCallback(() => { perform({ characterId }); }, [perform, characterId]);
+    // A read right after a command can be older than the change, so read again when the live state has changed.
+    const [standing] = ReputationStateForCharacter.use({ characterId });
+    useRefreshOn(standing.isReady ? JSON.stringify(standing.data) : undefined, refresh);
     const [setGoal] = SetReputationGoal.use();
     const [closeGoal] = CloseReputationGoal.use();
     const { run, error, busy } = useRunner(viewModel, refresh);

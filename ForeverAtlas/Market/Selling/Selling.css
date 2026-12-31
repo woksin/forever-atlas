@@ -148,3 +148,32 @@
     gap: 24px;
     padding-block-end: 8px;
 }
+
+.sell-row-details > summary {
+    cursor: pointer;
+}
+
+.sell-row-details[open] {
+    text-align: start;
+}
+
+/* Cards hide the header row, which would take the value sort with it. Keep only that control on screen. */
+@media (width < 600px) {
+    .native-card-table.sell-advice-table[data-layout='cards'] thead:has(.listing-value__sort) {
+        position: static;
+        display: block;
+        width: auto;
+        height: auto;
+        overflow: visible;
+        clip: auto;
+    }
+
+    .sell-advice-table thead th:not(.listing-value__heading) {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        padding: 0;
+    }
+}

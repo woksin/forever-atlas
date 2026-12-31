@@ -90,7 +90,7 @@ public static class AdvisorConfidence
 /// <summary>
 /// One condition of an activity, with what to do when it is unknown or unmet.
 /// </summary>
-public record Prerequisite(string Label, string State, string? Resolution);
+public record Prerequisite(EvidenceNote Label, string State, EvidenceNote? Resolution);
 
 /// <summary>
 /// The expected net copper of an activity as a low, middle and high value, with how the range was formed.
@@ -100,7 +100,7 @@ public record GoldRange(long LowCopper, long MidCopper, long HighCopper, Evidenc
 /// <summary>
 /// One input an activity rests on: where it came from, what kind of fact it is and when it was observed.
 /// </summary>
-public record EvidenceRef(string Source, string FactType, string Detail, DateTimeOffset? ObservedAt, bool IsFixture, bool IsStale = false, string? Link = null);
+public record EvidenceRef(string Source, string FactType, EvidenceNote Detail, DateTimeOffset? ObservedAt, bool IsFixture, bool IsStale = false, string? Link = null);
 
 /// <summary>Recorded contents of sends grouped by recipient, not a claim about delivery or income.</summary>
 public record MailCollectionDetails(long ItemCount, long MoneyCopper, DateTimeOffset LatestSentAt, DateTimeOffset? LastInboxObservedAt);
@@ -161,7 +161,7 @@ public record ActivityCandidate(
 
     public IReadOnlyList<EvidenceRef> Evidence { get; init; } = [];
 
-    public IReadOnlyList<string> Assumptions { get; init; } = [];
+    public IReadOnlyList<EvidenceNote> Assumptions { get; init; } = [];
 
     /// <summary>Gets the route in the app where the activity is worked on.</summary>
     public string? Link { get; init; }
@@ -272,7 +272,7 @@ public record RankedActivity(
     bool IsBookmarked,
     bool InPlan,
     IEnumerable<EvidenceRef> Evidence,
-    IEnumerable<string> Assumptions,
+    IEnumerable<EvidenceNote> Assumptions,
     string? Link,
     int? ItemId,
     int? Quantity,
@@ -315,7 +315,7 @@ public record SessionPlan(
     int PlannedMinutes,
     string Method,
     IEnumerable<PlanStep> Steps,
-    IEnumerable<string> VerifyFirst,
+    IEnumerable<EvidenceNote> VerifyFirst,
     long? LowCopper,
     long? MidCopper,
     long? HighCopper,

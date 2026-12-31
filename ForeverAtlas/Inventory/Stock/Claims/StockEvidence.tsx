@@ -49,19 +49,30 @@ const saleWarning = (position: StockPosition, sellQuantity: number | undefined, 
     return text.checkBeforeSelling;
 };
 
-export const StockSummary = ({ position, sellQuantity }: { position: StockPosition; sellQuantity?: number }) => {
+/** The free-stock sentence, with its glossary hint when the number is an estimate. */
+export const StockFree = ({ position }: { position: StockPosition }) => {
     const text = useTranslation(stockText);
     const format = useMessageFormat();
     const quantity = freeLabel(position, text, format);
     const summary = <span className='inventory-body'>{format.fill(text.free, { quantity })}</span>;
-    return <div>
-        {position.isEstimate && position.freeMinimum != null ? <WithGlossary term='estimate'>{summary}</WithGlossary> : summary}
+    return position.isEstimate && position.freeMinimum != null ? <WithGlossary term='estimate'>{summary}</WithGlossary> : summary;
+};
+
+/** Over-claim and claimed-stock warnings, for places that show the free-stock sentence elsewhere. */
+export const StockWarnings = ({ position, sellQuantity }: { position: StockPosition; sellQuantity?: number }) => {
+    const text = useTranslation(stockText);
+    return <>
         <Shortfall position={position} />
         {position.hasClaims && <span className='inventory-caption inventory-caption--block inventory-warning'>
             {saleWarning(position, sellQuantity, text)}
         </span>}
-    </div>;
+    </>;
 };
+
+export const StockSummary = ({ position, sellQuantity }: { position: StockPosition; sellQuantity?: number }) => <div>
+    <StockFree position={position} />
+    <StockWarnings position={position} sellQuantity={sellQuantity} />
+</div>;
 
 export const ClaimList = ({ claims }: { claims: ItemStock['claims'] }) => {
     const text = useTranslation(stockText);

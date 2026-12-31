@@ -1,4 +1,3 @@
-using System.Globalization;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Opportunities.Alerts;
 using ForeverAtlas.Today.Planning;
@@ -24,11 +23,11 @@ internal static class OpportunityAdvice
                 GoldUnknownReason = AdviceNotes.AsWritten("A watched ask does not establish executable cost, expected return or downside."),
                 RiskReason = AdviceNotes.AsWritten("Review only; no gold or materials are committed."),
                 // Review stays out of the automatic session plan until there is actionable evidence.
-                Prerequisites = [new("Executable depth and economics", PrerequisiteStates.Unknown,
-                    "A fresh ask alone cannot establish executable depth or economics.")],
+                Prerequisites = [new(AdviceNotes.OpportunityEconomicsRequired(), PrerequisiteStates.Unknown,
+                    AdviceNotes.OpportunityVerifyEconomics())],
                 Deadline = alert.ValidUntil,
                 Evidence = [new(alert.Source.Value, FactTypes.Observed,
-                    string.Create(CultureInfo.InvariantCulture, $"{alert.AskCopper}c"), alert.ObservedAt, false)],
+                    AdviceNotes.OpportunityAsk(alert.AskCopper), alert.ObservedAt, false)],
                 Link = $"/market?tab=opportunities&workspace={workspace.Value:D}"
             }).ToArray();
     }

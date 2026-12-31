@@ -153,7 +153,7 @@ public static class PlanningEngine
                 Prerequisites =
                 [
                     .. candidate.Prerequisites,
-                    new("Enough liquid gold after the reserve", PrerequisiteStates.Unknown, "Log in on your characters and export again so the currency of each one is observed.")
+                    new(AdviceNotes.BudgetRequired(), PrerequisiteStates.Unknown, AdviceNotes.BudgetVerifyCurrency())
                 ]
             }
             : candidate;
@@ -336,7 +336,7 @@ public static class PlanningEngine
             .Where(entry => entry.Eligibility == Eligibilities.VerifyFirst)
             .SelectMany(entry => entry.Candidate.Prerequisites.Where(prerequisite => prerequisite.State == PrerequisiteStates.Unknown))
             .Select(prerequisite => prerequisite.Resolution ?? prerequisite.Label)
-            .Distinct(StringComparer.Ordinal)
+            .DistinctBy(note => note.Text, StringComparer.Ordinal)
             .ToArray();
         return new(
             context.AvailableMinutes, minute, method, steps, verify,

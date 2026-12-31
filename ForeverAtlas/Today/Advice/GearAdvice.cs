@@ -4,6 +4,7 @@ using ForeverAtlas.Inventory.ItemCatalog.Listing;
 using ForeverAtlas.Market;
 using ForeverAtlas.Progression.Gear.UpgradeAdvisor.Comparing;
 using ForeverAtlas.Progression.Gear.UpgradeScales;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Today.Planning;
 using ForeverAtlas.Workspaces;
 
@@ -51,12 +52,12 @@ internal static class GearAdvice
     {
         var evidence = new List<EvidenceRef>
         {
-            GearEvidence(slot.EquipmentEvidence, slot.ObservedEmpty ? "Observed empty slot." : "Currently equipped item.", fixture),
-            GearEvidence(upgrade.HoldingEvidence, $"{upgrade.Owner.Value}: {upgrade.Location}.", fixture),
-            GearEvidence(upgrade.Item.StatsEvidence, "Held item's observed base stats.", fixture),
-            new("Upgrade scales", FactTypes.Manual, $"User-assigned scale: {scale.Name}.", null, false)
+            GearEvidence(slot.EquipmentEvidence, AdviceNotes.GearSlotEvidence(slot.ObservedEmpty, slot.EquipmentEvidence.Completeness), fixture),
+            GearEvidence(upgrade.HoldingEvidence, AdviceNotes.GearHoldingEvidence(upgrade.Owner.Value, upgrade.Location, upgrade.HoldingEvidence.Completeness), fixture),
+            GearEvidence(upgrade.Item.StatsEvidence, AdviceNotes.GearStatsEvidence(false, upgrade.Item.StatsEvidence.Completeness), fixture),
+            new("Upgrade scales", FactTypes.Manual, AdviceNotes.GearScaleEvidence(scale.Name), null, false)
         };
-        if (slot.Equipped is { } equipped) evidence.Add(GearEvidence(equipped.StatsEvidence, "Equipped item's observed base stats.", fixture));
+        if (slot.Equipped is { } equipped) evidence.Add(GearEvidence(equipped.StatsEvidence, AdviceNotes.GearStatsEvidence(true, equipped.StatsEvidence.Completeness), fixture));
         return new(
             $"gear:upgrade:{target.Id.Value:N}:{slot.Slot}", ActivityKinds.GearUpgrade, "Gear upgrades", AdviceNotes.GearTitle(slot.Name, upgrade.Item.ItemId, upgrade.Item.Name), "GEAR_UPGRADE",
             AdviceNotes.GearWhy(upgrade.Owner.Value, upgrade.Location, upgrade.Delta!.Value),
@@ -65,20 +66,20 @@ internal static class GearAdvice
         {
             CharacterId = target.Id,
             CharacterName = target.Name.Value,
-            Prerequisites = upgrade.MayBeSoulbound ? [new("The item can be transferred to this character", PrerequisiteStates.Unknown, "Check binding in game before moving it.")] : [],
+            Prerequisites = upgrade.MayBeSoulbound ? [new(AdviceNotes.GearTransferRequired(), PrerequisiteStates.Unknown, AdviceNotes.GearVerifyBinding())] : [],
             ProgressPoints = 1,
             GoldUnknownReason = AdviceNotes.GearReturn(),
             Risk = 0.05,
             RiskReason = AdviceNotes.GearRisk(),
             ClaimKeys = [$"reagent:{upgrade.Item.ItemId}", $"item:{upgrade.Item.ItemId}:disposition"],
             Evidence = evidence,
-            Assumptions = ["Weighted base stats for one slot, not a whole-loadout recommendation. Check class, proficiency and unique-equip restrictions in game.", WorkspaceAdvice.TimeAssumption],
+            Assumptions = [AdviceNotes.GearAssumption(), AdviceNotes.FixedMinutes()],
             Link = $"/progression?tab=upgrades&character={target.Id.Value}",
             ItemId = upgrade.Item.ItemId,
             HasPlayerText = true
         };
     }
 
-    static EvidenceRef GearEvidence(UpgradeEvidence evidence, string detail, bool fixture) =>
-        new(evidence.Source, fixture ? FactTypes.Fixture : FactTypes.Observed, $"{detail} {evidence.Completeness} observation.", evidence.ObservedAt, fixture);
+    static EvidenceRef GearEvidence(UpgradeEvidence evidence, EvidenceNote detail, bool fixture) =>
+        new(evidence.Source, fixture ? FactTypes.Fixture : FactTypes.Observed, detail, evidence.ObservedAt, fixture);
 }

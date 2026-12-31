@@ -38,6 +38,11 @@
     visibility: hidden;
 }
 
+/* Drawn here so the arrow stays out of the header text, which card layouts copy as the cell label. */
+.listing-value__sort-icon::after {
+    content: '↓';
+}
+
 .listing-value__sort[data-sorted='true'] .listing-value__sort-icon {
     visibility: visible;
 }

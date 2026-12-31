@@ -1,6 +1,7 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Market.Analytics;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Selling.ListingValues;
@@ -27,6 +28,9 @@ public record WorkshopComparison(
     IEnumerable<string> Assumptions,
     IEnumerable<string> StatedDefaults)
 {
+    /// <summary>The same sentences as <see cref="Assumptions"/>, with keys for Today. Never sent to a client.</summary>
+    internal IReadOnlyList<EvidenceNote> AssumptionNotes { get; init; } = [];
+
     public const string CraftCheaper = "craft";
     public const string BuyCheaper = "buy";
     public const string Unknown = "unknown";
@@ -85,14 +89,15 @@ public record WorkshopComparison(
             : await WorkshopVendorFloors.Load(workspaceId, floorIds, rm, vendorPrices);
         var recipes = state.Catalog.Recipes.Select(recipe => RecipeFrom(
             recipe, snapshot, state, costing, floors.GetValueOrDefault(recipe.Output.ItemId), useLegacyAuctionValues)).ToArray();
+        EvidenceNote[] assumptions = [.. AssumptionsOf(prices), .. prices.SourceNotes()];
         return new(
             snapshot.IsDemo, SyntheticCatalog.Version, SyntheticCatalog.Notice,
             string.IsNullOrWhiteSpace(marketKey) ? PriceBook.DefaultMarketKey : marketKey.Trim(), prices.HasMarketPrices,
             recipes,
             [.. CooldownChoices(recipes)],
             [.. disposalItems.Select(item => DisposalFrom(item, state, prices, floors.GetValueOrDefault(item.ItemId), useLegacyAuctionValues))],
-            [.. AssumptionsOf(prices), .. prices.SourceEvidence()],
-            [.. StatedDefaultsOf(recipes)]);
+            [.. assumptions.Select(note => note.Text)],
+            [.. StatedDefaultsOf(recipes)]) { AssumptionNotes = assumptions };
     }
 
     static RecipeComparison RecipeFrom(
@@ -226,36 +231,30 @@ public record WorkshopComparison(
             ("disenchant", status == DisenchantValued ? expected : null)
         };
         var known = options.Where(option => option.Value is not null).OrderByDescending(option => option.Value).ToArray();
-        var evidence = new List<string> { explanation };
-        if (quote?.ReferenceCopper is null)
-        {
-            evidence.Add("No auction reference price for this item.");
-        }
-        else
-        {
-            evidence.Add("The auction value is a gross reference price: fees are not deducted and a sale is not guaranteed.");
-        }
-
+        var notes = new List<EvidenceNote> { explanation, WorkshopNotes.AuctionReference(quote?.ReferenceCopper is not null) };
         if (known.Length == 1)
         {
-            evidence.Add("Only one value is known, so this is not a ranking.");
+            notes.Add(WorkshopNotes.OnlyOneValue());
         }
 
         return new(
             item.ItemId, item.Name, prices.Owned(item.ItemId), floor?.UnitCopper, quote?.ReferenceCopper, quote?.ObservedAt,
-            expected, status, known.Length == 0 ? Unknown : known[0].Name, known.Length > 1, evidence) { VendorFloor = floor, MarketHistoryDepth = quote?.HistoryDepth };
+            expected, status, known.Length == 0 ? Unknown : known[0].Name, known.Length > 1, [.. notes.Select(note => note.Text)])
+        {
+            VendorFloor = floor, MarketHistoryDepth = quote?.HistoryDepth, EvidenceNotes = notes
+        };
     }
 
-    static (string Status, long? Expected, string Explanation) Disenchant(CatalogItem item, ProfessionState state, PriceBook prices)
+    static (string Status, long? Expected, EvidenceNote Explanation) Disenchant(CatalogItem item, ProfessionState state, PriceBook prices)
     {
         if (!item.IsDisenchantable)
         {
-            return (DisenchantNotApplicable, null, "This item cannot be disenchanted.");
+            return (DisenchantNotApplicable, null, WorkshopNotes.NotDisenchantable());
         }
 
         if (item.Disenchant is not { } table)
         {
-            return (DisenchantUnknownDistribution, null, "The disenchant outcome distribution is unknown, so no disenchant value is given.");
+            return (DisenchantUnknownDistribution, null, WorkshopNotes.DisenchantOutcomesUnknown());
         }
 
         var total = 0m;
@@ -263,12 +262,12 @@ public record WorkshopComparison(
         {
             if (SyntheticCatalog.Item(outcome.ItemId)?.IsTradeable == false)
             {
-                return (DisenchantNotTradeable, null, $"{SyntheticCatalog.ItemLabel(outcome.ItemId)} cannot be traded, so it has no recoverable value here.");
+                return (DisenchantNotTradeable, null, WorkshopNotes.DisenchantNotTradeable(SyntheticCatalog.ItemLabel(outcome.ItemId)));
             }
 
             if (prices.Recoverable(outcome.ItemId).Copper is not { } value)
             {
-                return (DisenchantUnvalued, null, $"No price is known for {SyntheticCatalog.ItemLabel(outcome.ItemId)}, so the disenchant result cannot be valued.");
+                return (DisenchantUnvalued, null, WorkshopNotes.DisenchantUnpriced(SyntheticCatalog.ItemLabel(outcome.ItemId)));
             }
 
             total += outcome.Probability * outcome.AverageQuantity * value;
@@ -281,9 +280,9 @@ public record WorkshopComparison(
             .ToArray();
         return eligible.Length == 0
             ? (DisenchantNoEligibleCharacter, expected,
-                $"Expected value from fixture rates, but no character is known to have enchanting {table.RequiredEnchantingSkill}.")
+                WorkshopNotes.DisenchantNobodyCan(table.RequiredEnchantingSkill))
             : (DisenchantValued, expected,
-                $"Expected value over many disenchants, from fixture rates; a single result varies. Eligible: {string.Join(", ", eligible)}.");
+                WorkshopNotes.DisenchantExpected(eligible));
     }
 
     internal static IEnumerable<string> StatedDefaultsOf(IEnumerable<RecipeComparison> recipes)
@@ -294,16 +293,14 @@ public record WorkshopComparison(
         }
     }
 
-    static IEnumerable<string> AssumptionsOf(PriceBook prices)
-    {
-        yield return SyntheticCatalog.Notice;
-        yield return prices.HasMarketPrices
-            ? "Auction prices come from the registered market source. An ask is not a realized sale, and reference prices are gross of fees."
-            : "No market source is registered: auction prices are unknown and are not replaced by a guess.";
-        yield return "Craft cost is the cheapest known route per reagent: vendor, auction ask, crafting the intermediate, or the vendor sale value of owned stock as its lowest opportunity cost.";
-        yield return "Margins leave out auction fees, deposits and the chance that an item does not sell, because those rules are not verified for this game build.";
-        yield return "Skill-up value is not part of any margin here; it is counted only in the skill path plan.";
-    }
+    static IEnumerable<EvidenceNote> AssumptionsOf(PriceBook prices) =>
+    [
+        WorkshopNotes.SyntheticCatalogNotice(),
+        WorkshopNotes.AuctionPrices(prices.HasMarketPrices),
+        WorkshopNotes.CraftCost(),
+        WorkshopNotes.MarginsLeaveOutFees(),
+        WorkshopNotes.SkillUpNotCounted()
+    ];
 }
 
 public record RecipeComparison(
@@ -391,4 +388,7 @@ public record DisposalComparison(
 {
     public VendorFloorQuote? VendorFloor { get; init; }
     public PriceHistoryDepth? MarketHistoryDepth { get; init; }
+
+    /// <summary>The same sentences as <see cref="Evidence"/>, with keys for Today. Never sent to a client.</summary>
+    internal IReadOnlyList<EvidenceNote> EvidenceNotes { get; init; } = [];
 }

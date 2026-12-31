@@ -70,7 +70,7 @@ internal static class SalesAdvice
             Risk = post ? 0.1 : 0.05,
             RiskReason = AdviceNotes.SaleRisk(post),
             Evidence = SaleEvidence(stacks, fixture),
-            Assumptions = ["Only stack decisions with known net proceeds are counted; keep and unknown rows are excluded. The total must exceed 1 gold.", WorkspaceAdvice.TimeAssumption],
+            Assumptions = [AdviceNotes.SalesAssumption(), AdviceNotes.FixedMinutes()],
             ClaimKeys = [$"item:{row.ItemId}:disposition", $"reagent:{row.ItemId}"],
             ItemId = row.ItemId,
             HasPlayerText = true,
@@ -88,14 +88,14 @@ internal static class SalesAdvice
         var first = stacks[0];
         var facts = stacks.GroupBy(stack => (stack.Location, stack.StockSource, stack.StockObservedAt))
             .Select(group => new EvidenceRef(group.Key.StockSource ?? "Inventory", fixture ? FactTypes.Fixture : FactTypes.Observed,
-                $"{group.Count()} eligible stack(s), {group.Sum(row => (long)row.Quantity)} units in {group.Key.Location}.", group.Key.StockObservedAt, fixture)).ToList();
+                AdviceNotes.SalesStockEvidence(group.Count(), group.Sum(row => (long)row.Quantity), group.Key.Location), group.Key.StockObservedAt, fixture)).ToList();
         if (first.Auction is { } quote)
             facts.Add(new(quote.Provider, quote.IsFixture ? FactTypes.Fixture : quote.FactType,
-                $"{first.Market}: {quote.Confidence} confidence, ask {quote.AskCopper?.ToString() ?? "unknown"}c; reference {quote.ReferenceCopper?.ToString() ?? "unknown"}c ({quote.ReferenceMethod}).", quote.ObservedAt, quote.IsFixture));
+                AdviceNotes.SalesQuoteEvidence(first.Market, quote.Confidence, quote.AskCopper, quote.ReferenceCopper, quote.ReferenceMethod), quote.ObservedAt, quote.IsFixture));
         if (first.Fees is { } fees)
-            facts.Add(new(fees.Source, FactTypes.Manual, $"Recorded cut: {fees.CutBasisPoints} bps; deposit loss: {fees.DepositCopper?.ToString() ?? "unknown"}c per stack.", fees.RecordedAt, false));
+            facts.Add(new(fees.Source, FactTypes.Manual, AdviceNotes.SalesFeeEvidence(fees.CutBasisPoints, fees.DepositCopper), fees.RecordedAt, false));
         if (first.Vendor is { } vendor)
-            facts.Add(new(vendor.Source, FactTypes.Manual, $"Recorded vendor price: {vendor.UnitCopper}c per unit.", vendor.RecordedAt, false));
+            facts.Add(new(vendor.Source, FactTypes.Manual, AdviceNotes.SalesVendorEvidence(vendor.UnitCopper), vendor.RecordedAt, false));
         return [.. facts];
     }
 }

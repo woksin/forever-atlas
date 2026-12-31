@@ -13,10 +13,11 @@ import { Button } from '@cratis/components/Common';
 import { Tag } from '@cratis/components/Display';
 import { useSellLabels } from '../useSellLabels';
 import { byListingValue, ListingValueEvidence, ListingValueHeadingCell } from '../ListingValues/ListingValueEvidence';
+import { hasListingValue } from '../ListingValues/hasListingValue';
 import { SellAdvice } from './Advisor';
 import { SellDecision } from './SellDecision';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
-import { StockDetails, StockSummary } from '../../../Inventory/Stock/Claims/StockEvidence';
+import { StockDetails, StockFree, StockWarnings } from '../../../Inventory/Stock/Claims/StockEvidence';
 import { translateNote } from '../../../Localization/translateNote';
 import { sellReasonText } from './sellReasonText';
 import '../Selling.css';
@@ -72,18 +73,34 @@ const Proceeds = ({ rows }: { rows: SellAdvice[] }) => {
         {rows.some(row => row.decision === SellDecision.post && row.proceedsCopper != null) && ` · ${text.results.feeAssumption}`}</p>;
 };
 
-const PriceEvidence = ({ row }: { row: SellAdvice }) => {
+// The line every row needs; everything behind it is in PriceDetails.
+const PriceLine = ({ row }: { row: SellAdvice }) => {
+    const { text, format, copper, relative } = useSellLabels();
+    const auction = row.auction;
+    // The advisor has its own age limit, so its verdict decides what counts as too old here.
+    const tooOld = row.reasons.some(reason => reason.key === 'sell-advice.quote-stale');
+    return <>
+        {auction?.isFixture && <Tag severity='warn' value={text.results.fixture} />}
+        {auction && (auction.askCopper != null || auction.referenceCopper != null)
+            ? <p className='sell-text'>{format.fill(text.results.askReference, { ask: copper(auction.askCopper), reference: copper(auction.referenceCopper) })}</p>
+            : <Tag severity='warn' value={text.results.pricesUnknown} />}
+        {auction && (tooOld
+            ? <Tag severity='warn' value={format.fill(text.results.priceTooOld, { age: relative(auction.observedAt) })} />
+            : <span className='sell-caption'>{format.fill(text.results.priceObserved, { age: relative(auction.observedAt) })}</span>)}
+    </>;
+};
+
+const PriceDetails = ({ row }: { row: SellAdvice }) => {
     const { text, format, copper, instant, confidenceLabel } = useSellLabels();
     return <>
         {row.auction ? <>
-            {row.auction.isFixture && <Tag severity='warn' value={text.results.fixture} />}
-            <p className='sell-text'>{format.fill(text.results.askReference, { ask: copper(row.auction.askCopper), reference: copper(row.auction.referenceCopper), method: row.auction.referenceMethod })}</p>
+            <p className='sell-text'>{format.fill(text.results.referenceMethod, { method: row.auction.referenceMethod })}</p>
             <PriceHistoryLabel depth={row.auction.historyDepth} />
             <span className='sell-caption'>{format.fill(text.results.provenance, {
                 market: row.market ?? '', provider: row.auction.provider, factType: row.auction.factType,
                 confidence: confidenceLabel(row.auction.confidence), time: instant(row.auction.observedAt),
             })}</span>
-        </> : <p className='sell-text'>{row.market ? format.fill(text.results.pricesUnknownMarket, { market: row.market }) : text.results.pricesUnknown}</p>}
+        </> : row.market && <p className='sell-text'>{format.fill(text.results.pricesUnknownMarket, { market: row.market })}</p>}
         <p className='sell-text'>{row.fees
             ? format.fill(text.results.fees, { percent: format.number(row.fees.cutBasisPoints / 100, 2), deposit: copper(row.fees.depositCopper), source: row.fees.source === 'workspace-assumptions' ? text.results.feeAssumption : row.fees.source, time: instant(row.fees.recordedAt) })
             : text.results.feesUnknown}</p>
@@ -91,6 +108,20 @@ const PriceEvidence = ({ row }: { row: SellAdvice }) => {
             ? format.fill(text.results.vendor, { price: copper(row.vendor.unitCopper), source: row.vendor.source, time: instant(row.vendor.recordedAt) })
             : text.results.vendorUnknown}</p>
     </>;
+};
+
+const RowEvidence = ({ row, showValue }: { row: SellAdvice; showValue: boolean }) => {
+    const { text, format, instant } = useSellLabels();
+    return <details className='sell-row-details'>
+        <summary aria-label={format.fill(text.results.evidenceFor, { item: row.itemName })}>{text.results.evidence}</summary>
+        <p className='sell-text'>{format.fill(text.results.itemId, { id: row.itemId })}</p>
+        <p className='sell-text'>{format.fill(text.results.stockKnowledge, { knowledge: row.stockKnowledge })}</p>
+        {row.stockSource && <p className='sell-text'>{format.fill(text.results.stockSource, { source: row.stockSource })}</p>}
+        <p className='sell-text'>{format.fill(text.results.stockObserved, { time: instant(row.stockObservedAt) || text.common.unknown })}</p>
+        {row.stock && <div><StockFree position={row.stock} /></div>}
+        <PriceDetails row={row} />
+        {!showValue && row.sellThroughValue && <div><ListingValueEvidence value={row.sellThroughValue} /></div>}
+    </details>;
 };
 
 interface SellResultsProps {
@@ -104,6 +135,7 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
     const posting = useTranslation(postingRuleText);
     const reasonCatalog = useTranslation(sellReasonText);
     const [sortByValue, setSortByValue] = useState(false);
+    const showValue = hasListingValue(rows);
     const decisions = {
         [SellDecision.keep]: text.decision.keep, [SellDecision.post]: text.decision.post, [SellDecision.vendor]: text.decision.vendor, [SellDecision.unknown]: text.decision.unknown,
     };
@@ -114,14 +146,14 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
             <Proceeds rows={rows} /><Button variant='outline' onClick={() => downloadCsv(rows)}>{text.results.exportCsv}</Button>
         </div>
         {rows.some(row => row.posting) && <p className='sell-text'>{posting.baseline}</p>}
-        <NativeCardTable layout='scroll' aria-label={text.results.tableLabel} regionClassName='sell-table-region'>
+        <NativeCardTable aria-label={text.results.tableLabel} className='sell-advice-table' regionClassName='sell-table-region'>
                 <thead><tr>
                     {headings.map(header => <th key={header} scope='col'>{header}</th>)}
-                    <ListingValueHeadingCell sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />
+                    {showValue && <ListingValueHeadingCell sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />}
                 </tr></thead>
-                <tbody>{byListingValue(rows, sortByValue).map(row => <tr key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
-                    <th scope='row'>{format.fill(text.results.stack, { item: row.itemName, quantity: row.quantity, id: row.itemId })}<span className='sell-caption'>
-                        {row.characterName} · {locationLabel(row.location)} · {row.stockKnowledge} · {instant(row.stockObservedAt)}{row.stockSource && ` · ${row.stockSource}`}
+                <tbody>{byListingValue(rows, showValue && sortByValue).map(row => <tr key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
+                    <th scope='row'>{format.fill(text.results.stack, { item: row.itemName, quantity: row.quantity })}<span className='sell-caption'>
+                        {row.characterName} · {locationLabel(row.location)}
                     </span></th>
                     <td>
                         {(!row.posting || row.decision === SellDecision.keep) && <>
@@ -133,18 +165,19 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
                             end: instant(row.tradeWindowEndsAt),
                         })}</p>}
                         {row.stock && <>
-                            <StockSummary position={row.stock} sellQuantity={row.quantity} />
+                            <StockWarnings position={row.stock} sellQuantity={row.quantity} />
                             <StockDetails workspaceId={workspaceId} itemId={row.itemId} itemName={row.itemName} />
                         </>}
+                        <RowEvidence row={row} showValue={showValue} />
                     </td>
-                    <td><PriceEvidence row={row} />{observedEvidence(row.itemId)}</td>
+                    <td><PriceLine row={row} />{observedEvidence(row.itemId)}</td>
                     <td>{row.decision === SellDecision.keep ? text.results.notForSale : copper(row.proceedsCopper)}
                         {row.auctionUnitCopper != null && <span className='sell-caption'>{format.fill(text.results.askTarget, { price: copper(row.auctionUnitCopper) })}</span>}
                         {row.afterCutCopper != null && <span className='sell-caption'>{text.results.feeAssumption}</span>}
                         {row.afterCutCopper != null && <span className='sell-caption'>{format.fill(text.results.afterCut, { price: copper(row.afterCutCopper) })}</span>}
                         {row.evidenceExpiresAt != null && <span className='sell-caption'>{format.fill(text.results.expires, { time: instant(row.evidenceExpiresAt) })}</span>}
                     </td>
-                    <td><ListingValueEvidence value={row.sellThroughValue} /></td>
+                    {showValue && <td><ListingValueEvidence value={row.sellThroughValue} /></td>}
                 </tr>)}</tbody>
         </NativeCardTable>
     </div>;
