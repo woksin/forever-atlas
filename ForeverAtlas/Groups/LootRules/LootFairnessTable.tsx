@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
+import { NativeCardTable } from '../../Design/NativeCardTable';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import type { LootFairness, LootFairnessRow } from './Listing/Listing';
 import type { LootDecision } from './Listing/LootRulesBook';
@@ -18,13 +19,14 @@ export const LootFairnessTable = ({ fairness, showCounter, clauseLabel, children
     // Imported awards only carry a civil date, stored at midnight UTC.
     const importedDay = new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' });
     const day = ({ award, source }: LootDecision) => (source == null ? localDay : importedDay).format(new Date(award.date));
-    const headings = [text.member, text.lastWin, text.wins4Weeks, text.wins12Weeks, text.winsByClause, ...showCounter ? [text.counter] : []];
+    const headings = [text.member, text.lastWin, text.wins4Weeks, text.wins12Weeks, text.winsByClause, text.steppedAside12Weeks, ...showCounter ? [text.counter] : []];
     const cells = (row: LootFairnessRow) => <>
         <td>{row.lastWin ? `${day(row.lastWin)} · #${row.lastWin.award.itemId}` : text.noneRecorded}</td>
         <td>{format.number(row.winsIn4Weeks)}</td>
         <td>{format.number(row.winsIn12Weeks)}</td>
         <td>{row.clauses.length ? <ul>{row.clauses.map(({ clause, wins }) =>
             <li key={clause}>{clauseLabel(clause)}: {format.number(wins)}</li>)}</ul> : text.noneRecorded}</td>
+        <td>{format.number(row.steppedAsideIn12Weeks)}</td>
         {showCounter && <td>{format.number(row.plusOne)}</td>}
     </>;
     return <>
@@ -34,13 +36,13 @@ export const LootFairnessTable = ({ fairness, showCounter, clauseLabel, children
             <p>{format.fill(text.logCoverage, { first: day(fairness.first), last: day(fairness.last) })}{' '}
                 {format.fill(text.withoutClause, { count: fairness.withoutClause })}</p>
             <p id={orderId}>{text.winsOrder}{fairness.forgotten && ` ${text.winsForgotten}`}</p>
-            <div className='groups-scroll' role='region' aria-labelledby={headingId} tabIndex={0}><table className='groups-table' aria-labelledby={headingId} aria-describedby={orderId}>
+            <NativeCardTable layout='brief' observeRows className='groups-table' aria-labelledby={headingId} aria-describedby={orderId}>
                 <thead><tr>{headings.map(heading => <th scope='col' key={heading}>{heading}</th>)}</tr></thead>
                 <tbody>
                     {fairness.members.map(row => <tr key={row.memberId?.toString()}><th scope='row'>{row.label}</th>{cells(row)}</tr>)}
                     {fairness.forgotten && <tr><th scope='row'>{text.forget}</th>{cells(fairness.forgotten)}</tr>}
                 </tbody>
-            </table></div>
+            </NativeCardTable>
         </> : <p>{text.noAwards}</p>}
     </>;
 };

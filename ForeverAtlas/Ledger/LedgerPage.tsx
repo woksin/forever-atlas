@@ -30,6 +30,7 @@ import { designText } from '../Design/designText';
 import { ledgerText } from './ledgerText';
 import { useLedgerLabels } from './useLedgerLabels';
 import { useMessageFormat } from '../Localization/useMessageFormat';
+import { FoldedPanel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { FarmVendorFloorsInWorkspace } from '../Farming/Pricing/VendorFloors/VendorFloors';
@@ -242,10 +243,9 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
             <GoldDistributionPanel workspaceId={workspaceId} />
             <GoldHistoryPanel workspaceId={workspaceId} ruleset={ruleset} />
             <ReconciliationPanel workspaceId={workspaceId} characters={characters} />
-            <Surface as='section' className='ledger-panel ledger-panel--roomy' aria-labelledby='ledger-record-title'>
-                <h2 id='ledger-record-title' className='ledger-heading'>{text.recordTitle}</h2>
+            <FoldedPanel title={text.recordTitle}>
                 <RecordEntryForm workspaceId={workspaceId} characters={characters} />
-            </Surface>
+            </FoldedPanel>
         </>
     );
 };

@@ -59,28 +59,30 @@ export const PostingRulesEditor = withViewModel<PostingRulesEditorViewModel, { w
         inRange(rule.stackSize, 1, 10_000) && inRange(rule.postCap, 1, 1_000) && inRange(rule.keepQuantity, 0, maxId);
     const save = () => viewModel.save(set, workspaceId, rule, text.failure);
     const deleteRule = (target: RuleScope) => viewModel.remove(remove, workspaceId, target, text.failure);
-    return <div className='sell-stack'>
-        <h3 className='sell-heading'>{text.title}</h3>
-        <p className='sell-text'>{text.help}</p>
-        {rules.map(row => <div key={JSON.stringify(row.scope)} className='sell-row'>
-            <p className='sell-text'>{scopeName(row.scope, text, format.fill)}</p>
-            <Button variant='outline' disabled={busy} onClick={() => setDraft(fromRule(row))}>{text.edit}</Button>
-            <Button variant='outline' disabled={busy} onClick={() => deleteRule(row.scope)}>{text.remove}</Button>
-        </div>)}
-        <div className='sell-form sell-form--row'>
-            {select('scope', text.scope, text.scopes)}
-            {draft.scope === 'item' && field('item', text.item)}
-            {draft.scope === 'category' && <>{field('category', text.category)}{field('subclass', text.subclass)}</>}
-            {select('undercutKind', text.undercutKind, text.undercuts)}{field('undercut', text.undercut)}
-            {select('floor', text.floor, text.floors)}{draft.floor === 'fixed' && field('fixed', text.fixed)}{field('multiplier', text.multiplier)}
-            {field('normal', text.normal)}{field('maximum', text.maximum)}{field('duration', text.duration)}
-            {field('stack', text.stack)}{field('cap', text.cap)}{field('keep', text.keep)}
+    return <details className='sell-details'>
+        <summary>{text.title}</summary>
+        <div className='sell-details__body'>
+            <p className='sell-text'>{text.help}</p>
+            {rules.map(row => <div key={JSON.stringify(row.scope)} className='sell-row'>
+                <p className='sell-text'>{scopeName(row.scope, text, format.fill)}</p>
+                <Button variant='outline' disabled={busy} onClick={() => setDraft(fromRule(row))}>{text.edit}</Button>
+                <Button variant='outline' disabled={busy} onClick={() => deleteRule(row.scope)}>{text.remove}</Button>
+            </div>)}
+            <div className='sell-form sell-form--row'>
+                {select('scope', text.scope, text.scopes)}
+                {draft.scope === 'item' && field('item', text.item)}
+                {draft.scope === 'category' && <>{field('category', text.category)}{field('subclass', text.subclass)}</>}
+                {select('undercutKind', text.undercutKind, text.undercuts)}{field('undercut', text.undercut)}
+                {select('floor', text.floor, text.floors)}{draft.floor === 'fixed' && field('fixed', text.fixed)}{field('multiplier', text.multiplier)}
+                {field('normal', text.normal)}{field('maximum', text.maximum)}{field('duration', text.duration)}
+                {field('stack', text.stack)}{field('cap', text.cap)}{field('keep', text.keep)}
+            </div>
+            <div className='sell-actions'>
+                <Button variant='outline' disabled={busy || !valid} onClick={save}>{text.save}</Button>
+                <Button variant='outline' disabled={busy} onClick={() => setDraft(empty)}>{text.add}</Button>
+            </div>
+            {succeeded && <p role='status' className='sell-text'>{text.saved}</p>}
+            {errors.map(error => <Message key={error} severity='error' text={error} />)}
         </div>
-        <div className='sell-actions'>
-            <Button variant='outline' disabled={busy || !valid} onClick={save}>{text.save}</Button>
-            <Button variant='outline' disabled={busy} onClick={() => setDraft(empty)}>{text.add}</Button>
-        </div>
-        {succeeded && <p role='status' className='sell-text'>{text.saved}</p>}
-        {errors.map(error => <Message key={error} severity='error' text={error} />)}
-    </div>;
+    </details>;
 });

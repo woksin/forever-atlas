@@ -21,9 +21,11 @@ public record CouncilProfileStatus(GroupMemberId MemberId, string Label, int Pro
 /// <summary>NotListed is true only when the member shared a target list without the item. Otherwise a missing rank is unknown.</summary>
 public record CouncilItem(int ItemId, int? Rank, bool NotListed);
 public record CouncilWin(int ItemId, string? ItemName, int? Rank, int DaysAgo, bool Reported, bool InDecisionLog);
+public record CouncilYield(int ItemId, int DaysAgo);
 public record CouncilAttendanceWeek(string StartsOn, string EndsOn, string? Evidence);
 public record CouncilCandidate(CouncilProfileStatus Status, int? Rank, bool NotListed, GearTargetHorizon? Horizon, decimal? Delta, string? DeltaMethod,
-    CouncilItem? Equipped, int? EquipmentAgeDays, CouncilItem[] ReplacedSoonBy, CouncilWin[] Wins, CouncilAttendanceWeek[]? Attendance, int PlusOne);
+    CouncilItem? Equipped, int? EquipmentAgeDays, CouncilItem[] ReplacedSoonBy, CouncilWin[] Wins, CouncilAttendanceWeek[]? Attendance, int PlusOne,
+    CouncilYield[] SteppedAside);
 public record CouncilRaid(Guid Id, DateTimeOffset LastAward);
 
 [ReadModel]
@@ -85,7 +87,7 @@ internal static class CouncilBoardView
             .SelectMany(report => CouncilItemChoice.SlotsFor(item, report.Data)).Distinct().Order().ToArray();
         var counters = LootRulesPage.View(book, members, new Dictionary<Guid, PrivateLootNote>(), new(raidId), now).Wins.ToDictionary(row => row.MemberId);
         var rows = reports.Select(report => Candidate(item, slots, report.Status, report.Data,
-                awards.Where(row => row.Award.Winner == report.Status.MemberId), counters.GetValueOrDefault(report.Status.MemberId)?.PlusOne ?? 0, today))
+                awards.Where(row => row.Award.Winner == report.Status.MemberId), counters.GetValueOrDefault(report.Status.MemberId)?.PlusOne ?? 0, Yields(report.Status.MemberId, book, awards, today), today))
             .OfType<CouncilCandidate>();
         return new(item, members, profiles, [.. rows], rules, raidId, raids);
     }
@@ -95,7 +97,7 @@ internal static class CouncilBoardView
         DayText(profile.ValidUntil), profile.AssumedValidity, profile.Expired(today));
 
     static CouncilCandidate? Candidate(int item, int[] slots, CouncilProfileStatus status, Profile profile,
-        IEnumerable<LootDecision> awards, int counter, DateOnly today)
+        IEnumerable<LootDecision> awards, int counter, CouncilYield[] yields, DateOnly today)
     {
         var targets = profile.Targets ?? [];
         var equipment = profile.Equipped?.Slots ?? [];
@@ -112,7 +114,7 @@ internal static class CouncilBoardView
         var replacement = slotTargets.Where(row => row.ItemId != item && row.Rank < (target is null ? int.MaxValue : target.Rank))
             .OrderBy(row => row.Rank).ThenBy(row => row.ItemId);
         return new(status, target?.Rank, NotListed(item), target?.Horizon, delta, delta is null ? null : profile.UpgradeDeltas?.Method, current,
-            EquipmentAge(profile, today), [.. replacement.Select(row => new CouncilItem(row.ItemId, row.Rank, false))], Wins(profile, awards, today), Attendance(profile), counter);
+            EquipmentAge(profile, today), [.. replacement.Select(row => new CouncilItem(row.ItemId, row.Rank, false))], Wins(profile, awards, today), Attendance(profile), counter, yields);
     }
 
     static int? EquipmentAge(Profile profile, DateOnly today) => profile.Equipped?.ObservedAt is { } at
@@ -131,6 +133,13 @@ internal static class CouncilBoardView
         {
             InDecisionLog = group.Any(row => row.InDecisionLog),
         }).OrderBy(row => row.DaysAgo).ThenBy(row => row.ItemId)];
+    }
+
+    static CouncilYield[] Yields(GroupMemberId member, LootRulesBook? book, LootDecision[] awards, DateOnly today)
+    {
+        var ids = (book?.Yields ?? []).Where(row => row.MemberId == member).Select(row => row.DecisionId).ToHashSet();
+        return [.. awards.Where(row => ids.Contains(row.Id)).Select(row => new CouncilYield(row.Award.ItemId, today.DayNumber - UtcDay(row.Award.Date).DayNumber))
+            .Where(row => row.DaysAgo is >= 0 and < 84).OrderBy(row => row.DaysAgo).ThenBy(row => row.ItemId)];
     }
 
     static DateOnly UtcDay(DateTimeOffset at) => DateOnly.FromDateTime(at.UtcDateTime);

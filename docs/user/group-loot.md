@@ -48,9 +48,20 @@ After the raid, open **Copy the awards from one raid** above the decision log. C
 - Private reasons and candidates are never in the text, and voided awards are left out.
 - An item Atlas has no name for is shown with its ID.
 
+### Note who stepped aside
+
+Sometimes a member wants an item, has a good claim to it, and still lets someone else have it. By the next raid that is easily forgotten. Under an award in the decision log, open **Note who stepped aside**, choose the member and press **Add note**. You can add several members, and remove a note again.
+
+- The note is on the award, in **Recorded wins** and on the council board. It never changes the sort order. What it is worth is up to your group.
+- You cannot note the winner. If you void the award, its notes disappear. If you change the winner to someone who had stepped aside, that person's note is removed.
+- Adding a note does not extend how long a member's label is kept.
+- Notes are in backups, with members as opaque ids and not names, like the rest of the log. They are not part of **Copy awards**.
+
+![Recorded wins and an award where Brannoc stepped aside for Sella, with invented members](../screenshots/stepped-aside.png)
+
 ### Recorded wins
 
-The **Recorded wins** table has a row for every current member: last recorded win, wins in the last 4 and 12 weeks, and which clauses those 12-week wins used. Under MS+1 it also shows the counter. Members with no recorded win come first, then those whose last win is longest ago. That is a sort order, not advice about who should get the next item.
+The **Recorded wins** table has a row for every current member: last recorded win, wins in the last 4 and 12 weeks, and which clauses those 12-week wins used. It also counts how often the member stepped aside in the last 12 weeks. Under MS+1 it also shows the counter. Members with no recorded win come first, then those whose last win is longest ago. That is a sort order, not advice about who should get the next item.
 
 The text above the table says which dates the log covers and how many awards have no loot rule. "None recorded" only means the log has no win for that member. Voided and future-dated awards do not count, and winners you have forgotten are added together in one row.
 
@@ -107,6 +118,7 @@ The app calculates no overall score. It sorts candidates by your agreed criteria
 - Fewer recent wins sorts first. More observed raid weeks sorts first.
 - **Upgrade size** is each member's own weighted stat sum, using their own stat weights. It is not a simulation, and two members' numbers may not be on the same scale.
 - Without agreed rules there is no sort order.
+- Under a candidate's recent wins you also see which items they stepped aside for in the last 12 weeks, and how many days ago, if you have noted it. This does not affect the order.
 
 ### Who leads on each criterion
 

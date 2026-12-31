@@ -124,7 +124,9 @@ const CandidateRow = ({ row, children }: { row: CouncilCandidate; children?: Rea
         <td>{row.replacedSoonBy.length ? row.replacedSoonBy.map(item).join(', ') : text.none}</td>
         <td>{row.wins.length ? <ul>{row.wins.map(win => <li key={`${win.itemId}:${win.daysAgo}`}>
             {win.itemName ?? `#${win.itemId}`}{win.rank != null && ` · #${win.rank}`} · {format.fill(text.ago, { days: win.daysAgo })}
-            {win.inDecisionLog && ` · ${text.written}`}</li>)}</ul> : text.none}</td>
+            {win.inDecisionLog && ` · ${text.written}`}</li>)}</ul> : text.none}
+            {row.steppedAside.length > 0 && <div><small>{text.steppedAside} {row.steppedAside.map(entry =>
+                `#${entry.itemId} · ${format.fill(text.ago, { days: entry.daysAgo })}`).join(', ')}</small></div>}</td>
         <td><AttendanceCell weeks={row.attendance} /></td>
         <td className='groups-table__input'>{children}</td>
     </tr>;

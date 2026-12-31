@@ -62,6 +62,7 @@ internal static class LootRulesInput
 {
     internal const int MaxVersions = 100;
     internal const int MaxDecisions = 1000;
+    internal const int MaxYields = 40;
     internal const int MaxReason = 200;
     internal const int MaxRaidLabel = 80;
 

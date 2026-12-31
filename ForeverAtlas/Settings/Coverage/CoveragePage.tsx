@@ -268,28 +268,30 @@ export const CoveragePage = () => {
                         const gaps = cells.filter(isGap);
                         const ledger = observerErrors.data?.find(row => row.id.toString() === character.id.toString());
                         const name = character.name.toString();
-                        return (
+                        if (gaps.length === 0) return (
                             <div key={character.id.toString()}>
                                 <h3 className='coverage-section__subheading'>{name}</h3>
-                                {gaps.length === 0
-                                    ? <p className='coverage-section__note coverage-section__note--small'>{text.noGaps}</p>
-                                    : (
-                                        <ul className='coverage-list' aria-label={format.fill(text.gapsAria, { name })}>
-                                            {gaps.map(cell => (
-                                                <li key={cell.id}>
-                                                    <strong>{sectionLabel(cell.id)}</strong>
-                                                    {cell.freshness === 'none' ? text.unknown : cell.freshness === 'stale' ? text.stale : text.partial}: {format.fill(text.guidance, { action: format.fill(text.sections[cell.id].action, { name }) })}
-                                                    <small className='coverage-hint coverage-hint--secondary'>
-                                                        {format.fill(text.capture.afterStep, { step: format.fill(text.capture.steps[captureStep(cell.id)], { name }) })}
-                                                        {' '}
-                                                        {captureDetail(cell.observedAt, versionFor(character.id.toString(), cell.id), text.capture, format.fill, format.locale)}
-                                                    </small>
-                                                    <ObserverGapHint ledger={ledger} section={cell.id} observedAt={cell.observedAt} />
-                                                </li>
-                                            ))}
-                                        </ul>
-                                    )}
+                                <p className='coverage-section__note coverage-section__note--small'>{text.noGaps}</p>
                             </div>
+                        );
+                        return (
+                            <details key={character.id.toString()}>
+                                <summary><h3 className='coverage-section__subheading'>{format.fill(gaps.length === 1 ? text.gapCountOne : text.gapCountOther, { name, count: format.number(gaps.length) })}</h3></summary>
+                                <ul className='coverage-list' aria-label={format.fill(text.gapsAria, { name })}>
+                                    {gaps.map(cell => (
+                                        <li key={cell.id}>
+                                            <strong>{sectionLabel(cell.id)}</strong>
+                                            {cell.freshness === 'none' ? text.unknown : cell.freshness === 'stale' ? text.stale : text.partial}: {format.fill(text.guidance, { action: format.fill(text.sections[cell.id].action, { name }) })}
+                                            <small className='coverage-hint coverage-hint--secondary'>
+                                                {format.fill(text.capture.afterStep, { step: format.fill(text.capture.steps[captureStep(cell.id)], { name }) })}
+                                                {' '}
+                                                {captureDetail(cell.observedAt, versionFor(character.id.toString(), cell.id), text.capture, format.fill, format.locale)}
+                                            </small>
+                                            <ObserverGapHint ledger={ledger} section={cell.id} observedAt={cell.observedAt} />
+                                        </li>
+                                    ))}
+                                </ul>
+                            </details>
                         );
                     })}
                 </section>
