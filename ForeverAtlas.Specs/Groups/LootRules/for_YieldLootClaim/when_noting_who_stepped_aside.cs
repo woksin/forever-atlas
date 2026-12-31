@@ -1,5 +1,6 @@
 using Cratis.Arc.Chronicle.Testing.Commands;
 using Cratis.Arc.Testing.Commands;
+using Cratis.Arc.Validation;
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
@@ -44,7 +45,12 @@ public class when_noting_who_stepped_aside : Specification
         result.IsSuccess.ShouldEqual(accepted);
         if (accepted)
             await scenario.ShouldHaveAppendedEvent<YieldLootClaim, LootClaimYielded>(_workspace, fact => fact.DecisionId == award && fact.MemberId == member);
-        else await scenario.ShouldNotHaveAppendedEvents();
+        else
+        {
+            result.ValidationResults.ShouldContain(validation => validation.Reason == ValidationResultReason.Rule &&
+                validation.Members.Contains(who == "an unknown award" ? "decisionId" : "memberId", StringComparer.OrdinalIgnoreCase));
+            await scenario.ShouldNotHaveAppendedEvents();
+        }
     }
 
     [Theory]
@@ -63,7 +69,12 @@ public class when_noting_who_stepped_aside : Specification
 
         result.IsSuccess.ShouldEqual(noted);
         if (noted) await scenario.ShouldHaveAppendedEvent<WithdrawLootClaimYield, LootClaimYieldWithdrawn>(_workspace, fact => fact.MemberId == forgotten);
-        else await scenario.ShouldNotHaveAppendedEvents();
+        else
+        {
+            result.ValidationResults.ShouldContain(validation => validation.Reason == ValidationResultReason.Rule &&
+                validation.Members.Contains("memberId", StringComparer.OrdinalIgnoreCase));
+            await scenario.ShouldNotHaveAppendedEvents();
+        }
     }
 
     [Theory]

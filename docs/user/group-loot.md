@@ -118,7 +118,7 @@ The app calculates no overall score. It sorts candidates by your agreed criteria
 - Fewer recent wins sorts first. More observed raid weeks sorts first.
 - **Upgrade size** is each member's own weighted stat sum, using their own stat weights. It is not a simulation, and two members' numbers may not be on the same scale.
 - Without agreed rules there is no sort order.
-- Under a candidate's recent wins you also see how often they stepped aside in the last 12 weeks, if you have noted it. That number does not affect the order.
+- Under a candidate's recent wins you also see which items they stepped aside for in the last 12 weeks, and how many days ago, if you have noted it. This does not affect the order.
 
 ### Who leads on each criterion
 
