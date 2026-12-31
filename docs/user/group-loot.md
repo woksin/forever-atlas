@@ -267,6 +267,8 @@ Write one job per line, like `Interrupts, 3: Mira, Bram, Oda`. Leave out the num
 
 Atlas fills as many places as it can and spreads the jobs out. See the plan by job or by player, check what still needs a player, and copy a message for your group. Atlas only knows what you type. It does not check class, role or range, and it saves and sends nothing.
 
+![Who does what: five raid jobs shared among six invented players, by job and by player](../screenshots/raid-jobs.png)
+
 ## Raid night bingo (`/groups/bingo`)
 
 A game for the evening, with no loot in it. Type **Tonight's word** and **Your name**, then choose **Make my card**. You get 24 squares about harmless things that happen in a group, and a free one in the middle. Tap a square when it happens. A full row, column or diagonal is a bingo.

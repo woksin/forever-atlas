@@ -101,6 +101,8 @@ The raid starts at eight, and you still have to repair, travel and buff? Be read
 
 Who does what shares the raid jobs among the players you list, shows where you still need a player, and writes a message you can copy.
 
+<img src="docs/screenshots/raid-jobs.png" alt="Who does what: five raid jobs shared among six invented players, by job and by player" width="560">
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">

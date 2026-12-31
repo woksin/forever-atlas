@@ -87,9 +87,11 @@ export const ProgressionPage = () => {
                 <LootProfilePanel workspace={selected} character={character} />
                 <GearTab key={character.id.toString()} characterId={character.id} workspaceId={selected.id} />
             </>}
-            {selected && character && character.retiredAt == null && tab.key === 'gear' && <GearTargetBoard key={`targets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
-            {selected && character && tab.key === 'gear' && <SimulatorExportPanel key={`sim-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
-            {selected && character && tab.key === 'gear' && <GearSetsPanel key={`sets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
+            {selected && character && tab.key === 'gear' && <div className='progression-stack'>
+                {character.retiredAt == null && <GearTargetBoard key={`targets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />}
+                <SimulatorExportPanel key={`sim-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />
+                <GearSetsPanel key={`sets-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />
+            </div>}
             {selected && tab.key === 'pvp' && <PvpProgressPanel workspaceId={selected.id} characterId={params.get('character') ?? undefined} />}
             {selected && tab.key === 'upgrades' && <UpgradeAdvisorTab workspaceId={selected.id} characterId={character?.id} />}
             {selected && tab.key === 'leveling' && (

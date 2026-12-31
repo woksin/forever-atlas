@@ -79,8 +79,7 @@ export const GearSetsPanel = ({ workspaceId, characterId }: { workspaceId: Guid;
         <QueryState {...query} hasData={query.hasData} isEmpty={!overview} emptyMessage={text.empty}>
             {overview && (
                 <FoldedSection title={`${text.title} (${overview.sets.length})`} level='h2' choice={choice} onChoose={setChoice}
-                    sign={overview.sets.some(set => set.notFound > 0) ? 'problem' : undefined} className='progression-panel'
-                    summaryClassName='gear-fold__summary' titleClassName='progression-panel__title gear-fold__title' bodyClassName='gear-stack gear-stack--loose'>
+                    sign={overview.sets.some(set => set.notFound > 0) ? 'problem' : undefined}>
                     <DemoChip isDemo={overview.isDemo} />
                     <p className='gear-text gear-muted'>
                         {text.intro}

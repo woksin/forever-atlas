@@ -40,8 +40,7 @@ export const SimulatorExportPanel = ({ workspaceId, characterId }: { workspaceId
     const failed = result.isReady && (!result.isSuccess || !result.isAuthorized);
     const needsAttention = failed || !!loadout?.conflictingTargets.length;
 
-    return <FoldedSection title={text.title} level='h2' choice={choice} onChoose={setChoice} sign={needsAttention ? 'problem' : undefined}
-        className='progression-panel' summaryClassName='gear-fold__summary' titleClassName='progression-panel__title gear-fold__title' bodyClassName='gear-stack'>
+    return <FoldedSection title={text.title} level='h2' choice={choice} onChoose={setChoice} sign={needsAttention ? 'problem' : undefined}>
         <QueryState {...result} hasData={result.hasData} isEmpty={!evidence} emptyMessage={text.empty}>
             {evidence && loadout && <div className='gear-stack atlas-no-print'>
                 <DemoChip isDemo={evidence.isDemo} />

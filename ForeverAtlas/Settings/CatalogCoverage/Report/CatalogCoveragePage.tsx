@@ -110,7 +110,6 @@ const CoverageTable = ({ areas }: { areas: CatalogCoverageArea[] }) => {
                 <td>{text.notApplicable}</td>
                 <td>{text.notApplicable}</td>
                 <td>{text.notApplicable}</td>
-                <td>{text.notApplicable}</td>
                 <CoverageBrief label={text.areas.glossary} entries={glossaryTermKeys.length} />
             </tr>
         </tbody>
