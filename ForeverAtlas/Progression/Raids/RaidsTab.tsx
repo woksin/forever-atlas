@@ -270,7 +270,7 @@ export const RaidsTab = withViewModel<CommandRunViewModel, { workspaceId: Guid; 
             <RaidCalendarPanel key={workspaceKey} workspaceId={workspaceId} isDemo={isDemo} plans={selectedPlans} plansReady={plansReady} busy={busy} />
             <Panel title={text.journal}>
                 <QueryState isReady={content.isReady} isPerforming={content.isPerforming} hasData={content.hasData} isAuthorized={content.isAuthorized} isSuccess={content.isSuccess} isEmpty={(content.data?.entries ?? []).length === 0} emptyMessage={text.noContent}>
-                    <NativeCardTable aria-label={text.journal}>
+                    <NativeCardTable layout='brief' aria-label={text.journal}>
                         <thead>
                             <tr>{Object.values(text.columns).map(h => <th key={h} scope='col'>{h}</th>)}</tr>
                         </thead>

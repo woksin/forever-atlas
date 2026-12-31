@@ -1475,3 +1475,7 @@ A newly created demo workspace has six invented instance runs, two dated journey
 ## A shorter Today page (B-671, #427)
 
 The ranked list on Today starts with five actions and a button shows the rest. Filters work on the whole list, and Calm Today keeps its own limit. Gold per hour by activity, suggestions that are not shown, goals and constraints, and the downloads are closed sections after the list. The session plan leaves out the fallback column when no step has a fallback. Norwegian text uses *karakter* for a character everywhere, in the app and the addon. No control, URL, event or stored data is removed. Checked in a browser in English at desktop width and Norwegian at phone width.
+
+## Shorter rows on phones (B-672, #429)
+
+`NativeCardTable` has a new layout, `brief`: below 600 pixels the name of the row comes first on its own line and the values follow beside each other, each with its column name. Today, Market prices, sell advice, positions, own auctions, Inventory, Gear, Raids, Ledger, gold claims and restore points use it. In the demo workspace at 390 pixels, Today went from about 8,700 to 6,700 pixels, and thirteen inventory rows from 5,200 to 3,200. Settings → Storage shows ten restore points and a button for more; it used to show all of them. Borderless link buttons use the primary colour, so they no longer look like plain text. Tables on wide screens are unchanged. Checked in a browser in Norwegian at phone width, and Today also in English at desktop width; own auctions and the money flow table had no demo rows to look at.

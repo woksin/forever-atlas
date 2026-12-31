@@ -196,7 +196,7 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
     const calmDeadline = (deadline: Date | string) => new Date(deadline).getTime() <= Date.now() ? overdue
         : format.fill(due, { time: new Date(deadline).toLocaleString(format.locale, { dateStyle: 'short', timeStyle: 'short' }) });
     return (
-        <NativeCardTable aria-label={text.ariaLabel} regionClassName='activity-views__table-region'>
+        <NativeCardTable layout='brief' aria-label={text.ariaLabel} regionClassName='activity-views__table-region'>
             <thead>
                 <tr>
                     <th scope='col'>{text.rank}</th>
@@ -215,7 +215,7 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
                     return (
                         <tr key={activity.key}>
                             <td>{activity.rank}</td>
-                            <td>
+                            <td className='native-card-table__title'>
                                 <p className='activity-views__row-title'>{display.title}<RowEntityCards itemId={activity.itemId} characterId={activity.characterId} characterName={activity.characterName} title={display.title} /></p>
                                 {activity.kind === 'instance-cap' && <p className='activity-views__row-note'>{cap.range(activity.instanceCap)}</p>}
                                 {activity.mailCollection && <p className='activity-views__row-note'>{display.why}</p>}
@@ -227,7 +227,7 @@ export const ActivityTable = ({ activities, onSelect }: { activities: Activity[]
                             <td className='activity-views__end'>{format.fill(hero.minutes, { count: activity.minutes })}</td>
                             <td>{risk[riskClass(activity.risk)]}</td>
                             <td className='activity-views__end'>{activity.eligibility === 'blocked' ? '—' : format.number(activity.score, 2)}</td>
-                            <td className='activity-views__end'><Button size='small' variant='ghost' label={text.evidence} onClick={() => onSelect(activity.key)} /></td>
+                            <td className='activity-views__end native-card-table__action'><Button size='small' variant='ghost' label={text.evidence} onClick={() => onSelect(activity.key)} /></td>
                         </tr>
                     );
                 })}
@@ -263,7 +263,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
             {plan.steps.length === 0
                 ? <p className='activity-views__muted'>{text.nothingFits}</p>
                 : (
-                    <NativeCardTable aria-label={text.ariaLabel}>
+                    <NativeCardTable layout='brief' aria-label={text.ariaLabel}>
                         <thead>
                             <tr>
                                 <th scope='col'>{text.start}</th>
@@ -281,7 +281,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                                 return (
                                     <tr key={step.key}>
                                         <td>{format.fill(text.startAt, { minute: step.startMinute })}</td>
-                                        <td>{title}<RowEntityCards itemId={step.itemId} characterId={step.characterId} characterName={step.characterName} title={title} /> <span className='activity-views__caption'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</span></td>
+                                        <td className='native-card-table__title'>{title}<RowEntityCards itemId={step.itemId} characterId={step.characterId} characterName={step.characterName} title={title} /> <span className='activity-views__caption'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</span></td>
                                         <td><GoldRangeText gold={step.gold} basis={step.gold ? note(step.gold.basis) : undefined} unknownReason={text.noReturnEstimate} /></td>
                                         <td>{labelOf(placed, step.placedBecause)}</td>
                                         {hasFallback && <td>{fallback}</td>}

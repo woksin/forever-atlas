@@ -88,7 +88,7 @@ export const PositionsTable = ({ workspaceId, marketKey, marks }: PositionsTable
                         </span>
                     </div>
                 </div>
-                <NativeCardTable aria-label={labels.tableLabel} regionClassName='portfolio-table-region'>
+                <NativeCardTable layout='brief' aria-label={labels.tableLabel} regionClassName='portfolio-table-region'>
                     <thead>
                         <tr>
                             <th scope='col'>{labels.headings.item}</th>

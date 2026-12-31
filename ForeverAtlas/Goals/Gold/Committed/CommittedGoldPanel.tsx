@@ -62,7 +62,7 @@ const EntityLabel = ({ name, entity }: { name: string; entity?: EntityRef }) => 
 
 const Positions = ({ data }: { data: GoldCommitment }) => {
     const { text, age, locale } = useGoldLabels();
-    return <NativeCardTable aria-label={text.title}>
+    return <NativeCardTable layout='brief' aria-label={text.title}>
         <thead><tr>
             {[text.scope, text.observed, text.counted, text.overlap, text.free, text.over].map(heading => <th key={heading} scope='col'>{heading}</th>)}
         </tr></thead>
@@ -100,7 +100,7 @@ const Claims = ({ data, goalCards }: { data: GoldCommitment; goalCards: GoldGoal
     return <>
         <h3 className='goals-display3'>{text.claims}</h3>
         {data.claims.length === 0 ? <p className='goals-body goals-secondary'>{text.noClaims}</p>
-            : <NativeCardTable aria-label={text.claims}>
+            : <NativeCardTable layout='brief' aria-label={text.claims}>
                 <thead><tr>
                     {[text.scope, text.claim, text.requested, text.counted, text.evidence].map(heading => <th key={heading} scope='col'>{heading}</th>)}
                 </tr></thead>

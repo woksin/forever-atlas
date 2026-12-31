@@ -146,7 +146,7 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
             <Proceeds rows={rows} /><Button variant='outline' onClick={() => downloadCsv(rows)}>{text.results.exportCsv}</Button>
         </div>
         {rows.some(row => row.posting) && <p className='sell-text'>{posting.baseline}</p>}
-        <NativeCardTable aria-label={text.results.tableLabel} className='sell-advice-table' regionClassName='sell-table-region'>
+        <NativeCardTable layout='brief' aria-label={text.results.tableLabel} className='sell-advice-table' regionClassName='sell-table-region'>
                 <thead><tr>
                     {headings.map(header => <th key={header} scope='col'>{header}</th>)}
                     {showValue && <ListingValueHeadingCell sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />}

@@ -7,10 +7,13 @@ import './NativeCardTable.css';
 /**
  * How the table reads below 600px:
  * - `cards`: each body row becomes a stacked card and every cell shows its column header (`data-label`).
+ * - `brief`: like `cards`, but the row title comes first on its own line and the short values follow beside each other.
+ *   The title is the `th scope='row'`, or the cell marked with `native-card-table__title`. Mark a cell with only a
+ *   button with `native-card-table__action` to place it at the end of the line.
  * - `rows`: for tables without a header row; rows become blocks and cells stack full width.
  * - `scroll`: the table keeps a 560px minimum width and scrolls sideways inside its region.
  */
-export type NativeCardTableLayout = 'cards' | 'rows' | 'scroll';
+export type NativeCardTableLayout = 'cards' | 'brief' | 'rows' | 'scroll';
 
 export type NativeCardTableDensity = 'compact' | 'standard' | 'relaxed';
 
@@ -74,7 +77,7 @@ export const NativeCardTable = ({
 
     useLayoutEffect(() => {
         const element = table.current;
-        if (!element || layout !== 'cards') return;
+        if (!element || (layout !== 'cards' && layout !== 'brief')) return;
         const labels = readColumnLabels(element);
         if (!labels) return;
         labelTableRows(element, labels);
