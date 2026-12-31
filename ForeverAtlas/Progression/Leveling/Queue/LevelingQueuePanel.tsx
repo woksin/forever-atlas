@@ -14,7 +14,8 @@ import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directo
 import { formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { DemoChip, Panel } from '../../progressionShared';
+import { FoldedPanel } from '../../../Design/Planning';
+import { DemoChip } from '../../progressionShared';
 import { TrainingBillLine } from '../../Training/Visits/TrainingVisitsPanel';
 import { levelingEtaText } from '../Eta/levelingEtaText';
 import { formatPlayed } from '../formatPlayed';
@@ -177,7 +178,7 @@ export const LevelingQueuePanel = ({ workspaceId, roster, renderTargetEditor }: 
     const clock = { now, zone: Intl.DateTimeFormat().resolvedOptions().timeZone, windows };
     const [result] = LevelingQueueInWorkspace.use({ workspaceId });
     const active = roster.filter(character => character.workspaceId.toString() === workspaceId.toString());
-    return <Panel title={text.title}>
+    return <FoldedPanel title={text.title}>
         <p className='leveling-queue__body'>{text.intro}</p>
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
             <QueueEditor workspaceId={workspaceId} roster={active} rows={result.data} clock={clock}
@@ -189,5 +190,5 @@ export const LevelingQueuePanel = ({ workspaceId, roster, renderTargetEditor }: 
             {result.data.length > 0 && <span className='progression-caption'>{etaText.method}</span>}
         </QueryState>
         <span className='progression-caption'>{text.restedNote}</span>
-    </Panel>;
+    </FoldedPanel>;
 };

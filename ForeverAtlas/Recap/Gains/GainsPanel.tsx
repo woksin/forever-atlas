@@ -5,7 +5,7 @@ import { useId, useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { dateInZone } from '../../Agenda/Week/weekItems';
-import { Panel } from '../../Design/Planning';
+import { FoldedPanel } from '../../Design/Planning';
 import { QueryState } from '../../Design/QueryState';
 import { formatSignedCopper } from '../../Farming/money';
 import { fillTemplate } from '../../Localization/fillTemplate';
@@ -95,7 +95,7 @@ export const GainsPanel = ({ workspaceId, timeZone, now }: { workspaceId: Guid; 
     };
 
     return (
-        <Panel title={text.title}>
+        <FoldedPanel title={text.title}>
             <p className='scorecard-text scorecard-muted'>{text.intro}</p>
             <div className='scorecard-scroll'>
                 <label htmlFor={`${fieldId}-from`}>{text.from} </label>
@@ -111,6 +111,6 @@ export const GainsPanel = ({ workspaceId, timeZone, now }: { workspaceId: Guid; 
                     {characters.map(table)}
                 </QueryState>}
             <p className='scorecard-text scorecard-muted'>{text.note}</p>
-        </Panel>
+        </FoldedPanel>
     );
 };

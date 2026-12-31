@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode } from 'react';
+import { ReactNode, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button, Surface } from '@cratis/components/Common';
 import { Dialog, DialogInitialFocus } from '@cratis/components/Dialogs';
@@ -244,6 +244,9 @@ const useVerifyFirstNotes = (notes: Plan['verifyFirst'], activities: Activity[])
     return notes.map(note => note.key === 'advice.instance-verify-entry' && capNotes.has(note.text) ? cap.text.verify : translate(note));
 };
 
+/** The plan opens with what to do first; the later steps open on request. */
+const firstPlanSteps = 4;
+
 /** The steps chosen for the time budget, with a fallback per step and what has to be verified first. */
 export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities: Activity[] }) => {
     const { plan: text, placed } = useTranslation(todayText);
@@ -251,6 +254,8 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
     const mail = useMailCollectionText();
     const note = useAdviceNote(useActivityTitles(activities));
     const verifyFirst = useVerifyFirstNotes(plan.verifyFirst, activities);
+    const [showsAll, setShowsAll] = useState(false);
+    const steps = showsAll ? plan.steps : plan.steps.slice(0, firstPlanSteps);
     const mailTitles = new Map(activities.flatMap(activity => activity.mailCollection && activity.characterName
         ? [[activity.key, mail.title(activity.characterName)] as const] : []));
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
@@ -274,7 +279,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                             </tr>
                         </thead>
                         <tbody>
-                            {plan.steps.map(step => {
+                            {steps.map(step => {
                                 const title = mailTitles.get(step.key) ?? note(step.title);
                                 const fallback = (step.fallbackKey ? mailTitles.get(step.fallbackKey) : undefined)
                                     ?? (step.fallbackTitle ? note(step.fallbackTitle) : text.noAlternative);
@@ -291,6 +296,8 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                         </tbody>
                     </NativeCardTable>
                 )}
+            {plan.steps.length > firstPlanSteps && <div><Button size='small' variant='outline' aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}
+                label={format.fill(showsAll ? text.showFewer : text.showAll, { count: showsAll ? firstPlanSteps : plan.steps.length })} /></div>}
             {plan.steps.length > 0 && (
                 <p className='activity-views__muted activity-views__note-after'>
                     {plan.midCopper == null

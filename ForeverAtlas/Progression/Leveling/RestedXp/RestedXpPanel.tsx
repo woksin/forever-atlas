@@ -7,7 +7,8 @@ import { formatRange } from '../../../Design/evidence';
 import { QueryState } from '../../../Design/QueryState';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { DemoChip, Panel } from '../../progressionShared';
+import { FoldedPanel } from '../../../Design/Planning';
+import { DemoChip } from '../../progressionShared';
 import { RestedXpAlt, RestedXpInWorkspace } from './RestedXp';
 import { restedXpText } from './restedXpText';
 
@@ -59,7 +60,7 @@ export const RestedXpPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const rows = result.data?.alts ?? [];
     const suggested = rows.find(row => row.id.toString() === result.data?.suggestedAltId?.toString());
     const reason = suggested?.forecast?.wasting ? text.reasonWasting : suggested?.forecast?.likelyFull ? text.reasonFull : text.reasonBank;
-    return <Panel title={text.title}>
+    return <FoldedPanel title={text.title}>
         <p className='progression-text'>{text.intro}</p>
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
             isEmpty={rows.length === 0} emptyMessage={text.empty}>
@@ -72,5 +73,5 @@ export const RestedXpPanel = ({ workspaceId }: { workspaceId: Guid }) => {
             {result.data && <span className='progression-caption progression-caption--block'>{fill(text.method, { count: result.data.minimumPairs })}</span>}
         </QueryState>
         <span className='progression-caption progression-caption--block'>{text.limits}</span>
-    </Panel>;
+    </FoldedPanel>;
 };

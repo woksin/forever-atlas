@@ -8,7 +8,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ## Plan your evening
 
-**Today** (`/today`) is a ranked plan of what to do with your time. You set goals, available time and a cash reserve, mark activities eligible or not, and regenerate when you want. Each recommendation shows its evidence, and you can bookmark, dismiss, snooze or mark it done. What to do, why, what could go wrong, what to check first and what the advice assumes are written in the language you chose. So are the notes about default settings, the score names in the evidence and the risk notes on the built-in farming routes. Past plans have permalinks. The ranked list starts with the first five actions, and a button shows the rest; the filters always search the whole list. Your gold per hour by activity, the suggestions that are not shown, your goals and the downloads sit in closed sections below it. Ranking is deterministic arithmetic, not a prediction. You can export Today as cached advice for the addon. The companion window link and the HTML snapshot export are at the bottom of the page.
+**Today** (`/today`) is a ranked plan of what to do with your time. You set goals, available time and a cash reserve, mark activities eligible or not, and regenerate when you want. Each recommendation shows its evidence, and you can bookmark, dismiss, snooze or mark it done. What to do, why, what could go wrong, what to check first and what the advice assumes are written in the language you chose. So are the notes about default settings, the score names in the evidence and the risk notes on the built-in farming routes. Past plans have permalinks. The session plan starts with its first four steps and the ranked list with its first three actions, and a button shows the rest of each; the filters always search the whole list. Your gold per hour by activity, the suggestions that are not shown, your goals and the downloads sit in closed sections below it. Ranking is deterministic arithmetic, not a prediction. You can export Today as cached advice for the addon. The companion window link and the HTML snapshot export are at the bottom of the page.
 
 ![Agenda: upcoming items across characters](../screenshots/agenda.png)
 
@@ -101,6 +101,7 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 | **Fair draw** (`/groups/fair-draw`) | An order for a list of names that everyone can check: the same names and the same word always give the same result |
 | **Keep or pass** (`/groups/keep-or-pass`) | You won an item someone else wants too: how long another one could take, from your own estimates, and a message to copy for either answer |
 | **Rehearse loot rules** (`/groups/loot-rehearsal`) | The group has not agreed on a rule: 100 made-up seasons played under five rules, to compare who gets their top item and how long anyone waits |
+| **Tonight's dungeon** (`/groups/tonights-dungeon`) | Everyone wants a different dungeon: the runs that help most of you in the time you have, who gets nothing, and a message to copy |
 | **Bingo** (`/groups/bingo`) | A raid night game: type the same word as your friends and your own name, and tap your card when something happens. It stays in your browser |
 
 ## Prepare for raids and wrap them up
@@ -111,7 +112,7 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 
 ![Recap of the last seven days](../screenshots/recap.png)
 
-**Recap** (`/recap`) includes a weekly summary with Markdown export.
+**Recap** (`/recap`) includes a weekly summary with Markdown export. A section with entries shows its title and total; open it for the entries and their source.
 
 **Saga** groups a character's records into monthly chapters. **Atlas Wrapped** at the top turns a finished month or year into cards you can share one by one. Cards show counts and levels, never gold.
 

@@ -93,3 +93,10 @@
     gap: 16px;
     margin-top: 16px;
 }
+
+.recap-total {
+    display: block;
+    margin-top: 4px;
+    overflow-wrap: anywhere;
+    color: var(--cratis-text-color-secondary);
+}

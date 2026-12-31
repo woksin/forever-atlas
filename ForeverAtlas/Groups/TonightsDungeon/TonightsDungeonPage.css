@@ -1,0 +1,25 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.tonights-dungeon {
+    max-width: 720px;
+}
+
+.tonights-dungeon__answer {
+    font-size: 1.285em;
+    font-weight: 700;
+}
+
+.tonights-dungeon__runs {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding-inline-start: 1.5em;
+}
+
+.tonights-dungeon__times {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    align-items: start;
+    gap: 12px;
+}

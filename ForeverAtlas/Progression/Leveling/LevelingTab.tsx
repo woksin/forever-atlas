@@ -30,6 +30,9 @@ import { LevelSplitsPanel } from './Splits/LevelSplitsPanel';
 import { levelSplitsText } from './Splits/levelSplitsText';
 import './LevelingTab.css';
 
+/** The next few steps are what the player acts on; the rest open on request. */
+const firstSteps = 3;
+
 type Route = NonNullable<ReturnType<typeof LevelingRouteForCharacter.use>[0]['data']>;
 
 const PreferencesForm = withViewModel<CommandRunViewModel, { characterId: Guid; route: Route; onChanged: () => void }>(CommandRunViewModel, ({ viewModel, props: { characterId, route, onChanged } }) => {
@@ -92,6 +95,7 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
     const [complete] = MarkQuestCompleteManually.use();
     const { run, error, busy } = useRunner(viewModel, refresh);
     const data = result.isReady && result.hasData ? result.data : undefined;
+    const [showsAll, setShowsAll] = useState(false);
 
     const markComplete = (quest: unknown) => {
         complete.characterId = characterId as never;
@@ -130,7 +134,7 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
                         </span>
                         <RunError error={error} />
                         {data.steps.length === 0 && <p className='progression-text progression-muted'>{text.noSteps}</p>}
-                        {data.steps.map((step, index) => (
+                        {(showsAll ? data.steps : data.steps.slice(0, firstSteps)).map((step, index) => (
                             <Surface key={step.key} as='article' className='leveling-tab__step'>
                                 <div className='leveling-tab__row leveling-tab__row--wrap'>
                                     <h3 className='progression-subheading'>{index + 1}. {step.name}</h3>
@@ -161,6 +165,8 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
                                 </div>
                             </Surface>
                         ))}
+                        {data.steps.length > firstSteps && <div><Button size='small' variant='outline' aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}
+                            label={fillTemplate(showsAll ? text.showFewer : text.showAll, { count: showsAll ? firstSteps : data.steps.length })} /></div>}
                         <span className='progression-caption'>
                             {fillTemplate(text.leftOut, {
                                 complete: data.counts.complete, aboveLevel: data.counts.aboveLevel, locked: data.counts.lockedByPrerequisites,

@@ -87,6 +87,26 @@ const RecapSection = ({ block }: { block: RecapBlock }) => {
     );
 };
 
+/** A section with entries starts closed, with its title and total showing; opening it shows the entries, the source and the note. */
+const FoldedRecapSection = ({ block }: { block: RecapBlock }) => {
+    const { section } = useTranslation(recapText);
+    return (
+        <details className='atlas-panel atlas-panel--folded'>
+            <summary className='atlas-panel__summary'>
+                <h2 className='atlas-panel__title'>{block.title}</h2>
+                <span className='recap-total'>{block.summary ?? fillTemplate(section.rows, { count: block.rows?.length ?? 0 })}</span>
+            </summary>
+            <div className='atlas-panel__body'>
+                <ul className='recap-rows'>
+                    {block.rows?.map((row, index) => <li key={index}>{row}</li>)}
+                </ul>
+                <p className='recap-text recap-muted'>{fillTemplate(section.source, { source: block.source })}</p>
+                {block.note && <p className='recap-text recap-muted'>{block.note}</p>}
+            </div>
+        </details>
+    );
+};
+
 /** Sections without data share one line; opening it shows each with its source and what the source does not cover. */
 const QuietSections = ({ blocks }: { blocks: RecapBlock[] }) => {
     const { section } = useTranslation(recapText);
@@ -174,13 +194,14 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly, previousVisi
         .map(block => ({ ...block, status: journeyStatus }));
     const playedCharacters = played.data?.characters ?? [];
 
+    const highlights = recapHighlights(context, period, now, isDemo, {
+        ledger: { data: ledger.data, status: readStatus(ledger) },
+        sessions: { data: sessions.data, status: readStatus(sessions) },
+        played: { data: playedCharacters, status: readStatus(played) },
+        journey: { data: timelines.moments, status: journeyStatus },
+    });
     const blocks: RecapBlock[] = [
-        ...recapHighlights(context, period, now, isDemo, {
-            ledger: { data: ledger.data, status: readStatus(ledger) },
-            sessions: { data: sessions.data, status: readStatus(sessions) },
-            played: { data: playedCharacters, status: readStatus(played) },
-            journey: { data: timelines.moments, status: journeyStatus },
-        }),
+        ...highlights,
         { ...ledgerBlock(context, ledger.data?.current), status: readStatus(ledger) },
         { ...farmBlock(context, sessions.data, inPeriod, formatAt, nameOf), status: readStatus(sessions) },
         ...journey,
@@ -202,7 +223,8 @@ const RecapContent = ({ workspaceId, period, now, isDemo, copyOnly, previousVisi
             {copyOnly
                 ? blocks.some(block => block.status === 'loading') && <p role='status' className='recap-text recap-muted'>{text.section.loading}</p>
                 : <>
-                    {blocks.filter(block => !isQuiet(block)).map(block => <RecapSection key={block.title} block={block} />)}
+                    {blocks.filter(block => !isQuiet(block)).map(block => !block.status && block.rows?.length && !highlights.includes(block)
+                        ? <FoldedRecapSection key={block.title} block={block} /> : <RecapSection key={block.title} block={block} />)}
                     <QuietSections blocks={blocks.filter(isQuiet)} />
                 </>}
             {!copyOnly && <>

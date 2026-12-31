@@ -5,7 +5,7 @@ import { ReactNode } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
-import { Panel } from '../../Design/Planning';
+import { FoldedPanel } from '../../Design/Planning';
 import { QueryState } from '../../Design/QueryState';
 import { formatDuration, formatRate, formatSignedCopper } from '../../Farming/money';
 import { fillTemplate } from '../../Localization/fillTemplate';
@@ -90,7 +90,7 @@ export const ScorecardPanel = ({ workspaceId, timeZone }: { workspaceId: Guid; t
     );
 
     return (
-        <Panel title={text.title}>
+        <FoldedPanel title={text.title}>
             <QueryState isReady={scorecard.isReady} isPerforming={scorecard.isPerforming} hasData={!!data?.timeZoneId} isAuthorized={scorecard.isAuthorized} isSuccess={scorecard.isSuccess}>
                 {data?.isDemo ? <div role='alert'><Message severity='info' text={text.demo} live={false} /></div> : data && <>
                     <p className='scorecard-text scorecard-muted'>
@@ -120,6 +120,6 @@ export const ScorecardPanel = ({ workspaceId, timeZone }: { workspaceId: Guid; t
                 </>}
             </QueryState>
             <DismissedSuggestions key={workspaceId.toString()} workspaceId={workspaceId} />
-        </Panel>
+        </FoldedPanel>
     );
 };

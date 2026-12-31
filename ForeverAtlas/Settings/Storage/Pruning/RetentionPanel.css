@@ -56,8 +56,9 @@
     gap: 4px;
 }
 
-.retention-panel__source {
-    margin: 0;
+.retention-panel__summary {
+    margin-block-end: 8px;
+    cursor: pointer;
 }
 
 .retention-panel__number {
@@ -74,9 +75,5 @@
 @media (min-width: 600px) {
     .retention-panel__row > :is(.retention-panel__field, button) {
         inline-size: auto;
-    }
-
-    .retention-panel__source {
-        min-inline-size: 200px;
     }
 }

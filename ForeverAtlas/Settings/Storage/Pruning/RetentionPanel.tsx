@@ -58,15 +58,20 @@ const RetentionForm = withViewModel<RetentionFormViewModel, { options: MarketRet
                     const name = `${option?.name ?? draft.providerId}${option?.isFixture ? text.synthetic : ''}`;
                     return (
                         <li key={draft.providerId} className='retention-panel__item'>
-                            <div className='retention-panel__row'>
-                                <p className='retention-panel__source'>{name}</p>
-                                <DaysField label={fill(text.rawDays, { name })} value={draft.raw} disabled={busy} invalid={!isValidDraft(draft)}
-                                    onChange={value => form.change(draft.providerId, 'raw', value)} />
-                                <DaysField label={fill(text.hourlyDays, { name })} value={draft.hourly} disabled={busy} invalid={!isValidDraft(draft)}
-                                    onChange={value => form.change(draft.providerId, 'hourly', value)} />
-                                <DaysField label={fill(text.dailyDays, { name })} value={draft.daily} disabled={busy} invalid={!isValidDraft(draft)}
-                                    description={text.dailyKept} onChange={value => form.change(draft.providerId, 'daily', value)} />
-                            </div>
+                            <details>
+                                <summary className='retention-panel__summary'>
+                                    <span className='retention-panel__source'>{name}</span>
+                                    <span className='retention-panel__caption'>{fill(text.rule, { raw: draft.raw, hourly: draft.hourly, daily: draft.daily.trim() === '' ? text.dailyForever : fill(text.dailyFor, { days: draft.daily }) })}</span>
+                                </summary>
+                                <div className='retention-panel__row'>
+                                    <DaysField label={fill(text.rawDays, { name })} value={draft.raw} disabled={busy} invalid={!isValidDraft(draft)}
+                                        onChange={value => form.change(draft.providerId, 'raw', value)} />
+                                    <DaysField label={fill(text.hourlyDays, { name })} value={draft.hourly} disabled={busy} invalid={!isValidDraft(draft)}
+                                        onChange={value => form.change(draft.providerId, 'hourly', value)} />
+                                    <DaysField label={fill(text.dailyDays, { name })} value={draft.daily} disabled={busy} invalid={!isValidDraft(draft)}
+                                        description={text.dailyKept} onChange={value => form.change(draft.providerId, 'daily', value)} />
+                                </div>
+                            </details>
                         </li>
                     );
                 })}

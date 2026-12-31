@@ -158,7 +158,7 @@ const CalmHiddenList = ({ hidden, limit, onSelect }: { hidden: CalmSelection<Act
 };
 
 /** How many ranked actions show before the player asks for the rest. */
-const firstActions = 5;
+const firstActions = 3;
 
 const eligibilityFilters = ['all', 'eligible', 'verify-first', 'blocked'];
 
