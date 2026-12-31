@@ -1,0 +1,28 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.fair-bench {
+    max-inline-size: 720px;
+}
+
+.fair-bench__draft {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    resize: vertical;
+}
+
+.fair-bench__numbers,
+.fair-bench__result {
+    display: grid;
+    align-items: start;
+    gap: 16px;
+}
+
+.fair-bench__numbers {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+}
+
+.fair-bench__result {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+}
