@@ -12,7 +12,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ![Agenda: upcoming items across characters](../screenshots/agenda.png)
 
-**Agenda** (`/agenda`) has five sections. **Up next** (`/agenda`) holds the list, adding timers and reminders, and the addon export. **Seven days** (`/agenda/week`) holds the week and the calendar export. **Lockouts and resets** (`/agenda/lockouts`), **Events and groups** (`/agenda/events`) and **Repeatable quests** (`/agenda/repeatables`) hold the rest. Together they cover deadlines and timers: profession cooldowns, lockouts, instance entries (with an hourly-cap estimate that is **unverified**), world buffs as observed (never counted down or predicted), gold goal deadlines, and raid plans. Opt-in browser notifications cover Agenda, Market and undercut categories while a tab is open. Reset times are never guessed.
+**Agenda** (`/agenda`) has six sections. **Up next** (`/agenda`) holds the list, adding timers and reminders, and the addon export. **Seven days** (`/agenda/week`) holds the week and the calendar export. **Lockouts and resets** (`/agenda/lockouts`), **Events and groups** (`/agenda/events`) and **Repeatable quests** (`/agenda/repeatables`) hold the rest. **Be ready on time** (`/agenda/be-ready`) counts back from a start time through the steps you type, says when to log in, and has a message to copy; it saves nothing. Together the other sections cover deadlines and timers: profession cooldowns, lockouts, instance entries (with an hourly-cap estimate that is **unverified**), world buffs as observed (never counted down or predicted), gold goal deadlines, and raid plans. Opt-in browser notifications cover Agenda, Market and undercut categories while a tab is open. Reset times are never guessed.
 
 ## Know your characters and gear
 
@@ -54,13 +54,13 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ![Sell or keep: one row per stack with the advice, the price and its age](../screenshots/sell.png)
 
-- Screener with watchlist, materials, consumables, gear and recipes views, freshness and confidence chips, and a Sources page with provider health. Depth near ask, spread, 7 day change and volatility are hidden until you turn them on under Table preferences; a column choice you have already saved is kept.
+- Screener with watchlist, materials, consumables, gear and recipes views, freshness and confidence chips, and a Sources page with provider health, where each source is a closed section that shows its state. Depth near ask, spread, 7 day change and volatility are hidden until you turn them on under Table preferences; a column choice you have already saved is kept.
 - Item pages (`/market/items/:id`) open with the item's name and price, then price history, provider coverage, watch toggle and alert thresholds. Minimum asks are asks, not sales.
 - Buy timing on the item page: which weekday and hour had the lowest asks in the last eight weeks of price history. Hours without a scan stay blank.
 - Portfolio with manual trades, weighted-average cost and trading profit and loss from counted auction sales.
 - My auctions: your listings compared with fresh asks, with relist suggestions.
 - Sell or keep: advice per stack that respects saved plans, raid prep, reserves and a keep-list. Estimates show their evidence, and unknown proceeds stay separate. Each row shows the advice, the price and how old that price is; sources, fees and vendor prices are under **Evidence**. The reasons for selling or keeping a stack, and the best-use explanations on item pages, follow the app’s language.
-- **Deals**: below-vendor, below-typical and craft-spread opportunities, with watch and exclude actions. Flip candidates are not offered because no source retains per-listing depth. The deposit is not subtracted from the gap.
+- **Deals**: below-vendor, below-typical and craft-spread opportunities, with watch and exclude actions. Vendor prices for your own stacks and your buy rules are closed sections with a count. Flip candidates are not offered because no source retains per-listing depth. The deposit is not subtracted from the gap.
 - Price index (`/market/index`): fixed baskets of up to 20 weighted items using daily median asks.
 - Higher or lower (`/market/higher-or-lower`): a ten round game on prices from your own imported Auctionator, AHDB or Auctioneer scans. Guess which of two items had the higher asking price. Only items with a name and a price from the last seven days count: example data, older prices and prices dated by the file time alone are left out. It needs at least 20 such items. Your best streak stays in this browser. These are prices seen at your last scan, not advice about buying or selling.
 - What-if exit calculator on the item page, folded until you open it. It does not model depth or sale likelihood.

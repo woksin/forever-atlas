@@ -88,13 +88,13 @@
     cursor: pointer;
 }
 
-/* A flex summary loses its marker, so the open state is drawn here. */
-.sources-card__section > summary::before {
-    content: '▸' / '';
+/* A flex summary loses its marker, so the open state is drawn here, in the heading to stay on its line. */
+.sources-card__section > summary > .sources-heading::before {
+    content: '▸ ' / '';
 }
 
-.sources-card__section[open] > summary::before {
-    content: '▾' / '';
+.sources-card__section[open] > summary > .sources-heading::before {
+    content: '▾ ' / '';
 }
 
 .sources-card__body {
