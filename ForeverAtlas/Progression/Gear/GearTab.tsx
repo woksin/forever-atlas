@@ -21,6 +21,8 @@ import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
 import { formatRelative } from '../../Design/format';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { useTranslatedNote } from '../../Localization/useTranslatedNote';
+import { acquisitionNoteText, acquisitionValueKinds } from './Acquisition/acquisitionNoteText';
 import {
     CatalogNotice, DemoChip, Notes, Panel, RunError, copperOrUnknown, label, minutesRange, stateSeverity, useProgressionLabels, useRunner,
 } from '../progressionShared';
@@ -53,7 +55,8 @@ const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: (
     const { paths, common } = useTranslation(gearText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
-    const { locale, number } = useMessageFormat();
+    const { locale, number, fill } = useMessageFormat();
+    const acquisitionNote = useTranslatedNote(acquisitionNoteText, acquisitionValueKinds, { number: value => number(Number(value)) });
     return (
     <Dialog title={candidate?.name ?? ''} placement='end' width='min(460px, 100vw)' visible={!!candidate}
         buttons={null} dismissable initialFocus={DialogInitialFocus.Content} closeAriaLabel={common.close} onClose={() => onClose()}>
@@ -75,20 +78,20 @@ const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: (
                         {Number(path.kind) === 0 && (
                             <p className='gear-text'>
                                 {path.dropChance != null
-                                    ? fillTemplate(paths.chance, { percent: number(Number(path.dropChance) * 100, 1), samples: path.sampleCount ?? paths.samplesUnknown, confidence: label(labels.confidences, path.chanceConfidence, shared.unknown).toLowerCase(), attempts: path.expectedAttempts ?? '' })
+                                    ? fill(paths.chance, { percent: number(Number(path.dropChance) * 100, 1), samples: path.sampleCount ?? paths.samplesUnknown, confidence: label(labels.confidences, path.chanceConfidence, shared.unknown).toLowerCase(), attempts: path.expectedAttempts ?? '' })
                                     : paths.chanceUnknown}
-                                {path.attemptsPerWeek != null ? fillTemplate(paths.perWeek, { count: path.attemptsPerWeek }) : ''}
+                                {path.attemptsPerWeek != null ? fill(paths.perWeek, { count: path.attemptsPerWeek }) : ''}
                             </p>
                         )}
                         <p className='gear-text'>{fillTemplate(paths.cost, { time: minutesRange(path.minutesLow, path.minutesHigh, shared, locale), cost: copperOrUnknown(path.costCopper, shared.unknown, locale) })}{path.affordable === false ? paths.unaffordable : ''}</p>
                         {path.prerequisites.map(p => (
                             <div key={p.key} className='gear-row'>
                                 <Tag severity={stateSeverity(p.state, 1, 2)} value={label(labels.prerequisiteStates, p.state, shared.unknown)} />
-                                <span>{fillTemplate(paths.prerequisite, { label: p.label, detail: p.detail })}</span>
+                                <span>{fillTemplate(paths.prerequisite, { label: acquisitionNote(p.label), detail: acquisitionNote(p.detail) })}</span>
                             </div>
                         ))}
-                        {path.notes.map(note => <span key={note} className='gear-muted gear-caption'>{note}</span>)}
-                        {path.missingEvidence.map(missing => <span key={missing} className='gear-warning gear-caption'>{missing}</span>)}
+                        {path.notes.map(note => <span key={note.key} className='gear-muted gear-caption'>{acquisitionNote(note)}</span>)}
+                        {path.missingEvidence.map(missing => <span key={missing.key} className='gear-warning gear-caption'>{acquisitionNote(missing)}</span>)}
                     </div>
                 ))}
                 {candidate.ownedByAlts.length > 0 && (
@@ -96,7 +99,7 @@ const PathsDrawer = ({ candidate, onClose }: { candidate?: Candidate; onClose: (
                         <h3 className='gear-heading'>{paths.heldByOthers}</h3>
                         {candidate.ownedByAlts.map(owned => (
                             <p key={`${owned.characterId}-${owned.where}`} className='gear-text'>
-                                {fillTemplate(paths.heldBy, { name: String(owned.name), where: owned.where, transfer: label(labels.transferStates, owned.transfer, shared.unknown), note: owned.note })}
+                                {fillTemplate(paths.heldBy, { name: String(owned.name), where: owned.where, transfer: label(labels.transferStates, owned.transfer, shared.unknown), note: acquisitionNote(owned.note) })}
                             </p>
                         ))}
                     </div>

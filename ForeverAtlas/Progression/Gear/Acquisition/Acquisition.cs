@@ -1,5 +1,6 @@
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Characters.Roster.Detail;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Progression.Catalog;
 using ForeverAtlas.Progression.Quests.Attunements;
 using ForeverAtlas.Progression.Quests.Journal;
@@ -22,7 +23,7 @@ public record AcquisitionGraph(
     long? ObservedCopper,
     IEnumerable<AcquisitionPath> Paths,
     IEnumerable<AltOwnership> OwnedByAlts,
-    IEnumerable<string> MissingEvidence,
+    IEnumerable<EvidenceNote> MissingEvidence,
     CatalogProvenance? Provenance,
     CatalogVersion Catalog)
 {
@@ -73,13 +74,13 @@ public record AcquisitionPath(
     bool? Affordable,
     bool Blocked,
     IEnumerable<PathPrerequisite> Prerequisites,
-    IEnumerable<string> MissingEvidence,
-    IEnumerable<string> Notes,
+    IEnumerable<EvidenceNote> MissingEvidence,
+    IEnumerable<EvidenceNote> Notes,
     CatalogProvenance Provenance);
 
-public record PathPrerequisite(string Key, string Label, PrerequisiteState State, string Detail);
+public record PathPrerequisite(string Key, EvidenceNote Label, PrerequisiteState State, EvidenceNote Detail);
 
-public record AltOwnership(CharacterId CharacterId, CharacterName Name, string Where, TransferState Transfer, string Note);
+public record AltOwnership(CharacterId CharacterId, CharacterName Name, string Where, TransferState Transfer, EvidenceNote Note);
 
 public static class AcquisitionPlanner
 {
@@ -93,16 +94,16 @@ public static class AcquisitionPlanner
     public static IReadOnlyList<AcquisitionPath> PathsFor(CatalogItem item, CharacterFacts facts, IReadOnlyList<CharacterDetail> alts) =>
         [.. FixtureCatalog.SourcesFor(item.Key.Value).Select(source => PathFor(item, source, facts, alts))];
 
-    public static IReadOnlyList<string> MissingFor(CatalogItem? item, IReadOnlyList<AcquisitionPath> paths)
+    public static IReadOnlyList<EvidenceNote> MissingFor(CatalogItem? item, IReadOnlyList<AcquisitionPath> paths)
     {
         if (item is null)
         {
-            return ["The item is not in the active catalog, so no acquisition source is known."];
+            return [AcquisitionNotes.ItemNotInCatalog()];
         }
 
         return paths.Count == 0
-            ? ["Source unknown: the catalog has no verified acquisition source for this item."]
-            : [.. paths.SelectMany(path => path.MissingEvidence).Distinct()];
+            ? [AcquisitionNotes.SourceUnknown()]
+            : [.. paths.SelectMany(path => path.MissingEvidence).DistinctBy(note => note.Text)];
     }
 
     public static IReadOnlyList<AltOwnership> Ownership(int item, BindRule bind, CharacterDetail character, IReadOnlyList<CharacterDetail> alts) =>
@@ -111,8 +112,8 @@ public static class AcquisitionPlanner
     static AcquisitionPath PathFor(CatalogItem item, AcquisitionSource source, CharacterFacts facts, IReadOnlyList<CharacterDetail> alts)
     {
         var prerequisites = new List<PathPrerequisite>();
-        var missing = new List<string>();
-        var notes = new List<string>();
+        var missing = new List<EvidenceNote>();
+        var notes = new List<EvidenceNote>();
         int? attempts = null;
         int? perWeek = null;
         var minutesLow = source.MinutesLow;
@@ -121,7 +122,7 @@ public static class AcquisitionPlanner
 
         if (item.RequiredLevel is { } required)
         {
-            prerequisites.Add(LevelPrerequisite("level:item", $"Level {required} to equip", required, facts.Character.Level));
+            prerequisites.Add(LevelPrerequisite("level:item", AcquisitionNotes.EquipLevel(required), required, facts.Character.Level));
         }
 
         switch (source.Kind)
@@ -133,17 +134,17 @@ public static class AcquisitionPlanner
                     attempts = (int)Math.Ceiling(1m / chance);
                     minutesLow *= attempts;
                     minutesHigh *= attempts;
-                    notes.Add($"Expected attempts is 1 / chance, an average and not a promise. Based on {source.SampleCount?.ToString() ?? "an unknown number of"} samples.");
+                    notes.Add(AcquisitionNotes.ExpectedAttempts(source.SampleCount));
                 }
                 else
                 {
                     minutesLow = minutesHigh = null;
-                    missing.Add("Drop chance unknown: no measurement with a sample count exists, so no expected attempts or time is given.");
+                    missing.Add(AcquisitionNotes.DropChanceUnknown());
                 }
 
                 if (minutesLow is null && source.DropChance is not null)
                 {
-                    missing.Add("Time per attempt unknown.");
+                    missing.Add(AcquisitionNotes.AttemptTimeUnknown());
                 }
 
                 break;
@@ -158,22 +159,22 @@ public static class AcquisitionPlanner
 
             case AcquisitionKind.Recipe:
                 AddRecipe(source, facts, alts, prerequisites, notes);
-                missing.Add("Craft cost unknown: material prices come from the Workshop and Market modules, which this query does not read yet.");
+                missing.Add(AcquisitionNotes.CraftCostUnknown());
                 break;
 
             case AcquisitionKind.Auction:
                 if (item.Bind == BindRule.BindOnPickup)
                 {
-                    prerequisites.Add(new("bind", "Tradeable item", PrerequisiteState.Unmet, "The item binds on pickup and cannot be bought."));
+                    prerequisites.Add(new("bind", AcquisitionNotes.TradeableItem(), PrerequisiteState.Unmet, AcquisitionNotes.CannotBuyBindOnPickup()));
                 }
 
-                missing.Add("Auction price unknown: no market observation is read by this query yet, so no price or freshness is shown.");
+                missing.Add(AcquisitionNotes.AuctionPriceUnknown());
                 break;
 
             case AcquisitionKind.Vendor:
                 if (cost is null)
                 {
-                    missing.Add("Vendor price unknown.");
+                    missing.Add(AcquisitionNotes.VendorPriceUnknown());
                 }
 
                 break;
@@ -182,12 +183,12 @@ public static class AcquisitionPlanner
         bool? affordable = cost is { } price && facts.ObservedCopper is { } copper ? copper >= price : null;
         if (cost is not null && facts.ObservedCopper is null)
         {
-            missing.Add("Money was not observed for this character, so affordability is unknown.");
+            missing.Add(AcquisitionNotes.AffordabilityUnknown());
         }
 
         if (affordable == false)
         {
-            notes.Add("Costs more than the money observed on this character. Other paths below may still be open.");
+            notes.Add(AcquisitionNotes.Unaffordable());
         }
 
         return new(
@@ -219,7 +220,7 @@ public static class AcquisitionPlanner
         _ => Confidence.High
     };
 
-    static void AddContent(AcquisitionSource source, CharacterFacts facts, List<PathPrerequisite> prerequisites, ref int? perWeek, List<string> notes)
+    static void AddContent(AcquisitionSource source, CharacterFacts facts, List<PathPrerequisite> prerequisites, ref int? perWeek, List<EvidenceNote> notes)
     {
         var content = FixtureCatalog.ContentFor(source.Content?.Value);
         if (content is null)
@@ -229,23 +230,23 @@ public static class AcquisitionPlanner
 
         if (content.MinLevel is { } level)
         {
-            prerequisites.Add(LevelPrerequisite($"level:{content.Key.Value}", $"Level {level} for {content.Name}", level, facts.Character.Level));
+            prerequisites.Add(LevelPrerequisite($"level:{content.Key.Value}", AcquisitionNotes.ContentLevel(level, content.Name), level, facts.Character.Level));
         }
 
         if (content.Attunement is { } attunement)
         {
             var state = AttunementRules.StateOf(facts.Attunement, attunement.Value);
             var name = FixtureCatalog.Attunement(attunement.Value)?.Name ?? attunement.Value;
-            prerequisites.Add(new($"attunement:{attunement.Value}", $"Attunement: {name}", state switch
+            prerequisites.Add(new($"attunement:{attunement.Value}", AcquisitionNotes.Attunement(name), state switch
             {
                 AttunementState.Complete => PrerequisiteState.Met,
                 AttunementState.InProgress => PrerequisiteState.Unmet,
                 _ => PrerequisiteState.Unknown
             }, state switch
             {
-                AttunementState.Complete => "Observed complete.",
-                AttunementState.InProgress => "Observed in progress.",
-                _ => "Attunement was not observed for this character."
+                AttunementState.Complete => AcquisitionNotes.ObservedComplete(),
+                AttunementState.InProgress => AcquisitionNotes.ObservedInProgress(),
+                _ => AcquisitionNotes.AttunementNotObserved()
             }));
         }
 
@@ -253,19 +254,19 @@ public static class AcquisitionPlanner
         {
             case ResetRule.Weekly:
                 perWeek = 1;
-                notes.Add($"{content.Name} resets weekly, so one attempt per week.");
+                notes.Add(AcquisitionNotes.WeeklyReset(content.Name));
                 break;
             case ResetRule.Daily:
                 perWeek = 7;
-                notes.Add($"{content.Name} resets daily, so one attempt per day.");
+                notes.Add(AcquisitionNotes.DailyReset(content.Name));
                 break;
             case ResetRule.Unknown:
-                notes.Add($"The reset rule of {content.Name} is unknown, so attempts per week are not capped here.");
+                notes.Add(AcquisitionNotes.UnknownReset(content.Name));
                 break;
         }
     }
 
-    static void AddQuest(AcquisitionSource source, CharacterFacts facts, List<PathPrerequisite> prerequisites, List<string> notes)
+    static void AddQuest(AcquisitionSource source, CharacterFacts facts, List<PathPrerequisite> prerequisites, List<EvidenceNote> notes)
     {
         if (source.Quest is not { } key)
         {
@@ -275,37 +276,37 @@ public static class AcquisitionPlanner
         var quest = FixtureCatalog.Quest(key.Value);
         if (quest is null)
         {
-            prerequisites.Add(new($"quest:{key.Value}", $"Quest {key.Value}", PrerequisiteState.Unknown, "The quest is not in the active catalog."));
+            prerequisites.Add(new($"quest:{key.Value}", AcquisitionNotes.QuestId(key.Value), PrerequisiteState.Unknown, AcquisitionNotes.QuestNotInCatalog()));
             return;
         }
 
-        prerequisites.Add(LevelPrerequisite($"level:quest:{key.Value}", $"Level {quest.MinLevel} for '{quest.Name}'", quest.MinLevel, facts.Character.Level));
+        prerequisites.Add(LevelPrerequisite($"level:quest:{key.Value}", AcquisitionNotes.QuestLevel(quest.MinLevel, quest.Name), quest.MinLevel, facts.Character.Level));
         foreach (var chained in Chain(quest, []))
         {
             var evidence = QuestStates.EvidenceFor(facts.Journal, chained.Key.Value);
-            prerequisites.Add(new($"quest:{chained.Key.Value}", $"Complete '{chained.Name}' first", evidence switch
+            prerequisites.Add(new($"quest:{chained.Key.Value}", AcquisitionNotes.CompleteQuest(chained.Name), evidence switch
             {
                 QuestEvidence.ObservedComplete or QuestEvidence.ManualComplete => PrerequisiteState.Met,
                 QuestEvidence.Unknown => PrerequisiteState.Unknown,
                 _ => PrerequisiteState.Unmet
             }, evidence switch
             {
-                QuestEvidence.ObservedComplete => "Observed complete.",
-                QuestEvidence.ManualComplete => "Marked complete by you; not observed.",
-                QuestEvidence.ObservedActive => "In the quest log.",
-                QuestEvidence.ObservedNotComplete => "Observed not complete.",
-                _ => "Quest state was not observed."
+                QuestEvidence.ObservedComplete => AcquisitionNotes.ObservedComplete(),
+                QuestEvidence.ManualComplete => AcquisitionNotes.MarkedComplete(),
+                QuestEvidence.ObservedActive => AcquisitionNotes.InQuestLog(),
+                QuestEvidence.ObservedNotComplete => AcquisitionNotes.ObservedNotComplete(),
+                _ => AcquisitionNotes.QuestNotObserved()
             }));
         }
 
         if (QuestStates.CountsAsComplete(QuestStates.EvidenceFor(facts.Journal, key.Value)))
         {
-            notes.Add("This quest already counts as complete, so the reward was already offered once.");
+            notes.Add(AcquisitionNotes.QuestAlreadyComplete());
         }
 
         if (quest.Minutes is null)
         {
-            notes.Add("Quest duration unknown.");
+            notes.Add(AcquisitionNotes.QuestDurationUnknown());
         }
     }
 
@@ -335,13 +336,15 @@ public static class AcquisitionPlanner
         }
 
         var standing = ReputationEstimates.StandingOf(facts.Standing, faction.Value);
-        var name = FixtureCatalog.Faction(faction.Value)?.Name ?? $"Faction {faction.Value}";
-        prerequisites.Add(new($"reputation:{faction.Value}", $"{required} with {name}",
+        var label = FixtureCatalog.Faction(faction.Value)?.Name is { } name
+            ? AcquisitionNotes.RequiredStanding(required, name)
+            : AcquisitionNotes.RequiredStandingByFactionId(required, faction.Value);
+        prerequisites.Add(new($"reputation:{faction.Value}", label,
             standing == ReputationStanding.Unknown ? PrerequisiteState.Unknown : standing >= required ? PrerequisiteState.Met : PrerequisiteState.Unmet,
-            standing == ReputationStanding.Unknown ? "Standing was not observed for this character." : $"Observed standing: {standing}."));
+            standing == ReputationStanding.Unknown ? AcquisitionNotes.StandingNotObserved() : AcquisitionNotes.ObservedStanding(standing)));
     }
 
-    static void AddRecipe(AcquisitionSource source, CharacterFacts facts, IReadOnlyList<CharacterDetail> alts, List<PathPrerequisite> prerequisites, List<string> notes)
+    static void AddRecipe(AcquisitionSource source, CharacterFacts facts, IReadOnlyList<CharacterDetail> alts, List<PathPrerequisite> prerequisites, List<EvidenceNote> notes)
     {
         if (source.Profession is not { } profession)
         {
@@ -349,36 +352,36 @@ public static class AcquisitionPlanner
         }
 
         var required = source.RequiredSkill ?? 0;
-        var label = source.RequiredSkill is null ? $"A {profession} crafter" : $"{profession} {required}";
+        var label = source.RequiredSkill is null ? AcquisitionNotes.Crafter(profession) : AcquisitionNotes.RequiredSkill(profession, required);
         if (facts.Character.Professions is not { Completeness: not SectionCompleteness.Unknown })
         {
-            prerequisites.Add(new($"profession:{profession}", label, PrerequisiteState.Unknown, "Professions were not observed for this character."));
+            prerequisites.Add(new($"profession:{profession}", label, PrerequisiteState.Unknown, AcquisitionNotes.ProfessionsNotObserved()));
         }
         else
         {
             var skill = SkillIn(facts.Character, profession);
             prerequisites.Add(new($"profession:{profession}", label,
                 skill >= required && skill is not null ? PrerequisiteState.Met : PrerequisiteState.Unmet,
-                skill is null ? "This character does not have the profession." : $"Observed skill: {skill}."));
+                skill is { } observed ? AcquisitionNotes.ObservedSkill(observed) : AcquisitionNotes.ProfessionMissing()));
         }
 
         var crafters = alts.Where(alt => SkillIn(alt, profession) is { } skill && skill >= required).Select(alt => alt.Name.Value).ToArray();
         if (crafters.Length > 0)
         {
-            notes.Add($"Observed skill is high enough on: {string.Join(", ", crafters)}. Whether the recipe is known was not checked.");
+            notes.Add(AcquisitionNotes.EligibleCrafters(crafters));
         }
 
-        notes.Add("Knowing the recipe itself is not verified; only the profession skill is compared.");
+        notes.Add(AcquisitionNotes.RecipeNotVerified());
     }
 
     static int? SkillIn(CharacterDetail character, string profession) =>
         character.Professions?.Skills.FirstOrDefault(skill => string.Equals(skill.ProfessionKey, profession, StringComparison.OrdinalIgnoreCase))?.Skill;
 
-    static PathPrerequisite LevelPrerequisite(string key, string label, int required, int? level) => new(
+    static PathPrerequisite LevelPrerequisite(string key, EvidenceNote label, int required, int? level) => new(
         key,
         label,
         level is null ? PrerequisiteState.Unknown : level >= required ? PrerequisiteState.Met : PrerequisiteState.Unmet,
-        level is null ? "Character level was not observed." : $"Observed level: {level}.");
+        level is { } observed ? AcquisitionNotes.ObservedLevel(observed) : AcquisitionNotes.LevelNotObserved());
 
     static IEnumerable<string> Holdings(CharacterDetail alt, int item)
     {
@@ -402,13 +405,13 @@ public static class AcquisitionPlanner
     {
         var (transfer, note) = bind switch
         {
-            BindRule.BindOnPickup => (TransferState.NotTransferable, "Binds on pickup; it stays with that character."),
-            BindRule.BindOnEquip when where == "Equipped" => (TransferState.NotTransferable, "Binds on equip and is equipped there."),
-            BindRule.Unknown => (TransferState.Unknown, "Bind rule unknown for this item."),
-            _ when alt.Faction is null || character.Faction is null => (TransferState.Unknown, "Faction was not observed on both characters, so mail eligibility is unknown."),
-            _ when alt.Faction != character.Faction => (TransferState.NotTransferable, "Different factions; no cross-faction transfer is assumed."),
-            _ when alt.Region != character.Region || alt.Ruleset != character.Ruleset => (TransferState.NotTransferable, "Different region or ruleset."),
-            _ => (TransferState.PossiblyTransferable, "Same faction and ruleset. Whether this copy is already soulbound was not observed, and no shared bank is assumed.")
+            BindRule.BindOnPickup => (TransferState.NotTransferable, AcquisitionNotes.BindsOnPickup()),
+            BindRule.BindOnEquip when where == "Equipped" => (TransferState.NotTransferable, AcquisitionNotes.BoundOnEquip()),
+            BindRule.Unknown => (TransferState.Unknown, AcquisitionNotes.BindUnknown()),
+            _ when alt.Faction is null || character.Faction is null => (TransferState.Unknown, AcquisitionNotes.FactionsNotObserved()),
+            _ when alt.Faction != character.Faction => (TransferState.NotTransferable, AcquisitionNotes.DifferentFactions()),
+            _ when alt.Region != character.Region || alt.Ruleset != character.Ruleset => (TransferState.NotTransferable, AcquisitionNotes.DifferentRegionOrRuleset()),
+            _ => (TransferState.PossiblyTransferable, AcquisitionNotes.PossiblyTransferable())
         };
         return new(alt.Id, alt.Name, where, transfer, note);
     }

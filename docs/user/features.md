@@ -30,7 +30,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ![Progression](../screenshots/progression.png)
 
-**Progression** (`/progression`) has two sections: **All characters** compares the whole roster, and **This character** follows the character you pick. It has gear stat weights, upgrade goals, an observed-upgrade advisor and a gear history that shows what changed between complete equipment readings, Pawn tag exchange, quests and attunements, reputation goals, a leveling route with a time-played and pace panel, and training needs. With Norsk bokmål selected, the gear page also explains the upgrade comparison in Norwegian; class names and how to get an item are still in English.
+**Progression** (`/progression`) has two sections: **All characters** compares the whole roster, and **This character** follows the character you pick. It has gear stat weights, upgrade goals, an observed-upgrade advisor and a gear history that shows what changed between complete equipment readings, Pawn tag exchange, quests and attunements, reputation goals, a leveling route with a time-played and pace panel, and training needs. The gear page explains upgrade comparisons, how to get an item, and what evidence is missing in English or Norwegian Bokmål. Names from the game catalog stay as recorded.
 
 - **Level splits** (Progression, leveling, **Splits**): time per level for a character, compared with your best from retained observations, with a sum of best and possible saving. Italic times are estimates. Levels before you installed the addon are unknown.
 - **Race a friend**: use **Export my splits** to preview and save a file for one character under a nickname you choose. Import up to three friends to compare times without changing your bests. Imported splits stay in this browser and can be removed from the table.
@@ -51,7 +51,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 - Buy timing on the item page: which weekday and hour had the lowest asks in the last eight weeks of price history. Hours without a scan stay blank.
 - Portfolio with manual trades, weighted-average cost and trading profit and loss from counted auction sales.
 - My auctions: your listings compared with fresh asks, with relist suggestions.
-- Sell or keep: advice per stack that respects saved plans, raid prep, reserves and a keep-list. Estimates show their evidence, and unknown proceeds stay separate.
+- Sell or keep: advice per stack that respects saved plans, raid prep, reserves and a keep-list. Estimates show their evidence, and unknown proceeds stay separate. The reasons for selling or keeping a stack, and the best-use explanations on item pages, follow the app’s language.
 - **Deals**: below-vendor, below-typical and craft-spread opportunities, with watch and exclude actions. Flip candidates are not offered because no source retains per-listing depth. The deposit is not subtracted from the gap.
 - Price index (`/market/index`): fixed baskets of up to 20 weighted items using daily median asks.
 - Higher or lower (`/market/higher-or-lower`): a ten round game on prices from your own imported Auctionator, AHDB or Auctioneer scans. Guess which of two items had the higher asking price. Only items with a name and a price from the last seven days count: example data, older prices and prices dated by the file time alone are left out. It needs at least 20 such items. Your best streak stays in this browser. These are prices seen at your last scan, not advice about buying or selling.

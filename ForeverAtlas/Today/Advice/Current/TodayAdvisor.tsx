@@ -23,6 +23,7 @@ import { Activity, Advice, Hidden } from './adviceTypes';
 import { TodayAdvisorViewModel } from './TodayAdvisorViewModel';
 import { ActivityTable, EvidenceDrawer, HeadlineEmpty, HeroAction, RowEntityCards, SessionPlanPanel } from './ActivityViews';
 import { useActivityText } from './useActivityText';
+import { useAdviceNote } from '../useAdviceNote';
 import { calmText } from '../../Calm/calmText';
 import { selectCalmToday, type CalmSelection } from '../../Calm/calmToday';
 import { useCalmPreference } from '../../Calm/calmTodayPreferences';
@@ -120,13 +121,15 @@ const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hid
     const format = useMessageFormat();
     const mail = useMailCollectionText();
     const cap = useInstanceCapText();
+    const note = useAdviceNote();
     return hidden.length === 0 ? null : (
         <Panel title={format.fill(text.title, { count: hidden.length })}>
             {hidden.map(entry => {
                 const canRestore = entry.reason === 'dismissed' || entry.reason === 'snoozed' || entry.reason === 'completed';
+                const title = note(entry.title);
                 return (
                     <div key={entry.key} className='today-advisor__hidden-row'>
-                        <span>{entry.key.startsWith('agenda:instance-cap:') ? cap.title() : entry.mailRecipientName ? mail.title(entry.mailRecipientName) : entry.title}<RowEntityCards itemId={entry.itemId} characterId={entry.characterId} characterName={entry.mailRecipientName} title={entry.title} /></span>
+                        <span>{entry.key.startsWith('agenda:instance-cap:') ? cap.title() : entry.mailRecipientName ? mail.title(entry.mailRecipientName) : title}<RowEntityCards itemId={entry.itemId} characterId={entry.characterId} characterName={entry.mailRecipientName} title={title} /></span>
                         <Tag severity='secondary' value={entry.until ? format.fill(text.until, { reason: labelOf(hiddenReason, entry.reason), time: format.dateTime(entry.until) }) : labelOf(hiddenReason, entry.reason)} />
                         {canRestore && <RestoreButton workspaceId={workspaceId} activityKey={entry.key} onChanged={onChanged} />}
                     </div>

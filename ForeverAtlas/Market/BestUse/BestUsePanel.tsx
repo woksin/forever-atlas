@@ -11,7 +11,7 @@ import { useAccountRevision } from '../../Inventory/Holdings/useAccountRevision'
 import { useRecipeRevision } from '../../Professions/Recipes/Observing/useRecipeRevision';
 import { useMarketFormat } from '../useMarketFormat';
 import { FixtureChip } from '../MarketChips';
-import { formatNoteValues, ServerNote, translateNote } from '../../Localization/translateNote';
+import { useTranslatedNote } from '../../Localization/useTranslatedNote';
 import { UsesOfHeldItem } from './BestUse';
 import type { ItemUse } from './ItemUse';
 import { bestUseNoteText, bestUseValueKinds } from './bestUseNoteText';
@@ -27,15 +27,13 @@ const kindLabel = (use: ItemUse, kinds: Record<string, string>) => `${kinds[use.
 export const BestUsePanel = ({ workspaceId, marketKey, itemId }: { workspaceId: Guid; marketKey: string; itemId: number }) => {
     const text = useTranslation(bestUseText);
     const { price, dateTime, format } = useMarketFormat();
-    const noteCatalog = useTranslation(bestUseNoteText);
-    const formats = {
+    const note = useTranslatedNote(bestUseNoteText, bestUseValueKinds, {
         copper: (value: string) => price(Number(value)),
         time: (value: string) => dateTime(value),
         // An item without a name is sent as its number alone.
         item: (value: string) => /^\d+$/.test(value) ? format.fill(text.itemNumber, { id: value }) : value,
         priceBasis: (value: string) => value || text.observedPrice,
-    };
-    const note = (value: ServerNote) => translateNote(formatNoteValues(value, bestUseValueKinds, formats), noteCatalog);
+    });
     const basisLine = (use: ItemUse) => use.basis.map(note).join('; ');
     const { revision } = useAccountRevision(workspaceId);
     const recipes = useRecipeRevision(workspaceId);
