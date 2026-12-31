@@ -32,6 +32,7 @@ for (const [condition, kind, value] of [
     ['an amount is not a whole number', 'copper', 'unknown'],
     ['a time cannot be read', 'time', 'unknown'],
     ['the page has no wording for a value', 'activity', 'gone'],
+    ['the page has no formatter for a value', 'unregistered', 'raw-key'],
 ]) {
     test(`shows the server's English text when ${condition}`, () => {
         assert.equal(translateNote(formatNoteValues(note('a.level', ['32', value]), { 'a.level': [undefined, kind] }, formats), catalog), 'English sentence');

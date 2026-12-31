@@ -39,8 +39,8 @@ const readable: Readonly<Record<string, (value: string) => boolean>> = {
 export const formatNoteValues = (note: ServerNote, kinds: ValueKinds, formats: ValueFormats): ServerNote => {
     const values = note.values.map((value, position) => {
         const kind = kinds[note.key]?.[position];
-        if (!kind || !formats[kind]) return value;
-        return readable[kind]?.(value) === false ? undefined : formats[kind](value);
+        if (!kind) return value;
+        return readable[kind]?.(value) === false ? undefined : formats[kind]?.(value);
     });
     return values.every(value => value !== undefined) ? { ...note, values } : { ...note, key: '' };
 };

@@ -16,6 +16,7 @@ using ForeverAtlas.Inventory.Availability.Listing;
 using ForeverAtlas.Inventory.Holdings;
 using ForeverAtlas.Inventory.Reservations.Listing;
 using ForeverAtlas.Inventory.Storage.Capacity;
+using ForeverAtlas.Localization;
 using ForeverAtlas.Market;
 using ForeverAtlas.Market.Auctions.Monitoring;
 using ForeverAtlas.Market.Sources.Health;
@@ -117,6 +118,8 @@ public record LoginRouteReason(string Key, LoginReasonKind Kind, string Link, Da
     bool Verify, bool Stale, bool SomeUndated, bool UsesFixture, string? Label, bool HasPlayerText, int? FreeSlots, int? TotalSlots,
     string? Eligibility, bool IsMailCollection)
 {
+    /// <summary>The title of a suggestion with its key and values, so the page can show it in the chosen language. <see cref="Label"/> stays English.</summary>
+    public EvidenceNote? Title { get; init; }
     public InstanceCapEstimate? InstanceCap { get; init; }
     public MailboxGold? MailGold { get; init; }
 }
