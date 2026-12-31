@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { ChartAlternative } from '../../../Design/ChartAlternative';
 import { QueryState } from '../../../Design/QueryState';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { SaleTimingInWorkspace, type SaleTiming } from './SaleTiming';
 import { saleTimingText } from './saleTimingText';
@@ -16,6 +17,8 @@ const hours = Array.from({ length: 24 }, (_, hour) => hour);
 const hourLabel = (hour: number) => String(hour).padStart(2, '0');
 const range = (first: string, last: string) => first === last ? first : `${first}–${last}`;
 
+const hasMail = (timing: SaleTiming) => timing.buckets.some(bucket => bucket.sales > 0 || bucket.expiries > 0);
+
 const SaleTimingChart = ({ timing }: { timing: SaleTiming }) => {
     const text = useTranslation(saleTimingText);
     const format = useMessageFormat();
@@ -23,7 +26,7 @@ const SaleTimingChart = ({ timing }: { timing: SaleTiming }) => {
     const count = new Intl.NumberFormat(format.locale);
     const dayLabel = (day: number) => weekday.format(Date.UTC(2026, 0, 5 + day));
     const { buckets, cluster } = timing;
-    if (!buckets.some(bucket => bucket.sales > 0 || bucket.expiries > 0)) return <p className='sell-caption'>{format.fill(text.noMail, { days: timing.windowDays })}</p>;
+    if (!hasMail(timing)) return <p className='sell-caption'>{format.fill(text.noMail, { days: timing.windowDays })}</p>;
     const summary = !timing.enoughSales ? text.notEnoughSales : cluster ? format.fill(text.cluster, {
         days: range(dayLabel(cluster.firstDay), dayLabel(cluster.lastDay)),
         hours: range(hourLabel(cluster.firstHour), hourLabel(cluster.lastHour)),
@@ -58,11 +61,13 @@ export const SaleTimingPanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const titleId = useId();
     const [timeZoneId] = useState(() => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC');
     const [result] = SaleTimingInWorkspace.use({ workspaceId, timeZoneId });
-    return <section className='sell-section' aria-labelledby={titleId}>
-        <h3 className='sell-title' id={titleId}>{text.title}</h3>
+    const [choice, onChoose] = useState<boolean>();
+    const failed = !result.isAuthorized || (!result.isSuccess && !result.isPerforming);
+    return <section className='sell-section' aria-labelledby={titleId}><FoldedSection title={text.title} titleId={titleId} level='h3'
+        choice={choice} onChoose={onChoose} hasData={!!result.data?.buckets && hasMail(result.data)} sign={failed ? 'problem' : undefined}>
         <p className='sell-caption'>{text.note}</p>
         <QueryState {...result} hasData={result.hasData}>
             {result.data?.buckets && <SaleTimingChart timing={result.data} />}
         </QueryState>
-    </section>;
+    </FoldedSection></section>;
 };

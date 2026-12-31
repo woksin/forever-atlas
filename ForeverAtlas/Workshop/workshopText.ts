@@ -82,6 +82,9 @@ export const workshopText = defineTranslations('en', {
         } as Record<string, string>,
         vendorFloor: 'Vendor floor',
         onlyKnown: 'Only known value; not a ranking',
+        showEvidence: 'Show evidence',
+        showAll: 'Show all {count} items',
+        showFewer: 'Show the first {count}',
     },
     view: {
         estimates: 'All costs and margins are estimates',
@@ -362,6 +365,9 @@ export const workshopText = defineTranslations('en', {
             } as Record<string, string>,
             vendorFloor: 'Forhandlergulv',
             onlyKnown: 'Eneste kjente verdi; ikke en rangering',
+            showEvidence: 'Vis belegg',
+            showAll: 'Vis alle {count} gjenstander',
+            showFewer: 'Vis de første {count}',
         },
         view: {
             estimates: 'Alle kostnader og marginer er anslag',

@@ -46,6 +46,7 @@ import { DropAttemptsPage } from './Farming/DropAttempts/Tracking/DropAttemptsPa
 import { GuidePage } from './Guide/GuidePage';
 import { GoalTreePage } from './Goals/Tree/GoalTreePage';
 import { AgendaPage } from './Agenda/AgendaPage';
+import { BeReadyPage } from './Agenda/BeReady/BeReadyPage';
 import { LockoutsPage } from './Agenda/Lockouts/LockoutsPage';
 import { EventsPage } from './Agenda/Events/EventsPage';
 import { DungeonPartyPage, dungeonPartyPath } from './Agenda/DungeonParty/Planning/DungeonPartyPage';
@@ -131,6 +132,7 @@ function App() {
                         <Route path='/agenda/lockouts' element={<LockoutsPage />} />
                         <Route path='/agenda/events' element={<EventsPage />} />
                         <Route path='/agenda/repeatables' element={<RepeatablesPage />} />
+                        <Route path='/agenda/be-ready' element={<BeReadyPage />} />
                         <Route path='/recap' element={<RecapPage />} />
                         <Route path='/progression' element={<ProgressionPage />} />
                         {/* A sidebar row and its nested pages share a section bar. */}

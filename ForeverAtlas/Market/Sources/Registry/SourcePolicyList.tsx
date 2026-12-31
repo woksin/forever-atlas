@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { ReactNode } from 'react';
+import { useState, ReactNode } from 'react';
 import { Surface } from '@cratis/components/Common';
 import { Tag } from '@cratis/components/Display';
 import { MarketSource, RegisteredSources } from './Registry';
@@ -9,6 +9,10 @@ import { QueryState } from '../../../Design/QueryState';
 import { FixtureChip } from '../../MarketChips';
 import { useSourcesLabels } from '../useSourcesLabels';
 import { useStateIcon } from '../../../Design/StateIcon';
+import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
+import type { SectionSign } from '../../../Design/fold';
+import { SectionSignTag } from '../../../Design/SectionSignTag';
+import { SourceAttentionContext } from './sourceAttention';
 import '../SourcesViews.css';
 
 export interface SourcePolicyListProps {
@@ -38,9 +42,11 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
     const capabilityNames: Record<string, string> = registry.capabilityNames;
     const capabilityStates: Record<string, string> = registry.capabilityStates;
     const terms = termsKeys[source.termsStatus] ? registry.terms[termsKeys[source.termsStatus]] : source.termsStatus;
+    const [sign, setSign] = useState<SectionSign>();
     return (
     <Surface className='sources-card'>
-        <div className='sources-row'>
+    <details id={`source-${source.id}`} className='sources-card__section'>
+        <summary className='sources-row sources-card__summary'>
             <h3 className='sources-heading'>{source.name}</h3>
             {source.isFixture && <FixtureChip />}
             <Tag rounded severity='secondary' value={factTypes[source.factType] ?? source.factType} />
@@ -48,7 +54,9 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
             {!source.hasAdapter && <Tag rounded severity='secondary' value={registry.noAdapter} />}
             <Tag rounded severity={['unreviewed', 'unverified'].includes(source.termsStatus) ? 'warn' : 'secondary'}
                 value={source.termsReviewedOn ? format.fill(registry.termsWithDate, { terms, date: source.termsReviewedOn }) : terms} />
-        </div>
+            <SectionSignTag sign={sign} />
+        </summary>
+        <div className='sources-card__body'>
         <p className='sources-text sources-muted'>{source.limitations}</p>
         <details>
             <summary className='sources-card__summary'>{registry.details}</summary>
@@ -77,7 +85,9 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
                 })}
             </ul>
         </details>
-        {action}
+        <SourceAttentionContext.Provider value={setSign}>{action}</SourceAttentionContext.Provider>
+        </div>
+    </details>
     </Surface>
     );
 };
@@ -86,6 +96,8 @@ const SourceCard = ({ source, action }: { source: MarketSource; action?: ReactNo
 export const SourcePolicyList = ({ renderAction }: SourcePolicyListProps) => {
     const { text } = useSourcesLabels();
     const [result] = RegisteredSources.use();
+    // A link to #source-<id> opens that source.
+    useScrollToAnchor();
     return (
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={text.registry.empty}>
             <div className='sources-cards'>

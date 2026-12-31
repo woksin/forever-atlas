@@ -16,6 +16,7 @@ export const searchWords: Readonly<Record<string, readonly string[]>> = {
     '/groups/keep-or-pass': ['give away loot', 'step aside', 'gi bort loot', 'gi avkall'],
     '/groups/loot-rehearsal': ['simulate loot', 'compare loot rules', 'simuler loot', 'sammenlign regler'],
     '/agenda/events': ['run roster', 'sign up', 'signup', 'påmelding'],
+    '/agenda/be-ready': ['when to log in', 'countdown', 'raid start', 'når logge inn', 'nedtelling'],
     '/inventory:restock': ['refill', 'buy again', 'fyll på'],
     '/inventory:routing': ['send to alt', 'send til alt'],
     '/market:sell': ['what to sell', 'hva kan jeg selge'],

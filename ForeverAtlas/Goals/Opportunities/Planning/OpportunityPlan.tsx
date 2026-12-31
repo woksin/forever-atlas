@@ -8,6 +8,7 @@ import { useCollectionKindLabels } from '../../../Collections/Goals/collectionKi
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { goalsText } from '../../goalsText';
+import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 
 import { OpportunitiesInWorkspace } from './Planning';
 import '../../Goals.css';
@@ -18,11 +19,10 @@ export const OpportunityPlan = ({ workspaceId }: { workspaceId: Guid }) => {
     const collectionKindLabels = useCollectionKindLabels();
     const [budgetMinutes, setBudget] = useState(90);
     const [result] = OpportunitiesInWorkspace.use({ workspaceId, budgetMinutes });
-    return <section aria-labelledby='session-plan'>
+    return <section aria-labelledby='session-plan' className='goals-column'>
         <h2 id='session-plan' className='goals-h2'>{text.title}</h2>
-        <label>{text.budget} <select value={budgetMinutes} onChange={event => setBudget(Number(event.target.value))}>
-            {[15, 30, 60, 90, 120, 240, 480].map(minutes => <option key={minutes} value={minutes}>{format.fill(text.minutes, { minutes })}</option>)}
-        </select></label>
+        <LabeledDropdown label={text.budget} width='12rem' className='goals-start' value={budgetMinutes} onChange={setBudget}
+            options={[15, 30, 60, 90, 120, 240, 480].map(minutes => ({ value: minutes, label: format.fill(text.minutes, { minutes }) }))} />
         <p className='goals-body2'>{text.intro}</p>
         <QueryState {...result} hasData={result.hasData} isEmpty={!result.data.length} emptyMessage={text.empty}>
             <ol>{result.data.map(block => <li key={`${block.claims[0].kind}:${block.claims[0].collectibleId}`}>

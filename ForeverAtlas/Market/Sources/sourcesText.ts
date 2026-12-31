@@ -146,6 +146,8 @@ export const sourcesText = defineTranslations('en', {
         saveCustom: 'Save custom order',
         restoreDefault: 'Restore default',
         accepted: 'Preference change accepted.',
+        customOrder: 'Custom order',
+        defaultOrder: 'Default order',
     },
     savedImport: {
         notAuthorized: 'You are not authorized to import market prices.',
@@ -358,6 +360,8 @@ export const sourcesText = defineTranslations('en', {
             saveCustom: 'Lagre egendefinert rekkefølge',
             restoreDefault: 'Gjenopprett standard',
             accepted: 'Endringen i innstillingen er godtatt.',
+            customOrder: 'Egen rekkefølge',
+            defaultOrder: 'Standardrekkefølge',
         },
         savedImport: {
             notAuthorized: 'Du har ikke tillatelse til å importere markedspriser.',

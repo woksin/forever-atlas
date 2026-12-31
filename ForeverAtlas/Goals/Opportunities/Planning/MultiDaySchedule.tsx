@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import type { FormEvent } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { Button, NumberInput } from '@cratis/components/Common';
@@ -13,6 +13,8 @@ import { goalsText } from '../../goalsText';
 
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { QueryState } from '../../../Design/QueryState';
+import { FoldedSection } from '../../../Design/FoldedSection';
+import { isUnsavedDraft } from '../../../Design/fold';
 import '../../Goals.css';
 import { MultiDayPlanInWorkspace, type MultiDayPlanInWorkspaceParameters, type PlannedDay } from './MultiDayPlanning';
 
@@ -36,11 +38,17 @@ const ScheduledDay = ({ day }: { day: PlannedDay }) => {
 </li>;
 };
 
-const ScheduleResult = ({ request }: { request: MultiDayPlanInWorkspaceParameters }) => {
+const ScheduleResult = ({ request, onProblem }: { request: MultiDayPlanInWorkspaceParameters; onProblem: (problem: boolean) => void }) => {
     const { schedule: text } = useTranslation(goalsText);
     const format = useMessageFormat();
     const [result] = MultiDayPlanInWorkspace.use(request);
     const plan = result.isReady && result.hasData ? result.data : undefined;
+    const problem = !!plan?.inputError || !result.isAuthorized || (!result.isSuccess && !result.isPerforming);
+    // Reported upwards so the closed section can show it.
+    useEffect(() => {
+        onProblem(problem);
+        return () => onProblem(false);
+    }, [problem, onProblem]);
     return <QueryState {...result} hasData={result.hasData} isEmpty={!plan?.days?.length && !plan?.inputError} emptyMessage={text.empty}>
         {plan?.inputError ? <div role='alert'><Message severity='warn' text={plan.inputError} live={false} /></div> : plan?.days && <>
             <p className='goals-body2' role='status'>{format.fill(text.summary, { zone: request.timeZoneId ?? '', count: plan.unscheduledClaims })}</p>
@@ -60,13 +68,19 @@ const DayBudget = ({ label, value, onChange }: { label: string; value: number | 
     </div>;
 };
 
+const initialDraft = { startDate: '', timeZoneId: 'UTC', budgets: dayNumbers.map((): number | null => 0) };
+
 export const MultiDaySchedule = ({ workspaceId }: { workspaceId: Guid }) => {
     const { schedule: text } = useTranslation(goalsText);
     const format = useMessageFormat();
     const startDateId = useId();
     const [request, setRequest] = useState<MultiDayPlanInWorkspaceParameters>();
-    const [startDate, setStartDate] = useState('');
-    const [budgets, setBudgets] = useState<(number | null)[]>(() => dayNumbers.map(() => 0));
+    const [startDate, setStartDate] = useState(initialDraft.startDate);
+    const [timeZoneId, setTimeZoneId] = useState(initialDraft.timeZoneId);
+    const [budgets, setBudgets] = useState(initialDraft.budgets);
+    const [choice, onChoose] = useState<boolean>();
+    const [problem, setProblem] = useState(false);
+    const sign = problem ? 'problem' : !request && isUnsavedDraft({ startDate, timeZoneId, budgets }, [initialDraft]) ? 'unsaved' : undefined;
     const ready = budgets.every(isDayBudget);
     const submit = (event: FormEvent<HTMLFormElement>) => {
         event.preventDefault();
@@ -81,21 +95,22 @@ export const MultiDaySchedule = ({ workspaceId }: { workspaceId: Guid }) => {
     };
 
     return <section aria-labelledby='multi-day-plan'>
-        <h2 id='multi-day-plan' className='goals-h2'>{text.title}</h2>
-        <p className='goals-body2'>{text.intro}</p>
-        <p className='goals-body2'>{text.rules}</p>
-        <form className='goals-schedule-form' onSubmit={submit} onChange={() => setRequest(undefined)}>
-            <div className='goals-schedule-field'>
-                <label htmlFor={startDateId}>{text.startDate}<span aria-hidden='true'> *</span></label>
-                <input id={startDateId} type='date' required value={startDate} onChange={event => { setStartDate(event.target.value); setRequest(undefined); }} />
-            </div>
-            <LabeledTextInput name='timeZoneId' label={text.timeZone} required defaultValue='UTC' help={text.timeZoneHelp} />
-            <div className='goals-schedule-days'>
-                {dayNumbers.map((day, index) => <DayBudget key={day} label={format.fill(text.dayMinutes, { day })} value={budgets[index]}
-                    onChange={next => { setBudgets(current => current.map((budget, at) => at === index ? next : budget)); setRequest(undefined); }} />)}
-            </div>
-            <Button type='submit' variant='outline' disabled={!ready}>{text.planWeek}</Button>
-        </form>
-        {request && <ScheduleResult request={request} />}
+        <FoldedSection title={text.title} titleId='multi-day-plan' level='h2' choice={choice} onChoose={onChoose} sign={sign}>
+            <p className='goals-body2'>{text.intro}</p>
+            <p className='goals-body2'>{text.rules}</p>
+            <form className='goals-schedule-form' onSubmit={submit} onChange={() => setRequest(undefined)}>
+                <div className='goals-schedule-field'>
+                    <label htmlFor={startDateId}>{text.startDate}<span aria-hidden='true'> *</span></label>
+                    <input id={startDateId} type='date' required value={startDate} onChange={event => { setStartDate(event.target.value); setRequest(undefined); }} />
+                </div>
+                <LabeledTextInput name='timeZoneId' label={text.timeZone} required value={timeZoneId} onChange={setTimeZoneId} help={text.timeZoneHelp} />
+                <div className='goals-schedule-days'>
+                    {dayNumbers.map((day, index) => <DayBudget key={day} label={format.fill(text.dayMinutes, { day })} value={budgets[index]}
+                        onChange={next => { setBudgets(current => current.map((budget, at) => at === index ? next : budget)); setRequest(undefined); }} />)}
+                </div>
+                <Button type='submit' variant='outline' disabled={!ready}>{text.planWeek}</Button>
+            </form>
+            {request && <ScheduleResult request={request} onProblem={setProblem} />}
+        </FoldedSection>
     </section>;
 };

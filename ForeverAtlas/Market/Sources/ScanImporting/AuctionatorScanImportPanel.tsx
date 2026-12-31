@@ -11,6 +11,7 @@ import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { AuctionatorMarketPreview, PreviewAuctionatorScan } from '../ScanPreviewing/ScanPreviewing';
 import { ImportAuctionatorScan } from './ScanImporting';
 import { AuctionatorScanImportPanelViewModel } from './AuctionatorScanImportPanelViewModel';
+import { useSourceAttention } from '../Registry/sourceAttention';
 import { useSourcesLabels } from '../useSourcesLabels';
 import { formatRange } from '../../../Design/evidence';
 import { useTranslation } from '@cratis/arc.react';
@@ -34,6 +35,7 @@ export const AuctionatorScanImportPanel = withViewModel<AuctionatorScanImportPan
     const [previewCommand] = PreviewAuctionatorScan.use();
     const [importCommand] = ImportAuctionatorScan.use();
     const { file, preview, busy, message, mapped, halfMapped } = viewModel;
+    useSourceAttention(message && message.severity !== 'success' ? 'problem' : file ? 'unsaved' : undefined);
 
     if (!workspaceId) return <p className='sources-text sources-muted'>{sources.selectWorkspaceToImport}</p>;
 

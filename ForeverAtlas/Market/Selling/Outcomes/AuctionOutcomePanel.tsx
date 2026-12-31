@@ -1,11 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId } from 'react';
+import { useId, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import type { QueryResultWithState } from '@cratis/arc/queries';
 import { QueryState } from '../../../Design/QueryState';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { useSellLabels } from '../useSellLabels';
 import { AuctionOutcomesInWorkspace, type AuctionOutcomeHistory, type ObservedItemOutcomes } from './Outcomes';
 import '../Selling.css';
@@ -54,16 +55,16 @@ const OutcomeTable = ({ rows, minimum, titleId }: { rows: ObservedItemOutcomes[]
 const matchesItem = (term: string) => (row: ObservedItemOutcomes) =>
     !term || row.itemName?.toLowerCase().includes(term) || (row.itemId != null && String(row.itemId).includes(term));
 
-export const AuctionOutcomePanel = ({ result, isDemo, term = '' }: {
-    result: QueryResultWithState<AuctionOutcomeHistory>; isDemo: boolean; term?: string;
+export const AuctionOutcomePanel = ({ result, isDemo, term = '', folded = false }: {
+    result: QueryResultWithState<AuctionOutcomeHistory>; isDemo: boolean; term?: string; folded?: boolean;
 }) => {
+    const [choice, onChoose] = useState<boolean>();
     const { text: { outcomes: text }, format } = useSellLabels();
     const titleId = useId();
     const data = result.data;
     const rows = (data?.rows ?? []).filter(matchesItem(term));
 
-    return <section aria-labelledby={titleId} className='sell-section'>
-        <h2 id={titleId} className='sell-title'>{text.title}</h2>
+    const content = <>
         {isDemo ? <p role='status' className='sell-secondary'>{text.demo}</p> : <>
             <p className='sell-secondary'>{text.source}</p>
             <QueryState {...result} hasData={result.hasData}>
@@ -75,6 +76,13 @@ export const AuctionOutcomePanel = ({ result, isDemo, term = '' }: {
                     : <OutcomeTable rows={rows} minimum={data.minimumOutcomes} titleId={titleId} />}
             </QueryState>
         </>}
+    </>;
+    // The demo never runs the query, so it has nothing to report as failed.
+    const failed = !isDemo && (!result.isAuthorized || (!result.isSuccess && !result.isPerforming));
+    return <section aria-labelledby={titleId} className='sell-section'>
+        {folded ? <FoldedSection title={text.title} titleId={titleId} level='h2' choice={choice} onChoose={onChoose}
+            hasData={!isDemo && !!data?.rows?.length} sign={failed ? 'problem' : undefined}>{content}</FoldedSection>
+            : <><h2 id={titleId} className='sell-title'>{text.title}</h2>{content}</>}
     </section>;
 };
 

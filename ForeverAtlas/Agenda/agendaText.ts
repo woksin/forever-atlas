@@ -11,6 +11,7 @@ export const agendaText = defineTranslations('en', {
         lockouts: 'Lockouts and resets',
         events: 'Events and groups',
         repeatables: 'Repeatable quests',
+        beReady: 'Be ready on time',
     },
     page: {
         title: 'Agenda',
@@ -414,6 +415,7 @@ export const agendaText = defineTranslations('en', {
             lockouts: 'Lockouts og resets',
             events: 'Arrangementer og grupper',
             repeatables: 'Gjentakende oppdrag',
+            beReady: 'Vær klar i tide',
         },
         page: {
             title: 'Agenda',

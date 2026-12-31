@@ -5,6 +5,7 @@ import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { AllTheThingsImportPanel } from '../../../Accounts/Import/AllTheThings/Importing/AllTheThingsImportPanel';
 import { QueryState } from '../../../Design/QueryState';
+import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
 import { collectionsText } from '../../collectionsText';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { AttCollectionsInWorkspace, type AttCollectionObservation } from './AllTheThings';
@@ -44,6 +45,7 @@ const Observations = ({ workspaceId }: { workspaceId: Guid }) => {
 
 export const AllTheThingsCollections = ({ workspaceId }: { workspaceId: Guid }) => {
     const { allTheThings } = useTranslation(collectionsText);
+    useScrollToAnchor('allthethings');
     return <section className='all-the-things-collections' id='allthethings' aria-labelledby='all-the-things-collections-title'>
         <h2 id='all-the-things-collections-title'>{allTheThings.title}</h2>
         <p>{allTheThings.notice}</p>

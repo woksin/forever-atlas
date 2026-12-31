@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Column, DataTableCore } from '@cratis/components/DataTables';
 import type { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { useMarketFormat } from '../../useMarketFormat';
 import { SaleMailTimingInWorkspace, type SaleMailTimingBucket } from './SaleMailTiming';
 import { saleMailTimingText } from './saleMailTimingText';
@@ -23,8 +24,12 @@ export const SaleMailTimingPanel = ({ workspaceId }: { workspaceId: Guid }) => {
         { title: text.hour, rows: data.hours, label: (slot: number) => hours.format(Date.UTC(2023, 0, 1, slot)) },
     ] : [];
 
-    return <section className='sell-section' aria-labelledby='sale-mail-timing-title'>
-        <h3 className='sell-title' id='sale-mail-timing-title'>{text.title}</h3>
+    // Counts are withheld from small buckets, so a table with none of them has nothing to show yet.
+    const hasData = dimensions.some(dimension => dimension.rows.some(row => row.count != null));
+    const [choice, onChoose] = useState<boolean>();
+    const failed = !result.isAuthorized || (!result.isSuccess && !result.isPerforming);
+    return <section className='sell-section' aria-labelledby='sale-mail-timing-title'><FoldedSection title={text.title} titleId='sale-mail-timing-title' level='h3'
+        choice={choice} onChoose={onChoose} hasData={hasData} sign={failed ? 'problem' : undefined}>
         <p className='sell-caption'>{text.note}</p>
         <QueryState {...result} hasData={result.hasData} isEmpty={!dimensions.length} emptyMessage={text.empty}>
             <p className='sell-caption'>{data && format.fill(text.buckets, { zone: data.timeZoneId, minimum: data.minimumSampleCount })}</p>
@@ -35,5 +40,5 @@ export const SaleMailTimingPanel = ({ workspaceId }: { workspaceId: Guid }) => {
                 <Column<SaleMailTimingBucket> header={text.netCopper} body={row => row.netCopper == null ? '—' : BigInt(row.netCopper).toLocaleString(format.locale)} />
             </DataTableCore>)}
         </QueryState>
-    </section>;
+    </FoldedSection></section>;
 };

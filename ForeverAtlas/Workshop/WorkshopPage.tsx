@@ -9,7 +9,7 @@ import { useId, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Surface, TextInput } from '@cratis/components/Common';
+import { Button, Surface, TextInput } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { useMessageFormat } from '../Localization/useMessageFormat';
 import { workshopText } from './workshopText';
@@ -219,39 +219,45 @@ const CooldownChoices = ({ groups }: { groups: CooldownChoice[] }) => {
     );
 };
 
+const firstDisposals = 5;
+
 const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
     const { disposal: text, detail } = useTranslation(workshopText);
     const note = useAdviceNoteAsWritten();
     const format = useMessageFormat();
     const saleBasisLabel = useSaleBasisLabel();
-    return (
-    <div className='workshop-table-scroll' role='region' tabIndex={0} aria-label={text.ariaLabel}>
-        <table className='workshop-table' aria-label={text.ariaLabel}>
-            <thead>
-                <tr>
-                    {text.headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}
+    const [showsAll, setShowsAll] = useState(false);
+    return <>
+    <NativeCardTable layout='brief' aria-label={text.ariaLabel} className='workshop-table workshop-disposals' regionClassName='workshop-table-region'>
+        <thead>
+            <tr>
+                {text.headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}
+            </tr>
+        </thead>
+        <tbody>
+            {(showsAll ? disposals : disposals.slice(0, firstDisposals)).map(disposal => (
+                <tr key={disposal.itemId}>
+                    <th scope='row'>{disposal.name}</th>
+                    <td>{disposal.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</td>
+                    <td><Money copper={disposal.vendorCopper} /><VendorFloorEvidence quote={disposal.vendorFloor} /></td>
+                    <td><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase()}` : ''}<PriceHistoryLabel depth={disposal.marketHistoryDepth} /></td>
+                    <td><Money copper={disposal.disenchantExpectedCopper} /></td>
+                    <td>{text.status[disposal.disenchantStatus] ?? disposal.disenchantStatus}</td>
+                    <td>
+                        {disposal.bestKnown === 'unknown' ? detail.unknown : saleBasisLabel(disposal.bestKnown)}
+                        {disposal.bestKnown !== 'unknown' && !disposal.isRanked && <span className='workshop-text workshop-text--caption workshop-text--secondary workshop-text--block'>{text.onlyKnown}</span>}
+                    </td>
+                    <td>{disposal.evidenceNotes.length > 0 && <details>
+                        <summary>{text.showEvidence}</summary>
+                        {disposal.evidenceNotes.map(line => <span key={line.text} className='workshop-text workshop-text--caption workshop-text--block'>{note(line)}</span>)}
+                    </details>}</td>
                 </tr>
-            </thead>
-            <tbody>
-                {disposals.map(disposal => (
-                    <tr key={disposal.itemId}>
-                        <td>{disposal.name}</td>
-                        <td>{disposal.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</td>
-                        <td><Money copper={disposal.vendorCopper} /><VendorFloorEvidence quote={disposal.vendorFloor} /></td>
-                        <td><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase()}` : ''}<PriceHistoryLabel depth={disposal.marketHistoryDepth} /></td>
-                        <td><Money copper={disposal.disenchantExpectedCopper} /></td>
-                        <td>{text.status[disposal.disenchantStatus] ?? disposal.disenchantStatus}</td>
-                        <td>
-                            {disposal.bestKnown === 'unknown' ? detail.unknown : saleBasisLabel(disposal.bestKnown)}
-                            {disposal.bestKnown !== 'unknown' && !disposal.isRanked && <span className='workshop-text workshop-text--caption workshop-text--secondary workshop-text--block'>{text.onlyKnown}</span>}
-                        </td>
-                        <td>{disposal.evidenceNotes.map(line => <span key={line.text} className='workshop-text workshop-text--caption workshop-text--block'>{note(line)}</span>)}</td>
-                    </tr>
-                ))}
-            </tbody>
-        </table>
-    </div>
-    );
+            ))}
+        </tbody>
+    </NativeCardTable>
+    {disposals.length > firstDisposals && <div><Button variant='outline' aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}
+        label={format.fill(showsAll ? text.showFewer : text.showAll, { count: format.number(showsAll ? firstDisposals : disposals.length) })} /></div>}
+    </>;
 };
 
 const WorkshopListingMarket = ({ markets, selected, select, isDemo }: SelectedMarket & { isDemo: boolean }) => {

@@ -37,7 +37,7 @@ export const PriceGamePage = () => {
                     {isFailed && <div role='alert'><Message severity='error' text={marketLabels.page.marketsFailed} live={false} /></div>}
                     {!workspaceLoading && !workspace && <EmptyState reason='noImport' section='market' message={text.selectWorkspace} />}
                     {workspace && !isLoading && !isFailed && !market && (
-                        <EmptyState reason='noImport' section='market' message={text.noMarket} action={{ label: text.howToImport, to: '/market?tab=sources' }} />
+                        <EmptyState reason='noImport' section='market' message={text.noMarket} action={{ label: text.howToImport, to: '/market?tab=sources#source-auctionator-scan' }} />
                     )}
                     {workspace && market && <PriceGame key={`${workspace.id}:${market.key}`} workspaceId={workspace.id} marketKey={market.key} />}
                 </div>

@@ -5,6 +5,7 @@ import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Message } from '@cratis/components/Display';
 import { Button } from '@cratis/components/Common';
 import { useBrowserOnline } from '../../../Design/useBrowserOnline';
+import { useSourceAttention } from '../Registry/sourceAttention';
 import { RefreshMarketData } from './Refreshing';
 import { RefreshSourceButtonViewModel } from './RefreshSourceButtonViewModel';
 import { useSourcesLabels } from '../useSourcesLabels';
@@ -28,6 +29,7 @@ export const RefreshSourceButton = withViewModel<RefreshSourceButtonViewModel, R
     const online = useBrowserOnline();
     const [command] = RefreshMarketData.use();
     const { busy, message } = viewModel;
+    useSourceAttention(message && message.severity !== 'success' ? 'problem' : undefined);
 
     return (
         <div className='sources-stack sources-stack--start'>

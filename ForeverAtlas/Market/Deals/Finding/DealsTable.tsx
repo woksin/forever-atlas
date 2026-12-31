@@ -137,7 +137,7 @@ export const DealsTable = ({ workspaceId, deals, renderActions }: DealsTableProp
     const format = useMessageFormat();
     const [open, setOpen] = useState<string>();
     return (
-        <NativeCardTable aria-label={table.name} layout='scroll'>
+        <NativeCardTable aria-label={table.name} layout='brief'>
             <thead>
                 <tr>
                     <th scope='col'>{table.item}</th>
@@ -177,7 +177,7 @@ export const DealsTable = ({ workspaceId, deals, renderActions }: DealsTableProp
                                     {deal.craft && <span className='deals-caption'>{assumptions['fee-scenario']}</span>}
                                 </td>
                                 <td><Evidence deal={deal} /></td>
-                                <td>
+                                <td className='native-card-table__action'>
                                     <div className='deals-row deals-row--end'>
                                         <Button size='small' variant='ghost' aria-expanded={isOpen} onClick={() => setOpen(isOpen ? undefined : key)}
                                             aria-label={format.fill(isOpen ? table.hideDetailsFor : table.showDetailsFor, { item: deal.itemName })}>

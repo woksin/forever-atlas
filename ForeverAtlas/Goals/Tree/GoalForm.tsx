@@ -11,6 +11,8 @@ import { Message } from '@cratis/components/Display';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { useCollectionKindLabels } from '../../Collections/Goals/collectionKindLabels';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
+import { FoldedSection } from '../../Design/FoldedSection';
+import { isUnsavedDraft } from '../../Design/fold';
 import { label, useProgressionLabels } from '../../Progression/progressionShared';
 import { DefineAccountGoal } from './Defining/Defining';
 import { EditAccountGoal } from './Editing/Editing';
@@ -202,13 +204,17 @@ interface GoalFormProps {
     characters: CharacterNames;
     catalog: GoalItems;
     onDone: () => void;
+    /** Open without being asked: no goal exists yet, or an address asked to edit one. */
+    opensItself: boolean;
+    choice: boolean | undefined;
+    onChoose: (open: boolean) => void;
 }
 
 /**
  * Authoring form for the goal tree. It only offers links to things the workspace already holds (gold goals,
  * observed factions and professions, collection targets); it never offers game data of its own.
  */
-export const GoalForm = withViewModel<GoalFormViewModel, GoalFormProps>(GoalFormViewModel, ({ viewModel: runner, props: { workspaceId, mode, goals, options, characters, catalog, onDone } }) => {
+export const GoalForm = withViewModel<GoalFormViewModel, GoalFormProps>(GoalFormViewModel, ({ viewModel: runner, props: { workspaceId, mode, goals, options, characters, catalog, onDone, opensItself, choice, onChoose } }) => {
     const { form: text, measure: measureText, node } = useTranslation(goalTreeText);
     const format = useMessageFormat();
     const progression = useProgressionLabels();
@@ -280,92 +286,99 @@ export const GoalForm = withViewModel<GoalFormViewModel, GoalFormProps>(GoalForm
         : mode.parent ? format.fill(text.subGoalTitle, { name: mode.parent.name })
         : text.defineTitle;
     const indent = (depth: number, name: string) => `${'– '.repeat(depth)}${name}`;
+    const failed = !!runner.error || (draft.measure === GoalMeasure.itemsHeld && !!catalog.error);
+    const sign = failed ? 'problem' : isUnsavedDraft(draft, [draftFor(mode)]) ? 'unsaved' : undefined;
 
     return (
         <Surface as='section' aria-labelledby='goal-form-title' className='goals-panel'>
-            <h2 id='goal-form-title' className='goals-h2'>{title}</h2>
-            <div className='goals-form'>
-                {(mode.kind === 'define' || mode.kind === 'rename') && (
-                    <div className='goals-field'>
-                        <label htmlFor={nameId} className='goals-field__label'>{text.name}</label>
-                        <TextInput id={nameId} value={draft.name} onChange={name => change({ name })} maxLength={80} />
+            <FoldedSection title={title} titleId='goal-form-title' level='h2' choice={choice} onChoose={onChoose} hasData={opensItself} sign={sign}
+                className='goals-fold' titleClassName='goals-h2'>
+                {/* Once the user is in the form, arriving data must not close it. */}
+                <div className='goals-column goals-column--gap-1' onFocusCapture={() => onChoose(true)}>
+                    <div className='goals-form'>
+                        {(mode.kind === 'define' || mode.kind === 'rename') && (
+                            <div className='goals-field'>
+                                <label htmlFor={nameId} className='goals-field__label'>{text.name}</label>
+                                <TextInput id={nameId} value={draft.name} onChange={name => change({ name })} maxLength={80} />
+                            </div>
+                        )}
+                        {(mode.kind === 'define' || mode.kind === 'details') && (
+                            <>
+                                <LabeledDropdown width='220px' label={text.measure} value={String(draft.measure)} onChange={next => change({ measure: Number(next) as GoalMeasure, amount: '' })}
+                                    options={measures.map(measure => ({ value: String(measure), label: measureText[measureKeys[measure]] }))} />
+                                {draft.measure === GoalMeasure.gold && (
+                                    <LabeledDropdown width='220px' label={text.goldGoal} value={draft.goldGoalId} onChange={goldGoalId => change({ goldGoalId })} help={options?.goldGoals.length ? undefined : text.noGoldGoals}
+                                        options={[
+                                            ...(options?.goldGoals ?? []).map(goal => ({ value: goal.id.toString(), label: goal.name })),
+                                            ...retainedOption(retained?.goldGoalId, options?.goldGoals.map(goal => goal.id.toString()), editing?.subjectName ?? node.goldMissing),
+                                        ]} />
+                                )}
+                                {draft.measure === GoalMeasure.level && (
+                                    <WholeNumberField label={text.level} value={draft.amount} onChange={amount => change({ amount })} width={160} />
+                                )}
+                                {draft.measure === GoalMeasure.reputation && (
+                                    <>
+                                        <LabeledDropdown width='220px' label={text.faction} value={draft.factionId} onChange={factionId => change({ factionId })} help={options?.factions.length ? undefined : text.noFactions}
+                                            options={[
+                                                ...(options?.factions ?? []).map(faction => ({ value: String(faction.factionId), label: faction.name ?? format.fill(node.factionFallback, { id: faction.factionId }) })),
+                                                ...retainedOption(retained?.factionId, options?.factions.map(faction => String(faction.factionId)), editing?.subjectName ?? format.fill(node.factionFallback, { id: retained?.factionId ?? '' })),
+                                            ]} />
+                                        <LabeledDropdown width='220px' label={text.standing} value={draft.standing} onChange={standing => change({ standing })}
+                                            options={[
+                                                ...standingTargets.map(standing => ({ value: String(standing), label: label(progression.standings, standing, node.unknownValue) })),
+                                                ...retainedOption(retained?.standing, standingTargets.map(String), label(progression.standings, Number(retained?.standing), node.unknownValue)),
+                                            ]} />
+                                    </>
+                                )}
+                                {draft.measure === GoalMeasure.professionSkill && (
+                                    <>
+                                        <LabeledDropdown width='220px' label={text.profession} value={draft.professionKey} onChange={professionKey => change({ professionKey })} help={options?.professionKeys.length ? undefined : text.noProfessions}
+                                            options={[
+                                                ...(options?.professionKeys ?? []).map(key => ({ value: key, label: key })),
+                                                ...retainedOption(retained?.professionKey, options?.professionKeys, retained?.professionKey ?? ''),
+                                            ]} />
+                                        <WholeNumberField label={text.skill} value={draft.amount} onChange={amount => change({ amount })} width={160} />
+                                    </>
+                                )}
+                                {draft.measure === GoalMeasure.itemsHeld && (
+                                    <>
+                                        <GoalItemPicker catalog={catalog} itemId={draft.itemId} onPick={itemId => change({ itemId })} />
+                                        <WholeNumberField label={text.itemId} value={draft.itemId} onChange={itemId => change({ itemId })} width={160} />
+                                        <WholeNumberField label={text.quantity} value={draft.amount} onChange={amount => change({ amount })} width={180} />
+                                    </>
+                                )}
+                                {draft.measure === GoalMeasure.collection && (
+                                    <LabeledDropdown width='220px' label={text.collectionTarget} value={draft.collection} onChange={collection => change({ collection })} help={options?.collectionTargets.length ? undefined : text.noCollectionTargets}
+                                        options={[
+                                            ...(options?.collectionTargets ?? []).map(option => ({ value: `${option.kind}:${option.collectibleId}`, label: `${collectionKinds[option.kind]} #${option.collectibleId}` })),
+                                            ...retainedOption(retained?.collection, options?.collectionTargets.map(option => `${option.kind}:${option.collectibleId}`), node.collectionMissing),
+                                        ]} />
+                                )}
+                                <MultiChoice label={text.owners} value={draft.owners} onChange={owners => change({ owners })}
+                                    help={needsOwner(draft.measure) ? text.ownersHelpRequired : text.ownersHelpOptional}
+                                    options={[
+                                        ...characters.options.map(option => ({ value: option.id, label: option.name })),
+                                        ...(retained?.owners.filter(id => !characters.options.some(option => option.id === id)).map(id => ({ value: id, label: characters.nameOf(id) })) ?? []),
+                                    ]} />
+                                <DeadlineField label={text.deadlineOptional} value={draft.deadline} onChange={deadline => change({ deadline })} />
+                            </>
+                        )}
+                        {(mode.kind === 'define' || mode.kind === 'links') && (
+                            <>
+                                <LabeledDropdown width='220px' label={text.parent} value={draft.parentId} onChange={parentId => change({ parentId })}
+                                    options={[{ value: '', label: text.noParent }, ...parentChoices.map(({ goal, depth }) => ({ value: goal.goalId.toString(), label: indent(depth, goal.name) }))]} />
+                                <MultiChoice label={text.dependsOn} value={draft.dependsOn} onChange={dependsOn => change({ dependsOn })} help={text.dependsOnHelp}
+                                    options={dependencyChoices.map(({ goal, depth }) => ({ value: goal.goalId.toString(), label: indent(depth, goal.name) }))} />
+                            </>
+                        )}
+                        <Button type='button' variant='solid' disabled={runner.busy || !valid} onClick={save}>
+                            {mode.kind === 'rename' ? text.saveName : mode.kind === 'links' ? text.saveLinks : mode.kind === 'details' ? text.saveDetails : text.define}
+                        </Button>
+                        {(mode.kind !== 'define' || mode.parent) && <Button type='button' variant='ghost' disabled={runner.busy} onClick={onDone}>{text.cancel}</Button>}
                     </div>
-                )}
-                {(mode.kind === 'define' || mode.kind === 'details') && (
-                    <>
-                        <LabeledDropdown width='220px' label={text.measure} value={String(draft.measure)} onChange={next => change({ measure: Number(next) as GoalMeasure, amount: '' })}
-                            options={measures.map(measure => ({ value: String(measure), label: measureText[measureKeys[measure]] }))} />
-                        {draft.measure === GoalMeasure.gold && (
-                            <LabeledDropdown width='220px' label={text.goldGoal} value={draft.goldGoalId} onChange={goldGoalId => change({ goldGoalId })} help={options?.goldGoals.length ? undefined : text.noGoldGoals}
-                                options={[
-                                    ...(options?.goldGoals ?? []).map(goal => ({ value: goal.id.toString(), label: goal.name })),
-                                    ...retainedOption(retained?.goldGoalId, options?.goldGoals.map(goal => goal.id.toString()), editing?.subjectName ?? node.goldMissing),
-                                ]} />
-                        )}
-                        {draft.measure === GoalMeasure.level && (
-                            <WholeNumberField label={text.level} value={draft.amount} onChange={amount => change({ amount })} width={160} />
-                        )}
-                        {draft.measure === GoalMeasure.reputation && (
-                            <>
-                                <LabeledDropdown width='220px' label={text.faction} value={draft.factionId} onChange={factionId => change({ factionId })} help={options?.factions.length ? undefined : text.noFactions}
-                                    options={[
-                                        ...(options?.factions ?? []).map(faction => ({ value: String(faction.factionId), label: faction.name ?? format.fill(node.factionFallback, { id: faction.factionId }) })),
-                                        ...retainedOption(retained?.factionId, options?.factions.map(faction => String(faction.factionId)), editing?.subjectName ?? format.fill(node.factionFallback, { id: retained?.factionId ?? '' })),
-                                    ]} />
-                                <LabeledDropdown width='220px' label={text.standing} value={draft.standing} onChange={standing => change({ standing })}
-                                    options={[
-                                        ...standingTargets.map(standing => ({ value: String(standing), label: label(progression.standings, standing, node.unknownValue) })),
-                                        ...retainedOption(retained?.standing, standingTargets.map(String), label(progression.standings, Number(retained?.standing), node.unknownValue)),
-                                    ]} />
-                            </>
-                        )}
-                        {draft.measure === GoalMeasure.professionSkill && (
-                            <>
-                                <LabeledDropdown width='220px' label={text.profession} value={draft.professionKey} onChange={professionKey => change({ professionKey })} help={options?.professionKeys.length ? undefined : text.noProfessions}
-                                    options={[
-                                        ...(options?.professionKeys ?? []).map(key => ({ value: key, label: key })),
-                                        ...retainedOption(retained?.professionKey, options?.professionKeys, retained?.professionKey ?? ''),
-                                    ]} />
-                                <WholeNumberField label={text.skill} value={draft.amount} onChange={amount => change({ amount })} width={160} />
-                            </>
-                        )}
-                        {draft.measure === GoalMeasure.itemsHeld && (
-                            <>
-                                <GoalItemPicker catalog={catalog} itemId={draft.itemId} onPick={itemId => change({ itemId })} />
-                                <WholeNumberField label={text.itemId} value={draft.itemId} onChange={itemId => change({ itemId })} width={160} />
-                                <WholeNumberField label={text.quantity} value={draft.amount} onChange={amount => change({ amount })} width={180} />
-                            </>
-                        )}
-                        {draft.measure === GoalMeasure.collection && (
-                            <LabeledDropdown width='220px' label={text.collectionTarget} value={draft.collection} onChange={collection => change({ collection })} help={options?.collectionTargets.length ? undefined : text.noCollectionTargets}
-                                options={[
-                                    ...(options?.collectionTargets ?? []).map(option => ({ value: `${option.kind}:${option.collectibleId}`, label: `${collectionKinds[option.kind]} #${option.collectibleId}` })),
-                                    ...retainedOption(retained?.collection, options?.collectionTargets.map(option => `${option.kind}:${option.collectibleId}`), node.collectionMissing),
-                                ]} />
-                        )}
-                        <MultiChoice label={text.owners} value={draft.owners} onChange={owners => change({ owners })}
-                            help={needsOwner(draft.measure) ? text.ownersHelpRequired : text.ownersHelpOptional}
-                            options={[
-                                ...characters.options.map(option => ({ value: option.id, label: option.name })),
-                                ...(retained?.owners.filter(id => !characters.options.some(option => option.id === id)).map(id => ({ value: id, label: characters.nameOf(id) })) ?? []),
-                            ]} />
-                        <DeadlineField label={text.deadlineOptional} value={draft.deadline} onChange={deadline => change({ deadline })} />
-                    </>
-                )}
-                {(mode.kind === 'define' || mode.kind === 'links') && (
-                    <>
-                        <LabeledDropdown width='220px' label={text.parent} value={draft.parentId} onChange={parentId => change({ parentId })}
-                            options={[{ value: '', label: text.noParent }, ...parentChoices.map(({ goal, depth }) => ({ value: goal.goalId.toString(), label: indent(depth, goal.name) }))]} />
-                        <MultiChoice label={text.dependsOn} value={draft.dependsOn} onChange={dependsOn => change({ dependsOn })} help={text.dependsOnHelp}
-                            options={dependencyChoices.map(({ goal, depth }) => ({ value: goal.goalId.toString(), label: indent(depth, goal.name) }))} />
-                    </>
-                )}
-                <Button type='button' variant='solid' disabled={runner.busy || !valid} onClick={save}>
-                    {mode.kind === 'rename' ? text.saveName : mode.kind === 'links' ? text.saveLinks : mode.kind === 'details' ? text.saveDetails : text.define}
-                </Button>
-                {(mode.kind !== 'define' || mode.parent) && <Button type='button' variant='ghost' disabled={runner.busy} onClick={onDone}>{text.cancel}</Button>}
-            </div>
-            {runner.error && <Message severity='error' text={runner.error} />}
+                    {runner.error && <Message severity='error' text={runner.error} />}
+                </div>
+            </FoldedSection>
         </Surface>
     );
 });

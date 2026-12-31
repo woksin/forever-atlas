@@ -110,7 +110,7 @@ export const SellAdvisorPanel = ({ workspaceId, isDemo }: { workspaceId: Guid; i
             <SellWalkthrough rows={visible} workspaceId={workspaceId} />
             <SellResults workspaceId={workspaceId} rows={visible} observedEvidence={observedEvidence} />
         </QueryState>
-        <AuctionOutcomePanel result={outcomes} isDemo={isDemo} term={term} />
+        <AuctionOutcomePanel folded result={outcomes} isDemo={isDemo} term={term} />
         <SaleTimingPanel key={workspaceId.toString()} workspaceId={workspaceId} />
         <SaleMailTimingPanel workspaceId={workspaceId} />
         <QueryState {...settings} hasData={settings.hasData}>

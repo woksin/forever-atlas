@@ -95,6 +95,10 @@ Five players and four different dungeons on the list? Tonight's dungeon finds th
 
 <img src="docs/screenshots/tonights-dungeon.png" alt="Tonight's dungeon: a plan with two runs for five invented players, and who gets something in each" width="560">
 
+The raid starts at eight, and you still have to repair, travel and buff? Be ready on time counts back from the start and says when to log in.
+
+<img src="docs/screenshots/be-ready.png" alt="Be ready on time: a log-in time and a time for each step before a raid" width="560">
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">

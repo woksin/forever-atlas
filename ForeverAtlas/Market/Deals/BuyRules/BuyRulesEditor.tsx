@@ -11,6 +11,8 @@ import { formatCopper } from '../../../Design/format';
 import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { isUnsavedDraft } from '../../../Design/fold';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { dealLabel } from '../dealText';
 import { buyScopeLabel, dealWatchText, type Scope } from '../Watching/dealWatchText';
 import type { BuyRuleSettings } from './BuyRuleSettings';
@@ -35,6 +37,7 @@ export const BuyRulesEditor = withViewModel<BuyRulesEditorViewModel, { workspace
     const text = useTranslation(dealWatchText);
     const format = useMessageFormat();
     const [draft, setDraft] = useState(empty);
+    const [choice, onChoose] = useState<boolean>();
     const [set] = SetBuyRule.use();
     const [remove] = RemoveBuyRule.use();
     const { errors, succeeded } = viewModel.command;
@@ -63,8 +66,12 @@ export const BuyRulesEditor = withViewModel<BuyRulesEditorViewModel, { workspace
         }),
     });
 
-    return <div className='deals-section deals-section--tight'>
-        <h3 className='deals-heading deals-heading--3'>{text.rules}</h3>
+    // A draft that is neither blank nor a saved rule would be lost on leaving.
+    // A percentage typed with a decimal comma is stored, and read back, with a point.
+    const unsaved = isUnsavedDraft({ ...draft, ceiling: draft.ceiling.replace(',', '.') }, [empty, ...rules.map(fromRule)]);
+
+    return <FoldedSection level='h3' choice={choice} onChoose={onChoose} title={`${text.rules} (${format.number(rules.length)})`}
+        sign={errors.length > 0 ? 'problem' : unsaved ? 'unsaved' : undefined}>
         <p className='deals-text'>{text.precedence}</p>
         {rules.map(row => <div key={JSON.stringify(row.scope)} className='deals-row'>
             <p className='deals-text'>{summary(row)}{row.purpose && <> · {dealLabel(text.purposes, row.purpose)}</>}</p>
@@ -84,5 +91,5 @@ export const BuyRulesEditor = withViewModel<BuyRulesEditorViewModel, { workspace
         </div>
         {succeeded && <p className='deals-text' role='status'>{text.saved}</p>}
         {errors.map(error => <Message key={error} severity='error' text={error} />)}
-    </div>;
+    </FoldedSection>;
 });
