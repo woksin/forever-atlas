@@ -57,7 +57,7 @@ export const PlayWindowsEditor = withViewModel<PlayWindowsEditorViewModel, { wor
 
     return (
         <section aria-labelledby='play-windows-title' className='agenda-stack agenda-stack--tight'>
-            <h4 id='play-windows-title' className='agenda-heading agenda-heading--sub'>{text.title}</h4>
+            <h3 id='play-windows-title' className='agenda-heading agenda-heading--sub'>{text.title}</h3>
             <span className='agenda-caption agenda-secondary'>{text.note}</span>
             {rows.length === 0 && <p className='agenda-text agenda-text--small agenda-secondary'>{text.empty}</p>}
             {weekdays.map(weekday => (

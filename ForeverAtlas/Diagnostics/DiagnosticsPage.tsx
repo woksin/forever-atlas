@@ -12,15 +12,34 @@ import { CrashReportsPanel } from './Crashes/Reports/CrashReportsPanel';
 import './DiagnosticsPage.css';
 import '../Agenda/agenda.css';
 
-const label = (key: string) => key.replace(/([A-Z])/g, ' $1').replace(/^./, first => first.toUpperCase());
+/** A longer list starts closed, so one check does not push the others off the screen. */
+const longestOpenList = 5;
+const instant = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
+
+/** The name of a check or field; one without a translation is spelled out from its key. */
+const useLabel = () => {
+    const labels: Partial<Record<string, string>> = useTranslation(diagnosticsText).labels;
+    return (key: string) => labels[key] ?? key.replace(/([A-Z])/g, ' $1').replace(/^./, first => first.toUpperCase());
+};
 
 const Value = ({ value }: { value: unknown }) => {
     const text = useTranslation(diagnosticsText);
+    const format = useMessageFormat();
+    const label = useLabel();
     if (value === null || value === undefined) return <>{text.none}</>;
-    if (Array.isArray(value)) return value.length === 0 ? <>{text.none}</> : <div className='diagnostics-page__nested'>{value.map((item, index) => <div key={index}><Value value={item} /></div>)}</div>;
+    if (typeof value === 'boolean') return <>{value ? text.yes : text.no}</>;
+    if (Array.isArray(value)) {
+        if (value.length === 0) return <>{text.none}</>;
+        const list = <div className='diagnostics-page__nested'>{value.map((item, index) => <div key={index}><Value value={item} /></div>)}</div>;
+        return value.length <= longestOpenList ? list
+            : <details><summary className='diagnostics-page__summary'>{format.fill(text.showAll, { count: value.length })}</summary>{list}</details>;
+    }
     if (typeof value === 'object') {
         return <div className='diagnostics-page__nested'>{Object.entries(value).map(([key, inner]) =>
             <div key={key} className='diagnostics-page__entry'>{label(key)}: <Value value={inner} /></div>)}</div>;
+    }
+    if (typeof value === 'string' && instant.test(value) && !Number.isNaN(Date.parse(value))) {
+        return <time dateTime={value}>{format.instant(value)}</time>;
     }
     return <>{String(value)}</>;
 };
@@ -28,6 +47,7 @@ const Value = ({ value }: { value: unknown }) => {
 export const DiagnosticsPage = () => {
     const text = useTranslation(diagnosticsText);
     const format = useMessageFormat();
+    const label = useLabel();
     const [health, setHealth] = useState<Record<string, unknown>>();
     const [failed, setFailed] = useState(false);
     const [bundle, setBundle] = useState<SupportBundle>();

@@ -1,21 +1,8 @@
-.week-leveling-targets[data-cratis-part='root'] {
+.week-leveling-targets {
     display: flex;
     flex-direction: column;
     gap: 8px;
     min-inline-size: 0;
-    padding: 16px;
-    border: 1px solid var(--cratis-surface-border);
-    border-radius: var(--cratis-border-radius);
-    background: var(--cratis-surface-card);
-    color: var(--cratis-text-color);
-    box-shadow: none;
-}
-
-.week-leveling-targets__title {
-    margin: 0;
-    font-size: calc(1.25rem * var(--week-leveling-targets-text-scale));
-    font-weight: var(--cratis-type-weight-medium);
-    line-height: 1.6;
 }
 
 .week-leveling-targets__list {

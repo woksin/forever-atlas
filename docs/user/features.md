@@ -100,6 +100,7 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 | **Trade windows** (on Group splits and Loot rules) | A rough estimate of how long a matching bag item is still tradable, from your last bag read. Check in game |
 | **Fair draw** (`/groups/fair-draw`) | An order for a list of names that everyone can check: the same names and the same word always give the same result |
 | **Keep or pass** (`/groups/keep-or-pass`) | You won an item someone else wants too: how long another one could take, from your own estimates, and a message to copy for either answer |
+| **Rehearse loot rules** (`/groups/loot-rehearsal`) | The group has not agreed on a rule: 100 made-up seasons played under five rules, to compare who gets their top item and how long anyone waits |
 | **Bingo** (`/groups/bingo`) | A raid night game: type the same word as your friends and your own name, and tap your card when something happens. It stays in your browser |
 
 ## Prepare for raids and wrap them up

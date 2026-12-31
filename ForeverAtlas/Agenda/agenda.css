@@ -50,7 +50,6 @@
 .agenda-fields--wide { gap: 16px; }
 .agenda-fields--full { width: 100%; }
 .agenda-fields--stack { flex-direction: column; }
-.agenda-editor { margin-block-start: 8px; }
 .agenda-day { margin-block-start: 8px; }
 .agenda-indent { margin-inline-start: 8px; }
 .agenda-struck { text-decoration: line-through; }
@@ -82,3 +81,9 @@
 .labeled-field > input[aria-invalid='true'] {
     border-color: var(--cratis-red-500);
 }
+
+/* The tools below the days on the week page. */
+.agenda-section + .agenda-section { border-top: 1px solid var(--cratis-surface-border, CanvasText); }
+.agenda-section__summary { padding-block: 12px; cursor: pointer; }
+.agenda-section__title { display: inline; }
+.agenda-section__body { display: grid; gap: 8px; min-width: 0; padding-block: 4px 20px; }
