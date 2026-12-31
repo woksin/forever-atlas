@@ -12,6 +12,7 @@ export const searchWords: Readonly<Record<string, readonly string[]>> = {
     '/groups/supply-drive': ['consumables', 'flasks', 'potions', 'forbruksvarer', 'flasker', 'eliksirer'],
     '/groups/pick-a-night': ['poll', 'vote', 'raid night', 'avstemning', 'raidkveld'],
     '/groups/fair-draw': ['raffle', 'lottery', 'random order', 'loddtrekning', 'tilfeldig'],
+    '/groups/keep-or-pass': ['give away loot', 'step aside', 'gi bort loot', 'gi avkall'],
     '/agenda/events': ['run roster', 'sign up', 'signup', 'påmelding'],
     '/inventory:restock': ['refill', 'buy again', 'fyll på'],
     '/inventory:routing': ['send to alt', 'send til alt'],

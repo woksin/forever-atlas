@@ -65,6 +65,7 @@ import { GroupOverviewScreen } from './Groups/Overview/GroupOverviewScreen';
 import { SectionLayout } from './Layout/SectionLayout';
 import { BingoPage } from './Groups/Bingo/BingoPage';
 import { FairDrawPage } from './Groups/FairDraw/FairDrawPage';
+import { KeepOrPassPage } from './Groups/KeepOrPass/KeepOrPassPage';
 import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
 import { SupplyDrivesScreen } from './Groups/SupplyDrives/SupplyDrivesScreen';
 import { NightPickerScreen } from './Groups/NightPicker/NightPickerScreen';
@@ -150,6 +151,7 @@ function App() {
                                 <Route path='supply-drive' element={<SupplyDrivesScreen />} />
                                 <Route path='pick-a-night' element={<NightPickerScreen />} />
                                 <Route path='fair-draw' element={<FairDrawPage />} />
+                                <Route path='keep-or-pass' element={<KeepOrPassPage />} />
                                 <Route path='bingo' element={<BingoPage />} />
                             </Route>
                         </Route>

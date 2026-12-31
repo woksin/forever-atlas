@@ -152,8 +152,13 @@
         inline-size: auto;
     }
 
-    .sources-preference__name {
-        min-inline-size: 175px;
+    .sources-preference__row > .sources-preference__name {
+        flex: 0 0 220px;
+        overflow-wrap: anywhere;
+    }
+
+    .sources-preference__row > .sources-preference__age {
+        flex: 0 0 280px;
     }
 }
 

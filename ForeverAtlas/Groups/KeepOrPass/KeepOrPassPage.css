@@ -1,0 +1,59 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.keep-or-pass {
+    max-width: 720px;
+}
+
+.keep-or-pass__numbers {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+    align-items: start;
+    gap: 12px;
+}
+
+.keep-or-pass__answer {
+    font-size: 1.285em;
+    font-weight: 700;
+}
+
+.keep-or-pass__bars {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+}
+
+.keep-or-pass__bars > div {
+    display: grid;
+    grid-template-columns: 5.5em minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+}
+
+.keep-or-pass__bars dd {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 6em;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.keep-or-pass__track {
+    block-size: 12px;
+    overflow: hidden;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 6px;
+}
+
+.keep-or-pass__track > span {
+    display: block;
+    block-size: 100%;
+    background: var(--cratis-primary-color);
+    forced-color-adjust: none;
+}
+
+.keep-or-pass__message {
+    padding: 12px;
+    border: 1px solid var(--cratis-surface-border, CanvasText);
+    border-radius: 8px;
+}
