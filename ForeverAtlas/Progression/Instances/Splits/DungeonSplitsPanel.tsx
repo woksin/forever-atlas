@@ -7,6 +7,7 @@ import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { Panel } from '../../progressionShared';
+import { runClock } from '../runTimes';
 import { DungeonSplitsInWorkspace, type DungeonSplitGroup, type DungeonSplitRun } from './Splits';
 import { dungeonSplitsText } from './dungeonSplitsText';
 
@@ -30,7 +31,7 @@ const DungeonRunTables = ({ group }: { group: DungeonSplitGroup }) => {
     const runLabel = (run: DungeonSplitRun) => format.fill(text.runLabel, {
         character: String(run.characterName), time: format.instant(run.enteredAt),
     });
-    const duration = (seconds: number | undefined) => seconds == null ? text.unknown : format.fill(text.seconds, { seconds });
+    const duration = (seconds: number | undefined) => seconds == null ? text.unknown : runClock(seconds);
     const delta = (seconds: number | undefined) => seconds != null && seconds > 0 ? `+${duration(seconds)}` : duration(seconds);
     const runKey = (run: DungeonSplitRun) => `${run.characterId}:${run.id}`;
 

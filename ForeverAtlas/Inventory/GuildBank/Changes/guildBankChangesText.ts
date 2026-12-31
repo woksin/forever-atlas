@@ -18,8 +18,8 @@ export const guildBankChangesText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Endringer i laugslageret',
-        notice: 'Netto endringer i antall gjenstander mellom de siste 20 avlesningene per fane for hver figur som observerte den. Avlesningene viser ikke hvem som gjorde en endring, eller hva som skjedde mellom dem.',
-        nextReading: 'Endringer vises når samme figur leser av samme fane igjen.',
+        notice: 'Netto endringer i antall gjenstander mellom de siste 20 avlesningene per fane for hver karakter som observerte den. Avlesningene viser ikke hvem som gjorde en endring, eller hva som skjedde mellom dem.',
+        nextReading: 'Endringer vises når samme karakter leser av samme fane igjen.',
         filter: 'Filtrer etter gjenstandsnavn eller ID',
         noMatch: 'Ingen registrerte endringer samsvarer med filteret.',
         tab: '{guild} · Fane {index}: {tab} · Observert av {viewer}',

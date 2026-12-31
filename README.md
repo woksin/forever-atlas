@@ -35,6 +35,10 @@ No cloud account, no game login, no automation. AI features are optional and off
 | --- | --- |
 | ![Progression: suggested next steps for a demo character](docs/screenshots/progression.png) | ![Professions and recipes for demo characters](docs/screenshots/professions.png) |
 
+How fast was that run, and where did the time go? Dungeon splits compare your own runs boss by boss.
+
+![Dungeon splits: invented runs of two dungeons compared with the best one](docs/screenshots/dungeon-splits.png)
+
 ### Gold, market and crafting
 
 | | |

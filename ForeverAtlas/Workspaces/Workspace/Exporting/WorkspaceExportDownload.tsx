@@ -13,6 +13,9 @@ import { rememberWorkspaceExport } from './exportReceipt';
 import { ForWorkspace } from './Limits/ExportLimits';
 import './WorkspaceExportDownload.css';
 
+const maxRechecks = 5;
+const recheckDelay = 2_000;
+
 export interface WorkspaceExportDownloadProps {
     workspaceId: string;
     children: ReactNode;
@@ -30,13 +33,26 @@ export const WorkspaceExportDownload = ({ workspaceId, children }: WorkspaceExpo
     const [limits, checkLimits] = ForWorkspace.use(limitsRequest);
     const settled = limits.isReady && !limits.isPerforming;
     const over = settled && limits.isSuccess ? limits.data?.sections : undefined;
-    const failed = settled && !over;
+    // A workspace created a moment ago is not listed yet, and the check then answers without any limits.
+    const [rechecks, setRechecks] = useState({ workspaceId, count: 0 });
+    const rechecked = rechecks.workspaceId === workspaceId ? rechecks.count : 0;
+    const notListedYet = settled && limits.isSuccess && !over && rechecked < maxRechecks;
+    const failed = settled && !over && !notListedYet;
     const [downloading, setDownloading] = useState(false);
     const [downloadError, setDownloadError] = useState<string>();
 
     useEffect(() => {
         setDownloadError(undefined);
     }, [workspaceId]);
+
+    useEffect(() => {
+        if (!notListedYet) return;
+        const timer = setTimeout(() => {
+            setRechecks({ workspaceId, count: rechecked + 1 });
+            void checkLimits({ workspaceId: Guid.parse(workspaceId) });
+        }, recheckDelay);
+        return () => clearTimeout(timer);
+    }, [notListedYet, workspaceId, rechecked, checkLimits]);
 
     const checkAgain = () => { void checkLimits(limitsRequest); };
 

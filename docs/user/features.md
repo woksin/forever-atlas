@@ -24,6 +24,10 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 **Inventory** (`/inventory`) has four sections. **Items** holds one holdings table with a location filter, plus Explore, totals and currencies. **Move** holds mail routing, the transfer checklist, sell-down and the link to Storage. **Restock** holds restock targets and the vendor run. **Sources** holds observation state, unnamed items and the guild bank. It shows holdings per character and location (bags, bank, equipped, mail) with known, stale and unknown states and account totals marked as lower bounds when something is unknown. You can set a reserve per item, restock targets, and mail routing rules (which character should receive which items). Binding is shown only when the addon reported it; absent means unknown. A per-workspace policy decides whether non-bag stock such as a fresh mailbox counts as available. It is in **What counts as available stock** below the table, closed by default; the title says when custom rules are in use. **Storage and bag space** under Move opens **Storage** (`/inventory/storage`), with observed bag space, vendor candidates and stacks you could combine.
 
+**Guild bank** (Inventory, **Sources**) shows the tabs your characters have viewed and what changed between readings. A reading does not say who made a change.
+
+![Guild bank: one invented tab and the changes between two readings](../screenshots/guild-bank.png)
+
 **Collections and Guide** (`/guide`, `/goals`): Collection goals (mounts, pets, appearances, achievements, exploration) with manual acquisition and a shared-run planner within a time budget. Observed mount journal entries from the addon are shown but not mapped to goals. The demo collectible catalog is demo only.
 
 ## Level up
@@ -38,7 +42,9 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 ![Level splits: two characters next to an imported friend](../screenshots/level-splits.png)
 
 - **Live splits in game**: on level-up the addon prints the time the level took, once it has a played-time reading from this session. To compare against your best, generate the level-splits cache with the Connector (`write-level-splits`, see the [Connector guide](../integrations/connector.md#in-game-level-splits)). You can turn the line off in the addon settings.
-- **Dungeon splits**: a **Splits** view on the Progression page's instance section.
+- **Dungeon splits** (Progression, **Instance runs**, **Splits**): your retained runs of each dungeon across characters, with the best and median clear time, the time between bosses and the difference from the best run. A run without a recorded exit is shown as incomplete. Clear time is time spent inside, not proof that the dungeon was completed.
+
+![Dungeon splits: invented runs of two dungeons compared with the best one](../screenshots/dungeon-splits.png)
 
 ## Make and keep gold
 
