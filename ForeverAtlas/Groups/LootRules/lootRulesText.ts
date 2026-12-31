@@ -29,6 +29,9 @@ export const lootRulesText = defineTranslations('en', {
     awardImportFailed: 'Award history could not be imported.', awardImportConfirm: 'Confirm import', importedFrom: 'Imported from {addon}',
     noAgreedRules: 'No agreed rules', unknownInstance: 'Unknown instance',
     raidImpact: 'Raid impact', bis: 'BiS rank / horizon', upgrade: 'Upgrade size', attendance: 'Attendance', recentWins: 'Recent wins',
+    steppedAside: 'Stepped aside', steppedAsideNote: 'Note who stepped aside', steppedAsideAdd: 'Add note', steppedAsideAddFor: 'Add note: {award}',
+    steppedAsideHelp: 'For a member who wanted the item but let the winner have it. The note is shown under Recorded wins and on the council board. It does not change any order.',
+    steppedAsideRemoveFor: 'Remove the note that {name} stepped aside: {award}', steppedAside12Weeks: 'Stepped aside, 12 weeks',
     ms: 'Main-spec', os: 'Off-spec', reserve: 'Reserve', tieRoll: 'Tie roll', priority: 'Priority',
 }, {
     nb: {
@@ -61,6 +64,9 @@ export const lootRulesText = defineTranslations('en', {
         awardImportFailed: 'Tildelingshistorikken kunne ikke importeres.', awardImportConfirm: 'Bekreft import', importedFrom: 'Importert fra {addon}',
         noAgreedRules: 'Ingen avtalte regler', unknownInstance: 'Ukjent instans',
         raidImpact: 'Betydning for raidet', bis: 'BiS-rang / tidshorisont', upgrade: 'Oppgraderingens størrelse', attendance: 'Oppmøte', recentWins: 'Nylige gevinster',
+        steppedAside: 'Ga avkall', steppedAsideNote: 'Noter hvem som ga avkall', steppedAsideAdd: 'Legg til notat', steppedAsideAddFor: 'Legg til notat: {award}',
+        steppedAsideHelp: 'For et medlem som ville ha gjenstanden, men lot vinneren få den. Notatet vises under Registrerte gevinster og på tavlen i bytterådet. Det endrer ikke noen rekkefølge.',
+        steppedAsideRemoveFor: 'Fjern notatet om at {name} ga avkall: {award}', steppedAside12Weeks: 'Ga avkall, 12 uker',
         ms: 'Hovedspesialisering', os: 'Sidespesialisering', reserve: 'Reservering', tieRoll: 'Terningkast ved likhet', priority: 'Prioritet',
     },
 });

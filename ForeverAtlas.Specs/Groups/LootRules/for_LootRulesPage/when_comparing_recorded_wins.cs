@@ -1,5 +1,6 @@
 using ForeverAtlas.Groups.LootRules;
 using ForeverAtlas.Groups.LootRules.Decisions.Voiding;
+using ForeverAtlas.Groups.LootRules.Decisions.Yielding;
 using ForeverAtlas.Groups.LootRules.Listing;
 using ForeverAtlas.Groups.Members;
 using ForeverAtlas.Workspaces;
@@ -48,6 +49,24 @@ public class when_comparing_recorded_wins : Specification
         var book = LootRulesBook.Reduce(new LootDecisionVoided(_workspace, award.Id), new LootRulesBook(_workspace, [], [award]));
 
         View(book!).Fairness.ShouldBeNull();
+    }
+
+    [Theory]
+    [InlineData(-84 * 86400 + 1, 1)]
+    [InlineData(-84 * 86400, 0)]
+    public void should_count_stepping_aside_inside_twelve_weeks_without_changing_the_order(int secondsFromNow, int count)
+    {
+        var award = Award(_winner, secondsFromNow);
+        var before = new LootRulesBook(_workspace, [], [award]);
+        var book = LootRulesBook.Reduce(new LootClaimYielded(_workspace, award.Id, new(Guid.NewGuid())),
+            LootRulesBook.Reduce(new LootClaimYielded(_workspace, award.Id, _other), before))!;
+
+        var fairness = View(book).Fairness!;
+
+        fairness.Members.Select(row => row.MemberId).ShouldEqual(View(before).Fairness!.Members.Select(row => row.MemberId));
+        fairness.Members.Single(row => row.MemberId == _other).SteppedAsideIn12Weeks.ShouldEqual(count);
+        fairness.Members.Single(row => row.MemberId == _winner).SteppedAsideIn12Weeks.ShouldEqual(0);
+        (fairness.Forgotten?.SteppedAsideIn12Weeks ?? 0).ShouldEqual(count);
     }
 
     static LootDecision Award(GroupMemberId winner, int secondsFromNow, LootClause clause = LootClause.MainSpec) =>

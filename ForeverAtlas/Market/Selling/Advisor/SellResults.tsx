@@ -124,6 +124,8 @@ const RowEvidence = ({ row, showValue }: { row: SellAdvice; showValue: boolean }
     </details>;
 };
 
+const firstRows = 10;
+
 interface SellResultsProps {
     workspaceId: Guid;
     rows: SellAdvice[];
@@ -135,7 +137,9 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
     const posting = useTranslation(postingRuleText);
     const reasonCatalog = useTranslation(sellReasonText);
     const [sortByValue, setSortByValue] = useState(false);
+    const [showsAll, setShowsAll] = useState(false);
     const showValue = hasListingValue(rows);
+    const sorted = byListingValue(rows, showValue && sortByValue);
     const decisions = {
         [SellDecision.keep]: text.decision.keep, [SellDecision.post]: text.decision.post, [SellDecision.vendor]: text.decision.vendor, [SellDecision.unknown]: text.decision.unknown,
     };
@@ -151,7 +155,7 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
                     {headings.map(header => <th key={header} scope='col'>{header}</th>)}
                     {showValue && <ListingValueHeadingCell sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />}
                 </tr></thead>
-                <tbody>{byListingValue(rows, showValue && sortByValue).map(row => <tr key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
+                <tbody>{(showsAll ? sorted : sorted.slice(0, firstRows)).map(row => <tr key={`${row.characterId}:${row.location}:${row.stackNumber}`}>
                     <th scope='row'>{format.fill(text.results.stack, { item: row.itemName, quantity: row.quantity })}<span className='sell-caption'>
                         {row.characterName} · {locationLabel(row.location)}
                     </span></th>
@@ -180,5 +184,7 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
                     {showValue && <td><ListingValueEvidence value={row.sellThroughValue} /></td>}
                 </tr>)}</tbody>
         </NativeCardTable>
+        {rows.length > firstRows && <div><Button variant='outline' aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}
+            label={format.fill(showsAll ? text.results.showFewer : text.results.showAll, { count: format.number(showsAll ? firstRows : rows.length) })} /></div>}
     </div>;
 };

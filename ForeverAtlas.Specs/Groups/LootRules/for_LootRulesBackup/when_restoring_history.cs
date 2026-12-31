@@ -10,6 +10,7 @@ using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
 using ForeverAtlas.Groups.LootRules.Decisions.Revising;
 using ForeverAtlas.Groups.LootRules.Decisions.Voiding;
+using ForeverAtlas.Groups.LootRules.Decisions.Yielding;
 using ForeverAtlas.Groups.LootRules.Listing;
 using ForeverAtlas.Groups.Members;
 using ForeverAtlas.Specs.Groups.Members;
@@ -104,6 +105,29 @@ public class when_restoring_history : Specification
                 _ => throw new InvalidOperationException($"Unexpected event {fact.GetType().Name}."),
             };
         replayed!.Decisions.Select(decision => decision.Award.Clause).ToArray().ShouldEqual([clause, LootClause.Unspecified]);
+    }
+
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void should_restore_who_stepped_aside_unless_it_is_the_winner(bool winner, bool accepted)
+    {
+        var workspace = WorkspaceId.New();
+        var award = new ImportedLootAward(new(Guid.NewGuid()), null, new(Guid.NewGuid()), 19019, new(2026, 12, 9),
+            new(Guid.NewGuid()), LootAwardSource.Gargul, null);
+        var noted = winner ? award.Winner : new GroupMemberId(Guid.NewGuid());
+        var book = LootRulesBook.Reduce(new LootDecisionsImported(workspace, [award]), null) with { Yields = [new(award.Id, noted)] };
+        var exported = JsonSerializer.SerializeToElement(LootRulesBackup.From(book), new JsonSerializerOptions(JsonSerializerDefaults.Web));
+
+        var restored = new LootRulesSection(Substitute.For<IReadModels>()).Restore(exported, new() { Workspace = WorkspaceId.New(), Character = _ => null });
+
+        string.IsNullOrEmpty(restored.Refusal).ShouldEqual(accepted);
+        if (!accepted) { restored.Events.ShouldBeEmpty(); return; }
+        var batch = restored.Events.Select(row => row.Event).OfType<LootDecisionsImported>().Single();
+        var yielded = Assert.Single(restored.Events.Select(row => row.Event).OfType<LootClaimYielded>());
+        yielded.DecisionId.ShouldEqual(Assert.Single(batch.Awards).Id);
+        yielded.MemberId.ShouldNotEqual(noted);
+        Assert.Single(LootRulesBook.Reduce(yielded, LootRulesBook.Reduce(batch, null))!.Yields!).MemberId.ShouldEqual(yielded.MemberId);
     }
 
     [Theory]

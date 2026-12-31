@@ -4,8 +4,9 @@
 import { useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
-import { Button, Surface } from '@cratis/components/Common';
+import { Button } from '@cratis/components/Common';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
+import { FoldedPanel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { formatSignedCopper } from '../../../Farming/money';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
@@ -73,8 +74,7 @@ export const GdkpLedgerPanel = ({ workspaceId, characters, characterId }: { work
     const text = useTranslation(gdkpText);
     const [result] = GdkpInWorkspace.use({ workspaceId: Guid.parse(workspaceId), characterId: characterId ? Guid.parse(characterId) : undefined });
     return (
-        <Surface as='section' className='ledger-panel ledger-panel--roomy' aria-labelledby='ledger-gdkp-title'>
-            <h2 id='ledger-gdkp-title' className='ledger-heading'>{text.title}</h2>
+        <FoldedPanel title={text.title}>
             <p className='ledger-body-small ledger-text--secondary'>{text.intro}</p>
             <GdkpCashForm key={characterId ?? 'account'} workspaceId={workspaceId} characters={characters} initialCharacterId={characterId} />
             <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !result.data?.rows?.length} emptyMessage={text.empty}>
@@ -88,6 +88,6 @@ export const GdkpLedgerPanel = ({ workspaceId, characters, characterId }: { work
                     </NativeCardTable>
                 </>}
             </QueryState>
-        </Surface>
+        </FoldedPanel>
     );
 };

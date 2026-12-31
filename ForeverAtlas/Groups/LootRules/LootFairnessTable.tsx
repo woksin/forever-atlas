@@ -18,13 +18,14 @@ export const LootFairnessTable = ({ fairness, showCounter, clauseLabel, children
     // Imported awards only carry a civil date, stored at midnight UTC.
     const importedDay = new Intl.DateTimeFormat(format.locale, { dateStyle: 'medium', timeZone: 'UTC' });
     const day = ({ award, source }: LootDecision) => (source == null ? localDay : importedDay).format(new Date(award.date));
-    const headings = [text.member, text.lastWin, text.wins4Weeks, text.wins12Weeks, text.winsByClause, ...showCounter ? [text.counter] : []];
+    const headings = [text.member, text.lastWin, text.wins4Weeks, text.wins12Weeks, text.winsByClause, text.steppedAside12Weeks, ...showCounter ? [text.counter] : []];
     const cells = (row: LootFairnessRow) => <>
         <td>{row.lastWin ? `${day(row.lastWin)} · #${row.lastWin.award.itemId}` : text.noneRecorded}</td>
         <td>{format.number(row.winsIn4Weeks)}</td>
         <td>{format.number(row.winsIn12Weeks)}</td>
         <td>{row.clauses.length ? <ul>{row.clauses.map(({ clause, wins }) =>
             <li key={clause}>{clauseLabel(clause)}: {format.number(wins)}</li>)}</ul> : text.noneRecorded}</td>
+        <td>{format.number(row.steppedAsideIn12Weeks)}</td>
         {showCounter && <td>{format.number(row.plusOne)}</td>}
     </>;
     return <>

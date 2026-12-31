@@ -31,6 +31,7 @@ import { LootRole } from './LootRole';
 import { LootTemplate } from './LootTemplate';
 import type { LootRulesTerms } from './LootRulesTerms';
 import { RetireLootRules } from './Retiring/Retiring';
+import { SteppedAside } from './SteppedAside';
 import { UnreservedLoot } from './UnreservedLoot';
 import { lootClauses, type LootRulesText } from './lootClauses';
 import { formatLootRules } from './lootRulesCard';
@@ -196,9 +197,10 @@ type DecisionCardProps = {
     revise: () => void;
     voidAward: () => void;
     changeRule?: ReactNode;
+    steppedAside?: ReactNode;
 };
 
-const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled, selection, revise, voidAward, changeRule }: DecisionCardProps) => {
+const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled, selection, revise, voidAward, changeRule, steppedAside }: DecisionCardProps) => {
     const { decision } = row;
     const { award } = decision;
     const rules = versions.find(version => version.id.toString() === decision.versionId?.toString());
@@ -216,6 +218,7 @@ const DecisionCard = ({ row, versions, text, format, civilDate, member, disabled
         {rules ? <div>{text.rulesVersion} {format.instant(rules.agreedAt)}</div> : imported && <div>{text.noAgreedRules}</div>}
         {row.reason && <div>{row.reason}</div>}
         {award.traded && <div>{text.traded}</div>}
+        {steppedAside}
         <div className='agenda-inline'>{!imported && <Button variant='outline' disabled={disabled} onClick={revise}>{text.revise}</Button>}
             {changeRule}
             <Button variant='ghost' disabled={disabled} onClick={voidAward}>{text.void}</Button></div>
@@ -255,9 +258,10 @@ type DecisionLogProps = {
     revise: (row: LootDecisionRow) => void;
     voidAward: (row: LootDecisionRow) => void;
     onClassified: () => void;
+    refresh: () => Promise<unknown>;
 };
 
-const DecisionLog = ({ workspaceId, page, member, disabled, item, filterItem, revise, voidAward, onClassified }: DecisionLogProps) => {
+const DecisionLog = ({ workspaceId, page, member, disabled, item, filterItem, revise, voidAward, onClassified, refresh }: DecisionLogProps) => {
     const text = useTranslation(lootRulesText);
     const classifyText = useTranslation(classifyAwardsText);
     const format = useMessageFormat();
@@ -285,7 +289,8 @@ const DecisionLog = ({ workspaceId, page, member, disabled, item, filterItem, re
             onClick={() => { setStatus(''); setChanging(id); }}>{classifyText.change}</Button>;
     };
     const card = (row: LootDecisionRow, selection?: AwardSelection, changeRule?: ReactNode) => <DecisionCard key={row.decision.id.toString()} row={row} versions={page.versions} text={text}
-        format={format} civilDate={civilDate} member={member} disabled={disabled} selection={selection} revise={() => revise(row)} voidAward={() => voidAward(row)} changeRule={changeRule} />;
+        format={format} civilDate={civilDate} member={member} disabled={disabled} selection={selection} revise={() => revise(row)} voidAward={() => voidAward(row)} changeRule={changeRule}
+        steppedAside={!selection && <SteppedAside workspaceId={workspaceId} row={row} members={page.members} member={member} award={describe(row)} disabled={disabled} onChanged={refresh} />} />;
     const logRow = (row: LootDecisionRow) => row.decision.id.toString() === changing
         ? <ClassifyImportedAwards key={changing} workspaceId={workspaceId} rows={[row]} clauseOptions={lootClauses(text)} card={card} describe={describe}
             correction={{ from: row.decision.award.clause, cancel: closeChange }}
@@ -360,7 +365,7 @@ const LootRulesWorkspace = ({ workspaceId }: { workspaceId: Guid }) => {
             <LootNightSummaryPanel workspaceId={workspaceId} awards={page.awards} member={member} />
             <DecisionLog workspaceId={workspaceId} page={page} member={member} disabled={!!editing} item={item} filterItem={setItem} revise={setEditing}
                 voidAward={row => { setVoid({ workspaceId, decisionId: row.decision.id }); void run(() => voidAward.execute()); }}
-                onClassified={() => { void refresh(request); }} />
+                onClassified={() => { void refresh(request); }} refresh={() => refresh(request)} />
         </fieldset>
     </>}</PrivatePageQueryState>;
 };

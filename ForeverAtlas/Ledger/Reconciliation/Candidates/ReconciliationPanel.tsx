@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Button, Surface } from '@cratis/components/Common';
+import { Button } from '@cratis/components/Common';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -14,6 +14,7 @@ import { UnlinkButtonViewModel } from './UnlinkButtonViewModel';
 import { LinkCashFlows } from '../Linking/Linking';
 import { UnlinkCashFlows } from '../Unlinking/Unlinking';
 import { DismissDuplicateCandidate } from '../Dismissing/Dismissing';
+import { FoldedPanel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { CharacterNames } from '../../../Farming/useCharacterNames';
 import { formatInstant, formatSignedCopper } from '../../../Farming/money';
@@ -73,8 +74,7 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
     const ready = result.hasData && !!view?.candidates;
 
     return (
-        <Surface as='section' className='ledger-panel' aria-labelledby='ledger-reconcile-title'>
-            <h2 id='ledger-reconcile-title' className='ledger-heading'>{text.title}</h2>
+        <FoldedPanel title={view?.candidates?.length ? `${text.title} (${format.number(view.candidates.length)})` : text.title}>
             <p className='ledger-body-small ledger-text--secondary'>
                 {format.fill(text.intro, { window: view ? format.fill(text.window, { hours: view.windowHours }) : text.noWindow })}
             </p>
@@ -123,10 +123,10 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
                                 </div>
                             </>
                         )}
-                        {view.dismissedPairs > 0 && <span className='ledger-caption ledger-caption--secondary'>{view.dismissedPairs} pairs dismissed as different movements.</span>}
+                        {view.dismissedPairs > 0 && <span className='ledger-caption ledger-caption--secondary'>{format.fill(view.dismissedPairs === 1 ? text.dismissedOne : text.dismissedOther, { count: view.dismissedPairs })}</span>}
                     </>
                 )}
             </QueryState>
-        </Surface>
+        </FoldedPanel>
     );
 };

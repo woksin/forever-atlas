@@ -5,13 +5,14 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
-import { Button, Surface } from '@cratis/components/Common';
+import { Button } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { characterRolesText } from '../../Characters/Roster/Roles/characterRolesText';
 import { roleOptions } from '../../Characters/Roster/Roles/roleOptions';
 import { AtlasLink } from '../../Design/AtlasLink';
 import { NativeCardTable } from '../../Design/NativeCardTable';
 import { completenessLabel, formatCopper, formatRelative } from '../../Design/format';
+import { FoldedPanel } from '../../Design/Planning';
 import { QueryState } from '../../Design/QueryState';
 import { parseGoldToCopper } from '../../Farming/money';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -151,8 +152,7 @@ export const GoldDistributionPanel = ({ workspaceId }: { workspaceId: string }) 
     const text = useTranslation(goldDistributionText);
     const [result] = GoldDistributionInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const overview = result.data[0];
-    return <Surface as='section' aria-labelledby='gold-distribution-title' className='goals-panel'>
-        <h2 id='gold-distribution-title' className='goals-h2'>{text.title}</h2>
+    return <FoldedPanel title={text.title}>
         <p className='goals-body goals-secondary'>{text.intro}</p>
         <AtlasLink style={{ alignSelf: 'flex-start' }} to={`/goals?${new URLSearchParams({ workspace: workspaceId })}#${committedGoldAnchor}`}>
             {text.committedGold}
@@ -161,5 +161,5 @@ export const GoldDistributionPanel = ({ workspaceId }: { workspaceId: string }) 
             isEmpty={!overview?.characters.length} emptyMessage={text.empty}>
             {overview && <DistributionView overview={overview} />}
         </QueryState>
-    </Surface>;
+    </FoldedPanel>;
 };

@@ -10,6 +10,7 @@ using ForeverAtlas.Groups.LootRules.Agreeing;
 using ForeverAtlas.Groups.LootRules.Decisions.Classifying;
 using ForeverAtlas.Groups.LootRules.Decisions.Importing;
 using ForeverAtlas.Groups.LootRules.Decisions.Recording;
+using ForeverAtlas.Groups.LootRules.Decisions.Yielding;
 using ForeverAtlas.Groups.LootRules.Listing;
 using ForeverAtlas.Groups.LootRules.Retiring;
 using ForeverAtlas.Groups.Members;
@@ -34,6 +35,7 @@ internal sealed class LootRulesSection(IReadModels models) : IWorkspaceBackupSec
         new([Name, "awards", "*", "award", "candidates"], 40, 2080), new([Name, "versions", "*", "agreedBy"], 40, 2090),
         new([Name, "versions", "*", "terms", "priorities"], 50, 2100), new([Name, "versions", "*", "terms", "priorities", "*", "order"], 40, 2110),
         new([Name, "versions", "*", "terms", "criteria"], 5, 2120),
+        new([Name, "awards", "*", "steppedAside"], LootRulesInput.MaxYields, 2125),
     ];
 
     public async Task<JsonElement?> Capture(BackupCaptureContext context, CancellationToken cancellationToken)
@@ -67,7 +69,8 @@ internal sealed class LootRulesSection(IReadModels models) : IWorkspaceBackupSec
 internal record LootRulesBackup(LootRulesVersion[] Versions, LootAwardBackup[] Awards)
 {
     internal static LootRulesBackup From(LootRulesBook book) => new(book.Versions, [.. book.Decisions.Select(decision =>
-        new LootAwardBackup(decision.Id, decision.VersionId, decision.RaidId, decision.Award, decision.Source, decision.Instance))]);
+        new LootAwardBackup(decision.Id, decision.VersionId, decision.RaidId, decision.Award, decision.Source, decision.Instance,
+            book.YieldsFor(decision.Id) is { Length: > 0 } yields ? yields : null))]);
 
     internal bool Valid(WorkspaceId workspace)
     {
@@ -82,6 +85,7 @@ internal record LootRulesBackup(LootRulesVersion[] Versions, LootAwardBackup[] A
     static bool ValidAward(LootAwardBackup? row, LootRulesBook book)
     {
         if (row is not { Id.Value: var id, RaidId.Value: var raid, Award: { } award } || id == Guid.Empty || raid == Guid.Empty) return false;
+        if (row.SteppedAside is { } yields && (!LootRulesInput.ValidMembers(yields) || yields.Contains(award.Winner))) return false;
         var rules = book.InForce(award.Date);
         return row.Source is { } source
             ? ValidImportedAward(row, award, source, rules)
@@ -124,9 +128,15 @@ internal record LootRulesBackup(LootRulesVersion[] Versions, LootAwardBackup[] A
         // The import carries no loot rule, so the rules set afterwards follow it.
         foreach (var classified in Awards.Where(row => row.Source is not null && row.Award.Clause != LootClause.Unspecified).GroupBy(row => row.Award.Clause))
             yield return new(workspace, new LootAwardsClassified(workspace, [.. classified.Select(Decision)], classified.Key));
+        foreach (var row in Awards)
+        {
+            foreach (var member in row.SteppedAside ?? [])
+                yield return new(workspace, new LootClaimYielded(workspace, Decision(row), Member(member)));
+        }
     }
 }
 
 internal record LootAwardBackup(LootDecisionId Id, LootRulesVersionId? VersionId, LootRaidId RaidId, LootAward Award,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] LootAwardSource? Source = null,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Instance = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Instance = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] GroupMemberId[]? SteppedAside = null);
