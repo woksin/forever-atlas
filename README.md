@@ -99,6 +99,8 @@ The raid starts at eight, and you still have to repair, travel and buff? Be read
 
 <img src="docs/screenshots/be-ready.png" alt="Be ready on time: a log-in time and a time for each step before a raid" width="560">
 
+Who does what shares the raid jobs among the players you list, shows where you still need a player, and writes a message you can copy.
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">

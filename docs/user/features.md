@@ -102,6 +102,7 @@ Start by typing labels for the people you play with in **Group members** (`/grou
 | **Keep or pass** (`/groups/keep-or-pass`) | You won an item someone else wants too: how long another one could take, from your own estimates, and a message to copy for either answer |
 | **Rehearse loot rules** (`/groups/loot-rehearsal`) | The group has not agreed on a rule: 100 made-up seasons played under five rules, to compare who gets their top item and how long anyone waits |
 | **Tonight's dungeon** (`/groups/tonights-dungeon`) | Everyone wants a different dungeon: the runs that help most of you in the time you have, who gets nothing, and a message to copy |
+| **Who does what** (`/groups/raid-jobs`) | Type the raid jobs and who can do them. See how to share the jobs, which places still need a player, and a message to copy |
 | **Bingo** (`/groups/bingo`) | A raid night game: type the same word as your friends and your own name, and tap your card when something happens. It stays in your browser |
 
 ## Prepare for raids and wrap them up
