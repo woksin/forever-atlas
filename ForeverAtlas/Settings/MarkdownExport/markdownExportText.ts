@@ -47,7 +47,7 @@ export const markdownExportText = defineTranslations('en', {
         empty: 'Ingen notater eller mål er valgt for eksport.',
         dateNotRecorded: 'Dato ikke registrert',
         workspaceNotes: 'Arbeidsområdenotater',
-        unknownCharacter: 'Ukjent figur',
+        unknownCharacter: 'Ukjent karakter',
         journalNote: 'Loggboknotat',
         tags: 'Merkelapper: {tags}',
         place: 'Stedsnotat: {zone}',

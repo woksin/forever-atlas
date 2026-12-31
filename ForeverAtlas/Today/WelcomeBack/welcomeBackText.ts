@@ -61,7 +61,7 @@ export const welcomeBackText = defineTranslations('en', {
         progress: 'Trinn {step} av {total}',
         empty: 'Ingenting å se gjennom i dette trinnet.',
         unavailable: 'Denne delen av sjekklisten kunne ikke lastes.',
-        stale: 'Utdaterte figurer og seksjoner',
+        stale: 'Utdaterte karakterer og seksjoner',
         character: '{name} — sist observert {at}',
         sections: {
             bags: 'Vesker', bank: 'Bank', equipment: 'Utstyr', professions: 'Yrker', mail: 'Post', auctions: 'Auksjoner',

@@ -23,7 +23,7 @@ export const degradedModeText = defineTranslations('en', {
     nb: {
         offline: 'Nettleseren er frakoblet',
         outage: 'En markedskilde ble ikke oppdatert',
-        local: 'Fungerer med lokale data så lenge den lokale appen er tilgjengelig: figurregister, agenda, mål, notater, inventar og regnskap.',
+        local: 'Fungerer med lokale data så lenge den lokale appen er tilgjengelig: karakterregister, agenda, mål, notater, inventar og regnskap.',
         cached: 'Eldre datagrunnlag: Markedet og prisbaserte anslag kan vise de sist lagrede observasjonene, ikke sanntidspriser.',
         offlineAdvice: 'Kontroller eventuelle prisbaserte råd som fortsatt vises i I dag eller Rådgiver før du handler.',
         outageAdvice: 'I dag utelater råd som bygger på en kilde som feiler. Kontroller prisbaserte råd som allerede vises i I dag eller Rådgiver.',

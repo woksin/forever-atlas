@@ -40,7 +40,7 @@ import { useAccountRevision } from '../../../Inventory/Holdings/useAccountRevisi
 import { AllSourceHealth } from '../../../Market/Sources/Health/Health';
 import { useSelectedMarket } from '../../../Market/useSelectedMarket';
 import { MarketSelector } from '../../../Market/MarketSelector';
-import { DemoChip, Metric, Money, Panel } from '../../../Design/Planning';
+import { DemoChip, FoldedPanel, Metric, Money, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { stepsFromProgress } from '../../../Design/ProgressSteps';
 import { useDebounced } from '../../../Design/useDebounced';
@@ -123,7 +123,7 @@ const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hid
     const cap = useInstanceCapText();
     const note = useAdviceNote();
     return hidden.length === 0 ? null : (
-        <Panel title={format.fill(text.title, { count: hidden.length })}>
+        <FoldedPanel title={format.fill(text.title, { count: hidden.length })}>
             {hidden.map(entry => {
                 const canRestore = entry.reason === 'dismissed' || entry.reason === 'snoozed' || entry.reason === 'completed';
                 const title = note(entry.title);
@@ -135,7 +135,7 @@ const HiddenList = ({ workspaceId, hidden, onChanged }: { workspaceId: Guid; hid
                     </div>
                 );
             })}
-        </Panel>
+        </FoldedPanel>
     );
 };
 
@@ -156,6 +156,9 @@ const CalmHiddenList = ({ hidden, limit, onSelect }: { hidden: CalmSelection<Act
         </details>
     );
 };
+
+/** How many ranked actions show before the player asks for the rest. */
+const firstActions = 5;
 
 const eligibilityFilters = ['all', 'eligible', 'verify-first', 'blocked'];
 
@@ -235,7 +238,9 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
     // Calm Today mode shows a few rows in a fixed order; the rest stay listed with the reason they are hidden. Nothing is removed from the advice.
     const calm = useCalmPreference();
     const calmSelection = calm.enabled ? selectCalmToday(filtered, calm.limit, now) : undefined;
-    const shown = calmSelection?.visible ?? filtered;
+    const [showsAll, setShowsAll] = useState(false);
+    const canExpand = !calmSelection && filtered.length > firstActions;
+    const shown = calmSelection?.visible ?? (showsAll ? filtered : filtered.slice(0, firstActions));
 
     // Steps mirror what has really resolved; the last one stays current until the advice itself arrives.
     const scanAt = health.data
@@ -276,10 +281,8 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
                     )}
                     {(!data.hasCharacters || !hero || data.collectionSteps.some(step => !step.isDone)) && <CollectionSteps steps={data.collectionSteps} />}
                     {data.hasCharacters && <SessionPlanPanel plan={data.plan} activities={activities} />}
-                    <AdviceDownload advice={data} />
-                    {data.hasCharacters && <RecommendationDownload key={`${workspaceId}:${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} />}
                     {(activities.length > 0 || characters.length > 0) && (
-                        <Panel title={format.fill(text.ranked, { shown: filtered.length, total: activities.length })}>
+                        <Panel title={format.fill(text.ranked, { shown: shown.length, total: activities.length })}>
                             <div className='today-advisor__filters'>
                                 <Button size='small' variant='outline' aria-pressed={frontier} label={frontier ? text.showAllTradeOffs : text.bestTradeOffsOnly} onClick={() => setParam('frontier', frontier ? undefined : '1')} />
                                 <LabeledDropdown label={text.kind} value={kind} width='200px' onChange={value => setParam('kind', value === 'all' ? undefined : value)}
@@ -295,6 +298,8 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
                             {filtered.length === 0
                                 ? <p className='today-advisor__muted'>{text.noMatch}</p>
                                 : <ActivityTable activities={shown} onSelect={setSelectedKey} />}
+                            {canExpand && <div><Button size='small' variant='outline' aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}
+                                label={format.fill(showsAll ? text.showFewer : text.showAll, { count: showsAll ? firstActions : filtered.length })} /></div>}
                             {calmSelection && calmSelection.hidden.length > 0 && <CalmHiddenList hidden={calmSelection.hidden} limit={calm.limit} onSelect={setSelectedKey} />}
                         </Panel>
                     )}
@@ -304,6 +309,10 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
                         workspaceId={workspaceId} applied={data.preferences} isSaved={data.preferences.isSaved}
                         objectives={data.knownObjectives} kinds={data.knownKinds} objectiveLabels={objectiveLabels} kindLabels={kindLabels} onSaved={regenerate}
                     />
+                    <FoldedPanel title={text.downloads}>
+                        <AdviceDownload advice={data} />
+                        {data.hasCharacters && <RecommendationDownload key={`${workspaceId}:${marketKey}`} workspaceId={workspaceId} marketKey={marketKey} />}
+                    </FoldedPanel>
                     <EvidenceDrawer
                         workspaceId={workspaceId} activity={selected} evaluatedAt={data.evaluatedAt} modelVersion={data.modelVersion}
                         onClose={() => setSelectedKey(undefined)} onChanged={() => { setSelectedKey(undefined); regenerate(); }}

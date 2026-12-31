@@ -72,6 +72,25 @@
     font-weight: var(--cratis-type-weight-semibold, 600);
 }
 
+.atlas-panel--folded {
+    display: block;
+}
+
+.atlas-panel__summary {
+    cursor: pointer;
+}
+
+.atlas-panel__summary > .atlas-panel__title {
+    display: inline;
+}
+
+.atlas-panel__body {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-block-start: 12px;
+}
+
 .atlas-metric {
     flex: 1 1 180px;
     padding: 12px;

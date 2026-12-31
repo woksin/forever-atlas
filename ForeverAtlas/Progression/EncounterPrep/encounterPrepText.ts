@@ -24,6 +24,6 @@ export const encounterPrepText = defineTranslations('en', {
         noMatch: 'Ingen notater matcher denne turen og spillversjonen.',
         unknownBuild: 'Spillversjonen for denne turen er ukjent. Sjekk versjonen på hvert notat før du bruker det.',
         exportOption: 'Bossnotat til kompaktpanelet', omit: 'Ikke inkluder et notat',
-        exportHelp: 'Valgfritt. Eksporterer ett kort utdrag. Notatet må matche sist importerte spillversjon for den valgte figuren.',
+        exportHelp: 'Valgfritt. Eksporterer ett kort utdrag. Notatet må matche sist importerte spillversjon for den valgte karakteren.',
     },
 });

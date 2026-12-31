@@ -39,10 +39,10 @@ export const checklistText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Sjekkliste for overføring',
-        intro: 'Forhåndsvis påfyll av én gjenstand for én figur, basert på påfyllsmål, gjenstandsmål og uferdige håndverksplaner. Oppdater etter hver overføring. Sjekklistene reserverer verken beholdning eller plass.',
+        intro: 'Forhåndsvis påfyll av én gjenstand for én karakter, basert på påfyllsmål, gjenstandsmål og uferdige håndverksplaner. Oppdater etter hver overføring. Sjekklistene reserverer verken beholdning eller plass.',
         character: 'Mottaker',
         item: 'Gjenstand for påfyll',
-        noNeeds: 'Ingen gjenstandsmål eller uferdige håndverksbehov knyttet til denne figuren.',
+        noNeeds: 'Ingen gjenstandsmål eller uferdige håndverksbehov knyttet til denne karakteren.',
         noPlan: 'Dette målet er ikke lenger tilgjengelig. Velg en gjenstand på nytt.',
         refresh: 'Oppdater forhåndsvisningen',
         target: '{item} til {to}: mål {target} (påfyll {restock}, gjenstandsmål {goal}, håndverk {craft}).',

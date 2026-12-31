@@ -61,12 +61,12 @@ export const specializationsText = defineTranslations('en', {
     nb: {
         entry: {
             heading: 'Spesialisering',
-            unverified: 'Forevers spesialiseringsregler er ikke verifisert. Dette redigerbare notatet fastslår ikke tilgangskrav og endrer ikke figuren i spillet.',
+            unverified: 'Forevers spesialiseringsregler er ikke verifisert. Dette redigerbare notatet fastslår ikke tilgangskrav og endrer ikke karakteren i spillet.',
             unknown: 'Ingen spesialisering registrert.',
             manual: 'Manuell oppføring',
             observed: 'Spilleren valgte en kjent tjeneste hos {trainer} · {date}',
             name: 'Navn på spesialisering',
-            trainer: 'Bruk et eksakt navn merket som kjent i figurens trenerobservasjoner',
+            trainer: 'Bruk et eksakt navn merket som kjent i karakterens trenerobservasjoner',
             save: 'Lagre notat',
             clear: 'Fjern notat',
             saved: 'Spesialiseringsnotatet er oppdatert.',
@@ -100,7 +100,7 @@ export const specializationsText = defineTranslations('en', {
             profession: 'Yrke',
             specialization: 'Spesialisering',
             caution: 'Noen eller alle oppskrifter kan bli ubrukelige. Hvis du gir opp et yrke, kan også ferdighetsnivå og lærte grader bli nullstilt. Hva som går tapt og kan gjenopprettes på Forever, er ukjent.',
-            investment: 'Alternativkostnad: vurder gebyrer, materialer og tid for å lære på nytt, samt produksjon og nedkjølinger du kan miste tilgang til. Kostnad og inntjeningstid er ukjent; vurder en annen figur i stedet.',
+            investment: 'Alternativkostnad: vurder gebyrer, materialer og tid for å lære på nytt, samt produksjon og nedkjølinger du kan miste tilgang til. Kostnad og inntjeningstid er ukjent; vurder en annen karakter i stedet.',
             skill: 'Registrert ferdighetsnivå: {skill}',
             recipes: 'Lagrede oppskrifter å sjekke (ikke en verifisert tapsliste)',
             noRecipes: 'Ingen kjente oppskrifter er registrert nå. Det betyr ikke at ingen kan gå tapt.',

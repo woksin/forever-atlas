@@ -254,6 +254,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
     const mailTitles = new Map(activities.flatMap(activity => activity.mailCollection && activity.characterName
         ? [[activity.key, mail.title(activity.characterName)] as const] : []));
     const signed = (copper: number) => formatSignedCopper(copper, format.locale);
+    const hasFallback = plan.steps.some(step => step.fallbackKey || step.fallbackTitle);
     return (
         <Panel
             title={format.fill(text.title, { planned: plan.plannedMinutes, available: plan.availableMinutes })}
@@ -269,7 +270,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                                 <th scope='col'>{text.step}</th>
                                 <th scope='col'>{text.expectedOutcome}</th>
                                 <th scope='col'>{text.placed}</th>
-                                <th scope='col'>{text.fallback}</th>
+                                {hasFallback && <th scope='col'>{text.fallback}</th>}
                             </tr>
                         </thead>
                         <tbody>
@@ -283,7 +284,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                                         <td>{title}<RowEntityCards itemId={step.itemId} characterId={step.characterId} characterName={step.characterName} title={title} /> <span className='activity-views__caption'>{format.fill(text.stepMinutes, { minutes: step.minutes })}</span></td>
                                         <td><GoldRangeText gold={step.gold} basis={step.gold ? note(step.gold.basis) : undefined} unknownReason={text.noReturnEstimate} /></td>
                                         <td>{labelOf(placed, step.placedBecause)}</td>
-                                        <td>{fallback}</td>
+                                        {hasFallback && <td>{fallback}</td>}
                                     </tr>
                                 );
                             })}

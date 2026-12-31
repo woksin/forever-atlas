@@ -35,12 +35,12 @@ export const levelingEtaText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Anslått tid til målnivå',
-        noCharacter: 'Fant ikke figuren.',
+        noCharacter: 'Fant ikke karakteren.',
         noLevel: 'Ikke nok data: nåværende nivå er ikke observert.',
         cap: 'Maksnivå i Forever: {level}',
         capReached: 'Maksnivået i Forever er nådd (nivå {level}).',
         target: 'Målnivå',
-        defaultTarget: 'Ingen bekreftet nivågrense for denne figuren. La feltet stå tomt for å anslå tiden til neste nivå.',
+        defaultTarget: 'Ingen bekreftet nivågrense for denne karakteren. La feltet stå tomt for å anslå tiden til neste nivå.',
         invalidTarget: 'Skriv inn et heltall over nivå {level}.',
         estimate: 'Fra nivå {current} til nivå {target}',
         played: 'Spilletid',

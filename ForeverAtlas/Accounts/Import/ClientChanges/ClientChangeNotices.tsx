@@ -23,9 +23,9 @@ const clientChangeText = defineTranslations('en', {
         changed: '{observer} · Klientmålingen rapporterer ikke lenger et realmnavn',
         unknown: '{observer} · Ukjent om klienten rapporterer realmnavn',
         dates: 'Første berørte måling: {firstAffected}. Siste måling med realmnavn: {lastGood}.',
-        effect: 'Et manglende realmnavn er ikke bevis på en duplikatoppføring eller tap av data, og dette varselet endrer ikke totalene. Se gjennom mulige duplikater før du bruker samlede totaler, som kan telle samme figur to ganger.',
+        effect: 'Et manglende realmnavn er ikke bevis på en duplikatoppføring eller tap av data, og dette varselet endrer ikke totalene. Se gjennom mulige duplikater før du bruker samlede totaler, som kan telle samme karakter to ganger.',
         withheld: 'Sammenligningen er holdt tilbake for observasjonen {latest}. Tillegget kan være for gammelt til å si noe, eller målemetadata kan mangle eller sprike. Oppdater tillegget og importer en ny måling.',
-        review: 'Se gjennom figuridentitet',
+        review: 'Se gjennom karakteridentitet',
         compatibility: 'Se tilleggskompatibilitet',
     },
 });

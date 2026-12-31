@@ -25,7 +25,7 @@ const norwegianBokmal = {
     content: 'Innholdshendelse',
     saleDetails: '{quantity} enheter · {net} netto · {unit} netto per enhet · Regnskap: {category} ({source})',
     contentDetails: '{status} · {assertion}',
-    saleNote: 'Ruter markerer registrerte salg. Ruter under diagrammet viser bare dato når enhetsbeløpet ikke kan vises på prisaksen. Netto salgsinntekt utelater tilbakebetalt depositum og er ikke en prisantydning. Salg knyttet til en figur bruker figurens registrerte marked.',
+    saleNote: 'Ruter markerer registrerte salg. Ruter under diagrammet viser bare dato når enhetsbeløpet ikke kan vises på prisaksen. Netto salgsinntekt utelater tilbakebetalt depositum og er ikke en prisantydning. Salg knyttet til en karakter bruker karakterens registrerte marked.',
     mailNote: 'Datoer fra auksjonspost viser når kvitteringen ble observert, ikke når salget skjedde.',
     contentNote: 'Lange stiplede linjer markerer bekreftede virkningsdatoer. Tidspunktene alene viser ikke hva som forårsaket en prisendring. Foreløpige og andre hendelser som ikke vises her, finner du i',
     timeline: 'innholdstidslinjen',

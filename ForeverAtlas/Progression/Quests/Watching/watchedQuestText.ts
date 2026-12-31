@@ -13,10 +13,10 @@ export const watchedQuestText = defineTranslations('en', {
     history: 'If the client does not report a turn-in flag, completion is unknown.',
 }, {
     nb: {
-        title: 'Fulgte oppdrag på tvers av figurer', how: 'Bruk /fatlas watch i spillet for å legge inn oppdrags-ID-er eller lime inn lenker med egen etikett og valgfri gruppe. Importer deretter tilleggets eksport.',
+        title: 'Fulgte oppdrag på tvers av karakterer', how: 'Bruk /fatlas watch i spillet for å legge inn oppdrags-ID-er eller lime inn lenker med egen etikett og valgfri gruppe. Importer deretter tilleggets eksport.',
         empty: 'Ingen fulgte oppdrag er importert.', none: 'Uten gruppe', group: '{group} · {count} fulgt',
         context: 'Delvise, ubekreftede avlesninger fra Forever. Bare fulgte oppdrag vises. Klart betyr ikke levert.',
-        synthetic: 'Syntetiske demoobservasjoner', quest: '{label} (#{id})', clientName: 'Klientens navn: {name}', character: 'Figur',
+        synthetic: 'Syntetiske demoobservasjoner', quest: '{label} (#{id})', clientName: 'Klientens navn: {name}', character: 'Karakter',
         inLog: 'I loggen', ready: 'Klart', turnedIn: 'Levert', read: 'Sist lest', noRead: 'Ikke lest',
         yes: 'Ja', no: 'Nei', unknown: 'Ukjent', needs: 'Gjenstår å levere',
         history: 'Levering er ukjent når klienten ikke oppgir leveringsstatus.',

@@ -44,12 +44,12 @@ export const committedGoldText = defineTranslations('en', {
     nb: {
         title: 'Bundet gull',
         intro: 'Anslag for planlegging, ikke disponibelt gull. Bare daterte, fullstendige gullsaldoer summeres. Ukjente saldoer motregnes ikke.',
-        rules: 'Gullmål med samme eier deler det høyeste målet. En reserve kan dekke et figurmål, og figurenes minstenivåer kan dekke et kontomål. Du kan også holde dem adskilt. Innkjøp, porto og depositum kommer i tillegg.',
-        empty: 'Ingen aktive figurer eller krav på gull i dette arbeidsområdet.',
+        rules: 'Gullmål med samme eier deler det høyeste målet. En reserve kan dekke et karaktermål, og karakterenes minstenivåer kan dekke et kontomål. Du kan også holde dem adskilt. Innkjøp, porto og depositum kommer i tillegg.',
+        empty: 'Ingen aktive karakterer eller krav på gull i dette arbeidsområdet.',
         refresh: 'Oppdater bundet gull',
         account: 'Hele kontoen',
         scope: 'Omfang',
-        unassigned: 'Ingen figur tilordnet',
+        unassigned: 'Ingen karakter tilordnet',
         observed: 'Observert gull',
         oldest: 'Eldste observasjon i summen: {age}',
         excluded: 'Ukjente saldoer utelatt: {count}',
@@ -66,7 +66,7 @@ export const committedGoldText = defineTranslations('en', {
         evidence: 'Grunnlagets alder',
         item: 'Gjenstand #{id}',
         sources: {
-            goal: 'Gullmål', reserve: 'Figurreserve', restock: 'Innkjøp til lagerpåfyll',
+            goal: 'Gullmål', reserve: 'Karakterreserve', restock: 'Innkjøp til lagerpåfyll',
             craft: 'Innkjøp til produksjon', postage: 'Porto', relist: 'Depositum ved ny auksjon', opportunityPlan: 'Mulighetsplanens budsjett',
         },
         inputs: {

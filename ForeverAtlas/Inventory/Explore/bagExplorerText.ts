@@ -44,7 +44,7 @@ export const bagExplorerText = defineTranslations('en', {
         heading: 'Utforsk beholdningen',
         tableAlternative: 'Fanen Beholdninger viser de samme gjenstandene som tabell.',
         capped: 'Bare de første 5 000 beholdningsradene vises. Filtrene gjelder bare disse radene.',
-        mailGap: 'Post ble ikke observert for disse figurene: {characters}. Innholdet i postkassene er ukjent, ikke tomt.',
+        mailGap: 'Post ble ikke observert for disse karakterene: {characters}. Innholdet i postkassene er ukjent, ikke tomt.',
         search: 'Navn eller ID på gjenstand',
         filters: 'Filtre',
         clearFilter: 'Fjern filter',
@@ -67,7 +67,7 @@ export const bagExplorerText = defineTranslations('en', {
         classId: 'Klasse {id}',
         subclassId: 'Klasse {classId} / underklasse {id}',
         facets: {
-            character: 'Figur', location: 'Sted', quality: 'Kvalitet', itemClass: 'Gjenstandsklasse', subclass: 'Underklasse',
+            character: 'Karakter', location: 'Sted', quality: 'Kvalitet', itemClass: 'Gjenstandsklasse', subclass: 'Underklasse',
             level: 'Påkrevd nivå', slot: 'Utstyrsplass', binding: 'Binding', recipes: 'Brukt i observerte oppskrifter', knowledge: 'Kunnskapsstatus',
         },
         qualities: {

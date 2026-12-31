@@ -51,8 +51,8 @@ export const talentPlansText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Talentplaner',
-        empty: 'Ingen talentoppsett er lagret for denne figuren.',
-        limit: 'Figuren har {count} oppsett. Slett ett for å opprette et nytt.',
+        empty: 'Ingen talentoppsett er lagret for denne karakteren.',
+        limit: 'Karakteren har {count} oppsett. Slett ett for å opprette et nytt.',
         noRows: 'Importer en talentoversikt med enkelttalenter for å opprette et oppsett eller endre rangene.',
         create: 'Nytt oppsett fra observerte ranger',
         edit: 'Rediger ranger',
@@ -93,6 +93,6 @@ export const talentPlansText = defineTranslations('en', {
         resetNeeded: 'Observerte ranger til overs må fjernes for å nå måloppsettet.',
         resetNotNeeded: 'Ingen observerte ranger må fjernes for å nå måloppsettet.',
         resetUnknown: 'Siste observasjon viser ikke sikkert om en nullstilling trengs.',
-        failed: 'Kunne ikke endre talentplanen. Oppdater figuren og prøv igjen.',
+        failed: 'Kunne ikke endre talentplanen. Oppdater karakteren og prøv igjen.',
     },
 });

@@ -8,7 +8,7 @@ export const questItemNeedText = defineTranslations('en', {
     objective: '{character} · {item} · Progress: {have}/{need} · {status} · Observed {at}',
 }, {
     nb: {
-        title: 'Oppdragsmål på tvers av figurer', empty: 'Ingen oppdragsmål i de siste observasjonene.',
+        title: 'Oppdragsmål på tvers av karakterer', empty: 'Ingen oppdragsmål i de siste observasjonene.',
         item: 'Gjenstand #{id}', unknown: 'Ukjent', itemUnknown: 'Gjenstanden er ikke identifisert',
         finished: 'Fullført', unfinished: 'Ikke fullført',
         balance: 'Kreves: {required} · Observert i sekker og bank: {held} · Mangler: {shortfall}',

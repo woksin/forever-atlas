@@ -36,6 +36,6 @@ export const challengesText = defineTranslations('en', {
             goals: 'Fullfør {target} mål',
             'play-days': 'Spill på {target} ulike dager',
         },
-        unknownCharacter: 'den valgte figuren',
+        unknownCharacter: 'den valgte karakteren',
     },
 });

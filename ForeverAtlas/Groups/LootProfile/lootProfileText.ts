@@ -29,7 +29,7 @@ export const lootProfileText = defineTranslations('en', {
 }, {
     nb: {
         title: 'Del bytteprofil',
-        choose: 'Velg hva du vil ta med for den valgte figuren. Bare avkryssede deler blir delt.',
+        choose: 'Velg hva du vil ta med for den valgte karakteren. Bare avkryssede deler blir delt.',
         warning: 'Denne profilen er selvrapportert. Et bytteråd kan ikke bekrefte opplysningene.',
         preview: 'Forhåndsvis bytteprofil',
         previewNote: 'Dette er hele filen. Null betyr ukjent, ikke nullverdi. En registrering uten raidspor er ikke bevis på fravær.',
@@ -44,7 +44,7 @@ export const lootProfileText = defineTranslations('en', {
         failed: 'Kunne ikke forberede bytteprofilen. Ingen fil ble lagret. Prøv igjen.',
         saveFailed: 'Kunne ikke lagre bytteprofilen. Prøv igjen.',
         sections: {
-            identity: 'Navn, server, klasse og spesialisering for figuren min',
+            identity: 'Navn, server, klasse og spesialisering for karakteren min',
             equipped: 'Utstyrte gjenstander og observasjonsalder',
             targets: 'Mål med rangering og tidshorisont',
             upgradeDeltas: 'Min skala og mine oppgraderingsdifferanser',
