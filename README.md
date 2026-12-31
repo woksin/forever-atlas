@@ -87,6 +87,10 @@ You won your best item, and someone else needs it more right now? Keep or pass s
 
 <img src="docs/screenshots/keep-or-pass.png" alt="Keep or pass: the chance of winning another one after 4, 8 and 12 weeks, and a message for either answer" width="560">
 
+Not agreed on a loot rule yet? Rehearse loot rules plays 100 made-up seasons under five rules, so the group can see who gets their top item and how long anyone waits before real loot is at stake.
+
+<img src="docs/screenshots/loot-rehearsal.png" alt="Rehearse loot rules: bars that compare five rules over 100 made-up seasons" width="560">
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">

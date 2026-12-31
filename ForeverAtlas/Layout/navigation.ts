@@ -37,6 +37,7 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/groups/members', label: 'groupMembers', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/groups/fair-draw', label: 'fairDraw', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/groups/keep-or-pass', label: 'keepOrPass', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
+    { path: '/groups/loot-rehearsal', label: 'lootRehearsal', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/groups/bingo', label: 'bingo', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/alerts', label: 'alerts', group: NavGroup.Play, icon: MdNotifications, parent: '/today' },
     { path: '/recap', label: 'recap', group: NavGroup.Play, icon: MdArticle },

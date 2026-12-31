@@ -24,6 +24,10 @@ import type { Candidate } from './useSavedCandidates';
 import { PlannedBlockRowViewModel } from './PlannedBlockRowViewModel';
 import { WeekPlannerViewModel } from './WeekPlannerViewModel';
 import '../agenda.css';
+import { WeekSection } from './WeekSection';
+
+/** The section to open and scroll to when a draft is ready to edit. */
+export const weekPlanAnchor = 'week-block-editor';
 
 type PlanText = ReturnType<typeof agendaText.forLocale>['week']['plan'];
 type BlockKind = typeof blockKinds[number];
@@ -185,15 +189,14 @@ export const WeekPlanner = withViewModel<WeekPlannerViewModel, WeekPlannerProps>
 
     const candidates = saved.filter(candidate => !blocks.some(block => block.source === candidate.source && block.sourceId === candidate.sourceId));
     return (
-        <section id='week-block-editor' aria-labelledby='week-plan-title' className='agenda-stack agenda-stack--tight agenda-editor'>
-            <h3 id='week-plan-title' className='agenda-heading agenda-heading--sub'>{text.title}</h3>
+        <WeekSection id={weekPlanAnchor} title={text.title}>
             <p className='agenda-text agenda-text--small agenda-secondary'>{text.note}</p>
             <span className='agenda-caption agenda-secondary'>
                 {quiet?.quietEnabled
                     ? fillTemplate(text.quietSet, { start: clockTime(quiet.startMinute, locale), end: clockTime(quiet.endMinute, locale) })
                     : text.quietNotSet}
             </span>
-            <h4 className='agenda-heading agenda-heading--minor'>{text.candidatesTitle}</h4>
+            <h3 className='agenda-heading agenda-heading--minor'>{text.candidatesTitle}</h3>
             <span className='agenda-caption agenda-secondary'>{text.candidatesNote}</span>
             {sourcesFailed && <div role='alert'><Message severity='warn' text={text.candidatesFailed} live={false} /></div>}
             {!sourcesFailed && candidates.length === 0 && <p className='agenda-text agenda-text--small agenda-secondary'>{text.noCandidates}</p>}
@@ -228,6 +231,6 @@ export const WeekPlanner = withViewModel<WeekPlannerViewModel, WeekPlannerProps>
             </div>
             {valid && startMinute !== undefined && minutes !== undefined && overlapsQuietHours(quiet, draft.day, startMinute, minutes) && <div role='alert'><Message severity='warn' text={text.quietOverlap} live={false} /></div>}
             {runner.error && <div role='alert'><Message severity='error' text={runner.error} live={false} /></div>}
-        </section>
+        </WeekSection>
     );
 });

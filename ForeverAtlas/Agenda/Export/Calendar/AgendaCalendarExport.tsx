@@ -3,7 +3,7 @@
 
 import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Button, Checkbox, Surface } from '@cratis/components/Common';
+import { Button, Checkbox } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { downloadCalendarLines } from '../../../Design/icsCalendar';
 import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
@@ -12,6 +12,7 @@ import { agendaText } from '../../agendaText';
 import { agendaCalendarLines, type CalendarKind } from './agendaCalendar';
 import { agendaCalendarText } from './agendaCalendarText';
 import { calendarEntries, type CalendarSnapshot } from './calendarEntries';
+import { WeekSection } from '../../Week/WeekSection';
 
 export const agendaCalendarAnchor = 'agenda-calendar-export';
 
@@ -52,8 +53,7 @@ export const AgendaCalendarExport = ({ snapshot, sources }: Props) => {
     };
 
     return (
-        <Surface as='section' id={agendaCalendarAnchor} aria-labelledby='agenda-calendar-title' tabIndex={-1} className='agenda-panel agenda-panel--anchor agenda-stack'>
-            <h2 id='agenda-calendar-title' className='agenda-heading'>{text.title}</h2>
+        <WeekSection id={agendaCalendarAnchor} title={text.title}>
             <p className='agenda-text'>{text.intro}</p>
             <ExportNotice audience={ExportAudience.Private} />
             <div className='agenda-inline'>
@@ -71,6 +71,6 @@ export const AgendaCalendarExport = ({ snapshot, sources }: Props) => {
                 : loading || !entries.length ? <p className='agenda-text agenda-secondary' role='status'>{loading ? text.loading : text.empty}</p> : null}
             <div><Button variant='outline' disabled={!entries.length} onClick={download}>{text.download}</Button></div>
             {failed && <div role='alert'><Message severity='error' text={text.failed} live={false} /></div>}
-        </Surface>
+        </WeekSection>
     );
 };

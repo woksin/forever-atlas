@@ -11,7 +11,7 @@ const hash = (value: string) => {
 };
 
 // Mulberry32: small, repeatable and good enough to shuffle a short list.
-const seededRandom = (seed: number) => {
+export const seededRandom = (seed: number) => {
     let state = seed >>> 0;
     return () => {
         state = (state + 0x6D2B79F5) >>> 0;

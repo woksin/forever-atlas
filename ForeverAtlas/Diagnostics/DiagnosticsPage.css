@@ -41,6 +41,11 @@
     margin: 0;
 }
 
+.diagnostics-page__summary {
+    padding-block: 8px;
+    cursor: pointer;
+}
+
 .diagnostics-page__bundle[data-cratis-part='root'] {
     display: flex;
     flex-direction: column;

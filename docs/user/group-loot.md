@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass**, **Rehearse loot rules** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
 ![Next raid: one line each for raid night, supplies, loot profiles and splits, with invented data](../screenshots/next-raid.png)
 
@@ -221,6 +221,30 @@ You won an item that is number one on your list, and someone else could use it m
 The numbers assume the same drop chance every run, and that everyone who wants the item has the same chance at it. The page does not say what you should do. Atlas saves and sends nothing. If you pass and your group keeps its log in Atlas, [note who stepped aside](#note-who-stepped-aside) so it is remembered.
 
 ![Keep or pass: the chance of winning another one after 4, 8 and 12 weeks, and a message for either answer](../screenshots/keep-or-pass.png)
+
+## Rehearse loot rules (`/groups/loot-rehearsal`)
+
+Not sure which rule to agree on? This page shows how the rules could play out before anyone's loot is at stake. Atlas makes up 100 seasons and plays each of them once under every rule, with the same drops and the same wishes. It works in the demo workspace too.
+
+1. Type how many you are, how many weeks to play, how many items drop per raid, how many different items can drop, and how many of them each raider wants.
+2. Compare the rules on four questions: how many got the item they wanted most, how long the unluckiest raider went without an item, how many ended with nothing, and how far apart the fewest and the most items for one raider were.
+3. Choose **Make up other seasons** and see if a difference is still there. If it disappears, it was luck.
+
+With the numbers the page starts with, soft reserve gives more raiders their top item, and giving to the one who has waited longest makes the longest wait shorter. No rule is best at everything, and the page does not pick one.
+
+| Rule | How it is played here |
+| --- | --- |
+| Open roll | Everyone who wants the item rolls |
+| MS+1 | Those with the fewest items this week roll; the count starts over every week |
+| Soft reserve | Everyone reserves the item highest on their list that they do not have; if nobody reserved a drop, everyone who wants it rolls |
+| Priority list | A fixed order of raiders for each item, made up at random |
+| Longest wait first | The one who has gone longest without an item gets it |
+
+Atlas cannot rehearse a loot council, because a council weighs each case. **Longest wait first** is one way a council could decide.
+
+The seasons are simpler than a real raid: everyone attends, every item is equally likely to drop, wishes are random, and how much an item helps is not counted. Nothing is saved or sent, and no members or items from your workspace are used.
+
+![Rehearse loot rules: bars that compare five rules over 100 made-up seasons](../screenshots/loot-rehearsal.png)
 
 ## Raid night bingo (`/groups/bingo`)
 

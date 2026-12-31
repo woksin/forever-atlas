@@ -1487,3 +1487,9 @@ Settings lists its sections closed under six headings; the theme button is in Di
 ## Keep or pass (B-675, #435)
 
 `/groups/keep-or-pass` runs in the browser only: no commands, events or stored data. The drop chance is always typed by the player, because Atlas has no verified drop chances. The link from a gear target carries item ids and the rank, and the page looks up the names. On the gear target board, a typed item ID that is not in the catalog now survives leaving the field, so **Add target** saves it. The rows for the order of price sources on Market sources line up. Checked in the demo workspace in English at desktop width and Norwegian at phone width, including saving a target and following its link.
+
+## Rehearse loot rules, and shorter Week and Diagnostics pages (B-676, #437)
+
+`/groups/loot-rehearsal` runs in the browser only: no commands, events or stored data, and no members or items from the workspace. It plays the same 100 seeded seasons under open roll, MS+1, soft reserve, a priority list and longest wait first, and compares four numbers without naming a best rule. A council that weighs each case cannot be simulated, and the page says so. The seasons have Node specs.
+
+Seven days shows the days right after the filter, date and time zone. The plan, receipts, proposed layout, leveling targets, calendar export and download are closed sections below them; editing a proposal, a dungeon party draft and links to the plan or the calendar export open theirs. On Diagnostics, a list with more than five entries is closed behind a count, times follow the reader's language, and the names of checks and fields are translated. In the demo workspace at 390 pixels, Seven days went from about 8,700 to 2,300 pixels and Diagnostics from 13,800 to 2,900. No control, address, event or stored data is removed. Checked in a browser in Norwegian at phone width and English at desktop width.

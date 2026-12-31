@@ -12,6 +12,7 @@ import { dateInZone } from '../../Week/weekItems';
 import { PlayReceiptsInWorkspace } from './Listing';
 import { playReceiptsText } from './playReceiptsText';
 import '../../agenda.css';
+import { WeekSection } from '../../Week/WeekSection';
 
 type PlaySessionReceipt = ReturnType<typeof PlayReceiptsInWorkspace.use>[0]['data'][number]['receipt'];
 type SessionReputationChange = NonNullable<PlaySessionReceipt['reputation']>[number];
@@ -100,8 +101,7 @@ export const PlayReceiptsPanel = ({ workspaceId, now, timeZone }: { workspaceId:
         </Surface>;
     };
 
-    return <section aria-label={text.title} className='agenda-stack agenda-stack--tight'>
-        <h2 className='agenda-heading'>{text.title}</h2>
+    return <WeekSection title={text.title}>
         <p className='agenda-text agenda-text--small agenda-secondary'>{text.intro}</p>
         <QueryState isReady={query.isReady} isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}
             isEmpty={!sessions.length} emptyMessage={text.empty}>
@@ -123,5 +123,5 @@ export const PlayReceiptsPanel = ({ workspaceId, now, timeZone }: { workspaceId:
                 </Surface>)}
             </div>
         </QueryState>
-    </section>;
+    </WeekSection>;
 };

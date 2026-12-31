@@ -39,6 +39,7 @@ import {
 } from './goalSchedule';
 import '../agenda.css';
 import { clockTime, minuteToInput, maximumBlockTitle, minimumBlockMinutes, overlapsQuietHours, PlannedBlock, QuietHours } from './weekPlan';
+import { WeekSection } from './WeekSection';
 
 type ScheduleText = ReturnType<typeof agendaText.forLocale>['week']['schedule'];
 type BlockKind = 'farm' | 'craft' | 'other';
@@ -285,8 +286,7 @@ export const GoalSchedulePanel = withViewModel<GoalSchedulePanelViewModel, GoalS
     });
 
     return (
-        <section aria-labelledby='goal-schedule-title' className='agenda-stack agenda-stack--tight agenda-editor'>
-            <h3 id='goal-schedule-title' className='agenda-heading agenda-heading--sub'>{text.title}</h3>
+        <WeekSection title={text.title}>
             <p className='agenda-text agenda-text--small agenda-secondary'>{text.intro}</p>
             <p className='agenda-text agenda-text--small agenda-secondary'>{text.rules}</p>
             <AtlasLink to='/goals' className='agenda-start'>{text.goalsLink}</AtlasLink>
@@ -297,7 +297,7 @@ export const GoalSchedulePanel = withViewModel<GoalSchedulePanelViewModel, GoalS
             {schedule.length === 0 && <p className='agenda-text agenda-text--small agenda-secondary'>{text.proposal.noGoals}</p>}
             {schedule.length > 0 && (
                 <section aria-labelledby='goal-durations-title' className='agenda-stack agenda-stack--tight'>
-                    <h4 id='goal-durations-title' className='agenda-heading agenda-heading--minor'>{text.durations.title}</h4>
+                    <h3 id='goal-durations-title' className='agenda-heading agenda-heading--minor'>{text.durations.title}</h3>
                     <span className='agenda-caption agenda-secondary'>{text.durations.note}</span>
                     {schedule.map(entry => {
                         const id = entry.goal.id;
@@ -320,11 +320,11 @@ export const GoalSchedulePanel = withViewModel<GoalSchedulePanelViewModel, GoalS
 
             {schedule.length > 0 && (
                 <section aria-labelledby='goal-proposal-title' className='agenda-stack agenda-stack--tight'>
-                    <h4 id='goal-proposal-title' className='agenda-heading agenda-heading--minor'>{text.proposal.title}</h4>
+                    <h3 id='goal-proposal-title' className='agenda-heading agenda-heading--minor'>{text.proposal.title}</h3>
                     {proposed.length === 0 && <p className='agenda-text agenda-text--small agenda-secondary'>{windows.length === 0 ? text.windows.empty : text.proposal.none}</p>}
                     {dates.filter(day => proposed.some(row => row.block.day === day)).map(day => (
                         <div key={day} className='agenda-indent'>
-                            <h5 className='agenda-heading agenda-heading--minor agenda-secondary'>{dayTitle(day)}</h5>
+                            <h4 className='agenda-heading agenda-heading--minor agenda-secondary'>{dayTitle(day)}</h4>
                             {proposed.filter(row => row.block.day === day).map(row => (
                                 <div key={`${row.entry.goal.id}:${row.block.startMinute}`} className='agenda-inline agenda-block-row'>
                                     <Tag severity='secondary' value={text.proposal.status} />
@@ -355,12 +355,12 @@ export const GoalSchedulePanel = withViewModel<GoalSchedulePanelViewModel, GoalS
 
             {unplaced.length > 0 && (
                 <section aria-labelledby='goal-unplaced-title' className='agenda-stack agenda-stack--tight'>
-                    <h4 id='goal-unplaced-title' className='agenda-heading agenda-heading--minor'>{text.unplaced.title}</h4>
+                    <h3 id='goal-unplaced-title' className='agenda-heading agenda-heading--minor'>{text.unplaced.title}</h3>
                     {unplaced.map(entry => (
                         <p key={entry.goal.id} className='agenda-text agenda-text--small'>{nameOf(entry.goal.id)} · {unplacedReason(entry)}</p>
                     ))}
                 </section>
             )}
-        </section>
+        </WeekSection>
     );
 });

@@ -3,7 +3,6 @@
 
 import { useContext, type CSSProperties } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Surface } from '@cratis/components/Common';
 import type { Guid } from '@cratis/fundamentals';
 import { AccessibilityContext } from '../../Design/AccessibilityContext';
 import { QueryState } from '../../Design/QueryState';
@@ -13,6 +12,7 @@ import { useTargetOutlooks } from '../../Progression/Leveling/Targets/useTargetO
 import { DemoChip } from '../../Progression/progressionShared';
 import { PlayWindowsInWorkspace } from '../PlayWindows/Setting/Setting';
 import './WeekLevelingTargets.css';
+import { WeekSection } from './WeekSection';
 
 interface Props {
     workspaceId: Guid;
@@ -34,13 +34,12 @@ export const WeekLevelingTargets = ({ workspaceId, characterId, now, zone }: Pro
 
     const clock = { now, zone, windows };
     const style: CSSProperties & { '--week-leveling-targets-text-scale': number } = { '--week-leveling-targets-text-scale': textScale };
-    return <Surface as='section' aria-label={text.title} className='week-leveling-targets' style={style}>
-        <h3 className='week-leveling-targets__title'>{text.title}</h3>
+    return <WeekSection title={text.title}><div className='week-leveling-targets' style={style}>
         <QueryState isReady={result.isReady} isPerforming={pending} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
             <ul className='week-leveling-targets__list' role='list'>
                 {rows.map(row => <li key={row.target.characterId.toString()}>
                     <div className='week-leveling-targets__character'>
-                        <h4 className='week-leveling-targets__name'>{String(row.character.name)}</h4>
+                        <h3 className='week-leveling-targets__name'>{String(row.character.name)}</h3>
                         <DemoChip isDemo={row.character.isDemo} />
                     </div>
                     <LevelingTargetSummary target={row} clock={clock} />
@@ -48,5 +47,5 @@ export const WeekLevelingTargets = ({ workspaceId, characterId, now, zone }: Pro
             </ul>
             {rows.length > 0 && <p className='week-leveling-targets__note'>{text.capacityNote}</p>}
         </QueryState>
-    </Surface>;
+    </div></WeekSection>;
 };

@@ -2,13 +2,15 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience, ExportNotice } from '../../Exporting/ExportNotice';
-import { useEffect, useId, useMemo, useState } from 'react';
+import { useId, useMemo, useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { useLocation } from 'react-router-dom';
 import { Button, Surface } from '@cratis/components/Common';
 import { Message, Tag, type TagSeverity } from '@cratis/components/Display';
 import { AboutNumbers } from '../../Design/AboutNumbers';
+import { followAnchor } from '../../Design/followAnchor';
+import { useScrollToAnchor } from '../../Design/useScrollToAnchor';
 import '../../Design/LabeledField.css';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import '../agenda.css';
@@ -34,10 +36,11 @@ import { downloadWeekCalendar } from './downloadWeekCalendar';
 import { WeekBlocksInWorkspace } from '../WeekPlan/Listing/Listing';
 import { NotificationDeliveryForWorkspace } from '../../Notifications/Delivery/Preferences/Preferences';
 import { PrintActions } from '../../Design/PrintActions';
-import { plannedBlockLine, PlannedBlockRow, WeekPlanner, type WeekBlockDraft } from './WeekPlanner';
+import { plannedBlockLine, PlannedBlockRow, weekPlanAnchor, WeekPlanner, type WeekBlockDraft } from './WeekPlanner';
 import { useSavedCandidates } from './useSavedCandidates';
 import { GoalSchedulePanel } from './GoalSchedulePanel';
 import { WeekLevelingTargets } from './WeekLevelingTargets';
+import { WeekSection } from './WeekSection';
 import type { PlannedBlock } from './weekPlan';
 import { agendaText } from '../agendaText';
 import { AgendaSectionNav } from '../Navigation/AgendaSectionNav';
@@ -94,7 +97,8 @@ const Week = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) =
     const [editing, setEditing] = useState<{ revision: number; draft: WeekBlockDraft }>();
     const editProposal = (draft: WeekBlockDraft) => {
         setEditing(previous => ({ revision: (previous?.revision ?? 0) + 1, draft }));
-        requestAnimationFrame(() => document.getElementById('week-block-editor')?.scrollIntoView());
+        // The new draft remounts the planner, so its section is opened after that.
+        requestAnimationFrame(() => followAnchor(weekPlanAnchor));
     };
     const saved = useSavedCandidates(workspaceId, now);
     const [trees] = GoalTreeInWorkspace.use(args);
@@ -113,9 +117,7 @@ const Week = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) =
     const location = useLocation();
     const partyDraft = dungeonPartyWeekDraft(location.state, workspaceId.toString(), startDate);
     const partyDraftKey = partyDraft ? location.key : undefined;
-    useEffect(() => {
-        if (partyDraftKey) document.getElementById('week-block-editor')?.scrollIntoView();
-    }, [partyDraftKey]);
+    useScrollToAnchor(weekPlanAnchor);
     const [exportFailed, setExportFailed] = useState(false);
     const [blockQuery] = WeekBlocksInWorkspace.use(args);
     const prepWindows = usePrepWindows(workspaceId);
@@ -199,11 +201,6 @@ const Week = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) =
         <>
             <div role='alert'><Message severity='info' text={text.week.note} live={false} /></div>
             <AboutNumbers summary={text.week.aboutLabel}>{text.week.noteDetails}</AboutNumbers>
-            {!isDemo && <AgendaCalendarExport snapshot={{ workspaceId: String(workspaceId), regions: ownRegions,
-                resets: resets.isAuthorized && resets.isSuccess ? resets.data : [], items: agendaItems,
-                blocks: blockQuery.data, windows: prepWindows.windows, now }}
-                sources={{ reminder: [reminders, directory], cooldown: [timers, directory], lockout: [timers, directory, resets],
-                    mail: [mail, directory], block: [blockQuery, directory], prep: [prepWindows.result] }} />}
             <Surface as='section' aria-labelledby='week-title' className='agenda-panel'>
                 <h2 id='week-title' className='agenda-heading'>{text.week.sevenDays}</h2>
                 <CharacterFilterSelect characters={characters} filter={filter} />
@@ -222,23 +219,8 @@ const Week = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) =
                     </div>
                     <LabeledTextInput label={text.week.timeZone} value={timeZone} onChange={next => setTimeZone(next.trim())}
                         help={zoneOk ? text.week.timeZoneHint : undefined} error={zoneOk ? undefined : text.week.timeZoneInvalid} />
-                    <ExportNotice audience={ExportAudience.Private} />
-                    <Button variant='outline' disabled={!week || !ready || !blockQuery.isSuccess || blockQuery.isPerforming} onClick={exportWeek}>{text.week.download}</Button>
                 </div>
-                <PrintActions audience={ExportAudience.Private} text={summary} />
-                {exportFailed && <div role='alert'><Message severity='error' text={text.week.exportFailed} live={false} /></div>}
                 {!blockQuery.isPerforming && (!blockQuery.isAuthorized || !blockQuery.isSuccess) && <div role='alert'><Message severity='error' text={text.week.plan.loadFailed} live={false} /></div>}
-                {zoneOk && dateOk && (
-                    <WeekPlanner key={editing?.revision ?? partyDraftKey ?? 0} initialDraft={editing?.draft ?? partyDraft} saved={saved.candidates} sourcesFailed={saved.sourcesFailed} workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
-                        blocks={allBlocks} quiet={quiet} characters={characters} />
-                )}
-                <PlayReceiptsPanel workspaceId={workspaceId} now={now} timeZone={zoneOk ? timeZone : browserZone()} />
-                {zoneOk && dateOk && (
-                    <GoalSchedulePanel onEdit={editProposal} saved={saved.candidates} items={agendaItems} raids={raids.data} workspaceId={workspaceId} dates={scheduleDates} timeZone={timeZone} now={now}
-                        blocks={allBlocks} blocksLoaded={saved.loaded && [timers, mail, trees, goldGoals, raids, directory, resets, delivery, blockQuery].every(query => query.isSuccess && query.isAuthorized && !query.isPerforming)} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}
-                        timers={timers.data} resets={resets.data} regions={regions} prep={prepWindows} />
-                )}
-                <WeekLevelingTargets workspaceId={workspaceId} characterId={filter.characterId} now={now} zone={zoneOk ? timeZone : undefined} />
                 {week && (
                     <QueryState
                         isReady={timers.isReady && reminders.isReady && raids.isReady && resets.isReady}
@@ -287,6 +269,30 @@ const Week = ({ workspaceId, isDemo }: { workspaceId: Guid; isDemo: boolean }) =
                         )}
                     </QueryState>
                 )}
+            </Surface>
+            <Surface as='section' aria-label={text.week.toolsLabel} className='agenda-panel'>
+                {zoneOk && dateOk && (
+                    <WeekPlanner key={editing?.revision ?? partyDraftKey ?? 0} initialDraft={editing?.draft ?? partyDraft} saved={saved.candidates} sourcesFailed={saved.sourcesFailed} workspaceId={workspaceId} dates={weekDates(startDate)} today={dateInZone(now, timeZone)}
+                        blocks={allBlocks} quiet={quiet} characters={characters} />
+                )}
+                <PlayReceiptsPanel workspaceId={workspaceId} now={now} timeZone={zoneOk ? timeZone : browserZone()} />
+                {zoneOk && dateOk && (
+                    <GoalSchedulePanel onEdit={editProposal} saved={saved.candidates} items={agendaItems} raids={raids.data} workspaceId={workspaceId} dates={scheduleDates} timeZone={timeZone} now={now}
+                        blocks={allBlocks} blocksLoaded={saved.loaded && [timers, mail, trees, goldGoals, raids, directory, resets, delivery, blockQuery].every(query => query.isSuccess && query.isAuthorized && !query.isPerforming)} quiet={quiet} characters={characters} goals={tree?.goals ?? noGoals} goldGoals={gold?.goals ?? noGoldGoals}
+                        timers={timers.data} resets={resets.data} regions={regions} prep={prepWindows} />
+                )}
+                <WeekLevelingTargets workspaceId={workspaceId} characterId={filter.characterId} now={now} zone={zoneOk ? timeZone : undefined} />
+                {!isDemo && <AgendaCalendarExport snapshot={{ workspaceId: String(workspaceId), regions: ownRegions,
+                    resets: resets.isAuthorized && resets.isSuccess ? resets.data : [], items: agendaItems,
+                    blocks: blockQuery.data, windows: prepWindows.windows, now }}
+                    sources={{ reminder: [reminders, directory], cooldown: [timers, directory], lockout: [timers, directory, resets],
+                        mail: [mail, directory], block: [blockQuery, directory], prep: [prepWindows.result] }} />}
+                <WeekSection title={text.week.exportTitle}>
+                    <ExportNotice audience={ExportAudience.Private} />
+                    <div><Button variant='outline' disabled={!week || !ready || !blockQuery.isSuccess || blockQuery.isPerforming} onClick={exportWeek}>{text.week.download}</Button></div>
+                    <PrintActions audience={ExportAudience.Private} text={summary} />
+                    {exportFailed && <div role='alert'><Message severity='error' text={text.week.exportFailed} live={false} /></div>}
+                </WeekSection>
             </Surface>
         </>
     );
