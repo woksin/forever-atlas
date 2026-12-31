@@ -4,11 +4,12 @@
 import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button } from '@cratis/components/Common';
-import { keepOrPassText } from './keepOrPassText';
+import { copyMessageText } from './copyMessageText';
+import './CopyMessage.css';
 
 /** One message to read, select or copy. It stays visible, so a failed copy can be done by hand. */
-export const AnswerMessage = ({ title, message, copyLabel }: { title: string; message: string; copyLabel: string }) => {
-    const text = useTranslation(keepOrPassText);
+export const CopyMessage = ({ title, message, copyLabel }: { title: string; message: string; copyLabel: string }) => {
+    const text = useTranslation(copyMessageText);
     const [result, setResult] = useState<{ message: string; failed: boolean }>();
 
     const copy = async () => {
@@ -23,7 +24,7 @@ export const AnswerMessage = ({ title, message, copyLabel }: { title: string; me
     return (
         <section className='agenda-stack agenda-stack--tight'>
             <h2 className='agenda-heading'>{title}</h2>
-            <p className='agenda-text agenda-wrap keep-or-pass__message'>{message}</p>
+            <p className='agenda-text agenda-wrap copy-message__text'>{message}</p>
             <div className='agenda-inline'>
                 <Button variant='outline' onClick={copy}>{copyLabel}</Button>
                 <span className='agenda-text' role='status'>{result?.message === message && (result.failed ? text.copyFailed : text.copied)}</span>

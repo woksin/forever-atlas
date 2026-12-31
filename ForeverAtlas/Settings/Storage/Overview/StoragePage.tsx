@@ -11,14 +11,14 @@ import { BeforeUpdateBackupCard } from '../BackupCard/BeforeUpdateBackupCard';
 import { LocalBackupsCard } from '../Backups/LocalBackupsCard';
 import { RetentionPanel } from '../Pruning/RetentionPanel';
 import { storageText } from './storageText';
+import { FoldedPanel } from '../../../Design/Planning';
 import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
 import './StoragePage.css';
 
 const StoreSizes = ({ stores, number }: { stores: StorageOverview['stores']; number: Intl.NumberFormat }) => {
     const text = useTranslation(storageText);
     return (
-        <section>
-            <h2 className='storage-page__heading'>{text.sqlite}</h2>
+        <FoldedPanel title={text.sqlite}>
             <p className='storage-page__note'>{text.sqliteNote}</p>
             {stores.length === 0 ? <p role='status' className='storage-page__status'>{text.storesUnavailable}</p> :
                 <NativeCardTable density='compact' aria-label={text.sqlite}>
@@ -35,15 +35,14 @@ const StoreSizes = ({ stores, number }: { stores: StorageOverview['stores']; num
                         </tr>
                     ))}</tbody>
                 </NativeCardTable>}
-        </section>
+        </FoldedPanel>
     );
 };
 
 const EventCounts = ({ overview, number }: { overview: StorageOverview; number: Intl.NumberFormat }) => {
     const text = useTranslation(storageText);
     return (
-        <section>
-            <h2 className='storage-page__heading'>{text.events}</h2>
+        <FoldedPanel title={text.events}>
             <p className='storage-page__note'>{text.eventsNote}</p>
             {!overview.eventCountsAvailable ? <p role='status' className='storage-page__status'>{text.eventsUnavailable}</p> :
                 overview.eventCounts.length === 0 ? <p role='status' className='storage-page__status'>{text.noEvents}</p> :
@@ -61,7 +60,7 @@ const EventCounts = ({ overview, number }: { overview: StorageOverview; number: 
                             </tr>
                         ))}</tbody>
                     </NativeCardTable>}
-        </section>
+        </FoldedPanel>
     );
 };
 

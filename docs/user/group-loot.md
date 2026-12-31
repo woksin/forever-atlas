@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass**, **Rehearse loot rules** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass**, **Rehearse loot rules**, **Tonight's dungeon** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
 ![Next raid: one line each for raid night, supplies, loot profiles and splits, with invented data](../screenshots/next-raid.png)
 
@@ -245,6 +245,21 @@ Atlas cannot rehearse a loot council, because a council weighs each case. **Long
 The seasons are simpler than a real raid: everyone attends, every item is equally likely to drop, wishes are random, and how much an item helps is not counted. Nothing is saved or sent, and no members or items from your workspace are used.
 
 ![Rehearse loot rules: bars that compare five rules over 100 made-up seasons](../screenshots/loot-rehearsal.png)
+
+## Plan tonight's dungeon (`/groups/tonights-dungeon`)
+
+Everyone wants to go somewhere else, and there is time for two runs. This page finds the runs that help most of you. It works in the demo workspace too.
+
+1. Write one player per line: a name, a colon, then the dungeons, with commas between them. You can add why in parentheses, such as `Torvald: Deadmines (axe)`. **Try an example** fills in five invented players.
+2. Type how many hours you have.
+3. Correct the time for each run. It starts at 60 minutes, or at the median of the runs Atlas has seen in this workspace. That median is time inside the dungeon, so add the way there.
+4. Read the plan, and copy the message for the group.
+
+The plan helps as many players as it can. Between plans that help equally many, it takes the one that grants most wishes, and then the shortest evening. The run that helps most players goes first, in case someone has to leave. If somebody gets nothing, the page says who, and how much more time would give everyone something.
+
+There is room for 40 players and 12 dungeons. Atlas does not check levels, roles or quests, and it does not know how long a dungeon takes for your group. It saves and sends nothing, and the text is gone when you leave the page.
+
+![Tonight's dungeon: a plan with two runs for five invented players, and who gets something in each](../screenshots/tonights-dungeon.png)
 
 ## Raid night bingo (`/groups/bingo`)
 

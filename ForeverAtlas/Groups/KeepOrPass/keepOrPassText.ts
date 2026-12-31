@@ -37,8 +37,6 @@ export const keepOrPassText = defineTranslations('en', {
     giveTitle: 'If you pass',
     copyKeep: 'Copy the message for keeping',
     copyGive: 'Copy the message for passing',
-    copied: 'Copied.',
-    copyFailed: 'Could not copy. Select the message and copy it yourself.',
     stepAside: 'If your group keeps its loot log in Atlas, you can note who stepped aside under the award in {link}.',
     lootRules: 'Loot rules',
     message: {
@@ -85,8 +83,6 @@ export const keepOrPassText = defineTranslations('en', {
         giveTitle: 'Hvis du gir den fra deg',
         copyKeep: 'Kopier meldingen om å beholde',
         copyGive: 'Kopier meldingen om å gi fra deg',
-        copied: 'Kopiert.',
-        copyFailed: 'Kunne ikke kopiere. Marker meldingen og kopier den selv.',
         stepAside: 'Hvis gruppen fører loot i Atlas, kan du notere hvem som ga avkall, under tildelingen i {link}.',
         lootRules: 'Bytteregler',
         message: {

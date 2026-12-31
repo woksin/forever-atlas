@@ -10,7 +10,7 @@ import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { parseEstimate } from '../../Farming/DropAttempts/Tracking/dropAttemptText';
 import { itemName, useItemNames } from '../../Inventory/ItemCatalog/Listing/ItemLabel';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
-import { AnswerMessage } from './AnswerMessage';
+import { CopyMessage } from '../CopyMessage/CopyMessage';
 import { parseWhole, readTarget, weeksToEvenChance, type NextTime } from './keepOrPass';
 import { keepMessage, passMessage } from './keepOrPassMessages';
 import { keepOrPassText } from './keepOrPassText';
@@ -75,8 +75,8 @@ const KeepOrPassForm = ({ params }: { params: URLSearchParams }) => {
                 {next ? <PassingNow next={next} /> : <p className='agenda-text agenda-secondary'>{text.chanceMissing}</p>}
             </section>
             {facts.item ? <>
-                <AnswerMessage title={text.keepTitle} message={keepMessage(text.message, facts)} copyLabel={text.copyKeep} />
-                <AnswerMessage title={text.giveTitle} message={passMessage(text.message, facts)} copyLabel={text.copyGive} />
+                <CopyMessage title={text.keepTitle} message={keepMessage(text.message, facts)} copyLabel={text.copyKeep} />
+                <CopyMessage title={text.giveTitle} message={passMessage(text.message, facts)} copyLabel={text.copyGive} />
                 <p className='agenda-text agenda-secondary'>{beforeLink}<AtlasLink to='/groups/loot-rules'>{text.lootRules}</AtlasLink>{afterLink}</p>
             </> : <p className='agenda-text agenda-secondary'>{text.itemMissing}</p>}
             <p className='agenda-text agenda-secondary'>{text.local}</p>

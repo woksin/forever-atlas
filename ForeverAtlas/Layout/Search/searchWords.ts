@@ -11,6 +11,7 @@ export const searchWords: Readonly<Record<string, readonly string[]>> = {
     '/groups/loot-rules': ['plus one', 'soft reserve', 'softres', 'ms+1', 'lootregler'],
     '/groups/supply-drive': ['consumables', 'flasks', 'potions', 'forbruksvarer', 'flasker', 'eliksirer'],
     '/groups/pick-a-night': ['poll', 'vote', 'raid night', 'avstemning', 'raidkveld'],
+    '/groups/tonights-dungeon': ['which dungeon', 'what to run', 'party plan', 'hvilken dungeon', 'velg fangehull'],
     '/groups/fair-draw': ['raffle', 'lottery', 'random order', 'loddtrekning', 'tilfeldig'],
     '/groups/keep-or-pass': ['give away loot', 'step aside', 'gi bort loot', 'gi avkall'],
     '/groups/loot-rehearsal': ['simulate loot', 'compare loot rules', 'simuler loot', 'sammenlign regler'],

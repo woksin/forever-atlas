@@ -91,6 +91,10 @@ Not agreed on a loot rule yet? Rehearse loot rules plays 100 made-up seasons und
 
 <img src="docs/screenshots/loot-rehearsal.png" alt="Rehearse loot rules: bars that compare five rules over 100 made-up seasons" width="560">
 
+Five players and four different dungeons on the list? Tonight's dungeon finds the runs that help most of you in the time you have, and writes the message for the group.
+
+<img src="docs/screenshots/tonights-dungeon.png" alt="Tonight's dungeon: a plan with two runs for five invented players, and who gets something in each" width="560">
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">

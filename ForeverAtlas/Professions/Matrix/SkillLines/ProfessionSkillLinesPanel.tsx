@@ -1,6 +1,6 @@
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { DemoChip, Panel } from '../../../Design/Planning';
+import { DemoChip, FoldedPanel, Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { CharacterProfessionLine, ProfessionLinesInWorkspace } from './SkillLines';
@@ -28,8 +28,10 @@ export const ProfessionSkillLinesPanel = ({ workspaceId, characterId, includeCat
     const text = useTranslation(skillLinesText);
     const format = useMessageFormat();
     const [query] = ProfessionLinesInWorkspace.use({ workspaceId, characterId, includeCatalog });
+    // Across all characters this is background to look up; on one character's page it is the content.
+    const Frame = characterId ? Panel : FoldedPanel;
     return (
-        <Panel title={text.title}>
+        <Frame title={text.title}>
             <QueryState isReady={query.isReady} isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}
                 isEmpty={query.data.length === 0} emptyMessage={text.empty}>
                 <div className='profession-skill-lines'>
@@ -55,6 +57,6 @@ export const ProfessionSkillLinesPanel = ({ workspaceId, characterId, includeCat
                     ))}
                 </div>
             </QueryState>
-        </Panel>
+        </Frame>
     );
 };
