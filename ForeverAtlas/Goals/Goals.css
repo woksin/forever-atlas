@@ -388,3 +388,8 @@
 .goals-multichoice {
     --labeled-field-width: 220px;
 }
+
+/* A folded section inside a panel: the title stays on the marker's line. */
+.goals-fold > summary > h2 {
+    display: inline;
+}

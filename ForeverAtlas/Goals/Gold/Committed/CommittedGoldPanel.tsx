@@ -1,12 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { Button, Surface } from '@cratis/components/Common';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { designText } from '../../../Design/designText';
 import { type EvidenceSource, formatRange, isOlderThanLimit } from '../../../Design/evidence';
+import { FoldedSection, type FoldedSectionProps } from '../../../Design/FoldedSection';
 import { completenessLabel, formatCopper, formatRelative } from '../../../Design/format';
 import { QueryState } from '../../../Design/QueryState';
 import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
@@ -18,6 +20,7 @@ import { committedGoldAnchor, committedGoldText } from './committedGoldText';
 import '../../Goals.css';
 
 type GoldGoalCards = ReadonlyMap<string, string>;
+type SectionChoice = Pick<FoldedSectionProps, 'choice' | 'onChoose'>;
 
 const useGoldLabels = () => {
     const text = useTranslation(committedGoldText);
@@ -50,7 +53,7 @@ const PositionCells = ({ position }: { position: GoldCommitmentPosition }) => {
         </td>
         <td className='goals-table__gold'>{range(position.overlap)}</td>
         <td className='goals-table__gold'>{range(position.free)}</td>
-        <td className='goals-table__gold'><p className={(position.overCommitted?.low ?? 0) > 0 ? 'goals-body2 goals-error' : 'goals-body2'}>
+        <td className='goals-table__gold'><p className={isOverCommitted(position) ? 'goals-body2 goals-error' : 'goals-body2'}>
             {range(position.overCommitted)}
         </p></td>
     </>;
@@ -60,25 +63,41 @@ const EntityLabel = ({ name, entity }: { name: string; entity?: EntityRef }) => 
     {name}{entity && <EntityCardTrigger entity={entity} name={name} />}
 </span>;
 
-const Positions = ({ data }: { data: GoldCommitment }) => {
-    const { text, age, locale } = useGoldLabels();
-    return <NativeCardTable layout='brief' aria-label={text.title}>
+const isOverCommitted = (position: GoldCommitmentPosition) => (position.overCommitted?.low ?? 0) > 0;
+
+const PositionTable = ({ label, children }: { label: string; children: ReactNode }) => {
+    const { text } = useGoldLabels();
+    return <NativeCardTable layout='brief' aria-label={label}>
         <thead><tr>
             {[text.scope, text.observed, text.counted, text.overlap, text.free, text.over].map(heading => <th key={heading} scope='col'>{heading}</th>)}
         </tr></thead>
-        <tbody>
-            <tr><th scope='row'>{text.account}</th><PositionCells position={data.account} /></tr>
-            {data.characters.map(character => <tr key={character.id.toString()}>
-                <th scope='row'>
-                    <EntityLabel entity={{ kind: 'character', id: character.id.toString() }} name={character.name} />
-                    {character.position.observedCopper == null && <p className='goals-body2 goals-secondary'>
-                        {completenessLabel(character.completeness, locale)} · {age(character.goldAt, 'characterSection')}
-                    </p>}
-                </th>
-                <PositionCells position={character.position} />
-            </tr>)}
-        </tbody>
+        <tbody>{children}</tbody>
     </NativeCardTable>;
+};
+
+/** The whole account stays visible; the characters are one closed section that says when one of them is over-committed. */
+const Positions = ({ data, choice, onChoose }: { data: GoldCommitment } & SectionChoice) => {
+    const { text, age, locale, fill } = useGoldLabels();
+    const title = fill(text.perCharacter, { count: data.characters.length });
+    return <>
+        <PositionTable label={text.title}>
+            <tr><th scope='row'>{text.account}</th><PositionCells position={data.account} /></tr>
+        </PositionTable>
+        {data.characters.length > 0 && <FoldedSection title={title} level='h3' choice={choice} onChoose={onChoose}
+            sign={data.characters.some(character => isOverCommitted(character.position)) ? 'problem' : undefined}>
+            <PositionTable label={title}>
+                {data.characters.map(character => <tr key={character.id.toString()}>
+                    <th scope='row'>
+                        <EntityLabel entity={{ kind: 'character', id: character.id.toString() }} name={character.name} />
+                        {character.position.observedCopper == null && <p className='goals-body2 goals-secondary'>
+                            {completenessLabel(character.completeness, locale)} · {age(character.goldAt, 'characterSection')}
+                        </p>}
+                    </th>
+                    <PositionCells position={character.position} />
+                </tr>)}
+            </PositionTable>
+        </FoldedSection>}
+    </>;
 };
 
 const ClaimName = ({ claim, goalCards }: { claim: GoldClaim; goalCards: GoldGoalCards }) => {
@@ -94,13 +113,15 @@ const ClaimName = ({ claim, goalCards }: { claim: GoldClaim; goalCards: GoldGoal
     </div>;
 };
 
-const Claims = ({ data, goalCards }: { data: GoldCommitment; goalCards: GoldGoalCards }) => {
-    const { text, age, range } = useGoldLabels();
+const Claims = ({ data, goalCards, choice, onChoose }: { data: GoldCommitment; goalCards: GoldGoalCards } & SectionChoice) => {
+    const { text, age, range, fill } = useGoldLabels();
     const names = new Map(data.characters.map(character => [character.id.toString(), character.name]));
-    return <>
+    if (data.claims.length === 0) return <>
         <h3 className='goals-display3'>{text.claims}</h3>
-        {data.claims.length === 0 ? <p className='goals-body goals-secondary'>{text.noClaims}</p>
-            : <NativeCardTable layout='brief' aria-label={text.claims}>
+        <p className='goals-body goals-secondary'>{text.noClaims}</p>
+    </>;
+    return <FoldedSection title={fill(text.claimsWithCount, { count: data.claims.length })} level='h3' choice={choice} onChoose={onChoose}>
+            <NativeCardTable layout='brief' aria-label={text.claims}>
                 <thead><tr>
                     {[text.scope, text.claim, text.requested, text.counted, text.evidence].map(heading => <th key={heading} scope='col'>{heading}</th>)}
                 </tr></thead>
@@ -118,8 +139,8 @@ const Claims = ({ data, goalCards }: { data: GoldCommitment; goalCards: GoldGoal
                         </p>)}</td>
                     </tr>;
                 })}</tbody>
-            </NativeCardTable>}
-    </>;
+            </NativeCardTable>
+    </FoldedSection>;
 };
 
 export const CommittedGoldPanel = ({ workspaceId, goalCards }: { workspaceId: string; goalCards: GoldGoalCards }) => {
@@ -128,6 +149,9 @@ export const CommittedGoldPanel = ({ workspaceId, goalCards }: { workspaceId: st
     const [result, refresh] = CommittedGoldInWorkspace.use(request);
     const data = result.data?.workspaceId?.toString() === workspaceId ? result.data : undefined;
     useScrollToAnchor(committedGoldAnchor);
+    // Held above QueryState, so a refresh keeps what the user opened or closed.
+    const [characterChoice, chooseCharacters] = useState<boolean>();
+    const [claimChoice, chooseClaims] = useState<boolean>();
     return <Surface as='section' aria-labelledby={committedGoldAnchor} className='goals-panel'>
         <div className='goals-column goals-column--gap-1-5'>
             <h2 id={committedGoldAnchor} tabIndex={-1} className='goals-h2'>{text.title}</h2>
@@ -137,8 +161,8 @@ export const CommittedGoldPanel = ({ workspaceId, goalCards }: { workspaceId: st
             <QueryState {...result} hasData={result.hasData} isEmpty={!data || (data.characters.length === 0 && data.claims.length === 0)} emptyMessage={text.empty}>
                 {data && <>
                     {data.isDemo && <p className='goals-body2'>{evidence.demo}</p>}
-                    <Positions data={data} />
-                    <Claims data={data} goalCards={goalCards} />
+                    <Positions data={data} choice={characterChoice} onChoose={chooseCharacters} />
+                    <Claims data={data} goalCards={goalCards} choice={claimChoice} onChoose={chooseClaims} />
                     <p className='goals-body2 goals-secondary'>{text.limitations}</p>
                 </>}
             </QueryState>

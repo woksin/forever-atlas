@@ -6,7 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { ChartAlternative } from '../../../Design/ChartAlternative';
 import { QueryState } from '../../../Design/QueryState';
-import { FoldedSection } from '../../FoldedSection';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { SaleTimingInWorkspace, type SaleTiming } from './SaleTiming';
 import { saleTimingText } from './saleTimingText';

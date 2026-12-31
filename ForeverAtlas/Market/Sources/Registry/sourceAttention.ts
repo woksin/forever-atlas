@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { createContext, useContext, useEffect } from 'react';
-import type { SectionSign } from '../../fold';
+import type { SectionSign } from '../../../Design/fold';
 
 export const SourceAttentionContext = createContext<(sign: SectionSign) => void>(() => undefined);
 

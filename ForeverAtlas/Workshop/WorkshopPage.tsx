@@ -225,32 +225,30 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
     const format = useMessageFormat();
     const saleBasisLabel = useSaleBasisLabel();
     return (
-    <div className='workshop-table-scroll' role='region' tabIndex={0} aria-label={text.ariaLabel}>
-        <table className='workshop-table' aria-label={text.ariaLabel}>
-            <thead>
-                <tr>
-                    {text.headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}
+    <NativeCardTable layout='brief' aria-label={text.ariaLabel} className='workshop-table workshop-disposals' regionClassName='workshop-table-region'>
+        <thead>
+            <tr>
+                {text.headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}
+            </tr>
+        </thead>
+        <tbody>
+            {disposals.map(disposal => (
+                <tr key={disposal.itemId}>
+                    <th scope='row'>{disposal.name}</th>
+                    <td>{disposal.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</td>
+                    <td><Money copper={disposal.vendorCopper} /><VendorFloorEvidence quote={disposal.vendorFloor} /></td>
+                    <td><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase()}` : ''}<PriceHistoryLabel depth={disposal.marketHistoryDepth} /></td>
+                    <td><Money copper={disposal.disenchantExpectedCopper} /></td>
+                    <td>{text.status[disposal.disenchantStatus] ?? disposal.disenchantStatus}</td>
+                    <td>
+                        {disposal.bestKnown === 'unknown' ? detail.unknown : saleBasisLabel(disposal.bestKnown)}
+                        {disposal.bestKnown !== 'unknown' && !disposal.isRanked && <span className='workshop-text workshop-text--caption workshop-text--secondary workshop-text--block'>{text.onlyKnown}</span>}
+                    </td>
+                    <td>{disposal.evidenceNotes.map(line => <span key={line.text} className='workshop-text workshop-text--caption workshop-text--block'>{note(line)}</span>)}</td>
                 </tr>
-            </thead>
-            <tbody>
-                {disposals.map(disposal => (
-                    <tr key={disposal.itemId}>
-                        <td>{disposal.name}</td>
-                        <td>{disposal.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</td>
-                        <td><Money copper={disposal.vendorCopper} /><VendorFloorEvidence quote={disposal.vendorFloor} /></td>
-                        <td><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase()}` : ''}<PriceHistoryLabel depth={disposal.marketHistoryDepth} /></td>
-                        <td><Money copper={disposal.disenchantExpectedCopper} /></td>
-                        <td>{text.status[disposal.disenchantStatus] ?? disposal.disenchantStatus}</td>
-                        <td>
-                            {disposal.bestKnown === 'unknown' ? detail.unknown : saleBasisLabel(disposal.bestKnown)}
-                            {disposal.bestKnown !== 'unknown' && !disposal.isRanked && <span className='workshop-text workshop-text--caption workshop-text--secondary workshop-text--block'>{text.onlyKnown}</span>}
-                        </td>
-                        <td>{disposal.evidenceNotes.map(line => <span key={line.text} className='workshop-text workshop-text--caption workshop-text--block'>{note(line)}</span>)}</td>
-                    </tr>
-                ))}
-            </tbody>
-        </table>
-    </div>
+            ))}
+        </tbody>
+    </NativeCardTable>
     );
 };
 

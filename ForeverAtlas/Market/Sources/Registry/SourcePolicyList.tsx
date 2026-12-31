@@ -10,8 +10,8 @@ import { FixtureChip } from '../../MarketChips';
 import { useSourcesLabels } from '../useSourcesLabels';
 import { useStateIcon } from '../../../Design/StateIcon';
 import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
-import type { SectionSign } from '../../fold';
-import { SectionSignTag } from '../../SectionSignTag';
+import type { SectionSign } from '../../../Design/fold';
+import { SectionSignTag } from '../../../Design/SectionSignTag';
 import { SourceAttentionContext } from './sourceAttention';
 import '../SourcesViews.css';
 

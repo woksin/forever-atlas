@@ -2,7 +2,7 @@
  * Licensed under the MIT license. See LICENSE file in the project root for full license information. */
 
 .collection-progress-panel,
-.collection-progress-panel__scope {
+.collection-progress-panel__body {
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -27,8 +27,13 @@
     overflow-wrap: anywhere;
 }
 
-.collection-progress-panel__scope {
+.collection-progress-panel__body {
     gap: 4px;
+    margin-block-start: 8px;
+}
+
+.collection-progress-panel__scope {
+    min-width: 0;
     padding: 12px;
     border: 1px solid var(--cratis-surface-border);
     border-radius: 10px;
@@ -37,7 +42,12 @@
     overflow-wrap: anywhere;
 }
 
-.collection-progress-panel__scope > h3 {
+.collection-progress-panel__scope > summary {
+    cursor: pointer;
+}
+
+.collection-progress-panel__name {
+    display: inline;
     margin: 0;
     font-size: 1.1em;
     font-weight: var(--cratis-type-weight-medium, 500);

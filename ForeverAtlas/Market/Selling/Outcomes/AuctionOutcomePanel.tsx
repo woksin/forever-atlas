@@ -6,7 +6,7 @@ import { Guid } from '@cratis/fundamentals';
 import type { QueryResultWithState } from '@cratis/arc/queries';
 import { QueryState } from '../../../Design/QueryState';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
-import { FoldedSection } from '../../FoldedSection';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { useSellLabels } from '../useSellLabels';
 import { AuctionOutcomesInWorkspace, type AuctionOutcomeHistory, type ObservedItemOutcomes } from './Outcomes';
 import '../Selling.css';

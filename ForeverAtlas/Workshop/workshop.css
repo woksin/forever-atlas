@@ -270,3 +270,15 @@
 .workshop-recipes__profession {
     text-transform: capitalize;
 }
+
+/* Disposals read as brief rows on a phone, so the sideways-scrolling table rules do not apply to them. */
+@media (width < 600px) {
+    .workshop-table.workshop-disposals {
+        min-inline-size: 0;
+    }
+
+    .workshop-table.workshop-disposals tbody th:first-child {
+        position: static;
+        font-weight: var(--cratis-type-weight-semibold, 600);
+    }
+}

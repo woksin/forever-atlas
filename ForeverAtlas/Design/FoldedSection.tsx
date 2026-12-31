@@ -4,7 +4,7 @@
 import type { ReactNode } from 'react';
 import { isSectionOpen, type SectionSign } from './fold';
 import { SectionSignTag } from './SectionSignTag';
-import '../Design/Primitives.css';
+import './Primitives.css';
 
 export interface FoldedSectionProps {
     title: ReactNode;

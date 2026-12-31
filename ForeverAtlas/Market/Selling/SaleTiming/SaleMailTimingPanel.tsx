@@ -6,7 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { Column, DataTableCore } from '@cratis/components/DataTables';
 import type { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
-import { FoldedSection } from '../../FoldedSection';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { useMarketFormat } from '../../useMarketFormat';
 import { SaleMailTimingInWorkspace, type SaleMailTimingBucket } from './SaleMailTiming';
 import { saleMailTimingText } from './saleMailTimingText';

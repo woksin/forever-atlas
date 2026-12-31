@@ -7,6 +7,7 @@ import { Guid } from '@cratis/fundamentals';
 import { Button, Checkbox, NumberInput } from '@cratis/components/Common';
 import { HeadlineCard } from '../../../Design/HeadlineCard';
 import { QueryState } from '../../../Design/QueryState';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { useMarketFormat } from '../../../Market/useMarketFormat';
 import { CollectionScoreInWorkspace, type CategoryScore } from './Score';
 import { collectionScoreText } from './collectionScoreText';
@@ -37,6 +38,7 @@ export const CollectionScorePanel = ({ workspaceId }: { workspaceId: Guid }) => 
     const { format } = useMarketFormat();
     const key = workspaceId.toString();
     const [choices, setChoices] = useState(() => readScoreChoices(key));
+    const [weightsOpen, chooseWeights] = useState<boolean>();
     const [result] = CollectionScoreInWorkspace.use({ workspaceId, weights: toWeightsArgument(choices) });
     const update = (next: ScoreChoices) => { setChoices(next); writeScoreChoices(key, next); };
     const score = result.data?.[0];
@@ -62,11 +64,12 @@ export const CollectionScorePanel = ({ workspaceId }: { workspaceId: Guid }) => 
                 <ul role='list'>{score.categories.map(category => <li key={category.kind}>{line(category)}</li>)}</ul>
             </HeadlineCard>}
         </QueryState>
-        <h3 className='agenda-heading agenda-heading--sub'>{text.weights}</h3>
-        <ul role='list' className='agenda-stack'>
-            {scoreKinds.map(kind => <WeightRow key={kind} kind={kind} choice={choices[kind]} onChange={choice => update({ ...choices, [kind]: choice })} />)}
-        </ul>
-        <Button className='agenda-start' label={text.reset} onClick={() => update(defaultScoreChoices())} />
+        <FoldedSection title={text.weights} level='h3' choice={weightsOpen} onChoose={chooseWeights}>
+            <ul role='list' className='agenda-stack'>
+                {scoreKinds.map(kind => <WeightRow key={kind} kind={kind} choice={choices[kind]} onChange={choice => update({ ...choices, [kind]: choice })} />)}
+            </ul>
+            <Button className='agenda-start' label={text.reset} onClick={() => update(defaultScoreChoices())} />
+        </FoldedSection>
         <h3 className='agenda-heading agenda-heading--sub'>{text.past}</h3>
         <p className='agenda-text agenda-secondary'>{text.noEarlier}</p>
     </section>;

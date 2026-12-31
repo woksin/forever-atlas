@@ -69,6 +69,7 @@ const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(G
     const undoToast = useUndoToast(id);
     const selection = useBulkSelection();
     const [localMode, setMode] = useState<GoalFormMode>({ kind: 'define' });
+    const [formChoice, chooseForm] = useState<boolean>();
     const [params, setParams] = useSearchParams();
     const requestedEdit = params.get('edit');
     const clearRequestedEdit = () => {
@@ -101,6 +102,7 @@ const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(G
     const open = (next: GoalFormMode) => {
         clearRequestedEdit();
         setMode(next);
+        chooseForm(true);
         document.getElementById('goal-form-title')?.scrollIntoView({ block: 'nearest' });
     };
     const actions: GoalNodeActions = {
@@ -172,6 +174,9 @@ const GoalTree = withViewModel<GoalTreePageViewModel, { workspaceId: string }>(G
                 options={overview?.options}
                 characters={characters}
                 catalog={catalog}
+                opensItself={!!requestedGoal || (!!overview && goals.length === 0)}
+                choice={formChoice}
+                onChoose={chooseForm}
                 onDone={() => {
                     clearRequestedEdit();
                     setMode({ kind: 'define' });

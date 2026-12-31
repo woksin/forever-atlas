@@ -16,7 +16,7 @@ import { isItemIdLabel } from '../../../Inventory/ItemCatalog/Listing/ItemLabel'
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { VendorCapturesForStock, type CapturedStackValue } from './VendorCaptures';
 import { vendorCaptureText } from './vendorCaptureText';
-import { FoldedSection } from '../../FoldedSection';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import '../Selling.css';
 
 const StackValues = ({ row, now }: { row: CapturedStackValue; now: Date }) => {
