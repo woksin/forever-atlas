@@ -57,6 +57,8 @@ Sometimes a member wants an item, has a good claim to it, and still lets someone
 - Adding a note does not extend how long a member's label is kept.
 - Notes are in backups, with members as opaque ids and not names, like the rest of the log. They are not part of **Copy awards**.
 
+![Recorded wins and an award where Brannoc stepped aside for Sella, with invented members](../screenshots/stepped-aside.png)
+
 ### Recorded wins
 
 The **Recorded wins** table has a row for every current member: last recorded win, wins in the last 4 and 12 weeks, and which clauses those 12-week wins used. It also counts how often the member stepped aside in the last 12 weeks. Under MS+1 it also shows the counter. Members with no recorded win come first, then those whose last win is longest ago. That is a sort order, not advice about who should get the next item.

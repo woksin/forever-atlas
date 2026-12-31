@@ -42,7 +42,7 @@ export const SteppedAside = ({ workspaceId, row, members, member, award, disable
         finally { setBusy(false); }
     };
     return <>
-        {row.steppedAside.length > 0 && <div className='agenda-inline'><span>{text.steppedAside}:</span>{row.steppedAside.map(id => <span key={id.toString()}>
+        {row.steppedAside.length > 0 && <div className='agenda-inline'><span>{text.steppedAside}:</span>{row.steppedAside.map(id => <span key={id.toString()} className='agenda-inline'>
             {member(id)} <Button variant='ghost' disabled={disabled || busy} aria-label={format.fill(text.steppedAsideRemoveFor, { name: member(id), award })}
                 onClick={() => { setWithdraw({ workspaceId, decisionId: decision.id, memberId: id }); void run(() => withdraw.execute()); }}>{text.remove}</Button>
         </span>)}</div>}
