@@ -13,6 +13,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { formatRate } from '../../money';
 import { formatRelative } from '../../../Design/format';
 import { fillTemplate } from '../../../Localization/fillTemplate';
+import { useAdviceNoteAsWritten } from '../../../Today/Advice/useAdviceNote';
 import { farmingText } from '../../farmingText';
 import { FarmingTable } from '../../FarmingTable';
 import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
@@ -33,6 +34,7 @@ export const RouteRanking = ({ workspaceId, markers }: { workspaceId: string; ma
     const reveal = useRevealLinkedRow();
     const [result] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
     const messages = useTranslation(farmingText);
+    const note = useAdviceNoteAsWritten();
     const { common, routes } = messages;
     const locale = useLocale()?.formatLocale;
 
@@ -59,7 +61,7 @@ export const RouteRanking = ({ workspaceId, markers }: { workspaceId: string; ma
                                         <div className='farm-routes__caption'>
                                             {fillTemplate(routes.detail, { activity: route.activity, area: route.area, minutes: route.estimatedMinutes, level: route.requiredLevel ? fillTemplate(routes.level, { level: route.requiredLevel }) : '' })}
                                         </div>
-                                        <div className='farm-routes__caption'>{route.risks}</div>
+                                        <div className='farm-routes__caption'>{route.riskNote ? note(route.riskNote) : route.risks}</div>
                                     </td>
                                     <td>
                                         {formatRate(route.estimateCopperPerHour, common.unknown, locale)}

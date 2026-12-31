@@ -8,6 +8,7 @@ import { ReactNode } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workshopText } from '../../workshopText';
+import { useProductionPlanNote } from '../useProductionPlanNote';
 import { Checkbox } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { Panel, basisLabel, Money } from '../../../Design/Planning';
@@ -26,6 +27,7 @@ export const PlanChecklist = withViewModel<PlanChecklistViewModel, { saved: Save
     const reveal = useRevealLinkedRow();
     const { checklist: text } = useTranslation(workshopText);
     const format = useMessageFormat();
+    const note = useProductionPlanNote();
     const count = (value: number) => value.toLocaleString(format.locale);
     const { plan, reagents } = saved.snapshot;
     const request = { workspaceId: saved.workspaceId, planId: saved.id, revision: saved.revision };
@@ -59,13 +61,13 @@ export const PlanChecklist = withViewModel<PlanChecklistViewModel, { saved: Save
             {runner.command.errors.length > 0 && <Message severity='error' text={runner.command.errors.join(' ')} />}
             <ul className='workshop-list'>
                 {plan.shopping.map((line, index) => row(index, format.fill(text.buy, { quantity: count(line.quantity), name: line.name }), <>
-                    {basisLabel(line.source, format.locale)} · {text.savedEstimate}<Money copper={line.totalCopper} />{line.note ? ` · ${line.note}` : ''}
+                    {basisLabel(line.source, format.locale)} · {text.savedEstimate}<Money copper={line.totalCopper} />{line.note ? ` · ${note(line.note)}` : ''}
                     <div>{hint(line.itemId)}</div>
                 </>))}
                 {plan.transfers.map((line, index) => row(plan.shopping.length + index,
-                    format.fill(text.transfer, { quantity: count(line.quantity), name: line.name, from: line.fromName, to: line.toName }), line.note))}
+                    format.fill(text.transfer, { quantity: count(line.quantity), name: line.name, from: line.fromName, to: line.toName }), note(line.note)))}
                 {plan.craftSteps.map((step, index) => row(plan.shopping.length + plan.transfers.length + index,
-                    format.fill(text.craft, { crafts: count(step.crafts), recipe: step.recipeName, crafter: step.crafterName || text.unknownCrafter }), step.note))}
+                    format.fill(text.craft, { crafts: count(step.crafts), recipe: step.recipeName, crafter: step.crafterName || text.unknownCrafter }), note(step.note)))}
             </ul>
             {reagents.length > 0 && <>
                 <p className='workshop-subheading'>{text.reagents}</p>

@@ -9,6 +9,7 @@ import { HeadlineCard } from '../../../Design/HeadlineCard';
 import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { QueryState } from '../../../Design/QueryState';
 import { fillTemplate } from '../../../Localization/fillTemplate';
+import { useAdviceNoteAsWritten } from '../../../Today/Advice/useAdviceNote';
 import { farmingText } from '../../farmingText';
 import { formatRate } from '../../money';
 import type { CharacterOption } from '../../useCharacterNames';
@@ -102,6 +103,7 @@ const RankedRouteHeadline = ({ route, isDemo, label, ariaLabel, alternatives = [
     const { common, routes: { headline: text } } = messages;
     const locale = useLocale()?.formatLocale;
     const basis = routeBasis(route, isDemo);
+    const note = useAdviceNoteAsWritten();
     return (
         <HeadlineCard
             ariaLabel={ariaLabel}
@@ -112,7 +114,7 @@ const RankedRouteHeadline = ({ route, isDemo, label, ariaLabel, alternatives = [
             basis={basis.kind === 'example' ? text.basisExample
                 : basis.kind === 'sessions' ? fillTemplate(text.basisSessions, { count: basis.count })
                     : text.basisBenchmark}
-            statedDefaults={route.statedDefaults}
+            statedDefaults={route.statedDefaults?.map(note)}
             alternativesLabel={text.alternatives}
             alternatives={alternatives.map(alternative => ({
                 key: alternative.routeId.toString(),

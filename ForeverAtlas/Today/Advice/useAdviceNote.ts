@@ -7,9 +7,18 @@ import type { ServerNote } from '../../Localization/translateNote';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useTranslatedNote } from '../../Localization/useTranslatedNote';
 import { workshopText } from '../../Workshop/workshopText';
-import { adviceNoteText, adviceValueKinds, adviceValueText } from './adviceNoteText';
+import { adviceNoteText, adviceValueKinds, adviceValueText, scoreComponentText } from './adviceNoteText';
 
 const term = (labels: Readonly<Record<string, string>>, value: string) => Object.prototype.hasOwnProperty.call(labels, value) ? labels[value] : undefined;
+
+/** Score terms and stamp notes are translated only for display, never in the plan. */
+export const useScoreComponentText = () => {
+    const { names, notes } = useTranslation(scoreComponentText);
+    return {
+        name: (value: string) => term(names, value) ?? value,
+        note: (value: string) => term(notes, value) ?? value,
+    };
+};
 
 /** `titleOf` titles another activity by its key; a note that names one shows the English text without it. */
 export const useAdviceNote = (titleOf?: (activityKey: string) => string | undefined) => {
@@ -59,4 +68,11 @@ export const useAdviceNote = (titleOf?: (activityKey: string) => string | undefi
         }
         return translate(note);
     };
+};
+
+/** New page-only consumers show the exact server sentence in English. */
+export const useAdviceNoteAsWritten = () => {
+    const { locale } = useMessageFormat();
+    const translate = useAdviceNote();
+    return (note: ServerNote) => locale?.split('-')[0] === 'nb' ? translate(note) : note.text;
 };

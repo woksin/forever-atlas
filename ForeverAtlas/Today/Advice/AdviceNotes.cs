@@ -22,6 +22,32 @@ static class AdviceNotes
     /// <summary>A sentence without a key, shown as sent: catalog text, or text the page words from the activity's own details.</summary>
     internal static EvidenceNote AsWritten(string english) => new(string.Empty, english, []);
 
+    internal static EvidenceNote NoScanDefault() => Note("advice.default-no-scan", "With no auction scan, auction prices stay unknown and crafts are compared against vendor prices only.");
+
+    internal static EvidenceNote NoPreferencesDefault() => Note("advice.default-no-preferences", "With no saved planning preferences, the default goals and limits rank the actions.");
+
+    internal static EvidenceNote NoMeasuredSessionDefault() => Note("advice.default-no-farm-session", "With no measured session for this route, its catalog benchmark rate counts.");
+
+    internal static EvidenceNote RealizedRateDefault() => Note("advice.default-realized-rate", "A session whose loot could not all be valued counts at its realized rate, which is a lower bound.");
+
+    internal static EvidenceNote SkillNoAuctionDefault() => Note("advice.default-skill-no-auction", "With no auction prices, reagents count at their vendor price or the vendor value of owned stock.");
+
+    internal static EvidenceNote SkillNoNpcPriceDefault() => Note("advice.default-skill-no-npc-price", "A crafted item with no quoted NPC price counts as recovering nothing.");
+
+    internal static EvidenceNote SkillNoColourDefault() => Note("advice.default-skill-no-colour", "A recipe with no observed colour uses the estimated skill-up chance.");
+
+    internal static EvidenceNote HollowMineRisk() => Note("advice.farm-risk-hollow-mine", "Contested nodes lower the yield.");
+
+    internal static EvidenceNote MarshHerbRisk() => Note("advice.farm-risk-marsh-herb", "Depends on one rare herb.");
+
+    internal static EvidenceNote SunkenHallRisk() => Note("advice.farm-risk-sunken-hall", "Entry limits and repair costs.");
+
+    internal static EvidenceNote CoastFishingRisk() => Note("advice.farm-risk-coast-fishing", "Low variance, low ceiling.");
+
+    internal static EvidenceNote RidgeHideRisk() => Note("advice.farm-risk-ridge-hide", "Needs a character that can skin.");
+
+    internal static EvidenceNote EmberMoteRisk() => Note("advice.farm-risk-ember-mote", "High variance: value sits in one drop.");
+
     internal static EvidenceNote ReturnUnknown() => Note("advice.return-unknown", "The return is unknown.");
 
     internal static EvidenceNote NoKnownRisk() => Note("advice.no-known-risk", "No known risk.");

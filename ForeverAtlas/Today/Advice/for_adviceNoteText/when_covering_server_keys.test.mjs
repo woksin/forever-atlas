@@ -5,16 +5,27 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { formatNoteValues, translateNote } from '../../../Localization/translateNote.ts';
-import { adviceNoteText, adviceValueKinds } from '../adviceNoteText.ts';
+import { adviceNoteText, adviceValueKinds, scoreComponentText } from '../adviceNoteText.ts';
 
 const sources = ['../AdviceNotes.cs', '../../../Workshop/Comparison/Compare/WorkshopNotes.cs', '../../../Professions/Catalog/PriceBook.cs'];
 const serverKeys = sources.flatMap(source => [...readFileSync(new URL(source, import.meta.url), 'utf8').matchAll(/"(advice\.[a-z0-9.-]+)"/g)].map(([, key]) => key)).sort();
+const engineSource = readFileSync(new URL('../../Planning/PlanningEngine.cs', import.meta.url), 'utf8');
+const scoreNames = [...engineSource.matchAll(/\bnew\("([\w-]+)", (?:null|entry\.GoldRate|entry\.ProgressRate > 0 \? entry\.ProgressRate : null), /g)].map(([, name]) => name).sort();
+const scoreNotes = [...new Set([...engineSource.matchAll(/"(ReturnUnknown|InsufficientSpread|Ledger pace is behind a gold goal deadline)"/g)].map(([, note]) => note))].sort();
 const positions = template => [...template.matchAll(/\{(\d+)\}/g)].map(([, position]) => position).sort();
 
 for (const locale of ['en', 'nb']) {
     test(`covers exactly the server keys in ${locale}`, () => {
         assert.notEqual(serverKeys.length, 0);
         assert.deepEqual(Object.keys(adviceNoteText.forLocale(locale)).sort(), serverKeys);
+    });
+
+    test(`covers the planning score components in ${locale}`, () => {
+        assert.notEqual(scoreNames.length, 0);
+        assert.notEqual(scoreNotes.length, 0);
+        const score = scoreComponentText.forLocale(locale);
+        assert.deepEqual(Object.keys(score.names).sort(), scoreNames);
+        assert.deepEqual(Object.keys(score.notes).sort(), scoreNotes);
     });
 }
 

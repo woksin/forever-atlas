@@ -54,7 +54,8 @@ What genuinely remains:
 
 | Area | State |
 | --- | --- |
-| Server-supplied text | Refusals, notes, scope blockers, rule problems, registry policy text and source labels from C# read models and commands are shown as the server sent them (English). The exceptions are sentences sent as an `EvidenceNote` with a key: gear comparisons and sources, best use of an item, sell advice, and Today's cards including the Workshop assumptions shown there. The Workshop page itself is still English, and so are three parts of Today: the notes about default settings, the score term names and the risk notes on farming routes. |
+| Server-supplied text | Refusals, notes, scope blockers, rule problems, registry policy text and source labels from C# read models and commands are shown as the server sent them (English). The exceptions are sentences sent as an `EvidenceNote` with a key: gear comparisons and sources, best use of an item, sell advice, Today's cards with their default-setting notes, the risk notes on built-in farming routes, the default notes of a skill path, and the Workshop page. The assumptions, gaps and recipe notes of a skill path are still English. |
+| Production plan sentences | Stored with the plan and part of its fingerprint, so the server keeps sending plain English. `Workshop/Production/productionPlanNoteText.ts` recognises a complete known sentence and shows it in Bokmål; a sentence it does not know stays as stored. A new or reworded sentence in `Workshop/Production/Plan/Plan.cs` needs a matching entry there, and the old entry stays for saved plans. |
 | Exports | CSV (Portfolio, Sell advice headers), TSV (auction relist) and ICS calendar files stay English by design. |
 | Item labels | `ItemLabel` and the Workshop reagent label fall back to the English `Item #<id>` when no name was observed. |
 | Game data | Item, zone, NPC, faction, realm, provider and world-buff names are shown as observed or authored; they are not translated. |

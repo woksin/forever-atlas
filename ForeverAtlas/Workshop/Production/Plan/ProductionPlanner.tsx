@@ -9,6 +9,7 @@ import { Dropdown } from '@cratis/components/Dropdown';
 import { Message } from '@cratis/components/Display';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { workshopText } from '../../workshopText';
+import { useProductionPlanNote } from '../useProductionPlanNote';
 import { ProductionPlan } from './Plan';
 import { RecipeProducer } from '../../Comparison/Compare/Compare';
 import { PreviewProductionPlan, PreviewProductionPlanParameters } from '../Previewing/Previewing';
@@ -47,16 +48,17 @@ const statusSeverities: Record<string, 'success' | 'info' | 'error'> = {
 const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: Guid }) => {
     const { planner: text } = useTranslation(workshopText);
     const format = useMessageFormat();
+    const note = useProductionPlanNote();
     const statusKey = plan.status in statusSeverities ? plan.status : 'blocked';
     const status = { severity: statusSeverities[statusKey], text: text.status[statusKey] };
-    const statusText = `${status.text} ${plan.producerName ? format.fill(text.summary, { quantity: plan.quantity, recipe: plan.recipeName, crafter: plan.producerName, reason: plan.producerReason }) : ''}`;
+    const statusText = `${status.text} ${plan.producerName ? format.fill(text.summary, { quantity: plan.quantity, recipe: plan.recipeName, crafter: plan.producerName, reason: note(plan.producerReason) }) : ''}`;
     const count = (value: number) => value.toLocaleString(format.locale ?? 'en-US');
     return (
         <div className='workshop-stack'>
             {status.severity === 'error'
                 ? <Message severity='error' text={statusText} />
                 : <div role='alert'><Message severity={status.severity} text={statusText} live={false} /></div>}
-            <NoteList title={text.blockers} notes={plan.blockers} severity='error' />
+            <NoteList title={text.blockers} notes={plan.blockers.map(note)} severity='error' />
             {plan.producerName && (
                 <div className='workshop-row'>
                     <Metric label={text.newSpend} value={<Money copper={plan.newSpendCopper} />} hint={plan.newSpendCopper === undefined || plan.newSpendCopper === null ? text.newSpendUnknown : text.newSpendEstimate} />
@@ -77,7 +79,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                                 <td>{count(step.crafts)}</td>
                                 <td>{step.crafterName || text.unknown}{step.crafterName && step.crafterId && <EntityCardTrigger entity={{ kind: 'character', id: step.crafterId.toString() }} name={step.crafterName} />}</td>
                                 <td>{step.isIntermediate ? text.intermediate : text.final}</td>
-                                <td>{step.note || '—'}</td>
+                                <td>{step.note ? note(step.note) : '—'}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -97,7 +99,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                                 <td>{transfer.toName}</td>
                                 <td><KnowledgeChip knowledge={transfer.knowledge} /></td>
                                 <td>{transfer.isSameFaction ? text.sameFaction : text.needsChecking}</td>
-                                <td>{transfer.note || '—'}</td>
+                                <td>{transfer.note ? note(transfer.note) : '—'}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -119,7 +121,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
                                 <td>{line.availableQuantity ?? '—'}</td>
                                 <td>{line.unknownRemainder > 0 ? count(line.unknownRemainder) : '—'}</td>
                                 <td>{line.source === 'auction' ? observedLabel(line.observedAt, format.locale) : '—'}</td>
-                                <td>{line.note || '—'}</td>
+                                <td>{line.note ? note(line.note) : '—'}</td>
                             </tr>
                         ))}
                     </tbody>
@@ -127,7 +129,7 @@ const PlanResult = ({ plan, workspaceId }: { plan: ProductionPlan; workspaceId: 
             )}
             {plan.shopping.length > 0 && <ShoppingListExport lines={plan.shopping} workspaceId={workspaceId} />}
             <span className='workshop-text workshop-text--caption workshop-text--secondary'>{text.byHand}</span>
-            <NoteList title={text.assumptions} notes={plan.assumptions} />
+            <NoteList title={text.assumptions} notes={plan.assumptions.map(note)} />
         </div>
     );
 };

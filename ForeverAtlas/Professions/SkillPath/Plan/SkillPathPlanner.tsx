@@ -8,6 +8,7 @@ import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { useAdviceNoteAsWritten } from '../../../Today/Advice/useAdviceNote';
 import { professionsText } from '../../professionsText';
 import { PlanSkillPath, PlanSkillPathParameters, SkillPathPlan } from './Plan';
 import { RecipeBandsForCharacter } from '../../Recipes/Bands/Bands';
@@ -43,6 +44,7 @@ const statusSeverities: Record<string, 'success' | 'warning' | 'error'> = { plan
 const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
     const { planner: text } = useTranslation(professionsText);
     const format = useMessageFormat();
+    const note = useAdviceNoteAsWritten();
     const crafts = (value: number) => new Intl.NumberFormat(format.locale, { maximumFractionDigits: 1 }).format(value);
     const whole = (value: number) => new Intl.NumberFormat(format.locale).format(value);
     const statusKey = plan.status in statusSeverities ? plan.status as keyof typeof statusSeverities : 'unavailable';
@@ -69,7 +71,7 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
                         {format.fill(text.optimizedFor, { objective: plan.objective === 'gross' ? text.optimizedGross : text.optimizedNet })} {plan.usesMarketPrices ? text.usesMarket : text.noMarket}
                     </p>
                     {plan.statedDefaults.map(sentence => (
-                        <span key={sentence} className='professions-text professions-text--caption professions-text--secondary'>{sentence}</span>
+                        <span key={sentence.key} className='professions-text professions-text--caption professions-text--secondary'>{note(sentence)}</span>
                     ))}
                     <ProfessionsTable label={text.segmentsLabel}>
                             <thead>
