@@ -3,12 +3,12 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import type { TranslationCatalogue } from '@cratis/arc/localization';
-import { formatNoteValues, translateNote, type ServerNote, type ValueKinds } from './translateNote';
+import { formatNoteValues, translateNote, type ServerNote, type ValueFormats, type ValueKinds } from './translateNote';
 
 export const useTranslatedNote = (
     catalogue: TranslationCatalogue<Readonly<Record<string, string>>>,
     kinds: ValueKinds,
-    formats: Readonly<Record<string, (value: string) => string>>,
+    formats: ValueFormats,
 ) => {
     const text = useTranslation(catalogue);
     return (note: ServerNote): string => translateNote(formatNoteValues(note, kinds, formats), text);

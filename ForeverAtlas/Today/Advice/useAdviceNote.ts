@@ -8,13 +8,24 @@ import { useTranslatedNote } from '../../Localization/useTranslatedNote';
 import { workshopText } from '../../Workshop/workshopText';
 import { adviceNoteText, adviceValueKinds, adviceValueText } from './adviceNoteText';
 
-export const useAdviceNote = () => {
+/** `titleOf` titles another activity by its key; a note that names one shows the English text without it. */
+export const useAdviceNote = (titleOf?: (activityKey: string) => string | undefined) => {
     const format = useMessageFormat();
     const text = useTranslation(adviceValueText);
     const { disposal } = useTranslation(workshopText);
+    const scoreTerms: Record<string, string> = {
+        'gold-per-hour': text.goldPerHour,
+        'progress-per-hour': text.progressPerHour,
+        'preference': text.preference,
+        'risk': text.risk,
+        'gold-goal-behind': text.goldGoalBehind,
+    };
     return useTranslatedNote(adviceNoteText, adviceValueKinds, {
         copper: value => formatSignedCopper(Number(value), format.locale),
         time: format.dateTime,
+        points: value => format.number(Number(value), 2),
+        scoreTerm: value => scoreTerms[value],
+        activity: value => titleOf?.(value),
         score: value => format.number(Number(value)),
         location: value => value === 'Bags' ? text.bags : value === 'Bank' ? text.bank : value,
         saleBasis: value => value === 'vendor' ? disposal.vendorFloor : basisLabel(value, format.locale),

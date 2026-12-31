@@ -649,6 +649,7 @@ Source: scout research 16 December 2026 (TradeSkillMaster post cap support artic
 | B-663 | [P2, S] Try again after a failed read — **Implemented (#413)**. A page that could not load shows a button that reads it again, one failed read no longer takes down the whole page, a failed workspace list is reported on every page, and the private group pages resume following changes after a passing storage failure. | M7 | §11.11 | |
 | B-664 | [P3, S] A hundred hunters — **Implemented (#413)**. A drop target with your own estimate draws 100 imagined hunters, how many would have seen the item by now, and the attempts for an even and a nine-in-ten chance. | M7 | §11.11 | |
 | B-665 | [P3, M] Quieter pages — **Implemented (#415)**. Item pages open with the name and price, buy timing names the cheapest time in a sentence, money leaves out zero units, bag explorer cards open by click and can be searched by name, Wrapped is a row of cards, and on phones the roadmap and money flow start with their table. Checked in a browser in English at desktop width and Norwegian at phone width. | M7 | §11.11 | |
+| B-666 | [P2, M] Explanations in your language — **Implemented (#417)**. The best use of an item, the sell advice, the Today recommendations and the gear sources explain themselves in English or Norwegian, with money and times written the way the rest of the page writes them. Saved plans, exports, the addon and AI requests keep the English text. Today's assumptions and evidence details are still English. | M7 | §11.11 | |
 
 ## Security review follow-ups (B-026)
 

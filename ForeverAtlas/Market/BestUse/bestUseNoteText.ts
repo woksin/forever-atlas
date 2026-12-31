@@ -34,7 +34,7 @@ export const bestUseNoteText = defineTranslations('en', {
         'best-use.sell-not-tradeable': 'Denne gjenstanden kan ikke selges på auksjonen.',
         'best-use.sell-no-price': 'Ingen pris er observert for denne gjenstanden i dette markedet.',
         'best-use.sell-no-listings': 'Markedsskanningen har ingen oppføringer å verdsette denne gjenstanden ut fra.',
-        'best-use.sell-ask-only': 'Bare salgsprisen akkurat nå er observert; det finnes ingen sikker nok referansepris å verdsette et salg med.',
+        'best-use.sell-ask-only': 'Bare en prisantydning akkurat nå er observert; det finnes ingen sikker nok referansepris å verdsette et salg med.',
         'best-use.sell-basis': 'Auksjonsreferanse ({0}) fra {1}, observert {2}',
         'best-use.sell-basis-undated': 'Auksjonsreferanse ({0}) fra {1}',
         'best-use.vendor-no-price': 'Ingen salgspris hos forhandler er observert for denne gjenstanden.',

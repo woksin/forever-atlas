@@ -22,7 +22,7 @@ import { AdviceForWorkspace } from './Current';
 import { Activity, Advice, Hidden } from './adviceTypes';
 import { TodayAdvisorViewModel } from './TodayAdvisorViewModel';
 import { ActivityTable, EvidenceDrawer, HeadlineEmpty, HeroAction, RowEntityCards, SessionPlanPanel } from './ActivityViews';
-import { useActivityText } from './useActivityText';
+import { useActivityText, useActivityTitles } from './useActivityText';
 import { useAdviceNote } from '../useAdviceNote';
 import { calmText } from '../../Calm/calmText';
 import { selectCalmToday, type CalmSelection } from '../../Calm/calmToday';
@@ -219,6 +219,7 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
 
     const data = advice.isReady && advice.hasData ? advice.data : undefined;
     const activities = data?.activities ?? [];
+    const comparisonNote = useAdviceNote(useActivityTitles(activities));
     const { character, options: characters, value: characterFilter, matches: matchesCharacter } = todayCharacter(roster.data, params.get('character'), activities, format.locale);
     // The chosen character stays in the link across refreshes; it is only replaced, with a note, when the loaded data no longer has it.
     const lostCharacter = keptChoice(params.get('character'), characters.flatMap(option => [option.id, option.name]), 'all', roster.isReady && !!data).lost;
@@ -252,7 +253,7 @@ export const TodayAdvisor = withViewModel<TodayAdvisorViewModel, { workspaceId: 
             <>
                 {markets.length > 1 && <MarketSelector markets={markets} selected={market} onSelect={select} />}
                 {hero
-                    ? <HeroAction activity={hero} comparison={hero.key === data.heroKey ? data.heroComparison : []} basis={headlineBasis(data.strip, data.isDemo)} statedDefaults={data.statedDefaults}
+                    ? <HeroAction activity={hero} comparison={hero.key === data.heroKey ? data.heroComparison.map(comparisonNote) : []} basis={headlineBasis(data.strip, data.isDemo)} statedDefaults={data.statedDefaults}
                         alternatives={alternatives} onChoose={setChosenKey} onEvidence={() => setSelectedKey(hero.key)} />
                     : !data.hasCharacters && <HeadlineEmpty />}
             </>

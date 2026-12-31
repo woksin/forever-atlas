@@ -54,3 +54,12 @@ export const useActivityText = () => {
             : forActivity(activity).title,
     };
 };
+
+/** Titles an activity by its key in the chosen language, for notes that name another activity. */
+export const useActivityTitles = (activities: readonly Activity[]) => {
+    const { forActivity } = useActivityText();
+    return (key: string): string | undefined => {
+        const activity = activities.find(candidate => candidate.key === key);
+        return activity && forActivity(activity).title;
+    };
+};

@@ -18,11 +18,29 @@ export const translateNote = (note: ServerNote, catalog: Readonly<Record<string,
 /** Per note key, what each value position holds. Positions not listed are inserted as sent. */
 export type ValueKinds = Readonly<Record<string, readonly (string | undefined)[]>>;
 
-/** The note with its raw values (times, copper) worded by the page's formatters, to be translated next. */
-export const formatNoteValues = (note: ServerNote, kinds: ValueKinds, formats: Readonly<Record<string, (value: string) => string>>): ServerNote => ({
-    ...note,
-    values: note.values.map((value, position) => {
+/** The page's wording of one raw value, or nothing when the value cannot be shown. */
+export type ValueFormats = Readonly<Record<string, (value: string) => string | undefined>>;
+
+const isNumber = (value: string) => value.trim() !== '' && Number.isFinite(Number(value));
+
+/** Tells apart raw values a formatter would throw on or show as invalid. */
+const readable: Readonly<Record<string, (value: string) => boolean>> = {
+    copper: value => /^-?\d+$/.test(value),
+    time: value => !Number.isNaN(Date.parse(value)),
+    number: isNumber,
+    score: isNumber,
+    points: isNumber,
+};
+
+/**
+ * The note with its raw values (times, copper) worded by the page's formatters, to be translated next.
+ * A value that cannot be shown drops the key, so the server's English text is shown instead of a broken sentence.
+ */
+export const formatNoteValues = (note: ServerNote, kinds: ValueKinds, formats: ValueFormats): ServerNote => {
+    const values = note.values.map((value, position) => {
         const kind = kinds[note.key]?.[position];
-        return kind && formats[kind] ? formats[kind](value) : value;
-    }),
-});
+        if (!kind || !formats[kind]) return value;
+        return readable[kind]?.(value) === false ? undefined : formats[kind](value);
+    });
+    return values.every(value => value !== undefined) ? { ...note, values } : { ...note, key: '' };
+};

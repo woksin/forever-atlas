@@ -21,7 +21,7 @@ import { labelOf, todayText } from '../../todayText';
 import { InstanceCapSummary, useInstanceCapText } from '../../../Agenda/Instances';
 import { useCalmPreference } from '../../Calm/calmTodayPreferences';
 import { calmText } from '../../Calm/calmText';
-import { useActivityText } from './useActivityText';
+import { useActivityText, useActivityTitles } from './useActivityText';
 import { useAdviceNote } from '../useAdviceNote';
 import { useMailCollectionText } from './useMailCollectionText';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
@@ -95,7 +95,7 @@ const Fact = ({ label, children }: { label: string; children: ReactNode }) => (
 
 export interface HeroProps {
     activity: Activity;
-    comparison: string[];
+    comparison: readonly string[];
     basis: HeadlineBasis;
     /** The server's one-sentence rule for each default that replaced an empty input. */
     statedDefaults?: readonly string[];
@@ -248,7 +248,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
     const { plan: text, placed } = useTranslation(todayText);
     const format = useMessageFormat();
     const mail = useMailCollectionText();
-    const note = useAdviceNote();
+    const note = useAdviceNote(useActivityTitles(activities));
     const verifyFirst = useVerifyFirstNotes(plan.verifyFirst, activities);
     const mailTitles = new Map(activities.flatMap(activity => activity.mailCollection && activity.characterName
         ? [[activity.key, mail.title(activity.characterName)] as const] : []));
@@ -298,7 +298,7 @@ export const SessionPlanPanel = ({ plan, activities }: { plan: Plan; activities:
                 </p>
             )}
             <NoteList title={text.verifyFirst} notes={verifyFirst} severity='warning' />
-            <NoteList title={text.notes} notes={plan.notes} severity='info' />
+            <NoteList title={text.notes} notes={plan.notes.map(note)} severity='info' />
         </Panel>
     );
 };

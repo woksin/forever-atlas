@@ -29,7 +29,7 @@ public class when_stamping_advice_with_translation_keys : Specification
         _advice = new(true, false, now, Objectives.ModelVersion,
             new("market", true, false, now, false, now, null, null, false, "catalog"),
             new(1, 0, null, 1, 0, 0, 0, 0, null, 1, 0, 0), preferences, null, [], result.Activities,
-            result.Plan with { Steps = [step] }, [], [], [], [], []);
+            result.Plan with { Steps = [step], Notes = [new("advice.plan", "Over budget.", ["60", "30"])] }, [], [], [], [], []);
     }
 
     void Because() => _stamp = _advice.InputStamp;
@@ -55,7 +55,7 @@ public class when_stamping_advice_with_translation_keys : Specification
                         Gold = gold, step.PlacedBecause, step.FallbackKey, FallbackTitle = "Sell silk", step.CharacterId, step.ItemId
                     }
                 },
-                plan.VerifyFirst, plan.LowCopper, plan.MidCopper, plan.HighCopper, plan.StepsWithoutEstimate, plan.Notes
+                plan.VerifyFirst, plan.LowCopper, plan.MidCopper, plan.HighCopper, plan.StepsWithoutEstimate, Notes = new[] { "Over budget." }
             },
             _advice.Metrics,
             Actions = new[] { new { activity.Key, activity.OccurrenceKey, activity.Eligibility, Gold = gold, activity.Score, activity.IsBookmarked, activity.HasStaleInputs } }

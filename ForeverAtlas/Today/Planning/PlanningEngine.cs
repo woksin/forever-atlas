@@ -1,3 +1,4 @@
+using ForeverAtlas.Localization;
 using ForeverAtlas.Today.Advice;
 
 namespace ForeverAtlas.Today.Planning;
@@ -267,7 +268,7 @@ public static class PlanningEngine
 
     static SessionPlan Schedule(Scored[] ordered, PlanningContext context)
     {
-        var notes = new List<string>();
+        var notes = new List<EvidenceNote>();
         var capacity = Math.Max(0, context.AvailableMinutes / SlotMinutes);
         var pool = ordered.Where(entry => entry.Plannable).ToArray();
         var chosen = new List<(Scored Entry, string Because)>();
@@ -282,7 +283,7 @@ public static class PlanningEngine
 
         if (used > capacity)
         {
-            notes.Add($"OverBudgetByPins: the bookmarked activities take {used * SlotMinutes} minutes, more than the {context.AvailableMinutes} minutes available.");
+            notes.Add(AdviceNotes.PlanOverBudgetByPins(used * SlotMinutes, context.AvailableMinutes));
         }
 
         var horizon = context.Now.AddMinutes(context.AvailableMinutes);
@@ -295,7 +296,7 @@ public static class PlanningEngine
             }
             else
             {
-                notes.Add($"MissedIfNotDone: {entry.Candidate.Title.Text} has a deadline inside this session but does not fit the time left.");
+                notes.Add(AdviceNotes.PlanMissedDeadline(entry.Candidate));
             }
         }
 
@@ -345,7 +346,7 @@ public static class PlanningEngine
             kept.Count - priced.Length, notes);
     }
 
-    static List<(Scored Entry, string Because)> WithinReserve(IEnumerable<(Scored Entry, string Because)> sequence, PlanningContext context, List<string> notes)
+    static List<(Scored Entry, string Because)> WithinReserve(IEnumerable<(Scored Entry, string Because)> sequence, PlanningContext context, List<EvidenceNote> notes)
     {
         var balance = context.LiquidCopper is { } liquid ? liquid - context.ReserveCopper : 0;
         var kept = new List<(Scored Entry, string Because)>();
@@ -353,7 +354,7 @@ public static class PlanningEngine
         {
             if (pick.Entry.Candidate.CostCopper > 0 && pick.Entry.Candidate.CostCopper > balance)
             {
-                notes.Add($"InsufficientBudget: {pick.Entry.Candidate.Title.Text} was left out because earlier steps use the gold above the reserve.");
+                notes.Add(AdviceNotes.PlanInsufficientBudget(pick.Entry.Candidate));
                 continue;
             }
 

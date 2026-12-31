@@ -4,6 +4,7 @@
 using System.Globalization;
 using ForeverAtlas.Localization;
 using ForeverAtlas.Professions.Secondary.Overview;
+using ForeverAtlas.Today.Planning;
 
 namespace ForeverAtlas.Today.Advice;
 
@@ -271,6 +272,40 @@ static class AdviceNotes
     internal static EvidenceNote TrainReturn() => Note("advice.train-return", "Training a rank has no gold return, and its cost is unknown.");
 
     internal static EvidenceNote TrainRisk() => Note("advice.train-risk", "A reminder to check a trainer, not a purchase.");
+
+    /// <summary>The first value is the key of the other activity, so the page can show its title in the chosen language.</summary>
+    internal static EvidenceNote RankedAhead(RankedActivity other, string term, double difference, double score) => Note(
+        "advice.ranked-ahead",
+        string.Create(CultureInfo.InvariantCulture, $"Ahead of \"{other.Title.Text}\" mainly on {term} (+{difference:0.00} of a score of {score:0.00} against {other.Score:0.00})."),
+        other.Key,
+        term,
+        Points(difference),
+        Points(score),
+        Points(other.Score));
+
+    internal static EvidenceNote RankedSame(RankedActivity other, double score) => Note(
+        "advice.ranked-same",
+        string.Create(CultureInfo.InvariantCulture, $"Scores the same as \"{other.Title.Text}\" ({score:0.00}); the narrower range, the shorter time and then the key decide."),
+        other.Key,
+        Points(score));
+
+    internal static EvidenceNote PlanOverBudgetByPins(int minutes, int availableMinutes) => Note(
+        "advice.plan-over-budget",
+        $"OverBudgetByPins: the bookmarked activities take {minutes} minutes, more than the {availableMinutes} minutes available.",
+        Number(minutes),
+        Number(availableMinutes));
+
+    internal static EvidenceNote PlanMissedDeadline(ActivityCandidate candidate) => Note(
+        "advice.plan-missed-deadline",
+        $"MissedIfNotDone: {candidate.Title.Text} has a deadline inside this session but does not fit the time left.",
+        candidate.Key);
+
+    internal static EvidenceNote PlanInsufficientBudget(ActivityCandidate candidate) => Note(
+        "advice.plan-insufficient-budget",
+        $"InsufficientBudget: {candidate.Title.Text} was left out because earlier steps use the gold above the reserve.",
+        candidate.Key);
+
+    static string Points(double value) => value.ToString("0.00", CultureInfo.InvariantCulture);
 
     static EvidenceNote Note(string key, string text, params string[] values) => new(key, text, values);
 

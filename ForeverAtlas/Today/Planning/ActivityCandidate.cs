@@ -320,7 +320,7 @@ public record SessionPlan(
     long? MidCopper,
     long? HighCopper,
     int StepsWithoutEstimate,
-    IEnumerable<string> Notes);
+    IEnumerable<EvidenceNote> Notes);
 
 public record HiddenActivity(string Key, EvidenceNote Title, string Reason, DateTimeOffset? Until)
 {

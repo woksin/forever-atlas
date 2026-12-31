@@ -8,7 +8,7 @@ CI builds the app and runs its specs on every change. **Nothing has been verifie
 
 ## Plan your evening
 
-**Today** (`/today`) is a ranked plan of what to do with your time. You set goals, available time and a cash reserve, mark activities eligible or not, and regenerate when you want. Each recommendation shows its evidence, and you can bookmark, dismiss, snooze or mark it done. Past plans have permalinks. Ranking is deterministic arithmetic, not a prediction. You can export Today as cached advice for the addon. The companion window link and the HTML snapshot export are at the bottom of the page.
+**Today** (`/today`) is a ranked plan of what to do with your time. You set goals, available time and a cash reserve, mark activities eligible or not, and regenerate when you want. Each recommendation shows its evidence, and you can bookmark, dismiss, snooze or mark it done. What to do, why and what could go wrong are written in the language you chose; the listed assumptions and evidence details are still in English. Past plans have permalinks. Ranking is deterministic arithmetic, not a prediction. You can export Today as cached advice for the addon. The companion window link and the HTML snapshot export are at the bottom of the page.
 
 ![Agenda: upcoming items across characters](../screenshots/agenda.png)
 
