@@ -6,6 +6,7 @@ import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { professionsText } from '../../professionsText';
+import { useProfessionNote } from '../../useProfessionNote';
 import { SecondaryCharacter, SecondarySkill, SecondarySkillsForWorkspace } from './Overview';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { KnowledgeChip, NoteList, Panel, observedLabel } from '../../../Design/Planning';
@@ -57,6 +58,7 @@ const SkillRows = ({ skills }: { skills: SecondarySkill[] }) => {
     const { common, secondary: text } = useTranslation(professionsText);
     const format = useMessageFormat();
     const level = useLevel();
+    const note = useProfessionNote();
     return (
         <ProfessionsTable label={text.ranksLabel}>
             <thead>
@@ -77,7 +79,7 @@ const SkillRows = ({ skills }: { skills: SecondarySkill[] }) => {
                         <td>{level(skill)}</td>
                         <td>{skill.rank ?? common.unknown}</td>
                         <td>
-                            <p className='professions-text professions-text--body'>{skill.nextStep}</p>
+                            <p className='professions-text professions-text--body'>{note(skill.nextStep)}</p>
                             {skill.nearCap && <span className='professions-chips professions-chips--spaced'><Tag severity='warn' value={text.nearCap} /></span>}
                             {skill.nextRank && <span className='professions-text professions-text--caption professions-text--secondary professions-text--block'>{text.trainerUnknown}</span>}
                         </td>
@@ -104,6 +106,7 @@ const SkillRows = ({ skills }: { skills: SecondarySkill[] }) => {
 export const SecondarySkillsPanel = ({ workspaceId, revision, characterId }: { workspaceId: Guid; revision: string; characterId?: string }) => {
     const { secondary: text } = useTranslation(professionsText);
     const format = useMessageFormat();
+    const note = useProfessionNote();
     const [query, refresh] = SecondarySkillsForWorkspace.use({ workspaceId });
     useRefreshOn(revision, () => { refresh({ workspaceId }); });
 
@@ -120,7 +123,7 @@ export const SecondarySkillsPanel = ({ workspaceId, revision, characterId }: { w
                     <>
                         <div role='alert'>
                             <Message severity='info' live={false}>
-                                {format.fill(text.rankCaps, { ranks: data.ranks.map(rank => `${rank.name} ${rank.cap}`).join(', '), rule: data.ruleLabel })}
+                                {format.fill(text.rankCaps, { ranks: data.ranks.map(rank => `${rank.name} ${rank.cap}`).join(', '), rule: note(data.ruleLabel) })}
                                 {' '}{format.fill(text.nearCapMargin, { margin: data.nearCapMargin })}
                             </Message>
                         </div>
@@ -131,7 +134,7 @@ export const SecondarySkillsPanel = ({ workspaceId, revision, characterId }: { w
                         {rows.length > 0
                             ? <SkillRows skills={rows} />
                             : <p className='professions-text professions-text--secondary'>{characterId ? text.emptyForCharacter : text.empty}</p>}
-                        <NoteList title={text.blocked} notes={data.blocked} severity='info' />
+                        <NoteList title={text.blocked} notes={data.blocked.map(note)} severity='info' />
                     </>
                 )}
             </QueryState>

@@ -1,3 +1,4 @@
+using System.Globalization;
 using ForeverAtlas.Accounts.Import;
 using ForeverAtlas.Economy.Pricing;
 using ForeverAtlas.Inventory.Holdings;
@@ -7,6 +8,7 @@ using ForeverAtlas.Professions.Matrix;
 using ForeverAtlas.Professions.Recipes.Bands;
 using ForeverAtlas.Today.Advice;
 using ForeverAtlas.Workshop;
+using ForeverAtlas.Workshop.Comparison.Compare;
 using ForeverAtlas.Workspaces;
 
 namespace ForeverAtlas.Professions.SkillPath.Plan;
@@ -33,8 +35,8 @@ public record SkillPathPlan(
     IEnumerable<SkillPathSegment> Segments,
     IEnumerable<SkillPathMaterial> Materials,
     IEnumerable<SkillPathCandidate> Candidates,
-    IEnumerable<string> Assumptions,
-    IEnumerable<string> Gaps,
+    IEnumerable<EvidenceNote> Assumptions,
+    IEnumerable<EvidenceNote> Gaps,
     IEnumerable<EvidenceNote> StatedDefaults)
 {
     public const string Planned = "planned";
@@ -64,7 +66,7 @@ public record SkillPathPlan(
         var profession = state.Professions.FirstOrDefault(candidate => candidate.CharacterId == characterId && candidate.ProfessionKey == key);
         if (profession is null || !profession.SkillKnown)
         {
-            return Empty(key, goal, targetSkill, "The skill of this character in this profession is unknown. Import it or record it manually.");
+            return Empty(key, goal, targetSkill, new("professions.skill-unknown", "The skill of this character in this profession is unknown. Import it or record it manually.", []));
         }
 
         var prices = await PriceBook.Load(priceLookups, marketKey, snapshot.AvailableTotals(), [], workspaceId);
@@ -92,7 +94,7 @@ public record SkillPathPlan(
             segments,
             [.. MaterialsOf(route, costing)],
             [.. CandidatesOf(profession, costing, goal, recipes, Recovery, bands)],
-            [.. AssumptionsOf(profession, prices, route), .. VendorEvidence(floors, snapshot.Now), .. prices.SourceEvidence()],
+            [.. AssumptionsOf(profession, prices, route), .. VendorEvidence(floors, snapshot.Now), .. prices.SourceNotes()],
             [.. GapsOf(profession, route, targetSkill, catalog, costing, bands.Count > 0)],
             [.. StatedDefaultsOf(prices, UnquotedOutputInRoute(segments, recipes, floors), bands.Count > 0)]);
     }
@@ -150,7 +152,7 @@ public record SkillPathPlan(
         }
     }
 
-    static SkillPathPlan Empty(string professionKey, string objective, int targetSkill, string gap) => new(
+    static SkillPathPlan Empty(string professionKey, string objective, int targetSkill, EvidenceNote gap) => new(
         Unavailable, string.Empty, professionKey, objective, 0, targetSkill, 0, 0m, 0, 0, 0, 0, false, [], [], [], [], [gap], []);
 
     static IEnumerable<SkillPathSegment> SegmentsOf(SkillPathRoute route, EffectiveProfession profession)
@@ -218,9 +220,12 @@ public record SkillPathPlan(
             var perPoint = gross is null || chance <= 0m || recipe.CooldownGroup is not null
                 ? (long?)null
                 : Copper(SkillPathOptimizer.Metric(objective, gross.Value, recovery) / chance);
-            var note = recipe.CooldownGroup is not null ? "Cooldown recipe: cannot be repeated for skill." :
-                gross is null ? "A reagent has no known price." :
-                chance <= 0m ? (band is null && profession.Skill < recipe.RequiredSkill ? "Skill too low." : "Grey: gives no skill.") : string.Empty;
+            EvidenceNote? note = recipe.CooldownGroup is not null
+                ? new("professions.candidate-cooldown", "Cooldown recipe: cannot be repeated for skill.", [])
+                : gross is null ? new("professions.candidate-unpriced", "A reagent has no known price.", [])
+                : chance > 0m ? null
+                : band is null && profession.Skill < recipe.RequiredSkill ? new("professions.candidate-too-low", "Skill too low.", [])
+                : new("professions.candidate-grey", "Grey: gives no skill.", []);
             yield return new(
                 recipe.RecipeId, recipe.Name, profession.Knows(recipe.RecipeId), band ?? SkillColor.Of(recipe, profession.Skill), chance,
                 gross is null ? null : Copper(gross.Value), Copper(recovery), gross is null ? null : Copper(gross.Value - recovery), perPoint, note)
@@ -230,76 +235,90 @@ public record SkillPathPlan(
         }
     }
 
-    static IEnumerable<string> AssumptionsOf(EffectiveProfession profession, PriceBook prices, SkillPathRoute route)
+    static IEnumerable<EvidenceNote> AssumptionsOf(EffectiveProfession profession, PriceBook prices, SkillPathRoute route)
     {
-        yield return SyntheticCatalog.Notice;
-        yield return SkillColor.ChanceModel;
-        yield return "Expected crafts are 1/chance per skill point, re-evaluated at every skill level. Replan after real skill-ups; the buffer covers about 90% of outcomes (normal approximation).";
-        yield return "Recovery counts only quoted NPC sell prices. Unknown prices contribute no recovery to the estimate; auction sales and disenchanting are not assumed.";
-        yield return "Reagent costing and recipe skill-up thresholds can still use the synthetic catalog.";
+        yield return WorkshopNotes.SyntheticCatalogNotice();
+        yield return new("professions.chance-model", SkillColor.ChanceModel, []);
+        yield return new("professions.expected-crafts", "Expected crafts are 1/chance per skill point, re-evaluated at every skill level. Replan after real skill-ups; the buffer covers about 90% of outcomes (normal approximation).", []);
+        yield return new("professions.recovery", "Recovery counts only quoted NPC sell prices. Unknown prices contribute no recovery to the estimate; auction sales and disenchanting are not assumed.", []);
+        yield return new("professions.catalog-estimate", "Reagent costing and recipe skill-up thresholds can still use the synthetic catalog.", []);
         yield return prices.HasMarketPrices
-            ? "Reagents are costed at the cheaper of vendor price and auction ask. An ask is not a guaranteed purchase price for the whole quantity."
-            : "No market source is registered, so auction prices are unknown. Reagents without a vendor are valued at the vendor sale value of owned stock.";
-        yield return "First version: owned stock, market depth, reserves and trainer access are not constraints of the route. The materials list shows what is owned.";
+            ? new("professions.market-price", "Reagents are costed at the cheaper of vendor price and auction ask. An ask is not a guaranteed purchase price for the whole quantity.", [])
+            : new("professions.no-market-price", "No market source is registered, so auction prices are unknown. Reagents without a vendor are valued at the vendor sale value of owned stock.", []);
+        yield return new("professions.route-limits", "First version: owned stock, market depth, reserves and trainer access are not constraints of the route. The materials list shows what is owned.", []);
         if (profession.Source == ProfessionState.Manual)
         {
-            yield return "The current skill is a manual entry, not an observation.";
+            yield return new("professions.manual-skill", "The current skill is a manual entry, not an observation.", []);
         }
 
         if (profession.Knowledge == Knowledge.Stale)
         {
-            yield return "The current skill is stale; it was recorded more than seven days ago.";
+            yield return new("professions.stale-skill", "The current skill is stale; it was recorded more than seven days ago.", []);
         }
 
         if (route.Learned.Any(recipe => recipe.TrainingCostCopper is null))
         {
-            yield return "A recipe to learn has no known training cost; it is counted as zero.";
+            yield return new("professions.unknown-training-cost", "A recipe to learn has no known training cost; it is counted as zero.", []);
         }
     }
 
-    static IEnumerable<string> VendorEvidence(IReadOnlyDictionary<int, VendorFloorQuote> floors, DateTimeOffset now)
+    static IEnumerable<EvidenceNote> VendorEvidence(IReadOnlyDictionary<int, VendorFloorQuote> floors, DateTimeOffset now)
     {
         foreach (var quote in floors.Values.OrderBy(quote => quote.ItemId))
         {
-            var source = quote.IsFixture ? $"fixture catalog {quote.Source} (synthetic)" : $"{quote.Source}, {ObservedVendorTime(quote.ObservedAt, now)}";
-            yield return $"Vendor recovery basis for item #{quote.ItemId}: {quote.UnitCopper}c per unit · {source}.";
+            var prefix = $"Vendor recovery basis for item #{quote.ItemId}: {quote.UnitCopper}c per unit · ";
+            string[] values = [Number(quote.ItemId), Number(quote.UnitCopper), quote.Source];
+            if (quote.IsFixture)
+            {
+                yield return new("professions.vendor-fixture", $"{prefix}fixture catalog {quote.Source} (synthetic).", values);
+            }
+            else if (quote.ObservedAt is not { } observedAt)
+            {
+                yield return new("professions.vendor-undated", $"{prefix}{quote.Source}, observation time unknown; verify first.", values);
+            }
+            else
+            {
+                string[] observed = [.. values, observedAt.ToString("O", CultureInfo.InvariantCulture)];
+                yield return observedAt < now.AddDays(-Knowledge.StaleAfterDays) || observedAt > now
+                    ? new("professions.vendor-stale", $"{prefix}{quote.Source}, observed {observedAt:u} (stale or clock mismatch; verify first).", observed)
+                    : new("professions.vendor-observed", $"{prefix}{quote.Source}, observed {observedAt:u}.", observed);
+            }
         }
     }
 
-    static string ObservedVendorTime(DateTimeOffset? observedAt, DateTimeOffset now) => observedAt is null ? "observation time unknown; verify first" :
-        $"observed {observedAt:u}{(observedAt < now.AddDays(-Knowledge.StaleAfterDays) || observedAt > now ? " (stale or clock mismatch; verify first)" : "")}";
-
-    static IEnumerable<string> GapsOf(
+    static IEnumerable<EvidenceNote> GapsOf(
         EffectiveProfession profession, SkillPathRoute route, int targetSkill, CatalogRecipe[] catalog, CraftCosting costing, bool hasObservedBands)
     {
         if (targetSkill <= profession.Skill)
         {
-            yield return "The target skill is not above the current skill.";
+            yield return new("professions.target-not-above-current", "The target skill is not above the current skill.", []);
             yield break;
         }
 
         if (profession.MaxSkill is { } max && targetSkill > max)
         {
-            yield return $"The target is above the current maximum skill of {max}; a trainer step is needed that the catalog does not price.";
+            yield return new("professions.target-above-cap", $"The target is above the current maximum skill of {max}; a trainer step is needed that the catalog does not price.", [Number(max)]);
         }
 
         if (route.ReachedSkill < targetSkill)
         {
-            yield return $"No known, costed recipe gives skill from {route.ReachedSkill}. The route stops there instead of guessing.";
+            yield return new("professions.route-stops", $"No known, costed recipe gives skill from {route.ReachedSkill}. The route stops there instead of guessing.", [Number(route.ReachedSkill)]);
         }
 
         if (catalog.Any(recipe => recipe.IsObserved))
         {
             yield return hasObservedBands
-                ? "Recipes without estimated thresholds can only be planned at a skill with a matching observation."
-                : "Observed recipes do not provide skill-up thresholds or training costs, so they are not used to estimate future skill gains.";
+                ? new("professions.threshold-with-observation", "Recipes without estimated thresholds can only be planned at a skill with a matching observation.", [])
+                : new("professions.threshold-unknown", "Observed recipes do not provide skill-up thresholds or training costs, so they are not used to estimate future skill gains.", []);
         }
 
         foreach (var recipe in catalog.Where(recipe => !recipe.IsObserved && recipe.CooldownGroup is null && costing.CostOf(recipe) is null))
         {
-            yield return $"{recipe.Name} is left out: a reagent has no known price.";
+            yield return new("professions.recipe-unpriced", $"{recipe.Name} is left out: a reagent has no known price.", [recipe.Name]);
         }
     }
+
+    static string Number(long value) => value.ToString(CultureInfo.InvariantCulture);
 
     static long Copper(decimal value) => (long)Math.Ceiling(value);
 }
@@ -348,7 +367,7 @@ public record SkillPathCandidate(
     long RecoveryPerCraftCopper,
     long? NetPerCraftCopper,
     long? PerExpectedPointCopper,
-    string Note)
+    EvidenceNote? Note)
 {
     public bool UsesObservedBand { get; init; }
 }

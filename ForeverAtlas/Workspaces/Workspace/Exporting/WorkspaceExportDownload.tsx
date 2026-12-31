@@ -13,9 +13,6 @@ import { rememberWorkspaceExport } from './exportReceipt';
 import { ForWorkspace } from './Limits/ExportLimits';
 import './WorkspaceExportDownload.css';
 
-// For a few seconds after a workspace is created the check can fail; asking again then succeeds.
-const retryDelays = [1500, 3000, 6000];
-
 export interface WorkspaceExportDownloadProps {
     workspaceId: string;
     children: ReactNode;
@@ -31,7 +28,6 @@ export const WorkspaceExportDownload = ({ workspaceId, children }: WorkspaceExpo
     const language = format.locale?.split('-')[0] === 'nb' ? 'nb' : 'en';
     const limitsRequest = { workspaceId: Guid.parse(workspaceId) };
     const [limits, checkLimits] = ForWorkspace.use(limitsRequest);
-    const [retries, setRetries] = useState(0);
     const settled = limits.isReady && !limits.isPerforming;
     const over = settled && limits.isSuccess ? limits.data?.sections : undefined;
     const failed = settled && !over;
@@ -40,19 +36,9 @@ export const WorkspaceExportDownload = ({ workspaceId, children }: WorkspaceExpo
 
     useEffect(() => {
         setDownloadError(undefined);
-        setRetries(0);
     }, [workspaceId]);
 
     const checkAgain = () => { void checkLimits(limitsRequest); };
-    const retryDelay = failed ? retryDelays[retries] : undefined;
-    useEffect(() => {
-        if (retryDelay === undefined) return;
-        const timer = setTimeout(() => {
-            setRetries(count => count + 1);
-            checkAgain();
-        }, retryDelay);
-        return () => clearTimeout(timer);
-    }, [retryDelay, workspaceId]);
 
     const download = async () => {
         setDownloading(true);
@@ -87,7 +73,7 @@ export const WorkspaceExportDownload = ({ workspaceId, children }: WorkspaceExpo
                 <div key={row.section} role='alert'><Message severity='warn' live={false}
                     text={format.fill(text.overLimit, { section: sectionNames[row.section] ?? row.section, count: row.count, limit: row.limit })} /></div>
             ))}
-            {failed && retryDelay === undefined && (
+            {failed && (
                 <div role='alert'>
                     <Message severity='warn' text={text.limitsUnavailable} live={false} />
                     <Button variant='outline' onClick={checkAgain}>{selector.retry}</Button>
