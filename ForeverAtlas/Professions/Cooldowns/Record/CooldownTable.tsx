@@ -42,7 +42,7 @@ export const CooldownTable = withViewModel<CooldownTableViewModel, { cooldowns: 
 
     return (
         <div className='professions-stack'>
-            <ProfessionsTable label={text.label}>
+            <ProfessionsTable label={text.label} brief>
                 <thead>
                     <tr>
                         {[text.headings.character, text.headings.group, text.headings.sharedBy, text.headings.length, text.headings.readiness, text.headings.readyAt, text.headings.recorded, ''].map((heading, index) => <th key={index} scope='col'>{heading}</th>)}

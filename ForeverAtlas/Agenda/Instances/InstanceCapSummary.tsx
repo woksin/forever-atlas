@@ -11,15 +11,17 @@ export const InstanceCapSummary = ({ estimate }: { estimate?: CapEstimate | null
     const cap = useInstanceCapText();
     return <>
         <p className='agenda-text agenda-text--small'>{cap.range(estimate)}<RuleHelp rule='instance-entry-cap' /></p>
-        {estimate && <>
-            <p className='agenda-text agenda-text--small agenda-secondary'>{cap.counts(estimate)}</p>
-            {estimate.scenarios.map(scenario => {
-                const { label, limits } = cap.scenario(scenario);
-                return <div className='agenda-caption agenda-secondary' key={scenario.source}>
-                    {scenario.sourceUrl ? <AtlasLink href={scenario.sourceUrl} target='_blank' rel='noopener noreferrer'>{label}</AtlasLink> : label}
-                    {': '}{limits}
-                </div>;
-            })}
-        </>}
+        {estimate && <p className='agenda-text agenda-text--small agenda-secondary'>{cap.counts(estimate)}</p>}
     </>;
+};
+
+export const InstanceCapSources = ({ scenarios }: { scenarios: readonly CapEstimate['scenarios'][number][] }) => {
+    const cap = useInstanceCapText();
+    return scenarios.map(scenario => {
+        const { label, limits } = cap.scenario(scenario);
+        return <div className='agenda-caption agenda-secondary' key={JSON.stringify([scenario.source, scenario.sourceUrl, limits])}>
+            {scenario.sourceUrl ? <AtlasLink href={scenario.sourceUrl} target='_blank' rel='noopener noreferrer'>{label}</AtlasLink> : label}
+            {': '}{limits}
+        </div>;
+    });
 };

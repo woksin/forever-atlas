@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { QueryResultWithState } from '@cratis/arc/queries';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
-import { Panel } from '../../Design/Planning';
+import { FoldedSection } from '../../Design/FoldedSection';
 import { QueryState } from '../../Design/QueryState';
 import { StepLineChart } from '../../Design/StepLineChart';
 import { recentStepSamples } from '../../Design/stepLinePath';
@@ -24,15 +24,16 @@ export const ProfessionSkillChart = ({ character, pace, readings }: {
     readings: ReadonlyMap<string, SkillPace> | undefined;
 }) => {
     const text = useTranslation(progressChartText);
+    const [choice, setChoice] = useState<boolean>();
     if (!character) return null;
     return (
-        <Panel title={text.professionTitle}>
+        <FoldedSection title={text.professionTitle} level='h2' choice={choice} onChoose={setChoice}>
             <QueryState isReady={pace.isReady} isPerforming={pace.isPerforming} hasData={pace.hasData}
                 isAuthorized={pace.isAuthorized} isSuccess={pace.isSuccess} isEmpty={false}>
                 <SkillSeries key={character.characterId.toString()} name={character.characterName}
                     character={readings?.get(character.characterId.toString())} />
             </QueryState>
-        </Panel>
+        </FoldedSection>
     );
 };
 

@@ -2,31 +2,26 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
-import { AtlasLink } from '../../../Design/AtlasLink';
+import { RowWindowFooter, useRowWindow } from '../../../Design/RowWindow';
+import { useBreakpointDown } from '../../../Design/useMediaQuery';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { agendaText } from '../../agendaText';
 import { useInstanceCapText } from '../useInstanceCapText';
-import { InstanceExitsInWorkspace, type InstanceExitWindow } from './Exits';
+import type { InstanceExitsInWorkspace, InstanceExitWindow } from './Exits';
 
-export const InstanceExitWindows = ({ workspaceId }: { workspaceId: string }) => {
-    const [exits] = InstanceExitsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+export const InstanceExitWindows = ({ exits }: { exits: ReturnType<typeof InstanceExitsInWorkspace.use>[0] }) => {
+    const mobile = useBreakpointDown('sm');
+    const rows = useRowWindow(exits.data, 3);
     const { instances: text } = useTranslation(agendaText);
     const format = useMessageFormat();
     const cap = useInstanceCapText();
 
     const labelWindow = (window: InstanceExitWindow) => {
-        const { label, limits } = cap.scenario(window.rule);
-        const source = window.rule.sourceUrl
-            ? <AtlasLink href={window.rule.sourceUrl} target='_blank' rel='noopener noreferrer'>{label}</AtlasLink>
-            : label;
-
-        return format.parts(text.exitWindow, {
+        return format.fill(text.exitWindow, {
             from: format.instant(window.exitedAt),
             until: format.instant(window.endsAt),
-            source,
-            limits,
+            source: cap.scenario(window.rule).label,
         });
     };
 
@@ -39,7 +34,7 @@ export const InstanceExitWindows = ({ workspaceId }: { workspaceId: string }) =>
         {exits.hasData && <div className='agenda-divided'>
             <h3 className='agenda-heading agenda-heading--sub'>{text.exitWindowsTitle}</h3>
             <ul className='agenda-list'>
-                {exits.data.map(entry => <li key={`${entry.characterId}:${entry.recordId}`}>
+                {(mobile ? rows.shown : exits.data).map(entry => <li key={`${entry.characterId}:${entry.recordId}`}>
                     {format.fill(text.exitEntry, {
                         instance: entry.instance ?? text.unknownInstance,
                         character: entry.characterName,
@@ -50,6 +45,7 @@ export const InstanceExitWindows = ({ workspaceId }: { workspaceId: string }) =>
                     </div>
                 </li>)}
             </ul>
+            {mobile && <RowWindowFooter rows={rows} />}
         </div>}
     </QueryState>;
 };

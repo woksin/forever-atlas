@@ -6,6 +6,8 @@ import { defineTranslations } from '@cratis/arc/localization';
 export const triageText = defineTranslations('en', {
     title: 'Quest log triage',
     demo: 'Sample data',
+    about: 'About this review',
+    details: 'Details',
     unobserved: 'Unobserved',
     activeRead: 'Active quest log read: {when}',
     objectiveRead: 'Objectives read: {when}',
@@ -36,6 +38,8 @@ export const triageText = defineTranslations('en', {
     nb: {
         title: 'Gjennomgang av oppdragsloggen',
         demo: 'Eksempeldata',
+        about: 'Om gjennomgangen',
+        details: 'Detaljer',
         unobserved: 'Ikke observert',
         activeRead: 'Aktiv oppdragslogg lest: {when}',
         objectiveRead: 'Oppdragsmål lest: {when}',

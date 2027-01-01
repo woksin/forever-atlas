@@ -12,7 +12,10 @@ import { QuestLogForCharacter } from './Journal/Journal';
 import { AttunementChainsForCharacter } from './Attunements/Attunements';
 import { MarkQuestCompleteManually } from './ManualCompletion/ManualCompletion';
 import { CompletenessChip } from '../../Design/CompletenessChip';
+import { NativeCardTable } from '../../Design/NativeCardTable';
 import { QueryState } from '../../Design/QueryState';
+import { RowWindowFooter, useRowWindow } from '../../Design/RowWindow';
+import { useBreakpointDown } from '../../Design/useMediaQuery';
 import { formatRelative } from '../../Design/format';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -36,6 +39,8 @@ export const QuestsTab = withViewModel<CommandRunViewModel, { characterId: Guid 
     const [complete] = MarkQuestCompleteManually.use();
     const { run, error, busy } = useRunner(viewModel, refresh);
     const entries = log.data?.entries ?? [];
+    const mobile = useBreakpointDown('sm');
+    const rows = useRowWindow(entries, 5);
 
     const mark = (quest: unknown) => {
         complete.characterId = characterId as never;
@@ -80,30 +85,29 @@ export const QuestsTab = withViewModel<CommandRunViewModel, { characterId: Guid 
                 <QueryState isReady={log.isReady} isPerforming={log.isPerforming} hasData={log.hasData} isAuthorized={log.isAuthorized} isSuccess={log.isSuccess} isEmpty={entries.length === 0} emptyMessage={text.noQuests}>
                     {(log.data?.conflicts ?? 0) > 0 && <span className='quests-warning'>{fillTemplate(text.conflicts, { count: log.data?.conflicts ?? 0 })}</span>}
                     {(log.data?.observedCompletedOutsideCatalog ?? 0) > 0 && <span className='quests-caption quests-muted'>{fillTemplate(text.outsideCatalog, { count: log.data?.observedCompletedOutsideCatalog ?? 0 })}</span>}
-                    <div className='quests-scroll'>
-                        <table className='quests-table' aria-label={text.journal}>
-                            <thead>
-                                <tr>{[...Object.values(text.columns), ''].map((h, i) => <th scope='col' key={i}>{h}</th>)}</tr>
-                            </thead>
-                            <tbody>
-                                {entries.map(entry => (
-                                    <tr key={String(entry.quest)}>
-                                        <th scope='row'>{entry.name}</th>
-                                        <td>{entry.zone ?? text.unknown}</td>
-                                        <td>{entry.minLevel ?? text.unknown}</td>
-                                        <td>
-                                            <Tag severity={entry.countsAsComplete ? 'success' : 'secondary'} value={label(labels.questEvidences, entry.evidence, shared.unknown)} />
-                                            {entry.manuallyMarked && Number(entry.evidence) !== 4 && <Tag className='quests-tag-gap' severity='secondary' value={entry.markedAt ? fillTemplate(text.alsoMarkedAt, { when: formatRelative(entry.markedAt, undefined, locale) }) : text.alsoMarked} />}
-                                            {entry.conflict && <Tag className='quests-tag-gap' severity='warn' value={text.conflict} />}
-                                        </td>
-                                        <td>
-                                            {!entry.manuallyMarked && Number(entry.evidence) !== 1 && entry.inCatalog && <Button size='small' disabled={busy} onClick={() => mark(entry.quest)}>{text.markComplete}</Button>}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
-                    </div>
+                    <NativeCardTable layout='brief' aria-label={text.journal} observeRows>
+                        <thead>
+                            <tr>{[...Object.values(text.columns), ''].map((h, i) => <th scope='col' key={i}>{h}</th>)}</tr>
+                        </thead>
+                        <tbody>
+                            {(mobile ? rows.shown : entries).map(entry => (
+                                <tr key={String(entry.quest)}>
+                                    <th scope='row'>{entry.name}</th>
+                                    <td>{entry.zone ?? text.unknown}</td>
+                                    <td>{entry.minLevel ?? text.unknown}</td>
+                                    <td>
+                                        <Tag severity={entry.countsAsComplete ? 'success' : 'secondary'} value={label(labels.questEvidences, entry.evidence, shared.unknown)} />
+                                        {entry.manuallyMarked && Number(entry.evidence) !== 4 && <Tag className='quests-tag-gap' severity='secondary' value={entry.markedAt ? fillTemplate(text.alsoMarkedAt, { when: formatRelative(entry.markedAt, undefined, locale) }) : text.alsoMarked} />}
+                                        {entry.conflict && <Tag className='quests-tag-gap' severity='warn' value={text.conflict} />}
+                                    </td>
+                                    <td>
+                                        {!entry.manuallyMarked && Number(entry.evidence) !== 1 && entry.inCatalog && <Button size='small' disabled={busy} onClick={() => mark(entry.quest)}>{text.markComplete}</Button>}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </NativeCardTable>
+                    {mobile && <RowWindowFooter rows={rows} />}
                 </QueryState>
             </Panel>
         </div>

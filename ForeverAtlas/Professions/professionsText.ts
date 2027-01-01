@@ -127,6 +127,8 @@ export const professionsText = defineTranslations('en', {
         empty: 'No secondary profession or class skill was imported or recorded. Record one manually below, for example “fishing”.',
         emptyForCharacter: 'No secondary profession or class skill was imported or recorded for this character. Record one manually below, for example “fishing”.',
         blocked: 'Not verified or not available',
+        about: 'About these skills',
+        limitsUnverified: 'Rank limits are not verified.',
         headings: {
             character: 'Character',
             skill: 'Skill',
@@ -346,6 +348,8 @@ export const professionsText = defineTranslations('en', {
             empty: 'Ingen sekundære yrker eller klasseferdigheter ble importert eller registrert. Registrer ett manuelt nedenfor, for eksempel «fishing».',
             emptyForCharacter: 'Ingen sekundære yrker eller klasseferdigheter ble importert eller registrert for denne karakteren. Registrer ett manuelt nedenfor, for eksempel «fishing».',
             blocked: 'Ikke verifisert eller ikke tilgjengelig',
+            about: 'Om disse ferdighetene',
+            limitsUnverified: 'Ranggrensene er ikke verifisert.',
             headings: {
                 character: 'Karakter',
                 skill: 'Ferdighet',

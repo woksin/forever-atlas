@@ -5,14 +5,14 @@ import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Surface, Tooltip } from '@cratis/components/Common';
+import { Tooltip } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { QueryState } from '../../../Design/QueryState';
 import { designText } from '../../../Design/designText';
 import { formatRelative } from '../../../Design/format';
-import { useScrollToAnchor } from '../../../Design/useScrollToAnchor';
 import { formatInstant } from '../../../Farming/money';
 import { fillTemplate } from '../../../Localization/fillTemplate';
 import { useSelectedWorkspace } from '../../../Workspaces/Workspace/Listing/useSelectedWorkspace';
@@ -110,14 +110,15 @@ const RealmTimeConverter = ({ readings, now }: { readings: CharacterRealmClock[]
 export const RealmClockSection = ({ workspaceId, now }: { workspaceId: string; now: Date }) => {
     const { result, readings } = useRealmClocks(workspaceId);
     const text = useTranslation(realmClockText);
-    useScrollToAnchor(clockAnchor);
+    const [choice, setChoice] = useState<boolean>();
 
     return (
-        <Surface as='section' id={clockAnchor} aria-labelledby='realm-clock-title' className='agenda-panel agenda-panel--anchor'>
-            <h2 id='realm-clock-title' className='agenda-heading'>{text.title}</h2>
-            <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-                <RealmTimeConverter key={workspaceId} readings={readings} now={now} />
-            </QueryState>
-        </Surface>
+        <FoldedSection title={text.title} titleId='realm-clock-title' level='h2' choice={choice} onChoose={setChoice}>
+            <div id={clockAnchor} className='agenda-panel--anchor agenda-stack'>
+                <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
+                    <RealmTimeConverter key={workspaceId} readings={readings} now={now} />
+                </QueryState>
+            </div>
+        </FoldedSection>
     );
 };
