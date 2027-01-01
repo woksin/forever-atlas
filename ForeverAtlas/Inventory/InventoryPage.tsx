@@ -295,6 +295,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
     const [search, setSearch] = useState('');
     const [state, setState] = useState('any');
     const [selectedItemId, setSelectedItemId] = useState<number>();
+    const [restockChoices, setRestockChoices] = useState<Record<string, boolean>>({});
+    const chooseRestockSection = (section: string, open: boolean) => setRestockChoices(current => ({ ...current, [section]: open }));
     const characters = useCharacterNames(workspaceId.toString());
     const filter = useCharacterFilter(characters);
 
@@ -370,7 +372,8 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
                         </>}
                         {pageData && tab === 'restock' && <>
                             <InventoryPager page={pageData} count={pageData.observedItems.length} setOffset={setOffset} />
-                            <RestockSection workspaceId={workspaceId} names={names} observedItems={pageData.observedItems} characters={characters} characterId={filter.characterId} />
+                            <RestockSection workspaceId={workspaceId} names={names} observedItems={pageData.observedItems} characters={characters} characterId={filter.characterId}
+                                sectionChoices={restockChoices} onChooseSection={chooseRestockSection} />
                         </>}
                     </QueryState>
                 )}

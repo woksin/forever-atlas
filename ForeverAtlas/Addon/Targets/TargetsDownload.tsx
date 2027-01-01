@@ -7,11 +7,14 @@ import { addonText } from '../addonText';
 import { AddonExportForm } from '../Export/AddonExportForm';
 import { downloadAddonExport } from '../Export/downloadAddonExport';
 
-export const TargetsDownload = ({ workspaceId, initialCharacterId }: { workspaceId: Guid; initialCharacterId?: string }) => {
+export const TargetsDownload = ({ workspaceId, initialCharacterId, fold }: {
+    workspaceId: Guid; initialCharacterId?: string; fold?: Parameters<typeof AddonExportForm>[0]['fold'];
+}) => {
     const { targets: text } = useTranslation(addonText);
     return (
     <AddonExportForm key={`${workspaceId}:${initialCharacterId ?? ''}`} workspaceId={workspaceId} initialCharacterId={initialCharacterId}
         title={text.title}
+        fold={fold}
         description={text.description}
         downloadLabel={text.download}
         failureMessage={text.failure}

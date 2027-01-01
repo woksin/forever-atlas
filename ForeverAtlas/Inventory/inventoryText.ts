@@ -196,6 +196,8 @@ export const inventoryText = defineTranslations('en', {
     },
     restock: {
         atTarget: 'At target',
+        haveOverTarget: 'Have {have} / {target}',
+        rowDetails: 'Details',
         shortBy: 'Short by {count}',
         aria: 'Restock targets of {name}',
         headings: ['Item', 'Item ID', 'Target', 'Estimated use', 'In bags', 'In bank', 'Observed (bags + bank)', 'Shortfall', 'Note'],
@@ -562,6 +564,8 @@ export const inventoryText = defineTranslations('en', {
         },
         restock: {
             atTarget: 'På mål',
+            haveOverTarget: 'Har {have} / {target}',
+            rowDetails: 'Detaljer',
             shortBy: 'Mangler {count}',
             aria: 'Påfyllsmål for {name}',
             headings: ['Gjenstand', 'Gjenstands-ID', 'Mål', 'Anslått forbruk', 'I vesker', 'I bank', 'Observert (vesker + bank)', 'Mangel', 'Merknad'],

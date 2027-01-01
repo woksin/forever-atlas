@@ -12,15 +12,19 @@ import './Primitives.css';
  * "Print" and "Copy as text" for one screen. The text is the screen's own figures with their ages and labels.
  * Omit `text` to offer printing only (the screen already has its own text export). The bar itself is not printed.
  */
-export const PrintActions = ({ audience, text, print = true }: { audience: ExportAudience; text?: string; print?: boolean }) => {
+export const PrintActions = ({ audience, text, print = true, onCopyFailure }: {
+    audience: ExportAudience; text?: string; print?: boolean; onCopyFailure?: (failed: boolean) => void;
+}) => {
     const labels = useTranslation(printText);
     const [status, setStatus] = useState<'copied' | 'copyFailed'>();
     const copy = async () => {
         try {
             await navigator.clipboard.writeText(text ?? '');
             setStatus('copied');
+            onCopyFailure?.(false);
         } catch {
             setStatus('copyFailed');
+            onCopyFailure?.(true);
         }
     };
     return (

@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button, TextInput } from '@cratis/components/Common';
@@ -10,7 +10,8 @@ import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { Message } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { CharacterRole } from '../../../Characters/Roster/Roles/CharacterRole';
-import { Panel } from '../../../Design/Planning';
+import { FoldedSection } from '../../../Design/FoldedSection';
+import { isUnsavedDraft, type SectionSign } from '../../../Design/fold';
 import { QueryState } from '../../../Design/QueryState';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
 import { type ItemNames, itemName } from '../../ItemCatalog/Listing/ItemLabel';
@@ -87,18 +88,21 @@ const DraftRow = ({ workspaceId, draft, number, onChange, onRemove }: {
 
 interface EditorProps {
     workspaceId: Guid; characterId: string; characters: CharacterNames; profile?: RestockProfile; options: readonly RestockItemOption[]; names: ItemNames;
+    onSign: (sign: SectionSign) => void;
 }
 
 const Editor = withViewModel<RestockProfileEditorViewModel, EditorProps>(RestockProfileEditorViewModel, ({
-    viewModel: editor, props: { workspaceId, characterId, characters, profile, options, names },
+    viewModel: editor, props: { workspaceId, characterId, characters, profile, options, names, onSign },
 }) => {
     const { profile: text, common } = useTranslation(inventoryText);
     const format = useMessageFormat();
     const [command, setValues] = SaveRestockProfile.use();
     const { busy, succeeded, errors } = editor;
-    const [drafts, setDrafts] = useState<Draft[]>(() => draftsOf(profile));
+    const [savedDrafts, setSavedDrafts] = useState<Draft[]>(() => draftsOf(profile));
+    const [drafts, setDrafts] = useState(savedDrafts);
     const alsoApplyId = useId();
     const [alsoFor, setAlsoFor] = useState<string[]>([]);
+    const [savedAlsoFor, setSavedAlsoFor] = useState<string[]>([]);
     const [picked, setPicked] = useState<ItemPasteValue>({ text: '' });
 
     const ids = drafts.flatMap(({ selection }) => selection.item ? [String(selection.item.itemId)] : []);
@@ -122,13 +126,24 @@ const Editor = withViewModel<RestockProfileEditorViewModel, EditorProps>(Restock
         else setPicked(selection);
     };
 
-    const save = () => {
+    const withoutKeys = (rows: Draft[]) => rows.map(({ key: _key, ...draft }) => draft);
+    const unsaved = !!picked.text || isUnsavedDraft(alsoFor, [savedAlsoFor]) || isUnsavedDraft(withoutKeys(drafts), [withoutKeys(savedDrafts)]);
+    const sign = errors.length || !valid || alreadyAdded ? 'problem' : unsaved ? 'unsaved' : undefined;
+    useEffect(() => {
+        onSign(sign);
+        return () => onSign(undefined);
+    }, [sign, onSign]);
+
+    const save = async () => {
         setValues({
             workspaceId,
             characterIds: [characterId, ...alsoFor].map(id => Guid.parse(id)),
             items: drafts.map(draft => ({ itemId: draft.selection.item!.itemId, itemName: draft.itemName, targetQuantity: Number(draft.quantity), note: draft.note })),
         });
-        return editor.save(command, text.saveFailed);
+        if (await editor.save(command, text.saveFailed)) {
+            setSavedDrafts(drafts);
+            setSavedAlsoFor(alsoFor);
+        }
     };
 
     return (
@@ -163,11 +178,16 @@ const Editor = withViewModel<RestockProfileEditorViewModel, EditorProps>(Restock
 });
 
 /** Edits the restock targets of one character and can apply the same list to others. */
-export const RestockProfileEditor = ({ workspaceId, characters, options, names, initialCharacterId }: {
+export const RestockProfileEditor = ({ workspaceId, characters, options, names, initialCharacterId, choice, onChoose }: {
     workspaceId: Guid; characters: CharacterNames; options: readonly RestockItemOption[]; names: ItemNames; initialCharacterId?: string;
+    choice: boolean | undefined; onChoose: (open: boolean) => void;
 }) => {
     const { profile: text } = useTranslation(inventoryText);
     const [result] = RestockProfilesInWorkspace.use({ workspaceId });
+    const [editorSign, setEditorSign] = useState<SectionSign>();
+    const sign = !result.isAuthorized || (result.isReady && !result.isPerforming && !result.isSuccess) ? 'problem' : editorSign;
+    const noTargets = result.isReady && result.isAuthorized && result.isSuccess && !result.data.some(candidate =>
+        candidate.workspaceId.toString() === workspaceId.toString() && candidate.items.length > 0);
     const [chosen, setChosen] = useState<string>();
     const [defaultCharacterId, setDefaultCharacterId] = useState<string>();
     const first = characters.options[0];
@@ -183,12 +203,12 @@ export const RestockProfileEditor = ({ workspaceId, characters, options, names, 
     const revision = profile?.items.map(line => `${line.itemId}:${line.targetQuantity}:${line.itemName}:${line.note ?? ''}`).join('|') ?? '';
 
     return (
-        <Panel title={text.title}>
+        <FoldedSection title={text.title} level='h2' hasData={noTargets} choice={choice} onChoose={onChoose} sign={sign}>
             <LabeledDropdown label={text.character} value={characterId} onChange={setChosen} width='280px'
                 options={characters.options.map(option => ({ value: option.id, label: option.name }))} />
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
-                <Editor key={`${characterId}:${revision}`} workspaceId={workspaceId} characterId={characterId} characters={characters} profile={profile} options={options} names={names} />
+                <Editor key={`${characterId}:${revision}`} workspaceId={workspaceId} characterId={characterId} characters={characters} profile={profile} options={options} names={names} onSign={setEditorSign} />
             </QueryState>
-        </Panel>
+        </FoldedSection>
     );
 };

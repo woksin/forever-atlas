@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useState } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
@@ -10,44 +10,23 @@ import { designText } from '../../Design/designText';
 import { RulesetFilterSelect } from '../../Characters/Filter/RulesetFilterSelect';
 import { goalsText } from '../goalsText';
 import { Button, NumberInput, Surface } from '@cratis/components/Common';
-import { Message, ProgressBar, Tag, type TagSeverity } from '@cratis/components/Display';
+import { Message, Tag } from '@cratis/components/Display';
 import { QueryState } from '../../Design/QueryState';
-import { formatRelative } from '../../Design/format';
-import { FarmTimeCostLabel } from '../../Farming/Routes/Ranking/FarmTimeCostLabel';
+import { FoldedSection } from '../../Design/FoldedSection';
+import { isUnsavedDraft } from '../../Design/fold';
 import { useFarmTimeCost } from '../../Farming/Routes/Ranking/useFarmTimeCost';
 import { CharacterNames } from '../../Farming/useCharacterNames';
-import { formatInstant, formatOptionalCopper, formatRate, formatSignedCopper, parseGoldToCopper } from '../../Farming/money';
+import { formatOptionalCopper, parseGoldToCopper } from '../../Farming/money';
 import { CloseGoldGoal } from './Closing/Closing';
-import { GoldFeasibilityNote, useGoldFeasibility } from './Feasibility/GoldFeasibility';
-import { GoldGoalFeasibility } from './Feasibility/Feasibility';
+import { useGoldFeasibility } from './Feasibility/GoldFeasibility';
 import { GoldGoalsPanelViewModel } from './GoldGoalsPanelViewModel';
-import { GoldGoalStatus } from './GoldGoalStatus';
+import { GoldGoalRow } from './GoldGoalRow';
 import { GoldGoalProgress, GoldGoalsInWorkspace } from './Progress/Progress';
 import { SetGoldGoal } from './Setting/Setting';
 import '../Goals.css';
 import { LabeledDropdown } from '../../Design/LabeledDropdown';
 import { LabeledTextInput } from '../../Design/LabeledTextInput';
 import { FormAction, FormRow } from '../../Design/FormRow';
-
-const statusKeys: Record<GoldGoalStatus, 'unknown' | 'reached' | 'overdue' | 'noPace' | 'onTrack' | 'behind' | 'projected'> = {
-    [GoldGoalStatus.unknown]: 'unknown',
-    [GoldGoalStatus.reached]: 'reached',
-    [GoldGoalStatus.overdue]: 'overdue',
-    [GoldGoalStatus.noPace]: 'noPace',
-    [GoldGoalStatus.onTrack]: 'onTrack',
-    [GoldGoalStatus.behind]: 'behind',
-    [GoldGoalStatus.projected]: 'projected',
-};
-
-const statusSeverities: Record<GoldGoalStatus, TagSeverity> = {
-    [GoldGoalStatus.unknown]: 'secondary',
-    [GoldGoalStatus.reached]: 'success',
-    [GoldGoalStatus.overdue]: 'danger',
-    [GoldGoalStatus.noPace]: 'secondary',
-    [GoldGoalStatus.onTrack]: 'success',
-    [GoldGoalStatus.behind]: 'warn',
-    [GoldGoalStatus.projected]: 'info',
-};
 
 const pad = (part: number) => String(part).padStart(2, '0');
 
@@ -118,88 +97,23 @@ interface Draft {
 
 const emptyDraft: Draft = { name: '', target: '', characterId: '', deadline: '', paceWindowDays: '14', dailyMinutes: '' };
 
-const MeasuredFarmPace = ({ farmEstimate, paceWindowDays }: Pick<GoldGoalProgress, 'farmEstimate' | 'paceWindowDays'>) => {
-    const { gold: text } = useTranslation(goalsText);
-    const format = useMessageFormat();
-    const rate = farmEstimate
-        ? format.fill(farmEstimate.sessionCount === 1 ? text.farmMeasuredOne : text.farmMeasuredMany, { rate: formatRate(farmEstimate.medianRealizedCopperPerHour, undefined, format.locale), count: farmEstimate.sessionCount })
-        : text.farmUnknown;
-    const hours = farmEstimate?.activeHoursToTarget;
-    return (
-        <p className='goals-body2'>
-            {format.fill(text.farmPace, { rate, days: paceWindowDays })}
-            {hours != null && format.fill(text.farmHours, { hours: format.number(hours) })}
-        </p>
-    );
-};
-
-const GoalRow = ({ goal, farmTime, feasibility, characters, busy, onEdit, onClose }: {
-    goal: GoldGoalProgress; farmTime?: string; feasibility?: GoldGoalFeasibility; characters: CharacterNames; busy: boolean; onEdit: () => void; onClose: () => void;
-}) => {
-    const { gold: text, status } = useTranslation(goalsText);
-    const { evidence } = useTranslation(designText);
-    const format = useMessageFormat();
-    const locale = format.locale;
-    const observed = goal.observedCopper;
-    const percent = observed === undefined || observed === null ? undefined : Math.min(100, Math.floor((observed / goal.targetCopper) * 100));
-    const scope = goal.characterId ? characters.nameOf(goal.characterId) : text.allCharacters;
-    return (
-        <li className='goals-card'>
-            <div className='goals-row'>
-                <h3 className='goals-h3'>{goal.name}</h3>
-                <Tag severity={statusSeverities[goal.status]} value={status[statusKeys[goal.status]] ?? ''} />
-                <span className='goals-body goals-secondary'>{scope}</span>
-            </div>
-            <p className='goals-body'>
-                {format.fill(text.observedOfTarget, { observed: formatOptionalCopper(observed, evidence.unknown, locale), target: formatSignedCopper(goal.targetCopper, false, locale) })}
-                {percent !== undefined && format.fill(text.percentSuffix, { percent })}
-                {goal.remainingCopper !== undefined && goal.remainingCopper !== null && goal.remainingCopper > 0 && format.fill(text.toGo, { amount: formatSignedCopper(goal.remainingCopper, false, locale) })}
-            </p>
-            <FarmTimeCostLabel className='goals-body2' label={farmTime} />
-            {percent !== undefined && <ProgressBar className='goals-progress' mode='determinate' showValue={false} value={percent} aria-label={format.fill(text.progressLabel, { name: goal.name, percent })} />}
-            {goal.characterMissing && <span className='goals-caption goals-secondary'>{text.characterMissing}</span>}
-            {goal.unobservedCharacters > 0 && !goal.characterMissing && (
-                <span className='goals-caption goals-secondary'>
-                    {format.fill(goal.unobservedCharacters === 1 ? text.unobservedOne : text.unobservedMany, { count: goal.unobservedCharacters })}
-                </span>
-            )}
-            {goal.oldestGoldObservedAt && <span className='goals-caption goals-secondary'>{format.fill(text.oldestObservation, { when: formatRelative(goal.oldestGoldObservedAt, undefined, locale) })}</span>}
-            <p className='goals-body2'>
-                {goal.paceCopperPerDay === undefined || goal.paceCopperPerDay === null
-                    ? format.fill(text.paceUnknown, { days: goal.paceWindowDays })
-                    : format.fill(goal.paceCashFlows === 1 ? text.paceKnownOne : text.paceKnownMany, { pace: formatSignedCopper(goal.paceCopperPerDay, true, locale), flows: goal.paceCashFlows, days: goal.paceWindowDays })}
-                {goal.projectedAt && format.fill(text.projectedAt, { when: formatInstant(goal.projectedAt, undefined, locale) })}
-            </p>
-            <MeasuredFarmPace farmEstimate={goal.farmEstimate} paceWindowDays={goal.paceWindowDays} />
-            {goal.deadline && (
-                <p className='goals-body2'>
-                    {format.fill(text.deadline, { when: formatInstant(goal.deadline, undefined, locale) })}
-                    {goal.requiredCopperPerDay !== undefined && goal.requiredCopperPerDay !== null && format.fill(text.needsPerDay, { amount: formatSignedCopper(goal.requiredCopperPerDay, false, locale) })}
-                    {goal.requiredCopperPerHour !== undefined && goal.requiredCopperPerHour !== null && format.fill(text.needsPerHour, { rate: formatRate(goal.requiredCopperPerHour, undefined, locale), minutes: goal.dailyMinutes ?? '' })}
-                </p>
-            )}
-            {feasibility && <GoldFeasibilityNote feasibility={feasibility} />}
-            <div className='goals-actions'>
-                <Button type='button' variant='ghost' size='small' disabled={busy} onClick={onEdit} aria-label={format.fill(text.editLabel, { name: goal.name })}>{text.edit}</Button>
-                <Button type='button' variant='ghost' size='small' disabled={busy} onClick={onClose} aria-label={format.fill(text.stopLabel, { name: goal.name })}>{text.stopTracking}</Button>
-            </div>
-        </li>
-    );
-};
-
 interface GoldGoalListProps {
     workspaceId: string;
     characters: CharacterNames;
     runner: GoldGoalsPanelViewModel;
     onEdit: (goal: GoldGoalProgress) => void;
+    onClose: () => void;
+    renderForm: (hasGoals: boolean) => ReactNode;
 }
 
-const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListProps) => {
+const GoldGoalList = ({ workspaceId, characters, runner, onEdit, onClose, renderForm }: GoldGoalListProps) => {
     const { gold: text } = useTranslation(goalsText);
     const { evidence } = useTranslation(designText);
     const format = useMessageFormat();
     const [ruleset, setRuleset] = useState<string>();
     const [result] = GoldGoalsInWorkspace.use({ workspaceId: Guid.parse(workspaceId), ruleset });
+    const [allGoals] = GoldGoalsInWorkspace.when(!!ruleset).use(ruleset ? { workspaceId: Guid.parse(workspaceId) } : undefined);
+    const [calculationChoices, setCalculationChoices] = useState<Record<string, boolean>>({});
     const [closeGoal] = CloseGoldGoal.use();
     const overview = result.data?.[0];
     const goals = overview?.goals ?? [];
@@ -207,11 +121,14 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListP
     // Asked again when a goal, its observed gold or its counted cash flows change, and on the overview's re-evaluation.
     const feasibility = useGoldFeasibility(workspaceId, JSON.stringify([overview?.evaluatedAt, goals.map(goal => [goal.goalId.toString(), goal.targetCopper, goal.characterId?.toString(), goal.deadline, goal.observedCopper, goal.paceCashFlows, goal.paceCopperPerDay, goal.farmEstimate?.sessionCount])]));
 
-    const close = (goal: GoldGoalProgress) => runner.run(() => {
-        closeGoal.workspaceId = Guid.parse(workspaceId);
-        closeGoal.goalId = goal.goalId;
-        return closeGoal;
-    }, text.closeFailed);
+    const close = (goal: GoldGoalProgress) => {
+        onClose();
+        return runner.run(() => {
+            closeGoal.workspaceId = Guid.parse(workspaceId);
+            closeGoal.goalId = goal.goalId;
+            return closeGoal;
+        }, text.closeFailed);
+    };
 
     const results = (
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData && !!overview} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
@@ -228,8 +145,12 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListP
                         ? <p className='goals-body goals-secondary'>{ruleset ? text.noRulesetGoals : text.noGoals}</p>
                         : (
                             <ul className='goals-list goals-list--stacked'>
-                                {goals.map(goal => <GoalRow key={goal.goalId.toString()} goal={goal} farmTime={farmTimeFor(goal.remainingCopper)}
-                                    feasibility={feasibility.get(goal.goalId.toString())} characters={characters} busy={runner.busy} onEdit={() => onEdit(goal)} onClose={() => close(goal)} />)}
+                                {goals.map(goal => {
+                                    const id = goal.goalId.toString();
+                                    return <GoldGoalRow key={id} goal={goal} farmTime={farmTimeFor(goal.remainingCopper)}
+                                        feasibility={feasibility.get(id)} characters={characters} busy={runner.busy} onEdit={() => onEdit(goal)} onClose={() => close(goal)}
+                                        choice={calculationChoices[id]} onChoose={open => setCalculationChoices(current => ({ ...current, [id]: open }))} />;
+                                })}
                             </ul>
                         )}
                 </>
@@ -243,6 +164,7 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit }: GoldGoalListP
                 {ruleset && <span className='goals-caption goals-secondary'>{text.rulesetFilterNote}</span>}
             </div>
             {results}
+            {renderForm((ruleset ? allGoals.data?.[0] : overview)?.goals.length !== 0)}
         </>
     );
 };
@@ -264,6 +186,8 @@ interface GoldGoalsPanelProps {
 export const GoldGoalsPanel = withViewModel<GoldGoalsPanelViewModel, GoldGoalsPanelProps>(GoldGoalsPanelViewModel, ({ viewModel: runner, props: { workspaceId, characters, formOnly = false, initialCharacterId = '', prefill, onSaved } }) => {
     const { gold: text } = useTranslation(goalsText);
     const [setGoal] = SetGoldGoal.use();
+    const [formChoice, setFormChoice] = useState<boolean>();
+    const [closing, setClosing] = useState(false);
     const [draft, setDraft] = useState<Draft>(() => ({ ...emptyDraft, ...prefill, characterId: initialCharacterId }));
 
     const targetCopper = parseGoldToCopper(draft.target);
@@ -277,6 +201,7 @@ export const GoldGoalsPanel = withViewModel<GoldGoalsPanelViewModel, GoldGoalsPa
 
     const save = async () => {
         if (!valid || targetCopper === undefined) return;
+        setClosing(false);
         const done = await runner.run(() => {
             setGoal.workspaceId = Guid.parse(workspaceId);
             setGoal.goalId = draft.goalId ?? Guid.create();
@@ -294,19 +219,21 @@ export const GoldGoalsPanel = withViewModel<GoldGoalsPanelViewModel, GoldGoalsPa
         }
     };
 
-    const edit = (goal: GoldGoalProgress) => setDraft({
-        goalId: goal.goalId,
-        name: goal.name,
-        target: copperToGoldText(goal.targetCopper),
-        characterId: goal.characterId?.toString() ?? '',
-        deadline: toDateInput(goal.deadline),
-        paceWindowDays: String(goal.paceWindowDays),
-        dailyMinutes: goal.dailyMinutes ? String(goal.dailyMinutes) : '',
-    });
+    const edit = (goal: GoldGoalProgress) => {
+        setFormChoice(true);
+        setDraft({
+            goalId: goal.goalId,
+            name: goal.name,
+            target: copperToGoldText(goal.targetCopper),
+            characterId: goal.characterId?.toString() ?? '',
+            deadline: toDateInput(goal.deadline),
+            paceWindowDays: String(goal.paceWindowDays),
+            dailyMinutes: goal.dailyMinutes ? String(goal.dailyMinutes) : '',
+        });
+    };
 
     const form = (
         <>
-            {!formOnly && <h3 className='goals-h3'>{draft.goalId ? text.editTitle : text.setTitle}</h3>}
             <FormRow>
                 <LabeledTextInput autoFocus={formOnly} label={text.goalName} value={draft.name} onChange={name => change({ name })} className='goals-field--name' maxLength={80} />
                 <LabeledTextInput label={text.target} value={draft.target} onChange={target => change({ target })} invalid={!!draft.target && (targetCopper === undefined || targetCopper <= 0)} help={text.targetHelp} width='170px' />
@@ -318,7 +245,7 @@ export const GoldGoalsPanel = withViewModel<GoldGoalsPanelViewModel, GoldGoalsPa
                 <FormAction><Button type='button' variant='solid' disabled={runner.busy || !valid} onClick={save}>{draft.goalId ? text.saveChanges : text.setGoal}</Button></FormAction>
                 {draft.goalId && <FormAction><Button type='button' variant='ghost' disabled={runner.busy} onClick={() => setDraft(emptyDraft)}>{text.cancel}</Button></FormAction>}
             </FormRow>
-            {runner.error && <Message severity='error' text={runner.error} />}
+            {!closing && runner.error && <Message severity='error' text={runner.error} />}
         </>
     );
 
@@ -328,8 +255,12 @@ export const GoldGoalsPanel = withViewModel<GoldGoalsPanelViewModel, GoldGoalsPa
         <Surface as='section' aria-labelledby='gold-goals-title' className='goals-panel'>
             <h2 id='gold-goals-title' className='goals-h2'>{text.title}</h2>
             <p className='goals-body goals-secondary'>{text.intro}</p>
-            <GoldGoalList workspaceId={workspaceId} characters={characters} runner={runner} onEdit={edit} />
-            {form}
+            <GoldGoalList workspaceId={workspaceId} characters={characters} runner={runner} onEdit={edit} onClose={() => setClosing(true)}
+                renderForm={hasGoals => <FoldedSection title={draft.goalId ? text.editTitle : text.setTitle} level='h3' hasData={!hasGoals}
+                    choice={formChoice} onChoose={setFormChoice} sign={!closing && runner.error ? 'problem' : isUnsavedDraft(draft, [emptyDraft]) ? 'unsaved' : undefined}>
+                    {form}
+                </FoldedSection>} />
+            {closing && runner.error && <Message severity='error' text={runner.error} />}
         </Surface>
     );
 });

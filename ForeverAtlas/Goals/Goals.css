@@ -393,3 +393,8 @@
 .goals-fold > summary > h2 {
     display: inline;
 }
+
+.gold-goal-calculation__title {
+    display: inline;
+    font: inherit;
+}

@@ -21,7 +21,7 @@ const root = '/api/storage/workspace-backups';
 const options = { headers: { 'X-Forever-Atlas-Request': '1' }, cache: 'no-store', redirect: 'error' } as const;
 
 // Every workspace keeps its own points, so the list grows with the number of workspaces.
-const pointsPerPage = 10;
+const pointsPerPage = 3;
 
 const getRestoreFile = async (point: BackupPoint): Promise<Blob> => {
     const response = await fetch(`${root}/${point.workspace}/${point.id}/download`, options);

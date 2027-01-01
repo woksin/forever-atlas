@@ -39,6 +39,7 @@ import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { RulesetFilterSelect } from '../Characters/Filter/RulesetFilterSelect';
 import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farming/money';
+import { useScrollToAnchor } from '../Design/useScrollToAnchor';
 import { NativeCardTable } from '../Design/NativeCardTable';
 import { LedgerDownloadHeading } from './LedgerDownloadHeading';
 import { RowPageControls, usePageOffset, VirtualTableBody } from '../Design/RowWindow';
@@ -241,7 +242,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
             <GdkpLedgerPanel workspaceId={workspaceId} characters={characters} characterId={characters.options.some(option => option.id === filter.characterId) ? filter.characterId : undefined} />
             <GoldGoalsPanel workspaceId={workspaceId} characters={characters} />
             <GoldDistributionPanel workspaceId={workspaceId} />
-            <GoldHistoryPanel workspaceId={workspaceId} ruleset={ruleset} />
+            <GoldHistoryPanel workspaceId={workspaceId} ruleset={ruleset} folded />
             <ReconciliationPanel workspaceId={workspaceId} characters={characters} />
             <FoldedPanel title={text.recordTitle}>
                 <RecordEntryForm workspaceId={workspaceId} characters={characters} />
@@ -251,6 +252,7 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
 };
 
 const LedgerViews = ({ workspaceId }: { workspaceId: Guid }) => {
+    useScrollToAnchor('ledger-lines-title');
     const text = useTranslation(moneyFlowText);
     const [tab, setTab] = useState('statement');
     return <Tabs className='ledger-views' aria-label={text.views} value={tab} onChange={setTab} tabs={[

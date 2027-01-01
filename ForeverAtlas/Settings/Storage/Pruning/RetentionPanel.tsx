@@ -1,19 +1,18 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button, NumberInput } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
 import { useTranslation } from '@cratis/arc.react';
-import { LabeledTextInput } from '../../../Design/LabeledTextInput';
-import { NativeCardTable } from '../../../Design/NativeCardTable';
+import { FoldedSection } from '../../../Design/FoldedSection';
+import { SectionSignTag } from '../../../Design/SectionSignTag';
+import { isUnsavedDraft, type SectionSign } from '../../../Design/fold';
 import { QueryState } from '../../../Design/QueryState';
-import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { MarketRetentionOption, MarketRetentionOptions, SetMarketRetention } from '../Retention/Retention';
-import { PreviewMarketPrune, PruneMarketAnalytics, type PruneAgeCount } from './Pruning';
-import { PrunePreviewViewModel, confirmationWord } from './PrunePreviewViewModel';
+import { PrunePreview } from './PrunePreview';
 import { RetentionFormViewModel, isValidDraft, maximumDays, minimumRawDays } from './RetentionFormViewModel';
 import { retentionText } from './retentionText';
 import './RetentionPanel.css';
@@ -39,11 +38,24 @@ const DaysField = ({ label, value, disabled, invalid, description, onChange }: D
     );
 };
 
-const RetentionForm = withViewModel<RetentionFormViewModel, { options: MarketRetentionOption[]; onSaved: () => void }>(RetentionFormViewModel, ({ viewModel: form, props: { options, onSaved } }) => {
+interface RetentionFormProps {
+    options: MarketRetentionOption[];
+    onSaved: () => void;
+    onSign: (sign: SectionSign) => void;
+    sourceChoices: Readonly<Record<string, boolean>>;
+    onChooseSource: (source: string, open: boolean) => void;
+}
+
+const RetentionForm = withViewModel<RetentionFormViewModel, RetentionFormProps>(RetentionFormViewModel, ({ viewModel: form, props: { options, onSaved, onSign, sourceChoices, onChooseSource } }) => {
     const text = useTranslation(retentionText);
     const { fill } = useMessageFormat();
     const [command] = SetMarketRetention.use();
     const { busy, drafts, saving: { errors, succeeded } } = form;
+    const sign = errors.length || drafts.some(draft => !isValidDraft(draft)) ? 'problem' : isUnsavedDraft(drafts, [form.savedDrafts]) ? 'unsaved' : undefined;
+    useEffect(() => {
+        onSign(sign);
+        return () => onSign(undefined);
+    }, [onSign, sign]);
     const custom = options.some(option => !option.isDefault);
     const save = async (useDefault: boolean) => {
         if (await form.save(command, useDefault, text.saveFailed)) onSaved();
@@ -55,12 +67,17 @@ const RetentionForm = withViewModel<RetentionFormViewModel, { options: MarketRet
             <ul className='retention-panel__list'>
                 {drafts.map(draft => {
                     const option = options.find(candidate => candidate.providerId === draft.providerId);
+                    const saved = form.savedDrafts.find(entry => entry.providerId === draft.providerId);
+                    const sourceSign = !isValidDraft(draft) ? 'problem' : isUnsavedDraft(draft, [saved]) ? 'unsaved' : undefined;
                     const name = `${option?.name ?? draft.providerId}${option?.isFixture ? text.synthetic : ''}`;
                     return (
                         <li key={draft.providerId} className='retention-panel__item'>
-                            <details>
+                            <details open={sourceChoices[draft.providerId] ?? false} onToggle={event => {
+                                const next = event.currentTarget.open;
+                                if (event.target === event.currentTarget && next !== (sourceChoices[draft.providerId] ?? false)) onChooseSource(draft.providerId, next);
+                            }}>
                                 <summary className='retention-panel__summary'>
-                                    <span className='retention-panel__source'>{name}</span>
+                                    <span className='retention-panel__source'>{name}</span><SectionSignTag sign={sourceSign} />
                                     <span className='retention-panel__caption'>{fill(text.rule, { raw: draft.raw, hourly: draft.hourly, daily: draft.daily.trim() === '' ? text.dailyForever : fill(text.dailyFor, { days: draft.daily }) })}</span>
                                 </summary>
                                 <div className='retention-panel__row'>
@@ -87,84 +104,14 @@ const RetentionForm = withViewModel<RetentionFormViewModel, { options: MarketRet
     );
 });
 
-const AgeCells = ({ count, number, date }: { count: PruneAgeCount; number: Intl.NumberFormat; date: (value: Date) => string }) => {
-    const text = useTranslation(retentionText);
-    const { fill } = useMessageFormat();
-    return (
-        <td className='retention-panel__number'>
-            {number.format(count.rows)}
-            <span className='retention-panel__caption'>
-                {count.before == null ? text.kept : fill(text.pastRetention, { rows: number.format(count.pastRetention), date: date(count.before) })}
-            </span>
-        </td>
-    );
-};
-
-const PrunePreview = withViewModel<PrunePreviewViewModel, { revision: number }>(PrunePreviewViewModel, ({ viewModel: pruning, props: { revision } }) => {
-    const text = useTranslation(retentionText);
-    const { fill, locale } = useMessageFormat();
-    const number = new Intl.NumberFormat(locale);
-    const date = (value: Date) => new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeZone: 'UTC' }).format(new Date(value));
-    const [result, perform] = PreviewMarketPrune.use();
-    const [command] = PruneMarketAnalytics.use();
-    const { busy, confirmation, pruning: { errors, succeeded } } = pruning;
-    // Before the first answer and after a failed one the data is an empty object, and children are evaluated before QueryState hides them.
-    const preview = result.isReady && result.isSuccess ? result.data : undefined;
-
-    // Saved retention changes what a prune would remove, so the dry run is read again.
-    useRefreshOn(String(revision), () => void perform());
-
-    const prune = () => pruning.prune(command, preview?.token, text.pruneFailed, perform);
-
-    return (
-        <QueryState {...result} hasData={result.hasData} isEmpty={!preview || !preview.isAvailable} emptyMessage={text.storeUnavailable}>
-            {preview && <div className='retention-panel__body'>
-                <p className='retention-panel__secondary'>{text.previewNote}</p>
-                {preview.sources.length === 0 ? <p role='status' className='retention-panel__text'>{text.nothingStored}</p> :
-                    <NativeCardTable density='compact' aria-label={text.preview}>
-                        <thead><tr>
-                            <th scope='col'>{text.source}</th>
-                            <th scope='col' className='retention-panel__number'>{text.raw}</th>
-                            <th scope='col' className='retention-panel__number'>{text.hourly}</th>
-                            <th scope='col' className='retention-panel__number'>{text.daily}</th>
-                        </tr></thead>
-                        <tbody>{preview.sources.map(source => (
-                            <tr key={source.providerId}>
-                                <th scope='row'>
-                                    {source.name}{source.isFixture ? text.synthetic : ''}
-                                    {source.raw.oldest != null && source.raw.newest != null && <span className='retention-panel__caption'>
-                                        {fill(text.rawRange, { oldest: date(source.raw.oldest), newest: date(source.raw.newest) })}
-                                    </span>}
-                                </th>
-                                <AgeCells count={source.raw} number={number} date={date} />
-                                <AgeCells count={source.hourly} number={number} date={date} />
-                                <AgeCells count={source.daily} number={number} date={date} />
-                            </tr>
-                        ))}</tbody>
-                    </NativeCardTable>}
-                <p role='status' className='retention-panel__text'>
-                    {preview.rowsToRemove > 0 ? fill(text.wouldRemove, { rows: number.format(preview.rowsToRemove) }) : text.nothingToPrune}
-                </p>
-                <div><Button variant='ghost' disabled={busy || result.isPerforming} onClick={() => void perform()} label={text.refresh} /></div>
-                {preview.rowsToRemove > 0 && <>
-                    <div role='alert'><Message severity='warn' text={text.pruneWarning} live={false} /></div>
-                    <div className='retention-panel__row'>
-                        <LabeledTextInput label={fill(text.confirmLabel, { word: confirmationWord })} value={confirmation} disabled={busy}
-                            onChange={value => pruning.setConfirmation(value)} />
-                        <Button tone='critical' variant='outline' disabled={!pruning.canPrune} onClick={() => void prune()} label={text.prune} />
-                    </div>
-                </>}
-                {succeeded && <p role='status' className='retention-panel__text retention-panel__small'>{text.pruned}</p>}
-                {errors.map(error => <Message key={error} severity='error' text={error} />)}
-            </div>}
-        </QueryState>
-    );
-});
-
 /** Retention per source, the dry run of a prune, and the confirmed prune of the analytical market store. */
 export const RetentionPanel = () => {
     const text = useTranslation(retentionText);
     const [options, reload] = MarketRetentionOptions.use();
+    const [choice, setChoice] = useState<boolean>();
+    const [sourceChoices, setSourceChoices] = useState<Record<string, boolean>>({});
+    const [formSign, setFormSign] = useState<SectionSign>();
+    const sign = !options.isAuthorized || (options.isReady && !options.isPerforming && !options.isSuccess) ? 'problem' : formSign;
     const [revision, setRevision] = useState(0);
     const saved = () => {
         setRevision(current => current + 1);
@@ -174,12 +121,14 @@ export const RetentionPanel = () => {
     return (
         <div className='retention-panel'>
             <p className='retention-panel__secondary'>{text.intro}</p>
-            <section className='retention-panel__section'>
-                <h3 className='retention-panel__heading'>{text.settings}</h3>
-                <QueryState {...options} hasData={options.hasData} isEmpty={options.data.length === 0} emptyMessage={text.noSources}>
-                    <RetentionForm key={JSON.stringify(options.data.map(option => option.rule))} options={options.data} onSaved={saved} />
-                </QueryState>
-            </section>
+            <FoldedSection title={text.settings} level='h3' choice={choice} onChoose={setChoice} sign={sign}>
+                <div id='retention' tabIndex={-1} role='region' aria-label={text.settings} className='retention-panel__section'>
+                    <QueryState {...options} hasData={options.hasData} isEmpty={options.data.length === 0} emptyMessage={text.noSources}>
+                        <RetentionForm key={JSON.stringify(options.data.map(option => option.rule))} options={options.data} onSaved={saved} onSign={setFormSign}
+                            sourceChoices={sourceChoices} onChooseSource={(source, open) => setSourceChoices(current => ({ ...current, [source]: open }))} />
+                    </QueryState>
+                </div>
+            </FoldedSection>
             <section className='retention-panel__section'>
                 <h3 className='retention-panel__heading'>{text.preview}</h3>
                 <PrunePreview revision={revision} />

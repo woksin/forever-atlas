@@ -3,6 +3,7 @@ import { Button, Surface } from '@cratis/components/Common';
 import { Dropdown } from '@cratis/components/Dropdown';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
+import { useRevealLinkedRow } from '../../../Design/useRevealLinkedRow';
 import { formatRelative } from '../../../Design/format';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { itemName, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
@@ -48,13 +49,15 @@ const NeedChoice = ({ items, nameOf, suggested, confirmed, quantity, onChange }:
     </div>;
 };
 
-export const SubstitutionNeeds = ({ workspaceId, characterId, needs, names, choices, onChoice, routable }: {
+export const SubstitutionNeeds = ({ workspaceId, characterId, needs, names, choices, onChoice, routable, linkedItemId }: {
     workspaceId: Guid; characterId: Guid; needs: readonly ConsumableNeedRow[]; names?: ItemNames;
     choices: ReplacementChoices; onChoice: (key: string, item?: number) => void;
     routable?: ReadonlyMap<string, readonly number[]>;
+    linkedItemId?: number;
 }) => {
     const text = useTranslation(substitutionsText);
     const format = useMessageFormat();
+    const reveal = useRevealLinkedRow();
     const [result] = ReplacementAsksForCharacter.when(needs.length > 0).use(needs.length > 0 ? { workspaceId, characterId } : undefined);
     const asks = result.isSuccess && result.isAuthorized ? result.data ?? [] : [];
     if (needs.length === 0) return null;
@@ -68,7 +71,8 @@ export const SubstitutionNeeds = ({ workspaceId, characterId, needs, names, choi
             const ask = asks.find(ask => need.group.itemIds.includes(ask.itemId));
             const stock = need.members.map(member => format.fill(text.stockMember,
                 { item: nameOf(member.itemId), count: member.observedQuantity ?? text.unknown })).join(' · ');
-            return <Surface key={key} as='article' className='inventory-surface'>
+            const linked = linkedItemId !== undefined && need.group.itemIds.includes(linkedItemId);
+            return <Surface key={key} ref={linked ? reveal : undefined} tabIndex={linked ? -1 : undefined} as='article' className='inventory-surface'>
                 <div className='inventory-stack inventory-stack--tight'>
                     <h6 className='inventory-subtitle'>{need.group.name}</h6>
                     <p>{format.fill(text.stock, { target: need.target, stock: need.observedQuantity ?? text.unknown, shortfall: need.shortfall ?? text.unknown })}</p>

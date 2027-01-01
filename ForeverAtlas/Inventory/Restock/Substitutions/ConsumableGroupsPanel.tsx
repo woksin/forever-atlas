@@ -1,10 +1,11 @@
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
 import { Button, TextInput } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
-import { Panel } from '../../../Design/Planning';
+import { FoldedSection } from '../../../Design/FoldedSection';
+import { isUnsavedDraft, type SectionSign } from '../../../Design/fold';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { itemName, type ItemNames } from '../../ItemCatalog/Listing/ItemLabel';
@@ -17,8 +18,8 @@ import '../../inventory.css';
 
 type Group = { id: Guid; name: string; itemIds: readonly number[] };
 
-const GroupEditor = withViewModel<ConsumableGroupEditorViewModel, { workspaceId: Guid; group?: Group; close: () => void }>(ConsumableGroupEditorViewModel, ({
-    viewModel: editor, props: { workspaceId, group, close },
+const GroupEditor = withViewModel<ConsumableGroupEditorViewModel, { workspaceId: Guid; group?: Group; close: () => void; onSign: (sign: SectionSign) => void }>(ConsumableGroupEditorViewModel, ({
+    viewModel: editor, props: { workspaceId, group, close, onSign },
 }) => {
     const text = useTranslation(substitutionsText);
     const nameId = useId();
@@ -32,6 +33,11 @@ const GroupEditor = withViewModel<ConsumableGroupEditorViewModel, { workspaceId:
     const valid = name.trim() && ids.length >= 2 && ids.length <= 12 && new Set(itemIds).size === ids.length &&
         ids.every((id, index) => /^\d{1,10}$/.test(id) && itemIds[index] > 0 && itemIds[index] <= 2147483647);
     const { busy, confirming } = editor;
+    const sign = editor.error ? 'problem' : isUnsavedDraft({ name, items }, [{ name: group?.name ?? '', items: group?.itemIds.join(', ') ?? '' }]) ? 'unsaved' : undefined;
+    useEffect(() => {
+        onSign(sign);
+        return () => onSign(undefined);
+    }, [onSign, sign]);
     const submit = async () => {
         setSave({ workspaceId, groupId: group?.id ?? Guid.create(), name, itemIds });
         if (await editor.save(save, text.saveFailed)) close();
@@ -62,26 +68,35 @@ const GroupEditor = withViewModel<ConsumableGroupEditorViewModel, { workspaceId:
     </div>;
 });
 
-export const ConsumableGroupsPanel = ({ workspaceId, names }: { workspaceId: Guid; names: ItemNames }) => {
+export const ConsumableGroupsPanel = ({ workspaceId, names, choice, onChoose }: {
+    workspaceId: Guid; names: ItemNames; choice: boolean | undefined; onChoose: (open: boolean) => void;
+}) => {
     const text = useTranslation(substitutionsText);
     const format = useMessageFormat();
-    const [isOpen, setOpen] = useState(false);
+    const [management, setManagement] = useState<boolean>();
+    const isOpen = management ?? false;
+    const [editorSign, setEditorSign] = useState<SectionSign>();
     const [editing, setEditing] = useState<Group | 'new'>();
-    const [result] = ConsumableGroupsInWorkspace.when(isOpen).use(isOpen ? { workspaceId } : undefined);
+    const started = management !== undefined;
+    const [result] = ConsumableGroupsInWorkspace.when(started).use(started ? { workspaceId } : undefined);
+    const sign = started && (!result.isAuthorized || (result.isReady && !result.isPerforming && !result.isSuccess)) ? 'problem' : editorSign;
     const groups = result.data?.[0]?.groups ?? [];
-    return <Panel title={text.title} aside={<Button size='small' variant='ghost' aria-expanded={isOpen} onClick={() => setOpen(open => !open)}>{text.management}</Button>}>
+    return <FoldedSection title={text.title} level='h2' choice={choice} onChoose={onChoose} sign={sign}>
+        <div><Button size='small' variant='ghost' aria-expanded={isOpen} onClick={() => setManagement(!isOpen)}>{text.management}</Button></div>
         <p className='inventory-body inventory-secondary'>{text.intro}</p>
-        {isOpen && <QueryState {...result} hasData={result.hasData}>
-            <div className='inventory-stack inventory-stack--start'>
-                <Button variant='ghost' disabled={groups.length >= 30} onClick={() => setEditing('new')}>{text.add}</Button>
-                {[...groups].sort((a, b) => a.name.localeCompare(b.name, format.locale)).map(group =>
-                    <div key={group.id.toString()} className='inventory-stack inventory-stack--tight inventory-stack--start'>
-                        <Button size='small' variant='ghost' onClick={() => setEditing(group)}>{format.fill(text.edit, { group: group.name })}</Button>
-                        <p className='inventory-body'>{group.itemIds.map(id => `${itemName(id, names, text.unknown)} (#${id})`).join(', ')}</p>
-                    </div>)}
-                {editing && <GroupEditor key={editing === 'new' ? editing : editing.id.toString()} workspaceId={workspaceId}
-                    group={editing === 'new' ? undefined : editing} close={() => setEditing(undefined)} />}
-            </div>
-        </QueryState>}
-    </Panel>;
+        {started && <div hidden={!isOpen}>
+            <QueryState {...result} hasData={result.hasData}>
+                <div className='inventory-stack inventory-stack--start'>
+                    <Button variant='ghost' disabled={groups.length >= 30} onClick={() => setEditing('new')}>{text.add}</Button>
+                    {[...groups].sort((a, b) => a.name.localeCompare(b.name, format.locale)).map(group =>
+                        <div key={group.id.toString()} className='inventory-stack inventory-stack--tight inventory-stack--start'>
+                            <Button size='small' variant='ghost' onClick={() => setEditing(group)}>{format.fill(text.edit, { group: group.name })}</Button>
+                            <p className='inventory-body'>{group.itemIds.map(id => `${itemName(id, names, text.unknown)} (#${id})`).join(', ')}</p>
+                        </div>)}
+                    {editing && <GroupEditor key={editing === 'new' ? editing : editing.id.toString()} workspaceId={workspaceId}
+                        group={editing === 'new' ? undefined : editing} onSign={setEditorSign} close={() => setEditing(undefined)} />}
+                </div>
+            </QueryState>
+        </div>}
+    </FoldedSection>;
 };
