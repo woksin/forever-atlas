@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useEffect } from 'react';
+import type { SectionSign } from '../../../Design/fold';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button } from '@cratis/components/Common';
@@ -14,10 +16,16 @@ import { inventoryText } from '../../inventoryText';
 import '../../inventory.css';
 
 /** Adds one routing rule. */
-export const DefineMailRoutingRuleForm = withViewModel<DefineMailRoutingRuleFormViewModel, { workspaceId: Guid; characters: CharacterNames }>(DefineMailRoutingRuleFormViewModel, ({ viewModel: form, props: { workspaceId, characters } }) => {
+export const DefineMailRoutingRuleForm = withViewModel<DefineMailRoutingRuleFormViewModel, { workspaceId: Guid; characters: CharacterNames; onSign: (sign: SectionSign) => void }>(DefineMailRoutingRuleFormViewModel, ({ viewModel: form, props: { workspaceId, characters, onSign } }) => {
     const { form: text } = useTranslation(inventoryText).mail;
     const [define] = DefineMailRoutingRule.use();
-    const { fields, input, clearItems } = useRuleFields(workspaceId, characters);
+    const { fields, input, clearItems, dirty } = useRuleFields(workspaceId, characters);
+
+    const sign = form.error ? 'problem' : dirty ? 'unsaved' : undefined;
+    useEffect(() => {
+        onSign(sign);
+        return () => onSign(undefined);
+    }, [onSign, sign]);
 
     const submit = async () => {
         if (!input) return;

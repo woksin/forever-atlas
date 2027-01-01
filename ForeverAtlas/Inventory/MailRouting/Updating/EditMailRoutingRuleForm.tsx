@@ -1,6 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useEffect } from 'react';
+import type { SectionSign } from '../../../Design/fold';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button } from '@cratis/components/Common';
@@ -20,13 +22,20 @@ export interface EditMailRoutingRuleFormProps {
     rule: RuleInput;
     characters: CharacterNames;
     onClose: () => void;
+    onSign: (sign: SectionSign) => void;
 }
 
 /** Changes one routing rule in place. The rule keeps its position among rules of the same priority. */
-export const EditMailRoutingRuleForm = withViewModel<EditMailRoutingRuleFormViewModel, EditMailRoutingRuleFormProps>(EditMailRoutingRuleFormViewModel, ({ viewModel: form, props: { workspaceId, ruleId, rule, characters, onClose } }) => {
+export const EditMailRoutingRuleForm = withViewModel<EditMailRoutingRuleFormViewModel, EditMailRoutingRuleFormProps>(EditMailRoutingRuleFormViewModel, ({ viewModel: form, props: { workspaceId, ruleId, rule, characters, onClose, onSign } }) => {
     const { form: text } = useTranslation(inventoryText).mail;
     const [update] = UpdateMailRoutingRule.use();
-    const { fields, input } = useRuleFields(workspaceId, characters, rule);
+    const { fields, input, dirty } = useRuleFields(workspaceId, characters, rule);
+
+    const sign = form.error ? 'problem' : dirty ? 'unsaved' : undefined;
+    useEffect(() => {
+        onSign(sign);
+        return () => onSign(undefined);
+    }, [onSign, sign]);
 
     const submit = async () => {
         if (!input) return;

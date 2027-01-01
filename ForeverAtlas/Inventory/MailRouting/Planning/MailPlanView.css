@@ -1,0 +1,12 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.mail-plan-table__mobile { display: none; }
+
+@media (width < 600px) {
+    .mail-plan-table[data-layout='brief'] tbody .mail-plan-table__desktop { display: none; }
+    .mail-plan-table__mobile { display: block; }
+    .native-card-table.mail-plan-table[data-layout='brief'] tbody td[data-label]:is(.mail-plan-table__details, .mail-plan-table__state)::before { content: none; }
+    .mail-plan-table__details { order: 1; flex-basis: 100%; }
+    .mail-plan-table__details summary { cursor: pointer; }
+}

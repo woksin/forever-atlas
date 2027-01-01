@@ -6,6 +6,7 @@ import { useRevealLinkedRow } from '../../../Design/useRevealLinkedRow';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Surface } from '@cratis/components/Common';
 import { Tag, type TagSeverity } from '@cratis/components/Display';
+import { RowWindowFooter, useRowWindow } from '../../../Design/RowWindow';
 import { RankingForWorkspace } from './Ranking';
 import { formatRoutePace } from './routePace';
 import { FarmRankingConfidence } from '../FarmRankingConfidence';
@@ -35,7 +36,9 @@ export const RouteRanking = ({ workspaceId, markers }: { workspaceId: string; ma
     const [result] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
     const messages = useTranslation(farmingText);
     const note = useAdviceNoteAsWritten();
-    const { common, routes } = messages;
+    const { common, routes, sessionList } = messages;
+    const linkedIndex = result.data.findIndex(route => route.routeId.toString() === routeId);
+    const rows = useRowWindow(result.data, Math.max(3, linkedIndex + 1), routeId ?? '');
     const locale = useLocale()?.formatLocale;
 
     return (
@@ -45,47 +48,70 @@ export const RouteRanking = ({ workspaceId, markers }: { workspaceId: string; ma
                 {routes.intro}
             </p>
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={result.data.length === 0} emptyMessage={routes.empty}>
-                <FarmingTable label={routes.title}>
+                <>
+                    <FarmingTable label={routes.title} layout='brief' className='farm-routes__table'>
                         <thead>
                             <tr>
                                 {routes.columns.map(h => <th key={h} scope='col'>{h}</th>)}
                             </tr>
                         </thead>
                         <tbody>
-                            {result.data.map(route => {
+                            {rows.shown.map(route => {
                                 const linked = route.routeId.toString() === routeId;
+                                const context = <>
+                                    <div className='farm-routes__caption'>
+                                        {fillTemplate(routes.detail, { activity: route.activity, area: route.area, minutes: route.estimatedMinutes, level: route.requiredLevel ? fillTemplate(routes.level, { level: route.requiredLevel }) : '' })}
+                                    </div>
+                                    <div className='farm-routes__caption'>{route.riskNote ? note(route.riskNote) : route.risks}</div>
+                                </>;
+                                const pace = <>
+                                    <div className='farm-routes__caption'>{formatRoutePace(route.paceRange, messages, locale)}</div>
+                                    {route.rateWindowStart && route.rateWindowEnd && <BuildMarkerNotes markers={markers}
+                                        from={new Date(route.rateWindowStart).getTime()} through={new Date(route.rateWindowEnd).getTime()} />}
+                                </>;
+                                const basis = [
+                                    <>{route.measuredSessions}{route.sessionsWithUnpricedLoot > 0 && <div className='farm-routes__caption'>
+                                        {fillTemplate(sessionList.unpriced, { count: route.sessionsWithUnpricedLoot })}
+                                    </div>}</>,
+                                    route.measuredSessions > 0 ? formatRate(route.measuredMedianCopperPerHour, common.unknown, locale) : '—',
+                                    route.measuredSessions >= 3 ? `${formatRate(route.measuredLowCopperPerHour, common.unknown, locale)} / ${formatRate(route.measuredBestCopperPerHour, common.unknown, locale)}` : routes.needsSessions,
+                                    route.measuredSessions > 0 ? formatRate(route.realizedMedianCopperPerHour, common.unknown, locale) : '—',
+                                    <>{formatRate(route.priorCopperPerHour, common.unknown, locale)}
+                                        <div className='farm-routes__caption'>{route.priorSource}</div></>,
+                                    route.lastMeasuredAt ? formatRelative(route.lastMeasuredAt, undefined, locale) : common.never,
+                                ];
                                 return <tr key={route.routeId.toString()} className={linked ? 'farming-table__row--selected' : undefined} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
-                                    <th scope='row'>{route.rank}</th>
-                                    <td>
-                                        {route.name}
-                                        <div className='farm-routes__caption'>
-                                            {fillTemplate(routes.detail, { activity: route.activity, area: route.area, minutes: route.estimatedMinutes, level: route.requiredLevel ? fillTemplate(routes.level, { level: route.requiredLevel }) : '' })}
-                                        </div>
-                                        <div className='farm-routes__caption'>{route.riskNote ? note(route.riskNote) : route.risks}</div>
-                                    </td>
+                                    <td className='farm-routes__desktop'>{route.rank}</td>
+                                    <th scope='row'>
+                                        <span className='farm-routes__mobile'>{route.rank}. </span>{route.name}
+                                        <div className='farm-routes__desktop'>{context}</div>
+                                    </th>
                                     <td>
                                         {formatRate(route.estimateCopperPerHour, common.unknown, locale)}
-                                        <div className='farm-routes__caption'>{formatRoutePace(route.paceRange, messages, locale)}</div>
-                                        {route.rateWindowStart && route.rateWindowEnd && <BuildMarkerNotes markers={markers}
-                                            from={new Date(route.rateWindowStart).getTime()} through={new Date(route.rateWindowEnd).getTime()} />}
+                                        <div className='farm-routes__desktop'>{pace}</div>
                                     </td>
                                     <td><Tag severity={confidence[route.confidence].color} value={routes.confidence[confidence[route.confidence].key]} /></td>
-                                    <td>
-                                        {route.measuredSessions}
-                                        {route.sessionsWithUnpricedLoot > 0 && <div className='farm-routes__caption'>{route.sessionsWithUnpricedLoot} with unpriced loot</div>}
+                                    {basis.slice(0, -1).map((value, index) => <td key={routes.columns[index + 4]} className='farm-routes__desktop'>{value}</td>)}
+                                    <td className='farm-routes__details'>
+                                        <span className='farm-routes__desktop'>{basis[basis.length - 1]}</span>
+                                        <details className='farm-routes__mobile'>
+                                            <summary>{sessionList.details}</summary>
+                                            {context}
+                                            {pace}
+                                            <dl>
+                                                {basis.map((value, index) => <div key={routes.columns[index + 4]}>
+                                                    <dt>{routes.columns[index + 4]}</dt>
+                                                    <dd>{value}</dd>
+                                                </div>)}
+                                            </dl>
+                                        </details>
                                     </td>
-                                    <td>{route.measuredSessions > 0 ? formatRate(route.measuredMedianCopperPerHour, common.unknown, locale) : '—'}</td>
-                                    <td>{route.measuredSessions >= 3 ? `${formatRate(route.measuredLowCopperPerHour, common.unknown, locale)} / ${formatRate(route.measuredBestCopperPerHour, common.unknown, locale)}` : routes.needsSessions}</td>
-                                    <td>{route.measuredSessions > 0 ? formatRate(route.realizedMedianCopperPerHour, common.unknown, locale) : '—'}</td>
-                                    <td>
-                                        {formatRate(route.priorCopperPerHour, common.unknown, locale)}
-                                        <div className='farm-routes__caption'>{route.priorSource}</div>
-                                    </td>
-                                    <td>{route.lastMeasuredAt ? formatRelative(route.lastMeasuredAt, undefined, locale) : common.never}</td>
                                 </tr>;
                             })}
                         </tbody>
                     </FarmingTable>
+                    <RowWindowFooter rows={rows} />
+                </>
             </QueryState>
         </Surface>
     );

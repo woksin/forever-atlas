@@ -42,6 +42,7 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/groups/loot-rehearsal', label: 'lootRehearsal', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/groups/raid-jobs', label: 'raidJobs', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/groups/fair-bench', label: 'fairBench', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
+    { path: '/groups/settle-up', label: 'settleUp', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/groups/bingo', label: 'bingo', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },
     { path: '/alerts', label: 'alerts', group: NavGroup.Play, icon: MdNotifications, parent: '/today' },
     { path: '/recap', label: 'recap', group: NavGroup.Play, icon: MdArticle },

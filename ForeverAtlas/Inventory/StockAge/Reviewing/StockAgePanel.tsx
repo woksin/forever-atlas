@@ -74,7 +74,7 @@ const StockAgeView = ({ workspaceId, renderBands }: StockAgePanelProps) => {
         <p className='inventory-body inventory-secondary'>{page?.isDemo ? text.demo : text.estimateNote}</p>
         <QueryState {...result} hasData={result.hasData} isEmpty={!page?.rows.length} emptyMessage={text.empty}>
             {page && <>
-                <NativeCardTable observeRows aria-label={text.title}>
+                <NativeCardTable layout='brief' observeRows aria-label={text.title}>
                     <thead><tr>{text.columns.map(column => <th scope='col' key={column}>{column}</th>)}</tr></thead>
                     <tbody>{page.rows.map(row => {
                         const label = <ItemLabel itemId={row.itemId} names={names} fallback={row.itemName ?? undefined} />;

@@ -1,9 +1,9 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Fragment, useState } from 'react';
+import { Fragment, type ReactNode, useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { Button, Surface } from '@cratis/components/Common';
+import { Button } from '@cratis/components/Common';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Chip, Message } from '@cratis/components/Display';
 import { FarmLootView, FarmSessionView } from './Journal';
@@ -24,6 +24,8 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText, type FarmingText } from '../../farmingText';
 import { CoinMovementPanel } from './CoinMovementPanel';
 import { cashKindLabels, costCategoryLabels, saleChannelLabels, valueBasisLabels } from './labels';
+import { FoldedSection } from '../../../Design/FoldedSection';
+import { RowWindowFooter, useRowWindow } from '../../../Design/RowWindow';
 import { FarmingTable } from '../../FarmingTable';
 import type { BuildMarker } from '../../../Accounts/Import/BuildMarkers/BuildMarkers';
 import { BuildMarkerNotes } from '../../../Accounts/Import/BuildMarkers/BuildMarkerNotes';
@@ -103,7 +105,7 @@ const SessionDetail = withViewModel<SessionDetailViewModel, { session: FarmSessi
                 </p>
             )}
             {session.loot.length === 0 ? <p className='session-list__secondary'>{text.noLoot}</p> : (
-                <FarmingTable label={text.lootLabel}>
+                <FarmingTable label={text.lootLabel} layout='cards'>
                     <thead>
                         <tr>{text.lootColumns.map(h => <th key={h} scope='col'>{h}</th>)}</tr>
                     </thead>
@@ -130,7 +132,7 @@ const SessionDetail = withViewModel<SessionDetailViewModel, { session: FarmSessi
             {session.source === FarmSessionSource.addonTelemetry && <SourceYieldPanel session={session} />}
             {session.coinMovement && <CoinMovementPanel movement={session.coinMovement} />}
             {session.cash.length > 0 && (
-                <FarmingTable label={text.cashLabel}>
+                <FarmingTable label={text.cashLabel} layout='cards'>
                     <thead>
                         <tr>{text.cashColumns.map(h => <th key={h} scope='col'>{h}</th>)}</tr>
                     </thead>
@@ -162,7 +164,7 @@ const SessionDetail = withViewModel<SessionDetailViewModel, { session: FarmSessi
 type SessionListProps = { sessions: FarmSessionView[]; characters: CharacterNames; names?: ItemNames; floors?: readonly SessionVendorFloor[]; markers?: readonly BuildMarker[] };
 
 /** Ended sessions, newest first. Realized and estimated figures sit in separate columns. */
-export const SessionList = ({ sessions, characters, names, floors, markers }: SessionListProps) => {
+export const SessionList = ({ sessions, characters, names, floors, markers, actions }: SessionListProps & { actions?: ReactNode }) => {
     const ended = sessions.filter(session => session.state === FarmSessionState.ended);
     const samples = ended.some(session => session.source !== FarmSessionSource.manual)
         ? ended.filter(session => session.isSample)
@@ -170,7 +172,7 @@ export const SessionList = ({ sessions, characters, names, floors, markers }: Se
 
     return (
         <>
-            <SessionTable sessions={samples.length > 0 ? ended.filter(session => !session.isSample) : ended} characters={characters} names={names} floors={floors} markers={markers} />
+            <SessionTable sessions={samples.length > 0 ? ended.filter(session => !session.isSample) : ended} characters={characters} names={names} floors={floors} markers={markers} actions={actions} />
             {samples.length > 0 && <SessionTable sessions={samples} characters={characters} samples />}
         </>
     );
@@ -206,29 +208,32 @@ const SessionRateMarkers = ({ session, markers }: { session: FarmSessionView; ma
     return <BuildMarkerNotes markers={markers} from={new Date(session.startedAt).getTime()} through={new Date(session.endedAt).getTime()} />;
 };
 
-const SessionTable = ({ sessions, characters, names, floors, markers, samples = false }: SessionListProps & { samples?: boolean }) => {
+const SessionTable = ({ sessions, characters, names, floors, markers, samples = false, actions }: SessionListProps & { samples?: boolean; actions?: ReactNode }) => {
+    const [choice, setChoice] = useState<boolean>();
+    const rows = useRowWindow(sessions, 5);
     const [expanded, setExpanded] = useState<string>();
     const { common, sessionList: text } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale;
     const titleId = samples ? 'sample-sessions-title' : 'sessions-title';
 
     return (
-        <Surface as='section' aria-labelledby={titleId} className='session-list'>
-            <h2 id={titleId} className='session-list__title'>{samples ? text.sampleTitle : text.title}</h2>
+        <FoldedSection titleId={titleId} title={samples ? text.sampleTitle : text.title} level='h2' hasData={!samples}
+            choice={choice} onChoose={setChoice}>
             {sessions.length === 0 ? <p className='session-list__secondary'>{text.noEnded}</p> : (
-                <FarmingTable label={samples ? text.sampleTable : text.table}>
+                <>
+                    <FarmingTable label={samples ? text.sampleTable : text.table} layout='brief' className='session-list__table'>
                         <thead>
                             <tr>{text.columns.map(h => <th key={h} scope='col'>{h}</th>)}</tr>
                         </thead>
                         <tbody>
-                            {sessions.map(session => {
+                            {rows.shown.map(session => {
                                 const id = session.id.toString();
                                 const isOpen = expanded === id;
                                 return (
                                     <Fragment key={id}>
                                         <tr>
                                             <SessionIdentityCells session={session} characters={characters} />
-                                            <td>{session.routeName ?? text.noRoute}</td>
+                                            <td className='session-list__desktop'>{session.routeName ?? text.noRoute}</td>
                                             <td>{formatDuration(session.activeSeconds, common.unknown)}</td>
                                             <td>{realizedNetLabel(session, common.unknown, locale)}</td>
                                             <td>
@@ -238,24 +243,31 @@ const SessionTable = ({ sessions, characters, names, floors, markers, samples = 
                                             <td>{formatRate(session.realizedCopperPerHour, common.unknown, locale)}</td>
                                             <td>
                                                 {formatRate(session.expectedCopperPerHour, common.unknown, locale)}
-                                                <SessionRateMarkers session={session} markers={markers} />
+                                                <div className='session-list__desktop'><SessionRateMarkers session={session} markers={markers} /></div>
                                             </td>
-                                            <td><Button size='small' variant='ghost' aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? undefined : id)}>{isOpen ? text.hide : text.details}</Button></td>
+                                            <td className='native-card-table__action'><Button size='small' variant='ghost' aria-expanded={isOpen} onClick={() => setExpanded(isOpen ? undefined : id)}>{isOpen ? text.hide : text.details}</Button></td>
                                         </tr>
-                                        {isOpen && (
-                                            <tr>
-                                                <td colSpan={text.columns.length}><SessionDetail session={session} names={names} minimum={floors?.find(floor => floor.sessionId.toString() === id)?.minimum} /></td>
-                                            </tr>
-                                        )}
+                                        {isOpen && <tr className='session-list__expanded'>
+                                            <td colSpan={text.columns.length}>
+                                                <div className='session-list__mobile'>
+                                                    <p className='session-list__caption'>{text.columns[2]}: {session.routeName ?? text.noRoute}</p>
+                                                    <SessionRateMarkers session={session} markers={markers} />
+                                                </div>
+                                                <SessionDetail session={session} names={names} minimum={floors?.find(floor => floor.sessionId.toString() === id)?.minimum} />
+                                            </td>
+                                        </tr>}
                                     </Fragment>
                                 );
                             })}
                         </tbody>
                     </FarmingTable>
+                    <RowWindowFooter rows={rows} />
+                </>
             )}
             <span className='session-list__caption'>
                 {text.expectedNote}
             </span>
-        </Surface>
+            {actions}
+        </FoldedSection>
     );
 };

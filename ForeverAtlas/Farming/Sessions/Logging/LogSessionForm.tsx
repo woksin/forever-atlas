@@ -15,6 +15,8 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import { farmingText } from '../../farmingText';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { LabeledDropdown } from '../../../Design/LabeledDropdown';
+import { FoldedSection } from '../../../Design/FoldedSection';
+import { isUnsavedDraft } from '../../../Design/fold';
 import { LogSessionFormViewModel } from './LogSessionFormViewModel';
 import './LogSessionForm.css';
 
@@ -48,7 +50,7 @@ export const LogSessionForm = withViewModel<LogSessionFormViewModel, LogSessionF
     const [prices] = AllReferencePrices.use();
     const [routes] = RankingForWorkspace.use({ workspaceId: workspaceId as never });
     const { logSession: text } = useTranslation(farmingText);
-    const [open, setOpen] = useState(false);
+    const [open, setOpen] = useState<boolean>();
     const [saved, setSaved] = useState(false);
 
     const [characterId, setCharacterId] = useState(initialCharacterId);
@@ -62,6 +64,10 @@ export const LogSessionForm = withViewModel<LogSessionFormViewModel, LogSessionF
     const [loot, setLoot] = useState<LootDraft[]>([]);
     const [itemId, setItemId] = useState('');
     const [quantity, setQuantity] = useState('1');
+
+    const draft = { characterId, routeId, startText, endText, inactiveMinutes, goldText, repairText, noteText, loot, itemId, quantity };
+    const [clean, setClean] = useState({ ...draft, startText: '', endText: '', goldText: '', noteText: '' });
+    const dirty = isUnsavedDraft(draft, [clean]);
 
     const startedAt = fromLocalInput(startText);
     const endedAt = fromLocalInput(endText);
@@ -97,6 +103,7 @@ export const LogSessionForm = withViewModel<LogSessionFormViewModel, LogSessionF
         }, text.failed);
         if (done) {
             setSaved(true);
+            setClean({ ...draft, goldText: '', repairText: '', noteText: '', loot: [] });
             setLoot([]);
             setGoldText('');
             setRepairText('');
@@ -105,55 +112,49 @@ export const LogSessionForm = withViewModel<LogSessionFormViewModel, LogSessionF
         }
     };
 
-    return (
-        <Surface as={formOnly ? 'div' : 'section'} aria-labelledby={formOnly ? undefined : 'log-session-title'} className='log-session-form'>
-            {!formOnly && (
-                <div className='log-session-form__row log-session-form__row--center'>
-                    <h2 id='log-session-title' className='log-session-form__title'>{text.title}</h2>
-                    <Button size='small' variant='ghost' aria-expanded={open} onClick={() => setOpen(!open)}>{open ? text.hide : text.open}</Button>
-                </div>
-            )}
-            {(formOnly || open) && (
-                <>
-                    <div className='log-session-form__row'>
-                        <LabeledDropdown autoFocus={formOnly} label={text.character} value={characterId} onChange={setCharacterId} width='180px'
-                            options={[{ value: '', label: text.notSet }, ...characters.options.map(option => ({ value: option.id, label: option.name }))]} />
-                        <LabeledDropdown label={text.route} value={routeId} onChange={setRouteId} width='240px'
-                            options={[{ value: '', label: text.noRoute }, ...routes.data.map(route => ({ value: route.routeId.toString(), label: route.name }))]} />
-                    </div>
-                    <div className='log-session-form__row'>
-                        <DateTimeField label={text.started} value={startText} onChange={setStartText} />
-                        <DateTimeField label={text.ended} value={endText} onChange={setEndText} invalid={!!startedAt && !!endedAt && endedAt <= startedAt} />
-                        <LabeledTextInput label={text.inactive} value={inactiveMinutes} onChange={setInactiveMinutes} invalid={inactive === undefined} width='150px' inputMode='numeric' />
-                    </div>
-                    <div className='log-session-form__row'>
-                        <LabeledTextInput label={text.rawGold} value={goldText} onChange={setGoldText} invalid={gold === undefined} width='150px' inputMode='decimal' />
-                        <LabeledTextInput label={text.repairs} value={repairText} onChange={setRepairText} invalid={repairs === undefined} width='150px' inputMode='decimal' />
-                        <LabeledTextInput label={text.note} value={noteText} onChange={setNoteText} className='log-session-form__note' maxLength={500} />
-                    </div>
-                    <div className='log-session-form__row'>
-                        <LabeledDropdown label={text.lootItem} value={itemId} onChange={setItemId} width='220px' help={text.lootItemHint}
-                            options={prices.data.map(price => ({ value: String(price.itemId), label: price.itemName }))} />
-                        <LabeledTextInput label={text.quantity} value={quantity} onChange={setQuantity} invalid={quantityValue < 1} width='110px' inputMode='numeric' />
-                        <Button variant='outline' disabled={!item || quantityValue < 1} onClick={addLoot}>{text.addLine}</Button>
-                    </div>
-                    {loot.length > 0 && (
-                        <ul className='log-session-form__loot'>
-                            {loot.map(line => (
-                                <li key={line.itemId}>
-                                    {line.quantity} × {line.itemName}
-                                    <Button size='small' variant='ghost' onClick={() => setLoot(current => current.filter(other => other.itemId !== line.itemId))} aria-label={fillTemplate(text.removeAria, { item: line.itemName })}>{text.remove}</Button>
-                                </li>
-                            ))}
-                        </ul>
-                    )}
-                    <div className='log-session-form__row'>
-                        <Button disabled={runner.busy || !valid} onClick={submit}>{text.submit}</Button>
-                    </div>
-                    {saved && <div role='alert'><Message severity='success' text={text.saved} live={false} /></div>}
-                    {runner.error && <Message severity='error' text={runner.error} />}
-                </>
-            )}
-        </Surface>
+    const body = <>
+        <div className='log-session-form__row'>
+            <LabeledDropdown autoFocus={formOnly} label={text.character} value={characterId} onChange={setCharacterId} width='180px'
+                options={[{ value: '', label: text.notSet }, ...characters.options.map(option => ({ value: option.id, label: option.name }))]} />
+            <LabeledDropdown label={text.route} value={routeId} onChange={setRouteId} width='240px'
+                options={[{ value: '', label: text.noRoute }, ...routes.data.map(route => ({ value: route.routeId.toString(), label: route.name }))]} />
+        </div>
+        <div className='log-session-form__row'>
+            <DateTimeField label={text.started} value={startText} onChange={setStartText} />
+            <DateTimeField label={text.ended} value={endText} onChange={setEndText} invalid={!!startedAt && !!endedAt && endedAt <= startedAt} />
+            <LabeledTextInput label={text.inactive} value={inactiveMinutes} onChange={setInactiveMinutes} invalid={inactive === undefined} width='150px' inputMode='numeric' />
+        </div>
+        <div className='log-session-form__row'>
+            <LabeledTextInput label={text.rawGold} value={goldText} onChange={setGoldText} invalid={gold === undefined} width='150px' inputMode='decimal' />
+            <LabeledTextInput label={text.repairs} value={repairText} onChange={setRepairText} invalid={repairs === undefined} width='150px' inputMode='decimal' />
+            <LabeledTextInput label={text.note} value={noteText} onChange={setNoteText} className='log-session-form__note' maxLength={500} />
+        </div>
+        <div className='log-session-form__row'>
+            <LabeledDropdown label={text.lootItem} value={itemId} onChange={setItemId} width='220px' help={text.lootItemHint}
+                options={prices.data.map(price => ({ value: String(price.itemId), label: price.itemName }))} />
+            <LabeledTextInput label={text.quantity} value={quantity} onChange={setQuantity} invalid={quantityValue < 1} width='110px' inputMode='numeric' />
+            <Button variant='outline' disabled={!item || quantityValue < 1} onClick={addLoot}>{text.addLine}</Button>
+        </div>
+        {loot.length > 0 && (
+            <ul className='log-session-form__loot'>
+                {loot.map(line => (
+                    <li key={line.itemId}>
+                        {line.quantity} × {line.itemName}
+                        <Button size='small' variant='ghost' onClick={() => setLoot(current => current.filter(other => other.itemId !== line.itemId))} aria-label={fillTemplate(text.removeAria, { item: line.itemName })}>{text.remove}</Button>
+                    </li>
+                ))}
+            </ul>
+        )}
+        <div className='log-session-form__row'>
+            <Button disabled={runner.busy || !valid} onClick={submit}>{text.submit}</Button>
+        </div>
+        {saved && <div role='alert'><Message severity='success' text={text.saved} live={false} /></div>}
+        {runner.error && <Message severity='error' text={runner.error} />}
+    </>;
+    return formOnly ? <Surface as='div' className='log-session-form'>{body}</Surface> : (
+        <FoldedSection titleId='log-session-title' title={text.title} level='h2' choice={open} onChoose={setOpen}
+            hasData={dirty || saved || !!runner.error} sign={runner.error ? 'problem' : dirty ? 'unsaved' : undefined}>
+            <div className='log-session-form'>{body}</div>
+        </FoldedSection>
     );
 });

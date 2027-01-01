@@ -5,6 +5,7 @@ import { useState, type ReactNode } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { Button, Surface } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
+import { followAnchor } from '../../../Design/followAnchor';
 import { HeadlineCard } from '../../../Design/HeadlineCard';
 import { LabeledDropdown } from '../../../Design/LabeledDropdown';
 import { QueryState } from '../../../Design/QueryState';
@@ -57,7 +58,7 @@ const WorkspaceRouteHeadline = ({ workspaceId, isDemo, chosen, onChoose }: Works
             <Surface as='section' className='activity-views__hero' aria-label={text.ariaLabel}>
                 <p className='activity-views__text'>{text.emptyMessage}</p>
                 <Button variant='solid' size='small' label={text.emptyAction}
-                    onClick={() => document.getElementById('log-session-title')?.scrollIntoView?.({ block: 'start' })} />
+                    onClick={() => followAnchor('log-session-title')} />
             </Surface>
         );
     }

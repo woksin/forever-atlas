@@ -1,11 +1,12 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState } from 'react';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
 import { Checkbox } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
-import { Panel } from '../../../Design/Planning';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { QueryState } from '../../../Design/QueryState';
 import { useRefreshOn } from '../../../Design/useRefreshOn';
 import { useAccountRevision } from '../../../Inventory/Holdings/useAccountRevision';
@@ -70,11 +71,13 @@ export const GatherMateRanking = ({ workspaceId }: { workspaceId: string }) => {
     const id = Guid.parse(workspaceId);
     const [result] = GatherMateDensityForWorkspace.use({ workspaceId: id });
     const snapshot = result.data[0]?.snapshot;
+    const [choice, setChoice] = useState<boolean>();
+    const problem = !result.isAuthorized || (result.isReady && !result.isPerforming && !result.isSuccess);
     const { gatherRanking: ranking } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale;
 
     return (
-        <Panel title={ranking.title}>
+        <FoldedSection title={ranking.title} level='h2' choice={choice} onChoose={setChoice} sign={problem ? 'problem' : undefined}>
             <p className='gather-ranking__text gather-ranking__text--secondary'>
                 {ranking.intro}
             </p>
@@ -85,6 +88,6 @@ export const GatherMateRanking = ({ workspaceId }: { workspaceId: string }) => {
                     <ZoneRanking zones={snapshot.zones} workspaceId={id} />
                 </>}
             </QueryState>
-        </Panel>
+        </FoldedSection>
     );
 };

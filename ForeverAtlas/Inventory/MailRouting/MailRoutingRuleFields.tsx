@@ -6,6 +6,7 @@ import { useTranslation } from '@cratis/arc.react';
 import { NumberInput, TextArea, TextInput } from '@cratis/components/Common';
 import { Dropdown } from '@cratis/components/Dropdown';
 import { Guid } from '@cratis/fundamentals';
+import { isUnsavedDraft } from '../../Design/fold';
 import { MailRoutingMatch } from './MailRoutingMatch';
 import { CharacterRole } from '../../Characters/Roster/Roles/CharacterRole';
 import { characterRolesText } from '../../Characters/Roster/Roles/characterRolesText';
@@ -88,6 +89,10 @@ export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, ini
     const [destinationId, setDestinationId] = useState(initial?.destinationId ?? '');
     const [keepValue, setKeepValue] = useState<number | null>(initial?.keepOnSource ?? 0);
     const [priorityValue, setPriorityValue] = useState<number | null>(initial?.priority ?? 0);
+
+    const draft = { name, match, itemsText, planId, destinationId, keepValue, priorityValue };
+    const [clean, setClean] = useState(draft);
+    const dirty = isUnsavedDraft(draft, [clean]);
 
     const openPlans = plans.data.filter(plan => !plan.isArchived);
     const itemIds = parseItemIds(itemsText);
@@ -173,7 +178,8 @@ export const useRuleFields = (workspaceId: Guid, characters: CharacterNames, ini
     const clearItems = () => {
         setName('');
         setItemsText('');
+        setClean({ ...draft, name: '', itemsText: '' });
     };
 
-    return { fields, input, clearItems };
+    return { fields, input, clearItems, dirty };
 };

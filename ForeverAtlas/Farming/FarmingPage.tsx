@@ -25,6 +25,8 @@ import { GatherMateImport } from './GatherMate/Importing/GatherMateImport';
 import { GatherMateRanking } from './GatherMate/Density/GatherMateRanking';
 import { GatherMateWaypointExport } from './GatherMate/Waypoints/GatherMateWaypointExport';
 import { SessionsInWorkspace } from './Sessions/Journal/Journal';
+import { FoldedSection } from '../Design/FoldedSection';
+import { useScrollToAnchor } from '../Design/useScrollToAnchor';
 import { QueryState } from '../Design/QueryState';
 import { Metric, Money } from '../Design/Planning';
 import { FarmVendorFloorsInWorkspace } from './Pricing/VendorFloors/VendorFloors';
@@ -39,6 +41,8 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
     const [sessions] = SessionsInWorkspace.use({ workspaceId: workspaceId as never });
     const [floors] = FarmVendorFloorsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
     const minimum = floors.data?.account;
+    const [floorChoice, setFloorChoice] = useState<boolean>();
+    const floorProblem = !floors.isAuthorized || (floors.isReady && !floors.isPerforming && !floors.isSuccess);
     const characters = useCharacterNames(workspaceId);
     const [characterId, setCharacterId] = useState('');
     const routeCharacter = characters.options.find(option => option.id === characterId);
@@ -50,30 +54,34 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
         <>
             <RouteHeadline workspaceId={workspaceId} isDemo={isDemo} characters={characters.options}
                 character={routeCharacter} onSelectCharacter={setCharacterId} />
+            <QueryState isReady={sessions.isReady} isPerforming={sessions.isPerforming} hasData={sessions.hasData} isAuthorized={sessions.isAuthorized} isSuccess={sessions.isSuccess}>
+                <ActiveSessionPanel workspaceId={workspaceId} sessions={sessions.data} characters={characters} />
+                <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} markers={markers}
+                    actions={<>
+                        <ExportNotice audience={ExportAudience.Private} />
+                        <div><AtlasLinkButton href={farmSessionsCsvHref(workspaceId)} size='small' variant='outline'>{page.downloadSessionsCsv}</AtlasLinkButton></div>
+                        {sessions.data.length === 0 && <LoadSampleSessions workspaceId={workspaceId} characterId={characters.options[0]?.id} />}
+                    </>} />
+            </QueryState>
+            <RouteRanking workspaceId={workspaceId} markers={markers} />
             <div role='alert'><Message severity='info' text={page.caveat} live={false} /></div>
-            <QueryState {...floors} hasData={floors.hasData}>
-                {minimum && <div>
+            {minimum?.totalCopper != null ? <QueryState {...floors} hasData={floors.hasData}>
+                <div>
                     <Metric label={page.vendorFloorMetric} value={<Money copper={minimum.totalCopper} />} />
                     <span className='farming-page__caption'><LootVendorMinimumNote minimum={minimum} /></span>
-                </div>}
-            </QueryState>
-            <AddonSessionImportPanel
-                workspaceId={workspaceId}
-                isDemo={isDemo}
-                names={names}
-                journalSessionIds={new Set(sessions.data.map(session => session.id.toString()))}
-            />
-            <QueryState isReady={sessions.isReady} isPerforming={sessions.isPerforming} hasData={sessions.hasData} isAuthorized={sessions.isAuthorized} isSuccess={sessions.isSuccess}>
-                {sessions.data.length === 0 && <LoadSampleSessions workspaceId={workspaceId} characterId={characters.options[0]?.id} />}
-                <ActiveSessionPanel workspaceId={workspaceId} sessions={sessions.data} characters={characters} />
-                <LogSessionForm workspaceId={workspaceId} characters={characters} />
-                <ExportNotice audience={ExportAudience.Private} />
-                <div><AtlasLinkButton href={farmSessionsCsvHref(workspaceId)} size='small' variant='outline'>{page.downloadSessionsCsv}</AtlasLinkButton></div>
-                <SessionList sessions={sessions.data} characters={characters} names={names} floors={floors.data?.sessions} markers={markers} />
-            </QueryState>
+                </div>
+            </QueryState> : <FoldedSection title={page.vendorFloorMetric} level='h2' choice={floorChoice} onChoose={setFloorChoice}
+                sign={floorProblem ? 'problem' : undefined}>
+                <QueryState {...floors} hasData={floors.hasData}>
+                    <Money copper={minimum?.totalCopper} />
+                    {minimum && <span className='farming-page__caption'><LootVendorMinimumNote minimum={minimum} /></span>}
+                </QueryState>
+            </FoldedSection>}
+            <AddonSessionImportPanel workspaceId={workspaceId} isDemo={isDemo} names={names}
+                journalSessionIds={new Set(sessions.data.map(session => session.id.toString()))} />
+            <LogSessionForm workspaceId={workspaceId} characters={characters} />
             {!isDemo && <AuthoredFarmRoutesPanel workspaceId={Guid.parse(workspaceId)} sessions={sessions.data} characters={characters}
                 xpCharacter={routeCharacter} />}
-            <RouteRanking workspaceId={workspaceId} markers={markers} />
             {!isDemo && <GatheringNodePanel workspaceId={Guid.parse(workspaceId)} />}
             <GatherMateImport workspaceId={workspaceId} isDemo={isDemo} />
             <GatherMateRanking workspaceId={workspaceId} />
@@ -83,6 +91,7 @@ const FarmingLab = ({ workspaceId, isDemo }: { workspaceId: string; isDemo: bool
 };
 
 export const FarmingPage = () => {
+    useScrollToAnchor();
     const { selected, isLoading } = useSelectedWorkspace();
     const { common, page } = useTranslation(farmingText);
     const places = useTranslation(placeNotesText);

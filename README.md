@@ -107,6 +107,10 @@ More players than places? Fair bench picks who sits out, starting with those who
 
 <img src="docs/screenshots/fair-bench.png" alt="Fair bench: two of eight invented players sit out, with a message and a list for next time" width="560">
 
+Someone paid for the flasks, someone else for the repairs? Settle up shares the cost and says who sends how much gold to whom.
+
+<img src="docs/screenshots/settle-up.png" alt="Settle up: four payments that settle what five invented players spent" width="560">
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">

@@ -3,8 +3,8 @@
 
 import { useAdapterDriftCheck } from '../../../Accounts/Import/AdapterDrift/AdapterDriftNotice';
 import { ImportDriftNotices } from '../../../Accounts/Import/ImportDriftNotices';
-import { type ChangeEvent, useId } from 'react';
-import { Surface } from '@cratis/components/Common';
+import { type ChangeEvent, useId, useState } from 'react';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { Message } from '@cratis/components/Display';
 import { DialogButtons, DialogResult, useConfirmationDialog } from '@cratis/arc.react/dialogs';
 import { useLocale, useTranslation } from '@cratis/arc.react';
@@ -38,6 +38,7 @@ export const AddonSessionImportPanel = withViewModel<AddonSessionImportPanelView
     const { common, addonImport: text } = useTranslation(farmingText);
     const locale = useLocale()?.formatLocale;
     const headingId = useId();
+    const [choice, setChoice] = useState<boolean>();
     const inputId = useId();
     const { review, acceptedIds, pending, error, busy } = viewModel;
 
@@ -66,9 +67,9 @@ export const AddonSessionImportPanel = withViewModel<AddonSessionImportPanelView
     const confirmImport = (row: AddonFarmSessionPreviewRow) => viewModel.confirmImport(row, io, text);
 
     return (
-        <Surface as='section' aria-labelledby={headingId} className='addon-session-import'>
+        <FoldedSection titleId={headingId} title={text.title} level='h2' choice={choice} onChoose={setChoice}
+            sign={error || drift.finding ? 'problem' : review || busy ? 'unsaved' : undefined}>
             <ImportDriftNotices finding={drift.finding} workspaceId={workspaceId} />
-            <h2 id={headingId} className='addon-session-import__title'>{text.title}</h2>
             {isDemo ? <div role='alert'><Message severity='info' text={text.demo} live={false} /></div> : (
                 <>
                     <p className='addon-session-import__note'>{text.intro}</p>
@@ -93,6 +94,6 @@ export const AddonSessionImportPanel = withViewModel<AddonSessionImportPanelView
                     )}
                 </>
             )}
-        </Surface>
+        </FoldedSection>
     );
 });

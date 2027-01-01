@@ -1,0 +1,25 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.settle-up {
+    max-inline-size: 720px;
+}
+
+.settle-up__inputs {
+    display: grid;
+    align-items: start;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+    gap: 16px;
+}
+
+.settle-up__draft {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-inline-size: 0;
+    resize: vertical;
+}
+
+.settle-up__table th,
+.settle-up__table td {
+    overflow-wrap: anywhere;
+}
