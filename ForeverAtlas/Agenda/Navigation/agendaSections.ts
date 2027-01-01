@@ -8,6 +8,7 @@ export const agendaSections = [
     { key: 'events', path: '/agenda/events' },
     { key: 'repeatables', path: '/agenda/repeatables' },
     { key: 'beReady', path: '/agenda/be-ready' },
+    { key: 'oneMoreRun', path: '/agenda/one-more-run' },
 ] as const;
 
 export type AgendaSectionKey = typeof agendaSections[number]['key'];

@@ -42,6 +42,7 @@ for (const [path, parent] of [
     ['/agenda/events', '/agenda'],
     ['/agenda/repeatables', '/agenda'],
     ['/agenda/be-ready', '/agenda'],
+    ['/agenda/one-more-run', '/agenda'],
     ['/farming/farm-or-buy', '/farming'],
     ['/raid-prep', '/groups'],
     ['/guide', '/goals'],

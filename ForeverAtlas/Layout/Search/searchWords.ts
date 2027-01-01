@@ -20,6 +20,7 @@ export const searchWords: Readonly<Record<string, readonly string[]>> = {
     '/groups/settle-up': ['split expenses', 'shared costs', 'who owes what', 'del utgifter', 'oppgjør', 'hvem skylder hva'],
     '/agenda/events': ['run roster', 'sign up', 'signup', 'påmelding'],
     '/agenda/be-ready': ['when to log in', 'countdown', 'raid start', 'når logge inn', 'nedtelling'],
+    '/agenda/one-more-run': ['run time', 'time left', 'stop time', 'rekker jeg', 'tid igjen', 'stopptid'],
     '/farming/farm-or-buy': ['drop chance', 'farming calculator', 'break-even', 'droppsjanse', 'farmekalkulator', 'lønner det seg'],
     '/inventory:restock': ['refill', 'buy again', 'fyll på'],
     '/inventory:routing': ['send to alt', 'send til alt'],

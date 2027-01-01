@@ -28,6 +28,7 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/agenda/events', label: 'agendaEvents', group: NavGroup.Play, icon: MdEvent, parent: '/agenda' },
     { path: '/agenda/repeatables', label: 'agendaRepeatables', group: NavGroup.Play, icon: MdEvent, parent: '/agenda' },
     { path: '/agenda/be-ready', label: 'agendaBeReady', group: NavGroup.Play, icon: MdEvent, parent: '/agenda' },
+    { path: '/agenda/one-more-run', label: 'agendaOneMoreRun', group: NavGroup.Play, icon: MdEvent, parent: '/agenda' },
     { path: '/raid-prep', label: 'raidPrep', group: NavGroup.Play, icon: MdTaskAlt, shortcutKey: 'r', parent: '/groups' },
     { path: '/groups', label: 'groups', group: NavGroup.Play, icon: MdGroups },
     { path: '/groups/loot-rules', label: 'lootRules', group: NavGroup.Play, icon: MdGroups, parent: '/groups' },

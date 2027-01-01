@@ -14,6 +14,7 @@ const named = [
     { key: '/inventory:restock', label: 'Restock' },
     { key: '/groups/splits', label: 'Group splits' },
     { key: '/market:appraise', label: 'Appraise a list' },
+    { key: '/agenda/one-more-run', label: 'One more run?' },
     { key: '/somewhere', label: 'Worth a look' },
 ];
 const find = term => matchNames(term, named, entry => entry.key).map(entry => entry.key);
@@ -26,6 +27,10 @@ test('another word finds a page from three characters', () => {
 });
 
 test('a name comes before another word', () => assert.deepEqual(find('worth'), ['/somewhere', '/market:appraise']));
+
+for (const term of ['time left', 'tid igjen']) {
+    test(`${term} finds the run calculator`, () => assert.deepEqual(find(term), ['/agenda/one-more-run']));
+}
 
 const opened = {
     '/inventory': inventoryTab,
