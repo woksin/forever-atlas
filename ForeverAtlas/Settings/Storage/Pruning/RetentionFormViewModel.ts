@@ -26,6 +26,7 @@ export const isValidDraft = (draft: RetentionDraft) => {
 @injectable()
 export class RetentionFormViewModel {
     drafts: RetentionDraft[];
+    savedDrafts: RetentionDraft[];
     readonly saving = idleFeedback();
 
     constructor(@props initial: { options: MarketRetentionOption[] }) {
@@ -35,6 +36,7 @@ export class RetentionFormViewModel {
             hourly: String(option.rule.hourlyDays),
             daily: option.rule.dailyDays == null ? '' : String(option.rule.dailyDays),
         }));
+        this.savedDrafts = this.drafts;
     }
 
     get busy() {
@@ -50,10 +52,11 @@ export class RetentionFormViewModel {
     }
 
     /** Saves the drafts, or restores the default rule; resolves with whether the command went through. */
-    save(command: SetMarketRetention, useDefault: boolean, failure: string) {
-        return performCommand(this.saving, () => {
+    async save(command: SetMarketRetention, useDefault: boolean, failure: string) {
+        const drafts = this.drafts;
+        const saved = await performCommand(this.saving, () => {
             command.useDefault = useDefault;
-            command.sources = useDefault ? [] : this.drafts.map(draft => ({
+            command.sources = useDefault ? [] : drafts.map(draft => ({
                 providerId: draft.providerId,
                 rawDays: whole(draft.raw),
                 hourlyDays: whole(draft.hourly),
@@ -61,5 +64,7 @@ export class RetentionFormViewModel {
             }));
             return command.execute();
         }, failure);
+        if (saved) this.savedDrafts = drafts;
+        return saved;
     }
 }

@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass**, **Rehearse loot rules**, **Tonight's dungeon**, **Who does what** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass**, **Rehearse loot rules**, **Tonight's dungeon**, **Who does what**, **Fair bench** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
 ![Next raid: one line each for raid night, supplies, loot profiles and splits, with invented data](../screenshots/next-raid.png)
 
@@ -268,6 +268,21 @@ Write one job per line, like `Interrupts, 3: Mira, Bram, Oda`. Leave out the num
 Atlas fills as many places as it can and spreads the jobs out. See the plan by job or by player, check what still needs a player, and copy a message for your group. Atlas only knows what you type. It does not check class, role or range, and it saves and sends nothing.
 
 ![Who does what: five raid jobs shared among six invented players, by job and by player](../screenshots/raid-jobs.png)
+
+## Share the bench fairly (`/groups/fair-bench`)
+
+Use this page when more players sign up than there are places. It works in the demo workspace too.
+
+1. Type the number of places, and how many tanks and healers you need.
+2. Write one player per line: a name, a colon, the roles they can play, and how often they have sat out, like `Mira: tank/healer, 2`. Skip the role for damage, and the number if they have never sat out.
+3. Read who sits out, and copy the message for the group.
+4. Copy the **List for next time** and keep it. Tonight's turn is already added, so you can paste it in before the next raid.
+
+Those who have sat out least sit out first. A tank or healer the raid needs plays instead, and the page says so. If two players are equal, Atlas draws between them. The same list always gives the same answer, whatever order the lines are in.
+
+There is room for 80 players and 40 places. Atlas only knows what you type, and it saves and sends nothing.
+
+![Fair bench: two of eight invented players sit out, with a message and a list for next time](../screenshots/fair-bench.png)
 
 ## Raid night bingo (`/groups/bingo`)
 

@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Button } from '@cratis/components/Common';
 import { useTranslation } from '@cratis/arc.react';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { PrintActions } from '../../../Design/PrintActions';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { lastWorkspaceExport } from '../../../Workspaces/Workspace/Exporting/exportReceipt';
@@ -24,11 +25,12 @@ const relativeAge = (at: number, now: number, locale?: string) => {
 };
 
 /** Mount with the workspace as key so private paths disappear on workspace change. */
-export const BeforeUpdateBackupCard = ({ workspaceId }: { workspaceId?: string }) => {
+export const BeforeUpdateBackupCard = ({ workspaceId, choice, onChoose }: { workspaceId?: string; choice: boolean | undefined; onChoose: (open: boolean) => void }) => {
     const text = useTranslation(backupCardText);
     const format = useMessageFormat();
     const [snapshot, setSnapshot] = useState<BackupCardSnapshot>();
     const [invalid, setInvalid] = useState(false);
+    const [copyFailed, setCopyFailed] = useState(false);
     const now = Date.now();
     const age = (at?: number | null) => at == null || at > now ? text.unknown : format.fill(text.ageAndDate, {
         age: relativeAge(at, now, format.locale), when: format.dateTime(new Date(at)),
@@ -72,9 +74,8 @@ export const BeforeUpdateBackupCard = ({ workspaceId }: { workspaceId?: string }
     ].join('\n');
 
     return (
-        <section className='before-update-backup'>
+        <FoldedSection title={text.title} level='h2' choice={choice} onChoose={onChoose} sign={invalid || copyFailed ? 'problem' : undefined}>
             <div className='before-update-backup__controls atlas-no-print'>
-                <h2 className='before-update-backup__title'>{text.title}</h2>
                 <p className='before-update-backup__note'>{workspaceId ? text.instructions : text.selectWorkspace}</p>
                 <p className='before-update-backup__note'>{text.privacy}</p>
                 {workspaceId && <LabeledTextInput label={text.paste} value='' onChange={() => undefined} autoComplete='off' error={invalid ? text.invalid : undefined}
@@ -87,7 +88,7 @@ export const BeforeUpdateBackupCard = ({ workspaceId }: { workspaceId?: string }
                 {(snapshot || invalid) && <Button size='small' variant='ghost' onClick={() => { setSnapshot(undefined); setInvalid(false); }} label={text.clear} />}
             </div>
             <pre className='before-update-backup__card'>{card}</pre>
-            <PrintActions audience={ExportAudience.Private} text={card} />
-        </section>
+            <PrintActions audience={ExportAudience.Private} text={card} onCopyFailure={setCopyFailed} />
+        </FoldedSection>
     );
 };

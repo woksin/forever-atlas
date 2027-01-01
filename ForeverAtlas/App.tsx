@@ -70,6 +70,7 @@ import { KeepOrPassPage } from './Groups/KeepOrPass/KeepOrPassPage';
 import { LootRehearsalPage } from './Groups/LootRehearsal/LootRehearsalPage';
 import { TonightsDungeonPage } from './Groups/TonightsDungeon/TonightsDungeonPage';
 import { RaidJobsPage } from './Groups/RaidJobs/RaidJobsPage';
+import { FairBenchPage } from './Groups/FairBench/FairBenchPage';
 import { GroupSplitsScreen } from './Groups/Splits/GroupSplitsScreen';
 import { SupplyDrivesScreen } from './Groups/SupplyDrives/SupplyDrivesScreen';
 import { NightPickerScreen } from './Groups/NightPicker/NightPickerScreen';
@@ -160,6 +161,7 @@ function App() {
                                 <Route path='loot-rehearsal' element={<LootRehearsalPage />} />
                                 <Route path='tonights-dungeon' element={<TonightsDungeonPage />} />
                                 <Route path='raid-jobs' element={<RaidJobsPage />} />
+                                <Route path='fair-bench' element={<FairBenchPage />} />
                                 <Route path='bingo' element={<BingoPage />} />
                             </Route>
                         </Route>

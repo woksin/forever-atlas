@@ -1,0 +1,43 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.restock-shortfall-table__mobile {
+    display: none;
+}
+
+@media (width < 600px) {
+    .restock-shortfall-table[data-layout='brief'] tbody .restock-shortfall-table__desktop {
+        display: none;
+    }
+
+    .restock-shortfall-table__mobile {
+        display: revert;
+    }
+
+    .restock-shortfall-table[data-layout='brief'] tbody td[data-label]:is(.restock-shortfall-table__details, .restock-shortfall-table__stock, .restock-shortfall-table__state)::before {
+        content: none;
+    }
+
+    .restock-shortfall-table__stock {
+        order: 1;
+    }
+
+    .restock-shortfall-table__details {
+        order: 2;
+        flex-basis: 100%;
+    }
+
+    .restock-shortfall-table__details summary {
+        cursor: pointer;
+    }
+
+    .restock-shortfall-table__details dl {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 4px 8px;
+    }
+
+    .restock-shortfall-table__details dd {
+        margin: 0;
+    }
+}

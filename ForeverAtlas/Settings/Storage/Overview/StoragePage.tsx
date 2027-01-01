@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
@@ -72,6 +73,7 @@ export const StoragePage = () => {
     const overview = result.data;
     const { selected, workspaces, select } = useSelectedWorkspace();
     const workspaceId = selected?.id.toString();
+    const [backupChoice, setBackupChoice] = useState<boolean>();
     useScrollToAnchor();
 
     return (
@@ -91,14 +93,14 @@ export const StoragePage = () => {
                     <h2 className='storage-page__heading'>{text.connector}</h2>
                     <p className='storage-page__note'>{text.connectorUnavailable}</p>
                 </section>
-                <section id='retention' tabIndex={-1} aria-labelledby='retention-heading'>
+                <section aria-labelledby='retention-heading'>
                     <h2 id='retention-heading' className='storage-page__heading'>{text.retention}</h2>
                     <RetentionPanel />
                     <p className='storage-page__deletion'>{text.deletion}</p>
                 </section>
             </div>
             <LocalBackupsCard names={new Map(workspaces.map(workspace => [workspace.id.toString(), workspace.name]))} onRestored={select} />
-            <BeforeUpdateBackupCard key={workspaceId} workspaceId={workspaceId} />
+            <BeforeUpdateBackupCard key={workspaceId} workspaceId={workspaceId} choice={backupChoice} onChoose={setBackupChoice} />
         </div>
     );
 };

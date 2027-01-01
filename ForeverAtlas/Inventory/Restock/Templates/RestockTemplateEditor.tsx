@@ -1,13 +1,14 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
 import type { Guid } from '@cratis/fundamentals';
 import { Button } from '@cratis/components/Common';
 import { Dropdown } from '@cratis/components/Dropdown';
 import { Message } from '@cratis/components/Display';
+import { isUnsavedDraft, type SectionSign } from '../../../Design/fold';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { characterRolesText } from '../../../Characters/Roster/Roles/characterRolesText';
 import { roleOptions } from '../../../Characters/Roster/Roles/roleOptions';
@@ -21,8 +22,9 @@ import { restockTemplatesText } from './restockTemplatesText';
 import { RestockTemplateEditorViewModel, validQuantity, type TargetDraft } from './RestockTemplateEditorViewModel';
 import '../../inventory.css';
 
-const TemplateTargets = ({ workspaceId, catalog, items, onChange, disabled }: {
+const TemplateTargets = ({ workspaceId, catalog, items, onChange, disabled, picked, setPicked }: {
     workspaceId: Guid; catalog: ItemNames; items: TargetDraft[]; onChange: (items: TargetDraft[]) => void; disabled: boolean;
+    picked: ItemPasteValue; setPicked: (picked: ItemPasteValue) => void;
 }) => {
     const text = useTranslation(restockTemplatesText);
     const format = useMessageFormat();
@@ -30,7 +32,6 @@ const TemplateTargets = ({ workspaceId, catalog, items, onChange, disabled }: {
         const name = catalog.get(id)?.name;
         return name ? `${name} (${id})` : `#${id}`;
     };
-    const [picked, setPicked] = useState<ItemPasteValue>({ text: '' });
     const targets = new Set(items.map(item => item.itemId));
     const options = [...catalog].filter(([id]) => !targets.has(id)).map(([itemId, { name }]) => ({ itemId, name }));
     const alreadyAdded = picked.item && targets.has(picked.item.itemId);
@@ -66,10 +67,10 @@ const TemplateTargets = ({ workspaceId, catalog, items, onChange, disabled }: {
 };
 
 type RestockTemplateEditorProps = {
-    workspaceId: Guid; template?: RestockTemplate; classes: string[]; catalog: ItemNames; onClose: () => void;
+    workspaceId: Guid; template?: RestockTemplate; classes: string[]; catalog: ItemNames; onClose: () => void; onSign: (sign: SectionSign) => void;
 };
 
-function RestockTemplateEditorView({ viewModel, props: { workspaceId, template, classes, catalog, onClose } }:
+function RestockTemplateEditorView({ viewModel, props: { workspaceId, template, classes, catalog, onClose, onSign } }:
     IViewContext<RestockTemplateEditorViewModel, RestockTemplateEditorProps>) {
     const text = useTranslation(restockTemplatesText);
     const roles = useTranslation(characterRolesText);
@@ -81,6 +82,14 @@ function RestockTemplateEditorView({ viewModel, props: { workspaceId, template, 
     // React restores controlled inputs at event exit, before Arc's deferred observation.
     const [name, setName] = useState(() => viewModel.name);
     const [items, setItems] = useState(() => viewModel.items.map(item => ({ ...item })));
+    const [picked, setPicked] = useState<ItemPasteValue>({ text: '' });
+    const [initial] = useState(() => ({ name, characterClass, role, items }));
+    const sign = viewModel.saving.failed || viewModel.removing.failed ? 'problem'
+        : picked.text || isUnsavedDraft({ name, characterClass, role, items }, [initial]) ? 'unsaved' : undefined;
+    useEffect(() => {
+        onSign(sign);
+        return () => onSign(undefined);
+    }, [onSign, sign]);
     const editName = (value: string) => {
         setName(value);
         viewModel.name = value;
@@ -113,7 +122,7 @@ function RestockTemplateEditorView({ viewModel, props: { workspaceId, template, 
                     options={[{ value: '', label: text.anyRole }, ...roleOptions.map(option => ({ value: String(option.value), label: roles[option.label] }))]} />
             </div>
         </div>
-        <TemplateTargets workspaceId={workspaceId} catalog={catalog} items={items} onChange={editTargets} disabled={busy} />
+        <TemplateTargets workspaceId={workspaceId} catalog={catalog} items={items} onChange={editTargets} disabled={busy} picked={picked} setPicked={setPicked} />
         {viewModel.saving.failed && <Message severity='error' text={text.saveFailed} />}
         {viewModel.removing.failed && <Message severity='error' text={text.removeFailed} />}
         {confirming && <div role='alert'><Message severity='warn' live={false} text={text.confirmRemove} /></div>}
