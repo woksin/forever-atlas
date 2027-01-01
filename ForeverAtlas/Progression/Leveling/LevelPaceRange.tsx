@@ -15,9 +15,10 @@ export const LevelPaceRange = ({ label, sample, pace, levels = 1 }: { label: str
     const { fill, locale } = useMessageFormat();
     const { minimumSeconds, medianSeconds, maximumSeconds, sampleCount } = pace;
     const format = (perLevel: number) => perLevel * levels < 60 ? text.underMinute : formatPlayed(perLevel * levels, played);
-    const range = minimumSeconds != null && medianSeconds != null && maximumSeconds != null
-        ? fill(text.range, { range: formatRange(format(minimumSeconds), format(maximumSeconds), locale), middle: format(medianSeconds) })
-        : text.insufficient;
+    if (minimumSeconds == null || medianSeconds == null || maximumSeconds == null) {
+        return <p className='progression-text progression-text--small'><strong>{label}:</strong> {text.insufficient} {fill(sample, { count: sampleCount })}</p>;
+    }
+    const range = fill(text.range, { range: formatRange(format(minimumSeconds), format(maximumSeconds), locale), middle: format(medianSeconds) });
 
     return (
         <div>

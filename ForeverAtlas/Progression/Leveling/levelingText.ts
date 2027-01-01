@@ -45,6 +45,9 @@ export const levelingText = defineTranslations('en', {
         defer: 'Defer a day',
         skip: 'Skip',
         leftOut: 'Left out: {complete} complete, {aboveLevel} above level, {locked} locked by prerequisites, {unknown} with unknown eligibility, {notForCharacter} not for this character, {filtered} filtered by preferences, {skipped} skipped, {deferred} deferred.',
+        details: 'Details',
+        prerequisiteTag: 'Prerequisites',
+        alternativeTag: 'Alternatives',
         notModeled: 'Not modeled',
     },
     played: {
@@ -133,6 +136,9 @@ export const levelingText = defineTranslations('en', {
             defer: 'Utsett en dag',
             skip: 'Hopp over',
             leftOut: 'Utelatt: {complete} fullført, {aboveLevel} over nivået ditt, {locked} låst av forutsetninger, {unknown} med ukjent kvalifisering, {notForCharacter} ikke for denne karakteren, {filtered} filtrert av innstillinger, {skipped} hoppet over, {deferred} utsatt.',
+            details: 'Detaljer',
+            prerequisiteTag: 'Forutsetninger',
+            alternativeTag: 'Alternativer',
             notModeled: 'Ikke modellert',
         },
         played: {

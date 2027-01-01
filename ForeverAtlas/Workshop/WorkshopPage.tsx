@@ -32,13 +32,16 @@ import { useAccountRevision } from '../Inventory/Holdings/useAccountRevision';
 import { VendorFloorsInWorkspace } from '../Inventory/ItemCatalog/VendorFloor/VendorFloor';
 import { VendorFloorEvidence } from '../Economy/Pricing/VendorFloorEvidence';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
-import { DemoChip, EstimateChip, FixtureNotice, KnowledgeChip, Money, NoteList, Panel, basisLabel, observedLabel } from '../Design/Planning';
+import { DemoChip, EstimateChip, FixtureNotice, KnowledgeChip, Money, Panel, basisLabel, observedLabel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useRefreshOn } from '../Design/useRefreshOn';
 import { NativeCardTable } from '../Design/NativeCardTable';
 import { formatRange } from '../Design/evidence';
 import { useProductionPlanNote } from './Production/useProductionPlanNote';
 import { useAdviceNoteAsWritten } from '../Today/Advice/useAdviceNote';
+import { FoldedSection } from '../Design/FoldedSection';
+import { useBreakpointDown } from '../Design/useMediaQuery';
+import { useScrollToAnchor } from '../Design/useScrollToAnchor';
 import './workshop.css';
 
 const marketKey = 'default';
@@ -57,50 +60,78 @@ const VerdictChip = ({ verdict }: { verdict: string }) => {
     }
 };
 
+const firstRecipes = 5;
+
 const RecipesTable = ({ recipes, selectedId, onSelect }: { recipes: RecipeComparison[]; selectedId?: number; onSelect: (recipeId: number) => void }) => {
-    const { recipes: text } = useTranslation(workshopText);
+    const { recipes: text, disposal } = useTranslation(workshopText);
+    const listing = useTranslation(listingValueText);
+    const phone = useBreakpointDown('sm');
+    const [showsAll, setShowsAll] = useState(false);
     const format = useMessageFormat();
     const [sortByValue, setSortByValue] = useState(false);
     const [params] = useSearchParams();
     const linkedRecipe = params.get('recipe');
     const reveal = useRevealLinkedRow();
-    return (
-    <NativeCardTable layout='scroll' aria-label={text.ariaLabel} className='workshop-recipes' regionClassName='workshop-table-region'>
+    const ordered = byListingValue(recipes, sortByValue);
+    const linkedOutsidePreview = ordered.findIndex(recipe => String(recipe.recipeId) === linkedRecipe) >= firstRecipes;
+    const expanded = showsAll || linkedOutsidePreview;
+    const rows = phone && !expanded ? ordered.slice(0, firstRecipes) : ordered;
+    return <>
+    {phone && <div><Button size='small' variant='ghost' aria-pressed={sortByValue}
+        aria-label={sortByValue ? listing.resetSort : listing.sort} onClick={() => setSortByValue(previous => !previous)}
+        label={sortByValue ? listing.resetSort : listing.sort} /></div>}
+    <NativeCardTable layout='brief' aria-label={text.ariaLabel} className='workshop-recipes' regionClassName='workshop-table-region'>
         <thead>
             <tr>
                 {text.headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}
                 <ListingValueHeadingCell sorted={sortByValue} onToggle={() => setSortByValue(previous => !previous)} />
+                {phone && <th scope='col' />}
             </tr>
         </thead>
         <tbody>
-            {byListingValue(recipes, sortByValue).map(recipe => {
+            {rows.map(recipe => {
                 const linked = String(recipe.recipeId) === linkedRecipe;
                 const selected = recipe.recipeId === selectedId;
                 const able = recipe.producers.filter(producer => producer.knowsRecipe && producer.meetsSkill);
                 return (
                     <tr key={recipe.recipeId} data-selected={selected ? 'true' : undefined} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
-                        <td>
+                        <td className='native-card-table__title'>
                             <button type='button' className='workshop-recipes__select' onClick={() => onSelect(recipe.recipeId)} aria-current={selected ? 'true' : undefined}>
                                 {recipe.recipeName}{recipe.outputQuantity > 1 ? format.fill(text.makes, { quantity: recipe.outputQuantity }) : ''}
                             </button>
                             {' '}<Tag severity='secondary' value={recipe.catalogSource === 'observed' ? text.observed : text.synthetic} />
                         </td>
-                        <td className='workshop-recipes__profession'>{recipe.professionKey} {recipe.catalogSource === 'synthetic' ? recipe.requiredSkill : ''}</td>
+                        <td className='workshop-recipes__profession workshop-recipe-extra'>{recipe.professionKey} {recipe.catalogSource === 'synthetic' ? recipe.requiredSkill : ''}</td>
                         <td><Money copper={recipe.craftCostCopper} /></td>
                         <td><Money copper={recipe.buyCopper} /></td>
-                        <td>{basisLabel(recipe.buyBasis, format.locale)}</td>
+                        <td className='workshop-recipe-extra'>{basisLabel(recipe.buyBasis, format.locale)}</td>
                         <td><VerdictChip verdict={recipe.verdict} /></td>
-                        <td><Money copper={recipe.vendorMarginCopper} /><VendorFloorEvidence quote={recipe.vendorFloor} /></td>
-                        <td><Money copper={recipe.marketMarginCopper} /></td>
-                        <td>{recipe.maxCraftsFromOwned}</td>
+                        <td className='workshop-recipe-extra'><Money copper={recipe.vendorMarginCopper} /><VendorFloorEvidence quote={recipe.vendorFloor} /></td>
+                        <td className='workshop-recipe-extra'><Money copper={recipe.marketMarginCopper} /></td>
+                        <td className='workshop-recipe-extra'>{recipe.maxCraftsFromOwned}</td>
                         <td>{able.length > 0 ? able.map(producer => producer.characterName).join(', ') : text.noOne}</td>
-                        <td><ListingValueEvidence value={recipe.sellThroughValue} showPrice /></td>
+                        <td className='workshop-recipe-extra'><ListingValueEvidence value={recipe.sellThroughValue} showPrice /></td>
+                        {phone && <td className='workshop-row-disclosure'>
+                            <details>
+                                <summary>{text.details}</summary>
+                                <p className='workshop-text'>{text.headings[1]}: {recipe.professionKey} {recipe.catalogSource === 'synthetic' ? recipe.requiredSkill : ''}</p>
+                                <p className='workshop-text'>{text.headings[4]}: {basisLabel(recipe.buyBasis, format.locale)}</p>
+                                <p className='workshop-text'>{text.headings[6]}: <Money copper={recipe.vendorMarginCopper} /><VendorFloorEvidence quote={recipe.vendorFloor} /></p>
+                                <p className='workshop-text'>{text.headings[7]}: <Money copper={recipe.marketMarginCopper} /></p>
+                                <p className='workshop-text'>{text.headings[8]}: {recipe.maxCraftsFromOwned}</p>
+                                <p className='workshop-text'>{listing.title}: <ListingValueEvidence value={recipe.sellThroughValue} showPrice /></p>
+                            </details>
+                        </td>}
                     </tr>
                 );
             })}
         </tbody>
     </NativeCardTable>
-    );
+    {phone && !linkedOutsidePreview && recipes.length > firstRecipes && <div>
+        <Button variant='outline' aria-expanded={expanded} onClick={() => setShowsAll(!expanded)}
+            label={format.fill(expanded ? disposal.showFewer : text.showAll, { count: format.number(expanded ? firstRecipes : recipes.length) })} />
+    </div>}
+    </>;
 };
 
 const ObservationSummary = ({ recipe }: { recipe: RecipeComparison }) => {
@@ -146,15 +177,14 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
             {cooldownNote()}
         </p>
         <PriceHistoryLabel depth={recipe.marketHistoryDepth} />
-        <div className='workshop-table-scroll' role='region' tabIndex={0} aria-label={text.reagentsAria}>
-            <table className='workshop-table' aria-label={text.reagentsAria}>
+        <NativeCardTable layout='brief' regionClassName='workshop-table-region' aria-label={text.reagentsAria}>
                 <thead>
                     <tr>{text.reagentHeadings.map(heading => <th key={heading} scope='col'>{heading}</th>)}</tr>
                 </thead>
                 <tbody>
                     {recipe.reagents.map((reagent, index) => (
                         <tr key={`${reagent.itemId}:${index}`}>
-                            <td>{reagentLabel(recipe, reagent)}</td>
+                            <th scope='row'>{reagentLabel(recipe, reagent)}</th>
                             <td>{reagent.quantity || text.unknown}</td>
                             <td><Money copper={reagent.unitCopper} /></td>
                             <td>{basisLabel(reagent.basis, format.locale)}</td>
@@ -162,20 +192,18 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
                         </tr>
                     ))}
                 </tbody>
-            </table>
-        </div>
+        </NativeCardTable>
         {recipe.producers.length === 0
             ? <div role='alert'><Message severity='warn' text={format.fill(text.noProducers, { profession: recipe.professionKey })} live={false} /></div>
             : (
-                <div className='workshop-table-scroll' role='region' tabIndex={0} aria-label={text.producersAria}>
-                    <table className='workshop-table' aria-label={text.producersAria}>
+                <NativeCardTable layout='brief' regionClassName='workshop-table-region' aria-label={text.producersAria}>
                         <thead>
                             <tr>{text.producerHeadings.map(heading => <th key={heading} scope='col'>{heading}</th>)}</tr>
                         </thead>
                         <tbody>
                             {recipe.producers.map(producer => (
                                 <tr key={producer.characterId.toString()}>
-                                    <td>{producer.characterName}</td>
+                                    <th scope='row'>{producer.characterName}</th>
                                     <td>{producer.isSkillKnown ? producer.skill : text.unknown}</td>
                                     <td><div className='workshop-row'><Tag severity='secondary' value={producer.source === 'manual' ? text.manualEntry : text.imported} /><KnowledgeChip knowledge={producer.knowledge} /></div></td>
                                     <td>{producer.knowsRecipe ? text.yes : recipe.catalogSource === 'observed' ? text.notObserved : text.notKnown}</td>
@@ -188,8 +216,7 @@ const RecipeDetail = ({ recipe }: { recipe: RecipeComparison }) => {
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
-                </div>
+                </NativeCardTable>
             )}
     </div>
     );
@@ -227,32 +254,40 @@ const DisposalTable = ({ disposals }: { disposals: DisposalComparison[] }) => {
     const format = useMessageFormat();
     const saleBasisLabel = useSaleBasisLabel();
     const [showsAll, setShowsAll] = useState(false);
+    const phone = useBreakpointDown('sm');
     return <>
     <NativeCardTable layout='brief' aria-label={text.ariaLabel} className='workshop-table workshop-disposals' regionClassName='workshop-table-region'>
         <thead>
-            <tr>
-                {text.headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}
-            </tr>
+            <tr>{text.headings.map(heading => <th key={heading} scope='col'>{heading}</th>)}</tr>
         </thead>
         <tbody>
-            {(showsAll ? disposals : disposals.slice(0, firstDisposals)).map(disposal => (
-                <tr key={disposal.itemId}>
+            {(showsAll ? disposals : disposals.slice(0, firstDisposals)).map(disposal => {
+                const vendorEvidence = <VendorFloorEvidence quote={disposal.vendorFloor} />;
+                const auctionEvidence = <>{disposal.auctionObservedAt ? observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase() : null}<PriceHistoryLabel depth={disposal.marketHistoryDepth} /></>;
+                const status = text.status[disposal.disenchantStatus] ?? disposal.disenchantStatus;
+                return <tr key={disposal.itemId}>
                     <th scope='row'>{disposal.name}</th>
                     <td>{disposal.ownedQuantity.toLocaleString(format.locale ?? 'en-US')}</td>
-                    <td><Money copper={disposal.vendorCopper} /><VendorFloorEvidence quote={disposal.vendorFloor} /></td>
-                    <td><Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt ? ` · ${observedLabel(disposal.auctionObservedAt, format.locale).toLowerCase()}` : ''}<PriceHistoryLabel depth={disposal.marketHistoryDepth} /></td>
-                    <td><Money copper={disposal.disenchantExpectedCopper} /></td>
-                    <td>{text.status[disposal.disenchantStatus] ?? disposal.disenchantStatus}</td>
+                    <td>{(!phone || disposal.vendorCopper != null) && <Money copper={disposal.vendorCopper} />}{!phone && vendorEvidence}</td>
+                    <td>{(!phone || disposal.auctionReferenceCopper != null) && <Money copper={disposal.auctionReferenceCopper} />}
+                        {!phone && <>{disposal.auctionObservedAt && ' · '}{auctionEvidence}</>}</td>
+                    <td>{(!phone || disposal.disenchantExpectedCopper != null) && <Money copper={disposal.disenchantExpectedCopper} />}</td>
+                    <td>{!phone && status}</td>
                     <td>
                         {disposal.bestKnown === 'unknown' ? detail.unknown : saleBasisLabel(disposal.bestKnown)}
                         {disposal.bestKnown !== 'unknown' && !disposal.isRanked && <span className='workshop-text workshop-text--caption workshop-text--secondary workshop-text--block'>{text.onlyKnown}</span>}
                     </td>
-                    <td>{disposal.evidenceNotes.length > 0 && <details>
+                    <td className='workshop-row-disclosure'>{(phone || disposal.evidenceNotes.length > 0) && <details>
                         <summary>{text.showEvidence}</summary>
+                        {phone && <>
+                            <p className='workshop-text'>{text.headings[2]}: <Money copper={disposal.vendorCopper} />{vendorEvidence}</p>
+                            <p className='workshop-text'>{text.headings[3]}: <Money copper={disposal.auctionReferenceCopper} />{disposal.auctionObservedAt && ' · '}{auctionEvidence}</p>
+                            <p className='workshop-text'>{text.headings[4]}: <Money copper={disposal.disenchantExpectedCopper} /> · {status}</p>
+                        </>}
                         {disposal.evidenceNotes.map(line => <span key={line.text} className='workshop-text workshop-text--caption workshop-text--block'>{note(line)}</span>)}
                     </details>}</td>
-                </tr>
-            ))}
+                </tr>;
+            })}
         </tbody>
     </NativeCardTable>
     {disposals.length > firstDisposals && <div><Button variant='outline' aria-expanded={showsAll} onClick={() => setShowsAll(!showsAll)}
@@ -308,6 +343,8 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
 
     const data = comparison.isReady && comparison.hasData ? comparison.data : undefined;
     const selected = data?.recipes.find(recipe => linkedRecipe ? String(recipe.recipeId) === linkedRecipe : recipe.recipeId === pickedId);
+    const [priceChoice, setPriceChoice] = useState<boolean>();
+    const [assumptionChoice, setAssumptionChoice] = useState<boolean>();
     const [recipeSearch, setRecipeSearch] = useState('');
     const craftingLabels = useTranslation(craftersText);
     const search = recipeSearch.trim().toLocaleLowerCase();
@@ -325,13 +362,14 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                         {data.isDemo && <DemoChip />}
                         <EstimateChip label={text.estimates} />
                     </div>
-                    <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice && planNote(data.catalogNotice)} />
-                    {!data.hasMarketPrices && (
-                        <div role='alert'><Message severity='warn' text={text.noMarket} live={false} /></div>
-                    )}
-                    {data.statedDefaultNotes.map(sentence => (
-                        <span key={sentence.key} className='workshop-text workshop-text--caption workshop-text--secondary'>{note(sentence)}</span>
-                    ))}
+                    {(!data.hasMarketPrices || data.statedDefaultNotes.length > 0) && <FoldedSection
+                        title={data.hasMarketPrices ? text.pricingSummary : text.noMarketSummary} titleId='workshop-prices' level='h2'
+                        sign={data.hasMarketPrices ? undefined : 'problem'} choice={priceChoice} onChoose={setPriceChoice}>
+                        {!data.hasMarketPrices && <div role='alert'><Message severity='warn' text={text.noMarket} live={false} /></div>}
+                        {data.statedDefaultNotes.map(sentence => (
+                            <span key={sentence.key} className='workshop-text workshop-text--caption workshop-text--secondary'>{note(sentence)}</span>
+                        ))}
+                    </FoldedSection>}
                     <IdleCooldownPanel workspaceId={workspaceId} isDemo={data.isDemo} market={listingMarket.selected} revision={valuationRevision} />
                     <Panel title={text.craftOrBuy} aside={<Tag severity='secondary' value={format.fill(text.market, { market: data.marketKey })} />}>
                         <WorkshopListingMarket {...listingMarket} isDemo={data.isDemo} />
@@ -365,7 +403,11 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <span className='workshop-text workshop-text--caption workshop-text--secondary'>{text.disenchantNote}</span>
                     </Panel>
                     {!data.isDemo && <DisenchantYieldPanel workspaceId={workspaceId} />}
-                    <NoteList title={text.assumptions} notes={data.assumptionNotes.map(note)} />
+                    <FoldedSection title={text.assumptions} titleId='workshop-assumptions'
+                        level='h2' choice={assumptionChoice} onChoose={setAssumptionChoice}>
+                        <FixtureNotice version={data.catalogVersion} notice={data.catalogNotice && planNote(data.catalogNotice)} />
+                        {data.assumptionNotes.length > 0 && <ul className='atlas-note-list__items'>{data.assumptionNotes.map(note).map(line => <li key={line}>{line}</li>)}</ul>}
+                    </FoldedSection>
                 </>
             )}
         </QueryState>
@@ -373,6 +415,7 @@ const WorkshopView = ({ workspaceId }: { workspaceId: Guid }) => {
 };
 
 export const WorkshopPage = () => {
+    useScrollToAnchor();
     const { selected, isLoading } = useSelectedWorkspace();
     const { page: text } = useTranslation(workshopText);
     return (

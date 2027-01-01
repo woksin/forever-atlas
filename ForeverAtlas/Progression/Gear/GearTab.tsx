@@ -19,6 +19,8 @@ import { CloseGearUpgradeGoal } from './GoalClosing/GoalClosing';
 import { SaveCustomStatWeights, WeightSetsInWorkspace } from './WeightSets/WeightSets';
 import { ActiveCatalog } from '../Catalog/Versions/Versions';
 import { CompletenessChip } from '../../Design/CompletenessChip';
+import { useBreakpointDown } from '../../Design/useMediaQuery';
+import { useScrollToAnchor } from '../../Design/useScrollToAnchor';
 import { FoldedSection } from '../../Design/FoldedSection';
 import { isUnsavedDraft, type SectionSign } from '../../Design/fold';
 import { SectionSignTag } from '../../Design/SectionSignTag';
@@ -164,9 +166,9 @@ const BuildSelector = withViewModel<CommandRunViewModel, BuildSelectorProps>(Com
     };
 
     return (
-        <FoldedSection title={build.formTitle} level='h3' hasData={!current} choice={choice} onChoose={onChoose}
-            sign={sign} className='gear-fold' summaryClassName='gear-fold__summary'
-            titleClassName='gear-heading gear-fold__title' bodyClassName='gear-stack'>
+        <FoldedSection title={<>{build.formTitle}{!current && <> · {tab.noBuildShort}</>}</>} titleId='gear-target-build'
+            level='h3' choice={choice} onChoose={onChoose} sign={sign}>
+            {!current && <p className='gear-text gear-muted'>{tab.noBuild}</p>}
             <FormRow columnWidth='260px'>
                 <div className='labeled-field'>
                     <label id={`${roleId}-label`} htmlFor={roleId}>{build.role}</label>
@@ -250,6 +252,9 @@ export function GearTab(props: GearTabProps) {
 
 /** Slots, build selector, weights and the upgrade table of one character. */
 const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRunViewModel, ({ viewModel, props: { characterId, workspaceId } }) => {
+    useScrollToAnchor();
+    const phone = useBreakpointDown('sm');
+    const [catalogChoice, setCatalogChoice] = useState<boolean>();
     const { common, tab, stats: names } = useTranslation(gearText);
     const { slots } = useTranslation(gearTargetText);
     const { common: shared } = useTranslation(progressionText);
@@ -298,15 +303,22 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
         <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!data || !data.name} emptyMessage={tab.notFound}>
             {data && (
                 <div className='gear-stack gear-stack--roomy'>
-                    <CatalogNotice catalog={{ ...data.catalog, note: note(data.catalogNote) }} />
-                    <Notes title={tab.blocking} items={data.blocking.map(note)} severity='warning' />
+                    <div className='gear-stack gear-stack--tight'>
+                        <FoldedSection title={<>
+                            {fillTemplate(shared.catalogVersion, { version: data.catalog.version, build: String(data.catalog.gameBuild) })}
+                            {data.catalog.isFixture && <> · {tab.testCatalog}</>}
+                        </>} titleId='gear-catalog' level='h2' choice={catalogChoice} onChoose={setCatalogChoice}>
+                            <CatalogNotice catalog={{ ...data.catalog, note: note(data.catalogNote) }} />
+                        </FoldedSection>
+                        <Notes title={tab.blocking} items={data.blocking.map(note)} severity='warning' />
+                    </div>
                     <Panel title={tab.targetBuild} action={<DemoChip isDemo={data.isDemo} />}>
                         {data.weights ? (
                             <p className='gear-text'>
                                 {fillTemplate(tab.buildLine, { role: label(labels.gearRoles, data.weights.role, shared.unknown), stage: data.weights.stage, name: data.weights.name, version: data.weights.version, source: data.weights.sourceLabel, build: String(data.weights.gameBuild) })}
                                 {' '}{fillTemplate(tab.weightsLine, { weights: statLine(data.weights.weights, names) })}
                             </p>
-                        ) : <p className='gear-text gear-muted'>{tab.noBuild}</p>}
+                        ) : null}
                         <BuildSelector key={data.weights?.key ?? 'none'} characterId={characterId} workspaceId={workspaceId} current={data.weights} onChanged={refresh}
                             choice={buildChoice} onChoose={setBuildChoice} />
                     </Panel>
@@ -317,23 +329,25 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                         </div>
                     }>
                         <RunError error={error} />
-                        <NativeCardTable layout='brief' aria-label={tab.tableLabel}>
+                        <NativeCardTable layout='brief' aria-label={tab.tableLabel} className='gear-slot-table'>
                             <thead>
-                                <tr>{[tab.columns.slot, tab.columns.item, tab.columns.stats, ...(scored ? [tab.columns.score, tab.columns.change] : []), tab.columns.assessment, tab.columns.sources, ''].map((h, i) => <th key={i} scope='col'>{h}</th>)}</tr>
+                                <tr>{[tab.columns.slot, tab.columns.item, tab.columns.stats, ...(scored ? [tab.columns.score, tab.columns.change] : []), tab.columns.assessment, tab.columns.sources, '', ...(phone ? [''] : [])].map((h, i) => <th key={i} scope='col'>{h}</th>)}</tr>
                             </thead>
                             <tbody>
                                 {data.slots.flatMap(slot => {
                                     const slotName = slots[slot.slot as keyof typeof slots] ?? slot.slotName;
                                     const others = slot.candidates.filter((candidate, index) => index > 0 && !candidate.isGoal);
                                     const expanded = expandedSlots.has(Number(slot.slot));
+                                    const equipment = slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved;
+                                    const equipmentStats = slot.equipped ? statLine(slot.equipped.stats, names) : '—';
                                     return [
                                         <tr key={`slot-${slot.slot}`} className='gear-slot-row'>
-                                            <th scope='row'><strong>{slotName}</strong></th>
-                                            <td>{slot.equipped ? slot.equipped.name : Number(data.equipmentCompleteness) === 2 ? tab.empty : tab.notObserved}</td>
-                                            <td>{slot.equipped ? statLine(slot.equipped.stats, names) : '—'}</td>
-                                            {scored && <td>{score(slot.currentScore, number)}</td>}
-                                            {scored && <td>{slot.equipped ? tab.worn : null}</td>}
-                                            <td>{!scored && slot.equipped ? tab.worn : null}</td>
+                                            <th scope='row'><strong>{slotName}</strong>{phone && <> · {equipment}{slot.equipped && ` (${tab.worn})`}</>}</th>
+                                            <td>{!phone && equipment}</td>
+                                            <td>{!phone && equipmentStats}</td>
+                                            {scored && <td>{!phone && score(slot.currentScore, number)}</td>}
+                                            {scored && <td>{!phone && slot.equipped ? tab.worn : null}</td>}
+                                            <td>{!phone && !scored && slot.equipped ? tab.worn : null}</td>
                                             <td />
                                             <td>
                                                 {slot.goalItem != null && (
@@ -343,40 +357,59 @@ const GearOverview = withViewModel<CommandRunViewModel, GearTabProps>(CommandRun
                                                     </div>
                                                 )}
                                             </td>
+                                            {phone && <td className='gear-row-details'>{(slot.equipped || slot.currentScore != null) && <details>
+                                                <summary>{tab.details}</summary>
+                                                <div>{tab.columns.stats}: {equipmentStats}</div>
+                                                {scored && <div>{tab.columns.score}: {score(slot.currentScore, number)}</div>}
+                                            </details>}</td>}
                                         </tr>,
-                                        ...slot.candidates.filter(candidate => expanded || !others.includes(candidate)).map(candidate => (
-                                            <tr key={`slot-${slot.slot}-${candidate.item}`}>
+                                        ...slot.candidates.filter(candidate => expanded || !others.includes(candidate)).map(candidate => {
+                                            const assessment = scored && <Tag severity={candidate.recommended ? 'success' : 'secondary'} value={label(labels.upgradeBuckets, candidate.bucket, shared.unknown)} />;
+                                            const reasons = gearReasons(candidate.notRecommendedReasons, scored);
+                                            const stats = <>{statLine(candidate.stats, names)}
+                                                {candidate.statDeltas.length > 0 && <div className='gear-muted gear-caption'>{statLine(candidate.statDeltas, names, true)}</div>}
+                                            </>;
+                                            const change = <>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</>;
+                                            const sources = <>{candidate.sourceUnknown ? tab.sourceUnknown : candidate.paths.map(path => label(labels.acquisitionKinds, path.kind, shared.unknown)).join(', ')}
+                                                {candidate.ownedByAlts.length > 0 && <div className='gear-muted gear-caption'>{fillTemplate(tab.heldBy, { names: candidate.ownedByAlts.map(o => String(o.name)).join(', ') })}</div>}
+                                            </>;
+                                            return <tr key={`slot-${slot.slot}-${candidate.item}`} className='gear-candidate-row'>
                                                 <td />
-                                                <td className='native-card-table__title'>
+                                                <td>
                                                     {candidate.name}
                                                     {candidate.isGoal && <span className='gear-tag'><Tag severity='info' value={tab.goal} /></span>}
                                                     {candidate.heldByCharacter && <span className='gear-tag'><Tag severity='success' value={tab.heldChip} /></span>}
+                                                    {phone && assessment && <span className='gear-tag'>{assessment}</span>}
+                                                    {phone && reasons.length > 0 && <span className='gear-tag'><Tag severity='warn' value={tab.blocking} /></span>}
                                                 </td>
+                                                <td>{!phone && stats}</td>
+                                                {scored && <td>{!phone && score(candidate.score, number)}</td>}
+                                                {scored && <td>{!phone && change}</td>}
                                                 <td>
-                                                    {statLine(candidate.stats, names)}
-                                                    {candidate.statDeltas.length > 0 && <div className='gear-muted gear-caption'>{statLine(candidate.statDeltas, names, true)}</div>}
+                                                    {!phone && assessment}
+                                                    {!phone && reasons.map(reason => <div key={reason.key} className='gear-muted gear-caption'>{note(reason)}</div>)}
                                                 </td>
-                                                {scored && <td>{score(candidate.score, number)}</td>}
-                                                {scored && <td>{signed(candidate.delta, number, common.unknown)}{percent(candidate.significance, number, tab)}</td>}
-                                                <td>
-                                                    {scored && <Tag severity={candidate.recommended ? 'success' : 'secondary'} value={label(labels.upgradeBuckets, candidate.bucket, shared.unknown)} />}
-                                                    {gearReasons(candidate.notRecommendedReasons, scored).map(reason => <div key={reason.key} className='gear-muted gear-caption'>{note(reason)}</div>)}
-                                                </td>
-                                                <td>
-                                                    {candidate.sourceUnknown ? tab.sourceUnknown : candidate.paths.map(path => label(labels.acquisitionKinds, path.kind, shared.unknown)).join(', ')}
-                                                    {candidate.ownedByAlts.length > 0 && <div className='gear-muted gear-caption'>{fillTemplate(tab.heldBy, { names: candidate.ownedByAlts.map(o => String(o.name)).join(', ') })}</div>}
-                                                </td>
+                                                <td>{!phone && sources}</td>
                                                 <td>
                                                     <div className='gear-row gear-row--actions'>
                                                         <Button variant='ghost' size='small' onClick={() => setOpen(candidate)}>{tab.acquisition}</Button>
                                                         {!candidate.isGoal && <Button variant='ghost' size='small' disabled={busy} onClick={() => goalFor(slot, candidate)}>{tab.setGoal}</Button>}
                                                     </div>
                                                 </td>
-                                            </tr>
-                                        )),
+                                                {phone && <td className='gear-row-details'>
+                                                    <details>
+                                                        <summary>{tab.details}</summary>
+                                                        <div>{tab.columns.stats}: {stats}</div>
+                                                        {scored && <div>{tab.columns.score}: {score(candidate.score, number)} · {tab.columns.change}: {change}</div>}
+                                                        {reasons.map(reason => <div key={reason.key}>{note(reason)}</div>)}
+                                                        <div>{tab.columns.sources}: {sources}</div>
+                                                    </details>
+                                                </td>}
+                                            </tr>;
+                                        }),
                                         ...(others.length === 0 ? [] : [
-                                            <tr key={`more-${slot.slot}`}>
-                                                <td colSpan={scored ? 8 : 6}>
+                                            <tr key={`more-${slot.slot}`} className='gear-slot-more'>
+                                                <td colSpan={(scored ? 8 : 6) + (phone ? 1 : 0)}>
                                                     <Button variant='ghost' size='small' aria-expanded={expanded} onClick={() => toggleSlot(Number(slot.slot))}
                                                         label={fillTemplate(expanded ? tab.showFewer : tab.showMore, { count: others.length, slot: slotName })} />
                                                 </td>

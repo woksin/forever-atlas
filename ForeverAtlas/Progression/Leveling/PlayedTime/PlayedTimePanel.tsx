@@ -50,7 +50,7 @@ const Timeline = ({ row }: { row: CharacterPlayedTimeRow }) => {
         {row.timeline.length === 0
             ? <p className='progression-text progression-muted'>{text.noSnapshots}</p>
             : (
-                <NativeCardTable aria-label={fillTemplate(text.timelineLabel, { name: String(row.name) })} layout='scroll'>
+                <NativeCardTable aria-label={fillTemplate(text.timelineLabel, { name: String(row.name) })} layout='brief'>
                     <thead>
                         <tr>
                             <th scope='col'>{text.level}</th>
@@ -112,7 +112,7 @@ export const PlayedTimePanel = ({ workspaceId, characterId }: { workspaceId: Gui
                         ))}
                     </ul>
                 )}
-                <NativeCardTable aria-label={text.perCharacter} layout='scroll'>
+                <NativeCardTable aria-label={text.perCharacter} layout='brief'>
                     <thead>
                         <tr>
                             <th scope='col'>{text.character}</th>

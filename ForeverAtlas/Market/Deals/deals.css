@@ -7,6 +7,7 @@
     display: grid;
     gap: 16px;
     min-inline-size: 0;
+    overflow-wrap: anywhere;
 }
 
 .deals-section--tight {
@@ -125,17 +126,16 @@
     max-inline-size: 720px;
 }
 
-.deals-subrow > td {
-    padding-block: 0;
+.deals-row-evidence summary {
+    cursor: pointer;
 }
 
-/* In the phone layout rows are flex lines, so the details row takes a full line and is gone while closed. */
 @media (width < 600px) {
-    .native-card-table.native-card-table tbody tr.deals-subrow > td {
-        flex: 1 1 100%;
+    .native-card-table tbody .deals-row-evidence::before {
+        content: none;
     }
 
-    .native-card-table.native-card-table tbody tr.deals-subrow:has(> td:empty) {
-        display: none;
+    .deals-row-evidence:has(details[open]) {
+        flex: 1 1 100%;
     }
 }

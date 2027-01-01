@@ -61,6 +61,7 @@ import { AlertHistoryPage } from './Notifications/AlertHistory/AlertHistoryPage'
 import { InventoryPage } from './Inventory/InventoryPage';
 import { StorageAdvisorPage } from './Inventory/Storage/Advising/StorageAdvisorPage';
 import { ProfessionsPage } from './Professions/ProfessionsPage';
+import { CraftForPlayerPage } from './Workshop/CraftForPlayer/CraftForPlayerPage';
 import { WorkshopPage } from './Workshop/WorkshopPage';
 import { SavedPlanPage } from './Workshop/Production/Listing/SavedPlanPage';
 import { ProgressionPage } from './Progression/ProgressionPage';
@@ -153,6 +154,7 @@ function App() {
                             <Route path='/goals' element={<GoalTreePage />} />
                             <Route path='/professions' element={<ProfessionsPage />} />
                             <Route path='/workshop' element={<WorkshopPage />} />
+                            <Route path='/workshop/craft-for-a-player' element={<CraftForPlayerPage />} />
                             <Route path='/groups'>
                                 <Route index element={<GroupOverviewScreen />} />
                                 <Route path='council' element={<CouncilBoardPanel />} />

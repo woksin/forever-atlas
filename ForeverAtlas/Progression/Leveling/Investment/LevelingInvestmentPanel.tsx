@@ -47,7 +47,7 @@ const InvestmentRows = ({ options }: { options: InvestmentOption[] }) => {
         return <div key={kind} className='progression-stack progression-stack--tight'>
             <h3 className='progression-subheading'>{title}</h3>
             {rows.length === 0 ? <p className='progression-text progression-muted'>{text.empty}</p> : (
-                <NativeCardTable aria-label={title} layout='scroll'>
+                <NativeCardTable aria-label={title} layout='brief'>
                     <thead><tr>{Object.values(text.columns).map(column => <th key={column} scope='col'>{column}</th>)}</tr></thead>
                     <tbody>{rows.map(row => <InvestmentRow key={JSON.stringify([row.name, row.rank, row.itemId])} row={row} />)}</tbody>
                 </NativeCardTable>

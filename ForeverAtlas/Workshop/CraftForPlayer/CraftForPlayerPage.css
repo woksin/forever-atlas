@@ -1,0 +1,19 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.craft-for-player {
+    max-inline-size: 640px;
+}
+
+.craft-for-player__fields {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+}
+
+@media (min-width: 360px) {
+    .craft-for-player__fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}

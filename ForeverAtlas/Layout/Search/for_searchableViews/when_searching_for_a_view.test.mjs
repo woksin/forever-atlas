@@ -15,6 +15,7 @@ const named = [
     { key: '/groups/splits', label: 'Group splits' },
     { key: '/market:appraise', label: 'Appraise a list' },
     { key: '/agenda/one-more-run', label: 'One more run?' },
+    { key: '/workshop/craft-for-a-player', label: 'Craft for a player' },
     { key: '/somewhere', label: 'Worth a look' },
 ];
 const find = term => matchNames(term, named, entry => entry.key).map(entry => entry.key);
@@ -30,6 +31,10 @@ test('a name comes before another word', () => assert.deepEqual(find('worth'), [
 
 for (const term of ['time left', 'tid igjen']) {
     test(`${term} finds the run calculator`, () => assert.deepEqual(find(term), ['/agenda/one-more-run']));
+}
+
+for (const term of ['crafting fee', 'pris for å lage']) {
+    test(`${term} finds the crafting price calculator`, () => assert.deepEqual(find(term), ['/workshop/craft-for-a-player']));
 }
 
 const opened = {

@@ -3,15 +3,16 @@
 
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { Fragment, ReactNode, useState } from 'react';
-import { Button } from '@cratis/components/Common';
+import type { ReactNode } from 'react';
 import { Tag } from '@cratis/components/Display';
 import { Link } from 'react-router-dom';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { formatCopper, formatRelative } from '../../../Design/format';
 import { PriceHistoryLabel } from '../../../Economy/Pricing/PriceHistoryLabel';
-import { StockDetails, StockSummary } from '../../../Inventory/Stock/Claims/StockEvidence';
+import { StockDetails, StockFree, StockWarnings } from '../../../Inventory/Stock/Claims/StockEvidence';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
+import { sellStockSign } from '../../Selling/Advisor/sellStockSign';
+import { sellText } from '../../Selling/sellText';
 import { dealLabel, dealText } from '../dealText';
 import { MarketDeal } from './Finding';
 import '../deals.css';
@@ -34,8 +35,6 @@ const Evidence = ({ deal }: { deal: MarketDeal }) => {
     return <div className='deals-section deals-section--tight'>
         <p className='deals-text'><ScanTime observedAt={evidence.observedAt} factType={evidence.factType} /></p>
         <div className='deals-row'>
-            {evidence.isStale && <Tag severity='danger' value={table.stale} />}
-            {evidence.isFixture && <Tag severity='warn' value={table.fixture} />}
             <Tag severity='secondary' value={format.fill(table.source, { source: evidence.source })} />
             <PriceHistoryLabel depth={evidence.historyDepth} />
             {deal.kind !== 'below-vendor' && <Tag severity='secondary'
@@ -55,7 +54,7 @@ const Reagents = ({ craft }: { craft: NonNullable<MarketDeal['craft']> }) => {
             })}
             {craft.knownBy.length > 0 && <> {format.fill(table.knownBy, { characters: craft.knownBy.join(', ') })}</>}
         </p>
-        <NativeCardTable aria-label={format.fill(table.reagents, { recipe: craft.recipeName })} layout='scroll' className='deals-reagents'>
+        <NativeCardTable aria-label={format.fill(table.reagents, { recipe: craft.recipeName })} layout='brief' className='deals-reagents'>
             <thead>
                 <tr>
                     <th scope='col'>{table.reagent}</th><th scope='col' className='deals-align-end'>{table.quantity}</th>
@@ -80,8 +79,8 @@ const Reagents = ({ craft }: { craft: NonNullable<MarketDeal['craft']> }) => {
     </div>;
 };
 
-const Details = ({ deal }: { deal: MarketDeal }) => {
-    const { table, assumptions } = useTranslation(dealText);
+const Details = ({ workspaceId, deal }: { workspaceId: Guid; deal: MarketDeal }) => {
+    const { table, assumptions, comparisons } = useTranslation(dealText);
     const format = useMessageFormat();
     const assumptionText = (assumption: MarketDeal['assumptions'][number]) => {
         const template = dealLabel(assumptions, assumption.code);
@@ -98,6 +97,13 @@ const Details = ({ deal }: { deal: MarketDeal }) => {
         }
     };
     return <div className='deals-section deals-section--tight deals-table-details'>
+        <Evidence deal={deal} />
+        <p className='deals-text'>{table.comparison}: {deal.craft && deal.assumptions.some(assumption => assumption.code === 'deposit-unknown')
+            ? assumptions['deposit-unknown'] : dealLabel(comparisons, deal.kind)}</p>
+        {deal.stock && <>
+            <StockWarnings position={deal.stock} />
+            <StockDetails workspaceId={workspaceId} itemId={deal.itemId} itemName={deal.itemName} />
+        </>}
         {deal.kind === 'below-vendor' && (
             <p className='deals-text'>{deal.vendorObservedAt
                 ? format.fill(table.vendorObserved, { time: format.instant(deal.vendorObservedAt) }) : table.vendorTimeUnknown}</p>
@@ -120,11 +126,6 @@ const Details = ({ deal }: { deal: MarketDeal }) => {
     </div>;
 };
 
-const DealStock = ({ workspaceId, deal }: { workspaceId: Guid; deal: MarketDeal }) => deal.stock ? <>
-    <StockSummary position={deal.stock} />
-    <StockDetails workspaceId={workspaceId} itemId={deal.itemId} itemName={deal.itemName} />
-</> : null;
-
 export interface DealsTableProps {
     workspaceId: Guid;
     deals: MarketDeal[];
@@ -133,9 +134,9 @@ export interface DealsTableProps {
 
 /** One row per observed price gap, with the scan it rests on beside it and the assumptions one click away. */
 export const DealsTable = ({ workspaceId, deals, renderActions }: DealsTableProps) => {
-    const { table, kinds, comparisons, assumptions } = useTranslation(dealText);
+    const { table, kinds, assumptions } = useTranslation(dealText);
+    const { results: sell } = useTranslation(sellText);
     const format = useMessageFormat();
-    const [open, setOpen] = useState<string>();
     return (
         <NativeCardTable aria-label={table.name} layout='brief'>
             <thead>
@@ -152,47 +153,44 @@ export const DealsTable = ({ workspaceId, deals, renderActions }: DealsTableProp
             <tbody>
                 {deals.map(deal => {
                     const key = `${deal.kind}:${deal.itemId}:${deal.craft?.recipeId ?? ''}`;
-                    const isOpen = open === key;
+                    const sign = sellStockSign(deal.stock);
+                    const noDeposit = deal.craft && deal.assumptions.some(assumption => assumption.code === 'deposit-unknown');
                     return (
-                        <Fragment key={key}>
-                            <tr>
-                                <th scope='row'>
+                        <tr key={key}>
+                            <th scope='row'>
+                                <div className='deals-row'>
                                     <Link to={`/market/items/${deal.itemId}`}>{deal.itemName}</Link>
-                                    {deal.craft && <p className='deals-text deals-muted'>{format.fill(table.craft, { recipe: deal.craft.recipeName })}</p>}
-                                    <DealStock workspaceId={workspaceId} deal={deal} />
-                                </th>
-                                <td>{dealLabel(kinds, deal.kind)}</td>
-                                <td className='deals-align-end'>
-                                    {formatCopper(deal.costCopper, format.locale)}
-                                    <p className='deals-text deals-muted'>{deal.craft ? table.craftCost : table.askCost}</p>
-                                </td>
-                                <td className='deals-align-end'>
-                                    {formatCopper(deal.compareCopper, format.locale)}
-                                    <p className='deals-text deals-muted'>{deal.craft && deal.assumptions.some(assumption => assumption.code === 'deposit-unknown')
-                                        ? assumptions['deposit-unknown'] : dealLabel(comparisons, deal.kind)}</p>
-                                </td>
-                                <td className='deals-align-end'>
-                                    {formatCopper(deal.profitCopper, format.locale)}
-                                    <p className='deals-text deals-muted'>{deal.craft ? table.craftGap : table.unitGap}</p>
-                                    {deal.craft && <span className='deals-caption'>{assumptions['fee-scenario']}</span>}
-                                </td>
-                                <td><Evidence deal={deal} /></td>
-                                <td className='native-card-table__action'>
-                                    <div className='deals-row deals-row--end'>
-                                        <Button size='small' variant='ghost' aria-expanded={isOpen} onClick={() => setOpen(isOpen ? undefined : key)}
-                                            aria-label={format.fill(isOpen ? table.hideDetailsFor : table.showDetailsFor, { item: deal.itemName })}>
-                                            {isOpen ? table.hideDetails : table.details}
-                                        </Button>
-                                        {renderActions?.(deal)}
-                                    </div>
-                                </td>
-                            </tr>
-                            <tr className='deals-subrow'>
-                                <td colSpan={7}>
-                                    {isOpen && <Details deal={deal} />}
-                                </td>
-                            </tr>
-                        </Fragment>
+                                    {sign && <Tag severity='warn' value={sell[sign]} />}
+                                    {deal.evidence.isStale && <Tag severity='danger' value={table.stale} />}
+                                    {deal.evidence.isFixture && <Tag severity='warn' value={table.fixture} />}
+                                </div>
+                                {deal.craft && <p className='deals-text deals-muted'>{format.fill(table.craft, { recipe: deal.craft.recipeName })}</p>}
+                                {deal.stock && <StockFree position={deal.stock} />}
+                            </th>
+                            <td>{dealLabel(kinds, deal.kind)}</td>
+                            <td className='deals-align-end'>
+                                {formatCopper(deal.costCopper, format.locale)}
+                                <p className='deals-text deals-muted'>{deal.craft ? table.craftCost : table.askCost}</p>
+                            </td>
+                            <td className='deals-align-end'>
+                                {formatCopper(deal.compareCopper, format.locale)}
+                                {noDeposit && <Tag severity='warn' value={table.noDeposit} />}
+                            </td>
+                            <td className='deals-align-end'>
+                                {formatCopper(deal.profitCopper, format.locale)}
+                                <p className='deals-text deals-muted'>{deal.craft ? table.craftGap : table.unitGap}</p>
+                                {deal.craft && <span className='deals-caption'>{assumptions['fee-scenario']}</span>}
+                            </td>
+                            <td className='deals-row-evidence'>
+                                <details>
+                                    <summary aria-label={format.fill(table.showDetailsFor, { item: deal.itemName })}>{table.evidence}</summary>
+                                    <Details workspaceId={workspaceId} deal={deal} />
+                                </details>
+                            </td>
+                            <td className='native-card-table__action'>
+                                <div className='deals-row deals-row--end'>{renderActions?.(deal)}</div>
+                            </td>
+                        </tr>
                     );
                 })}
             </tbody>

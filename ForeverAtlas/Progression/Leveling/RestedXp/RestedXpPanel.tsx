@@ -19,7 +19,7 @@ const RestedXpTable = ({ rows }: { rows: RestedXpAlt[] }) => {
     const text = useTranslation(restedXpText);
     const { fill, instant, locale } = useMessageFormat();
     const count = (value: number) => Number(value).toLocaleString(locale);
-    return <NativeCardTable aria-label={text.title} layout='scroll'>
+    return <NativeCardTable aria-label={text.title} layout='brief'>
         <thead>
             <tr>
                 <th scope='col'>{text.character}</th>

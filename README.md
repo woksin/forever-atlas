@@ -107,6 +107,10 @@ It is getting late, and the group wants to go again? One more run? compares your
 
 <img src="docs/screenshots/one-more-run.png" alt="One more run?: two of the last three runs would have fit, so the answer is maybe" width="560">
 
+Someone asks you to craft a bag and brings half the cloth? Craft for a player adds up your materials, your time and a little extra, and says what to ask and what their offer leaves you.
+
+<img src="docs/screenshots/craft-for-a-player.png" alt="Craft for a player: an asking price for a bag, its parts, and what the customer's offer leaves the crafter" width="560">
+
 Who does what shares the raid jobs among the players you list, shows where you still need a player, and writes a message you can copy.
 
 <img src="docs/screenshots/raid-jobs.png" alt="Who does what: five raid jobs shared among six invented players, by job and by player" width="560">

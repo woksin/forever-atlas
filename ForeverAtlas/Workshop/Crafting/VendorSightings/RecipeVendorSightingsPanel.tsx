@@ -3,7 +3,8 @@ import { useTranslation } from '@cratis/arc.react';
 import { Button } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
 import { formatCopper, formatRelative } from '../../../Design/format';
-import { DemoChip, Panel } from '../../../Design/Planning';
+import { FoldedSection } from '../../../Design/FoldedSection';
+import { DemoChip } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useNow } from '../../../Agenda/useNow';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -18,6 +19,7 @@ export const RecipeVendorSightingsPanel = ({ workspaceId, search, recipeName }: 
     const format = useMessageFormat();
     const now = useNow();
     const [query] = RecipeVendorsInWorkspace.use({ workspaceId });
+    const [choice, setChoice] = useState<boolean>();
     const [limit, setLimit] = useState(pageSize);
     const candidates = search ? query.data.filter(({ item }) =>
         item.name?.toLocaleLowerCase().includes(search) || String(item.itemId) === search) : query.data;
@@ -27,7 +29,8 @@ export const RecipeVendorSightingsPanel = ({ workspaceId, search, recipeName }: 
     if (query.isAuthorized && query.isSuccess && !query.isPerforming && matches.length === 0) return null;
 
     return (
-        <Panel title={text.title}>
+        <FoldedSection title={`${text.title} (${format.number(matches.length)})`} titleId='workshop-recipe-vendors'
+            level='h2' choice={choice} onChoose={setChoice}>
             <QueryState isReady={query.isReady} isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}>
                 <p className='workshop-text workshop-text--secondary'>{text.note}</p>
                 <ul className='workshop-list workshop-list--bulleted'>
@@ -51,6 +54,6 @@ export const RecipeVendorSightingsPanel = ({ workspaceId, search, recipeName }: 
                 </ul>
                 {matches.length > limit && <Button variant='ghost' size='small' type='button' onClick={() => setLimit(limit + pageSize)}>{text.more}</Button>}
             </QueryState>
-        </Panel>
+        </FoldedSection>
     );
 };

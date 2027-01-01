@@ -238,3 +238,27 @@
 .gear-fold__title {
     display: inline;
 }
+
+.gear-row-details summary {
+    cursor: pointer;
+}
+
+@media (width < 600px) {
+    .gear-stack {
+        min-inline-size: 0;
+        overflow-wrap: anywhere;
+    }
+
+    .native-card-table[data-layout='brief'].gear-slot-table tbody :is(.gear-slot-row, .gear-candidate-row, .gear-slot-more) {
+        padding-block: 4px;
+        column-gap: 8px;
+    }
+
+    .native-card-table[data-layout='brief'].gear-slot-table tbody .gear-slot-row > th {
+        flex: 0 1 auto;
+    }
+
+    .gear-row-details:has(details[open]) {
+        flex: 1 1 100%;
+    }
+}

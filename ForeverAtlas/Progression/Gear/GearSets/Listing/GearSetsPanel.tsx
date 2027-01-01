@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
+import { NativeCardTable } from '../../../../Design/NativeCardTable';
 import { QueryState } from '../../../../Design/QueryState';
 import { formatRelative } from '../../../../Design/format';
 import { DemoChip } from '../../../progressionShared';
@@ -38,8 +39,7 @@ const GearSetCard = ({ set }: { set: SetView }) => {
         <span className='gear-muted gear-caption'>
             {fillTemplate(text.saved, { when: set.observedAt ? formatRelative(set.observedAt, undefined, locale) : text.timeUnknown, imported: formatRelative(set.importedAt, undefined, locale) })}
         </span>
-        <div className='gear-scroll'>
-            <table className='gear-table' aria-label={fillTemplate(text.slotsOf, { name: set.name })}>
+        <NativeCardTable layout='brief' className='gear-table' aria-label={fillTemplate(text.slotsOf, { name: set.name })}>
                 <thead>
                     <tr>
                         <th scope='col'>{text.slot}</th>
@@ -60,8 +60,7 @@ const GearSetCard = ({ set }: { set: SetView }) => {
                         </tr>
                     ))}
                 </tbody>
-            </table>
-        </div>
+        </NativeCardTable>
     </section>
     );
 };

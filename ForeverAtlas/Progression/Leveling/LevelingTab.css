@@ -54,3 +54,15 @@
         inline-size: 100%;
     }
 }
+
+.leveling-page-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+}
+
+.leveling-tab__details summary {
+    cursor: pointer;
+}

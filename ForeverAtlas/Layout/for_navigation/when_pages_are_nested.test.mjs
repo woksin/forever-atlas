@@ -16,7 +16,7 @@ const hook = registerHooks({ load(url, context, next) {
     }).outputText;
     return { format: 'module', source, shortCircuit: true };
 } });
-const { navigationItems, rowPathAt, shippedNavigationItems, topLevelNavigationItems } = await import('../navigation.ts');
+const { navigationItems, pageAt, rowPathAt, shippedNavigationItems, topLevelNavigationItems } = await import('../navigation.ts');
 hook.deregister();
 
 const topLevel = topLevelNavigationItems.map(item => item.path);
@@ -49,6 +49,7 @@ for (const [path, parent] of [
     ['/alerts', '/today'],
     ['/economy/coach', '/ledger'],
     ['/professions', '/workshop'],
+    ['/workshop/craft-for-a-player', '/workshop'],
     ['/settings/data-quality', '/settings'],
 ]) {
     test(`${path} is reached through ${parent} and stays searchable`, () => {
@@ -67,10 +68,18 @@ for (const [address, row] of [
     ['/ledger', '/ledger'],
     ['/alerts/', '/today'],
     ['/workshop/plans/1', '/workshop'],
+    ['/workshop/craft-for-a-player', '/workshop'],
     ['/farming', '/farming'],
     ['/farming/farm-or-buy', '/farming'],
 ]) {
     test(`${address} highlights the ${row} row`, () => assert.equal(rowPathAt(address), row));
+}
+
+for (const [address, tab] of [
+    ['/workshop/craft-for-a-player', '/workshop/craft-for-a-player'],
+    ['/workshop/plans/1', '/workshop'],
+]) {
+    test(`${address} matches the ${tab} tab`, () => assert.equal(pageAt(address)?.path, tab));
 }
 
 test('every nested page has a top-level parent', () => {

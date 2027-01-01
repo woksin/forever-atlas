@@ -7,6 +7,9 @@ import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button, Tooltip } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
+import { useState } from 'react';
+import { FoldedSection } from '../../Design/FoldedSection';
+import { useScrollToAnchor } from '../../Design/useScrollToAnchor';
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
@@ -40,6 +43,8 @@ const ScanSummary = ({ found }: { found: MarketDeals }) => {
  * The list is computed when asked for and is a set of candidates to check in game, never a promise.
  */
 export const DealsPanel = withViewModel<DealsPanelViewModel, { workspaceId: Guid; marketKey: string }>(DealsPanelViewModel, ({ viewModel, props: { workspaceId, marketKey } }) => {
+    useScrollToAnchor();
+    const [introChoice, setIntroChoice] = useState<boolean>();
     const { panel, kinds: kindLabels, notes } = useTranslation(dealText);
     const format = useMessageFormat();
     const request = { workspaceId, marketKey };
@@ -61,7 +66,7 @@ export const DealsPanel = withViewModel<DealsPanelViewModel, { workspaceId: Guid
 
     return <div className='deals-section'>
         <h2 className='deals-heading deals-heading--2'>{panel.title}</h2>
-        <div role='alert'><Message severity='info' text={panel.explanation} live={false} /></div>
+        <div role='alert'><Message severity='info' text={panel.intro} live={false} /></div>
         {!!found?.warmingUpItems && <p className='deals-text'>{format.fill(depth.warmingItems, { count: found.warmingUpItems })}</p>}
         <div className='deals-row'>
             {kinds.map(kind => {
@@ -76,14 +81,18 @@ export const DealsPanel = withViewModel<DealsPanelViewModel, { workspaceId: Guid
             <div className='deals-grow' />
             <Button disabled={result.isPerforming} onClick={() => refresh(request)}>{panel.refresh}</Button>
         </div>
-        {found?.thresholds && (
-            <ScanSummary found={found} />
-        )}
-        {kinds.map(kind => kind.note && (
-            <p key={kind.kind} className='deals-text deals-muted'>
-                {format.fill(panel.kindStatus, { kind: dealLabel(kindLabels, kind.kind), status: dealLabel(notes, kind.note) })}
-            </p>
-        ))}
+        <FoldedSection level='h3' title={panel.calculation} titleId='deal-calculation' choice={introChoice} onChoose={setIntroChoice}>
+            <p className='deals-text'>{panel.explanation}</p>
+            {found?.thresholds && <ScanSummary found={found} />}
+            {kinds.map(kind => kind.note && (
+                <p key={kind.kind} className='deals-text deals-muted'>
+                    {format.fill(panel.kindStatus, { kind: dealLabel(kindLabels, kind.kind), status: dealLabel(notes, kind.note) })}
+                </p>
+            ))}
+        </FoldedSection>
+        {found?.thresholds && !found.thresholds.showStale && found.staleItems > 0 && <p className='deals-text deals-muted'>
+            {format.fill(panel.stale, { hours: found.thresholds.maxScanAgeHours, count: found.staleItems })} {panel.staleHidden}
+        </p>}
         {errors.map(error => <Message key={error} severity='error' text={error} />)}
         <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && deals.length === 0}
             emptyMessage={panel.empty}>

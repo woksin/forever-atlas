@@ -13,6 +13,8 @@
 
 .workshop-stack--page {
     gap: 16px;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
 }
 
 .workshop-stack--loose {
@@ -281,4 +283,18 @@
         position: static;
         font-weight: var(--cratis-type-weight-semibold, 600);
     }
+}
+
+@media (width < 600px) {
+    .workshop-recipes tbody .workshop-recipe-extra {
+        display: none;
+    }
+
+    .workshop-row-disclosure:has(details[open]) {
+        flex: 1 1 100%;
+    }
+}
+
+.workshop-row-disclosure summary {
+    cursor: pointer;
 }

@@ -50,6 +50,7 @@ const entries: readonly (Omit<NavItem, 'label' | 'description' | 'tag'> & {
     { path: '/market', label: 'market', group: NavGroup.Economy, icon: MdShowChart, shortcutKey: 'm' },
     { path: '/workshop', label: 'workshop', group: NavGroup.Economy, icon: MdBuild, milestone: 'M3', description: 'workshop', shortcutKey: 'w' },
     { path: '/professions', label: 'professions', group: NavGroup.Economy, icon: MdScience, milestone: 'M3', description: 'professions', shortcutKey: 'o', parent: '/workshop' },
+    { path: '/workshop/craft-for-a-player', label: 'craftForPlayer', group: NavGroup.Economy, icon: MdBuild, parent: '/workshop' },
     { path: '/farming', label: 'farming', group: NavGroup.Economy, icon: MdGrass, shortcutKey: 'f' },
     { path: '/farming/farm-or-buy', label: 'farmOrBuy', group: NavGroup.Economy, icon: MdGrass, parent: '/farming' },
     { path: '/economy/coach', label: 'goldCoach', group: NavGroup.Economy, icon: MdShowChart, parent: '/ledger' },

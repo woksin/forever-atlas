@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useCallback, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button, Checkbox, NumberInput, Surface, Tabs } from '@cratis/components/Common';
@@ -14,6 +14,9 @@ import { SkipLevelingStep } from './StepSkipping/StepSkipping';
 import { DeferLevelingStep } from './StepDeferral/StepDeferral';
 import { MarkQuestCompleteManually } from '../Quests/ManualCompletion/ManualCompletion';
 import { QuestJournalForCharacter } from '../Quests/Journal/Journal';
+import { FoldedSection } from '../../Design/FoldedSection';
+import { isUnsavedDraft, type SectionSign } from '../../Design/fold';
+import { useScrollToAnchor } from '../../Design/useScrollToAnchor';
 import { CompletenessChip } from '../../Design/CompletenessChip';
 import { QueryState } from '../../Design/QueryState';
 import { useRefreshOn } from '../../Design/useRefreshOn';
@@ -21,7 +24,6 @@ import { formatRelative } from '../../Design/format';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { useSelectedWorkspace } from '../../Workspaces/Workspace/Listing/useSelectedWorkspace';
-import { FoldedPanel } from '../../Design/Planning';
 import { CatalogNotice, DemoChip, Notes, Panel, RunError, copperOrUnknown, label, useProgressionLabels, useRunner } from '../progressionShared';
 import { CommandRunViewModel } from '../CommandRunViewModel';
 import { progressionText } from '../progressionText';
@@ -35,7 +37,7 @@ const firstSteps = 3;
 
 type Route = NonNullable<ReturnType<typeof LevelingRouteForCharacter.use>[0]['data']>;
 
-const PreferencesForm = withViewModel<CommandRunViewModel, { characterId: Guid; route: Route; onChanged: () => void }>(CommandRunViewModel, ({ viewModel, props: { characterId, route, onChanged } }) => {
+const PreferencesForm = withViewModel<CommandRunViewModel, { characterId: Guid; route: Route; onChanged: () => void; onSignChange: (sign: SectionSign) => void }>(CommandRunViewModel, ({ viewModel, props: { characterId, route, onChanged, onSignChange } }) => {
     const { preferences: text } = useTranslation(levelingText);
     const labels = useProgressionLabels();
     const [command] = SetLevelingPreferences.use();
@@ -46,6 +48,10 @@ const PreferencesForm = withViewModel<CommandRunViewModel, { characterId: Guid; 
     const [horizon, setHorizon] = useState<number | null>(route.preferences.horizon);
     const styleId = useId();
     const horizonId = useId();
+
+    const unsaved = isUnsavedDraft([style, horizon, avoidPvp, solo], [[Number(route.preferences.style), route.preferences.horizon, route.preferences.avoidPvp, route.preferences.solo]]);
+    const sign = error ? 'problem' : unsaved ? 'unsaved' : undefined;
+    useEffect(() => onSignChange(sign), [onSignChange, sign]);
 
     const submit = () => {
         command.characterId = characterId as never;
@@ -80,6 +86,10 @@ const PreferencesForm = withViewModel<CommandRunViewModel, { characterId: Guid; 
 
 /** Next leveling steps of one character with the reason, prerequisites and confidence of each. */
 const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Guid }>(CommandRunViewModel, ({ viewModel, props: { characterId } }) => {
+    useScrollToAnchor();
+    const [notModeledChoice, setNotModeledChoice] = useState<boolean>();
+    const [preferencesChoice, setPreferencesChoice] = useState<boolean>();
+    const [preferencesSign, setPreferencesSign] = useState<SectionSign>();
     const { tab: text } = useTranslation(levelingText);
     const { common: shared } = useTranslation(progressionText);
     const labels = useProgressionLabels();
@@ -143,21 +153,28 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
                                     {step.inQuestLog && <Tag severity='info' value={text.inQuestLog} />}
                                     {step.group && <Tag severity='secondary' value={text.group} />}
                                     {step.dungeon && <Tag severity='secondary' value={text.dungeon} />}
+                                    {step.prerequisites.length > 0 && <Tag severity='secondary' value={text.prerequisiteTag} />}
+                                    {step.alternatives.length > 0 && <Tag severity='secondary' value={text.alternativeTag} />}
                                     {step.pvpRisk && <Tag severity='warn' value={text.pvpRisk} />}
                                     <Tag severity='secondary' value={fillTemplate(text.confidence, { confidence: label(labels.confidences, step.confidence, shared.unknown).toLowerCase() })} />
                                 </div>
-                                <p className='progression-text progression-text--small'>{step.why.join(' ')}</p>
-                                <p className='progression-text progression-text--small progression-muted'>
-                                    {step.minutes != null ? fillTemplate(text.minutes, { minutes: step.minutes }) : text.durationUnknown} · {step.experience != null ? fillTemplate(text.experience, { xp: step.experience }) : text.experienceUnknown} · {fillTemplate(text.reward, { reward: copperOrUnknown(step.rewardCopper, shared.unknown, locale) })}
-                                    {step.experiencePerMinute != null ? fillTemplate(text.pace, { xp: number(Number(step.experiencePerMinute), 0) }) : ''}
-                                </p>
-                                <span className='progression-caption'>{step.confidenceReason} {step.completionSignal}</span>
-                                {step.prerequisites.length > 0 && (
-                                    <span className='leveling-tab__caption'>{fillTemplate(text.prerequisites, { items: step.prerequisites.map(p => fillTemplate(text.prerequisite, { name: p.name, evidence: label(labels.questEvidences, p.evidence, shared.unknown).toLowerCase() })).join('; ') })}</span>
-                                )}
-                                {step.alternatives.length > 0 && (
-                                    <span className='leveling-tab__caption'>{fillTemplate(text.alternatives, { items: step.alternatives.map(a => fillTemplate(text.alternative, { name: a.name, zone: a.zone })).join('; ') })}</span>
-                                )}
+                                <details className='leveling-tab__details'>
+                                    <summary>{text.details}</summary>
+                                    <div className='leveling-tab__stack leveling-tab__stack--tight'>
+                                        <p className='progression-text progression-text--small'>{step.why.join(' ')}</p>
+                                        <p className='progression-text progression-text--small progression-muted'>
+                                            {step.minutes != null ? fillTemplate(text.minutes, { minutes: step.minutes }) : text.durationUnknown} · {step.experience != null ? fillTemplate(text.experience, { xp: step.experience }) : text.experienceUnknown} · {fillTemplate(text.reward, { reward: copperOrUnknown(step.rewardCopper, shared.unknown, locale) })}
+                                            {step.experiencePerMinute != null ? fillTemplate(text.pace, { xp: number(Number(step.experiencePerMinute), 0) }) : ''}
+                                        </p>
+                                        <span className='progression-caption'>{step.confidenceReason} {step.completionSignal}</span>
+                                        {step.prerequisites.length > 0 && (
+                                            <span className='leveling-tab__caption'>{fillTemplate(text.prerequisites, { items: step.prerequisites.map(p => fillTemplate(text.prerequisite, { name: p.name, evidence: label(labels.questEvidences, p.evidence, shared.unknown).toLowerCase() })).join('; ') })}</span>
+                                        )}
+                                        {step.alternatives.length > 0 && (
+                                            <span className='leveling-tab__caption'>{fillTemplate(text.alternatives, { items: step.alternatives.map(a => fillTemplate(text.alternative, { name: a.name, zone: a.zone })).join('; ') })}</span>
+                                        )}
+                                    </div>
+                                </details>
                                 <div className='leveling-tab__row leveling-tab__row--wrap'>
                                     <Button size='small' variant='ghost' disabled={busy} onClick={() => markComplete(step.quest)}>{text.markComplete}</Button>
                                     <Button size='small' variant='ghost' disabled={busy} onClick={() => deferStep(step.key)}>{text.defer}</Button>
@@ -175,10 +192,15 @@ const LevelingRoutePanel = withViewModel<CommandRunViewModel, { characterId: Gui
                             })}
                         </span>
                     </Panel>
-                    <FoldedPanel title={text.preferencesTitle}>
-                        <PreferencesForm key={`${data.preferences.style}-${data.preferences.horizon}-${data.preferences.avoidPvp}-${data.preferences.solo}`} characterId={characterId} route={data} onChanged={refresh} />
-                    </FoldedPanel>
-                    <Notes title={text.notModeled} items={data.notModeled} />
+                    <FoldedSection title={text.preferencesTitle} titleId='leveling-preferences' level='h2'
+                        choice={preferencesChoice} onChoose={setPreferencesChoice} sign={preferencesSign}>
+                        <PreferencesForm key={`${data.preferences.style}-${data.preferences.horizon}-${data.preferences.avoidPvp}-${data.preferences.solo}`}
+                            characterId={characterId} route={data} onChanged={refresh} onSignChange={setPreferencesSign} />
+                    </FoldedSection>
+                    {data.notModeled.length > 0 && <FoldedSection title={text.notModeled} titleId='leveling-not-modeled' level='h2'
+                        choice={notModeledChoice} onChoose={setNotModeledChoice}>
+                        <ul className='progression-list'>{data.notModeled.map(item => <li key={item}>{item}</li>)}</ul>
+                    </FoldedSection>}
                 </div>
             )}
         </QueryState>
