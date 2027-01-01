@@ -26,31 +26,29 @@ export const ActivityPace = ({ eta }: { eta: LevelingEta }) => {
         [XpGainCause.restedBonus]: text.restedBonus,
     };
 
+    if (!pace) return <p className='progression-text progression-text--small progression-muted'><strong>{text.title}:</strong> {text.empty}</p>;
+
     return (
         <div className='progression-stack progression-stack--tight'>
             <h3 className='progression-subheading'>{text.title}</h3>
-            {pace ? (
-                <>
-                    <span className='progression-caption'>{fill(text.latest, { time: instant(pace.latestGainAt) })}</span>
-                    <ul className='progression-list'>
-                        {pace.activities.map(({ cause, range }) => {
-                            const rate = range.minimumPerHour != null && range.maximumPerHour != null
-                                ? fill(text.rate, { range: formatRange(number.format(range.minimumPerHour), number.format(range.maximumPerHour), locale) })
-                                : text.insufficient;
-                            return <li key={cause} className='progression-text progression-text--small'>
-                                {fill(text.activityRow, { cause: causes[cause], rate, count: range.sampleCount })}
-                            </li>;
-                        })}
-                    </ul>
-                    <span className='progression-caption'>{text.method}</span>
-                    {next && <p className='progression-text progression-text--small'>
-                        {fill(text.next, {
-                            time: instant(next.barObservedAt), count: next.sampleCount,
-                            range: formatRange(duration(next.minimumSeconds), duration(next.maximumSeconds), locale),
-                        })}
-                    </p>}
-                </>
-            ) : <p className='progression-text progression-text--small progression-muted'>{text.empty}</p>}
+            <span className='progression-caption'>{fill(text.latest, { time: instant(pace.latestGainAt) })}</span>
+            <ul className='progression-list'>
+                {pace.activities.map(({ cause, range }) => {
+                    const rate = range.minimumPerHour != null && range.maximumPerHour != null
+                        ? fill(text.rate, { range: formatRange(number.format(range.minimumPerHour), number.format(range.maximumPerHour), locale) })
+                        : text.insufficient;
+                    return <li key={cause} className='progression-text progression-text--small'>
+                        {fill(text.activityRow, { cause: causes[cause], rate, count: range.sampleCount })}
+                    </li>;
+                })}
+            </ul>
+            <span className='progression-caption'>{text.method}</span>
+            {next && <p className='progression-text progression-text--small'>
+                {fill(text.next, {
+                    time: instant(next.barObservedAt), count: next.sampleCount,
+                    range: formatRange(duration(next.minimumSeconds), duration(next.maximumSeconds), locale),
+                })}
+            </p>}
         </div>
     );
 };

@@ -8,6 +8,7 @@ import { Message, Tag } from '@cratis/components/Display';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { formatCopper } from '../../../Design/format';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { BuyRulesEditor } from '../BuyRules/BuyRulesEditor';
@@ -66,24 +67,27 @@ export const DealWatchPanel = ({ workspaceId, marketKey }: { workspaceId: Guid; 
     const [settings] = BuyRulesForWorkspace.use({ workspaceId });
     const [result] = DealWatchInMarket.use({ workspaceId, marketKey });
     const [checked, setChecked] = useState<string[]>([]);
+    const [choice, setChoice] = useState<boolean>();
     const rules = settings.data?.[0]?.rules ?? [];
     const view = result.isReady && result.hasData ? result.data : undefined;
     const mark = (key: string, value: boolean) => setChecked(previous => value ? [...previous, key].slice(-100) : previous.filter(id => id !== key));
 
     return <div className='deals-section'>
-        <h2 className='deals-heading deals-heading--2'>{text.title}</h2>
-        <div role='alert'><Message severity='info' text={text.help} live={false} /></div>
-        <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !view?.signals.length}
-            emptyMessage={rules.length === 0 ? text.noRules : text.noSignals}>
-            {!!view?.signals.length && <>
-                <p className='deals-text deals-muted'>{format.fill(text.expiry, { hours: view.maxScanAgeHours })}</p>
-                <ul className='deals-list'>
-                    {view.signals.map(signal => <Signal key={signal.key} signal={signal} checked={checked.includes(signal.key)}
-                        onCheck={value => mark(signal.key, value)} />)}
-                </ul>
-                {view.hiddenSignals > 0 && <p className='deals-text'>{format.fill(text.more, { count: view.hiddenSignals })}</p>}
-            </>}
-        </QueryState>
+        <FoldedSection title={`${text.title} (${format.number((view?.signals.length ?? 0) + (view?.hiddenSignals ?? 0))})`}
+            titleId='deal-alerts' level='h2' choice={choice} onChoose={setChoice}>
+            <div role='alert'><Message severity='info' text={text.help} live={false} /></div>
+            <QueryState {...result} hasData={result.hasData} isEmpty={result.hasData && !view?.signals.length}
+                emptyMessage={rules.length === 0 ? text.noRules : text.noSignals}>
+                {!!view?.signals.length && <>
+                    <p className='deals-text deals-muted'>{format.fill(text.expiry, { hours: view.maxScanAgeHours })}</p>
+                    <ul className='deals-list'>
+                        {view.signals.map(signal => <Signal key={signal.key} signal={signal} checked={checked.includes(signal.key)}
+                            onCheck={value => mark(signal.key, value)} />)}
+                    </ul>
+                    {view.hiddenSignals > 0 && <p className='deals-text'>{format.fill(text.more, { count: view.hiddenSignals })}</p>}
+                </>}
+            </QueryState>
+        </FoldedSection>
         <QueryState {...settings} hasData={settings.hasData}>
             {settings.isSuccess && <BuyRulesEditor workspaceId={workspaceId} rules={rules} />}
         </QueryState>

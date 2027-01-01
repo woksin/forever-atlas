@@ -1,14 +1,18 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState } from 'react';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
-import { Button, Surface } from '@cratis/components/Common';
+import { Button } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { LootHistoryLink } from '../../../../Accounts/Import/LootAddons/Reading/LootAddonPanel';
 import { LootAddonHistoryForCharacter } from '../../../../Accounts/Import/LootAddons/Reading/Reading';
 import { AtlasLink } from '../../../../Design/AtlasLink';
+import { FoldedSection } from '../../../../Design/FoldedSection';
+import { useScrollToAnchor } from '../../../../Design/useScrollToAnchor';
+import type { SectionSign } from '../../../../Design/fold';
 import { QueryState } from '../../../../Design/QueryState';
 import { formatCopper, formatRelative } from '../../../../Design/format';
 import { keepOrPassPath } from '../../../../Groups/KeepOrPass/keepOrPass';
@@ -30,8 +34,12 @@ interface GearTargetBoardProps {
 }
 
 const GearTargetBoardView = ({ viewModel, props: { workspaceId, characterId } }: IViewContext<GearTargetBoardViewModel, GearTargetBoardProps>) => {
+    useScrollToAnchor();
+    const [choice, setChoice] = useState<boolean>();
+    const [formSign, setFormSign] = useState<SectionSign>();
+    const [entrySigns, setEntrySigns] = useState<Record<string, SectionSign>>({});
     const text = useTranslation(gearTargetText);
-    const { fill } = useMessageFormat();
+    const { fill, number } = useMessageFormat();
     const names = useItemNames(workspaceId);
     const [result] = GearTargetsForCharacter.use({ workspaceId, characterId });
     const [loot] = LootAddonHistoryForCharacter.use({ workspaceId, characterId });
@@ -42,13 +50,16 @@ const GearTargetBoardView = ({ viewModel, props: { workspaceId, characterId } }:
 
     const { clearing } = viewModel;
 
-    return <Surface as='section' className='gear-card'>
+    const signs = [formSign, ...targets.map(target => entrySigns[`${target.slot}:${target.itemId}`])];
+    const sign = clearing.errors.length || signs.includes('problem') ? 'problem' : signs.includes('unsaved') ? 'unsaved' : undefined;
+
+    return <FoldedSection title={`${text.title} (${number(targets.length)})`} titleId='gear-goals' level='h2'
+        choice={choice} onChoose={setChoice} sign={sign}>
         <div className='gear-stack gear-stack--loose'>
-            <h2 className='gear-heading gear-heading--section'>{text.title}</h2>
             <p className='gear-text'>{text.personalList}</p>
             <p className='gear-text gear-muted'>{text.help}</p>
             <GearTargetForm workspaceId={workspaceId} characterId={characterId} names={names}
-                startsOpen={result.isReady && result.isSuccess && targets.length === 0} />
+                startsOpen={result.isReady && result.isSuccess && targets.length === 0} onSignChange={setFormSign} />
             {!!clearing.errors.length && <Message severity='error' text={text.clearFailed} />}
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={targets.length === 0} emptyMessage={text.empty}>
@@ -62,7 +73,9 @@ const GearTargetBoardView = ({ viewModel, props: { workspaceId, characterId } }:
                 <ul className='gear-plain-list'>
                     {targets.map(target => {
                         const slotTargets = targets.filter(row => row.slot === target.slot);
-                        return <GearTargetEntry key={`${target.slot}:${target.itemId}`} target={target} names={names}
+                        const key = `${target.slot}:${target.itemId}`;
+                        return <GearTargetEntry key={key} target={target} names={names}
+                            onSignChange={next => setEntrySigns(previous => previous[key] === next ? previous : { ...previous, [key]: next })}
                             slotTotal={slotTargets.length} rankedCount={slotTargets.filter(row => row.rank != null).length}
                             received={awards.has(target.itemId)}
                             onClear={() => { void viewModel.clear(command, workspaceId, characterId, target, text.clearFailed); }} busy={clearing.busy} />;
@@ -70,13 +83,13 @@ const GearTargetBoardView = ({ viewModel, props: { workspaceId, characterId } }:
                 </ul>
             </QueryState>
         </div>
-    </Surface>;
+    </FoldedSection>;
 };
 
 export const GearTargetBoard = withViewModel(GearTargetBoardViewModel, GearTargetBoardView);
 
-const GearTargetEntry = ({ target, names, onClear, busy, received, slotTotal, rankedCount }: {
-    target: GearTargetRow; names: ItemNames; onClear: () => void; busy: boolean; received: boolean; slotTotal: number; rankedCount: number;
+const GearTargetEntry = ({ target, names, onClear, busy, received, slotTotal, rankedCount, onSignChange }: {
+    target: GearTargetRow; names: ItemNames; onClear: () => void; busy: boolean; received: boolean; slotTotal: number; rankedCount: number; onSignChange: (sign: SectionSign) => void;
 }) => {
     const text = useTranslation(gearTargetText);
     const { fill, locale } = useMessageFormat();
@@ -107,7 +120,7 @@ const GearTargetEntry = ({ target, names, onClear, busy, received, slotTotal, ra
         </p>)}
         <GearTargetPrice ask={target.ask} />
         <GearTargetRankControl target={target} rankedCount={rankedCount} label={fill(text.rankChoice, { item, slot })} disabled={busy} />
-        <GearTargetDetailsEditor target={target} disabled={busy} />
+        <GearTargetDetailsEditor target={target} disabled={busy} onSignChange={onSignChange} />
     </li>;
 };
 

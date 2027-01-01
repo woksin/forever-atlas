@@ -1,5 +1,6 @@
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { Panel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -16,8 +17,7 @@ export const DisenchantYieldPanel = ({ workspaceId }: { workspaceId: Guid }) => 
         <Panel title={text.title}>
             <QueryState {...query} hasData={query.hasData} isEmpty={query.data.length === 0} emptyMessage={text.empty}>
                 <p className='workshop-text workshop-text--secondary'>{text.evidence}</p>
-                <div className='workshop-table-scroll' role='region' tabIndex={0} aria-label={text.title}>
-                    <table className='workshop-table' aria-label={text.title}>
+                <NativeCardTable layout='brief' regionClassName='workshop-table-region' aria-label={text.title}>
                         <thead><tr>
                             {[text.character, text.source, text.count, text.materials, text.last].map(label => <th key={label} scope='col'>{label}</th>)}
                         </tr></thead>
@@ -32,8 +32,7 @@ export const DisenchantYieldPanel = ({ workspaceId }: { workspaceId: Guid }) => 
                                 </tr>
                             ))}
                         </tbody>
-                    </table>
-                </div>
+                </NativeCardTable>
             </QueryState>
         </Panel>
     );

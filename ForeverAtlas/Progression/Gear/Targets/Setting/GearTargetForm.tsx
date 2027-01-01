@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { FormEvent, useId, useMemo, useState } from 'react';
+import { FormEvent, useEffect, useId, useMemo, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel, type IViewContext } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
@@ -16,11 +16,12 @@ import { SetGearTarget } from './Setting';
 import '../../../../Design/LabeledField.css';
 import { FormAction, FormRow } from '../../../../Design/FormRow';
 import '../../Gear.css';
+import type { SectionSign } from '../../../../Design/fold';
 import { FoldedSection } from '../../../../Design/FoldedSection';
 
-type GearTargetFormProps = { workspaceId: Guid; characterId: Guid; names: ItemNames; startsOpen: boolean };
+type GearTargetFormProps = { workspaceId: Guid; characterId: Guid; names: ItemNames; startsOpen: boolean; onSignChange?: (sign: SectionSign) => void };
 
-const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, names, startsOpen } }: IViewContext<GearTargetFormViewModel, GearTargetFormProps>) => {
+const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, names, startsOpen, onSignChange } }: IViewContext<GearTargetFormViewModel, GearTargetFormProps>) => {
     const text = useTranslation(gearTargetText);
     const { fill } = useMessageFormat();
     const slotId = useId();
@@ -47,6 +48,7 @@ const GearTargetFormView = ({ viewModel, props: { workspaceId, characterId, name
     };
 
     const sign = saving.errors.length ? 'problem' : input ? 'unsaved' : undefined;
+    useEffect(() => onSignChange?.(sign), [onSignChange, sign]);
 
     return <FoldedSection title={text.formTitle} level='h3' hasData={startsOpen} choice={choice} onChoose={setChoice} sign={sign}
         className='gear-fold' summaryClassName='gear-fold__summary' titleClassName='gear-heading gear-fold__title' bodyClassName='gear-stack'>

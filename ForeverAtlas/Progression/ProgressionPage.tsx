@@ -95,24 +95,20 @@ export const ProgressionPage = () => {
             {selected && tab.key === 'pvp' && <PvpProgressPanel workspaceId={selected.id} characterId={params.get('character') ?? undefined} />}
             {selected && tab.key === 'upgrades' && <UpgradeAdvisorTab workspaceId={selected.id} characterId={character?.id} />}
             {selected && tab.key === 'leveling' && (
-                <>
-                    {character && (
-                        <>
-                            <LevelingTab key={character.id.toString()} characterId={character.id} />
-                            <LevelingEtaPanel key={`eta-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} showHistory />
-                        </>
-                    )}
+                <div className='leveling-page-sections'>
+                    {character && <>
+                        <LevelingTab key={character.id.toString()} characterId={character.id} />
+                        <LevelingEtaPanel key={`eta-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} showHistory />
+                    </>}
                     <RestedXpPanel key={`rested-xp-${selected.id}`} workspaceId={selected.id} />
                     <LevelingQueuePanel key={selected.id.toString()} workspaceId={selected.id} roster={characters}
                         renderTargetEditor={props => <LevelingTargetEditor workspaceId={selected.id} {...props} />} />
                     {!selected.isDemo && <QuestRewardPanel key={`rewards-${selected.id}`} workspaceId={selected.id} />}
-                    {character && (
-                        <>
-                            <LevelingInvestmentPanel key={`investment-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />
-                            <PlayedTimePanel workspaceId={selected.id} characterId={character.id} />
-                        </>
-                    )}
-                </>
+                    {character && <>
+                        <LevelingInvestmentPanel key={`investment-${character.id.toString()}`} workspaceId={selected.id} characterId={character.id} />
+                        <PlayedTimePanel workspaceId={selected.id} characterId={character.id} />
+                    </>}
+                </div>
             )}
             {selected && tab.key === 'quests' && <div className='quests-stack'>
                 <QuestTriagePanel workspaceId={selected.id} character={character} />

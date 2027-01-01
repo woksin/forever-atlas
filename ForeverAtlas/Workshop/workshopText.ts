@@ -36,6 +36,8 @@ export const workshopText = defineTranslations('en', {
         groupHours: ' · {hours} h (fixture)',
     },
     recipes: {
+        details: 'Details',
+        showAll: 'Show all {count} recipes',
         ariaLabel: 'Craft or buy comparison',
         headings: ['Recipe', 'Profession', 'Craft cost', 'Buy price', 'Buy source', 'Craft or buy', 'Margin at vendor floor', 'Margin at auction reference', 'Crafts from owned stock', 'Who can craft'],
         makes: ' (makes {quantity})',
@@ -88,6 +90,8 @@ export const workshopText = defineTranslations('en', {
     },
     view: {
         estimates: 'All costs and margins are estimates',
+        noMarketSummary: 'Auction prices unknown',
+        pricingSummary: 'Prices use assumptions',
         noMarket: 'No market source is registered, so auction prices are unknown. Costs can still use fixture-catalog vendor purchase prices and the synthetic opportunity cost of owned stock. Output vendor floors are shown separately.',
         craftOrBuy: 'Craft or buy',
         market: 'Market: {market}',
@@ -181,6 +185,8 @@ export const workshopText = defineTranslations('en', {
     saved: {
         title: 'Saved plans',
         showArchived: 'Show archived',
+        showAll: 'Show all {count} plans',
+        showFewer: 'Show the first {count}',
         empty: 'No saved plans to show.',
         recipeFallback: 'Recipe #{id}',
         progress: '{percent}% manually checked',
@@ -319,6 +325,8 @@ export const workshopText = defineTranslations('en', {
             groupHours: ' · {hours} t (testdata)',
         },
         recipes: {
+            details: 'Detaljer',
+            showAll: 'Vis alle {count} oppskrifter',
             ariaLabel: 'Sammenligning av lage selv eller kjøpe',
             headings: ['Oppskrift', 'Yrke', 'Kostnad å lage', 'Kjøpspris', 'Kjøpskilde', 'Lage eller kjøpe', 'Margin mot forhandlergulv', 'Margin mot auksjonsreferanse', 'Kan lages fra eid beholdning', 'Hvem kan lage'],
             makes: ' (lager {quantity})',
@@ -371,6 +379,8 @@ export const workshopText = defineTranslations('en', {
         },
         view: {
             estimates: 'Alle kostnader og marginer er anslag',
+            noMarketSummary: 'Auksjonsprisene er ukjente',
+            pricingSummary: 'Prisene bygger på antakelser',
             noMarket: 'Ingen markedskilde er registrert, så auksjonsprisene er ukjente. Kostnadene kan likevel bruke forhandlerens kjøpspriser fra testdatakatalogen og den syntetiske alternativkostnaden for eid beholdning. Forhandlergulv for produkter vises separat.',
             craftOrBuy: 'Lage eller kjøpe',
             market: 'Marked: {market}',
@@ -464,6 +474,8 @@ export const workshopText = defineTranslations('en', {
         saved: {
             title: 'Lagrede planer',
             showArchived: 'Vis arkiverte',
+            showAll: 'Vis alle {count} planer',
+            showFewer: 'Vis de første {count}',
             empty: 'Ingen lagrede planer å vise.',
             recipeFallback: 'Oppskrift #{id}',
             progress: '{percent} % avkrysset manuelt',

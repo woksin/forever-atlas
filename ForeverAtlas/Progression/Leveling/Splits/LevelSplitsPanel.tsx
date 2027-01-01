@@ -112,7 +112,7 @@ export const LevelSplitsPanel = ({ workspaceId, isDemo }: Props) => {
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}
                 isEmpty={levels.length === 0} emptyMessage={text.noTimeline}>
                 <p className='progression-caption'>{text.legend}</p>
-                <NativeCardTable aria-label={text.title} layout='scroll'>
+                <NativeCardTable aria-label={text.title} layout='brief'>
                     <thead>
                         <tr>
                             <th scope='col'>{text.level}</th>

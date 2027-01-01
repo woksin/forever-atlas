@@ -6,6 +6,8 @@ import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
 import { NumberInput } from '@cratis/components/Common';
 import { QueryState } from '../../../Design/QueryState';
+import { chartText } from '../../../Design/chartText';
+import { recentStepSamples } from '../../../Design/stepLinePath';
 import { StepLineChart } from '../../../Design/StepLineChart';
 import { progressChartText } from '../../Charts/progressChartText';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -56,17 +58,21 @@ export const LevelingEtaPanel = ({ workspaceId, characterId, showHistory }: { wo
     const eta = result.data[0];
     const chart = useTranslation(progressChartText);
 
+    const { noData } = useTranslation(chartText);
+    const samples = eta?.levelHistory.map(({ at, value }) => ({ at: at.getTime(), value })) ?? [];
+    const hasHistory = recentStepSamples(samples).some(sample => sample.value != null);
+
     return (
         <Panel title={text.title} action={<DemoChip isDemo={eta?.isDemo} />}>
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess} isEmpty={!eta} emptyMessage={text.noCharacter}>
                 {eta && <>
                     <Estimate eta={eta} />
                     <ActivityPace eta={eta} />
-                    {showHistory && <>
+                    {showHistory && (hasHistory ? <>
                         <h3 className='progression-subheading'>{chart.levelTitle}</h3>
                         <StepLineChart label={chart.levelTitle} valueLabel={chart.level}
-                            samples={eta.levelHistory.map(({ at, value }) => ({ at: at.getTime(), value }))} />
-                    </>}
+                            samples={samples} />
+                    </> : <p className='progression-text progression-muted'><strong>{chart.levelTitle}:</strong> {noData}</p>)}
                 </>}
             </QueryState>
         </Panel>
