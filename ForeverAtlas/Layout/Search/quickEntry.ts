@@ -1,7 +1,10 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { parseCopper } from '../../Design/calculatorInput.ts';
 import { searchInput } from './searchInput.ts';
+
+export { parseCopper };
 
 /**
  * Keyword lists as written in the translations: alternatives are comma separated, and each weekday lists its aliases
@@ -24,9 +27,6 @@ export type QuickEntry =
     | { kind: 'goldGoal'; name: string; copper: number; deadline: string }
     | { kind: 'farmSession'; startText: string; endText: string; copper: number; note: string };
 
-const copperPerUnit: Record<string, number> = { g: 10000, s: 100, c: 1, k: 10000000 };
-const maximumDigits = 9;
-
 const list = (text: string, separator = ',') => text.split(separator).map(word => word.trim().toLowerCase()).filter(Boolean);
 
 /** Gold written as a form field value: whole copper as `12` or `12.5` gold, the shape the forms already parse. */
@@ -34,23 +34,6 @@ export const copperToGoldText = (copper: number): string => {
     const gold = Math.floor(copper / 10000);
     const rest = copper % 10000;
     return rest === 0 ? String(gold) : `${gold}.${String(rest).padStart(4, '0').replace(/0+$/, '')}`;
-};
-
-/** `1g20s`, `1.5k` and `250g` as whole copper; undefined for anything else, a fraction of a copper or zero. */
-export const parseCopper = (text: string): number | undefined => {
-    const token = text.trim().toLowerCase();
-    if (!/^(?:\d+(?:[.,]\d+)?[gskc])+$/.test(token)) return undefined;
-    const seen = new Set<string>();
-    let total = 0;
-    for (const [, whole, fraction = '', unit] of token.matchAll(/(\d+)(?:[.,](\d+))?([gskc])/g)) {
-        if (seen.has(unit) || whole.length > maximumDigits || fraction.length > maximumDigits) return undefined;
-        seen.add(unit);
-        const scale = 10 ** fraction.length;
-        const fractional = Number(fraction) * copperPerUnit[unit];
-        if (fractional % scale !== 0) return undefined;
-        total += Number(whole) * copperPerUnit[unit] + fractional / scale;
-    }
-    return total > 0 && Number.isSafeInteger(total) ? total : undefined;
 };
 
 const pad = (part: number) => String(part).padStart(2, '0');

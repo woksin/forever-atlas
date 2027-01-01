@@ -21,6 +21,7 @@ export const searchWords: Readonly<Record<string, readonly string[]>> = {
     '/agenda/events': ['run roster', 'sign up', 'signup', 'påmelding'],
     '/agenda/be-ready': ['when to log in', 'countdown', 'raid start', 'når logge inn', 'nedtelling'],
     '/agenda/one-more-run': ['run time', 'time left', 'stop time', 'rekker jeg', 'tid igjen', 'stopptid'],
+    '/workshop/craft-for-a-player': ['crafting fee', 'customer materials', 'pris for å lage', 'kundens materialer'],
     '/farming/farm-or-buy': ['drop chance', 'farming calculator', 'break-even', 'droppsjanse', 'farmekalkulator', 'lønner det seg'],
     '/inventory:restock': ['refill', 'buy again', 'fyll på'],
     '/inventory:routing': ['send to alt', 'send til alt'],
