@@ -30,11 +30,11 @@
 }
 
 @media (width < 600px) {
-    .farming-table {
+    .farming-table-scroll > .farming-table {
         min-inline-size: 560px;
     }
 
-    .farming-table :is(th, td):first-child {
+    .farming-table-scroll > .farming-table > :is(thead, tbody) > tr > :is(th, td):first-child {
         position: sticky;
         left: 0;
         z-index: 1;

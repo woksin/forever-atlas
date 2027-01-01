@@ -140,3 +140,15 @@
         grid-template-columns: max-content minmax(0, 1fr);
     }
 }
+
+.farm-routes__mobile { display: none; }
+
+@media (width < 600px) {
+    .farm-routes__table[data-layout='brief'] tbody .farm-routes__desktop { display: none; }
+    .farm-routes__mobile { display: revert; }
+    .native-card-table.farm-routes__table[data-layout='brief'] tbody td[data-label].farm-routes__details::before { content: none; }
+    .farm-routes__details { flex-basis: 100%; }
+    .farm-routes__details summary { cursor: pointer; }
+    .farm-routes__details dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 8px; }
+    .farm-routes__details dd { margin: 0; }
+}

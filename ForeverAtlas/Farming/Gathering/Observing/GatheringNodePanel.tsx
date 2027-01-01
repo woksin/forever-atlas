@@ -1,3 +1,5 @@
+import { useState } from 'react';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import { QueryState } from '../../../Design/QueryState';
@@ -11,8 +13,9 @@ export const GatheringNodePanel = ({ workspaceId }: { workspaceId: Guid }) => {
     const text = useTranslation(gatheringNodeText);
     const format = useMessageFormat();
     const item = ({ itemId, quantity }: { itemId: number; quantity: number }) => format.fill(text.item, { id: itemId, count: quantity });
-    return <section>
-        <h6 className='gathering-node__title'>{text.title}</h6>
+    const [choice, setChoice] = useState<boolean>();
+    const problem = !query.isAuthorized || (query.isReady && !query.isPerforming && !query.isSuccess);
+    return <FoldedSection title={text.title} level='h2' choice={choice} onChoose={setChoice} sign={problem ? 'problem' : undefined}>
         <p className='gathering-node__text'>{text.caveat}</p>
         <QueryState {...query} hasData={query.hasData} isEmpty={!query.data.length} emptyMessage={text.empty}>
             {query.data.map(zone => <details key={zone.zone} className='gathering-node__zone'>
@@ -30,5 +33,5 @@ export const GatheringNodePanel = ({ workspaceId }: { workspaceId: Guid }) => {
                 </div>
             </details>)}
         </QueryState>
-    </section>;
+    </FoldedSection>;
 };

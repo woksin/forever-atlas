@@ -21,6 +21,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { inventoryText } from '../../inventoryText';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import '../../inventory.css';
+import './MailPlanView.css';
 
 type Source = MailPlan['sources'][number];
 type Line = Source['lines'][number];
@@ -96,7 +97,7 @@ const Lines = ({ lines, names, label, capacity, sourceId }: { lines: Line[]; nam
     const reveal = useRevealLinkedRow();
     const { text, format, quantity, keepLabel, where } = useMailPlanText();
     return (
-        <NativeCardTable aria-label={label}>
+        <NativeCardTable observeRows layout='brief' className='mail-plan-table' aria-label={label}>
             <thead>
                 <tr>
                     <th scope='col'>{text.headings.item}</th>
@@ -113,25 +114,35 @@ const Lines = ({ lines, names, label, capacity, sourceId }: { lines: Line[]; nam
                     const linked = status === ready && params.get('source') === sourceId &&
                         params.get('itemId') === String(line.itemId) && params.get('rule') === String(line.ruleId) &&
                         params.get('destination') === String(line.destinationId);
+                    const observedIn = reserveLine ? <ReserveLocation line={line} /> : where(line);
+                    const keep = !reserveLine && line.keptOnSource > 0 ? keepLabel(line) : reserveLine ? line.keepNote : undefined;
+                    const planNeed = line.neededByPlan != null
+                        ? format.fill(line.usesFullPlanNeed ? text.fullPlanNeed : text.neededByPlan, { plan: line.planName, quantity: quantity(line.neededByPlan) }) : undefined;
+                    const rule = line.ruleName ? format.fill(text.rule, { name: line.ruleName }) : undefined;
                     return <tr key={`${line.itemId}:${status}`} className={linked ? 'inventory-table__row--linked' : undefined} tabIndex={linked ? -1 : undefined} ref={linked ? reveal : undefined}>
                         <th scope='row'><ItemLabel itemId={line.itemId} names={names} /></th>
                         <td className='inventory-table__end'>
                             {quantity(line.quantity)}
-                            {!reserveLine && line.keptOnSource > 0 && <span className='inventory-caption inventory-caption--block'>{keepLabel(line)}</span>}
-                            {line.neededByPlan != null && (
-                                <span className='inventory-caption inventory-caption--block'>
-                                    {format.fill(line.usesFullPlanNeed ? text.fullPlanNeed : text.neededByPlan, { plan: line.planName, quantity: quantity(line.neededByPlan) })}
-                                </span>
-                            )}
+                            {!reserveLine && keep && <span className='mail-plan-table__desktop inventory-caption inventory-caption--block'>{keep}</span>}
+                            {planNeed && <span className='mail-plan-table__desktop inventory-caption inventory-caption--block'>{planNeed}</span>}
                         </td>
-                        <td>{reserveLine ? <ReserveLocation line={line} /> : where(line)}</td>
+                        <td className='mail-plan-table__details'>
+                            <span className='mail-plan-table__desktop'>{observedIn}</span>
+                            <details className='mail-plan-table__mobile'>
+                                <summary>{text.details}</summary>
+                                <p className='inventory-body'>{text.headings.observedIn}: {observedIn}</p>
+                                {rule && <p className='inventory-body'>{rule}</p>}
+                                {keep && <p className='inventory-body'>{keep}</p>}
+                                {planNeed && <p className='inventory-body'>{planNeed}</p>}
+                            </details>
+                        </td>
                         <td>
                             {line.destinationName}
-                            {line.ruleName && <span className='inventory-caption inventory-caption--block'>{format.fill(text.rule, { name: line.ruleName })}</span>}
+                            {rule && <span className='mail-plan-table__desktop inventory-caption inventory-caption--block'>{rule}</span>}
                         </td>
-                        <td>
+                        <td className='mail-plan-table__state'>
                             <MailLineChip line={line} capacity={capacity} />
-                            {reserveLine && line.keepNote && <span className='inventory-caption inventory-caption--block'>{line.keepNote}</span>}
+                            {reserveLine && keep && <span className='mail-plan-table__desktop inventory-caption inventory-caption--block'>{keep}</span>}
                             {line.reason && status !== bindingUnknown && status !== bound && <span className='inventory-caption inventory-caption--block inventory-caption--plain'>{line.reason}</span>}
                             {!reserveLine && line.scopeBlockers && line.scopeBlockers !== line.reason && <span className='inventory-caption inventory-caption--block'>{line.scopeBlockers}</span>}
                         </td>
@@ -192,12 +203,11 @@ export const MailPlanView = ({ plan, names }: { plan: MailPlan; names: ItemNames
                     {text.explanation}
                 </p>
             </div>
-            <AboutNumbers>{text.explanationDetails}</AboutNumbers>
-            {anyBindingUnknown && (
-                <div role='alert'>
-                    <Message severity='info' live={false} text={text.bindingUnknown} />
-                </div>
-            )}
+            <AboutNumbers summary={text.about}>
+                {text.explanationDetails}
+                {anyBindingUnknown && <><br /><br />{text.bindingUnknown}</>}
+                {destinations.length > 0 && <><br /><br />{text.capacity.note}</>}
+            </AboutNumbers>
             {destinations.length > 0 && <MailCapacitySummary destinations={destinations} />}
             {plan.sources.length === 0
                 ? <p className='inventory-secondary'>{text.noRules}</p>

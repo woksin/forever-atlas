@@ -38,7 +38,7 @@ export const SettleUpPlanView = ({ plan }: { plan: SettleUpPlan }) => {
         </section>}
         <section className='agenda-stack agenda-stack--tight'>
             <h2 id={breakdownId} className='agenda-heading'>{text.breakdown}</h2>
-            <NativeCardTable layout='cards' aria-labelledby={breakdownId} className='settle-up__table'>
+            <NativeCardTable layout='brief' aria-labelledby={breakdownId} className='settle-up__table'>
                 <thead>
                     <tr>
                         <th scope='col'>{text.player}</th>

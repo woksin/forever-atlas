@@ -2,7 +2,7 @@
 
 These tools help a group agree on how loot works before it drops, and remember what was decided. **Atlas does not award anything.** It shows what people agreed and what members chose to share. People decide.
 
-Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass**, **Rehearse loot rules**, **Tonight's dungeon**, **Who does what**, **Fair bench** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
+Choose **Groups** in the left navigation. It opens **Next raid**, a short overview of the raid night, supplies, loot profiles and splits, each with a link to its page. The links at the top of the page lead to **Raid prep**, **Loot rules**, **Loot council**, **Group splits**, **Supply drive**, **Pick a night**, **Group members**, **Fair draw**, **Keep or pass**, **Rehearse loot rules**, **Tonight's dungeon**, **Who does what**, **Fair bench**, **Settle up** and **Bingo**. The loot pages need a real workspace. The demo workspace only has a read-only sample split.
 
 ![Next raid: one line each for raid night, supplies, loot profiles and splits, with invented data](../screenshots/next-raid.png)
 
@@ -283,6 +283,21 @@ Those who have sat out least sit out first. A tank or healer the raid needs play
 There is room for 80 players and 40 places. Atlas only knows what you type, and it saves and sends nothing.
 
 ![Fair bench: two of eight invented players sit out, with a message and a list for next time](../screenshots/fair-bench.png)
+
+## Settle up (`/groups/settle-up`)
+
+Use this page when several players have paid for things the group shares, such as flasks, food or repairs. It works in the demo workspace too.
+
+1. Type the players, with commas or new lines between the names. Include those who paid nothing.
+2. Write one payment per line: who paid, a colon, the amount, and what it was for, like `Mira: 12g 50s flasks`. Everyone shares it.
+3. If only some of you share a cost, name them in parentheses at the end: `Oda: 3g oil (Oda, Bram)`. The one who paid only takes a share if you name them there.
+4. Read who sends what, and copy the message for the group. The table shows what each player paid, their share and the difference.
+
+Atlas finds a short list of payments, but not always the shortest possible. Every copper is counted. When an amount cannot be split evenly, the page says who pays the extra copper.
+
+There is room for 40 players and 100 payments. Atlas does not check that anyone has paid, and postage is not included. It saves and sends nothing, and the text is gone when you leave the page.
+
+![Settle up: four payments that settle what five invented players spent](../screenshots/settle-up.png)
 
 ## Raid night bingo (`/groups/bingo`)
 

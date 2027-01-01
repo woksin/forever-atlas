@@ -4,7 +4,6 @@
 import { useMemo } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Guid } from '@cratis/fundamentals';
-import { DefineMailRoutingRuleForm } from './Defining/DefineMailRoutingRuleForm';
 import { MailDownload } from './Export/MailDownload';
 import { MailRoutingRules } from './Listing/MailRoutingRules';
 import { MailPlanForWorkspace } from './Planning/Planning';
@@ -32,17 +31,14 @@ export const MailRoutingSection = ({ workspaceId, characters, names }: { workspa
         return merged as ItemNames;
     }, [names, plan]);
     return (
-        <>
-            <Panel title={text.rulesTitle}>
-                <MailRoutingRules workspaceId={workspaceId} characters={characters} names={shownNames} problems={problems} />
-                <DefineMailRoutingRuleForm workspaceId={workspaceId} characters={characters} />
-            </Panel>
+        <div className='inventory-stack inventory-stack--roomy'>
             <Panel title={text.planTitle}>
                 <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={result.hasData} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                     {plan && <MailPlanView plan={plan} names={shownNames} />}
                 </QueryState>
             </Panel>
+            <MailRoutingRules key={workspaceId.toString()} workspaceId={workspaceId} characters={characters} names={shownNames} problems={problems} />
             <MailDownload key={workspaceId.toString()} workspaceId={workspaceId} />
-        </>
+        </div>
     );
 };

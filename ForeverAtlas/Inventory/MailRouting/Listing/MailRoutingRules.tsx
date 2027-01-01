@@ -2,7 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ExportAudience } from '../../../Exporting/ExportNotice';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Button } from '@cratis/components/Common';
@@ -14,6 +14,10 @@ import { EditMailRoutingRuleForm } from '../Updating/EditMailRoutingRuleForm';
 import { MailRoutingMatch } from '../MailRoutingMatch';
 import { SavedPlansInWorkspace } from '../../../Workshop/Production/Listing/Listing';
 import { type ItemNames, itemName } from '../../ItemCatalog/Listing/ItemLabel';
+import { FoldedSection } from '../../../Design/FoldedSection';
+import type { SectionSign } from '../../../Design/fold';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
+import { DefineMailRoutingRuleForm } from '../Defining/DefineMailRoutingRuleForm';
 import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
 import type { CharacterNames } from '../../../Farming/useCharacterNames';
@@ -21,6 +25,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { MailRoutingRulesViewModel } from './MailRoutingRulesViewModel';
 import { inventoryText } from '../../inventoryText';
 import '../../inventory.css';
+import './MailRoutingRules.css';
 
 type Rule = ReturnType<typeof MailRoutingRulesInWorkspace.use>[0]['data'][number];
 
@@ -36,12 +41,19 @@ export interface MailRoutingRulesProps {
 
 /** The workspace's routing rules in the order they are applied: highest priority first, then oldest. */
 export const MailRoutingRules = withViewModel<MailRoutingRulesViewModel, MailRoutingRulesProps>(MailRoutingRulesViewModel, ({ viewModel: list, props: { workspaceId, characters, names, problems } }) => {
-    const { mail: { rules: text } } = useTranslation(inventoryText);
+    const { mail: { rules: text, rulesTitle } } = useTranslation(inventoryText);
+    const [choice, setChoice] = useState<boolean>();
+    const [addSign, setAddSign] = useState<SectionSign>();
+    const [editSign, setEditSign] = useState<SectionSign>();
     const format = useMessageFormat();
     const [rules] = MailRoutingRulesInWorkspace.use({ workspaceId });
     const [plans] = SavedPlansInWorkspace.use({ workspaceId });
     const [remove] = RemoveMailRoutingRule.use();
 
+    const hasRules = rules.isReady && rules.isSuccess;
+    const problemsInRules = problems.size > 0 || !!list.error || !rules.isAuthorized ||
+        (rules.isReady && !rules.isPerforming && !rules.isSuccess);
+    const sign = problemsInRules || addSign === 'problem' || editSign === 'problem' ? 'problem' : addSign ?? editSign;
     const ordered = [...rules.data].sort((a, b) =>
         b.priority - a.priority || new Date(a.definedAt).getTime() - new Date(b.definedAt).getTime() || a.id.toString().localeCompare(b.id.toString()));
 
@@ -62,19 +74,20 @@ export const MailRoutingRules = withViewModel<MailRoutingRulesViewModel, MailRou
     }).join('\n');
 
     return (
-        <QueryState isReady={rules.isReady} isPerforming={rules.isPerforming} hasData={rules.hasData} isAuthorized={rules.isAuthorized} isSuccess={rules.isSuccess}>
-            {ordered.length === 0
-                ? <p className='inventory-secondary'>{text.empty}</p>
-                : (
-                    <div className='inventory-scroll'>
-                        <table className='inventory-table' aria-label={text.aria}>
+        <FoldedSection title={hasRules ? `${rulesTitle} · ${format.number(ordered.length)}` : rulesTitle} level='h2'
+            choice={choice} onChoose={setChoice} hasData={hasRules && ordered.length === 0} sign={sign}>
+            <QueryState isReady={rules.isReady} isPerforming={rules.isPerforming} hasData={rules.hasData} isAuthorized={rules.isAuthorized} isSuccess={rules.isSuccess}>
+                {ordered.length === 0
+                    ? <p className='inventory-secondary'>{text.empty}</p>
+                    : (
+                        <NativeCardTable observeRows aria-label={text.aria} className='mail-routing-rules-table'>
                             <thead>
                                 <tr>
                                     <th scope='col'>{text.headings.priority}</th>
                                     <th scope='col'>{text.headings.matches}</th>
                                     <th scope='col'>{text.headings.mailTo}</th>
                                     <th scope='col' className='inventory-table__end'>{text.headings.keep}</th>
-                                    <td />
+                                    <th scope='col' />
                                 </tr>
                             </thead>
                             <tbody>
@@ -83,50 +96,51 @@ export const MailRoutingRules = withViewModel<MailRoutingRulesViewModel, MailRou
                                     const id = rule.id.toString();
                                     return (
                                         <Fragment key={id}>
-                                        <tr>
-                                            <td>{rule.priority}</td>
-                                            <td>
-                                                {rule.name && <p className='inventory-body inventory-strong'>{rule.name}</p>}
-                                                <p className='inventory-body'>{matches(rule)}</p>
-                                                {problem && <p className='inventory-body inventory-warning'>{problem}</p>}
-                                            </td>
-                                            <td>{characters.nameOf(rule.destinationId)}</td>
-                                            <td className='inventory-table__end'>{rule.keepOnSource.toLocaleString(format.locale ?? 'en-US')}</td>
-                                            <td className='inventory-table__end inventory-table__nowrap'>
-                                                <Button size='small' variant='ghost' disabled={list.busy || list.editingId === id} onClick={() => list.edit(id)}
-                                                    aria-label={format.fill(text.editAria, { label: rule.name || matches(rule) })}>{text.edit}</Button>
-                                                <Button size='small' variant='ghost' disabled={list.busy} onClick={() => removeRule(rule)}
-                                                    aria-label={format.fill(text.removeAria, { label: rule.name || matches(rule) })}>{text.remove}</Button>
-                                            </td>
-                                        </tr>
-                                        {list.editingId === id && (
                                             <tr>
-                                                <td colSpan={5}>
-                                                    <EditMailRoutingRuleForm workspaceId={workspaceId} ruleId={rule.id} characters={characters}
-                                                        onClose={() => list.closeEditor()}
-                                                        rule={{
-                                                            name: rule.name, match: rule.match, itemIds: rule.itemIds, planId: rule.planId?.toString(),
-                                                            destinationId: rule.destinationId.toString(), keepOnSource: rule.keepOnSource, priority: rule.priority,
-                                                        }} />
+                                                <td>{rule.priority}</td>
+                                                <td>
+                                                    {rule.name && <p className='inventory-body inventory-strong'>{rule.name}</p>}
+                                                    <p className='inventory-body'>{matches(rule)}</p>
+                                                    {problem && <p className='inventory-body inventory-warning'>{problem}</p>}
+                                                </td>
+                                                <td>{characters.nameOf(rule.destinationId)}</td>
+                                                <td className='inventory-table__end'>{rule.keepOnSource.toLocaleString(format.locale ?? 'en-US')}</td>
+                                                <td className='inventory-table__end'>
+                                                    <Button size='small' variant='ghost' disabled={list.busy || list.editingId === id} onClick={() => list.edit(id)}
+                                                        aria-label={format.fill(text.editAria, { label: rule.name || matches(rule) })}>{text.edit}</Button>
+                                                    <Button size='small' variant='ghost' disabled={list.busy} onClick={() => removeRule(rule)}
+                                                        aria-label={format.fill(text.removeAria, { label: rule.name || matches(rule) })}>{text.remove}</Button>
                                                 </td>
                                             </tr>
-                                        )}
-                                        </Fragment>
-                                    );
+                                            {list.editingId === id && (
+                                                <tr>
+                                                    <td colSpan={5}>
+                                                        <EditMailRoutingRuleForm workspaceId={workspaceId} ruleId={rule.id} characters={characters}
+                                                            onClose={() => list.closeEditor()} onSign={setEditSign}
+                                                            rule={{
+                                                                name: rule.name, match: rule.match, itemIds: rule.itemIds, planId: rule.planId?.toString(),
+                                                                destinationId: rule.destinationId.toString(), keepOnSource: rule.keepOnSource, priority: rule.priority,
+                                                            }} />
+                                                    </td>
+                                                </tr>
+                                            )}
+                                            </Fragment>
+                                        );
                                 })}
                             </tbody>
-                        </table>
+                        </NativeCardTable>
+                    )}
+                {ordered.length > 0 && <PrintActions audience={ExportAudience.Private} text={summary} />}
+                {ordered.length > 0 && (
+                    <div>
+                        <span className='inventory-caption'>
+                            {text.note}
+                        </span>
                     </div>
                 )}
-            {ordered.length > 0 && <PrintActions audience={ExportAudience.Private} text={summary} />}
-            {ordered.length > 0 && (
-                <div>
-                    <span className='inventory-caption'>
-                        {text.note}
-                    </span>
-                </div>
-            )}
-            {list.error && <Message severity='error' text={list.error} />}
-        </QueryState>
+                {list.error && <Message severity='error' text={list.error} />}
+            </QueryState>
+            <DefineMailRoutingRuleForm workspaceId={workspaceId} characters={characters} onSign={setAddSign} />
+        </FoldedSection>
     );
 });

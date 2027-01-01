@@ -326,6 +326,8 @@ export const inventoryText = defineTranslations('en', {
             label: 'Label (optional)',
         },
         plan: {
+            about: 'About the mail plan',
+            details: 'Details',
             capacity: {
                 title: 'Destination storage',
                 note: 'Estimates cover all listed senders and count new stacks in general-purpose slots only. They do not assume stacks will merge. Bank space helps only if the recipient makes room in their bags first. Mailbox capacity is not observed; verify it in game. The addon export does not check destination capacity.',
@@ -694,6 +696,8 @@ export const inventoryText = defineTranslations('en', {
                 label: 'Etikett (valgfritt)',
             },
             plan: {
+                about: 'Om postplanen',
+                details: 'Detaljer',
                 capacity: {
                     title: 'Lagringsplass hos mottakeren',
                     note: 'Anslaget omfatter alle oppførte avsendere og teller bare nye stabler på vanlige plasser. Det forutsetter ikke at stabler blir slått sammen. Ledig bankplass hjelper bare hvis mottakeren først gjør plass i veskene. Kapasiteten i postkassen er ikke observert; sjekk den i spillet. Eksporten til addonen sjekker ikke kapasiteten hos mottakeren.',

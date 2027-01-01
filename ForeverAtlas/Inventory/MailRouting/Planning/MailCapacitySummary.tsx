@@ -31,7 +31,6 @@ export const MailCapacitySummary = ({ destinations }: { destinations: Destinatio
     return (
         <section className='inventory-grid'>
             <h3 className='inventory-subtitle'>{text.title}</h3>
-            <p className='inventory-body inventory-secondary'>{text.note}</p>
             {destinations.map(destination => {
                 const status = Number(destination.status);
                 const state = text.states[status] ?? text.states[MailCapacityStatus.unknown];

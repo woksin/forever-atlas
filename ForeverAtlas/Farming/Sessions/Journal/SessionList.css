@@ -58,3 +58,11 @@
     margin: 0;
     padding-inline-start: 24px;
 }
+
+.session-list__mobile { display: none; }
+
+@media (width < 600px) {
+    .session-list__table[data-layout='brief'] tbody .session-list__desktop { display: none; }
+    .session-list__mobile { display: block; }
+    .session-list__expanded > td { width: 100%; }
+}
