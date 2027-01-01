@@ -170,11 +170,6 @@
     }
 }
 
-.ledger-scroll {
-    min-inline-size: 0;
-    overflow-x: auto;
-}
-
 .ledger-table {
     inline-size: 100%;
     border-collapse: collapse;
@@ -182,35 +177,24 @@
     line-height: 1.43;
 }
 
-.ledger-table :is(th, td) {
-    padding: 6px 16px;
-    border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
-    text-align: start;
-    font-weight: normal;
-}
-
-.ledger-table th[scope='col'] {
-    font-weight: var(--cratis-type-weight-medium, 500);
-}
-
-:root[data-density='compact'] .ledger-table :is(th, td) {
-    padding-block: 2px;
-}
-
-:root[data-density='relaxed'] .ledger-table :is(th, td) {
-    padding-block: 14px;
-}
-
-@media (width < 600px) {
-    .ledger-table {
-        min-inline-size: 560px;
+@media (width >= 600px) {
+    .ledger-table :is(th, td) {
+        padding: 6px 16px;
+        border-bottom: 1px solid var(--cratis-surface-border, CanvasText);
+        text-align: start;
+        font-weight: normal;
     }
 
-    .ledger-table :is(th, td):first-child {
-        position: sticky;
-        inset-inline-start: 0;
-        z-index: 1;
-        background-color: var(--cratis-surface-card, Canvas);
+    .ledger-table th[scope='col'] {
+        font-weight: var(--cratis-type-weight-medium, 500);
+    }
+
+    :root[data-density='compact'] .ledger-table :is(th, td) {
+        padding-block: 2px;
+    }
+
+    :root[data-density='relaxed'] .ledger-table :is(th, td) {
+        padding-block: 14px;
     }
 }
 
@@ -223,10 +207,12 @@
     min-inline-size: 200px;
 }
 
-.native-card-table-region.ledger-flows-viewport {
-    max-height: min(60dvh, 32rem);
-    overflow: auto;
-    overflow-anchor: none;
+@media (width >= 600px) {
+    .native-card-table-region.ledger-flows-viewport {
+        max-height: min(60dvh, 32rem);
+        overflow: auto;
+        overflow-anchor: none;
+    }
 }
 
 .ledger-history-balance {
@@ -251,6 +237,10 @@
 
     .ledger-figure__note {
         font-size: var(--cratis-font-size-sm);
+    }
+
+    .native-card-table-region.ledger-flows-viewport {
+        overflow: visible;
     }
 
     .ledger-flows-viewport .native-card-table[data-layout='brief'] tbody tr:not([aria-hidden='true']) {

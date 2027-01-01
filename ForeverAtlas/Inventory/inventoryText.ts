@@ -87,6 +87,8 @@ export const inventoryText = defineTranslations('en', {
         headings: ['Item', 'Item ID', 'Character', 'Location', 'Observed quantity', 'Stacks', 'Binding', 'Transferable', 'Listing', 'State', 'Observed'],
     },
     totals: {
+        details: 'Details',
+        detailsFor: 'Details for {item}',
         aria: 'Account totals and reserves',
         headings: ['Item', 'Known', 'Stale', 'Transferable', 'Equipped (not transferable)', 'In mail (not collected)', 'Of which counted: in mailbox (snapshot)', 'In auction listings (not available)', 'Recoverable listings (lower confidence)', 'Reserve', 'Earmarked for', 'Available after reserve', 'Holders'],
         atLeast: 'At least {value}',
@@ -457,6 +459,8 @@ export const inventoryText = defineTranslations('en', {
             headings: ['Gjenstand', 'Gjenstands-ID', 'Karakter', 'Plassering', 'Observert antall', 'Stabler', 'Binding', 'Kan overføres', 'Oppføring', 'Status', 'Observert'],
         },
         totals: {
+            details: 'Detaljer',
+            detailsFor: 'Detaljer for {item}',
             aria: 'Kontototaler og reservasjoner',
             headings: ['Gjenstand', 'Kjent', 'Utdatert', 'Kan overføres', 'Utstyrt (kan ikke overføres)', 'I posten (ikke hentet)', 'Hvorav regnet med: i postkassen (øyeblikksbilde)', 'I auksjonsoppføringer (ikke tilgjengelig)', 'Kan hentes tilbake (lavere sikkerhet)', 'Reservasjon', 'Øremerket til', 'Tilgjengelig etter reservasjon', 'Eiere'],
             atLeast: 'Minst {value}',

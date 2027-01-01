@@ -19,6 +19,7 @@ import { SellDecision } from './SellDecision';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { StockDetails, StockFree, StockWarnings } from '../../../Inventory/Stock/Claims/StockEvidence';
 import { translateNote } from '../../../Localization/translateNote';
+import { sellStockSign } from './sellStockSign';
 import { sellReasonText } from './sellReasonText';
 import '../Selling.css';
 
@@ -110,7 +111,13 @@ const PriceDetails = ({ row }: { row: SellAdvice }) => {
     </>;
 };
 
-const RowEvidence = ({ row, showValue }: { row: SellAdvice; showValue: boolean }) => {
+const StockSign = ({ stock }: Pick<SellAdvice, 'stock'>) => {
+    const { text } = useSellLabels();
+    const sign = sellStockSign(stock);
+    return sign ? <Tag severity='warn' value={text.results[sign]} /> : null;
+};
+
+const RowEvidence = ({ workspaceId, row, showValue }: { workspaceId: Guid; row: SellAdvice; showValue: boolean }) => {
     const { text, format, instant } = useSellLabels();
     return <details className='sell-row-details'>
         <summary aria-label={format.fill(text.results.evidenceFor, { item: row.itemName })}>{text.results.evidence}</summary>
@@ -118,7 +125,11 @@ const RowEvidence = ({ row, showValue }: { row: SellAdvice; showValue: boolean }
         <p className='sell-text'>{format.fill(text.results.stockKnowledge, { knowledge: row.stockKnowledge })}</p>
         {row.stockSource && <p className='sell-text'>{format.fill(text.results.stockSource, { source: row.stockSource })}</p>}
         <p className='sell-text'>{format.fill(text.results.stockObserved, { time: instant(row.stockObservedAt) || text.common.unknown })}</p>
-        {row.stock && <div><StockFree position={row.stock} /></div>}
+        {row.stock && <div>
+            <StockFree position={row.stock} />
+            <StockWarnings position={row.stock} sellQuantity={row.quantity} />
+            <StockDetails workspaceId={workspaceId} itemId={row.itemId} itemName={row.itemName} />
+        </div>}
         <PriceDetails row={row} />
         {!showValue && row.sellThroughValue && <div><ListingValueEvidence value={row.sellThroughValue} /></div>}
     </details>;
@@ -168,11 +179,8 @@ export const SellResults = ({ workspaceId, rows, observedEvidence }: SellResults
                         {row.tradeWindowEndsAt && <p className='sell-text'>{format.fill(text.results.tradeWindow, {
                             end: instant(row.tradeWindowEndsAt),
                         })}</p>}
-                        {row.stock && <>
-                            <StockWarnings position={row.stock} sellQuantity={row.quantity} />
-                            <StockDetails workspaceId={workspaceId} itemId={row.itemId} itemName={row.itemName} />
-                        </>}
-                        <RowEvidence row={row} showValue={showValue} />
+                        <StockSign stock={row.stock} />
+                        <RowEvidence workspaceId={workspaceId} row={row} showValue={showValue} />
                     </td>
                     <td><PriceLine row={row} />{observedEvidence(row.itemId)}</td>
                     <td>{row.decision === SellDecision.keep ? text.results.notForSale : copper(row.proceedsCopper)}

@@ -2,13 +2,14 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { ReactNode, useEffect, useRef, useState } from 'react';
+import { useLocation } from 'react-router-dom';
 import { AboutNumbers } from '../Design/AboutNumbers';
 import { EmptyState } from '../Design/EmptyState';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { Guid } from '@cratis/fundamentals';
 import { Button, Surface, Tabs } from '@cratis/components/Common';
-import { Chip, Message } from '@cratis/components/Display';
+import { Chip, Message, Tag } from '@cratis/components/Display';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { LedgerLine, LedgerStatement, StatementForWorkspace } from './Statement/Statement';
 import { VoidLedgerEntry } from './Entries/Voiding/Voiding';
@@ -20,6 +21,7 @@ import { LedgerOrigin } from './LedgerOrigin';
 import { LedgerLineStatus } from './LedgerLineStatus';
 import { ReconciliationPanel } from './Reconciliation/Candidates/ReconciliationPanel';
 import { GoldDistributionPanel } from '../Goals/Gold/GoldDistributionPanel';
+import { goldGoalsTitleId } from '../Goals/Gold/goldGoalsAnchor';
 import { GoldGoalsPanel } from '../Goals/Gold/GoldGoalsPanel';
 import { GoldHistoryPanel } from './GoldHistory/GoldHistoryPanel';
 import { MoneyFlowPanel } from './Flow/MoneyFlowPanel';
@@ -27,9 +29,11 @@ import { moneyFlowText } from './Flow/moneyFlowText';
 import { TransferButton } from './Reconciliation/Transfers/TransferButton';
 import { JournalatorEvidencePanel } from './Journalator/JournalatorEvidencePanel';
 import { designText } from '../Design/designText';
+import { activeLedgerFilters } from './activeLedgerFilters';
 import { ledgerText } from './ledgerText';
 import { useLedgerLabels } from './useLedgerLabels';
 import { useMessageFormat } from '../Localization/useMessageFormat';
+import { FoldedSection } from '../Design/FoldedSection';
 import { FoldedPanel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
 import { useCharacterNames } from '../Farming/useCharacterNames';
@@ -39,10 +43,12 @@ import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
 import { CharacterFilterSelect } from '../Characters/Filter/CharacterFilterSelect';
 import { RulesetFilterSelect } from '../Characters/Filter/RulesetFilterSelect';
 import { formatInstant, formatOptionalCopper, formatSignedCopper } from '../Farming/money';
+import { followAnchor } from '../Design/followAnchor';
 import { useScrollToAnchor } from '../Design/useScrollToAnchor';
 import { NativeCardTable } from '../Design/NativeCardTable';
+import { useBreakpointDown } from '../Design/useMediaQuery';
 import { LedgerDownloadHeading } from './LedgerDownloadHeading';
-import { RowPageControls, usePageOffset, VirtualTableBody } from '../Design/RowWindow';
+import { RowPageControls, RowWindowFooter, usePageOffset, VirtualTableBody } from '../Design/RowWindow';
 import { TableId } from '../Layout/TablePreferences/TableId';
 import { TablePreferenceControls } from '../Layout/TablePreferences/TablePreferenceControls';
 import { useTablePreferences } from '../Layout/TablePreferences/useTablePreferences';
@@ -103,6 +109,8 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const [ruleset, setRuleset] = useState<string>();
     const characters = useCharacterNames(workspaceId);
     const filter = useCharacterFilter(characters);
+    const [filterChoice, setFilterChoice] = useState<boolean>();
+    const filterCount = activeLedgerFilters(ruleset, filter.characterId);
     const table = useTablePreferences(workspaceId, TableId.LedgerStatement);
     const { sortBy, direction, rowLimit } = table.preferences;
     const scope = JSON.stringify([table.scope, ruleset, filter.characterId, sortBy, direction, rowLimit, format.locale]);
@@ -126,17 +134,55 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
     const ready = !!statement?.account;
     const shownTotals = (statement?.perCharacter ?? []).filter(totals => !filter.characterId || totals.characterId?.toString() === filter.characterId);
     const lines = current?.lines ?? [];
+    const phone = useBreakpointDown('sm');
+    const pageScope = `${scope}:${offset}`;
+    const [expandedPage, setExpandedPage] = useState<string>();
+    const shownLines = !phone || expandedPage === pageScope ? lines : lines.slice(0, 5);
+
+    const renderFlowRow = (line: LedgerLine, key: string) => (
+        <tr key={key} data-window-row={key}>
+            <td>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, format.locale) : formatInstant(line.at, evidence.unknown, format.locale)}</td>
+            {table.isVisible('character') && <td>
+                {characters.nameOf(line.characterId)}
+                {line.aliasOrigin && <div className='ledger-caption ledger-caption--secondary'>
+                    {format.fill(record.aliasOrigin, { name: line.aliasOrigin })}
+                </div>}
+            </td>}
+            {table.isVisible('category') && <td className='native-card-table__title'>{categoryLabels[line.category]}</td>}
+            {table.isVisible('description') && <td>{line.description ?? ''}</td>}
+            <td>
+                {originLabels[line.origin]}
+                <SampleDataChip shown={line.isSample} />
+                {line.status !== LedgerLineStatus.counted && (
+                    <div>
+                        <Chip label={statusLabels[line.status]} />
+                        {line.provenance && <div className='ledger-caption ledger-caption--secondary'>{line.provenance}</div>}
+                    </div>
+                )}
+            </td>
+            {table.isVisible('amount') && <td className='ledger-table__gold'>{signed(line.signedCopper, true)}</td>}
+            <td>
+                {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
+                {![LedgerOrigin.gdkp, LedgerOrigin.groupSplit, LedgerOrigin.ownMailTransfer].includes(line.origin) && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
+            </td>
+        </tr>
+    );
 
     return (
         <>
             <div role='alert'><Message severity='info' text={text.intro} live={false} /></div>
             <AboutNumbers>{text.introDetails}</AboutNumbers>
-            <div className='ledger-toolbar'>
-                <RulesetFilterSelect ruleset={ruleset} set={setRuleset} />
-                <CharacterFilterSelect characters={characters} filter={filter} />
-            </div>
-            {ruleset && <span className='ledger-caption ledger-caption--secondary'>{text.rulesetFilterNote}</span>}
-            {filter.characterId && <span className='ledger-caption ledger-caption--secondary'>{ruleset ? text.combinedFilterNote : text.filterNote}</span>}
+            <FoldedSection level='h2' choice={filterChoice} onChoose={setFilterChoice} title={<>
+                {text.filters}{filterCount > 0 && <>{' '}<Tag severity='info'
+                    value={format.fill(text.activeFilters, { count: format.number(filterCount) })} /></>}
+            </>}>
+                <div className='ledger-toolbar'>
+                    <RulesetFilterSelect ruleset={ruleset} set={setRuleset} />
+                    <CharacterFilterSelect characters={characters} filter={filter} />
+                </div>
+                {ruleset && <span className='ledger-caption ledger-caption--secondary'>{text.rulesetFilterNote}</span>}
+                {filter.characterId && <span className='ledger-caption ledger-caption--secondary'>{ruleset ? text.combinedFilterNote : text.filterNote}</span>}
+            </FoldedSection>
             <QueryState isReady={result.isReady} isPerforming={result.isPerforming} hasData={ready} isAuthorized={result.isAuthorized} isSuccess={result.isSuccess}>
                 {ready && (
                     <>
@@ -193,45 +239,18 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
                             <TablePreferenceControls table={table} headings={text.flowHeadings} />
                             {current && lines.length === 0 ? <p className='ledger-text ledger-text--secondary'>{text.nothingRecorded}</p> : (
                                 <NativeCardTable layout='brief' observeRows density='compact' aria-label={text.realizedFlows}
-                                    regionRef={viewport} regionClassName='ledger-flows-viewport' regionBusy={!current}>
+                                    regionRef={phone ? undefined : viewport} regionClassName='ledger-flows-viewport' regionBusy={!current}>
                                         <thead>
                                             <tr>{table.definition.columnIds.map((id, index) => table.isVisible(id) && (
                                                 <th scope='col' key={id} aria-sort={sortBy === id ? (direction === 'desc' ? 'descending' : 'ascending') : undefined}>{text.flowHeadings[index]}</th>
                                             ))}</tr>
                                         </thead>
-                                        <VirtualTableBody rows={lines} scope={`${scope}:${offset}`} viewport={viewport}
-                                            columns={table.preferences.visibleColumns.length} rowKey={line => line.key}
-                                            renderRow={(line, key) => (
-                                                <tr data-window-row={key}>
-                                                    <td>{line.origin === LedgerOrigin.gdkp ? formatRaidDate(line.at, format.locale) : formatInstant(line.at, evidence.unknown, format.locale)}</td>
-                                                    {table.isVisible('character') && <td>
-                                                        {characters.nameOf(line.characterId)}
-                                                        {line.aliasOrigin && <div className='ledger-caption ledger-caption--secondary'>
-                                                            {format.fill(record.aliasOrigin, { name: line.aliasOrigin })}
-                                                        </div>}
-                                                    </td>}
-                                                    {table.isVisible('category') && <td className='native-card-table__title'>{categoryLabels[line.category]}</td>}
-                                                    {table.isVisible('description') && <td>{line.description ?? ''}</td>}
-                                                    <td>
-                                                        {originLabels[line.origin]}
-                                                        <SampleDataChip shown={line.isSample} />
-                                                        {line.status !== LedgerLineStatus.counted && (
-                                                            <div>
-                                                                <Chip label={statusLabels[line.status]} />
-                                                                {line.provenance && <div className='ledger-caption ledger-caption--secondary'>{line.provenance}</div>}
-                                                            </div>
-                                                        )}
-                                                    </td>
-                                                    {table.isVisible('amount') && <td className='ledger-table__gold'>{signed(line.signedCopper, true)}</td>}
-                                                    <td>
-                                                        {line.origin === LedgerOrigin.manualEntry && <VoidButton line={line} />}
-                                                        {![LedgerOrigin.gdkp, LedgerOrigin.groupSplit, LedgerOrigin.ownMailTransfer].includes(line.origin) && line.status !== LedgerLineStatus.pending && <TransferButton workspaceId={workspaceId} line={line} />}
-                                                    </td>
-                                                </tr>
-                                            )}
-                                        />
+                                        {phone ? <tbody>{shownLines.map(line => renderFlowRow(line, line.key))}</tbody> :
+                                            <VirtualTableBody rows={lines} scope={pageScope} viewport={viewport}
+                                                columns={table.preferences.visibleColumns.length} rowKey={line => line.key} renderRow={renderFlowRow} />}
                                     </NativeCardTable>
                             )}
+                            {phone && <RowWindowFooter rows={{ shown: shownLines, total: lines.length, showMore: () => setExpandedPage(pageScope) }} />}
                             <RowPageControls offset={offset} limit={rowLimit} count={lines.length} total={current?.totalLines}
                                 hasNext={!!current && offset + lines.length < current.totalLines} ready={!!current} setOffset={setOffset} />
                         </Surface>
@@ -252,9 +271,16 @@ const Ledger = ({ workspaceId }: { workspaceId: string }) => {
 };
 
 const LedgerViews = ({ workspaceId }: { workspaceId: Guid }) => {
-    useScrollToAnchor('ledger-lines-title');
+    useScrollToAnchor();
     const text = useTranslation(moneyFlowText);
+    const { hash, search, key } = useLocation();
     const [tab, setTab] = useState('statement');
+    useEffect(() => {
+        const targetsGoldGoals = hash === `#${goldGoalsTitleId}` || (!hash && new URLSearchParams(search).has('goal'));
+        if (!targetsGoldGoals) return;
+        setTab('statement');
+        if (!hash) return followAnchor(goldGoalsTitleId);
+    }, [hash, key, search]);
     return <Tabs className='ledger-views' aria-label={text.views} value={tab} onChange={setTab} tabs={[
         { id: 'statement', label: text.statement, content: <Ledger workspaceId={workspaceId.toString()} /> },
         { id: 'flow', label: text.tab, content: <MoneyFlowPanel workspaceId={workspaceId} /> },

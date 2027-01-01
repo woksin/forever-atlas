@@ -85,3 +85,34 @@
 .inventory-table__selectable:hover { background-color: var(--cratis-surface-hover, transparent); }
 .inventory-table__selectable[data-selected='true'] { background-color: var(--cratis-surface-hover, transparent); box-shadow: inset 3px 0 0 currentColor; }
 .inventory-select-button { min-width: 0; padding: 0; text-align: left; justify-content: flex-start; }
+
+.inventory-total-details {
+    flex: 1 1 100%;
+}
+
+.inventory-total-details summary {
+    min-block-size: 30px;
+    align-content: center;
+    cursor: pointer;
+    font-size: var(--cratis-font-size-sm);
+}
+
+.inventory-total-details__values {
+    display: grid;
+    gap: 4px 16px;
+    margin: 0;
+}
+
+.inventory-total-details__values > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.inventory-total-details__values dt {
+    color: var(--cratis-text-color-secondary);
+}
+
+.inventory-total-details__values dd {
+    margin: 0;
+}

@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { EmptyState } from '../Design/EmptyState';
 import { useSearchParams } from 'react-router-dom';
 import { useCurrentInView } from '../Design/useCurrentInView';
+import { useScrollToAnchor } from '../Design/useScrollToAnchor';
 import { useTranslation } from '@cratis/arc.react';
 import { Button, Tabs } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
@@ -24,6 +25,7 @@ import { ItemLabel, type ItemNames, itemName, useItemNames } from './ItemCatalog
 import { ItemMerchantEvidence } from './ItemCatalog/MerchantSightings/ItemMerchantEvidence';
 import { ItemTimelineTrigger } from './ItemTimeline/Reviewing/ItemTimelineTrigger';
 import { WhereToGetIt } from '../Farming/LootLog/Listing/WhereToGetIt';
+import { TotalsTable } from './Holdings/Totals/TotalsTable';
 import { useAccountRevision } from './Holdings/useAccountRevision';
 import { AlsoOnDownload } from './Holdings/AlsoOn/AlsoOnDownload';
 import { TooltipPricesDownload } from '../Addon/TooltipPrices/TooltipPricesDownload';
@@ -109,43 +111,6 @@ const HoldingsTable = ({ rows, scope, names, selectedItemId, onSelect, table }: 
                 )}
             />
         </NativeCardTable>
-    );
-};
-
-const TotalsTable = ({ totals, names, selectedItemId, onSelect, table }: { totals: Total[]; names?: ItemNames; selectedItemId?: number; onSelect: (itemId: number) => void; table: ReturnType<typeof useTablePreferences> }) => {
-    const { text, format, qty } = useInventoryLabels();
-    const atLeast = (total: Total, value: number) => total.isLowerBound ? format.fill(text.totals.atLeast, { value: qty(value) }) : qty(value);
-    return (
-    <>
-        <NativeCardTable layout='brief' regionClassName='inventory-table-region' aria-label={text.totals.aria}>
-            <thead>
-                <tr>
-                    {table.definition.columnIds.map((id, index) => table.isVisible(id) && (
-                        <th scope='col' key={id} aria-sort={sortOf(table, id)}>{text.totals.headings[index]}</th>
-                    ))}
-                </tr>
-            </thead>
-            <tbody>
-                {totals.map(total => (
-                    <tr key={total.itemId} className='inventory-table__selectable' data-selected={total.itemId === selectedItemId ? 'true' : undefined}>
-                        <th scope='row'><Button size='small' variant='ghost' pt={{ root: { className: 'inventory-select-button' } }} aria-pressed={total.itemId === selectedItemId} onClick={() => onSelect(total.itemId)}><ItemLabel itemId={total.itemId} names={names} fallback={total.itemName} /></Button><EntityCardTrigger entity={{ kind: 'item', id: String(total.itemId) }} name={itemName(total.itemId, names, total.itemName)} /></th>
-                        {table.isVisible('known') && <td>{qty(total.knownQuantity)}</td>}
-                        {table.isVisible('stale') && <td>{qty(total.staleQuantity)}</td>}
-                        {table.isVisible('transferable') && <td>{atLeast(total, total.transferableQuantity)}</td>}
-                        {table.isVisible('equipped') && <td>{qty(total.equippedQuantity)}</td>}
-                        {table.isVisible('mail') && <td>{qty(total.mailQuantity)}</td>}
-                        {table.isVisible('mailbox') && <td>{qty(total.mailboxAvailableQuantity)}</td>}
-                        {table.isVisible('listed') && <td>{qty(total.listedQuantity)}</td>}
-                        {table.isVisible('recoverable') && <td>{total.recoverableListingQuantity > 0 ? qty(total.recoverableListingQuantity) : text.common.dash}</td>}
-                        {table.isVisible('reserve') && <td>{total.reserveQuantity > 0 ? qty(total.reserveQuantity) : text.common.dash}{total.reserveShortfall > 0 && <Tag severity='warn' value={format.fill(text.totals.shortBy, { count: total.reserveShortfall })} />}</td>}
-                        {table.isVisible('earmark') && <td>{total.earmark || text.common.dash}</td>}
-                        {table.isVisible('available') && <td>{atLeast(total, total.availableAfterReserve)}</td>}
-                        {table.isVisible('holders') && <td>{total.holderCount}</td>}
-                    </tr>
-                ))}
-            </tbody>
-        </NativeCardTable>
-    </>
     );
 };
 
@@ -414,6 +379,7 @@ const InventoryView = ({ workspaceId }: { workspaceId: Guid }) => {
 };
 
 export const InventoryPage = () => {
+    useScrollToAnchor();
     const { selected, isLoading } = useSelectedWorkspace();
     const { page } = useTranslation(inventoryText);
     const menu = useCurrentInView();

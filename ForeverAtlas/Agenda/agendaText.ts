@@ -12,6 +12,7 @@ export const agendaText = defineTranslations('en', {
         events: 'Events and groups',
         repeatables: 'Repeatable quests',
         beReady: 'Be ready on time',
+        oneMoreRun: 'One more run?',
     },
     page: {
         title: 'Agenda',
@@ -419,6 +420,7 @@ export const agendaText = defineTranslations('en', {
             events: 'Arrangementer og grupper',
             repeatables: 'Gjentakende oppdrag',
             beReady: 'Vær klar i tide',
+            oneMoreRun: 'En runde til?',
         },
         page: {
             title: 'Agenda',
