@@ -103,6 +103,10 @@ Who does what shares the raid jobs among the players you list, shows where you s
 
 <img src="docs/screenshots/raid-jobs.png" alt="Who does what: five raid jobs shared among six invented players, by job and by player" width="560">
 
+More players than places? Fair bench picks who sits out, starting with those who have done it least, and keeps the tanks and healers you need.
+
+<img src="docs/screenshots/fair-bench.png" alt="Fair bench: two of eight invented players sit out, with a message and a list for next time" width="560">
+
 For the raid night itself there is bingo: everyone types the same word and gets their own card.
 
 <img src="docs/screenshots/bingo.png" alt="Raid night bingo card with two completed lines, made for an invented player" width="560">
