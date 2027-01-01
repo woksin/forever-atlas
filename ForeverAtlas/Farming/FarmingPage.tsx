@@ -33,6 +33,7 @@ import { FarmVendorFloorsInWorkspace } from './Pricing/VendorFloors/VendorFloors
 import { LootVendorMinimumNote } from './Pricing/VendorFloors/LootVendorMinimumNote';
 import { useCharacterNames } from './useCharacterNames';
 import { farmingText } from './farmingText';
+import { farmOrBuyText } from './FarmOrBuy/farmOrBuyText';
 import { useBuildMarkers } from '../Accounts/Import/BuildMarkers/useBuildMarkers';
 import { farmSessionsCsvHref } from '../Economy/Reporting/Exporting/accountingCsvDownloads';
 import './FarmingPage.css';
@@ -95,14 +96,20 @@ export const FarmingPage = () => {
     const { selected, isLoading } = useSelectedWorkspace();
     const { common, page } = useTranslation(farmingText);
     const places = useTranslation(placeNotesText);
+    const farmOrBuy = useTranslation(farmOrBuyText);
     return (
         <section className='farming-page'>
             <h1 className='farming-page__title'>{page.title}</h1>
-            {selected && <div className='farming-page__links'>
-                <AtlasLinkButton variant='outline' to={placeNotesLink(selected.id.toString())}>{places.title}</AtlasLinkButton>
-                <AtlasLinkButton variant='outline' to={`/farming/loot-log?workspace=${selected.id}`}>{page.lootLog}</AtlasLinkButton>
-                <AtlasLinkButton variant='outline' to={`/farming/drop-attempts?workspace=${selected.id}`}>{page.dropAttempts}</AtlasLinkButton>
-            </div>}
+            <div className='farming-page__links'>
+                {selected && <>
+                    <AtlasLinkButton variant='outline' to={placeNotesLink(selected.id.toString())}>{places.title}</AtlasLinkButton>
+                    <AtlasLinkButton variant='outline' to={`/farming/loot-log?workspace=${selected.id}`}>{page.lootLog}</AtlasLinkButton>
+                    <AtlasLinkButton variant='outline' to={`/farming/drop-attempts?workspace=${selected.id}`}>{page.dropAttempts}</AtlasLinkButton>
+                </>}
+                <AtlasLinkButton variant='outline' to={selected ? `/farming/farm-or-buy?workspace=${selected.id}` : '/farming/farm-or-buy'}>
+                    {farmOrBuy.title}
+                </AtlasLinkButton>
+            </div>
             {selected
                 ? <FarmingLab key={selected.id.toString()} workspaceId={selected.id.toString()} isDemo={selected.isDemo} />
                 : isLoading ? <p className='farming-page__muted'>{common.loading}</p> : <EmptyState reason='noImport' section='farming' message={page.noWorkspace} />}

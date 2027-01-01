@@ -1,0 +1,19 @@
+/* Copyright (c) Cratis. All rights reserved. */
+/* Licensed under the MIT license. See LICENSE file in the project root for full license information. */
+
+.farm-or-buy {
+    max-inline-size: 720px;
+}
+
+.farm-or-buy__columns {
+    display: grid;
+    align-items: start;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+
+@media (min-width: 600px) {
+    .farm-or-buy__columns {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
