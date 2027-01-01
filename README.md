@@ -58,6 +58,10 @@ Hunting a rare drop? A hundred imagined hunters show how your luck compares. The
 
 ![Drop attempts: a hundred hunters with 100 attempts each, 63 of whom would have seen the item](docs/screenshots/hundred-hunters.png)
 
+Farm it yourself, or buy it? Farm or buy compares the two from your own numbers, and gives the price where they cost the same.
+
+<img src="docs/screenshots/farm-or-buy.png" alt="Farm or buy: with invented numbers, farming five items beats earning the gold to buy them" width="560">
+
 ### Groups and raids
 
 One player sells the dungeon loot: who is owed what? A weapon is best in slot for one raider but a far bigger upgrade for another: who should get it? The council board shows each candidate's own ranking of the item, the size of the upgrade, what they wear now, recent wins and attendance, sorted by the rules your group agreed on beforehand. Below the table, each agreed criterion names who leads on it, so you can see when they point to different people. If someone gives up an item they wanted, note it on the award, and the board remembers it for 12 weeks. There is no hidden score, and your group makes the decision.
