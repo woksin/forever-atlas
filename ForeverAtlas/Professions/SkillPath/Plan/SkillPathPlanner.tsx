@@ -1,7 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button, Checkbox } from '@cratis/components/Common';
 import { Dropdown } from '@cratis/components/Dropdown';
 import { Message } from '@cratis/components/Display';
@@ -14,6 +14,8 @@ import { PlanSkillPath, PlanSkillPathParameters, SkillPathPlan } from './Plan';
 import { RecipeBandsForCharacter } from '../../Recipes/Bands/Bands';
 import { SkillColorChip } from '../../Recipes/MarkKnown/RecipeTable';
 import { EstimateChip, Metric, Money, NoteList, basisLabel, percent } from '../../../Design/Planning';
+import { FoldedSection } from '../../../Design/FoldedSection';
+import { isUnsavedDraft, type SectionSign } from '../../../Design/fold';
 import { LabeledTextInput } from '../../../Design/LabeledTextInput';
 import { formatRange } from '../../../Design/evidence';
 import { QueryState } from '../../../Design/QueryState';
@@ -36,6 +38,7 @@ export interface SkillPathPlannerProps {
 }
 
 const marketKey = 'default';
+const emptyDraft = { selected: '', target: '', includeLearnable: true, objective: 'net' };
 const optionKey = (option: SkillPathOption) => `${option.characterId}:${option.professionKey}`;
 const chanceRange = (min: number, max: number, locale?: string) => formatRange(percent(min, locale), percent(max, locale), locale);
 
@@ -157,12 +160,14 @@ const PlanResult = ({ plan }: { plan: SkillPathPlan }) => {
     );
 };
 
-const PlanQuery = ({ request, revision }: { request: PlanSkillPathParameters; revision: string }) => {
+const PlanQuery = ({ request, revision, onProblem }: { request: PlanSkillPathParameters; revision: string; onProblem: (problem: boolean) => void }) => {
     const [plan, refresh] = PlanSkillPath.use(request);
     const [bands] = RecipeBandsForCharacter.use({ workspaceId: request.workspaceId, characterId: request.characterId });
     const bandRevision = bands.data[0]?.scans
         .map(scan => `${scan.professionKey}:${new Date(scan.observedAt).getTime()}`).join('|') ?? '';
     useRefreshOn(`${revision}|${bandRevision}`, () => { refresh(request); });
+    const problem = plan.isReady && !plan.isPerforming && (!plan.isSuccess || !plan.isAuthorized || (plan.hasData && plan.data.status === 'unavailable'));
+    useEffect(() => { onProblem(problem); }, [onProblem, problem]);
     return (
         <QueryState isReady={plan.isReady} isPerforming={plan.isPerforming} hasData={plan.hasData} isAuthorized={plan.isAuthorized} isSuccess={plan.isSuccess}>
             {plan.hasData && <PlanResult plan={plan.data} />}
@@ -172,7 +177,7 @@ const PlanQuery = ({ request, revision }: { request: PlanSkillPathParameters; re
 
 /** Asks for a skill path for one character and profession. Nothing is computed until the user asks. */
 export const SkillPathPlanner = ({ workspaceId, options, revision }: SkillPathPlannerProps) => {
-    const { planner: text } = useTranslation(professionsText);
+    const { planner: text, page } = useTranslation(professionsText);
     const format = useMessageFormat();
     const fieldId = useId();
     const [selected, setSelected] = useState('');
@@ -180,46 +185,52 @@ export const SkillPathPlanner = ({ workspaceId, options, revision }: SkillPathPl
     const [includeLearnable, setIncludeLearnable] = useState(true);
     const [objective, setObjective] = useState('net');
     const [request, setRequest] = useState<PlanSkillPathParameters>();
+    const [choice, setChoice] = useState<boolean>();
+    const [submitted, setSubmitted] = useState(emptyDraft);
+    const [problem, setProblem] = useState(false);
 
     const option = options.find(candidate => optionKey(candidate) === selected);
     // Validated from the live text, so Plan enables while the value is still being typed.
     const typedTarget = target.trim();
     const targetValue = /^\d+$/.test(typedTarget) ? Number(typedTarget) : 0;
     const targetIsValid = targetValue > 0 && targetValue <= 10000;
+    const draft = { selected, target, includeLearnable, objective };
+    const sign: SectionSign = problem || (typedTarget !== '' && !targetIsValid) ? 'problem' : isUnsavedDraft(draft, [emptyDraft, submitted]) ? 'unsaved' : undefined;
 
     const plan = () => {
         if (!option) return;
         setRequest({ workspaceId, characterId: option.characterId, professionKey: option.professionKey, targetSkill: targetValue, includeLearnable, objective, marketKey });
+        setSubmitted(draft);
+        setProblem(false);
+        setChoice(true);
     };
 
-    if (options.length === 0) {
-        return <p className='professions-text professions-text--secondary'>{text.noSkills}</p>;
-    }
-
     return (
-        <div className='professions-block'>
-            <div className='professions-form-row'>
-                <div className='professions-field professions-field--wide'>
-                    <label id={`${fieldId}-character-label`} htmlFor={`${fieldId}-character`}>{text.characterAndProfession}</label>
-                    <Dropdown<string | null> id={`${fieldId}-character`} aria-labelledby={`${fieldId}-character-label`} placeholder=''
-                        value={selected || null} onChange={value => setSelected(value ?? '')}
-                        options={options.map(candidate => ({ value: optionKey(candidate), label: `${candidate.characterName} — ${candidate.professionKey} (${candidate.skill})` }))} />
+        <FoldedSection title={page.skillPathTitle} level='h2' choice={choice} onChoose={setChoice} sign={sign}>
+            {options.length === 0 ? <p className='professions-text professions-text--secondary'>{text.noSkills}</p> : <>
+                <div className='professions-form-row'>
+                    <div className='professions-field professions-field--wide'>
+                        <label id={`${fieldId}-character-label`} htmlFor={`${fieldId}-character`}>{text.characterAndProfession}</label>
+                        <Dropdown<string | null> id={`${fieldId}-character`} aria-labelledby={`${fieldId}-character-label`} placeholder=''
+                            value={selected || null} onChange={value => setSelected(value ?? '')}
+                            options={options.map(candidate => ({ value: optionKey(candidate), label: `${candidate.characterName} — ${candidate.professionKey} (${candidate.skill})` }))} />
+                    </div>
+                    <div className='professions-field professions-field--target'>
+                        <LabeledTextInput label={text.targetSkill} inputMode='numeric' value={target} onChange={setTarget}
+                            invalid={typedTarget !== '' && !targetIsValid} help={option?.maxSkill ? format.fill(text.currentMaximum, { max: option.maxSkill }) : text.currentMaximumUnknown} />
+                    </div>
+                    <div className='professions-field professions-field--medium'>
+                        <label id={`${fieldId}-objective-label`} htmlFor={`${fieldId}-objective`}>{text.optimizeFor}</label>
+                        <Dropdown<string | null> id={`${fieldId}-objective`} aria-labelledby={`${fieldId}-objective-label`} placeholder=''
+                            value={objective} onChange={value => setObjective(value ?? objective)}
+                            options={[{ value: 'net', label: text.lowestNet }, { value: 'gross', label: text.lowestGross }]} />
+                    </div>
+                    <Checkbox label={text.includeLearnable} checked={includeLearnable} onChange={checked => setIncludeLearnable(checked)} />
+                    <Button onClick={plan} disabled={!option || !targetIsValid}>{text.plan}</Button>
+                    <EstimateChip label={text.estimate} />
                 </div>
-                <div className='professions-field professions-field--target'>
-                    <LabeledTextInput label={text.targetSkill} inputMode='numeric' value={target} onChange={setTarget}
-                        invalid={typedTarget !== '' && !targetIsValid} help={option?.maxSkill ? format.fill(text.currentMaximum, { max: option.maxSkill }) : text.currentMaximumUnknown} />
-                </div>
-                <div className='professions-field professions-field--medium'>
-                    <label id={`${fieldId}-objective-label`} htmlFor={`${fieldId}-objective`}>{text.optimizeFor}</label>
-                    <Dropdown<string | null> id={`${fieldId}-objective`} aria-labelledby={`${fieldId}-objective-label`} placeholder=''
-                        value={objective} onChange={value => setObjective(value ?? objective)}
-                        options={[{ value: 'net', label: text.lowestNet }, { value: 'gross', label: text.lowestGross }]} />
-                </div>
-                <Checkbox label={text.includeLearnable} checked={includeLearnable} onChange={checked => setIncludeLearnable(checked)} />
-                <Button onClick={plan} disabled={!option || !targetIsValid}>{text.plan}</Button>
-                <EstimateChip label={text.estimate} />
-            </div>
-            {request && <PlanQuery key={`${request.characterId}:${request.professionKey}:${request.targetSkill}:${request.includeLearnable}:${request.objective}`} request={request} revision={revision} />}
-        </div>
+                {request && <PlanQuery key={`${request.characterId}:${request.professionKey}:${request.targetSkill}:${request.includeLearnable}:${request.objective}`} request={request} revision={revision} onProblem={setProblem} />}
+            </>}
+        </FoldedSection>
     );
 };

@@ -1,14 +1,16 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import type { Guid } from '@cratis/fundamentals';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { formatRelative } from '../../../Design/format';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { QueryState } from '../../../Design/QueryState';
 import { EntityCardTrigger } from '../../../Layout/Cards/EntityCard';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
-import { Panel } from '../../progressionShared';
 import { WatchedQuestsInWorkspace, type CharacterWatchedQuests, type QuestWatch } from './Watching';
 import { watchedQuestText } from './watchedQuestText';
 import '../Quests.css';
@@ -44,40 +46,41 @@ const Quest = ({ watch, characters, byCharacter }: QuestProps) => {
     return <details className='quests-details'>
         <summary className='quests-details__summary'><span className='quests-body'>{label}</span></summary>
         <div className='quests-details__body'>
-            <div className='quests-scroll'>
-                <table className='quests-table' aria-label={label}>
-                    <thead><tr>
-                        <th scope='col'>{text.character}</th><th scope='col'>{text.inLog}</th><th scope='col'>{text.ready}</th>
-                        <th scope='col'>{text.turnedIn}</th><th scope='col'>{text.read}</th>
-                    </tr></thead>
-                    <tbody>{characters.map(character => {
-                        const id = character.id.toString();
-                        const reading = byCharacter.get(id)?.evidence.rows.find(row => row.questId === watch.questId);
-                        return <tr key={id}>
-                            <td>
-                                {character.name}<EntityCardTrigger entity={{ kind: 'character', id }} name={character.name} />
-                                {reading?.name && <span className='quests-primary quests-caption'>{fill(text.clientName, { name: reading.name })}</span>}
-                            </td>
-                            <td>{flag(reading?.inLog)}</td><td>{flag(reading?.ready)}</td>
-                            <td>{reading?.turnedIn === false ? text.needs : flag(reading?.turnedIn)}</td>
-                            <td>{reading ? formatRelative(reading.at, undefined, locale) : text.noRead}</td>
-                        </tr>;
-                    })}</tbody>
-                </table>
-            </div>
+            <NativeCardTable layout='brief' aria-label={label} observeRows>
+                <thead><tr>
+                    <th scope='col'>{text.character}</th><th scope='col'>{text.inLog}</th><th scope='col'>{text.ready}</th>
+                    <th scope='col'>{text.turnedIn}</th><th scope='col'>{text.read}</th>
+                </tr></thead>
+                <tbody>{characters.map(character => {
+                    const id = character.id.toString();
+                    const reading = byCharacter.get(id)?.evidence.rows.find(row => row.questId === watch.questId);
+                    return <tr key={id}>
+                        <th scope='row'>
+                            {character.name}<EntityCardTrigger entity={{ kind: 'character', id }} name={character.name} />
+                            {reading?.name && <span className='quests-primary quests-caption'>{fill(text.clientName, { name: reading.name })}</span>}
+                        </th>
+                        <td>{flag(reading?.inLog)}</td><td>{flag(reading?.ready)}</td>
+                        <td>{reading?.turnedIn === false ? text.needs : flag(reading?.turnedIn)}</td>
+                        <td>{reading ? formatRelative(reading.at, undefined, locale) : text.noRead}</td>
+                    </tr>;
+                })}</tbody>
+            </NativeCardTable>
         </div>
     </details>;
 };
 
 export const WatchedQuestsPanel = ({ workspaceId, characters, isDemo }: Props) => {
     const text = useTranslation(watchedQuestText);
-    const { fill } = useMessageFormat();
+    const { fill, number } = useMessageFormat();
+    const [choice, setChoice] = useState<boolean>();
     const [result] = WatchedQuestsInWorkspace.use({ workspaceId });
     const active = new Set(characters.map(character => character.id.toString()));
     const rows = result.data.filter(row => row.workspaceId.toString() === workspaceId.toString() && active.has(row.id.toString()));
     const groups = groupsOf(rows);
     const byCharacter = new Map(rows.map(row => [row.id.toString(), row]));
-    return <Panel title={text.title}>
+    const count = groups.reduce((total, [, watches]) => total + watches.length, 0);
+    const title = result.isReady && result.isAuthorized && result.isSuccess && result.hasData ? `${text.title} (${number(count)})` : text.title;
+    return <FoldedSection level='h2' title={title} choice={choice} onChoose={setChoice}>
         <div className='quests-grid'>
             {isDemo && <span className='quests-caption'>{text.synthetic}</span>}
             <p className='quests-body quests-muted'>{text.how}</p>
@@ -89,5 +92,5 @@ export const WatchedQuestsPanel = ({ workspaceId, characters, isDemo }: Props) =
                 </section>)}
             </QueryState>
         </div>
-    </Panel>;
+    </FoldedSection>;
 };

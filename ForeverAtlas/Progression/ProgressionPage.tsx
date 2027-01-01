@@ -114,12 +114,12 @@ export const ProgressionPage = () => {
                     )}
                 </>
             )}
-            {selected && tab.key === 'quests' && <>
+            {selected && tab.key === 'quests' && <div className='quests-stack'>
                 <QuestTriagePanel workspaceId={selected.id} character={character} />
                 <QuestItemNeedPanel key={selected.id.toString()} workspaceId={selected.id} />
                 <WatchedQuestsPanel key={selected.id.toString()} workspaceId={selected.id} characters={characters} isDemo={selected.isDemo} />
                 {character && <QuestsTab key={character.id.toString()} characterId={character.id} />}
-            </>}
+            </div>}
             {selected && tab.key === 'questOverlap' && <AltQuestOverlapPanel workspaceId={selected.id} />}
             {selected && character && tab.key === 'reputation' && <ReputationTab key={character.id.toString()} workspaceId={selected.id} characterId={character.id} />}
             {selected && character && tab.key === 'training' && <>

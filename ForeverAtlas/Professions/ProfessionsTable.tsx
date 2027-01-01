@@ -3,10 +3,13 @@
 
 import type { ReactNode } from 'react';
 import { Surface } from '@cratis/components/Common';
+import { NativeCardTable } from '../Design/NativeCardTable';
 import './professionsLayout.css';
 
 /** A native table with scoped headers inside a keyboard-scrollable region; wide tables scroll sideways and keep their first column in view. */
-export const ProfessionsTable = ({ label, children }: { label: string; children: ReactNode }) => (
+export const ProfessionsTable = ({ label, children, brief }: { label: string; children: ReactNode; brief?: boolean }) => brief ? (
+    <NativeCardTable layout='brief' aria-label={label} observeRows>{children}</NativeCardTable>
+) : (
     <Surface className='professions-table-scroll' role='region' tabIndex={0} aria-label={label}>
         <table className='professions-table' aria-label={label}>{children}</table>
     </Surface>

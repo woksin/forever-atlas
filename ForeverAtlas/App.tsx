@@ -43,6 +43,7 @@ import { FarmingPage } from './Farming/FarmingPage';
 import { PlaceNotesPage } from './Farming/Places/Listing/PlaceNotesPage';
 import { LootLogPage } from './Farming/LootLog/Listing/LootLogPage';
 import { DropAttemptsPage } from './Farming/DropAttempts/Tracking/DropAttemptsPage';
+import { FarmOrBuyPage } from './Farming/FarmOrBuy/FarmOrBuyPage';
 import { GuidePage } from './Guide/GuidePage';
 import { GoalTreePage } from './Goals/Tree/GoalTreePage';
 import { AgendaPage } from './Agenda/AgendaPage';
@@ -129,6 +130,7 @@ function App() {
                         <Route path='/farming/places' element={<PlaceNotesPage />} />
                         <Route path='/farming/loot-log' element={<LootLogPage />} />
                         <Route path='/farming/drop-attempts' element={<DropAttemptsPage />} />
+                        <Route path='/farming/farm-or-buy' element={<FarmOrBuyPage />} />
                         <Route path='/agenda' element={<AgendaPage />} />
                         <Route path={dungeonPartyPath} element={<DungeonPartyPage />} />
                         <Route path='/agenda/week' element={<WeekPage />} />

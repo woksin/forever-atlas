@@ -6,7 +6,6 @@ import { assessEvidenceAge, evidenceAgeMarkers } from '../../../Design/evidence'
 import { useEvidenceAgeLimits } from '../../../Design/EvidenceAgeContext';
 import { useId } from 'react';
 import { useTranslation } from '@cratis/arc.react';
-import { Guid } from '@cratis/fundamentals';
 import { Surface } from '@cratis/components/Common';
 import { characterRolesText } from '../../../Characters/Roster/Roles/characterRolesText';
 import { roleOptions } from '../../../Characters/Roster/Roles/roleOptions';
@@ -16,7 +15,7 @@ import { QueryState } from '../../../Design/QueryState';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { InstanceCapSummary, useInstanceCapText } from '../../Instances';
 import { TimerKind } from '../../Timers/TimerKind';
-import { WeeklyLockoutsInWorkspace, type WeeklyLockoutMatrix } from './Matrix';
+import type { WeeklyLockoutsInWorkspace, WeeklyLockoutMatrix } from './Matrix';
 import { MatrixLockoutEvidence } from './MatrixLockoutEvidence';
 import { MatrixLockoutState } from './MatrixLockoutState';
 import { matrixText } from './matrixText';
@@ -71,16 +70,18 @@ const LockoutGrid = ({ matrix, now, heading }: { matrix: WeeklyLockoutMatrix; no
     const roles = useTranslation(characterRolesText);
     const format = useMessageFormat();
     const characterName = (character: WeeklyLockoutMatrix['characters'][number]) => character.isDemo ? `${character.name} · ${text.demo}` : character.name.toString();
+    const characterRoles = (character: WeeklyLockoutMatrix['characters'][number]) =>
+        roleOptions.filter(({ value }) => character.roles.includes(value)).map(({ label }) => roles[label]).join(', ');
     const names = new Map(matrix.characters.map(character => [character.id.toString(), characterName(character)]));
     return <>
         <p className='agenda-text agenda-text--small agenda-secondary'>{text.eligibility}</p>
-        <NativeCardTable aria-labelledby={heading} layout='scroll'>
+        <NativeCardTable aria-labelledby={heading} layout='brief'>
                 <thead><tr>
                     <th scope='col'>{text.instance}</th>
                     {matrix.characters.map(character => <th key={character.id.toString()} scope='col'>
                         {characterName(character)}
                         <div className='agenda-caption agenda-secondary'>
-                            {roleOptions.filter(({ value }) => character.roles.includes(value)).map(({ label }) => roles[label]).join(', ')}
+                            {characterRoles(character) && ` ${characterRoles(character)}`}
                         </div>
                     </th>)}
                 </tr></thead>
@@ -107,19 +108,18 @@ const LockoutGrid = ({ matrix, now, heading }: { matrix: WeeklyLockoutMatrix; no
     </>;
 };
 
-export const LockoutMatrixPanel = ({ workspaceId, now }: { workspaceId: Guid; now: Date }) => {
+export const LockoutMatrixPanel = ({ query, now }: { query: ReturnType<typeof WeeklyLockoutsInWorkspace.use>[0]; now: Date }) => {
     const text = useTranslation(matrixText);
     const heading = useId();
-    const [query] = WeeklyLockoutsInWorkspace.use({ workspaceId });
     const matrix = query.isReady && query.hasData ? query.data : undefined;
     return <Surface as='section' aria-labelledby={heading} className='agenda-panel'>
         <h2 id={heading} className='agenda-heading'>{text.title}<RuleHelp rule='resets' /></h2>
         <p className='agenda-text agenda-secondary'>{text.note}</p>
         <QueryState {...query} hasData={query.hasData}>
             {matrix && <>
-                <ObservedEntryCounts counts={matrix.accountEntries} now={now} />
                 {matrix.instances.length ? <LockoutGrid matrix={matrix} now={now} heading={heading} />
                     : <p role='status' className='agenda-text agenda-secondary'>{text.empty}</p>}
+                <ObservedEntryCounts counts={matrix.accountEntries} now={now} />
             </>}
         </QueryState>
     </Surface>;

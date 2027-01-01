@@ -6,6 +6,7 @@ import { useLocale, useTranslation } from '@cratis/arc.react';
 import { NumberInput, Surface } from '@cratis/components/Common';
 import { Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { PrintActions } from '../../../Design/PrintActions';
 import { QueryState } from '../../../Design/QueryState';
@@ -14,6 +15,7 @@ import { fillTemplate } from '../../../Localization/fillTemplate';
 import type { CharacterDirectoryEntry } from '../../../Characters/Roster/Directory/Directory';
 import { QuestTriageForCharacter } from './Triage';
 import type { CharacterQuestTriage } from './Triage';
+import { readyToTurnInFirst } from './readyToTurnInFirst';
 import { triageText } from './triageText';
 import '../Quests.css';
 
@@ -52,9 +54,7 @@ const TriageZone = ({ rows, level, copyHeader, text }: {
     return (
         <section aria-labelledby={heading} className='quests-grid'>
             <h3 id={heading} className='quests-heading'>{text.zoneHeading}</h3>
-            <p className='quests-body quests-muted'>{text.turnInHint}</p>
-            <p className='quests-body quests-muted'>{text.readinessHelp}</p>
-            <NativeCardTable aria-labelledby={heading} observeRows>
+            <NativeCardTable aria-labelledby={heading} layout='brief' className='quests-brief-table' observeRows>
                 <thead>
                     <tr>
                         <th scope='col'>{text.quest}</th>
@@ -64,14 +64,24 @@ const TriageZone = ({ rows, level, copyHeader, text }: {
                     </tr>
                 </thead>
                 <tbody>
-                    {rows.map(row => (
-                        <tr key={row.id}>
+                    {rows.map(row => {
+                        const objective = row.progress.flagged ? <Tag severity='warn' value={row.progress.label} /> : row.progress.label;
+                        return <tr key={row.id}>
                             <th scope='row' className='quests-wrap'>{row.title}</th>
-                            <td>{level}</td>
+                            <td className='quests-brief-desktop'>{level}</td>
                             <td>{row.isReady ? <Tag severity='success' value={row.ready} /> : row.ready}</td>
-                            <td>{row.progress.flagged ? <Tag severity='warn' value={row.progress.label} /> : row.progress.label}</td>
-                        </tr>
-                    ))}
+                            <td className='quests-brief-details'>
+                                <span className='quests-brief-desktop'>{objective}</span>
+                                <details className='quests-brief-mobile'>
+                                    <summary>{text.details}</summary>
+                                    <dl>
+                                        <dt>{text.level}</dt><dd>{level}</dd>
+                                        <dt>{text.progress}</dt><dd>{objective}</dd>
+                                    </dl>
+                                </details>
+                            </td>
+                        </tr>;
+                    })}
                 </tbody>
             </NativeCardTable>
             <PrintActions audience={ExportAudience.Private} print={false} text={copyText} />
@@ -85,6 +95,7 @@ const TriageReadings = ({ view, character }: { view: CharacterQuestTriage; chara
     const text = useTranslation(triageText);
     const locale = useLocale()?.formatLocale ?? 'en';
     const [days, setDays] = useState<number | null>(7);
+    const [choice, setChoice] = useState<boolean>();
     const threshold = useId();
     const date = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' });
     const level = fillTemplate(text.levelPair, {
@@ -95,7 +106,7 @@ const TriageReadings = ({ view, character }: { view: CharacterQuestTriage; chara
     const logRead = readTime(text.activeRead, view.activeObservedAt, date, text);
     const objectivesRead = readTime(text.objectiveRead, view.objectivesObservedAt, date, text);
     const thresholdMs = (days ?? Infinity) * dayInMilliseconds;
-    const rows = view.entries.map(entry => ({
+    const rows = readyToTurnInFirst(view.entries).map(entry => ({
         id: entry.questId,
         title: entry.title || fillTemplate(text.questId, { id: entry.questId }),
         ready: readiness(entry, date, text),
@@ -105,19 +116,25 @@ const TriageReadings = ({ view, character }: { view: CharacterQuestTriage; chara
     const copyTitle = fillTemplate(text.sectionTitle, { title: text.title, character: String(character.name), demo: character.isDemo ? ` (${text.demo})` : '' });
 
     return <>
-        <div>
-            <p className='quests-body'>{slots}</p>
-            <p className='quests-body quests-muted'>{text.slotHint}</p>
-            <p className='quests-body quests-muted'>{logRead}</p>
-            <p className='quests-body quests-muted'>{objectivesRead}</p>
-        </div>
-        {rows.length > 0 ? <>
+        {rows.length > 0
+            ? <TriageZone rows={rows} level={level} copyHeader={[copyTitle, slots, text.slotHint, logRead, objectivesRead]} text={text} />
+            : <p role='status' className='quests-text quests-muted'>{view.activeObservedAt ? text.empty : text.noEvidence}</p>}
+        <FoldedSection level='h3' title={text.about} choice={choice} onChoose={setChoice}>
             <div>
-                <label htmlFor={threshold} className='quests-body'>{text.ageThreshold}</label>
-                <NumberInput id={threshold} formatLocale={locale} value={days} onChange={setDays} min={1} maximumFractionDigits={0} description={text.ageHelp} />
+                <p className='quests-body'>{slots}</p>
+                <p className='quests-body quests-muted'>{text.slotHint}</p>
+                <p className='quests-body quests-muted'>{logRead}</p>
+                <p className='quests-body quests-muted'>{objectivesRead}</p>
             </div>
-            <TriageZone rows={rows} level={level} copyHeader={[copyTitle, slots, text.slotHint, logRead, objectivesRead]} text={text} />
-        </> : <p role='status' className='quests-text quests-muted'>{view.activeObservedAt ? text.empty : text.noEvidence}</p>}
+            {rows.length > 0 && <>
+                <div>
+                    <label htmlFor={threshold} className='quests-body'>{text.ageThreshold}</label>
+                    <NumberInput id={threshold} formatLocale={locale} value={days} onChange={setDays} min={1} maximumFractionDigits={0} description={text.ageHelp} />
+                </div>
+                <p className='quests-body quests-muted'>{text.turnInHint}</p>
+                <p className='quests-body quests-muted'>{text.readinessHelp}</p>
+            </>}
+        </FoldedSection>
     </>;
 };
 

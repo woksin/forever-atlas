@@ -1,6 +1,7 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
+import { useState } from 'react';
 import { Message, Tag } from '@cratis/components/Display';
 import { Guid } from '@cratis/fundamentals';
 import { useTranslation } from '@cratis/arc.react';
@@ -8,6 +9,7 @@ import { useMessageFormat } from '../../../Localization/useMessageFormat';
 import { professionsText } from '../../professionsText';
 import { useProfessionNote } from '../../useProfessionNote';
 import { SecondaryCharacter, SecondarySkill, SecondarySkillsForWorkspace } from './Overview';
+import { FoldedSection } from '../../../Design/FoldedSection';
 import { CompletenessChip } from '../../../Design/CompletenessChip';
 import { KnowledgeChip, NoteList, Panel, observedLabel } from '../../../Design/Planning';
 import { QueryState } from '../../../Design/QueryState';
@@ -24,7 +26,7 @@ const WhoHasWhat = ({ characters, columns }: { characters: SecondaryCharacter[];
     const { common, secondary: text } = useTranslation(professionsText);
     const level = useLevel();
     return (
-        <ProfessionsTable label={text.whoHasWhatLabel}>
+        <ProfessionsTable label={text.whoHasWhatLabel} brief>
             <thead>
                 <tr>
                     <th scope='col'>{common.character}</th>
@@ -60,7 +62,7 @@ const SkillRows = ({ skills }: { skills: SecondarySkill[] }) => {
     const level = useLevel();
     const note = useProfessionNote();
     return (
-        <ProfessionsTable label={text.ranksLabel}>
+        <ProfessionsTable label={text.ranksLabel} brief>
             <thead>
                 <tr>
                     <th scope='col'>{text.headings.character}</th>
@@ -107,6 +109,7 @@ export const SecondarySkillsPanel = ({ workspaceId, revision, characterId }: { w
     const { secondary: text } = useTranslation(professionsText);
     const format = useMessageFormat();
     const note = useProfessionNote();
+    const [choice, setChoice] = useState<boolean>();
     const [query, refresh] = SecondarySkillsForWorkspace.use({ workspaceId });
     useRefreshOn(revision, () => { refresh({ workspaceId }); });
 
@@ -121,12 +124,7 @@ export const SecondarySkillsPanel = ({ workspaceId, revision, characterId }: { w
             <QueryState isReady={query.isReady} isPerforming={query.isPerforming} hasData={query.hasData} isAuthorized={query.isAuthorized} isSuccess={query.isSuccess}>
                 {data && (
                     <>
-                        <div role='alert'>
-                            <Message severity='info' live={false}>
-                                {format.fill(text.rankCaps, { ranks: data.ranks.map(rank => `${rank.name} ${rank.cap}`).join(', '), rule: note(data.ruleLabel) })}
-                                {' '}{format.fill(text.nearCapMargin, { margin: data.nearCapMargin })}
-                            </Message>
-                        </div>
+                        <p className='professions-text professions-text--body professions-text--secondary'>{text.limitsUnverified}</p>
                         <p className='professions-text professions-text--body professions-text--secondary'>
                             {text.whoHasWhat}
                         </p>
@@ -134,7 +132,15 @@ export const SecondarySkillsPanel = ({ workspaceId, revision, characterId }: { w
                         {rows.length > 0
                             ? <SkillRows skills={rows} />
                             : <p className='professions-text professions-text--secondary'>{characterId ? text.emptyForCharacter : text.empty}</p>}
-                        <NoteList title={text.blocked} notes={data.blocked.map(note)} severity='info' />
+                        <FoldedSection title={text.about} level='h3' choice={choice} onChoose={setChoice}>
+                            <div role='alert'>
+                                <Message severity='info' live={false}>
+                                    {format.fill(text.rankCaps, { ranks: data.ranks.map(rank => `${rank.name} ${rank.cap}`).join(', '), rule: note(data.ruleLabel) })}
+                                    {' '}{format.fill(text.nearCapMargin, { margin: data.nearCapMargin })}
+                                </Message>
+                            </div>
+                            <NoteList title={text.blocked} notes={data.blocked.map(note)} severity='info' />
+                        </FoldedSection>
                     </>
                 )}
             </QueryState>

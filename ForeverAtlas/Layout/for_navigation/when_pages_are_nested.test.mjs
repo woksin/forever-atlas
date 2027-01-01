@@ -42,6 +42,7 @@ for (const [path, parent] of [
     ['/agenda/events', '/agenda'],
     ['/agenda/repeatables', '/agenda'],
     ['/agenda/be-ready', '/agenda'],
+    ['/farming/farm-or-buy', '/farming'],
     ['/raid-prep', '/groups'],
     ['/guide', '/goals'],
     ['/alerts', '/today'],
@@ -65,6 +66,8 @@ for (const [address, row] of [
     ['/ledger', '/ledger'],
     ['/alerts/', '/today'],
     ['/workshop/plans/1', '/workshop'],
+    ['/farming', '/farming'],
+    ['/farming/farm-or-buy', '/farming'],
 ]) {
     test(`${address} highlights the ${row} row`, () => assert.equal(rowPathAt(address), row));
 }

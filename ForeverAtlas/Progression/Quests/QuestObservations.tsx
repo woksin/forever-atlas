@@ -5,10 +5,11 @@ import { useState } from 'react';
 import { useTranslation } from '@cratis/arc.react';
 import { Button } from '@cratis/components/Common';
 import { Guid } from '@cratis/fundamentals';
+import { FoldedSection } from '../../Design/FoldedSection';
 import { QueryState } from '../../Design/QueryState';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
-import { Panel, formatInstant } from '../progressionShared';
+import { formatInstant } from '../progressionShared';
 import { QuestsText, questsText } from './questsText';
 import { ImportedQuestsForCharacter } from './Imported/Imported';
 import { QuestJournalForCharacter } from './Journal/Journal';
@@ -41,7 +42,8 @@ const QuestIds = ({ ids, names }: { ids: number[]; names?: Map<number, string> }
 /** Shows observations independently of the fixture catalog and of manual completions. */
 export const QuestObservations = ({ characterId }: { characterId: Guid }) => {
     const { observations: text } = useTranslation(questsText);
-    const { locale } = useMessageFormat();
+    const { locale, number } = useMessageFormat();
+    const [choice, setChoice] = useState<boolean>();
     const [logs] = QuestJournalForCharacter.use({ characterId });
     const [imports] = ImportedQuestsForCharacter.use({ characterId });
     const log = logs.data[0];
@@ -50,8 +52,17 @@ export const QuestObservations = ({ characterId }: { characterId: Guid }) => {
     const completed = [...new Set(log?.observedCompleted ?? [])].filter(id => id > 0);
     const names = new Map((log?.activeNames ?? []).flatMap(row => row.name ? [[row.questId, row.name] as const] : []));
 
+    const hasLog = logs.isReady && logs.isAuthorized && logs.isSuccess && !!log;
+    const hasImports = imports.isReady && imports.isAuthorized && imports.isSuccess && imported.length > 0;
+    const knownIds = new Set([
+        ...(hasLog ? [...active, ...completed] : []),
+        ...(hasImports ? imported.flatMap(source => source.completedQuestIds) : []),
+    ]);
+    const countKnown = knownIds.size > 0 || (hasLog && !!log?.activeObservedAt && !!log.completedObservedAt);
+    const title = countKnown ? `${text.title} (${number(knownIds.size)})` : text.title;
+
     return (
-        <Panel title={text.title}>
+        <FoldedSection title={title} level='h2' choice={choice} onChoose={setChoice}>
             <QueryState isReady={logs.isReady} isPerforming={logs.isPerforming} hasData={logs.hasData} isAuthorized={logs.isAuthorized} isSuccess={logs.isSuccess}
                 isEmpty={!log?.observedAt && active.length === 0 && completed.length === 0} emptyMessage={text.none}>
                 <p className='quests-text quests-muted'>{text.partial}</p>
@@ -77,6 +88,6 @@ export const QuestObservations = ({ characterId }: { characterId: Guid }) => {
                     <QuestIds ids={source.completedQuestIds} />
                 </details>)}
             </QueryState>
-        </Panel>
+        </FoldedSection>
     );
 };

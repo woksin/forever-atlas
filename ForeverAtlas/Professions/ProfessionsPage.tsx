@@ -24,6 +24,7 @@ import { NoHoldingsYet } from '../Workshop/Demo/Load/NoHoldingsYet';
 import { useSelectedWorkspace } from '../Workspaces/Workspace/Listing/useSelectedWorkspace';
 import { DemoChip, FixtureNotice, Panel } from '../Design/Planning';
 import { QueryState } from '../Design/QueryState';
+import { useScrollToAnchor } from '../Design/useScrollToAnchor';
 import { useRefreshOn } from '../Design/useRefreshOn';
 import { useCharacterNames } from '../Farming/useCharacterNames';
 import { useCharacterFilter } from '../Characters/Filter/useCharacterFilter';
@@ -86,7 +87,9 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                         <MatrixTable matrix={{ ...data, characters: shownCharacters }} paces={paces} selection={selection} onSelect={setSelection} />
                         <span className='professions-text professions-text--caption professions-text--secondary'>{text.matrixHint}</span>
                     </Panel>
-                    <ProfessionSkillChart key={workspaceId.toString()} character={shownCharacters[0]} pace={pace} readings={paces} />
+                    <Panel title={text.cooldownsTitle}>
+                        <CooldownTable cooldowns={shownCooldowns} />
+                    </Panel>
                     {selection && (
                         <Panel title={format.fill(text.recipesTitle, { character: selectedName ?? text.unknownCharacter, profession: selection.professionKey })}>
                             {selectedCharacter && selectedProfession && (
@@ -102,16 +105,9 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
                         </Panel>
                     )}
                     <SecondarySkillsPanel workspaceId={workspaceId} revision={`${revision}|${recipeRevision}`} characterId={filter.characterId} />
-                    <Panel title={text.cooldownsTitle}>
-                        <CooldownTable cooldowns={shownCooldowns} />
-                    </Panel>
-                    <Panel title={text.skillPathTitle}>
-                        <SkillPathPlanner workspaceId={workspaceId} options={known} revision={revision} />
-                    </Panel>
-                    <Panel title={text.manualTitle}>
-                        <p className='professions-text professions-text--body professions-text--secondary'>{text.manualHint}</p>
-                        <ManualProfessionForm characters={data.characters} professionKeys={[...new Set([...data.professionKeys, ...secondaryProfessionKeys])]} />
-                    </Panel>
+                    <ProfessionSkillChart key={workspaceId.toString()} character={shownCharacters[0]} pace={pace} readings={paces} />
+                    <SkillPathPlanner workspaceId={workspaceId} options={known} revision={revision} />
+                    <ManualProfessionForm characters={data.characters} professionKeys={[...new Set([...data.professionKeys, ...secondaryProfessionKeys])]} />
                 </div>
             )}
         </QueryState>
@@ -121,6 +117,7 @@ const ProfessionsView = ({ workspaceId }: { workspaceId: Guid }) => {
 export const ProfessionsPage = () => {
     const { page: text } = useTranslation(professionsText);
     const { selected, isLoading } = useSelectedWorkspace();
+    useScrollToAnchor();
     const [params, setParams] = useSearchParams();
     const tab = params.get('tab') === 'coverage' ? 'coverage' : 'skills';
     const open = (value: string) => setParams(previous => {

@@ -46,7 +46,7 @@ export const MatrixTable = ({ matrix, paces, selection, onSelect }: {
     const { common, page: text } = useTranslation(professionsText);
     const format = useMessageFormat();
     return (
-        <ProfessionsTable label={text.matrixLabel}>
+        <ProfessionsTable label={text.matrixLabel} brief>
             <thead>
                 <tr>
                     <th scope='col'>{common.character}</th>

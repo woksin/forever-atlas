@@ -1,7 +1,8 @@
 // Copyright (c) Cratis. All rights reserved.
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
-import { Surface } from '@cratis/components/Common';
+import { useState } from 'react';
+import { FoldedSection } from '../../Design/FoldedSection';
 import { Guid } from '@cratis/fundamentals';
 import { useLocale, useTranslation } from '@cratis/arc.react';
 import { WorldBuffsInWorkspace, WorldBuffTimersInWorkspace } from './Observing/Observing';
@@ -29,6 +30,7 @@ const shownTimers = 30;
 export const WorldBuffsSection = ({ workspaceId, characters, now }: { workspaceId: string; characters: CharacterNames; now: Date }) => {
     const { worldBuffs: text, until } = useTranslation(agendaText);
     const locale = useLocale()?.formatLocale ?? 'en';
+    const [choice, setChoice] = useState<boolean>();
     const eventLabels = text.events as Record<string, string>;
     const sourceLabels = text.sources as Record<string, string>;
     const sourceLabel = (source: string | undefined): string => sourceLabels[source ?? ''] ?? source ?? text.unknownSource;
@@ -41,8 +43,7 @@ export const WorldBuffsSection = ({ workspaceId, characters, now }: { workspaceI
         .sort((a, b) => new Date(b.occurredAt).getTime() - new Date(a.occurredAt).getTime());
 
     return (
-        <Surface as='section' aria-labelledby='world-buffs-title' className='agenda-panel agenda-panel--loose agenda-wrap'>
-            <h2 id='world-buffs-title' className='agenda-heading'>{text.title}</h2>
+        <FoldedSection title={text.title} titleId='world-buffs-title' level='h2' choice={choice} onChoose={setChoice}>
             <p className='agenda-text agenda-secondary'>{text.note}</p>
             {observed.length === 0 && timers.length === 0 && (
                 <p className='agenda-text agenda-secondary'>{text.none}</p>
@@ -76,6 +77,6 @@ export const WorldBuffsSection = ({ workspaceId, characters, now }: { workspaceI
                     <p className='agenda-text agenda-secondary'>{text.timeNote}</p>
                 </div>
             )}
-        </Surface>
+        </FoldedSection>
     );
 };

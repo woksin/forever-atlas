@@ -4,10 +4,12 @@
 import { useId, useState } from 'react';
 import { Button, NumberInput, Surface } from '@cratis/components/Common';
 import { Message } from '@cratis/components/Display';
-import { Guid } from '@cratis/fundamentals';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useLocale, useTranslation } from '@cratis/arc.react';
-import { AccountCapsInWorkspace } from './Observing/Observing';
+import type { AccountCapsInWorkspace } from './Observing/Observing';
+import type { InstanceExitsInWorkspace } from './Exits/Exits';
+import { FoldedSection } from '../../Design/FoldedSection';
+import { isUnsavedDraft, type SectionSign } from '../../Design/fold';
 import { SetInstanceEntryCap } from './Capping/Capping';
 import { SetInstanceEntryDailyCap } from './DailyCapping/DailyCapping';
 import '../../Design/LabeledField.css';
@@ -18,7 +20,7 @@ import { InstanceExitWindows } from './Exits/InstanceExitWindows';
 import { InstanceCapSummary } from './InstanceCapSummary';
 import { InstanceTrackerViewModel } from './InstanceTrackerViewModel';
 import { LogInstanceEntry } from './Logging/Logging';
-import { HourlyCapInWorkspace } from './Tracking/Tracking';
+import type { HourlyCapInWorkspace } from './Tracking/Tracking';
 import { useInstanceCapText } from './useInstanceCapText';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { formatInstant, fromLocalInput, toLocalInput } from '../../Farming/money';
@@ -26,10 +28,19 @@ import { agendaText } from '../agendaText';
 import { fillTemplate } from '../../Localization/fillTemplate';
 import '../agenda.css';
 
+interface InstanceTrackerProps {
+    workspaceId: string;
+    characters: CharacterNames;
+    now: Date;
+    result: ReturnType<typeof HourlyCapInWorkspace.use>[0];
+    accountCaps: ReturnType<typeof AccountCapsInWorkspace.use>[0];
+    exits: ReturnType<typeof InstanceExitsInWorkspace.use>[0];
+}
+
+const emptyEntry = { characterId: '', instance: '', enteredText: '' };
+
 /** Observed entries by account, with a separate manual log and optional player limits. */
-export const InstanceTracker = withViewModel<InstanceTrackerViewModel, { workspaceId: string; characters: CharacterNames; now: Date }>(InstanceTrackerViewModel, ({ viewModel: runner, props: { workspaceId, characters, now } }) => {
-    const [result] = HourlyCapInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
-    const [accountCaps] = AccountCapsInWorkspace.use({ workspaceId: Guid.parse(workspaceId) });
+export const InstanceTracker = withViewModel<InstanceTrackerViewModel, InstanceTrackerProps>(InstanceTrackerViewModel, ({ viewModel: runner, props: { workspaceId, characters, now, result, accountCaps, exits } }) => {
     const [log] = LogInstanceEntry.use();
     const [setCap] = SetInstanceEntryCap.use();
     const [setDailyCap] = SetInstanceEntryDailyCap.use();
@@ -43,17 +54,26 @@ export const InstanceTracker = withViewModel<InstanceTrackerViewModel, { workspa
     const [enteredText, setEnteredText] = useState('');
     const [capValueInput, setCapValueInput] = useState<number | null>(null);
     const [dailyInput, setDailyInput] = useState<number | null>(null);
+    const [choice, setChoice] = useState<boolean>();
+    const [savedEntry, setSavedEntry] = useState(emptyEntry);
     const cap = result.data?.[0];
     const imported = accountCaps.data ?? [];
     const enteredAt = fromLocalInput(enteredText) ?? now;
     const capValue = capValueInput ?? Number.NaN;
     const dailyValue = dailyInput ?? Number.NaN;
     const player = cap?.estimate?.scenarios.find(scenario => !scenario.sourceUrl);
+    const dirty = isUnsavedDraft({ characterId, instance, enteredText }, [emptyEntry, savedEntry])
+        || isUnsavedDraft(capValueInput, [null, player?.entriesPerHour ?? null])
+        || isUnsavedDraft(dailyInput, [null, player?.entriesPerDay ?? null]);
+    const sign: SectionSign = runner.error ? 'problem' : dirty ? 'unsaved' : undefined;
 
     const logEntry = async () => {
         if (!characterId || !instance.trim()) return;
         const done = await runner.log(log, workspaceId, characterId, instance, enteredAt, text.logFailed);
-        if (done) setInstance('');
+        if (done) {
+            setSavedEntry({ characterId, instance: '', enteredText });
+            setInstance('');
+        }
     };
 
     const saveCap = async () => {
@@ -82,40 +102,42 @@ export const InstanceTracker = withViewModel<InstanceTrackerViewModel, { workspa
                     {account.observedAt && <span className='agenda-caption agenda-secondary'>{fillTemplate(text.observed, { when: when(account.observedAt) })}</span>}
                 </div>
             ))}
-            <InstanceExitWindows workspaceId={workspaceId} />
             {cap && (
                 <div>
                     <p className='agenda-text'>{text.manualLog}</p>
                     <InstanceCapSummary estimate={cap.estimate} />
                 </div>
             )}
-            <FormRow>
-                <LabeledDropdown label={text.character} value={characterId} onChange={setCharacterId}
-                    options={characters.options.map(option => ({ value: option.id, label: option.name }))} />
-                <LabeledTextInput label={text.instance} value={instance} onChange={setInstance} maxLength={96} />
-                <div className='labeled-field'>
-                    <label htmlFor={`${fieldId}-entered`}>{text.enteredAt}</label>
-                    <input id={`${fieldId}-entered`} type='datetime-local' value={enteredText} onChange={e => setEnteredText(e.target.value)}
-                        aria-describedby={`${fieldId}-entered-help`} />
-                    <small id={`${fieldId}-entered-help`} className='labeled-field__help'>{fillTemplate(text.enteredAtHint, { now: toLocalInput(now).replace('T', ' ') })}</small>
-                </div>
-                <FormAction><Button variant='solid' disabled={runner.busy || !characterId || !instance.trim()} onClick={logEntry}>{text.log}</Button></FormAction>
-            </FormRow>
-            <FormRow>
-                <div className='labeled-field'>
-                    <label htmlFor={`${fieldId}-cap`}>{text.capLabel}</label>
-                    <NumberInput id={`${fieldId}-cap`} value={capValueInput} onChange={setCapValueInput} maximumFractionDigits={20} useGrouping={false} placeholder={player?.entriesPerHour?.toString()} aria-describedby={`${fieldId}-cap-help`} />
-                    <small id={`${fieldId}-cap-help`} className='labeled-field__help'>{text.capHint}</small>
-                </div>
-                <FormAction><Button variant='outline' disabled={runner.busy || !validCap(capValue)} onClick={saveCap}>{text.saveCap}</Button></FormAction>
-                <div className='labeled-field'>
-                    <label htmlFor={`${fieldId}-daily`}>{text.dailyCapLabel}</label>
-                    <NumberInput id={`${fieldId}-daily`} value={dailyInput} onChange={setDailyInput} maximumFractionDigits={20} useGrouping={false} placeholder={player?.entriesPerDay?.toString()} aria-describedby={`${fieldId}-daily-help`} />
-                    <small id={`${fieldId}-daily-help`} className='labeled-field__help'>{text.capHint}</small>
-                </div>
-                <FormAction><Button variant='outline' disabled={runner.busy || !validCap(dailyValue)} onClick={saveDailyCap}>{text.saveDailyCap}</Button></FormAction>
-            </FormRow>
-            {runner.error && <div role='alert'><Message severity='error' text={runner.error} live={false} /></div>}
+            <InstanceExitWindows exits={exits} />
+            <FoldedSection title={text.entryAndLimits} level='h3' choice={choice} onChoose={setChoice} sign={sign}>
+                <FormRow>
+                    <LabeledDropdown label={text.character} value={characterId} onChange={setCharacterId}
+                        options={characters.options.map(option => ({ value: option.id, label: option.name }))} />
+                    <LabeledTextInput label={text.instance} value={instance} onChange={setInstance} maxLength={96} />
+                    <div className='labeled-field'>
+                        <label htmlFor={`${fieldId}-entered`}>{text.enteredAt}</label>
+                        <input id={`${fieldId}-entered`} type='datetime-local' value={enteredText} onChange={e => setEnteredText(e.target.value)}
+                            aria-describedby={`${fieldId}-entered-help`} />
+                        <small id={`${fieldId}-entered-help`} className='labeled-field__help'>{fillTemplate(text.enteredAtHint, { now: toLocalInput(now).replace('T', ' ') })}</small>
+                    </div>
+                    <FormAction><Button variant='solid' disabled={runner.busy || !characterId || !instance.trim()} onClick={logEntry}>{text.log}</Button></FormAction>
+                </FormRow>
+                <FormRow>
+                    <div className='labeled-field'>
+                        <label htmlFor={`${fieldId}-cap`}>{text.capLabel}</label>
+                        <NumberInput id={`${fieldId}-cap`} value={capValueInput} onChange={setCapValueInput} maximumFractionDigits={20} useGrouping={false} placeholder={player?.entriesPerHour?.toString()} aria-describedby={`${fieldId}-cap-help`} />
+                        <small id={`${fieldId}-cap-help`} className='labeled-field__help'>{text.capHint}</small>
+                    </div>
+                    <FormAction><Button variant='outline' disabled={runner.busy || !validCap(capValue)} onClick={saveCap}>{text.saveCap}</Button></FormAction>
+                    <div className='labeled-field'>
+                        <label htmlFor={`${fieldId}-daily`}>{text.dailyCapLabel}</label>
+                        <NumberInput id={`${fieldId}-daily`} value={dailyInput} onChange={setDailyInput} maximumFractionDigits={20} useGrouping={false} placeholder={player?.entriesPerDay?.toString()} aria-describedby={`${fieldId}-daily-help`} />
+                        <small id={`${fieldId}-daily-help`} className='labeled-field__help'>{text.capHint}</small>
+                    </div>
+                    <FormAction><Button variant='outline' disabled={runner.busy || !validCap(dailyValue)} onClick={saveDailyCap}>{text.saveDailyCap}</Button></FormAction>
+                </FormRow>
+                {runner.error && <div role='alert'><Message severity='error' text={runner.error} live={false} /></div>}
+            </FoldedSection>
         </Surface>
     );
 });
