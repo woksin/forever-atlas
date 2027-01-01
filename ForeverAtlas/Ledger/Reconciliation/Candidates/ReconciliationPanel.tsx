@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Button } from '@cratis/components/Common';
+import { NativeCardTable } from '../../../Design/NativeCardTable';
 import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useMessageFormat } from '../../../Localization/useMessageFormat';
@@ -82,45 +83,41 @@ export const ReconciliationPanel = ({ workspaceId, characters }: { workspaceId: 
                 {ready && (
                     <>
                         {view.candidates.length === 0 ? <p className='ledger-text ledger-text--secondary'>{text.none}</p> : (
-                            <div className='ledger-scroll'>
-                                <table className='ledger-table' aria-label={text.candidatesAria}>
-                                    <thead>
-                                        <tr>{text.candidateHeadings.map(h => <th scope='col' key={h}>{h}</th>)}</tr>
-                                    </thead>
-                                    <tbody>
-                                        {view.candidates.map(candidate => (
-                                            <tr key={candidate.pairKey}>
-                                                <td>{formatSignedCopper(candidate.first.signedCopper, true, format.locale)}</td>
-                                                <td><LineSummary line={candidate.first} characters={characters} /></td>
-                                                <td><LineSummary line={candidate.second} characters={characters} /></td>
-                                                <td>{format.fill(text.minutes, { count: Math.round(candidate.apartSeconds / 60) })}</td>
-                                                <td><CandidateActions workspaceId={workspaceId} first={candidate.first} second={candidate.second} /></td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                            <NativeCardTable layout='brief' className='ledger-table' aria-label={text.candidatesAria}>
+                                <thead>
+                                    <tr>{text.candidateHeadings.map(h => <th scope='col' key={h}>{h}</th>)}</tr>
+                                </thead>
+                                <tbody>
+                                    {view.candidates.map(candidate => (
+                                        <tr key={candidate.pairKey}>
+                                            <td>{formatSignedCopper(candidate.first.signedCopper, true, format.locale)}</td>
+                                            <td><LineSummary line={candidate.first} characters={characters} /></td>
+                                            <td><LineSummary line={candidate.second} characters={characters} /></td>
+                                            <td>{format.fill(text.minutes, { count: Math.round(candidate.apartSeconds / 60) })}</td>
+                                            <td><CandidateActions workspaceId={workspaceId} first={candidate.first} second={candidate.second} /></td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </NativeCardTable>
                         )}
                         {view.links.length > 0 && (
                             <>
                                 <h3 className='ledger-subheading'>{text.linkedTitle}</h3>
-                                <div className='ledger-scroll'>
-                                    <table className='ledger-table' aria-label={text.linkedAria}>
-                                        <thead>
-                                            <tr>{text.linkedHeadings.map(h => <th scope='col' key={h}>{h}</th>)}</tr>
-                                        </thead>
-                                        <tbody>
-                                            {view.links.map(link => (
-                                                <tr key={link.secondary.key}>
-                                                    <td>{link.primary ? <LineSummary line={link.primary} characters={characters} /> : text.noLongerRecorded}</td>
-                                                    <td><LineSummary line={link.secondary} characters={characters} /></td>
-                                                    <td>{formatInstant(link.linkedAt, undefined, format.locale)}</td>
-                                                    <td><UnlinkButton workspaceId={workspaceId} line={link.secondary} /></td>
-                                                </tr>
-                                            ))}
-                                        </tbody>
-                                    </table>
-                                </div>
+                                <NativeCardTable layout='brief' className='ledger-table' aria-label={text.linkedAria}>
+                                    <thead>
+                                        <tr>{text.linkedHeadings.map(h => <th scope='col' key={h}>{h}</th>)}</tr>
+                                    </thead>
+                                    <tbody>
+                                        {view.links.map(link => (
+                                            <tr key={link.secondary.key}>
+                                                <td>{link.primary ? <LineSummary line={link.primary} characters={characters} /> : text.noLongerRecorded}</td>
+                                                <td><LineSummary line={link.secondary} characters={characters} /></td>
+                                                <td>{formatInstant(link.linkedAt, undefined, format.locale)}</td>
+                                                <td><UnlinkButton workspaceId={workspaceId} line={link.secondary} /></td>
+                                            </tr>
+                                        ))}
+                                    </tbody>
+                                </NativeCardTable>
                             </>
                         )}
                         {view.dismissedPairs > 0 && <span className='ledger-caption ledger-caption--secondary'>{format.fill(view.dismissedPairs === 1 ? text.dismissedOne : text.dismissedOther, { count: view.dismissedPairs })}</span>}

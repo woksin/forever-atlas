@@ -373,6 +373,13 @@
     max-inline-size: 260px;
 }
 
+.gold-goals__summary {
+    display: inline-block;
+    margin-inline-start: 0.75em;
+    color: var(--cratis-text-color-secondary);
+    font-size: var(--cratis-font-size-sm);
+}
+
 .gold-goals__character {
     min-inline-size: 180px;
 }

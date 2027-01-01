@@ -14,6 +14,7 @@ import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { goalsText } from '../goalsText';
 import { GoldFeasibilityNote } from './Feasibility/GoldFeasibility';
 import type { GoldGoalFeasibility } from './Feasibility/Feasibility';
+import { goldGoalPercent } from './goldGoalProgressSummary';
 import { GoldGoalStatus } from './GoldGoalStatus';
 import type { GoldGoalProgress } from './Progress/Progress';
 
@@ -61,7 +62,7 @@ export const GoldGoalRow = ({ goal, farmTime, feasibility, characters, busy, onE
     const format = useMessageFormat();
     const locale = format.locale;
     const observed = goal.observedCopper;
-    const percent = observed === undefined || observed === null ? undefined : Math.min(100, Math.floor((observed / goal.targetCopper) * 100));
+    const percent = goldGoalPercent(goal);
     const scope = goal.characterId ? characters.nameOf(goal.characterId) : text.allCharacters;
     return (
         <li className='goals-card'>

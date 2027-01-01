@@ -34,6 +34,7 @@ import { ReminderBulkEdit } from './Reminders/ReminderBulkEdit';
 import { BulkSelection, useBulkSelection } from '../Design/BulkEdit/bulkEdit';
 import { AgendaItem, AgendaState, formatUntil, groupByCharacter, groupByTime, reminderDueAt } from './agendaItems';
 import { agendaText, AgendaText } from './agendaText';
+import { goldGoalsTitleId } from '../Goals/Gold/goldGoalsAnchor';
 import { toAccountGoalAgendaItems } from './goalAgendaItems';
 import { fillTemplate } from '../Localization/fillTemplate';
 import { useNow } from './useNow';
@@ -153,7 +154,7 @@ const AgendaRow = withViewModel<AgendaRowViewModel, { item: AgendaItem; now: Dat
             </div>
             {item.timer && !item.timer.isProfessionRecord && item.timer.source !== TimerSource.observed && <Button size='small' variant='ghost' disabled={runner.busy} onClick={() => runner.removeTimer(remove, item.timer!.id, common.saveFailed)}>{text.row.remove}</Button>}
             {item.reminder && <ReminderActions reminder={item.reminder} runner={runner} />}
-            {item.type === 'goldGoal' && <AtlasLinkButton size='small' variant='ghost' to='/ledger'>{text.row.openGoldGoals}</AtlasLinkButton>}
+            {item.type === 'goldGoal' && <AtlasLinkButton size='small' variant='ghost' to={`/ledger#${goldGoalsTitleId}`}>{text.row.openGoldGoals}</AtlasLinkButton>}
             {item.type === 'accountGoal' && <AtlasLinkButton size='small' variant='ghost' to={`/goals?workspace=${workspaceId}`}>{text.row.openAccountGoals}</AtlasLinkButton>}
             {runner.error && <div role='alert' className='agenda-full'><Message severity='error' text={runner.error} live={false} /></div>}
         </div>

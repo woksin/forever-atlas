@@ -7,19 +7,23 @@ import { useTranslation } from '@cratis/arc.react';
 import { withViewModel } from '@cratis/arc.react.mvvm';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { designText } from '../../Design/designText';
+import { onboardingText } from '../../Onboarding/onboardingText';
 import { RulesetFilterSelect } from '../../Characters/Filter/RulesetFilterSelect';
 import { goalsText } from '../goalsText';
-import { Button, NumberInput, Surface } from '@cratis/components/Common';
+import { Button, NumberInput } from '@cratis/components/Common';
 import { Message, Tag } from '@cratis/components/Display';
 import { QueryState } from '../../Design/QueryState';
 import { FoldedSection } from '../../Design/FoldedSection';
-import { isUnsavedDraft } from '../../Design/fold';
+import { isUnsavedDraft, type SectionSign } from '../../Design/fold';
 import { useFarmTimeCost } from '../../Farming/Routes/Ranking/useFarmTimeCost';
 import { CharacterNames } from '../../Farming/useCharacterNames';
 import { formatOptionalCopper, parseGoldToCopper } from '../../Farming/money';
 import { CloseGoldGoal } from './Closing/Closing';
 import { useGoldFeasibility } from './Feasibility/GoldFeasibility';
 import { GoldGoalsPanelViewModel } from './GoldGoalsPanelViewModel';
+import { goldGoalProgressSummary } from './goldGoalProgressSummary';
+import { goldGoalsTitleId } from './goldGoalsAnchor';
+import { GoldGoalStatus } from './GoldGoalStatus';
 import { GoldGoalRow } from './GoldGoalRow';
 import { GoldGoalProgress, GoldGoalsInWorkspace } from './Progress/Progress';
 import { SetGoldGoal } from './Setting/Setting';
@@ -104,19 +108,30 @@ interface GoldGoalListProps {
     onEdit: (goal: GoldGoalProgress) => void;
     onClose: () => void;
     renderForm: (hasGoals: boolean) => ReactNode;
+    formSign: SectionSign;
+    closeError?: string;
 }
 
-const GoldGoalList = ({ workspaceId, characters, runner, onEdit, onClose, renderForm }: GoldGoalListProps) => {
+const GoldGoalList = ({ workspaceId, characters, runner, onEdit, onClose, renderForm, formSign, closeError }: GoldGoalListProps) => {
     const { gold: text } = useTranslation(goalsText);
     const { evidence } = useTranslation(designText);
+    const { mapping } = useTranslation(onboardingText);
     const format = useMessageFormat();
     const [ruleset, setRuleset] = useState<string>();
+    const [choice, setChoice] = useState<boolean>();
     const [result] = GoldGoalsInWorkspace.use({ workspaceId: Guid.parse(workspaceId), ruleset });
     const [allGoals] = GoldGoalsInWorkspace.when(!!ruleset).use(ruleset ? { workspaceId: Guid.parse(workspaceId) } : undefined);
     const [calculationChoices, setCalculationChoices] = useState<Record<string, boolean>>({});
     const [closeGoal] = CloseGoldGoal.use();
     const overview = result.data?.[0];
     const goals = overview?.goals ?? [];
+    const workspaceGoals = ruleset ? allGoals.data?.[0]?.goals : overview?.goals;
+    const summaryGoals = workspaceGoals ?? goals;
+    const summary = goldGoalProgressSummary(summaryGoals);
+    const summaryText = summary.percent !== undefined
+        ? format.fill(text.summaryPercent, { percent: format.number(summary.percent) })
+        : format.fill(summary.count === 1 ? text.summaryOne : text.summaryMany, { count: format.number(summary.count) });
+    const readFailed = result.isReady && (!result.isAuthorized || (!result.isPerforming && !result.isSuccess));
     const farmTimeFor = useFarmTimeCost(Guid.parse(workspaceId), goals.some(goal => (goal.remainingCopper ?? 0) > 0));
     // Asked again when a goal, its observed gold or its counted cash flows change, and on the overview's re-evaluation.
     const feasibility = useGoldFeasibility(workspaceId, JSON.stringify([overview?.evaluatedAt, goals.map(goal => [goal.goalId.toString(), goal.targetCopper, goal.characterId?.toString(), goal.deadline, goal.observedCopper, goal.paceCashFlows, goal.paceCopperPerDay, goal.farmEstimate?.sessionCount])]));
@@ -158,14 +173,22 @@ const GoldGoalList = ({ workspaceId, characters, runner, onEdit, onClose, render
         </QueryState>
     );
     return (
-        <>
+        <FoldedSection titleId={goldGoalsTitleId} level='h2' choice={choice} onChoose={setChoice}
+            sign={closeError || readFailed ? 'problem' : formSign} title={<>
+                {text.title}{summary.count > 0 && <span className='gold-goals__summary'>{summaryText}</span>}
+                {ruleset && <>{' '}<Tag severity='info' value={mapping.rulesetLabels[ruleset as keyof typeof mapping.rulesetLabels] ?? ruleset} /></>}
+                {summaryGoals.some(goal => goal.status === GoldGoalStatus.behind) && <>{' '}<Tag severity='warn' value={text.summaryBehind} /></>}
+                {summaryGoals.some(goal => goal.status === GoldGoalStatus.overdue) && <>{' '}<Tag severity='danger' value={text.summaryOverdue} /></>}
+            </>}>
+            <p className='goals-body goals-secondary'>{text.intro}</p>
             <div className='goals-row'>
                 <RulesetFilterSelect ruleset={ruleset} set={setRuleset} />
                 {ruleset && <span className='goals-caption goals-secondary'>{text.rulesetFilterNote}</span>}
             </div>
             {results}
-            {renderForm((ruleset ? allGoals.data?.[0] : overview)?.goals.length !== 0)}
-        </>
+            {renderForm(workspaceGoals?.length !== 0)}
+            {closeError && <Message severity='error' text={closeError} />}
+        </FoldedSection>
     );
 };
 
@@ -251,16 +274,11 @@ export const GoldGoalsPanel = withViewModel<GoldGoalsPanelViewModel, GoldGoalsPa
 
     if (formOnly) return form;
 
-    return (
-        <Surface as='section' aria-labelledby='gold-goals-title' className='goals-panel'>
-            <h2 id='gold-goals-title' className='goals-h2'>{text.title}</h2>
-            <p className='goals-body goals-secondary'>{text.intro}</p>
-            <GoldGoalList workspaceId={workspaceId} characters={characters} runner={runner} onEdit={edit} onClose={() => setClosing(true)}
-                renderForm={hasGoals => <FoldedSection title={draft.goalId ? text.editTitle : text.setTitle} level='h3' hasData={!hasGoals}
-                    choice={formChoice} onChoose={setFormChoice} sign={!closing && runner.error ? 'problem' : isUnsavedDraft(draft, [emptyDraft]) ? 'unsaved' : undefined}>
-                    {form}
-                </FoldedSection>} />
-            {closing && runner.error && <Message severity='error' text={runner.error} />}
-        </Surface>
-    );
+    const formSign = !closing && runner.error ? 'problem' : isUnsavedDraft(draft, [emptyDraft]) ? 'unsaved' : undefined;
+    return <GoldGoalList workspaceId={workspaceId} characters={characters} runner={runner} onEdit={edit} onClose={() => setClosing(true)}
+        formSign={formSign} closeError={closing ? runner.error : undefined}
+        renderForm={hasGoals => <FoldedSection title={draft.goalId ? text.editTitle : text.setTitle} level='h3' hasData={!hasGoals}
+            choice={formChoice} onChoose={setFormChoice} sign={formSign}>
+            {form}
+        </FoldedSection>} />;
 });

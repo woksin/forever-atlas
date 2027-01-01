@@ -16,6 +16,11 @@ export const goalsText = defineTranslations('en', {
     },
     gold: {
         title: 'Gold goals',
+        summaryPercent: '{percent}%',
+        summaryOne: '1 goal',
+        summaryMany: '{count} goals',
+        summaryBehind: 'Behind',
+        summaryOverdue: 'Overdue',
         intro: 'Progress compares your target with the gold last observed by an import. Pace is the realized ledger net over the window you choose, so it only knows the cash flows recorded here. A projected date is arithmetic on that history, not a forecast.',
         demoData: 'Demo data',
         observedAcross: 'Observed gold across {count} {characters}: {gold}',
@@ -144,6 +149,11 @@ export const goalsText = defineTranslations('en', {
         },
         gold: {
             title: 'Gullmål',
+            summaryPercent: '{percent} %',
+            summaryOne: '1 mål',
+            summaryMany: '{count} mål',
+            summaryBehind: 'På etterskudd',
+            summaryOverdue: 'Frist utløpt',
             intro: 'Fremdriften sammenligner målet ditt med gullet som sist ble observert av en import. Takten er realisert nettobeløp i hovedboken over vinduet du velger, så den kjenner bare kontantstrømmene som er registrert her. En beregnet dato er aritmetikk på den historikken, ikke en prognose.',
             demoData: 'Demodata',
             observedAcross: 'Observert gull på tvers av {count} {characters}: {gold}',

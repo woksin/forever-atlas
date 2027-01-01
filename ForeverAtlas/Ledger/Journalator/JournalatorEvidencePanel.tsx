@@ -2,6 +2,7 @@
 // Licensed under the MIT license. See LICENSE file in the project root for full license information.
 
 import { Surface } from '@cratis/components/Common';
+import { NativeCardTable } from '../../Design/NativeCardTable';
 import { useTranslation } from '@cratis/arc.react';
 import { useMessageFormat } from '../../Localization/useMessageFormat';
 import { ledgerText } from '../ledgerText';
@@ -28,28 +29,26 @@ export const JournalatorEvidencePanel = ({ statement, characterId, characters }:
         <Surface as='section' className='ledger-panel ledger-panel--block' aria-labelledby='ledger-journalator-title'>
             <h2 id='ledger-journalator-title' className='ledger-heading'>{text.title}</h2>
             <p className='ledger-text ledger-text--secondary'>{text.notIncluded}</p>
-            <div className='ledger-scroll'>
-                <table className='ledger-table' aria-label={text.rowsAria}>
-                    <thead>
-                        <tr>
-                            {text.headings.map(heading => <th scope='col' key={heading}>{heading}</th>)}
+            <NativeCardTable layout='brief' className='ledger-table' aria-label={text.rowsAria}>
+                <thead>
+                    <tr>
+                        {text.headings.map(heading => <th scope='col' key={heading}>{heading}</th>)}
+                    </tr>
+                </thead>
+                <tbody>
+                    {visible.map(row => (
+                        <tr key={row.key.toString()}>
+                            <td>{formatInstant(row.at, undefined, format.locale)}</td>
+                            <td>{characters.nameOf(row.characterId)}</td>
+                            <td className='native-card-table__title'>{row.description}</td>
+                            <td>{row.source}</td>
+                            <td>{row.signedCopper != null ? formatSignedCopper(row.signedCopper, true, format.locale)
+                                : row.reportedDepositCopper != null ? format.fill(text.reportedDeposit, { amount: formatSignedCopper(row.reportedDepositCopper, false, format.locale) }) : '—'}</td>
+                            <td>{row.isUnmatchedVendorOverlap ? text.unmatchedVendorOverlap : row.isVendorOverlap ? text.vendorOverlap : row.reason}</td>
                         </tr>
-                    </thead>
-                    <tbody>
-                        {visible.map(row => (
-                            <tr key={row.key.toString()}>
-                                <td>{formatInstant(row.at, undefined, format.locale)}</td>
-                                <td>{characters.nameOf(row.characterId)}</td>
-                                <td>{row.description}</td>
-                                <td>{row.source}</td>
-                                <td>{row.signedCopper != null ? formatSignedCopper(row.signedCopper, true, format.locale)
-                                    : row.reportedDepositCopper != null ? format.fill(text.reportedDeposit, { amount: formatSignedCopper(row.reportedDepositCopper, false, format.locale) }) : '—'}</td>
-                                <td>{row.isUnmatchedVendorOverlap ? text.unmatchedVendorOverlap : row.isVendorOverlap ? text.vendorOverlap : row.reason}</td>
-                            </tr>
-                        ))}
-                    </tbody>
-                </table>
-            </div>
+                    ))}
+                </tbody>
+            </NativeCardTable>
             {total > rows.length && <span className='ledger-caption ledger-caption--secondary'>{format.fill(text.showing, { shown: rows.length, total })}</span>}
         </Surface>
     );

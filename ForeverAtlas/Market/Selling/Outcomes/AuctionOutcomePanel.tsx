@@ -32,11 +32,11 @@ const OutcomeRow = ({ row, minimum }: { row: ObservedItemOutcomes; minimum: numb
     </tr>;
 };
 
-const OutcomeTable = ({ rows, minimum, titleId }: { rows: ObservedItemOutcomes[]; minimum: number; titleId: string }) => {
+const OutcomeTable = ({ rows, minimum, titleId, folded }: { rows: ObservedItemOutcomes[]; minimum: number; titleId: string; folded: boolean }) => {
     const { text: { outcomes: text }, format } = useSellLabels();
     const visible = rows.slice(0, VisibleRows);
     return <>
-        <NativeCardTable layout='scroll' aria-labelledby={titleId} regionClassName='sell-table-region'>
+        <NativeCardTable layout={folded ? 'brief' : 'scroll'} aria-labelledby={titleId} regionClassName='sell-table-region'>
             <thead><tr>
                 <th scope='col'>{text.item}</th>
                 <th scope='col'>{text.observations}</th>
@@ -73,7 +73,7 @@ export const AuctionOutcomePanel = ({ result, isDemo, term = '', folded = false 
                 </p>}
                 <p className='sell-secondary'>{text.priceGap}</p>
                 {rows.length === 0 ? <p role='status' className='sell-secondary'>{text.empty}</p>
-                    : <OutcomeTable rows={rows} minimum={data.minimumOutcomes} titleId={titleId} />}
+                    : <OutcomeTable folded={folded} rows={rows} minimum={data.minimumOutcomes} titleId={titleId} />}
             </QueryState>
         </>}
     </>;

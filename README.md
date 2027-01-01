@@ -103,6 +103,10 @@ The raid starts at eight, and you still have to repair, travel and buff? Be read
 
 <img src="docs/screenshots/be-ready.png" alt="Be ready on time: a log-in time and a time for each step before a raid" width="560">
 
+It is getting late, and the group wants to go again? One more run? compares your last runs with the time you have left, and answers yes, maybe or no.
+
+<img src="docs/screenshots/one-more-run.png" alt="One more run?: two of the last three runs would have fit, so the answer is maybe" width="560">
+
 Who does what shares the raid jobs among the players you list, shows where you still need a player, and writes a message you can copy.
 
 <img src="docs/screenshots/raid-jobs.png" alt="Who does what: five raid jobs shared among six invented players, by job and by player" width="560">
